@@ -578,7 +578,7 @@ flowchart LR
 
 ## 15. Plan técnico por iteraciones (2 semanas cada una, v0.2)
 
-Sigue `backlog-mvp.md`, que tiene las historias (H-xxx) con sus criterios de aceptación. Aplica la opción recomendada de D12: **lectura antes que la consola del tutor**.
+Sigue `backlog-mvp.md`, que tiene las historias (H-xxx) con sus criterios de aceptación. Aplica D12, **cerrada en v0.8.5: lectura antes que la consola del tutor**.
 
 | Iteración | Entregable | Casos de uso | Módulos principales | Release |
 |---|---|---|---|---|

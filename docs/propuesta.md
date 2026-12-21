@@ -8,6 +8,12 @@
 
 ---
 
+## Cambios en v0.8.5 (`docs-v0.8.5`)
+
+| Cambio | Origen | Secciones |
+|---|---|---|
+| **Decisiones cerradas:** D1 uso particular con piloto cerrado; D3 inteligibilidad y prosodia; D4 sin español en la app; D7 ambas variedades con coherencia; D12 lectura primero | Pablo (P0-06, P0-35, P0-36) | §13, §14.1 |
+
 ## Cambios en v0.8.4 (`docs-v0.8.4`)
 
 | Cambio | Origen | Secciones |
@@ -112,7 +118,7 @@ Las decisiones arquitectónicas centrales:
 - **El SRS programa ítems léxicos, y los ejercicios son vistas de esos ítems según su estado de dominio.**
 - **Toda tarea lleva una etiqueta `ExamTarget`.** El panel de progreso se calcula por paper y por criterio, no por "tarjetas revisadas".
 
-> **D1 acotada (v0.4):** la app tiene dos roles desde el diseño, **aprendiz** y **tutor**. Sigue abierto si el contexto será el colegio, un producto comercial o uso particular; el primer aprendiz y el primer tutor pueden ser la misma persona (Pablo) durante el prototipo.
+> **D1 cerrada (v0.8.5):** uso particular con piloto cerrado (hasta 20 adultos invitados, sin pagos). La app tiene roles de **aprendiz**, **tutor** y **admin** (ADR-035); el primer aprendiz y el primer tutor pueden ser la misma persona (Pablo) durante el prototipo.
 
 ---
 
@@ -975,18 +981,18 @@ English Vocabulary Profile, Academic Collocation List, PHRASE List, listas de ma
 
 | # | Pregunta | Estado |
 |---|---|---|
-| D1 | ¿Para quién es? | **Acotada (v0.4):** multiusuario con roles de aprendiz y tutor. Abierto: colegio, producto comercial o uso particular. |
+| D1 | ¿Para quién es? | **Cerrada (v0.8.5, P0-36):** uso particular con **piloto cerrado**: Pablo y hasta 20 adultos invitados, sin pagos ni institución, una sola instancia (sin multi-tenancy). Colegio o producto comercial se reevalúan después de MVP-1, con evidencia del piloto. |
 | D2 | ¿Input traído por el usuario, curado por la app o ambos? | **Ambos:** el libro lo trae el aprendiz; los textos tipo examen los provee la app |
-| D3 | Nivel de evaluación de pronunciación | Abierta (propuesta: inteligibilidad y prosodia, no fonética fina) |
-| D4 | ¿La L1 aparece? | Propuesta: solo como apoyo opcional en el primer encuentro |
+| D3 | Nivel de evaluación de pronunciación | **Cerrada (v0.8.5, P0-06):** se evalúan **inteligibilidad y prosodia** (acento de palabra y de frase, ritmo, entonación), como el criterio *Pronunciation* de Cambridge; no fonética fina. Aplica desde R5 (Speaking). |
+| D4 | ¿La L1 aparece? | **Cerrada (v0.8.5, P0-06):** **el español no aparece** en la app: ni en el primer encuentro, ni en la práctica, ni en el feedback. Compensación: en las acepciones idiomáticas el primer encuentro lleva andamiaje en inglés (definición sencilla, dos ejemplos, imagen o metáfora). |
 | D5 | ¿Preparación explícita para Cambridge? | **Cerrada: sí** |
 | D11 | Stack y alojamiento | **Cerrada (v0.7):** SvelteKit + TypeScript + PostgreSQL; desarrollo local; producción en DigitalOcean; 20 estudiantes el primer año. |
 | D6 | Fecha objetivo del examen | **Supuesto (v0.8):** sin fecha fija; estimación optimista de Pablo de un año (≈ diciembre de 2027). El horizonte del planificador es configurable. Se revisa en la decisión de inscripción de octubre de 2027 (§14.3). |
-| D7 | ¿Variedad de inglés de referencia? | Abierta. PHaVE viene del COCA (americano), aunque Liu no encontró diferencias sustanciales entre los phrasal verbs más comunes del inglés americano y el británico. Cambridge acepta ambas variedades si se usan con coherencia. Propuesta: aceptar ambas y avisar solo si se mezclan en un mismo texto. |
+| D7 | ¿Variedad de inglés de referencia? | **Cerrada (v0.8.5, P0-06):** se aceptan **ambas variedades** (británica y americana) en ortografía y léxico; el evaluador solo avisa si se mezclan en un mismo texto, como hace Cambridge. |
 | D9 | ¿Habrá estudiantes menores de edad? | **Cerrada: no.** Solo adultos; consentimiento del propio estudiante. |
 | D10 | ¿La revisión del tutor es obligatoria u opcional? | **Cerrada: obligatoria.** El tutor decide al menos una vez por semana por estudiante (§9D.9). |
 | D8 | Licencias de las listas | **Cerrada (v0.8):** uso libre, confirmado por Pablo. La cita a los autores sigue siendo obligatoria en la app. |
-| D12 | ¿Qué se construye primero después de la práctica diaria: lectura o consola del tutor? | **Pendiente de Pablo.** Recomendado: lectura primero, porque Pablo es el único estudiante durante el MVP. La consola y la privacidad llegan antes de que entre cualquier otro estudiante (backlog §2.1). |
+| D12 | ¿Qué se construye primero después de la práctica diaria: lectura o consola del tutor? | **Cerrada (v0.8.5, P0-35):** **lectura primero**. R2 (ciclo del capítulo) en la semana 12 y R3 (consola del tutor y privacidad) en la 14; la consola llega antes de que entre otro estudiante. |
 
 ---
 
@@ -1046,7 +1052,7 @@ El orden detallado, con historias y criterios de aceptación, está en `backlog-
 | R5 · Listening y Speaking | 8–9 | Audio auténtico, dictogloss, club de lectura con IA | 20 |
 | R6 · Simulacros | 10–11 | Simulacros, reevaluación, estimación por paper | 24 |
 
-Este orden aplica la opción recomendada de D12. Si Pablo elige la consola del tutor primero, R3 llega hacia la semana 10 y R2 hacia la semana 14 (backlog §2.1, arquitectura §15).
+Este orden aplica **D12, cerrada en v0.8.5: lectura primero**.
 
 **Pista de contenido:** los bancos de la evaluación inicial, las muestras ancla, la taxonomía de subdestrezas y el banco de UoE 1–4 los prepara un experto en paralelo al código (backlog §4). Bloquean historias concretas.
 
