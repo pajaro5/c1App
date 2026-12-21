@@ -4,8 +4,16 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-21 · `docs-v0.8.3` · Modelo de tutoría (P0-04)
+
+**Cambió:** tutor **opcional**, **1 activo** por estudiante, alcance escalonado `view` ⊂ `review` ⊂ `adjust` que elige el estudiante, título y capítulo del libro ocultos salvo permiso (`share_book_title`), y comportamiento sin tutor (plan automático, plan inicial provisional, bandas "sin revisión humana", autorrevisión guiada semanal). Mockups `TutorStudent` (muestra "Lectura privada") y `MyData` (casillas de alcance y permiso del libro).
+
+**Qué revisar:** propuesta §9D.0 (nueva) y §9D.7; casos de uso RN-50 a RN-54 (después de la tabla del paquete K); arquitectura §7 (`tutor_links.scope`, índice de un vínculo activo) y §11; mockups `TutorStudent` y `MyData`.
+**Tarjetas afectadas:** P0-04 (resuelta), P0-08 (permisos y consentimiento), P0-09, P0-10 (alertas sin tutor), P0-14.
 
 ## 2026-12-21 · `docs-v0.8.2` · Alcance único del MVP (P0-01)
 

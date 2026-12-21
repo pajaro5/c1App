@@ -732,13 +732,21 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 | CU-52 | Revisar producción y confirmar bandas | Tutor | K | Writing / Speaking | **Must** (1 por semana) |
 | CU-53 | Comentar al estudiante | Tutor / Aprendiz | K | — | Should |
 | CU-54 | Recibir alertas | Reloj → Tutor | K | — | Should |
-| CU-55 | Vincular tutor y estudiante | Tutor / Aprendiz | K | — | **Must** antes de CU-49 |
+| CU-55 | Vincular tutor y estudiante (alcance y permisos, v0.8.3) | Tutor / Aprendiz | K | — | **Must** antes de CU-49 |
 | CU-59 *(v0.7)* | Generar plan inicial | Sistema (incluido) | A | Todas | **Must** |
 | CU-60 *(v0.7)* | Validar plan inicial | Tutor | A / K | Todas | **Must** |
 | CU-56 *(v0.5)* | Realizar la revisión semanal | Tutor | K | Todas (decide el reparto) | **Must** |
 | CU-57 *(v0.6)* | Ver mapa de conocimiento | Tutor (y Aprendiz, versión simple) | K | Subdestrezas de cada parte | **Must** (vistas 1–2) |
 | CU-57a *(v0.6)* | Ver evidencia de una celda | Tutor | K | La de la celda | **Must** |
 | CU-58 *(v0.6)* | Ver mapa del grupo | Tutor | K | Subdestrezas | Could |
+
+
+**Modelo de tutoría (v0.8.3, P0-04; detalle en `propuesta.md` §9D.0):**
+- **RN-50.** El tutor es opcional. Ningún caso de uso del aprendiz exige un `TutorLink` activo.
+- **RN-51.** Un estudiante tiene como máximo **un** `TutorLink` activo. Aceptar una invitación con otro vínculo activo exige revocar el anterior en el mismo paso.
+- **RN-52.** El alcance es acumulativo: `view` siempre; `review` y `adjust` opcionales, elegidos por el estudiante al aceptar (CU-55) y modificables en cualquier momento. Cada caso de uso del tutor declara el alcance que exige: CU-49, CU-50, CU-57 → `view`; CU-52, CU-56 (paso 2), CU-60 → `review`; CU-51, CU-51a → `adjust`.
+- **RN-53.** El título y el capítulo del libro del estudiante solo se muestran al tutor si `share_book_title` es verdadero. El texto nunca.
+- **RN-54.** Sin `TutorLink` activo: CU-60 no aplica (el plan inicial queda provisional), las bandas LLM se marcan "sin revisión humana", CU-56 se sustituye por la autorrevisión guiada del estudiante, CU-54 no envía alertas y CU-18 va a CU-25a.
 
 **Alcance (v0.8.2, P0-01):** el hilo de abajo es el **MVP-1** (termina en R4). El **MVP-0** es su tramo hasta **(R1)**. Criterios de salida en `propuesta.md` §14.0. Los Must que no están en este hilo se programan en P0-02.
 
