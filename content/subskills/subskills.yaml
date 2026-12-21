@@ -2,11 +2,13 @@
 # Fuente: el 'focus' de cada parte en el C1 Advanced Handbook for teachers (Cambridge University Press & Assessment)
 # y las escalas de evaluación de Writing y Speaking. Solo se toman los nombres de las destrezas; no se copia material de examen.
 # source: handbook = tomado del handbook; expert = subdivisión propuesta por Claude para dar granularidad al mapa (CU-57).
-# Borrador redactado por Claude. Pendiente de validación de Pablo como experto (CU-41).
+# Redactado por Claude; validado por Pablo como experto (CU-41) el 2026-12-21, con ajustes en RUE2.FIXED, RUE3.FORM y RUE4.COLLOC.
 # Nombres y descripciones en inglés: el español no aparece en la app (D4).
 # score_section: sección en la que puntúa la parte (handbook y tabla de conversión c1scale): Parts 1, 5-8 = reading; 2-4 = use_of_english.
-version: 0.1.0
-status: draft
+version: 1.0.0
+status: validated
+validated_by: Pablo (experto, CU-41)
+validated_at: 2026-12-21
 subskills:
   - code: RUE1.IDIOM
     paper: reading_use_of_english
@@ -16,6 +18,7 @@ subskills:
     name: "Idioms"
     description: "Recognise the idiom that completes the meaning."
     source: handbook
+    status: validated
   - code: RUE1.COLLOC
     paper: reading_use_of_english
     part: 1
@@ -24,6 +27,7 @@ subskills:
     name: "Collocations"
     description: "Choose the word that collocates with its neighbours."
     source: handbook
+    status: validated
   - code: RUE1.FIXED
     paper: reading_use_of_english
     part: 1
@@ -32,6 +36,7 @@ subskills:
     name: "Fixed phrases"
     description: "Complete fixed and semi-fixed expressions."
     source: handbook
+    status: validated
   - code: RUE1.COMPL
     paper: reading_use_of_english
     part: 1
@@ -40,6 +45,7 @@ subskills:
     name: "Complementation"
     description: "Choose the word whose pattern fits what follows (preposition, -ing, to-infinitive, that-clause)."
     source: handbook
+    status: validated
   - code: RUE1.PHRV
     paper: reading_use_of_english
     part: 1
@@ -48,6 +54,7 @@ subskills:
     name: "Phrasal verbs"
     description: "Choose the phrasal verb or particle with the right meaning in context."
     source: handbook
+    status: validated
   - code: RUE1.PRECIS
     paper: reading_use_of_english
     part: 1
@@ -56,6 +63,7 @@ subskills:
     name: "Semantic precision"
     description: "Distinguish near-synonyms by meaning, connotation and register."
     source: handbook
+    status: validated
   - code: RUE2.AUX
     paper: reading_use_of_english
     part: 2
@@ -64,6 +72,7 @@ subskills:
     name: "Auxiliaries and verb forms"
     description: "Supply auxiliaries, modals and verb-form words."
     source: expert
+    status: validated
   - code: RUE2.PREP
     paper: reading_use_of_english
     part: 2
@@ -72,6 +81,7 @@ subskills:
     name: "Prepositions"
     description: "Supply dependent and fixed prepositions."
     source: expert
+    status: validated
   - code: RUE2.DET
     paper: reading_use_of_english
     part: 2
@@ -80,6 +90,7 @@ subskills:
     name: "Articles, determiners and quantifiers"
     description: "Supply articles, determiners and quantifiers."
     source: expert
+    status: validated
   - code: RUE2.PRON
     paper: reading_use_of_english
     part: 2
@@ -88,6 +99,7 @@ subskills:
     name: "Pronouns and relatives"
     description: "Supply pronouns, relative and reference words."
     source: expert
+    status: validated
   - code: RUE2.LINK
     paper: reading_use_of_english
     part: 2
@@ -96,14 +108,16 @@ subskills:
     name: "Conjunctions and linkers"
     description: "Supply words that link clauses and ideas (contrast, cause, condition)."
     source: expert
+    status: validated
   - code: RUE2.FIXED
     paper: reading_use_of_english
     part: 2
     score_section: use_of_english
     task_type: "Open cloze"
-    name: "Fixed phrases and comparison"
-    description: "Supply the missing word in fixed phrases and comparative structures."
+    name: "Fixed phrases and comparatives"
+    description: "Supply the missing word in fixed phrases (in spite of, as long as, on account of) and comparative structures (as ... as, than, more, less, the + comparative)."
     source: expert
+    status: validated
   - code: RUE3.PREFIX
     paper: reading_use_of_english
     part: 3
@@ -112,6 +126,7 @@ subskills:
     name: "Prefixes (incl. negative)"
     description: "Add prefixes, especially negative ones (un-, in-, dis-, mis-, over-)."
     source: handbook
+    status: validated
   - code: RUE3.SUFFIX
     paper: reading_use_of_english
     part: 3
@@ -120,14 +135,16 @@ subskills:
     name: "Suffixes and word class"
     description: "Change the word class with suffixes (-ness, -ity, -ive, -ly, -ment...)."
     source: handbook
+    status: validated
   - code: RUE3.INTERNAL
     paper: reading_use_of_english
     part: 3
     score_section: use_of_english
     task_type: "Word formation"
     name: "Internal changes"
-    description: "Apply internal spelling or sound changes (strong > strength)."
+    description: "Apply internal spelling or sound changes (strong to strength)."
     source: handbook
+    status: validated
   - code: RUE3.COMPOUND
     paper: reading_use_of_english
     part: 3
@@ -136,14 +153,16 @@ subskills:
     name: "Compounding"
     description: "Form compound words."
     source: handbook
+    status: validated
   - code: RUE3.FORM
     paper: reading_use_of_english
     part: 3
     score_section: use_of_english
     task_type: "Word formation"
-    name: "Form agreement"
-    description: "Choose the plural, tense or comparative form the gap requires."
+    name: "Inflection and number"
+    description: "Apply the required plural, participle (-ed/-ing) or comparative ending."
     source: expert
+    status: validated
   - code: RUE4.GRAM
     paper: reading_use_of_english
     part: 4
@@ -152,6 +171,7 @@ subskills:
     name: "Grammatical transformation"
     description: "Rephrase with a structure change (passive, reported speech, inversion, conditionals, comparison)."
     source: handbook
+    status: validated
   - code: RUE4.LEX
     paper: reading_use_of_english
     part: 4
@@ -160,14 +180,16 @@ subskills:
     name: "Lexical and fixed phrases"
     description: "Rephrase using a fixed phrase or idiom built on the key word."
     source: handbook
+    status: validated
   - code: RUE4.COLLOC
     paper: reading_use_of_english
     part: 4
     score_section: use_of_english
     task_type: "Key word transformation"
-    name: "Collocation"
+    name: "Collocations"
     description: "Rephrase using a collocation with the key word."
     source: handbook
+    status: validated
   - code: RUE4.PHRV
     paper: reading_use_of_english
     part: 4
@@ -176,6 +198,7 @@ subskills:
     name: "Phrasal verbs"
     description: "Rephrase using a phrasal verb with the key word."
     source: expert
+    status: validated
   - code: RUE5.DETAIL
     paper: reading_use_of_english
     part: 5
@@ -184,6 +207,7 @@ subskills:
     name: "Detail"
     description: "Understand specific details."
     source: handbook
+    status: validated
   - code: RUE5.OPINION
     paper: reading_use_of_english
     part: 5
@@ -192,6 +216,7 @@ subskills:
     name: "Opinion and attitude"
     description: "Identify the writer's opinion and attitude."
     source: handbook
+    status: validated
   - code: RUE5.TONE
     paper: reading_use_of_english
     part: 5
@@ -200,6 +225,7 @@ subskills:
     name: "Tone"
     description: "Recognise tone."
     source: handbook
+    status: validated
   - code: RUE5.PURPOSE
     paper: reading_use_of_english
     part: 5
@@ -208,6 +234,7 @@ subskills:
     name: "Purpose"
     description: "Identify the writer's purpose."
     source: handbook
+    status: validated
   - code: RUE5.MAIN
     paper: reading_use_of_english
     part: 5
@@ -216,6 +243,7 @@ subskills:
     name: "Main idea"
     description: "Identify the main idea."
     source: handbook
+    status: validated
   - code: RUE5.IMPLIC
     paper: reading_use_of_english
     part: 5
@@ -224,6 +252,7 @@ subskills:
     name: "Implication"
     description: "Infer what is implied, not stated."
     source: handbook
+    status: validated
   - code: RUE5.ORG
     paper: reading_use_of_english
     part: 5
@@ -232,6 +261,7 @@ subskills:
     name: "Text organisation"
     description: "Follow exemplification, comparison and reference."
     source: handbook
+    status: validated
   - code: RUE6.OPINION
     paper: reading_use_of_english
     part: 6
@@ -240,6 +270,7 @@ subskills:
     name: "Opinion and attitude in each text"
     description: "Understand each writer's opinion and attitude."
     source: handbook
+    status: validated
   - code: RUE6.COMPARE
     paper: reading_use_of_english
     part: 6
@@ -248,6 +279,7 @@ subskills:
     name: "Comparing across texts"
     description: "Compare and contrast opinions and attitudes across texts."
     source: handbook
+    status: validated
   - code: RUE7.COHESION
     paper: reading_use_of_english
     part: 7
@@ -256,6 +288,7 @@ subskills:
     name: "Cohesion"
     description: "Use reference and linking devices to place paragraphs."
     source: handbook
+    status: validated
   - code: RUE7.COHERENCE
     paper: reading_use_of_english
     part: 7
@@ -264,6 +297,7 @@ subskills:
     name: "Coherence"
     description: "Follow the line of argument or narrative."
     source: handbook
+    status: validated
   - code: RUE7.STRUCT
     paper: reading_use_of_english
     part: 7
@@ -272,6 +306,7 @@ subskills:
     name: "Text structure"
     description: "Recognise how the text is organised."
     source: handbook
+    status: validated
   - code: RUE7.GLOBAL
     paper: reading_use_of_english
     part: 7
@@ -280,6 +315,7 @@ subskills:
     name: "Global meaning"
     description: "Understand the text as a whole."
     source: handbook
+    status: validated
   - code: RUE8.DETAIL
     paper: reading_use_of_english
     part: 8
@@ -288,6 +324,7 @@ subskills:
     name: "Detail"
     description: "Locate detail across texts or sections."
     source: handbook
+    status: validated
   - code: RUE8.OPINION
     paper: reading_use_of_english
     part: 8
@@ -296,6 +333,7 @@ subskills:
     name: "Opinion and attitude"
     description: "Locate opinions and attitudes."
     source: handbook
+    status: validated
   - code: RUE8.SPECIFIC
     paper: reading_use_of_english
     part: 8
@@ -304,6 +342,7 @@ subskills:
     name: "Specific information"
     description: "Scan for specific information."
     source: handbook
+    status: validated
   - code: W1.CONTENT
     paper: writing
     part: 1
@@ -312,6 +351,7 @@ subskills:
     name: "Content"
     description: "Cover all points relevantly; the target reader is fully informed."
     source: handbook
+    status: validated
   - code: W1.CA
     paper: writing
     part: 1
@@ -320,6 +360,7 @@ subskills:
     name: "Communicative achievement"
     description: "Use the conventions of the genre and register to hold the reader's attention."
     source: handbook
+    status: validated
   - code: W1.ORG
     paper: writing
     part: 1
@@ -328,6 +369,7 @@ subskills:
     name: "Organisation"
     description: "Organise the text coherently with a variety of cohesive devices."
     source: handbook
+    status: validated
   - code: W1.LANG
     paper: writing
     part: 1
@@ -336,6 +378,7 @@ subskills:
     name: "Language"
     description: "Use a range of vocabulary and simple and complex grammar with control and flexibility."
     source: handbook
+    status: validated
   - code: W2.CONTENT
     paper: writing
     part: 2
@@ -344,6 +387,7 @@ subskills:
     name: "Content"
     description: "Cover all points relevantly; the target reader is fully informed."
     source: handbook
+    status: validated
   - code: W2.CA
     paper: writing
     part: 2
@@ -352,6 +396,7 @@ subskills:
     name: "Communicative achievement"
     description: "Use the conventions of the genre and register to hold the reader's attention."
     source: handbook
+    status: validated
   - code: W2.ORG
     paper: writing
     part: 2
@@ -360,6 +405,7 @@ subskills:
     name: "Organisation"
     description: "Organise the text coherently with a variety of cohesive devices."
     source: handbook
+    status: validated
   - code: W2.LANG
     paper: writing
     part: 2
@@ -368,6 +414,7 @@ subskills:
     name: "Language"
     description: "Use a range of vocabulary and simple and complex grammar with control and flexibility."
     source: handbook
+    status: validated
   - code: L1.FEELING
     paper: listening
     part: 1
@@ -376,6 +423,7 @@ subskills:
     name: "Feeling and attitude"
     description: "Identify speakers' feelings and attitudes."
     source: handbook
+    status: validated
   - code: L1.OPINION
     paper: listening
     part: 1
@@ -384,6 +432,7 @@ subskills:
     name: "Opinion and agreement"
     description: "Identify opinions and whether speakers agree."
     source: handbook
+    status: validated
   - code: L1.PURPOSE
     paper: listening
     part: 1
@@ -392,6 +441,7 @@ subskills:
     name: "Purpose and function"
     description: "Identify the purpose or function of what is said."
     source: handbook
+    status: validated
   - code: L1.ACTION
     paper: listening
     part: 1
@@ -400,6 +450,7 @@ subskills:
     name: "Course of action"
     description: "Identify what a speaker will do or suggests doing."
     source: handbook
+    status: validated
   - code: L1.GIST
     paper: listening
     part: 1
@@ -408,6 +459,7 @@ subskills:
     name: "Gist"
     description: "Understand the overall point."
     source: handbook
+    status: validated
   - code: L1.DETAIL
     paper: listening
     part: 1
@@ -416,6 +468,7 @@ subskills:
     name: "Detail"
     description: "Understand specific details."
     source: handbook
+    status: validated
   - code: L2.SPECIFIC
     paper: listening
     part: 2
@@ -424,6 +477,7 @@ subskills:
     name: "Specific information"
     description: "Catch the exact words that complete a sentence."
     source: handbook
+    status: validated
   - code: L2.STATED
     paper: listening
     part: 2
@@ -432,6 +486,7 @@ subskills:
     name: "Stated opinion"
     description: "Identify explicitly stated opinions."
     source: handbook
+    status: validated
   - code: L3.ATTITUDE
     paper: listening
     part: 3
@@ -440,6 +495,7 @@ subskills:
     name: "Attitude and opinion"
     description: "Understand stated and implied attitudes and opinions."
     source: handbook
+    status: validated
   - code: L3.AGREE
     paper: listening
     part: 3
@@ -448,6 +504,7 @@ subskills:
     name: "Agreement"
     description: "Identify where speakers agree or disagree."
     source: handbook
+    status: validated
   - code: L3.GIST
     paper: listening
     part: 3
@@ -456,6 +513,7 @@ subskills:
     name: "Gist"
     description: "Follow the line of development."
     source: handbook
+    status: validated
   - code: L3.PURPOSE
     paper: listening
     part: 3
@@ -464,6 +522,7 @@ subskills:
     name: "Purpose, function and feeling"
     description: "Identify purpose, function and feeling."
     source: handbook
+    status: validated
   - code: L3.DETAIL
     paper: listening
     part: 3
@@ -472,6 +531,7 @@ subskills:
     name: "Detail"
     description: "Understand detail."
     source: handbook
+    status: validated
   - code: L4.GIST
     paper: listening
     part: 4
@@ -480,6 +540,7 @@ subskills:
     name: "Gist and main points"
     description: "Identify the main point of each speaker."
     source: handbook
+    status: validated
   - code: L4.ATTITUDE
     paper: listening
     part: 4
@@ -488,6 +549,7 @@ subskills:
     name: "Attitude and opinion"
     description: "Identify each speaker's attitude or opinion."
     source: handbook
+    status: validated
   - code: L4.PURPOSE
     paper: listening
     part: 4
@@ -496,6 +558,7 @@ subskills:
     name: "Speaker purpose and feeling"
     description: "Identify why the speaker speaks and how they feel."
     source: handbook
+    status: validated
   - code: L4.CONTEXT
     paper: listening
     part: 4
@@ -504,6 +567,7 @@ subskills:
     name: "Interpreting context"
     description: "Infer the situation from clues."
     source: handbook
+    status: validated
   - code: S.GR
     paper: speaking
     part: null
@@ -512,6 +576,7 @@ subskills:
     name: "Grammatical resource"
     description: "Range and control of grammar."
     source: handbook
+    status: validated
   - code: S.LR
     paper: speaking
     part: null
@@ -520,6 +585,7 @@ subskills:
     name: "Lexical resource"
     description: "Range and appropriacy of vocabulary, including less common lexis and idiomatic language."
     source: handbook
+    status: validated
   - code: S.DM
     paper: speaking
     part: null
@@ -528,6 +594,7 @@ subskills:
     name: "Discourse management"
     description: "Extended, coherent, relevant contributions."
     source: handbook
+    status: validated
   - code: S.PRON
     paper: speaking
     part: null
@@ -536,6 +603,7 @@ subskills:
     name: "Pronunciation"
     description: "Intelligibility, word and sentence stress, rhythm and intonation (D3)."
     source: handbook
+    status: validated
   - code: S.IC
     paper: speaking
     part: null
@@ -544,6 +612,7 @@ subskills:
     name: "Interactive communication"
     description: "Initiate, respond, develop the interaction and negotiate."
     source: handbook
+    status: validated
   - code: S1.SOCIAL
     paper: speaking
     part: 1
@@ -552,6 +621,7 @@ subskills:
     name: "Social language"
     description: "Give personal information and opinions in conversation."
     source: handbook
+    status: validated
   - code: S2.COMPARE
     paper: speaking
     part: 2
@@ -560,6 +630,7 @@ subskills:
     name: "Comparing and describing"
     description: "Compare two pictures and describe them selectively."
     source: handbook
+    status: validated
   - code: S2.SPECULATE
     paper: speaking
     part: 2
@@ -568,6 +639,7 @@ subskills:
     name: "Speculating and opinion"
     description: "Speculate and give opinions about the pictures."
     source: handbook
+    status: validated
   - code: S3.SUSTAIN
     paper: speaking
     part: 3
@@ -576,6 +648,7 @@ subskills:
     name: "Sustaining interaction"
     description: "Exchange ideas and build on the partner's points."
     source: handbook
+    status: validated
   - code: S3.EVALUATE
     paper: speaking
     part: 3
@@ -584,6 +657,7 @@ subskills:
     name: "Evaluating and suggesting"
     description: "Evaluate options and make suggestions."
     source: handbook
+    status: validated
   - code: S3.NEGOTIATE
     paper: speaking
     part: 3
@@ -592,6 +666,7 @@ subskills:
     name: "Reaching a decision"
     description: "Negotiate towards a decision."
     source: handbook
+    status: validated
   - code: S4.JUSTIFY
     paper: speaking
     part: 4
@@ -600,6 +675,7 @@ subskills:
     name: "Justifying opinions"
     description: "Express and justify opinions in depth."
     source: handbook
+    status: validated
   - code: S4.AGREE
     paper: speaking
     part: 4
@@ -608,6 +684,7 @@ subskills:
     name: "Agreeing and disagreeing"
     description: "Agree and disagree with reasons."
     source: handbook
+    status: validated
   - code: S4.SPECULATE
     paper: speaking
     part: 4
@@ -616,3 +693,4 @@ subskills:
     name: "Speculating"
     description: "Speculate about abstract issues."
     source: handbook
+    status: validated
