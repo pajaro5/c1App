@@ -8,6 +8,12 @@
 
 ---
 
+## Cambios en v0.8.2 (`docs-v0.8.2`)
+
+| Cambio | Origen | Secciones |
+|---|---|---|
+| **Alcance único del MVP (P0-01):** MVP-0 = R1 (validación del hábito diario, solo Pablo, semana 6) y MVP-1 = R4 (piloto con tutor y estudiantes invitados, semana 16), con criterios de salida | Pablo | §14.0, §14.1 |
+
 ## Cambios en v0.8
 
 | Cambio | Origen | Secciones |
@@ -952,13 +958,34 @@ English Vocabulary Profile, Academic Collocation List, PHRASE List, listas de ma
 | 6. Evaluación | Prompts de rúbrica + muestras ancla + banco inicial | Concordancia aceptable con evaluación humana |
 | 7. UX | Mockups → pruebas de usabilidad | 3 pruebas |
 | 8. Arquitectura | ADRs + modelo físico | Costo por usuario/mes revisado |
-| 9. MVP | Ver abajo | Métricas a 30 días |
+| 9. MVP | MVP-0 (R1) y MVP-1 (R4), §14.0 | Criterios de salida de §14.0 |
 
-**Evaluación inicial en el MVP:** los tres bloques con banco fijo validado por experto (sin calibración estadística todavía) y el plan inicial validado por el tutor (CU-59, CU-60).
+### 14.0 Alcance del MVP: MVP-0 y MVP-1 (v0.8.2, decisión de Pablo, P0-01)
 
-**Tutor en el MVP:** panel por excepción (CU-49), detalle del estudiante (CU-50), **mapa de conocimiento** por parte y repertorio con evidencia (CU-57; la vista de grupo, CU-58, después), **revisión semanal obligatoria** (CU-56) con revisión de 1 producción (CU-52) y ajustes de peso, ritmo y tarea asignada (CU-51). El resto de ajustes, después.
+Hay **una sola definición de MVP, en dos hitos**. Ambos son releases del backlog; no hay otra lista de alcance.
 
-**MVP (porción delgada que recorre el ciclo y toca el examen):**
+| Hito | Release | Semana | Para qué sirve | Quién lo usa |
+|---|---|---|---|---|
+| **MVP-0 · Validación** | **R1 · Práctica diaria** | 6 | Validar el hábito diario y el SRS: ¿la práctica corta y diaria se sostiene y el vocabulario se retiene? | Solo Pablo, como aprendiz |
+| **MVP-1 · Piloto** | **R4 · MVP completo** | 16 | Recorrer el ciclo completo que toca el examen, con tutor, y abrirlo a otros estudiantes | Pablo y estudiantes invitados (hasta 20), con tutor |
+
+**MVP-0 incluye** (iteraciones 0–2): CU-01, CU-47, CU-02 (bloque 1), CU-03, CU-59 (plan provisional), CU-45 (siembra PHaVE banda 1), CU-09, CU-10, CU-11, CU-14, CU-22, CU-19, sin conexión y sincronización. **No incluye:** lectura y captura, LLM, escritura, consola del tutor ni otros estudiantes.
+
+**Criterios de salida de MVP-0** (se miden durante 4 semanas de uso real, de la semana 6 a la 10, mientras se construye R2):
+- Adherencia: ≥ 5 días activos por semana, 4 semanas seguidas.
+- Sesión: mediana ≤ 20 minutos.
+- Retención temprana: ≥ 80 % de recuerdo a 7 días en los ítems PHaVE de la banda 1 (indicador adelantado de la retención a 30 días).
+- Técnica: cero intentos perdidos en la sincronización; criterios Gherkin de R0 y R1 en verde.
+
+Si MVP-0 no cumple, se corrige la práctica diaria antes de seguir con R2: es la base de todo lo demás.
+
+**MVP-1 incluye** el hilo mínimo completo de `casos-de-uso.md` §4 (R0 a R4). **Criterios de salida:** las métricas de éxito de §2 a 30 días del piloto, y los criterios Gherkin de R2 a R4 en verde. Los párrafos siguientes describen el contenido de MVP-1.
+
+**Evaluación inicial en MVP-1:** los tres bloques con banco fijo validado por experto (sin calibración estadística todavía) y el plan inicial validado por el tutor (CU-59, CU-60).
+
+**Tutor en MVP-1:** panel por excepción (CU-49), detalle del estudiante (CU-50), **mapa de conocimiento** por parte y repertorio con evidencia (CU-57; la vista de grupo, CU-58, después), **revisión semanal obligatoria** (CU-56) con revisión de 1 producción (CU-52) y ajustes de peso, ritmo y tarea asignada (CU-51). El resto de ajustes, después.
+
+**Hilo de MVP-1 (porción delgada que recorre el ciclo y toca el examen):**
 captura manual + triage → primer encuentro → SRS con 3 actividades (Drag the Words, Fill in the Blanks, escribir desde definición) → comprensión del capítulo (literal + inferencia) → 1 producción creativa semanal evaluada con rúbrica → práctica de UoE Parts 1–4 con ítems validados → **siembra PHaVE de la banda 1** (25 verbos) → **escritura en dos pasadas** en la tarea semanal → panel con estimación de UoE, Reading y Writing. Es el mismo hilo mínimo que `casos-de-uso.md` §4.
 
 ### 14.1 Plan de construcción (v0.8)
@@ -968,10 +995,10 @@ El orden detallado, con historias y criterios de aceptación, está en `backlog-
 | Release | Iteraciones (2 semanas) | Qué puede hacer Pablo al terminar | Semana |
 |---|---|---|---|
 | R0 · Esqueleto | 0 | Entrar a la app desplegada | 2 |
-| R1 · Práctica diaria | 1–2 | Bloque 1 de la evaluación, plan provisional y práctica diaria de PHaVE, también sin conexión | 6 |
+| R1 · Práctica diaria = **MVP-0** | 1–2 | Bloque 1 de la evaluación, plan provisional y práctica diaria de PHaVE, también sin conexión | 6 |
 | R2 · Ciclo del capítulo | 3–5 | Leer y capturar, primer encuentro, preguntas del capítulo, escritura en dos pasadas; evaluación inicial completa | 12 |
 | R3 · Listo para otros estudiantes | 6 | Revisión semanal del tutor, validación del plan inicial, consentimiento, exportar y borrar datos | 14 |
-| R4 · MVP completo | 7 | Ajustes con guardas, práctica UoE 1–4, mapa de conocimiento y trayectoria | 16 |
+| R4 · MVP completo = **MVP-1** | 7 | Ajustes con guardas, práctica UoE 1–4, mapa de conocimiento y trayectoria | 16 |
 | R5 · Listening y Speaking | 8–9 | Audio auténtico, dictogloss, club de lectura con IA | 20 |
 | R6 · Simulacros | 10–11 | Simulacros, reevaluación, estimación por paper | 24 |
 
