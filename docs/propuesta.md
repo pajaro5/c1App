@@ -8,6 +8,12 @@
 
 ---
 
+## Cambios en v0.8.4 (`docs-v0.8.4`)
+
+| Cambio | Origen | Secciones |
+|---|---|---|
+| **Aprendibilidad inferida por el tutor y fuente oficial de PHaVE (P0-37):** `learnability` llega nula y la asigna el tutor con evidencia; la fuente de importación es la PHaVE List oficial (dataset en `docs/referencias/phave/`), no el mazo de AnkiWeb | Pablo / Dev (tarjeta #75) | §9A.3, §9A.6, §12 (ADR-013) |
+
 ## Cambios en v0.8.3 (`docs-v0.8.3`)
 
 | Cambio | Origen | Secciones |
@@ -70,7 +76,7 @@
 |---|---|---|
 | **Núcleo obligatorio de listas de referencia.** Además de lo que el aprendiz captura, la app garantiza la cobertura de listas validadas. La primera es la **PHaVE List**: 150 phrasal verbs y 288 acepciones. | Pregunta de Pablo + artículo de Garnier y Schmitt + mazo PHaVE de AnkiWeb + PHaVE Dictionary | §9A |
 | **La unidad pasa a ser la acepción** (`LexicalSense`), no la forma. *Take off* "quitarse" y *take off* "despegar" son ítems distintos. | Artículo PHaVE (polisemia) | §6, §9A |
-| **Aprendibilidad** de cada acepción (direccional, aspectual, idiomática) y **formas por nivel CEFR** (separables, posición del pronombre). | PHaVE Dictionary (sección para docentes) | §9A.3, §9A.4 |
+| **Aprendibilidad** de cada acepción (direccional, aspectual, idiomática) y **formas por nivel CEFR** (separables, posición del pronombre). *(v0.8.4: la aprendibilidad la infiere el tutor, §9A.3)* | PHaVE Dictionary (sección para docentes) | §9A.3, §9A.4 |
 | **Escalera de producción** para salir de las estructuras simples: escritura en dos pasadas, pasada de mejora guiada, banco de frases por función, combinación de frases y planificación previa. | Pregunta de Pablo | §9B |
 | **Estructuras gramaticales C1 como ítems** con estado de dominio, igual que el léxico (`GrammarStructure`). | Rúbrica de Writing C1 | §6, §9B |
 | ADR-013 a ADR-016; D7 (variedad del inglés) y D8 (licencias). | — | §12, §13 |
@@ -332,7 +338,7 @@ erDiagram
 | Entidad | Descripción | Campos clave |
 |---|---|---|
 | **LexicalItem** | Unidad léxica canónica (forma) | `forma`, `tipo`, `registro`, `nivel_CEFR`, `frecuencia` |
-| **LexicalSense** *(v0.3)* | Acepción de un ítem: **lo que se programa en el SRS** | `definición`, `ejemplo`, `porcentaje_de_uso`, `aprendibilidad` (direccional, aspectual, idiomática), `equivalente_formal` |
+| **LexicalSense** *(v0.3)* | Acepción de un ítem: **lo que se programa en el SRS** | `definición`, `ejemplo`, `porcentaje_de_uso`, `aprendibilidad` (direccional, aspectual, idiomática; **nula hasta que el tutor la infiere**, v0.8.4), `equivalente_formal` |
 | **ReferenceList / ReferenceEntry** *(v0.3)* | Lista validada (PHaVE, PHRASE List, ACL, marcadores) y cada entrada | `fuente`, `licencia`, `versión`, `rango`, `banda`, `sense_id` |
 | **GrammarStructure** *(v0.3)* | Estructura gramatical objetivo (inversión, cleft, participio, condicional mixto, pasiva de reporte) | `patrón`, `nivel_CEFR` (English Grammar Profile), `ejemplos`, mismos estados de dominio que un ítem |
 | **FunctionFrame** *(v0.3)* | Marco discursivo con hueco por función y género (*While it is true that…*) | `función`, `géneros`, `registro`; es un `LexicalItem` de tipo frame |
@@ -573,8 +579,18 @@ Los dos motores comparten el **límite diario de ítems nuevos** (RN-01). Por de
 
 **Conexión con el examen:** UoE Part 1 (phrasal verbs y colocaciones), Speaking (Lexical Resource) y el registro informal de Writing Part 2.
 
-### 9A.3 Aprendibilidad: no todas las acepciones cuestan lo mismo
-El artículo advierte que las acepciones menos transparentes probablemente requieren más tiempo de enseñanza que las concretas. El PHaVE Dictionary propone una clasificación (Wierszycka, 2014) que la app guarda en `LexicalSense.aprendibilidad`:
+### 9A.3 Aprendibilidad: no todas las acepciones cuestan lo mismo (v0.8.4: la infiere el tutor)
+El artículo advierte que las acepciones menos transparentes probablemente requieren más tiempo de enseñanza que las concretas. **La PHaVE List no trae esa etiqueta** (su manual dice que no consideró la transparencia semántica) y el PHaVE Dictionary solo ofrece una guía de categorías, no una etiqueta por acepción.
+
+**Decisión de Pablo (2026-12-21, P0-37):** la aprendibilidad **la infiere el tutor**. No se usan etiquetas externas (ni de la PHaVE List ni de "PHaVE 2.0").
+- Al importar, `LexicalSense.aprendibilidad` queda **nula** en las 288 acepciones. Eso **no bloquea** la importación ni la siembra.
+- El tutor la asigna con la guía de categorías de abajo (Wierszycka, 2014) y con la **evidencia** que le muestra la app: dificultad FSRS observada, errores en la pista productiva y tiempo hasta "Reconocido" de esa acepción en sus estudiantes.
+- La asignación es del contenido (vale para todos los estudiantes que la siembren después), queda en el registro auditable (quién, cuándo, por qué) y se puede cambiar.
+- Mientras sea nula, la app usa la dificultad inicial por defecto de FSRS y el primer encuentro estándar.
+
+**Razón pedagógica:** la transparencia de una acepción depende también del aprendiz (su L1, lo que ya domina). Un tutor que mira la evidencia real decide mejor que una etiqueta fija; y FSRS, de todas formas, ajusta la dificultad de cada estudiante con sus repasos.
+
+Guía de categorías que usa el tutor:
 
 | Tipo | Ejemplo | Transparencia | Qué hace la app |
 |---|---|---|---|
@@ -582,7 +598,7 @@ El artículo advierte que las acepciones menos transparentes probablemente requi
 | **Aspectual** | *check out* | Semitransparente | Agrupa por partícula (*up* = completar: *use up, eat up*) |
 | **Idiomática** | *come up* (surgir) | Opaca | Primer encuentro completo, imagen o metáfora, más repasos antes de "Libre" |
 
-En FSRS, la aprendibilidad ajusta la **dificultad inicial** del ítem; no cambia las reglas de los estados de dominio.
+Cuando el tutor la asigna, la aprendibilidad ajusta la **dificultad inicial** de FSRS para las siembras siguientes y el tipo de primer encuentro; no cambia las reglas de los estados de dominio ni reescribe el estado de quien ya tiene la acepción.
 
 ### 9A.4 La forma también se aprende
 El PHaVE Dictionary remite al **English Grammar Profile** para saber qué formas de phrasal verb se esperan en cada nivel CEFR (por ejemplo, separables y la posición del pronombre: *turn it down*, no *turn down it*). Esas formas son `GrammarStructure` y se practican con frases propias.
@@ -597,8 +613,9 @@ El PHaVE Dictionary remite al **English Grammar Profile** para saber qué formas
 | Fuente | Qué aporta | Uso en la app |
 |---|---|---|
 | Artículo de Garnier y Schmitt (2014) | Método, criterios, rangos (apéndice 2) | Justificación pedagógica; orden de siembra |
-| Mazo **PHaVE de AnkiWeb** (actualizado 2024-06-18) | Las 288 acepciones con ejemplo, verbo resaltado, frecuencia y significado; tarjetas de oración y de palabra | **Prototipo Mago de Oz** y **fuente de importación** (ADR-013) |
-| **PHaVE Dictionary** (phave-dictionary.englishup.me) | Consulta por rango, guía de aprendibilidad, enlaces a English Grammar Profile y al buscador de ejemplos en charlas TED (TCSE) | Clasificación de aprendibilidad; ejemplos auténticos de audio para Listening |
+| **PHaVE List oficial** (PDF y User's Manual, norbertschmitt.co.uk/vocabulary-resources) | 150 verbos, 288 acepciones con definición, porcentaje de uso y ejemplo | **Fuente de importación** (ADR-013, v0.8.4). Extraída y validada en `docs/referencias/phave/phave-list-2014.json` y `.csv` (150/288; 288/288 porcentajes cotejados) |
+| Mazo **PHaVE de AnkiWeb** (actualizado 2024-06-18) | Las 288 acepciones en tarjetas de oración y de palabra | Solo **prototipo Mago de Oz** hasta R1. **No** es fuente de importación (v0.8.4) |
+| **PHaVE Dictionary** (phave-dictionary.englishup.me) | Consulta por rango, guía de categorías de aprendibilidad, enlaces a English Grammar Profile y al buscador de ejemplos en charlas TED (TCSE) | Cotejo del dataset; guía para que el tutor infiera la aprendibilidad (§9A.3); ejemplos auténticos de audio para Listening |
 
 **Licencia:** el mazo de AnkiWeb indica que los datos de la lista provienen de la PHaVE List y que la investigación tiene licencia CC BY 4.0. El artículo publicado lleva copyright de los autores (SAGE). **Antes de integrar los datos en un producto, confirmar la licencia de la lista en la fuente original** (D8). CC BY exige citar a Garnier y Schmitt en la app.
 
@@ -928,7 +945,7 @@ flowchart TB
 | **010** | **El contenido que trae el aprendiz es privado** y nunca alimenta el banco compartido | Banco común | Derechos de autor; privacidad |
 | **011** | **Banco de ítems tipo examen generado por LLM y validado** (validador automático + revisión humana por muestreo) | Solo generación al vuelo | Calidad y respuesta única; costo amortizado |
 | **012** | **Etiqueta `ExamTarget` obligatoria en toda `Task`** (validación en la base de datos) | Etiqueta opcional | Hace cumplir la regla de alineación (§5) en el propio sistema |
-| **013** | **Tubería de importación de listas de referencia** a `ReferenceList` / `LexicalSense`, versionada, con validación de recuento (PHaVE: 150 verbos, 288 acepciones) y registro de licencia. Primera fuente: el `.apkg` del mazo PHaVE (SQLite con campos de ejemplo, verbo y número de acepción, frecuencia y significado) o la lista original. | Escribir los ítems a mano | Reproducible, auditable y reutilizable para PHRASE List, ACL y EGP |
+| **013** | **Tubería de importación de listas de referencia** a `ReferenceList` / `LexicalSense`, versionada, con validación de recuento (PHaVE: 150 verbos, 288 acepciones) y registro de licencia. Primera fuente *(v0.8.4)*: la **PHaVE List oficial** (PDF de norbertschmitt.co.uk), extraída a `docs/referencias/phave/phave-list-2014.json`; el mazo de AnkiWeb ya no es fuente. `learnability` llega nula y la infiere el tutor (§9A.3). | Escribir los ítems a mano | Reproducible, auditable y reutilizable para PHRASE List, ACL y EGP |
 | **014** | **El SRS programa acepciones** (`LexicalSense`) y estructuras (`GrammarStructure`), no formas | Programar formas | Polisemia de los phrasal verbs (PHaVE) |
 | **015** | **`GrammarStructure` reutiliza la escalera de estados y FSRS** de los ítems léxicos | Un motor aparte para gramática | Un solo motor, una sola analítica |
 | **017** | **Plan en capas** (automático → tutor → aprendiz) calculado en el servidor como `PlanSnapshot` y sincronizado al cliente; el planificador del cliente solo lo ejecuta y reprograma dentro de él | Plan editable a mano; plan solo en cliente | Precedencia clara, guardas en un solo lugar, funciona offline con la última versión |

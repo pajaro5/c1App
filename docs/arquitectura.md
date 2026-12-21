@@ -3,7 +3,7 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.3.1
+**Estado:** Borrador v0.3.2
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
 
 **Cambios en v0.3:** respuesta a la observación P0-03 del equipo de desarrollo (decisión de Pablo, 2026-12-21). Nuevo **ADR-035 Identidad y roles**: se separa la persona (cuenta) del rol; el modelo de datos admite varios roles por persona (`user_roles`), pero en el MVP cada cuenta opera con un solo rol. Pablo usa cuentas separadas de aprendiz y tutor; su autotutoría es un `TutorLink` normal. Se define el rol **admin** con dos grupos de capacidades (plataforma y curador), el arranque del primer admin y la consola `/admin` (§4, §7, §11, §11.1, §13).
@@ -223,6 +223,14 @@ sequenceDiagram
 2. `assessment` actualiza las estimaciones; `planning` genera un `PlanSnapshot` provisional (CU-59).
 3. Al terminar el bloque 3, `tutoring` crea la primera `WeeklyReview` en modo "evaluación inicial" (CU-60).
 
+
+### 6.5 Importación de PHaVE y aprendibilidad (v0.3.2, ADR-013 y ADR-036)
+1. **Fuente:** `docs/referencias/phave/phave-list-2014.json`, extraído de la PHaVE List oficial (norbertschmitt.co.uk). No se importa el mazo de AnkiWeb.
+2. **Importación** (`pnpm content:import phave`, idempotente, admin curador): valida 150 verbos, 288 acepciones, rangos 1–150 y bandas `ceil(rank/25)`; guarda versión de la lista y cita (RN-27). `learnability` entra nula.
+3. **Siembra** (CU-45): con `learnability` nula usa la dificultad inicial por defecto de FSRS y el primer encuentro estándar.
+4. **Inferencia del tutor:** la consola muestra, por acepción, la evidencia de sus estudiantes (dificultad FSRS, errores productivos, días hasta "Reconocido"). El tutor asigna directional, aspectual o idiomatic con un motivo; queda en el registro auditable.
+5. **Efecto:** las siembras siguientes usan esa dificultad inicial y ese tipo de primer encuentro. Los `LearnerItem` existentes no se reescriben; FSRS sigue ajustando cada uno con sus repasos.
+
 ---
 
 ## 7. Modelo de datos físico (extracto)
@@ -275,10 +283,16 @@ create table content.lexical_senses (
   definition text not null,
   example text,
   usage_pct numeric(5,2),
+  -- v0.3.2 (P0-37, ADR-036): nula al importar; la infiere el tutor
   learnability text check (learnability in ('directional','aspectual','idiomatic')),
+  learnability_set_by uuid references identity.users(id),
+  learnability_set_at timestamptz,
+  learnability_reason text,
   formal_equivalent text,
-  source_list_id uuid,           -- p. ej. PHaVE v2014
-  source_rank int
+  source_list_id uuid,           -- p. ej. phave-list-2014
+  source_rank int,
+  source_sense_no int,           -- número de acepción en la lista (1–4)
+  check ((learnability is null) = (learnability_set_by is null))
 );
 create table content.subskills (
   id uuid primary key,
@@ -503,7 +517,7 @@ flowchart LR
 | Rol | Rutas | Puede | No puede |
 |---|---|---|---|
 | **Aprendiz** (`learner`) | `/app` | Estudiar, autoevaluarse, ver su progreso, aceptar o revocar un tutor, exportar y borrar sus datos | Ver la vista del tutor (bandas estimadas, notas internas) |
-| **Tutor** (`tutor`) | `/tutor` | Con `TutorLink` activo y según su alcance: ver progreso, revisar producciones, ajustar el plan (con apoyo del LLM) | Ver estudiantes sin vínculo; ver el texto privado del libro (ADR-010) |
+| **Tutor** (`tutor`) | `/tutor` | Con `TutorLink` activo y según su alcance: ver progreso, revisar producciones, ajustar el plan (con apoyo del LLM). Inferir la aprendibilidad de una acepción (ADR-036) | Ver estudiantes sin vínculo; ver el texto privado del libro (ADR-010) |
 | **Admin · plataforma** (`admin` + `platform`) | `/admin` | Invitar y desactivar cuentas, asignar roles, crear y revocar `TutorLink`, recibir la escalada del día 10, ver el gasto de IA, atender solicitudes de exportación y borrado | Leer producciones, respuestas o progreso individual de los estudiantes |
 | **Admin · curador** (`admin` + `curator`) | `/admin/content` y scripts | Importar listas (CU-47), validar el banco (CU-41), calibrar el evaluador e impugnaciones (CU-25, CU-25a), gestionar el banco léxico (CU-26) | Lo mismo que plataforma |
 
@@ -543,6 +557,7 @@ flowchart LR
 | **033** *(v0.2)* | **Contenido como datos versionados en el repositorio** (`content/`, YAML o JSON) validado con Zod en CI (`pnpm content:validate`) e importado con un script idempotente | Editor de contenido en la app; hoja de cálculo externa | El experto trabaja en paralelo al código; cada cambio tiene historia y revisión; ningún ítem sin `ExamTarget` ni estado de validación llega a producción. Un editor en la app se reconsidera con más de un autor de contenido |
 | **034** *(v0.2)* | **Proveedor de LLM y ASR: pendiente** (historia H-410, iteración 4). Criterios: calidad con la rúbrica y las muestras ancla, salida JSON fiable, costo por estudiante y mes, sin entrenamiento con los datos enviados, ubicación de los datos | — | Hasta entonces todo funciona con los adaptadores falsos (ADR-031) |
 | **035** *(v0.3)* | **Identidad y roles:** persona y rol separados (`user_roles` N:M); en el MVP una cuenta = un rol; admin con capacidades `platform` y `curator`; registro cerrado por invitación; primer admin por comando de arranque (§11.1) | Columna única `users.role`; una cuenta con selector de rol | Separa claramente quién aprende y quién revisa; evita la autotutoría dentro de una cuenta; el multirol futuro no exige migración. Decisión de Pablo, 2026-12-21 (P0-03) |
+| **036** *(v0.3.2)* | **Aprendibilidad inferida por el tutor:** `lexical_senses.learnability` llega nula de la importación; la asigna un tutor con la evidencia de sus estudiantes, con autor, fecha y motivo; solo afecta siembras futuras. Fuente de PHaVE: la lista oficial (ADR-013 de la propuesta) | Etiquetas externas (PHaVE 2.0, PHaVE Dictionary); calcularla solo con FSRS | La lista oficial no trae la etiqueta; la transparencia depende del aprendiz; el tutor decide con datos reales. Decisión de Pablo, 2026-12-21 (P0-37, tarjeta #75) |
 
 ---
 
