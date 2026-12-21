@@ -8,6 +8,12 @@
 
 ---
 
+## Cambios en v0.8.3 (`docs-v0.8.3`)
+
+| Cambio | Origen | Secciones |
+|---|---|---|
+| **Modelo de tutoría (P0-04):** tutor opcional, 1 activo por estudiante, alcance escalonado (ver ⊂ revisar ⊂ ajustar) elegido por el estudiante, título del libro oculto salvo permiso, autorrevisión guiada sin tutor | Pablo | §9D.0, §9D.7 |
+
 ## Cambios en v0.8.2 (`docs-v0.8.2`)
 
 | Cambio | Origen | Secciones |
@@ -681,6 +687,27 @@ Cuando el banco esté calibrado, el diagnóstico (CU-02) pasa a ser adaptativo: 
 
 ## 9D. Dimensión del tutor (nuevo v0.4) ⭐
 
+### 9D.0 Modelo de tutoría (v0.8.3, decisión de Pablo, P0-04)
+
+**El tutor es opcional y, como máximo, hay uno activo por estudiante.** El aprendizaje nunca depende de que exista un tutor; el tutor lo mejora.
+
+| Tema | Regla |
+|---|---|
+| **¿Obligatorio?** | No. Un estudiante puede usar la app sin tutor desde el primer día. |
+| **Cuántos** | **1 tutor activo** por estudiante en el MVP. Para cambiar de tutor, el estudiante revoca el vínculo actual y acepta otro. Un tutor puede tener varios estudiantes (máximo recomendado: 20, §9D.9). |
+| **Alcance del vínculo** | Escalonado y acumulativo: **ver** (progreso, trayectoria, mapa, señales; siempre incluido) ⊂ **revisar** (producciones entregadas, bandas, revisión semanal) ⊂ **ajustar** (CU-51, CU-51a). La invitación propone los tres; el estudiante puede desmarcar *revisar* o *ajustar* al aceptar y cambiarlo cuando quiera en "Mis datos". |
+| **Libro privado** | El tutor **no ve el título ni el capítulo** del libro del estudiante salvo que este active "Compartir título y capítulo". El texto de la lectura **nunca** se comparte (ADR-010). Sin ese permiso, la consola muestra "Lectura privada". |
+| **Revisión semanal (D10)** | Sigue siendo obligatoria **para el tutor** cuando el vínculo incluye *revisar*. Con solo *ver*, el tutor mira y comenta, pero no confirma bandas. |
+
+**Sin tutor (o con un vínculo revocado):**
+- El plan se calcula con la capa automática y las preferencias del estudiante (capas 1 y 3, §9D.2); no hay ajustes de tutor.
+- El plan inicial (CU-59) se aplica sin validación (CU-60) y queda marcado como provisional hasta la reevaluación.
+- Las bandas del evaluador LLM se muestran como **"sin revisión humana"** y la estimación las usa con su intervalo de incertidumbre más ancho.
+- La revisión semanal se convierte en una **autorrevisión guiada** del estudiante (≈ 5 min): mirar su semana, comparar su autoevaluación con la del evaluador y elegir una meta para la semana siguiente. Es metacognición, no un trámite.
+- No hay alertas de los días 7 y 10. Las impugnaciones (CU-18) van al admin con capacidad de curador (CU-25a).
+
+**Razón pedagógica:** la autonomía del estudiante (P10) es la regla; el tutor aporta una mirada experta que el estudiante decide cuánto abrir. La privacidad de lo que lee protege su motivación para elegir lecturas propias.
+
 ### 9D.1 Qué hace el tutor
 1. **Ve** a sus estudiantes: quién va en trayectoria, quién se desvía, quién dejó de practicar, qué producciones esperan revisión.
 2. **Entiende** el porqué: estimación por paper, banda, repertorio, cobertura del núcleo, dosis y producciones.
@@ -736,7 +763,7 @@ Si un ajuste del tutor choca con una guarda, la app lo rechaza y explica cuál.
 ### 9D.7 Privacidad y consentimiento (ADR-018)
 - Todos los estudiantes son **adultos** (D9). El vínculo tutor–estudiante requiere la **aceptación del propio estudiante**; no hay flujo de representante.
 - El tratamiento de datos personales debe ajustarse a la normativa de protección de datos aplicable (en Ecuador, la Ley Orgánica de Protección de Datos Personales) *[revisión legal pendiente antes de abrir la app a terceros]*.
-- El tutor ve progreso, producciones entregadas y feedback. **No ve** el contenido de la lectura privada del estudiante (ADR-010) ni grabaciones de voz salvo las que el estudiante entrega para revisión.
+- El tutor ve progreso, producciones entregadas y feedback, según el alcance que el estudiante aceptó (§9D.0). **No ve** el contenido de la lectura privada del estudiante (ADR-010), ni su título y capítulo salvo permiso expreso ni grabaciones de voz salvo las que el estudiante entrega para revisión.
 - El estudiante puede **revocar** el vínculo; los ajustes del tutor dejan de aplicarse.
 - Todo ajuste y toda revisión quedan en un **registro auditable** (quién, cuándo, qué, por qué).
 

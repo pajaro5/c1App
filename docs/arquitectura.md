@@ -3,7 +3,7 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.3
+**Estado:** Borrador v0.3.1
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
 
 **Cambios en v0.3:** respuesta a la observación P0-03 del equipo de desarrollo (decisión de Pablo, 2026-12-21). Nuevo **ADR-035 Identidad y roles**: se separa la persona (cuenta) del rol; el modelo de datos admite varios roles por persona (`user_roles`), pero en el MVP cada cuenta opera con un solo rol. Pablo usa cuentas separadas de aprendiz y tutor; su autotutoría es un `TutorLink` normal. Se define el rol **admin** con dos grupos de capacidades (plataforma y curador), el arranque del primer admin y la consola `/admin` (§4, §7, §11, §11.1, §13).
@@ -257,11 +257,16 @@ create table identity.tutor_links (
   tutor_id uuid not null references identity.users(id),
   learner_id uuid not null references identity.users(id),
   status text not null check (status in ('pending','active','revoked')),
-  scope jsonb not null default '{"adjust": true, "review": true}',
+  -- v0.3.1 (P0-04): view siempre; review/adjust y share_book_title los elige el estudiante
+  scope jsonb not null default '{"view": true, "review": true, "adjust": true, "share_book_title": false}',
   accepted_at timestamptz,
+  revoked_at timestamptz,
   unique (tutor_id, learner_id),
   check (tutor_id <> learner_id)  -- v0.3: nadie es tutor de su propia cuenta
 );
+-- v0.3.1 (P0-04, RN-51): como máximo un tutor activo por estudiante
+create unique index tutor_links_one_active_per_learner
+  on identity.tutor_links (learner_id) where status = 'active';
 
 -- content
 create table content.lexical_senses (
@@ -484,7 +489,7 @@ flowchart LR
 
 ## 11. Seguridad y privacidad
 
-- **Autorización en una capa de políticas** del servidor: cada caso de uso declara quién puede ejecutarlo; el acceso del tutor exige `TutorLink` activo y alcance suficiente. Tests de integración para cada política.
+- **Autorización en una capa de políticas** del servidor: cada caso de uso declara quién puede ejecutarlo; el acceso del tutor exige `TutorLink` activo y alcance suficiente (`view`, `review` o `adjust`, RN-52). El título del libro solo sale de la API si `share_book_title` es verdadero (RN-53). Tests de integración para cada política.
 - **Datos mínimos:** el texto del libro del estudiante es privado (ADR-010); el audio solo se guarda si el estudiante lo entrega para revisión, y se borra según una política de retención.
 - **Proveedores de IA:** configuración sin entrenamiento con los datos enviados; nunca se envían nombre ni correo, solo el texto a evaluar.
 - **Secretos** en variables de entorno del Droplet, fuera del repositorio.
