@@ -1,0 +1,3096 @@
+{
+  "meta": {
+    "id": "phave-list-2014",
+    "name": "PHaVE List",
+    "version": "2014-04-17",
+    "source_url": "https://www.norbertschmitt.co.uk/vocabulary-resources",
+    "citation": "Garnier, M., & Schmitt, N. (2014). The PHaVE List: A pedagogical list of phrasal verbs and their most frequent meaning senses. Language Teaching Research, 19(6), 645-666. https://doi.org/10.1177/1362168814559798",
+    "retrieved_at": "2026-12-21",
+    "license": "Uso libre con cita obligatoria (D8). Citar a Garnier y Schmitt (2014).",
+    "counts": {
+      "verbs": 150,
+      "senses": 288,
+      "verbs_with_1_sense": 58,
+      "verbs_with_2_senses": 52,
+      "verbs_with_3_senses": 34,
+      "verbs_with_4_senses": 6
+    },
+    "learnability": {
+      "status": "inferred_by_tutor",
+      "note": "La PHaVE List no incluye aprendibilidad. Decisión de Pablo (2026-12-21): el rol de tutor la infiere; el dataset deja el campo null."
+    },
+    "extraction": {
+      "primary": "PHaVE List PDF (2014) en norbertschmitt.co.uk",
+      "cross_check": "PHaVE Dictionary (150 JSON, 288 acepciones): mismas cifras y porcentajes; 8 definiciones y 5 ejemplos con variantes de redacción.",
+      "note": "Se usa la redacción de la PHaVE List oficial; learnability queda null y la infiere el tutor."
+    }
+  },
+  "verbs": [
+    {
+      "rank": 1,
+      "band": 1,
+      "verb": "go on",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Happen, take place",
+          "usage_pct": 64.5,
+          "example": "There is a debate going on right now between the two parties.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "(+ To) Proceed to do or tackle STH after doing STH else",
+          "usage_pct": 13.0,
+          "example": "Does anyone have any questions before I go on to the next chapter?",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "band": 1,
+      "verb": "pick up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Get or take SB/STH from a place",
+          "usage_pct": 70.5,
+          "example": "Can you pick up some food on the way home from work please?",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 3,
+      "band": 1,
+      "verb": "come back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Return to a place or a conversation topic",
+          "usage_pct": 96.5,
+          "example": "She came back to the kitchen with a bottle of fancy wine.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 4,
+      "band": 1,
+      "verb": "come up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "(+ with) Bring forth or produce",
+          "usage_pct": 34.0,
+          "example": "She instantly came up with a solution to the problem.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "(Be coming up) Be happening soon (esp. be broadcast soon)",
+          "usage_pct": 27.5,
+          "example": "Coming up after the news, our cooking program will feature cheese.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 5,
+      "band": 1,
+      "verb": "go back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Return to a place, time, situation, activity, conversation topic",
+          "usage_pct": 90.0,
+          "example": "He washed the dishes and went back to his room.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 6,
+      "band": 1,
+      "verb": "find out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Discover STH; obtain knowledge of STH",
+          "usage_pct": 100.0,
+          "example": "We need to find out who did this to her.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 7,
+      "band": 1,
+      "verb": "come out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Leave a place (room, building, container) or appear from it",
+          "usage_pct": 38.0,
+          "example": "She went into the bank and came out with some money.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Become known or revealed after being kept secret",
+          "usage_pct": 13.5,
+          "example": "The news came out that he was leaving the team.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "(Come out and do STH) Make public knowledge a privately held position",
+          "usage_pct": 11.5,
+          "example": "People need to come out and say what they think about it.",
+          "learnability": null
+        },
+        {
+          "sense": 4,
+          "definition": "Become available or released to the public (film, record, book)",
+          "usage_pct": 10.0,
+          "example": "Their new album is coming out next month.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 8,
+      "band": 1,
+      "verb": "go out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Leave a room, building, car, or one’s home to go to a social event",
+          "usage_pct": 56.5,
+          "example": "We should go out for dinner sometime.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "(Go out and do STH) Used as an intensifier, to highlight the active nature of what is being done",
+          "usage_pct": 19.5,
+          "example": "Do you think he’ll go out and buy the whole company?",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 9,
+      "band": 1,
+      "verb": "point out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Direct attention toward STH (fact, idea, information)",
+          "usage_pct": 89.0,
+          "example": "Experts have pointed out that eating too much sugar is extremely unhealthy.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 10,
+      "band": 1,
+      "verb": "grow up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Gradually advance in age and maturity",
+          "usage_pct": 98.0,
+          "example": "Seeing my kids growing up is such a lovely thing.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 11,
+      "band": 1,
+      "verb": "set up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Establish or create STH; arrange for STH to happen or exist",
+          "usage_pct": 64.5,
+          "example": "An advisory committee is being set up.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Place STH in a particular spot or position",
+          "usage_pct": 16.5,
+          "example": "We need to set up a few more chairs so everyone can sit down.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 12,
+      "band": 1,
+      "verb": "turn out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Prove or be discovered to happen or be",
+          "usage_pct": 91.0,
+          "example": "Her suspicion turned out to be justified.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 13,
+      "band": 1,
+      "verb": "get out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Leave a container (vehicle, room, building) or make SB/STH leave a container",
+          "usage_pct": 75.5,
+          "example": "These prisoners have no hope of ever getting out of jail.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 14,
+      "band": 1,
+      "verb": "come in",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Enter a place or area (room, building)",
+          "usage_pct": 65.0,
+          "example": "She opened the door and he came in.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Become involved in a situation",
+          "usage_pct": 14.0,
+          "example": "We need experts to come in and give us advice.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 15,
+      "band": 1,
+      "verb": "take on",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Undertake or handle (role, task, responsibility, problem, issue)",
+          "usage_pct": 42.0,
+          "example": "Nobody was willing to take on such an awful job.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Acquire or assume as one’s own (quality, meaning, colour, shape)",
+          "usage_pct": 41.5,
+          "example": "The story takes on a whole new meaning when you read it again.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 16,
+      "band": 1,
+      "verb": "give up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Stop doing or having STH; abandon (activity, belief, possession)",
+          "usage_pct": 80.5,
+          "example": "She had to give up smoking when she got pregnant.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 17,
+      "band": 1,
+      "verb": "make up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Form the whole of an amount or entity",
+          "usage_pct": 42.5,
+          "example": "Hispanics make up more than 15% of the U.S. population.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "(+ for) Compensate for STH lacking, lost or missed",
+          "usage_pct": 18.5,
+          "example": "Some solution has to be found to make up for such losses.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "(Make up one’s mind) Make a decision",
+          "usage_pct": 15.5,
+          "example": "You should make up your mind about who you will vote for.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 18,
+      "band": 1,
+      "verb": "end up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Finally do STH or be in a particular place, state, or situation after doing STH or as a consequence of it, esp. unexpectedly",
+          "usage_pct": 100.0,
+          "example": "She ended up having to sell her car after her accident.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 19,
+      "band": 1,
+      "verb": "get back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Return to a place, position, state, activity, conversation topic",
+          "usage_pct": 78.5,
+          "example": "She got back to London last Monday.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 20,
+      "band": 1,
+      "verb": "look up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Raise one’s eyes",
+          "usage_pct": 88.0,
+          "example": "He looked up from his book and shook his head.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 21,
+      "band": 1,
+      "verb": "figure out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Come to understand or determine STH",
+          "usage_pct": 100.0,
+          "example": "Despite her efforts, she couldn’t figure out what had happened.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 22,
+      "band": 1,
+      "verb": "sit down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move from a standing position to a sitting position",
+          "usage_pct": 100.0,
+          "example": "Please sit down and have a drink.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 23,
+      "band": 1,
+      "verb": "get up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Rise or cause to rise after lying in bed or sitting/kneeling",
+          "usage_pct": 92.0,
+          "example": "She got up out of her chair and put on her shoes.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 24,
+      "band": 1,
+      "verb": "take out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Remove STH/SB from somewhere (container or abstract whole)",
+          "usage_pct": 50.5,
+          "example": "He tore open the envelope and took out a few bills.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Invite to a recreational place or social event",
+          "usage_pct": 13.5,
+          "example": "You should take her out to this new Chinese restaurant.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Obtain an official document or service from an authority",
+          "usage_pct": 12.5,
+          "example": "I had to take out a loan to cover all my expenses.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 25,
+      "band": 1,
+      "verb": "come on",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Said to encourage SB to try harder, or do or say STH",
+          "usage_pct": 50.0,
+          "example": "Come on, don’t be shy and tell us your story.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Said to show SB disbelief, disagreement, or anger",
+          "usage_pct": 19.5,
+          "example": "Oh come on, you're just lying to me!",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 26,
+      "band": 2,
+      "verb": "go down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move down to a lower level or position",
+          "usage_pct": 29.0,
+          "example": "After hitting the iceberg, the ship began to go down.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Decrease in value or amount",
+          "usage_pct": 27.0,
+          "example": "I don’t think prices will go down.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Go from one place to another, esp. one that is further south or underneath",
+          "usage_pct": 18.0,
+          "example": "We went down to Australia last year.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 27,
+      "band": 2,
+      "verb": "show up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Make an appearance at a social or professional gathering",
+          "usage_pct": 81.0,
+          "example": "She didn’t show up at the meeting.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 28,
+      "band": 2,
+      "verb": "take off",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Remove STH (esp. piece of clothing or jewellery from one’s body)",
+          "usage_pct": 41.0,
+          "example": "I took off my shirt and went to bed.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Leave a place, especially suddenly",
+          "usage_pct": 28.5,
+          "example": "They jumped into the car and took off.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Leave the ground and rise into the air",
+          "usage_pct": 14.0,
+          "example": "The plane took off at 7am.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 29,
+      "band": 2,
+      "verb": "work out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Plan, devise or think about STH carefully or in detail",
+          "usage_pct": 33.0,
+          "example": "We still need to work out the details of the procedure.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Exercise in order to improve health or strength",
+          "usage_pct": 23.0,
+          "example": "He works out at the gym five times a week.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "(+ well/badly) Happen or develop in a particular way",
+          "usage_pct": 15.0,
+          "example": "Everything worked out well in the end.",
+          "learnability": null
+        },
+        {
+          "sense": 4,
+          "definition": "Prove to be successful",
+          "usage_pct": 12.5,
+          "example": "Despite our efforts, it just didn’t work out.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 30,
+      "band": 2,
+      "verb": "stand up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Rise to a standing position after sitting or lying down",
+          "usage_pct": 67.5,
+          "example": "He pushed away from the table and stood up.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "(Stand up and say STH) Make public knowledge a privately held position",
+          "usage_pct": 11.0,
+          "example": "Somebody’s got to stand up and say what’s wrong with this country.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 31,
+      "band": 2,
+      "verb": "come down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move from a higher spatial location to a lower one; fall/land onto the ground",
+          "usage_pct": 32.5,
+          "example": "Come down from the roof or you will hurt yourself.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "(+ to) Reduce itself to one particular thing that is the most important or essential matter",
+          "usage_pct": 20.5,
+          "example": "What it all comes down to is that the rules have not been respected.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Become lower in amount or value",
+          "usage_pct": 11.0,
+          "example": "Interest rates are currently coming down.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 32,
+      "band": 2,
+      "verb": "go ahead",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Proceed with a course of action without further hesitation",
+          "usage_pct": 99.0,
+          "example": "Go ahead and ask me your question!",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 33,
+      "band": 2,
+      "verb": "go up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Become higher in value; increase",
+          "usage_pct": 47.5,
+          "example": "Oil prices have gone up last year.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Move upward, or from a lower spatial location to a higher one",
+          "usage_pct": 20.5,
+          "example": "He could see a few hands go up in the audience.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 34,
+      "band": 2,
+      "verb": "look back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Think of STH again; reconsider STH past",
+          "usage_pct": 49.5,
+          "example": "Looking back on those days, we had a very happy life.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Look at STH/SB again after having momentarily looked elsewhere",
+          "usage_pct": 30.0,
+          "example": "He closed the dictionary and looked back to his notes.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 35,
+      "band": 2,
+      "verb": "wake up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Become (or make SB become) conscious again after being asleep",
+          "usage_pct": 92.0,
+          "example": "I was so tired that I woke up at 10 this morning.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 36,
+      "band": 2,
+      "verb": "carry out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Perform or complete (task, activity, study, experiment, attack, duties, etc)",
+          "usage_pct": 63.5,
+          "example": "The experiment was carried out by a well-known academic.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Put into execution; implement (plan, idea, wishes, orders, views, etc)",
+          "usage_pct": 34.0,
+          "example": "Economic reform will soon be carried out.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 37,
+      "band": 2,
+      "verb": "take over",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Gain control, management, or possession of STH/SB (task, job, political party, organisation)",
+          "usage_pct": 96.5,
+          "example": "After her father died, she took over the company.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 38,
+      "band": 2,
+      "verb": "hold up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Hold STH in a high position (e.g. above one’s waist or head), so it can be seen or reached",
+          "usage_pct": 54.0,
+          "example": "The professor held up the picture so everyone could see it.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Remain strong or in a fairly good condition after a bad period or the wear of time (person, business, device)",
+          "usage_pct": 14.0,
+          "example": "These are really old shoes but they’re holding up quite well.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Delay or prevent the progression of STH/SB",
+          "usage_pct": 11.5,
+          "example": "We were held up by heavy traffic.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 39,
+      "band": 2,
+      "verb": "pull out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Take STH/SB out of a container, thing or place",
+          "usage_pct": 75.0,
+          "example": "He reached in his pocket and pulled out a gun.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 40,
+      "band": 2,
+      "verb": "turn around",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move so as to face in the opposite direction",
+          "usage_pct": 67.5,
+          "example": "She turned around and walked out the door.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Make STH become better or more successful than it previously was (economy, business)",
+          "usage_pct": 24.5,
+          "example": "People have stopped believing the President could turn around the economy.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 41,
+      "band": 2,
+      "verb": "take up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Use a particular amount of space, time or effort",
+          "usage_pct": 25.5,
+          "example": "The rewriting of the document took up a whole afternoon.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Discuss or deal with (issue, idea, matter)",
+          "usage_pct": 17.5,
+          "example": "The Senate will take up the issue tomorrow.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Start doing a particular job or activity, esp. for pleasure",
+          "usage_pct": 10.5,
+          "example": "He took up gardening last year.",
+          "learnability": null
+        },
+        {
+          "sense": 4,
+          "definition": "Grasp an object, often moving it from a lower to a higher position",
+          "usage_pct": 10.0,
+          "example": "I have to take up the carpet before I start hoovering.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 42,
+      "band": 2,
+      "verb": "look down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Lower one’s eyes to see what is below",
+          "usage_pct": 92.0,
+          "example": "She looked down at the ground to see what she stepped on.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 43,
+      "band": 2,
+      "verb": "put up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Display or attach STH (e.g. to a wall) so it can be seen",
+          "usage_pct": 23.0,
+          "example": "They put up a few posters on the wall.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "(+ with) Be willing to accept STH unpleasant or not desirable; tolerate",
+          "usage_pct": 19.0,
+          "example": "I won’t put up with your bad behaviour for much longer.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Build or place STH somewhere",
+          "usage_pct": 18.0,
+          "example": "They’re putting up a new fence after the previous one fell apart.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 44,
+      "band": 2,
+      "verb": "bring back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Make STH/SB return to a place, state, situation, or conversation topic",
+          "usage_pct": 52.5,
+          "example": "This will bring back war into the country.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Bring STH one has taken from a place they come from",
+          "usage_pct": 22.5,
+          "example": "This is the hat he brought back from South America.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 45,
+      "band": 2,
+      "verb": "bring up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Raise for discussion or consideration",
+          "usage_pct": 59.5,
+          "example": "I didn’t think he would bring up the subject.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Care for/be responsible for a child until it becomes an adult",
+          "usage_pct": 17.5,
+          "example": "She brought up her children under very difficult circumstances.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 46,
+      "band": 2,
+      "verb": "look out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Look outside, or at the horizon",
+          "usage_pct": 50.5,
+          "example": "She liked to go by the window and look out at the garden.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Take care of SB and make sure they are well; protect SB’s interests",
+          "usage_pct": 25.5,
+          "example": "We look out for each other as if we were family.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 47,
+      "band": 2,
+      "verb": "bring in",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Bring STH to a place or situation",
+          "usage_pct": 52.0,
+          "example": "I brought in my laptop computer today because my office computer is broken.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Ask SB to do a particular job or task",
+          "usage_pct": 30.5,
+          "example": "He had been brought in to save the company.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 48,
+      "band": 2,
+      "verb": "open up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Make STH become available or possible, less limited",
+          "usage_pct": 42.5,
+          "example": "This opened up opportunities he would never have imagined.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Open STH (door, gate, book, bag)",
+          "usage_pct": 27.5,
+          "example": "She opened up the bag and grabbed some documents.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 49,
+      "band": 2,
+      "verb": "check out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Have a look at; examine STH/SB (esp. to get more information or make a judgement)",
+          "usage_pct": 97.0,
+          "example": "Check out our website for more information.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 50,
+      "band": 2,
+      "verb": "move on",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Start doing or discussing STH new (job, activity, conversation topic)",
+          "usage_pct": 42.0,
+          "example": "Let’s move on to our next topic.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Change physical location (spot, room, country)",
+          "usage_pct": 28.0,
+          "example": "She lived in New York, then London, and finally moved on to Rome.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Forget about a difficult experience and move forward mentally/emotionally",
+          "usage_pct": 25.0,
+          "example": "He’s had a difficult year but he’s now ready to move on.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 51,
+      "band": 3,
+      "verb": "put out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Make STH known or accessible to the public (information, products)",
+          "usage_pct": 47.0,
+          "example": "Police have put out a warning about thieves in the area.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Stop STH from burning or shining",
+          "usage_pct": 14.0,
+          "example": "The fire has finally been put out.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Place STH somewhere in order for it to be seen or used",
+          "usage_pct": 10.0,
+          "example": "I’ve put out some glasses and a bottle of wine.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 52,
+      "band": 3,
+      "verb": "look around",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Examine a place or one’s surroundings so as to view what it might contain or look for a particular thing",
+          "usage_pct": 100.0,
+          "example": "They entered the shop and looked around but nobody was there.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 53,
+      "band": 3,
+      "verb": "catch up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "(Be/Get caught up) Become involved in STH which prevents SB from making progress or moving forward",
+          "usage_pct": 26.0,
+          "example": "He is very busy and always caught up in his work.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Reach SB that is ahead by walking, running, or driving faster",
+          "usage_pct": 18.0,
+          "example": "She was running so fast that it was impossible to catch up with her.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Reach the same level or standard as SB who is more advanced",
+          "usage_pct": 14.0,
+          "example": "They made considerable improvements, which makes it hard for us to catch up.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 54,
+      "band": 3,
+      "verb": "go in",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Enter (place, area, room, building)",
+          "usage_pct": 90.0,
+          "example": "This restaurant looks really nice; let’s go in and have lunch.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 55,
+      "band": 3,
+      "verb": "break down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Stop working or functioning; fail or collapse (vehicle, device, relationship, negotiations)",
+          "usage_pct": 24.0,
+          "example": "Our car broke down yesterday.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Divide or separate into categories or smaller components so as to make it easier to understand or deal with",
+          "usage_pct": 20.0,
+          "example": "Let’s break down the task into three easy steps.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Lose control of one’s emotions and yield to tears or distress",
+          "usage_pct": 17.5,
+          "example": "He broke down at his son’s funeral.",
+          "learnability": null
+        },
+        {
+          "sense": 4,
+          "definition": "Undergo chemical decomposition; separate into different substances",
+          "usage_pct": 13.5,
+          "example": "Digestion breaks down food into small molecules.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 56,
+      "band": 3,
+      "verb": "get off",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Go away from, leave (train, bus, aircraft, lift)",
+          "usage_pct": 54.0,
+          "example": "You need to take the bus and get off at the third stop.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "(Get off to a ... start) Begin something in a certain way",
+          "usage_pct": 12.5,
+          "example": "The team has got off to a good start this season.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Manage to avoid serious trouble or consequences (esp. legal punishment)",
+          "usage_pct": 12.0,
+          "example": "It’s not right that he could commit such a crime and get off so easily.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 57,
+      "band": 3,
+      "verb": "keep up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move, progress or increase at the same rate or pace as SB/STH",
+          "usage_pct": 46.0,
+          "example": "Workers’ income has not kept up with inflation.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Make STH continue",
+          "usage_pct": 32.5,
+          "example": "This is amazing; keep up the good work!",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 58,
+      "band": 3,
+      "verb": "put down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Place STH/SB on the floor or on a flat surface",
+          "usage_pct": 62.0,
+          "example": "She put down her glass and left the bar.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 59,
+      "band": 3,
+      "verb": "reach out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Stretch an arm in order to hold, touch, or get STH that is within short distance",
+          "usage_pct": 48.5,
+          "example": "She reached out for the empty jar on the table.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Make an effort to address or communicate with SB, so as to help them or involve them in STH",
+          "usage_pct": 39.5,
+          "example": "The government’s efforts to reach out to right-wing voters have paid off.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 60,
+      "band": 3,
+      "verb": "go off",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Go somewhere, esp. for a particular purpose",
+          "usage_pct": 44.5,
+          "example": "He decided to go off to college.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Emit a loud noise or sudden light as a signal or warning",
+          "usage_pct": 22.0,
+          "example": "Let’s hope the alarm doesn’t go off.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Explode (bomb) or be fired (gun)",
+          "usage_pct": 14.0,
+          "example": "They could hear bombs going off at a distance.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 61,
+      "band": 3,
+      "verb": "cut off",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Remove a part of STH by cutting it",
+          "usage_pct": 27.0,
+          "example": "Take the carrots and cut the ends off.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Interrupt SB as they are speaking",
+          "usage_pct": 24.5,
+          "example": "The teacher cut off the student in the middle of her sentence.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "End the provision of STH, or be deprived of a provision (supply, money)",
+          "usage_pct": 23.5,
+          "example": "The government decided to cut off food supplies.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 62,
+      "band": 3,
+      "verb": "turn back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Turn around so as to face the opposite direction",
+          "usage_pct": 51.5,
+          "example": "Before leaving through the door, he turned back to kiss her goodbye.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Go back (or make SB/STH go back) in the direction SB/STH has come from",
+          "usage_pct": 25.5,
+          "example": "When the storm hit, we had to turn back.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 63,
+      "band": 3,
+      "verb": "pull up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Stop or cause a vehicle to stop",
+          "usage_pct": 47.0,
+          "example": "A van pulled up in front of them.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Move STH/SB from a lower position to a higher one; lift from the ground",
+          "usage_pct": 35.5,
+          "example": "She pulled up her scarf to cover her cold face.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 64,
+      "band": 3,
+      "verb": "set out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Start doing or working on STH, esp. with a particular goal in mind",
+          "usage_pct": 42.5,
+          "example": "I set out to discover the truth behind the story.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Start a journey",
+          "usage_pct": 26.5,
+          "example": "We set out for San Francisco on the following day.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Explain or present STH clearly, esp. officially and in writing",
+          "usage_pct": 16.0,
+          "example": "The official recommendations were set out in the document.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 65,
+      "band": 3,
+      "verb": "clean up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Get rid of dirt, mess, pollution, or chemical substances in a place or area",
+          "usage_pct": 74.0,
+          "example": "Make sure you clean up your mess because I won’t do it for you.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Make STH free from dangerous, unacceptable or controversial activities or contents",
+          "usage_pct": 22.0,
+          "example": "He was asked to clean up his bad language during his interview.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 66,
+      "band": 3,
+      "verb": "shut down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Stop (or make STH stop) working or operating (machine, computer, business, premise, strategy)",
+          "usage_pct": 94.0,
+          "example": "You should shut down your computer at night to save electricity.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 67,
+      "band": 3,
+      "verb": "turn over",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Surrender possession or control to SB/STH (esp. in authority)",
+          "usage_pct": 59.5,
+          "example": "The policeman turned over the criminal to the jail guard.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Change position so that the other side is facing towards the outside or the top, or another direction",
+          "usage_pct": 34.0,
+          "example": "Put the chicken on the grill and turn it over a few times.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 68,
+      "band": 3,
+      "verb": "slow down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move, proceed or progress at a slower pace (vehicle, economy)",
+          "usage_pct": 88.5,
+          "example": "Economic growth has dramatically slowed down.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 69,
+      "band": 3,
+      "verb": "wind up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "End up in a particular situation, condition or place, esp. an unpleasant one",
+          "usage_pct": 87.0,
+          "example": "They wound up having to pay off his debts.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 70,
+      "band": 3,
+      "verb": "turn up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Yield; be (or make STH be) found, discovered, or noticed",
+          "usage_pct": 48.0,
+          "example": "The search turned up solid evidence against him.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Increase the volume or level of STH",
+          "usage_pct": 21.5,
+          "example": "I really like this song; could you turn up the radio?",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Arrive or make an appearance somewhere",
+          "usage_pct": 14.0,
+          "example": "He turned up to the meeting half an hour late.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 71,
+      "band": 3,
+      "verb": "line up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Form or make SB/STH form into a line (also figurative)",
+          "usage_pct": 75.0,
+          "example": "Dozens of taxis were lined up at the entrance.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 72,
+      "band": 3,
+      "verb": "take back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Take STH/SB to a place, or time period (fig.), they were in before",
+          "usage_pct": 50.0,
+          "example": "After dinner, he took her back to her house.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Regain possession or control over STH",
+          "usage_pct": 33.5,
+          "example": "The politician’s ultimate goal is to take back the Senate.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 73,
+      "band": 3,
+      "verb": "lay out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Describe or explain STH clearly or in detail, esp. officially and in writing",
+          "usage_pct": 46.0,
+          "example": "The whole strategy was laid out in detail in a twenty-page document.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Spread STH out on a flat surface, so it can be seen or used",
+          "usage_pct": 35.0,
+          "example": "He laid out the plates on the table.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 74,
+      "band": 3,
+      "verb": "go over",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move towards a place or person, esp. by crossing an area (room, city, country)",
+          "usage_pct": 63.0,
+          "example": "She went over to the window so she could watch the scene.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Examine or discuss each part of STH in detail in order to understand or remember it better, or make sure it is correct",
+          "usage_pct": 20.0,
+          "example": "We need to go over the list once again.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 75,
+      "band": 3,
+      "verb": "hang up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Finish a conversation on the telephone by putting the receiver down or switching the phone off",
+          "usage_pct": 76.5,
+          "example": "He hung up the phone without letting her answer his question.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 76,
+      "band": 4,
+      "verb": "go through",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Experience STH difficult or unpleasant",
+          "usage_pct": 61.0,
+          "example": "You have to understand the tough situation she went through before judging her.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Be officially accepted or approved",
+          "usage_pct": 10.0,
+          "example": "I hope the tax cut goes through next year.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 77,
+      "band": 4,
+      "verb": "hold on",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Refuse to let go of STH",
+          "usage_pct": 57.0,
+          "example": "He held on to his job until the very last day.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Wait for a short time",
+          "usage_pct": 35.5,
+          "example": "I’ll be quick, please hold on for one minute.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 78,
+      "band": 4,
+      "verb": "pay off",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Pay the complete amount of STH",
+          "usage_pct": 49.0,
+          "example": "It will take a dozen years for him to pay off his debts.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Pay back the effort spent in doing STH by becoming profitable or effective",
+          "usage_pct": 48.5,
+          "example": "All the hard work will pay off in the end.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 79,
+      "band": 4,
+      "verb": "hold out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move one’s hand or an object in one’s hand forward or towards SB, in order to grab or give STH",
+          "usage_pct": 61.0,
+          "example": "He took the keys and held them out to her.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Hold STH as likely to happen or succeed (hope, possibility, prospect, promise)",
+          "usage_pct": 15.0,
+          "example": "We don’t hold out much hope of finding the murderer.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 80,
+      "band": 4,
+      "verb": "break up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "End or cause to end or fail (esp. relationship)",
+          "usage_pct": 59.0,
+          "example": "Their marriage broke up in 2007.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Divide into smaller parts or components",
+          "usage_pct": 34.5,
+          "example": "The USSR broke up into more than 10 countries.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 81,
+      "band": 4,
+      "verb": "bring out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Make a particular detail, quality or feeling more noticeable than it usually is",
+          "usage_pct": 36.0,
+          "example": "This haircut brings out the natural curl in your hair.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Make SB or STH available for the public or an audience to see, know or buy",
+          "usage_pct": 33.0,
+          "example": "The band was about to bring out their new album.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Take STH/SB out of a container or enclosed space",
+          "usage_pct": 27.0,
+          "example": "They brought out another plate from the kitchen.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 82,
+      "band": 4,
+      "verb": "pull back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move backwards or make SB/STH move backwards",
+          "usage_pct": 66.5,
+          "example": "She pulled back the hair from her face.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Withdraw or retreat from an activity or location, esp. military",
+          "usage_pct": 31.0,
+          "example": "The army was forced to pull back due to bad weather.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 83,
+      "band": 4,
+      "verb": "hang on",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Wait for a short time",
+          "usage_pct": 41.5,
+          "example": "Please hang on for a minute, I’ll be quick.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Refuse to let go of STH",
+          "usage_pct": 35.5,
+          "example": "He hung on to his job until the very last day.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 84,
+      "band": 4,
+      "verb": "build up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Increase or cause STH to increase, accumulate, or strengthen, especially progressively",
+          "usage_pct": 76.0,
+          "example": "Tension was building up among competitors.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 85,
+      "band": 4,
+      "verb": "throw out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Refuse to accept or consider (esp. by people of authority)",
+          "usage_pct": 29.0,
+          "example": "The president attempted to have the death penalty thrown out.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Put STH in a rubbish bin",
+          "usage_pct": 25.5,
+          "example": "He threw out a dozen empty boxes that were piled up in the room.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Make SB leave a place, activity or organization, esp. forcibly and unexpectedly",
+          "usage_pct": 21.0,
+          "example": "Several students were caught cheating and subsequently thrown out of school.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 86,
+      "band": 4,
+      "verb": "hang out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Spend time relaxing or enjoying oneself",
+          "usage_pct": 84.0,
+          "example": "I don't like to hang out with people I work with.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 87,
+      "band": 4,
+      "verb": "put on",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Put a piece of clothing or jewellery onto one’s body",
+          "usage_pct": 52.0,
+          "example": "You should put on your gloves, it’s really cold outside.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Present or stage (play, show, competition)",
+          "usage_pct": 14.5,
+          "example": "They put on such an incredible show last night!",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 88,
+      "band": 4,
+      "verb": "get down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "(+ to) Begin to pay serious attention to STH",
+          "usage_pct": 26.0,
+          "example": "We should get down to discussing those issues as soon as possible.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Lower one’s body as by kneeling, sitting or lying",
+          "usage_pct": 22.5,
+          "example": "Get down on your knees so you can get a better view.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Come down from STH; descend (car, horse, tree)",
+          "usage_pct": 17.5,
+          "example": "He loves climbing trees but finds it hard to get down.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 89,
+      "band": 4,
+      "verb": "come over",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Come to a place or area (spot, room, town, country), esp. towards SB or to join SB",
+          "usage_pct": 95.0,
+          "example": "Could you come over and give me a hand with this?",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 90,
+      "band": 4,
+      "verb": "move in",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Settle into a new house or place",
+          "usage_pct": 62.5,
+          "example": "He liked the house so much that he decided to move in immediately.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Go towards SB/STH, esp. to attack or take control of them",
+          "usage_pct": 34.0,
+          "example": "The assault was led by Lieutenant Jones, moving in from behind the hill.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 91,
+      "band": 4,
+      "verb": "start out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Start a life, existence, profession, or course of action in a particular way or by doing a particular thing",
+          "usage_pct": 95.0,
+          "example": "She started out as a shop assistant and gradually climbed the employment ladder.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 92,
+      "band": 4,
+      "verb": "call out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Speak or utter loudly",
+          "usage_pct": 79.0,
+          "example": "He could hear a voice call out his name.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 93,
+      "band": 4,
+      "verb": "sit up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Rise from a lying to a sitting position",
+          "usage_pct": 93.5,
+          "example": "The sudden noise made her sit up in her bed and listen.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 94,
+      "band": 4,
+      "verb": "turn down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Refuse or dismiss (request, offer, opportunity)",
+          "usage_pct": 82.5,
+          "example": "This is an opportunity you would be foolish to turn down.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 95,
+      "band": 4,
+      "verb": "back up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move or drive backwards a short way",
+          "usage_pct": 26.0,
+          "example": "He got into his car and backed up out of the alley.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Take action in order to support STH or make it happen",
+          "usage_pct": 21.0,
+          "example": "Politicians often fail to back up their words with actions.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Establish as valid or genuine",
+          "usage_pct": 20.5,
+          "example": "You have to back up your accusations with solid evidence.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 96,
+      "band": 4,
+      "verb": "put back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move STH/SB to a place, position, or state they were in before",
+          "usage_pct": 85.5,
+          "example": "Could you put the milk back in the fridge please?",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 97,
+      "band": 4,
+      "verb": "send out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Mail, send or distribute to a number of people",
+          "usage_pct": 57.0,
+          "example": "Hundreds of copies were sent out to the local population.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Send SB to a place for a particular purpose",
+          "usage_pct": 32.5,
+          "example": "Military troops were sent out to secure the region.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 98,
+      "band": 4,
+      "verb": "get in",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Go (or make STH/SB go) inside a place (car, house, room)",
+          "usage_pct": 65.5,
+          "example": "The new security lock prevents thieves from getting in.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "(+ on) Get involved in an exciting or profitable activity/opportunity",
+          "usage_pct": 12.5,
+          "example": "You should get in on the act!",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 99,
+      "band": 4,
+      "verb": "blow up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Explode or destroy STH with a bomb, or cause to be exploded or destroyed",
+          "usage_pct": 75.5,
+          "example": "Several attempts were made at blowing up official buildings.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 100,
+      "band": 4,
+      "verb": "carry on",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Continue to do or be involved with STH, or make STH continue (especially despite difficulty)",
+          "usage_pct": 66.0,
+          "example": "I would like to carry on working after I retire.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Engage or take part in",
+          "usage_pct": 15.0,
+          "example": "His illness makes it difficult for him to carry on conversations.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 101,
+      "band": 5,
+      "verb": "set off",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Start on a trip or journey",
+          "usage_pct": 30.5,
+          "example": "We will finish packing and set off in the morning.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Cause a device to explode, or a signal to start, esp. by accident",
+          "usage_pct": 27.5,
+          "example": "He accidentally set off my car alarm.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Make STH happen or emerge, esp. without intending to",
+          "usage_pct": 25.5,
+          "example": "Employees started to protest, setting off a dispute over workers’ rights.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 102,
+      "band": 5,
+      "verb": "keep on",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Continue doing STH without stopping, or repeatedly",
+          "usage_pct": 92.5,
+          "example": "She wiped tears off her cheeks but kept on crying.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 103,
+      "band": 5,
+      "verb": "run out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "(+ of) Use STH (or become used) completely so that nothing is left",
+          "usage_pct": 49.5,
+          "example": "We’ve run out of biscuits.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Leave suddenly, as if in a hurry",
+          "usage_pct": 34.0,
+          "example": "After the argument, she ran out into the garden and screamed.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 104,
+      "band": 5,
+      "verb": "make out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "See or hear with difficulty",
+          "usage_pct": 60.5,
+          "example": "I could barely make out his face in the dark.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Represent as being a particular way, esp. falsely",
+          "usage_pct": 11.0,
+          "example": "He was innocent, but the media made him out to be a criminal.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "(Make it out) Deal with a difficult situation successfully",
+          "usage_pct": 10.5,
+          "example": "We were lucky to make it out of the war alive.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 105,
+      "band": 5,
+      "verb": "shut up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Stop (or make SB/STH stop) talking or making a noise",
+          "usage_pct": 97.0,
+          "example": "Just sit down and shut up!",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 106,
+      "band": 5,
+      "verb": "turn off",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Stop a piece of equipment working temporarily or a supply flowing by turning a tap, pressing a button, or moving a switch",
+          "usage_pct": 69.5,
+          "example": "People were asked to turn off their phones.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Cause to feel intense dislike",
+          "usage_pct": 20.5,
+          "example": "His speech turned off left-wing voters.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 107,
+      "band": 5,
+      "verb": "bring about",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Cause to happen or emerge, esp. STH positive",
+          "usage_pct": 100.0,
+          "example": "This decision will bring about change in the political sphere.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 108,
+      "band": 5,
+      "verb": "step back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move back by lifting one’s foot and putting it down backwards",
+          "usage_pct": 72.0,
+          "example": "He stepped back when the big man threatened him.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Stop being involved in STH so as to consider it more carefully/objectively",
+          "usage_pct": 22.5,
+          "example": "We need to step back and take a broader perspective on the past events.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 109,
+      "band": 5,
+      "verb": "lay down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Put STH away or down on a surface, esp. because one has stopped using it",
+          "usage_pct": 31.0,
+          "example": "I laid down my book and stood up.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Lie flat on a surface, usually to rest",
+          "usage_pct": 28.0,
+          "example": "He laid the child down on the bed and wished her good night.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Lay the foundations of; establish or create",
+          "usage_pct": 17.0,
+          "example": "The principles of good conduct were laid down decades ago.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 110,
+      "band": 5,
+      "verb": "bring down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Cause SB/STH to move downward or fall to the ground",
+          "usage_pct": 32.5,
+          "example": "The rocket attack brought down the airliner.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Reduce the level, rate, or amount of STH",
+          "usage_pct": 26.0,
+          "example": "The company’s expenses need to be brought down.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Cause SB/STH in a position of power (government, president, system, organisation) to lose its power/status",
+          "usage_pct": 25.0,
+          "example": "They helped bring down one of the most corrupt dictatorships in history.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 111,
+      "band": 5,
+      "verb": "stand out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Distinguish oneself/itself by being better, more significant or more impressive than other people/things",
+          "usage_pct": 60.5,
+          "example": "Excellent product quality is what made the brand stand out from its competitors.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Be easily seen or noticeable",
+          "usage_pct": 38.0,
+          "example": "Flashing lights make planes stand out at night.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 112,
+      "band": 5,
+      "verb": "come along",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Appear or arrive; come into existence",
+          "usage_pct": 72.5,
+          "example": "Such an opportunity comes along only once in a lifetime.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Go somewhere with SB",
+          "usage_pct": 20.5,
+          "example": "We’re going to the cinema tonight; you should come along with us!",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 113,
+      "band": 5,
+      "verb": "play out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Happen or develop; be enacted or performed",
+          "usage_pct": 79.5,
+          "example": "The way these negotiations play out will have important consequences.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 114,
+      "band": 5,
+      "verb": "break out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Start suddenly, esp. STH undesirable and unpleasant",
+          "usage_pct": 69.5,
+          "example": "Riots broke out that night.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 115,
+      "band": 5,
+      "verb": "go around",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Go from one place/person to another; circulate",
+          "usage_pct": 76.0,
+          "example": "There is a rumour going around that she is pregnant.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 116,
+      "band": 5,
+      "verb": "walk out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Leave a place or event, especially suddenly or angrily",
+          "usage_pct": 81.5,
+          "example": "She walked out of the meeting feeling irritated by her colleagues.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 117,
+      "band": 5,
+      "verb": "get through",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "(+ to) Succeed in reaching a physical destination or stage",
+          "usage_pct": 27.0,
+          "example": "The food supplies never got through to the local population.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Be successfully communicated or understood",
+          "usage_pct": 22.5,
+          "example": "He needed to speak slowly and clearly so his message would get through to the audience.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Succeed in contacting SB on the telephone",
+          "usage_pct": 20.5,
+          "example": "I cannot seem to get through to the customer service department.",
+          "learnability": null
+        },
+        {
+          "sense": 4,
+          "definition": "Overcome STH, esp. difficult or unpleasant",
+          "usage_pct": 14.5,
+          "example": "He gave me useful advice, which helped me get through this difficult situation.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 118,
+      "band": 5,
+      "verb": "hold back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Decide not to do or say STH",
+          "usage_pct": 23.5,
+          "example": "They should not hold back from joining us if they want to.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Prevent SB/STH from reaching their full potential",
+          "usage_pct": 21.0,
+          "example": "You cannot let a few unmotivated pupils hold back the rest of the group.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Prevent SB/STH from going somewhere",
+          "usage_pct": 17.5,
+          "example": "Security guards tried to hold back the crowd.",
+          "learnability": null
+        },
+        {
+          "sense": 4,
+          "definition": "Contain an unwanted physical manifestation (tears, laughter, sigh, sneeze)",
+          "usage_pct": 16.0,
+          "example": "She was holding back the laughter with great effort.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 119,
+      "band": 5,
+      "verb": "write down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Record information on paper",
+          "usage_pct": 98.0,
+          "example": "You should write down his contact details in case you want to get in touch.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 120,
+      "band": 5,
+      "verb": "move back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Return to a place one has lived in before",
+          "usage_pct": 75.0,
+          "example": "We moved back to New York last year.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 121,
+      "band": 5,
+      "verb": "fill out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Complete a form or official document",
+          "usage_pct": 81.5,
+          "example": "We had to fill out a dozen forms in total.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 122,
+      "band": 5,
+      "verb": "sit back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Rest in a comfortable position against the back of a seat",
+          "usage_pct": 66.0,
+          "example": "She sat back in her chair and turned on the TV.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "(Sit back and do STH) Deliberately take no action/remain passive about STH",
+          "usage_pct": 34.0,
+          "example": "We won’t just sit back and watch the situation getting worse and worse.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 123,
+      "band": 5,
+      "verb": "rule out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Exclude STH as a possibility, plausible cause or explanation",
+          "usage_pct": 93.5,
+          "example": "They ruled out the possibility of a mass murder.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 124,
+      "band": 5,
+      "verb": "move up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Move to a better position; advance to a higher level/rank",
+          "usage_pct": 47.0,
+          "example": "She moved up from secretary to senior manager in just a few years.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Move upward, from a lower spatial location to a higher one",
+          "usage_pct": 22.5,
+          "example": "She put her hand on his shoulder and moved it up along the back of his neck.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 125,
+      "band": 5,
+      "verb": "pick out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Choose SB/STH among a number of alternatives",
+          "usage_pct": 71.5,
+          "example": "She picked out the best-looking dress she could find.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Detect/be noticed among a group of things or people",
+          "usage_pct": 19.0,
+          "example": "My mum could easily be picked out in the picture.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 126,
+      "band": 6,
+      "verb": "take down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Remove STH that was previously put up or put in place",
+          "usage_pct": 38.5,
+          "example": "After the exhibition, they took the paintings down.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Destroy, kill, or disable",
+          "usage_pct": 27.5,
+          "example": "The terrorists tried to take down the President's plane.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Take SB to a place, esp. further south or at a lower level",
+          "usage_pct": 18.0,
+          "example": "My dad decided to take us down to Florida.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 127,
+      "band": 6,
+      "verb": "get on",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "(+ with) Continue doing STH after stopping",
+          "usage_pct": 51.0,
+          "example": "We might as well get on with it if we want to finish on time.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Get on board some form of public transportation (train, bus, plane, elevator)",
+          "usage_pct": 14.5,
+          "example": "He got on the bus to go to school.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 128,
+      "band": 6,
+      "verb": "give back",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Return STH to its original owner/provider",
+          "usage_pct": 100.0,
+          "example": "It’s nice to be able to give back to the community.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 129,
+      "band": 6,
+      "verb": "hand over",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Give STH to SB by holding it in one’s hand and offering it to them",
+          "usage_pct": 58.5,
+          "example": "She turned around to hand over her keys to her husband.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Surrender control or responsibility for STH/SB to SB else, esp. officially",
+          "usage_pct": 41.5,
+          "example": "The government isn’t willing to hand over power to local authorities.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 130,
+      "band": 6,
+      "verb": "sum up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Express or represent the most important/representative facts, ideas, or characteristics of SB/STH, especially in a brief manner",
+          "usage_pct": 97.0,
+          "example": "He summed up the whole discussion in just a few minutes.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 131,
+      "band": 6,
+      "verb": "move out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Leave one’s place of residence permanently",
+          "usage_pct": 94.5,
+          "example": "Our neighbour is going to move out next month.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 132,
+      "band": 6,
+      "verb": "come off",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Become detached or removed from a larger whole",
+          "usage_pct": 34.0,
+          "example": "The button is coming off my shirt.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Appear or seem to be a particular way",
+          "usage_pct": 24.5,
+          "example": "He was tired and not prepared, and so came off poorly in the interview.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Be finished with STH; have completed STH",
+          "usage_pct": 17.5,
+          "example": "The team just came off an incredibly successful season.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 133,
+      "band": 6,
+      "verb": "pass on",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Circulate or communicate; give STH to SB after receiving it from SB else (information, ideas, object)",
+          "usage_pct": 37.5,
+          "example": "I got this message this morning and was asked to pass it on to you.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Transmit from one generation to the next (traditions, beliefs, skills, possessions)",
+          "usage_pct": 37.0,
+          "example": "These ancient traditions have been passed on from generation to generation.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Die (euphemism)",
+          "usage_pct": 12.5,
+          "example": "She has been very depressed since her mother passed on.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 134,
+      "band": 6,
+      "verb": "take in",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Provide a place for SB to live or stay",
+          "usage_pct": 24.5,
+          "example": "The family took her in when she was abandoned by her parents.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Fully understand or grasp the meaning of STH",
+          "usage_pct": 17.5,
+          "example": "You have to explain more thoroughly; it’s too difficult to take in.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Deceive by behaving in a dishonest way",
+          "usage_pct": 10.0,
+          "example": "He was very convincing, so I was easily taken in.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 135,
+      "band": 6,
+      "verb": "set down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Put something on a surface or on the ground",
+          "usage_pct": 75.0,
+          "example": "He carried the bags to his room and set them down.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 136,
+      "band": 6,
+      "verb": "sort out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Do what is needed to solve a problem, conflict or difficult situation",
+          "usage_pct": 51.0,
+          "example": "A few ideas were raised to sort out the company’s financial issues.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Find out information so as to understand STH",
+          "usage_pct": 25.5,
+          "example": "He will need some time to sort out the reasons for his failure.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 137,
+      "band": 6,
+      "verb": "follow up",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Take action about STH after a previous action or thing, esp. so as to reinforce its effect",
+          "usage_pct": 48.5,
+          "example": "You won’t be cured immediately after the operation; you will have to follow up with therapy.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Try to find more information about STH",
+          "usage_pct": 45.5,
+          "example": "Detectives are following up on a few promising leads.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 138,
+      "band": 6,
+      "verb": "come through",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Be clearly perceived, noticed or seen (feeling, emotion, quality)",
+          "usage_pct": 20.5,
+          "example": "Her disappointment came through by the tone of her voice.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Reach success or a desired goal despite difficulty",
+          "usage_pct": 20.0,
+          "example": "He worked really hard, and despite some difficulties, he came through in the end.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Arrive at a destination; come into view (train, ship)",
+          "usage_pct": 10.0,
+          "example": "We had to wait for a ship to come through and rescue us.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 139,
+      "band": 6,
+      "verb": "settle down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Adopt a quieter and steadier lifestyle",
+          "usage_pct": 31.0,
+          "example": "I just want to fall in love with the right guy and settle down.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Become calmer, quieter, more orderly",
+          "usage_pct": 26.5,
+          "example": "We need things to settle down before we can make a serious decision.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Get into a comfortable position, either sitting or lying",
+          "usage_pct": 20.0,
+          "example": "When he reached the top of the hill, he settled down in the grass to have a rest.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 140,
+      "band": 6,
+      "verb": "come around",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Come in the area near STH/SB",
+          "usage_pct": 45.0,
+          "example": "He came around to my room and kissed me goodnight.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "(+ to) Convert to an opinion or decision",
+          "usage_pct": 22.0,
+          "example": "I believe she will come around to our way of thinking eventually.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Happen again as a regular event, at its usual time",
+          "usage_pct": 10.0,
+          "example": "You’ll have to wait until summer comes around.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 141,
+      "band": 6,
+      "verb": "fill in",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "(+ for) Do SB’s work temporarily because they cannot or will not do it themselves",
+          "usage_pct": 31.0,
+          "example": "I had to fill in for her yesterday because she was ill.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "(+ on) Give SB extra or missing information they want or need",
+          "usage_pct": 29.5,
+          "example": "She filled Carol in on the plan.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Put material or substance into STH in order to make it full or complete",
+          "usage_pct": 19.0,
+          "example": "All the remaining holes had to be filled in with concrete.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 142,
+      "band": 6,
+      "verb": "give out",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Give to each of a large number of people",
+          "usage_pct": 40.0,
+          "example": "The committee gave out more than 100 copies in the last meeting.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Make known openly or publicly",
+          "usage_pct": 33.5,
+          "example": "You should be more careful and not give out your phone number so easily.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Collapse/fail; stop functioning properly (heart, knees)",
+          "usage_pct": 11.5,
+          "example": "At 95 years of age, her heart finally gave out.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 143,
+      "band": 6,
+      "verb": "give in",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Cease resistance to (liking/temptation/habit, or to SB’s demands/control)",
+          "usage_pct": 100.0,
+          "example": "She shouldn’t give in to her children’s demands.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 144,
+      "band": 6,
+      "verb": "go along",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Progress or proceed with an activity",
+          "usage_pct": 44.0,
+          "example": "You will learn as you go along.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Act in cooperation or express agreement",
+          "usage_pct": 28.0,
+          "example": "The Democrats are not likely to go along with the plan.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Go to a place or event, esp. without much planning",
+          "usage_pct": 15.5,
+          "example": "Would you like to go along with us to the party?",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 145,
+      "band": 6,
+      "verb": "break off",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Separate a part (or become separate) from a larger piece",
+          "usage_pct": 40.0,
+          "example": "He accidentally broke off a piece of wood from the fence.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Stop speaking, especially suddenly",
+          "usage_pct": 28.0,
+          "example": "“There is something that…” He broke off abruptly.",
+          "learnability": null
+        },
+        {
+          "sense": 3,
+          "definition": "Put an end to STH (relationship, discussion, talks, negotiations)",
+          "usage_pct": 24.0,
+          "example": "They broke off diplomatic relations in 1986.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 146,
+      "band": 6,
+      "verb": "put off",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Delay until a later time or date",
+          "usage_pct": 68.0,
+          "example": "Now that I had more free time, there was no excuse to put off exercising any longer.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Cause to feel intense dislike",
+          "usage_pct": 27.5,
+          "example": "The bad smell put everyone off.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 147,
+      "band": 6,
+      "verb": "come about",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Take place or happen/occur, esp. unexpectedly",
+          "usage_pct": 81.5,
+          "example": "I did not expect this to come about.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 148,
+      "band": 6,
+      "verb": "close down",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Stop operating or functioning",
+          "usage_pct": 87.0,
+          "example": "Non-profitable companies were closed down.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 149,
+      "band": 6,
+      "verb": "put in",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Put one thing inside another; include or insert",
+          "usage_pct": 50.0,
+          "example": "You need to put in your contact details in case there is a problem.",
+          "learnability": null
+        },
+        {
+          "sense": 2,
+          "definition": "Invest or devote so as to achieve STH (time, effort, work)",
+          "usage_pct": 26.5,
+          "example": "I put in ten hours a day at the office.",
+          "learnability": null
+        }
+      ]
+    },
+    {
+      "rank": 150,
+      "band": 6,
+      "verb": "set about",
+      "senses": [
+        {
+          "sense": 1,
+          "definition": "Begin a course of action, usually with a specific purpose/objective in mind",
+          "usage_pct": 97.0,
+          "example": "We set about laying the table before our guests arrived.",
+          "learnability": null
+        }
+      ]
+    }
+  ]
+}
