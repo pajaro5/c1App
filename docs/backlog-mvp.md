@@ -1,0 +1,828 @@
+# Backlog del MVP: app para aprobar Cambridge C1 Advanced
+
+**Autor:** Claude (arquitecto de software + diseño instruccional)
+**Para:** Pablo Robayo
+**Fecha:** 2026-12-21
+**Estado:** Borrador v0.2, para que Pablo revise prioridades
+**Fuentes:** `propuesta.md`, `casos-de-uso.md`, `arquitectura.md`, `CLAUDE.md` y los 20 mockups de `mockups/`.
+
+**Cambios en v0.2:** referencias a los documentos v0.8 y a la arquitectura v0.2; las 7 pantallas que faltaban ya tienen mockup (§8); §2.1 detalla qué cambia si se elige la consola del tutor primero (D12); los bancos de contenido van en `content/` (ADR-033). Si este backlog contradice esos documentos, mandan ellos.
+
+---
+
+## 0. Cómo leer este backlog
+
+- **Orden = orden de construcción.** Cada iteración (2 semanas) deja algo que Pablo puede usar como estudiante. No se empieza una historia si sus dependencias no están terminadas.
+- **Formato de cada historia:** ID · historia de usuario · caso de uso (CU) · pantalla (mockup) · `ExamTarget` · tamaño · dependencias · criterios de aceptación en Gherkin.
+- **Tamaño relativo:** S (≈ 1 día), M (2–3 días), L (4–5 días) para una persona con Claude Code. Sirve para comparar, no para prometer fechas.
+- **Definición de "terminado":** la de `CLAUDE.md` (criterios cubiertos por tests que pasan, `pnpm check` limpio, políticas de acceso probadas si se exponen datos de un estudiante, documentación al día).
+- **Primero el test:** cada escenario Gherkin se convierte en un test de integración o e2e antes de escribir el código.
+- **Textos del aprendiz en inglés**, como en los mockups. Los criterios citan esos textos tal cual.
+
+## 1. Supuestos
+
+| # | Supuesto | Consecuencia | Se revisa cuando… |
+|---|---|---|---|
+| **S-D6** | **Fecha del examen: sin definir. Estimación optimista de Pablo: dentro de un año (≈ diciembre de 2027).** | El horizonte por defecto del planificador pasa a ser configurable; para Pablo vale 12 meses. El ritmo (§7) se calcula con ese horizonte. | Pablo fije una fecha, o la decisión de inscripción de octubre de 2027 (§7.3). |
+| S-DEV | El desarrollo empieza en enero de 2027, con iteraciones de 2 semanas. | Las fechas de §7 son indicativas. Si el desarrollo es a medio tiempo, cada iteración dura el doble. | Se sepa quién programa y con qué dedicación. |
+| S-ROL | Durante el MVP Pablo es el primer estudiante y también su propio tutor. | La consola del tutor se prueba con datos reales desde el principio, aunque sea un solo usuario. | Entre el primer estudiante externo. |
+| S-LIC | Las listas léxicas (PHaVE y otras) son de uso libre (confirmado por Pablo, D8). | Se importa PHaVE sin bloqueo; la app sigue citando la fuente (RN-27). | — |
+| S-AI | El proveedor de LLM y de ASR no está elegido. | Todo se construye contra los puertos con `AI_MODE=fake`. Elegir proveedor es una tarea de la iteración 4 (H-410). | — |
+
+## 2. Hilo mínimo
+
+Es el recorrido más delgado que atraviesa todo el ciclo y toca el examen (casos de uso v0.7, §4):
+
+```
+CU-01 → CU-02 (bloque 1) → CU-59 → CU-47 → CU-45 → CU-09 → CU-10 → CU-11 → CU-14      ← Release 1
+      → CU-36 → CU-29 → CU-30 → CU-31 → CU-32                                          ← Release 2
+      → CU-02 (bloques 2 y 3) → CU-16 → CU-15b → CU-33 → CU-44
+      → CU-55 → CU-49 → CU-56 (CU-50, CU-52) → CU-60 → CU-24                           ← Release 3
+      → CU-51 (+51c) → CU-37 (UoE 1–4) → CU-57 → CU-48                                 ← MVP completo
+```
+
+### 2.1 Orden de construcción: decisión D12 (recomendado, pendiente de Pablo)
+
+La arquitectura v0.1 construía la consola del tutor **antes** del ciclo de lectura. Este backlog (y la arquitectura v0.2) proponen lo contrario:
+
+- **Por qué:** Pablo está estudiando ya y es el único estudiante durante el MVP. Lo que más aprendizaje le da cada día es el ciclo del capítulo (leer → capturar → primer encuentro → SRS → comprensión → escritura). La consola del tutor da valor cuando hay más estudiantes.
+- **Qué no cambia:** las guardas, la revisión semanal y el consentimiento siguen siendo obligatorios antes de que entre **cualquier otro estudiante** (Release 3).
+- **Cuándo conviene el orden original:** si otros estudiantes van a empezar antes de abril de 2027.
+
+**Qué cambia si Pablo elige la consola del tutor primero:**
+
+| Iteración | Orden recomendado (este backlog) | Orden alternativo |
+|---|---|---|
+| 3 | Lectura y captura (H-301 a H-304) | Evaluación con rúbrica y bloques 2 y 3 (H-410, H-411, H-401 a H-404) |
+| 4 | Evaluación con rúbrica y bloques 2 y 3 | Tutor y privacidad (H-601 a H-608) → **R3 en la semana 10** |
+| 5 | Comprensión y escritura (H-501 a H-504) → **R2 en la semana 12** | Lectura y captura |
+| 6 | Tutor y privacidad → **R3 en la semana 14** | Comprensión y escritura → **R2 en la semana 14** |
+| 7 | Igual en ambos | Igual en ambos |
+
+Las historias y sus criterios no cambian; solo su posición. La pista de contenido C-02 y C-04 tendría que estar lista 2 semanas antes (iteración 3).
+
+## 3. Mapa de releases
+
+| Release | Iteraciones | Qué puede hacer Pablo al terminar | Semana (desde ene 2027) |
+|---|---|---|---|
+| **R0 · Esqueleto** | 0 | Entrar con su cuenta a una app vacía desplegada en DigitalOcean | 2 |
+| **R1 · Práctica diaria** | 1–2 | Hacer el bloque 1 de la evaluación, recibir un plan provisional y practicar PHaVE cada día, también sin conexión | 6 |
+| **R2 · Ciclo del capítulo** | 3–5 | Leer su libro, capturar, hacer el primer encuentro, responder preguntas del capítulo y escribir en dos pasadas cada semana; terminar la evaluación inicial | 12 |
+| **R3 · Listo para otros estudiantes** | 6 | Revisarse como tutor cada semana; invitar a un estudiante con consentimiento y exportación o borrado de datos | 14 |
+| **R4 · MVP completo** | 7 | Ajustes del tutor con guardas, práctica de UoE Parts 1–4, mapa de conocimiento y trayectoria | 16 |
+| R5 · Listening y Speaking | 8–9 (después del MVP) | Audio auténtico con preguntas de actitud, dictogloss, club de lectura con IA | 20 |
+| R6 · Simulacros | 10–11 (después del MVP) | Simulacros cronometrados, reevaluación y estimación por paper | 24 (≈ junio 2027) |
+
+## 4. Pista de contenido (trabajo de experto, no de código)
+
+Estas tareas bloquean historias de código. Las hace Pablo, o alguien con criterio docente, y el desarrollador solo las carga. Conviene empezarlas **ya**, en paralelo a la iteración 0.
+
+| ID | Entregable | Bloquea | Para cuándo |
+|---|---|---|---|
+| **C-01** | Banco de la evaluación inicial: 10 descriptores "can do" B2/C1; prueba de vocabulario sí/no por bandas de frecuencia con pseudopalabras (≈ 60 palabras + 20 pseudopalabras); 20 ítems PHaVE de reconocimiento (bandas 1–3); **etapa 1** de UoE y Reading (12 ítems de enrutamiento). Cada ítem con su parte y subdestreza. | H-104 a H-107 | Iteración 1 |
+| **C-02** | Banco de la evaluación inicial, segunda parte: **etapa 2** fácil y difícil (12–16 ítems cada una); 2 extractos de Listening (Part 1 y Part 3) con audio; consigna del ensayo reducido; consigna del long turn y 2 preguntas de Part 4. | H-401 a H-404 | Iteración 4 |
+| **C-03** | Taxonomía de subdestrezas (`Subskill`) por parte del examen, empezando por UoE 1–4, Reading 5–8 y Writing. | H-103, H-703 | Iteración 1 |
+| **C-04** | Muestras ancla de Writing: al menos un texto por banda (2 a 5) para ensayo y para email, con bandas por criterio justificadas. | H-411 | Iteración 4 |
+| **C-05** | Banco de práctica UoE Parts 1–4: al menos 4 tareas completas por parte, con explicación por pregunta, validadas (CU-41). | H-702 | Iteración 7 |
+| **C-06** | Estrategia de cada parte del examen en menos de un minuto de lectura (CU-37a). | H-702, H-503 | Iteración 5 |
+| **C-07** | Banco de funciones (conceder, matizar, enfatizar…) y lista de estructuras C1 (`GrammarStructure`) con marco y ejemplo de otro tema. | H-503, H-504 | Iteración 5 |
+
+---
+
+## 5. Historias por iteración
+
+### Iteración 0 · Esqueleto que camina (R0)
+
+**H-001 · Repositorio y entorno local** · S
+Como desarrollador, quiero levantar todo con los comandos de `CLAUDE.md`, para empezar a trabajar en minutos.
+- CU: — · Pantalla: — · Dependencias: —
+```gherkin
+Escenario: Entorno local desde cero
+  Dado un clon limpio del repositorio
+  Cuando ejecuto "docker compose -f docker-compose.dev.yml up -d", "pnpm install", "pnpm db:migrate" y "pnpm dev"
+  Entonces la app responde en http://localhost:5173
+  Y "pnpm check" termina sin errores
+```
+
+**H-002 · Test de arquitectura** · S
+Como arquitecto, quiero que el build falle si un módulo importa la capa `infrastructure` de otro o consulta sus tablas, para que el monolito modular no se degrade.
+- CU: — · Dependencias: H-001
+```gherkin
+Escenario: Dependencia prohibida
+  Dado un archivo en modules/learner que importa modules/content/infrastructure
+  Cuando ejecuto "pnpm check"
+  Entonces falla y nombra el archivo y la regla rota
+```
+
+**H-003 · CI y despliegue** · M
+Como desarrollador, quiero que cada push a `main` se pruebe y se despliegue en el Droplet, para no desplegar a mano.
+- CU: — · Dependencias: H-001
+```gherkin
+Escenario: Despliegue con migraciones
+  Dado un commit en main con una migración nueva
+  Cuando termina el pipeline
+  Entonces la migración está aplicada en producción
+  Y el test de humo de Playwright pasa contra la URL de producción
+```
+
+**H-004 · Iniciar sesión** · M
+Como usuario, quiero entrar con Google o con un enlace mágico, para no tener otra contraseña.
+- CU: CU-01 · Pantalla: `SignIn` · Dependencias: H-001
+```gherkin
+Escenario: Enlace mágico
+  Dado un correo sin cuenta
+  Cuando pide un enlace y lo abre dentro de su vigencia
+  Entonces tiene una cuenta con rol "learner" y una sesión activa
+
+Escenario: Enlace vencido
+  Dado un enlace mágico con más de 15 minutos
+  Cuando lo abre
+  Entonces ve "This link has expired" y puede pedir otro
+```
+
+**H-005 · Roles y capa de políticas** · M
+Como arquitecto, quiero que cada caso de uso declare quién puede ejecutarlo en el servidor, para que la autorización no dependa de la interfaz.
+- CU: CU-01 · Dependencias: H-004
+```gherkin
+Escenario: Acceso denegado por rol
+  Dado un usuario con rol "learner"
+  Cuando llama a una acción del tutor
+  Entonces recibe 403
+  Y el intento queda en el registro de auditoría sin datos personales
+```
+
+**H-006 · Copias de seguridad** · S
+Como responsable del servicio, quiero un `pg_dump` cifrado diario en Spaces y una prueba de restauración documentada, para no perder el progreso de nadie.
+- Dependencias: H-003
+```gherkin
+Escenario: Restauración
+  Dado el respaldo de anoche
+  Cuando ejecuto el procedimiento de restauración en una base vacía
+  Entonces la base restaurada tiene el mismo número de filas en attempts que producción a esa hora
+```
+
+---
+
+### Iteración 1 · Datos base y bloque 1 de la evaluación (camino a R1)
+
+**H-101 · Importar PHaVE** · M
+Como administrador, quiero importar la lista PHaVE con sus 150 verbos y 288 acepciones, rango, aprendibilidad y ejemplo, para que el núcleo exista como contenido.
+- CU: CU-47 · `ExamTarget`: UoE 1 · Dependencias: H-001
+```gherkin
+Escenario: Importación completa
+  Dado el archivo de PHaVE preparado desde Garnier y Schmitt (2014)
+  Cuando ejecuto la importación
+  Entonces hay 150 LexicalItem y 288 LexicalSense con origen "PHaVE"
+  Y cada acepción guarda la versión de la lista y la cita (RN-27)
+
+Escenario: Importación repetida
+  Dado que PHaVE ya está importada
+  Cuando la importo otra vez
+  Entonces no se duplican ítems
+```
+
+**H-102 · Modelo de ítems y repertorio** · M
+Como desarrollador, quiero las tablas de `LexicalItem`, `LexicalSense`, `GrammarStructure` y `LearnerItem` con dos pistas FSRS, para que todo lo demás se apoye en ellas.
+- CU: CU-14 (base) · Dependencias: H-101
+```gherkin
+Escenario: Dos pistas por ítem
+  Cuando se crea un LearnerItem
+  Entonces tiene una pista FSRS receptiva y una productiva independientes
+  Y su estado de dominio es "noticed"
+```
+
+**H-103 · `ExamTarget` obligatorio** · S
+Como arquitecto, quiero que ninguna `Task` se pueda crear sin `ExamTarget` (paper · parte · subdestreza), para cumplir la regla de alineación.
+- CU: S6 · ADR-012 · Dependencias: H-102, C-03
+```gherkin
+Escenario: Tarea sin alineación
+  Cuando el código intenta crear una Task sin exam_target
+  Entonces la operación falla con un error de validación
+  Y no se guarda nada
+```
+
+**H-104 · Pantalla de bienvenida de la evaluación** · S
+Como estudiante nuevo, quiero ver los tres bloques, cuánto dura cada uno y para qué sirve, para empezar sin miedo.
+- CU: CU-02 paso 1 · Pantalla: `PlacementStart` · Dependencias: H-004
+```gherkin
+Escenario: Primera entrada
+  Dado un estudiante sin evaluación
+  Cuando entra a la app
+  Entonces ve "Find your starting point" con los 3 bloques y su duración
+  Y el texto "There is no pass or fail"
+```
+
+**H-105 · Perfil, metas y autoevaluación** · M
+Como estudiante, quiero indicar mi fecha de examen (o que no la sé), mis minutos diarios, mis intereses y autoevaluarme con 10 descriptores, para que el plan parta de mí.
+- CU: CU-02b, CU-03 · Pantalla: `PlacementStart` (sin mockup propio del formulario) · Dependencias: H-104
+```gherkin
+Escenario: Sin fecha de examen
+  Dado que el estudiante elige "I don't have a date yet"
+  Cuando termina el perfil
+  Entonces el horizonte del plan es el valor configurado (12 meses para Pablo)
+  Y "Today" le recuerda cada 4 semanas que puede fijar la fecha
+```
+> Nota: el caso de uso CU-02 (flujo 2a) dice 6 meses por defecto. Este backlog lo vuelve **configurable** por el supuesto S-D6.
+
+**H-106 · Prueba de vocabulario y de phrasal verbs** · M
+Como estudiante, quiero una prueba sí/no corta y 20 acepciones de PHaVE en contexto, para que la app sepa cuánto vocabulario tengo y dónde empieza el núcleo.
+- CU: CU-02c · Pantalla: `PlacementVocab` · `ExamTarget`: UoE 1 · Dependencias: H-105, C-01
+```gherkin
+Escenario: Corrección por pseudopalabras (RN-43)
+  Dado que el estudiante marca como conocidas 5 de 20 pseudopalabras
+  Cuando termina la prueba
+  Entonces el tamaño estimado de vocabulario se corrige a la baja
+  Y el resultado se muestra como un rango
+
+Escenario: Banda PHaVE inicial
+  Dado que reconoce 9 de 10 acepciones de la banda 1 y 4 de 10 de la banda 2
+  Cuando termina la prueba
+  Entonces la banda inicial de siembra es la 2
+  Y las acepciones reconocidas quedan en estado "recognized"
+```
+
+**H-107 · Etapa 1 de Use of English y Reading** · M
+Como estudiante, quiero 12 preguntas de enrutamiento, para que la etapa 2 tenga mi nivel.
+- CU: CU-02d · Pantalla: estilo de `Practice` · `ExamTarget`: UoE 1–4, Reading 5 · Dependencias: H-105, C-01
+```gherkin
+Escenario: Enrutamiento (RN-44)
+  Dado que el estudiante acierta 8 de 12
+  Cuando termina la etapa 1
+  Entonces queda asignada la etapa 2 difícil
+
+Escenario: Retomar donde lo dejó
+  Dado que el estudiante cerró la app en la pregunta 7
+  Cuando vuelve
+  Entonces continúa en la pregunta 7 con sus respuestas anteriores guardadas
+```
+
+**H-108 · Plan provisional tras el bloque 1** · M
+Como estudiante, quiero un plan provisional en cuanto termino el bloque 1, para empezar a practicar el mismo día.
+- CU: CU-59 · Pantalla: `PlacementResult` (versión provisional) · Dependencias: H-106, H-107
+```gherkin
+Escenario: Plan provisional
+  Dado que el estudiante terminó solo el bloque 1
+  Cuando se genera el plan
+  Entonces el PlanSnapshot está marcado "provisional"
+  Y ninguna destreza tiene menos de 10 % del tiempo
+  Y la banda inicial de PHaVE y el límite de ítems nuevos están fijados
+
+Escenario: Sin aprobado ni reprobado (RN-45)
+  Cuando ve su resultado
+  Entonces ninguna pantalla contiene "pass", "fail", "aprobado" ni "reprobado"
+```
+
+---
+
+### Iteración 2 · SRS y sesión diaria (R1 · Práctica diaria)
+
+**H-201 · Registrar intento y reprogramar** · L
+Como estudiante, quiero que cada respuesta reprograme el ítem según lo bien que lo produje, para repasar justo cuando lo necesito.
+- CU: CU-14 · ADR-022, ADR-028 · Dependencias: H-102
+```gherkin
+Escenario: Reconocer actualiza la pista receptiva (RN-36)
+  Dado un ítem en "noticed"
+  Cuando lo reconoce correctamente en contexto
+  Entonces cambia la fecha de la pista receptiva
+  Y la pista productiva no cambia
+  Y su estado es como máximo "recognized"
+
+Escenario: Intento idempotente
+  Dado un intento con id generado en el cliente
+  Cuando el servidor lo recibe dos veces
+  Entonces hay un solo Attempt y un solo ReviewLog
+
+Escenario: Mapeo versionado (RN-08)
+  Cuando se guarda un ReviewLog
+  Entonces incluye la versión de la función de mapeo
+```
+
+**H-202 · Generar la cola diaria y sembrar PHaVE** · M
+Como estudiante, quiero que cada día la app me prepare repasos y unas pocas acepciones nuevas del núcleo, para avanzar sin saturarme.
+- CU: CU-09, CU-45 · `ExamTarget`: UoE 1 · Dependencias: H-201, H-108
+```gherkin
+Escenario: Tope del núcleo
+  Dado un límite de 10 ítems nuevos y ritmo PHaVE de 4 al día
+  Cuando se genera la cola
+  Entonces entran como máximo 4 acepciones nuevas de PHaVE (nunca más de la mitad de los nuevos)
+  Y salen de la banda activa en orden de rango y número de acepción
+
+Escenario: Avance de banda
+  Dado que el 80 % de las acepciones de la banda 1 están en "recognized" o más
+  Cuando se genera la cola
+  Entonces la siembra pasa a la banda 2
+```
+
+**H-203 · Tres actividades tipo H5P** · L
+Como estudiante, quiero practicar cada ítem con una actividad acorde a su estado (arrastrar palabras, completar el hueco, escribir desde la definición), para pasar de reconocer a producir.
+- CU: CU-11.2, CU-11.3 · Pantalla: `Practice` (escala de estados) · `ExamTarget`: UoE 1, 2, 4 · Dependencias: H-201
+```gherkin
+Escenario: La actividad depende del estado
+  Dado un ítem en "recognized"
+  Cuando aparece en la sesión
+  Entonces se muestra como "Fill in the Blanks" con pista
+  Y el intento actualiza la pista productiva
+
+Escenario: Objetivos táctiles
+  Cuando se muestra cualquier actividad
+  Entonces cada control interactivo mide al menos 44 × 44 px y es un button o un enlace real
+```
+
+**H-204 · Sesión diaria** · L
+Como estudiante, quiero una sesión de 15–20 minutos con repaso, bloque del día y cierre, para estudiar a diario en poco tiempo.
+- CU: CU-10 · Pantalla: `Main` (Today) e inicio de sesión; cierre en `SessionClose` · Dependencias: H-202, H-203
+```gherkin
+Escenario: Práctica disponible tras el bloque 1
+  Dado que el estudiante completó solo el bloque 1
+  Cuando abre "Today"
+  Entonces ve una sesión basada en un plan provisional
+  Y un aviso de que faltan los bloques 2 y 3
+
+Escenario: Tope de duración (RN-03)
+  Dado un tiempo objetivo de 18 minutos
+  Cuando llega a 21,6 minutos con ítems pendientes
+  Entonces la app ofrece terminar y pasa lo pendiente a mañana sin penalizar
+
+Escenario: Cierre
+  Cuando termina la sesión
+  Entonces ve qué ítems subieron de estado
+  Y elige "one chunk for tomorrow"
+```
+
+**H-205 · Sin conexión y sincronización** · L
+Como estudiante, quiero practicar en el bus sin señal y que todo se suba después, para no depender de la conexión.
+- CU: CU-10 (4e), CU-22 · ADR-002, ADR-028 · Dependencias: H-204
+```gherkin
+Escenario: Sesión offline con producción abierta
+  Dado que el estudiante no tiene conexión
+  Y la cola incluye un ítem en "produced_with_cue" que requiere el LLM
+  Cuando escribe su respuesta
+  Entonces el intento se guarda localmente como "pending evaluation"
+  Y la fecha FSRS del ítem no cambia hasta sincronizar
+
+Escenario: Sincronización
+  Dado 12 intentos hechos offline
+  Cuando vuelve la conexión
+  Entonces los 12 llegan al servidor una sola vez y en orden
+```
+
+**H-206 · Repertorio** · S
+Como estudiante, quiero ver mis ítems por estado, para saber qué ya produzco.
+- CU: CU-19 · Pantalla: `Progress` (sección Repertoire) · Dependencias: H-201
+```gherkin
+Escenario: Conteo por estado
+  Dado 3 ítems en "noticed" y 2 en "recognized"
+  Cuando abre el repertorio
+  Entonces ve "3 Noticed" y "2 Recognised"
+```
+
+> **Fin de R1.** Pablo puede usar la app a diario para PHaVE. Recomendación: desde aquí, dejar el mazo de Anki del prototipo y migrar a la app.
+
+---
+
+### Iteración 3 · Lectura y captura (camino a R2)
+
+**H-301 · Registrar libro y capítulo, importar el pasaje** · M
+Como estudiante, quiero registrar el libro que leo y pegar el pasaje del capítulo, para que la app trabaje con mi lectura.
+- CU: CU-36, CU-05 · ADR-010 · Pantalla: `Main` ("Reading now") · Dependencias: H-102
+```gherkin
+Escenario: Texto privado (ADR-010)
+  Dado que el estudiante pega el pasaje del capítulo 3
+  Cuando se guarda
+  Entonces el texto solo es visible para ese estudiante
+  Y nunca entra al banco compartido ni a la vista del tutor
+```
+
+**H-302 · Lector con captura** · L
+Como estudiante, quiero tocar una palabra mientras leo y guardarla en menos de 5 segundos con una glosa breve, para no cortar la lectura.
+- CU: CU-29, CU-07 · Pantalla: `Reader` · `ExamTarget`: indirecto (UoE 1–4) · Dependencias: H-301
+```gherkin
+Escenario: Captura rápida (RN-13)
+  Dado que el estudiante lee el capítulo 3
+  Cuando toca "reluctant"
+  Entonces ve una glosa en contexto
+  Y puede guardar la captura con un solo toque más
+
+Escenario: Captura sin conexión
+  Dado que no hay conexión
+  Cuando captura una palabra
+  Entonces se guarda sin glosa ni triage
+  Y ambos se completan al sincronizar
+```
+
+**H-303 · Triage y propuesta de chunk** · M
+Como estudiante, quiero que la app sugiera si la palabra vale la pena y me proponga el chunk completo, para no llenar el repaso de palabras que no necesito.
+- CU: CU-30, CU-30a, CU-30b · ADR-009 · Pantalla: `Reader` · `ExamTarget`: UoE 1, 4 · Dependencias: H-302
+```gherkin
+Escenario: Captura con propuesta de chunk
+  Cuando captura "odds" en "may the odds be ever in your favour"
+  Entonces la app propone "the odds are in someone's favour"
+  Y sugiere el triage "High value"
+
+Escenario: Término propio del libro (RN-15)
+  Cuando captura "tesserae" y confirma "Book-only"
+  Entonces queda como glosa y no se programa en FSRS
+
+Escenario: Acepción ya cubierta por PHaVE
+  Dado que la acepción capturada es de PHaVE y ya está en el repertorio
+  Cuando la captura
+  Entonces se añade la frase de contexto al ítem existente y no se duplica
+
+Escenario: Aviso de sobrecarga (RN-14)
+  Dado 15 capturas de alto valor en el capítulo
+  Cuando hace la número 16
+  Entonces ve un aviso de que el capítulo puede estar por encima de su nivel
+```
+
+**H-304 · Primer encuentro** · L
+Como estudiante, quiero ver forma, significado, uso, compañeros frecuentes y familia de palabras del chunk, y usarlo una vez, antes de que entre al repaso.
+- CU: CU-31 · Pantalla: `FirstEncounter` · `ExamTarget`: UoE 3, UoE 1 · Dependencias: H-303
+```gherkin
+Escenario: Del primer encuentro al SRS
+  Dado un chunk capturado como "High value"
+  Cuando completa la frase de "Now you"
+  Entonces el ítem entra a la cola con su frase de contexto auténtica (RN-02)
+  Y la familia de palabras queda disponible para UoE Part 3
+
+Escenario: Límite diario (RN-01)
+  Dado que ya entraron 10 ítems nuevos hoy
+  Cuando completa otro primer encuentro
+  Entonces el ítem queda en "pending" para mañana y se le avisa sin bloquearlo
+```
+
+---
+
+### Iteración 4 · Motor de evaluación y evaluación inicial completa (camino a R2)
+
+**H-410 · Elegir proveedor de LLM y ASR** · S
+Como responsable del producto, quiero comparar 2 proveedores en costo, calidad y política de datos (sin entrenamiento con nuestros datos), para conectar el adaptador real.
+- Dependencias: — · Entregable: un ADR nuevo en la arquitectura.
+
+**H-411 · Evaluar producción con rúbrica (asíncrono)** · L
+Como estudiante, quiero bandas por criterio con evidencia citada de mi texto, para saber qué hice bien y qué mejorar.
+- CU: CU-16 · ADR-004, ADR-020 · `ExamTarget`: Writing · Dependencias: H-410, C-04
+```gherkin
+Escenario: Respuesta inválida
+  Dado que el LLM devuelve un JSON que no cumple el esquema dos veces
+  Cuando termina la evaluación
+  Entonces queda "pending" y el estudiante ve un aviso
+
+Escenario: Sin evidencia no hay banda (RN-10)
+  Dado un criterio sin evidencia citada
+  Cuando se muestra el feedback
+  Entonces esa banda no aparece
+
+Escenario: Trazabilidad (RN-11)
+  Cuando se guarda una evaluación
+  Entonces incluye la versión de la rúbrica, del prompt y del modelo
+
+Escenario: Máximo dos mejoras (RN-12)
+  Cuando se muestra el feedback
+  Entonces primero aparece lo logrado y después como máximo 2 mejoras
+```
+
+**H-401 · Bloque 2: etapa 2 y Listening** · M
+Como estudiante, quiero hacer la etapa 2 de mi nivel y dos extractos de Listening, para afinar mi punto de partida.
+- CU: CU-02d, CU-02e · Pantalla: `PlacementStart` · `ExamTarget`: UoE 1–4, Reading 5 y 7, Listening 1 y 3 · Dependencias: H-107, C-02
+```gherkin
+Escenario: Audio dos veces
+  Cuando escucha un extracto
+  Entonces puede reproducirlo como máximo 2 veces, como en el examen
+```
+
+**H-402 · Bloque 3: Writing reducido** · M
+Como estudiante, quiero escribir un ensayo corto (150–180 palabras, 25 minutos), para que la app estime mi Writing.
+- CU: CU-02f · `ExamTarget`: Writing 1 · Dependencias: H-411
+```gherkin
+Escenario: Bandas provisionales (RN-46)
+  Cuando entrega el ensayo
+  Entonces recibe bandas marcadas "pending tutor confirmation"
+  Y se detectan las estructuras C1 que usó y las que evitó
+```
+
+**H-403 · Bloque 3: Speaking grabado** · M
+Como estudiante, quiero grabar un long turn de 1 minuto y 2 respuestas de Part 4, para que la app estime mi Speaking.
+- CU: CU-02g, CU-24b · `ExamTarget`: Speaking 2 y 4 · Dependencias: H-410
+```gherkin
+Escenario: Consentimiento de voz
+  Dado que el estudiante no ha dado consentimiento de voz
+  Cuando abre el bloque de Speaking
+  Entonces se le pide antes de grabar
+
+Escenario: Sin micrófono (5a)
+  Dado que no puede grabar
+  Cuando salta el bloque
+  Entonces Speaking usa solo la autoevaluación con un intervalo muy amplio
+  Y queda una señal para el tutor
+```
+
+**H-404 · Resultado de la evaluación inicial** · M
+Como estudiante, quiero ver mi punto de partida por destreza con su rango, mi meta y el plan de 2 semanas, para entender por dónde empiezo.
+- CU: CU-02 paso 6, CU-59 · Pantalla: `PlacementResult` · Dependencias: H-401 a H-403
+```gherkin
+Escenario: Punto de partida
+  Cuando termina el bloque 3
+  Entonces ve una estimación por destreza con su intervalo
+  Y el texto "Provisional · your tutor will confirm your writing and speaking results this week"
+  Y se crea la primera revisión semanal en modo "evaluación inicial"
+```
+
+---
+
+### Iteración 5 · Comprensión y escritura semanal (R2 · Ciclo del capítulo)
+
+**H-501 · Preguntas del capítulo** · L
+Como estudiante, quiero preguntas literales, de inferencia y una crítica sobre mi pasaje, con la estrategia de Reading Part 5, para leer como pide el examen.
+- CU: CU-32, CU-42 · Pantalla: `Comprehension` · `ExamTarget`: Reading 5, 7, 8 · Dependencias: H-301, H-411
+```gherkin
+Escenario: Validador (RN-16)
+  Cuando se genera una pregunta de inferencia
+  Entonces solo se muestra si tiene una única respuesta correcta y apoyo textual identificable
+
+Escenario: Derechos de autor (RN-17)
+  Cuando se muestra cualquier pregunta
+  Entonces no reproduce más de una frase corta del libro
+
+Escenario: ¿Por qué?
+  Dado una respuesta incorrecta
+  Cuando toca "Why?"
+  Entonces ve la línea del pasaje que da la respuesta
+```
+
+**H-502 · Planificar antes de escribir** · M
+Como estudiante, quiero elegir la estructura del texto, 2–3 chunks y una estructura C1 que intentaré usar, para escribir con un plan.
+- CU: CU-15b · Pantalla: `WritingPlan` · `ExamTarget`: Writing · Dependencias: C-07
+
+**H-503 · Producción creativa semanal** · L
+Como estudiante, quiero una consigna semanal de un género C1 sobre una situación de mi libro, con 3–5 chunks obligatorios, para practicar Writing con algo que me importa.
+- CU: CU-33 · Pantalla: `Creative` · `ExamTarget`: Writing 1 o 2 · Dependencias: H-411, H-502
+```gherkin
+Escenario: Uso de chunks obligatorios
+  Dado una consigna de email informal con "bear in mind", "a far cry from" y "against all odds"
+  Cuando entrega un texto que usa 2 de los 3 correctamente
+  Entonces se registra "Good" o "Easy" para esos 2 ítems y "Again" para el que faltó
+  Y el feedback indica cuál faltó y propone una frase con él
+
+Escenario: Rotación de géneros (RN-18)
+  Dado que las últimas 2 semanas fueron reseña e informe
+  Cuando se elige el género de esta semana
+  Entonces es ensayo
+```
+
+**H-504 · Pasada de mejora** · L
+Como estudiante, quiero que la app señale 3 frases de mi borrador y me proponga un rasgo C1 con su marco, sin escribirlas por mí, para subir mi nivel con mis propias palabras.
+- CU: CU-44 · ADR-016 · Pantalla: `Upgrade` · `ExamTarget`: Writing (Language, Organisation) · Dependencias: H-503
+```gherkin
+Escenario: Sugerencia con marco, sin frase resuelta
+  Dado un borrador con "I think the Reaping is unfair because children die."
+  Cuando la app sugiere una mejora para esa frase
+  Entonces muestra "cleft sentence" y el marco "What … is that …"
+  Y el ejemplo no contiene "Reaping", "unfair" ni "children"
+
+Escenario: "Escríbela tú" (RN-24)
+  Cuando pide que la app escriba la frase
+  Entonces recibe otro ejemplo con contenido distinto, nunca su frase resuelta
+
+Escenario: Comparación entre versiones
+  Dado que reescribió 3 frases
+  Cuando entrega la versión 2
+  Entonces hay dos Draft guardados
+  Y ve cuántas estructuras objetivo distintas tiene cada versión
+```
+
+> **Fin de R2.** El ciclo del capítulo completo funciona: leer → capturar → primer encuentro → SRS → comprensión → escritura en dos pasadas. Toca UoE, Reading y Writing.
+
+---
+
+### Iteración 6 · Tutor y privacidad (R3 · Listo para otros estudiantes)
+
+**H-601 · Vincular tutor y estudiante** · M
+Como tutor, quiero invitar a un estudiante y que él acepte el vínculo, para ver su progreso con su consentimiento.
+- CU: CU-55 · ADR-018 · Pantalla: `MyData` (aceptar o revocar el vínculo) · Dependencias: H-005
+```gherkin
+Escenario: Vínculo con consentimiento
+  Dado una invitación enviada por el tutor
+  Cuando el estudiante la acepta
+  Entonces hay un TutorLink activo y una entrada en la auditoría
+
+Escenario: Revocar
+  Dado un TutorLink activo
+  Cuando el estudiante lo revoca
+  Entonces el tutor deja de ver sus datos y sus ajustes dejan de aplicarse
+```
+
+**H-602 · Panel por excepción** · M
+Como tutor, quiero ver primero a los estudiantes que me necesitan y por qué, para decidir en menos de 2 minutos.
+- CU: CU-49 · Pantalla: `TutorRoster` · Dependencias: H-601
+```gherkin
+Escenario: Orden por excepción
+  Dado un estudiante inactivo 6 días y otro al día
+  Cuando el tutor abre el panel
+  Entonces el inactivo aparece primero con la etiqueta "Inactive 5+ days"
+
+Escenario: Nada privado (RN-29)
+  Cuando se muestran las señales
+  Entonces ninguna contiene texto del libro ni voz no entregada
+```
+
+**H-603 · Detalle del estudiante** · M
+Como tutor, quiero ver la trayectoria, la dosis por paper y el plan por capas de un estudiante, para entender su semana.
+- CU: CU-50 · Pantalla: `TutorStudent` · Dependencias: H-602
+
+**H-604 · Revisar producción y confirmar bandas** · M
+Como tutor, quiero confirmar o cambiar las bandas del LLM con su evidencia, para que la nota humana mande.
+- CU: CU-52 · ADR-020 · Pantalla: `TutorProductionReview` · `ExamTarget`: Writing, Speaking · Dependencias: H-411, H-603
+```gherkin
+Escenario: La nota del tutor prevalece (RN-33)
+  Dado que el LLM dio 3 en Organisation
+  Cuando el tutor pone 4
+  Entonces la estimación de Writing usa 4
+  Y el par entra al conjunto de calibración
+```
+
+**H-605 · Revisión semanal** · L
+Como tutor, quiero un ritual guiado de unos 10 minutos (mirar, revisar, decidir, comunicar), para tomar al menos una decisión por semana por estudiante.
+- CU: CU-56 · ADR-023 · Pantalla: `TutorWeeklyReview` · Dependencias: H-604
+```gherkin
+Escenario: Mantener el plan es una decisión registrada
+  Dado una revisión semanal pendiente
+  Cuando el tutor revisa una producción, elige "mantener" con el motivo "va en trayectoria" y envía un mensaje
+  Entonces la WeeklyReview queda "hecha" con decisión "mantener"
+  Y las bandas de la producción revisada pasan de provisionales a definitivas
+
+Escenario: Revisión vencida no bloquea al estudiante
+  Dado que pasaron 8 días sin revisión
+  Cuando el estudiante abre "Today"
+  Entonces ve su sesión normal
+  Y el tutor tiene una alerta de revisión vencida
+
+Escenario: Decisión propuesta (RN-38)
+  Cuando se abre la revisión
+  Entonces la app propone una decisión con su justificación
+  Y no la aplica hasta que el tutor la confirme
+```
+
+**H-606 · Validar el plan inicial** · M
+Como tutor, quiero que la primera revisión de cada estudiante muestre su evaluación inicial, para confirmar bandas, ajustar el plan y darle la bienvenida.
+- CU: CU-60 · Pantalla: `TutorWeeklyReview` en modo "evaluación inicial" · Dependencias: H-605, H-404
+```gherkin
+Escenario: Validación
+  Cuando el tutor confirma las bandas y escribe el mensaje de bienvenida
+  Entonces el plan pasa de "provisional" a "validated"
+  Y el estudiante ve el mensaje en "Today"
+
+Escenario: Sin validación en 7 días (RN-47)
+  Entonces el plan provisional sigue funcionando y el tutor recibe una alerta
+```
+
+**H-607 · Mensaje del tutor en "Today"** · S
+Como estudiante, quiero ver qué cambió en mi plan y por qué, y poder responder, para entender las decisiones sobre mi aprendizaje.
+- CU: §9D.6, CU-53 · Pantalla: `Main` (tarjeta "Your tutor changed your plan") · Dependencias: H-605
+
+**H-608 · Exportar y borrar mis datos** · M
+Como estudiante, quiero descargar todos mis datos y poder borrar mi cuenta, para tener control sobre ellos.
+- CU: CU-24, CU-24a · Pantalla: `MyData` · Dependencias: H-005
+```gherkin
+Escenario: Exportar
+  Cuando pide la exportación
+  Entonces recibe un archivo con su perfil, repertorio, intentos, borradores y evaluaciones
+
+Escenario: Borrar
+  Cuando confirma el borrado
+  Entonces sus datos personales y su texto del libro desaparecen de la base
+  Y la auditoría conserva solo identificadores anónimos
+```
+
+> **Fin de R3.** Puede entrar el primer estudiante externo. Antes de abrir a terceros: revisión legal de la ley de protección de datos aplicable (propuesta §9D.7).
+
+---
+
+### Iteración 7 · Ajustes, práctica de examen y mapa (R4 · MVP completo)
+
+**H-701 · Ajustar el plan con guardas** · L
+Como tutor, quiero cambiar el peso de un paper, el ritmo o asignar una tarea, con motivo y vigencia, para cerrar una brecha sin rehacer el plan.
+- CU: CU-51, CU-51a, CU-51c · ADR-021 · Pantalla: `TutorStudent` · Dependencias: H-603
+```gherkin
+Escenario: Ajuste válido de peso
+  Dado un estudiante con Listening 4 puntos por debajo de su trayectoria
+  Cuando el tutor sube Listening de 20 % a 30 % durante 3 semanas con el motivo "recuperar la trayectoria"
+  Entonces se crea un PlanAdjustment con fecha de fin
+  Y el plan de la semana muestra Listening en 30 %
+  Y el estudiante ve el motivo en "Today"
+
+Escenario: Ajuste que viola una guarda
+  Dado que Speaking está en 12 %
+  Cuando el tutor intenta bajarlo a 5 %
+  Entonces el ajuste se rechaza en el servidor
+  Y se explica que ninguna destreza puede bajar de 10 %
+  Y se propone 10 %
+```
+
+**H-702 · Practicar UoE Parts 1–4** · L
+Como estudiante, quiero hacer una tarea completa de una parte del examen con su formato real y su estrategia, para familiarizarme con el examen.
+- CU: CU-37, CU-37a, CU-41 · Pantalla: `Practice` · `ExamTarget`: UoE 1–4 · Dependencias: C-05, C-06
+```gherkin
+Escenario: Solo ítems validados (RN-21)
+  Cuando se arma una tarea de UoE Part 3
+  Entonces todos sus huecos tienen estado "validado" en el banco
+
+Escenario: Puntuación como en el examen (RN-22)
+  Cuando termina una tarea de UoE Part 4
+  Entonces cada pregunta vale hasta 2 puntos
+```
+
+**H-703 · Mapa de conocimiento** · L
+Como tutor, quiero ver el dominio por subdestreza de cada parte con su evidencia a un toque, para decidir con datos.
+- CU: CU-57, CU-57a · ADR-024 · Pantalla: `TutorMap` · Dependencias: H-201, C-03
+```gherkin
+Escenario: Celda con poca evidencia (RN-40)
+  Dado 3 intentos en "UoE 3 · prefijos negativos"
+  Cuando el tutor abre el mapa
+  Entonces la celda dice "Not enough evidence" y no muestra un nivel
+
+Escenario: Accesible (RN-41)
+  Cuando se muestra el mapa
+  Entonces cada nivel tiene etiqueta de texto además del color
+```
+
+**H-704 · Progreso y trayectoria** · M
+Como estudiante, quiero ver mi estimación por destreza con su rango frente a la meta y una alerta si me salgo de la trayectoria, para saber si voy a tiempo.
+- CU: CU-20, CU-48 · Pantalla: `Progress` · Dependencias: H-404, H-702
+```gherkin
+Escenario: Fuera de trayectoria
+  Dado que Listening lleva 2 semanas más de 3 puntos por debajo de lo esperado
+  Cuando abre "Progress"
+  Entonces ve "Off trajectory" con la destreza y el foco sugerido
+  Y el tutor ve la misma señal en su panel
+
+Escenario: Aviso de no oficial
+  Cuando ve cualquier estimación
+  Entonces se muestra con su intervalo y el texto "not an official score"
+```
+
+> **Fin de R4: MVP completo.** Métricas a 30 días (propuesta §1): retención productiva, adherencia ≥ 5 días por semana y primeras estimaciones de UoE, Reading y Writing.
+
+---
+
+## 6. Después del MVP (ordenado por el horizonte de un año)
+
+| Release | Historias (resumen) | CU | Por qué en este momento |
+|---|---|---|---|
+| **R5 · Listening y Speaking** (it. 8–9) | Audio auténtico con preguntas de actitud y opinión; dictogloss; club de lectura con IA; shadowing si el costo de ASR lo permite | CU-43, CU-12, CU-34, CU-13 | El MVP solo estima UoE, Reading y Writing. Listening y Speaking valen 40 % de la nota y necesitan al menos 6 meses de práctica antes del examen. |
+| **R6 · Simulacros** (it. 10–11) | Simulacro cronometrado de un paper; reevaluación con versión paralela; estimación por paper; planificador semanal por brechas | CU-38, CU-02a, CU-39, CU-40 | El primer simulacro debe llegar hacia junio de 2027 para tener al menos 5 antes de decidir la inscripción (§7.3). |
+| R7 · Comodidad | OCR de la página; importar desde Kindle; recordatorios; impugnar una evaluación; reflexión semanal | CU-29a, CU-29b, CU-23, CU-18, CU-21 | Reducen fricción, pero el ciclo funciona sin ellos. |
+| R8 · Escala | Vista de grupo del mapa; calibración del evaluador; diagnóstico adaptativo | CU-58, CU-25, §9C.5 | Necesitan más estudiantes y más datos. |
+
+## 7. Ritmo con un horizonte de un año (supuesto S-D6)
+
+### 7.1 Parámetros del planificador
+
+| Parámetro | Valor | Fuente |
+|---|---|---|
+| Horizonte | 12 meses (≈ diciembre de 2027), configurable | S-D6 |
+| Sesión diaria | 18 min, 6 días por semana | Propuesta §7.2 |
+| Ítems nuevos por día | 10 como máximo; la mitad como mucho para el núcleo | RN-01, CU-45 |
+| Ritmo PHaVE | 4 acepciones nuevas al día. Con 288 acepciones son unos 72 días de estudio: **las 6 bandas se siembran en unas 12 semanas** y el resto del año se dedica a consolidarlas en la pista productiva. Con un año no hace falta acelerar. | RN-26 |
+| Escritura | 1 producción semanal en dos pasadas: unas 45 en el año, con al menos 15 ensayos | RN-18 |
+| Reevaluación | Cada 12 semanas: abril, julio y octubre de 2027 | CU-02a |
+
+### 7.2 Fases de preparación
+
+Es lo que el planificador hará con el reparto de tiempo (propuesta §5). Las tres categorías siguen sus límites: formato examen 25–35 %, habilidad subyacente 50–60 %, motivación ≤ 10 %.
+
+| Fase | Meses | Formato examen | Qué domina | Hitos |
+|---|---|---|---|---|
+| **A · Base** | ene–abr 2027 | 25 % | SRS, lectura extensa, PHaVE bandas 1–6, UoE 1–4 semanal | Evaluación inicial (R1–R2); 1.ª reevaluación en abril |
+| **B · Desarrollo** | may–ago 2027 | 30 % | Listening y Speaking con R5; escritura por géneros | 1.er simulacro de un paper en junio y luego uno al mes, rotando papers; 2.ª reevaluación en julio |
+| **C · Consolidación** | sep–dic 2027 | 35 % | Práctica por parte cronometrada y estrategia | Simulacro cada 2–3 semanas; examen completo de 5 papers en octubre y noviembre |
+
+### 7.3 Decisión de inscripción (octubre de 2027)
+
+Una regla explícita evita inscribirse "por fe" o aplazar sin fin:
+
+> **Inscribirse si las cinco destrezas están en 193 o más en dos simulacros seguidos, con el límite inferior del intervalo cerca de 185.** Si no, mover la fecha 2 o 3 meses y que el planificador recalcule el ritmo.
+
+Conviene revisar en la web de Cambridge las fechas y los plazos de inscripción del centro elegido, porque suelen cerrar varias semanas antes del examen.
+
+## 8. Pantallas nuevas (v0.2)
+
+Las pantallas que faltaban ya tienen mockup en `mockups/` (números 14 a 20 del lienzo):
+
+| # | Archivo | Pantalla | Historias |
+|---|---|---|---|
+| 14 | `TutorWeeklyReview.dc.html` | Revisión semanal: mirar, revisar, decidir, comunicar | H-605, H-606 |
+| 15 | `TutorProductionReview.dc.html` | Revisión de una producción por el tutor | H-604 |
+| 16 | `PlacementVocab.dc.html` | Prueba de vocabulario sí/no | H-106 |
+| 17 | `SessionClose.dc.html` | Cierre de la sesión diaria | H-204 |
+| 18 | `WritingPlan.dc.html` | Planificar antes de escribir | H-502 |
+| 19 | `SignIn.dc.html` | Inicio de sesión | H-004 |
+| 20 | `MyData.dc.html` | Mis datos: tutor, exportar y borrar | H-601, H-608 |
+
+## 9. Riesgos del plan
+
+| Riesgo | Mitigación |
+|---|---|
+| La pista de contenido (C-01 a C-07) no llega a tiempo y bloquea el código | Empezar C-01 y C-03 ya; en desarrollo usar el banco falso de `pnpm seed`; validar `content/` en CI (ADR-033) |
+| El desarrollo va a medio tiempo y el MVP llega en agosto | R1 y R2 siguen siendo útiles por sí solos; el prototipo con Anki cubre el hueco |
+| Listening y Speaking llegan tarde para el examen | R5 es la primera release después del MVP; mientras tanto, práctica con material oficial fuera de la app |
+| El costo del LLM crece con la escritura semanal y las preguntas del capítulo | Elegir proveedor con H-410 y medir costo por estudiante al cerrar R2 |

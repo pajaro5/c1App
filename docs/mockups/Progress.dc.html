@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C1 progress</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F6E6E}a:hover{color:#0A4F4F}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F7F8; font-family: Inter, system-ui, sans-serif; color: #16181D; display: flex; flex-direction: column">
+  <div style="flex: 1; padding: 24px 20px 12px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+    <div>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 700">C1 progress</h1>
+      <p style="margin: 4px 0 0; font-size: 13px; color: #555B66">Estimate from your last 4 weeks · not an official score</p>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <p style="margin: 0; font-size: 15px; font-weight: 600">Overall ≈ 188</p>
+        <p style="margin: 0; font-size: 12px; color: #555B66">Goal: <strong style="color: #8A4500">Grade B · 193</strong></p>
+      </div>
+
+      <sc-for list="{{ skills }}" as="s" hint-placeholder-count="5">
+        <div style="display: flex; flex-direction: column; gap: 5px">
+          <div style="display: flex; justify-content: space-between; font-size: 13px">
+            <span style="font-weight: 500">{{ s.name }}</span>
+            <span style="color: #555B66">{{ s.label }}</span>
+          </div>
+          <div style="position: relative; height: 12px; background: #EEF1F4; border-radius: 6px">
+            <div style="position: absolute; top: 0; bottom: 0; left: {{ s.lo }}; width: {{ s.span }}; background: #CDEBEB; border-radius: 6px"></div>
+            <div style="position: absolute; top: -2px; width: 4px; height: 16px; margin-left: -2px; left: {{ s.val }}; background: #0F6E6E; border-radius: 2px"></div>
+            <div style="position: absolute; top: -4px; width: 2px; height: 20px; left: 66%; background: #B35C00"></div>
+          </div>
+        </div>
+      </sc-for>
+
+      <div style="position: relative; height: 14px; font-size: 11px; color: #555B66; margin-top: -6px">
+        <span style="position: absolute; left: 0">160</span>
+        <span style="position: absolute; left: 40%; transform: translateX(-50%)">180</span>
+        <span style="position: absolute; left: 66%; transform: translateX(-50%); color: #8A4500; font-weight: 600">193</span>
+        <span style="position: absolute; right: 0">210</span>
+      </div>
+      <p style="margin: 0; font-size: 11px; color: #555B66">Dark mark: estimate · light band: likely range · amber line: Grade B</p>
+    </div>
+
+    <div style="background: #FDF0E1; border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px">
+      <p style="margin: 0; font-size: 12px; font-weight: 600; color: #8A4500; text-transform: uppercase; letter-spacing: 0.04em">Off trajectory</p>
+      <p style="margin: 0; font-size: 15px; line-height: 1.4">Listening is 4 points below your trajectory (181 now, 185 expected today). Focus: a speaker's attitude, Parts 1, 3 and 4.</p>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 15px; font-weight: 600">Repertoire · 163 chunks</p>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; text-align: center">
+        <div><p style="margin: 0; font-size: 18px; font-weight: 700">34</p><p style="margin: 0; font-size: 10px; color: #555B66">Noticed</p></div>
+        <div><p style="margin: 0; font-size: 18px; font-weight: 700">52</p><p style="margin: 0; font-size: 10px; color: #555B66">Recognised</p></div>
+        <div><p style="margin: 0; font-size: 18px; font-weight: 700">41</p><p style="margin: 0; font-size: 10px; color: #555B66">With cue</p></div>
+        <div><p style="margin: 0; font-size: 18px; font-weight: 700">27</p><p style="margin: 0; font-size: 10px; color: #555B66">Free</p></div>
+        <div><p style="margin: 0; font-size: 18px; font-weight: 700; color: #0F6E6E">9</p><p style="margin: 0; font-size: 10px; color: #555B66">Transferred</p></div>
+      </div>
+      <div style="border-top: 1px solid #E3E6EA; padding-top: 10px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; font-size: 13px">
+          <span style="font-weight: 500">Core list · PHaVE phrasal verbs</span>
+          <span style="color: #555B66">Band 1 of 6</span>
+        </div>
+        <div role="progressbar" aria-label="PHaVE band 1 coverage" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100" style="height: 8px; background: #EEF1F4; border-radius: 4px">
+          <div style="width: 62%; height: 8px; background: #0F6E6E; border-radius: 4px"></div>
+        </div>
+        <p style="margin: 0; font-size: 12px; color: #555B66">62% of band 1 meanings recognised or better · band 2 opens at 80%</p>
+      </div>
+    </div>
+  </div>
+
+  <nav aria-label="Main" style="height: 64px; background: #FFFFFF; border-top: 1px solid #E3E6EA; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; text-align: center; font-size: 12px">
+    <a href="Main.dc.html" style="color: #555B66; text-decoration: none; padding: 12px 0">Today</a>
+    <a href="Reader.dc.html" style="color: #555B66; text-decoration: none; padding: 12px 0">Read</a>
+    <a href="Practice.dc.html" style="color: #555B66; text-decoration: none; padding: 12px 0">Practice</a>
+    <a href="Creative.dc.html" style="color: #555B66; text-decoration: none; padding: 12px 0">Write</a>
+    <a href="Progress.dc.html" style="color: #0F6E6E; font-weight: 600; text-decoration: none; padding: 12px 0">Progress</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pct = (v) => ((v - 160) / 50 * 100).toFixed(0) + '%';
+    const rows = [
+      ['Reading', 190, 184, 196],
+      ['Use of English', 196, 191, 201],
+      ['Writing', 188, 180, 196],
+      ['Listening', 181, 174, 188],
+      ['Speaking', 185, 176, 194]
+    ];
+    return {
+      skills: rows.map(([name, v, lo, hi]) => ({
+        name,
+        label: v + '  (' + lo + '–' + hi + ')',
+        val: pct(v),
+        lo: pct(lo),
+        span: ((hi - lo) / 50 * 100).toFixed(0) + '%'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

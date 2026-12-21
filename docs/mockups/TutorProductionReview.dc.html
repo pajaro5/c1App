@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tutor console: review a production</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F6E6E}a:hover{color:#0A4F4F}
+button{font-family:inherit}
+:focus-visible{outline:3px solid #0F6E6E;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 820px; background: #F6F7F8; font-family: Inter, system-ui, sans-serif; color: #16181D">
+  <header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EA">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 16px 32px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+      <a href="TutorWeeklyReview.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 0">← Weekly review</a>
+      <span style="font-size: 12px; font-weight: 600; color: #8A4500; background: #FDF0E1; padding: 4px 10px; border-radius: 6px">Writing · Part 2 · email</span>
+    </div>
+  </header>
+  <main style="max-width: 1280px; margin: 0 auto; padding: 24px 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <div>
+      <p style="margin: 0; font-size: 13px; color: #555B66">Pablo R. · submitted Thu 17 Dec · 241 words · two-pass writing</p>
+      <h1 style="margin: 4px 0 0; font-size: 26px; font-weight: 700">Email to a friend before the Games</h1>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section aria-labelledby="h-text" style="flex: 1 1 520px; min-width: 0; background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <h2 id="h-text" style="margin: 0; font-size: 17px; font-weight: 600">Student's text</h2>
+          <div role="group" aria-label="Version" style="display: flex; gap: 4px; background: #EEF1F4; border-radius: 10px; padding: 4px">
+            <button type="button" aria-pressed="false" style="height: 36px; min-width: 88px; border: 0; border-radius: 8px; background: transparent; font-size: 14px; color: #555B66; cursor: pointer">Draft 1</button>
+            <button type="button" aria-pressed="true" style="height: 36px; min-width: 88px; border: 0; border-radius: 8px; background: #FFFFFF; font-size: 14px; font-weight: 600; cursor: pointer">Draft 2</button>
+          </div>
+        </div>
+        <div style="font-size: 15px; line-height: 1.7">
+          <p style="margin: 0 0 10px">Dear Gale,</p>
+          <p style="margin: 0 0 10px">I know you were <mark style="background: #CDEBEB; padding: 0 2px">reluctant to</mark> say goodbye this morning, and to be honest, so was I. Please <mark style="background: #CDEBEB; padding: 0 2px">bear in mind</mark> that I am not doing this to be brave.</p>
+          <p style="margin: 0 0 10px"><mark style="background: #FBE3C4; padding: 0 2px">What worries me most is that</mark> Prim will be alone at the market. Could you look after her while I am away?</p>
+          <p style="margin: 0; color: #555B66">… (3 more paragraphs)</p>
+        </div>
+        <p style="margin: 0; font-size: 13px; color: #555B66"><span style="background: #CDEBEB; padding: 0 4px">teal</span> required chunks used (2 of 3) · <span style="background: #FBE3C4; padding: 0 4px">amber</span> C1 structure added in the upgrade pass (cleft sentence)</p>
+        <p style="margin: 0; font-size: 14px">Draft 1 → Draft 2: C1 structures <strong>0 → 2</strong> · function frames <strong>1 → 3</strong></p>
+      </section>
+
+      <section aria-labelledby="h-bands" style="flex: 1 1 520px; min-width: 0; background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 id="h-bands" style="margin: 0; font-size: 17px; font-weight: 600">Confirm or change each band</h2>
+        <table style="border-collapse: collapse; width: 100%; font-size: 14px">
+          <thead><tr style="text-align: left; font-size: 12px; color: #555B66"><th scope="col" style="padding: 6px 0; font-weight: 600">Criterion</th><th scope="col" style="font-weight: 600">LLM</th><th scope="col" style="font-weight: 600">Evidence</th><th scope="col" style="font-weight: 600">Your band</th></tr></thead>
+          <tbody>
+            <tr style="border-top: 1px solid #E3E6EA; vertical-align: top"><th scope="row" style="text-align: left; padding: 10px 8px 10px 0; font-weight: 500">Content</th><td style="padding: 10px 0">4</td><td style="padding: 10px 8px; color: #555B66">Explains feelings and asks for help, as the task requires.</td><td style="padding: 6px 0"><select aria-label="Your band for Content" style="height: 44px; min-width: 64px; border: 1px solid #C9CED6; border-radius: 8px; font-size: 15px"><option>4</option></select></td></tr>
+            <tr style="border-top: 1px solid #E3E6EA; vertical-align: top"><th scope="row" style="text-align: left; padding: 10px 8px 10px 0; font-weight: 500">Communicative Achievement</th><td style="padding: 10px 0">3</td><td style="padding: 10px 8px; color: #555B66">"I am not doing this to be brave": register mostly informal; one formal shift.</td><td style="padding: 6px 0"><select aria-label="Your band for Communicative Achievement" style="height: 44px; min-width: 64px; border: 2px solid #0F6E6E; border-radius: 8px; font-size: 15px; font-weight: 600"><option>4</option></select></td></tr>
+            <tr style="border-top: 1px solid #E3E6EA; vertical-align: top"><th scope="row" style="text-align: left; padding: 10px 8px 10px 0; font-weight: 500">Organisation</th><td style="padding: 10px 0">3</td><td style="padding: 10px 8px; color: #555B66">Clear paragraphs; linking mostly "and", "but".</td><td style="padding: 6px 0"><select aria-label="Your band for Organisation" style="height: 44px; min-width: 64px; border: 1px solid #C9CED6; border-radius: 8px; font-size: 15px"><option>3</option></select></td></tr>
+            <tr style="border-top: 1px solid #E3E6EA; vertical-align: top"><th scope="row" style="text-align: left; padding: 10px 8px 10px 0; font-weight: 500">Language</th><td style="padding: 10px 0">3</td><td style="padding: 10px 8px; color: #555B66">"What worries me most is that…": a cleft used with control.</td><td style="padding: 6px 0"><select aria-label="Your band for Language" style="height: 44px; min-width: 64px; border: 1px solid #C9CED6; border-radius: 8px; font-size: 15px"><option>3</option></select></td></tr>
+          </tbody>
+        </table>
+        <p style="margin: 0; font-size: 13px; color: #8A4500; background: #FDF0E1; padding: 8px 12px; border-radius: 8px">You changed 1 band by 1 point. This pair goes to the calibration set. Your band is the one that counts.</p>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Comment for Pablo
+          <textarea rows="3" style="border: 1px solid #C9CED6; border-radius: 10px; padding: 10px 12px; font-size: 15px; font-family: inherit; font-weight: 400; line-height: 1.45">Your tone is warm and right for a friend, and the cleft sentence works well. You have the opportunity to vary your linking: try 'what's more' or 'on top of that'.</textarea>
+        </label>
+        <p style="margin: 0; font-size: 13px; color: #555B66">Start with what worked, then "you have the opportunity to…"</p>
+        <button type="button" style="align-self: flex-end; height: 48px; padding: 0 24px; border: 0; border-radius: 12px; background: #0F6E6E; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer">Confirm bands</button>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your starting point</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F6E6E}a:hover{color:#0A4F4F}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F7F8; font-family: Inter, system-ui, sans-serif; color: #16181D; display: flex; flex-direction: column">
+  <div style="flex: 1; padding: 24px 20px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 700">Your starting point</h1>
+      <p style="margin: 6px 0 0; font-size: 13px; color: #555B66">Goal: Grade B (193) by 12 Jun · estimates, not official scores</p>
+    </div>
+
+    <div role="status" style="background: #FDF0E1; border-radius: 12px; padding: 10px 14px; font-size: 13px; line-height: 1.4; color: #6B3600">Provisional · your tutor will confirm your writing and speaking results this week.</div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+      <sc-for list="{{ skills }}" as="s" hint-placeholder-count="5">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <div style="display: flex; justify-content: space-between; font-size: 13px">
+            <span style="font-weight: 500">{{ s.name }}</span>
+            <span style="color: #555B66">{{ s.label }}</span>
+          </div>
+          <div style="position: relative; height: 10px; background: #EEF1F4; border-radius: 5px">
+            <div style="position: absolute; top: 0; bottom: 0; left: {{ s.lo }}; width: {{ s.span }}; background: #CDEBEB; border-radius: 5px"></div>
+            <div style="position: absolute; top: -2px; width: 4px; height: 14px; margin-left: -2px; left: {{ s.val }}; background: #0F6E6E; border-radius: 2px"></div>
+            <div style="position: absolute; top: -4px; width: 2px; height: 18px; left: 66%; background: #B35C00"></div>
+          </div>
+        </div>
+      </sc-for>
+      <p style="margin: 0; font-size: 11px; color: #555B66">Wide ranges are normal at the start; they narrow as you practise.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <div style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 12px; padding: 12px"><p style="margin: 0; font-size: 12px; color: #555B66">Vocabulary size</p><p style="margin: 2px 0 0; font-size: 18px; font-weight: 700">≈ 6,500 words</p></div>
+      <div style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 12px; padding: 12px"><p style="margin: 0; font-size: 12px; color: #555B66">Phrasal verbs</p><p style="margin: 2px 0 0; font-size: 18px; font-weight: 700">Start at band 2</p></div>
+    </div>
+
+    <div style="background: #FFFFFF; border: 2px solid #0F6E6E; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <p style="margin: 0; font-size: 15px; font-weight: 600">Your plan for the next 2 weeks</p>
+      <div role="img" aria-label="Reading 20%, Use of English 22%, Writing 22%, Listening 24%, Speaking 12%" style="display: flex; height: 26px; border-radius: 6px; overflow: hidden; font-size: 11px; font-weight: 600; color: #FFFFFF">
+        <div style="width: 20%; background: #3B6E8F; display: flex; align-items: center; justify-content: center">R</div>
+        <div style="width: 22%; background: #0F6E6E; display: flex; align-items: center; justify-content: center">UoE</div>
+        <div style="width: 22%; background: #5B5F97; display: flex; align-items: center; justify-content: center">W</div>
+        <div style="width: 24%; background: #B35C00; display: flex; align-items: center; justify-content: center">L</div>
+        <div style="width: 12%; background: #6B7280; display: flex; align-items: center; justify-content: center">S</div>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #23262D">More listening first: it is your biggest gap. First writing genre: essay. 20 minutes a day, 6 days a week.</p>
+    </div>
+
+    <a href="Main.dc.html" style="margin-top: auto; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 12px; background: #0F6E6E; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Start my plan</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pct = (v) => ((v - 160) / 50 * 100).toFixed(0) + '%';
+    const rows = [['Reading', 186, 177, 195], ['Use of English', 189, 181, 197], ['Writing', 182, 172, 192], ['Listening', 178, 168, 188], ['Speaking', 181, 170, 192]];
+    return { skills: rows.map(([name, v, lo, hi]) => ({ name, label: v + '  (' + lo + '–' + hi + ')', val: pct(v), lo: pct(lo), span: ((hi - lo) / 50 * 100).toFixed(0) + '%' })) };
+  }
+}
+</script>
+</body>
+</html>

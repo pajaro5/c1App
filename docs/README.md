@@ -1,0 +1,52 @@
+# Documentación de la app C1 Advanced
+
+Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`docs-v0.8`, …); los nombres de archivo no llevan versión.
+
+| Archivo | Qué es |
+|---|---|
+| `propuesta.md` | Propuesta de diseño: pedagogía, modelo de datos, ADR, stack, hoja de ruta |
+| `casos-de-uso.md` | Casos de uso, reglas de negocio y criterios; §4.1 enlaza cada caso con sus historias y su pantalla |
+| `arquitectura.md` | Arquitectura: SvelteKit + TypeScript + PostgreSQL, DigitalOcean; plan por iteraciones (§15); identidad y roles (§11.1, ADR-035) |
+| `backlog-mvp.md` | Backlog del MVP: historias en orden de construcción, criterios Gherkin, pantallas, pista de contenido y ritmo a un año |
+| `CHANGELOG.md` | Qué cambió en cada versión y qué revisar |
+| `CLAUDE.md` | Instrucciones para Claude Code cuando trabaje en el repositorio |
+| `referencias/garnier2014-PHaVE.pdf` | Lista PHaVE de phrasal verbs (Garnier y Schmitt, 2014) |
+| `mockups/` | Mockups de pantallas (20) |
+
+## Supuestos y decisiones abiertas
+
+- **D6 (fecha del examen):** sin fecha fija; se trabaja con un horizonte de un año (≈ diciembre de 2027).
+- **D12 (orden de construcción):** pendiente. Los documentos siguen la opción recomendada, lectura antes que la consola del tutor; backlog §2.1 y arquitectura §15 dicen qué cambia con la otra.
+- D1 y D7 siguen abiertas. D8 (licencias) está cerrada: uso libre con cita obligatoria.
+
+## Mockups
+
+Las pantallas del aprendiz miden 390×844 (móvil); las del tutor, 1280 de ancho (web). El original interactivo de las pantallas 1 a 13 está en
+https://claude.ai/artifact/PsFCHNDi4cxKhNGYfs3sYw
+
+| # | Archivo | Pantalla | Historias |
+|---|---|---|---|
+| 1 | `Main.dc.html` | Today | H-204, H-607 |
+| 2 | `Reader.dc.html` | Reader + capture | H-302, H-303 |
+| 3 | `FirstEncounter.dc.html` | First encounter | H-304 |
+| 4 | `Practice.dc.html` | Practice (UoE Part 3) | H-203, H-702 |
+| 5 | `Comprehension.dc.html` | Chapter questions | H-501 |
+| 6 | `Creative.dc.html` | Creative writing | H-503 |
+| 7 | `Progress.dc.html` | C1 progress | H-206, H-704 |
+| 8 | `Upgrade.dc.html` | Upgrade pass (v0.3) | H-504 |
+| 9 | `TutorRoster.dc.html` | Tutor · my students (v0.4) | H-602 |
+| 10 | `TutorStudent.dc.html` | Tutor · student plan (v0.4) | H-603, H-701 |
+| 11 | `TutorMap.dc.html` | Tutor · knowledge map (v0.6) | H-703 |
+| 12 | `PlacementStart.dc.html` | Starting assessment (v0.7) | H-104, H-401 |
+| 13 | `PlacementResult.dc.html` | Starting point and plan (v0.7) | H-108, H-404 |
+| 14 | `TutorWeeklyReview.dc.html` | Tutor · weekly review (v0.8) | H-605, H-606 |
+| 15 | `TutorProductionReview.dc.html` | Tutor · review a production (v0.8) | H-604 |
+| 16 | `PlacementVocab.dc.html` | Vocabulary check (v0.8) | H-106 |
+| 17 | `SessionClose.dc.html` | Session close (v0.8) | H-204 |
+| 18 | `WritingPlan.dc.html` | Plan before writing (v0.8) | H-502 |
+| 19 | `SignIn.dc.html` | Sign in (v0.8) | H-004 |
+| 20 | `MyData.dc.html` | My data: tutor, export, delete (v0.8) | H-601, H-608 |
+
+`canvas.json` guarda la disposición del lienzo, con las 20 pantallas.
+
+Las versiones anteriores a este repositorio (propuesta y casos de uso v0.2 a v0.7, arquitectura v0.1 y v0.2, backlog v0.1) quedan fuera; no se usan para trabajar.

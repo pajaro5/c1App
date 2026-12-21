@@ -1,0 +1,29 @@
+# CHANGELOG de la documentación
+
+Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que releer todo. Lo más reciente va arriba. Cada entrada corresponde a un tag de git.
+
+| Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
+|---|---|---|---|---|---|---|
+| `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-21 · `docs-v0.8.1` · Repositorio como fuente de verdad
+
+**Cambió:** la documentación vive en este repositorio. Los archivos pierden la versión en el nombre (`propuesta.md`, `casos-de-uso.md`, `arquitectura.md`, `backlog-mvp.md`); la versión la marca el tag. `CLAUDE.md` pasa a la raíz.
+
+**Qué revisar:** nada de contenido; solo actualiza tus rutas.
+
+### Incluye: arquitectura v0.3
+
+**Cambió:** ADR-035 Identidad y roles. Persona y rol separados (`identity.user_roles` N:M); en el MVP una cuenta = un rol; admin con capacidades `platform` y `curator`; registro cerrado por invitación; primer admin con `pnpm admin:bootstrap`; consola `/admin`; restricción `tutor_id <> learner_id`.
+
+**Qué revisar:** arquitectura §4 (contenedores), §7 (esquema `identity`), §11.1 (matriz rol × capacidad), §13 (ADR-035).
+**Tarjetas afectadas:** P0-03 (resuelta), P0-07, P0-08, P0-14.
+
+### Incluye: paquete v0.8 (propuesta v0.8, casos de uso v0.8, arquitectura v0.2, backlog v0.2)
+
+**Cambió:** D6 pasa a supuesto (examen ≈ dic 2027, horizonte configurable, RN-48); D8 cerrada (listas de uso libre con cita); nuevo backlog del MVP en 8 iteraciones de 2 semanas y 5 releases, con pista de contenido; D12 (orden de construcción) pendiente; §4.1 de casos de uso enlaza CU → historia → pantalla; 7 mockups nuevos (14 a 20).
+
+**Qué revisar:** propuesta §13 y §14; casos de uso §4.1 e hilo mínimo v0.8; backlog completo; arquitectura §15; mockups 14 a 20.
+**Tarjetas afectadas:** P0-01, P0-02 (el backlog reordena iteraciones y dependencias), P0-05 (D6), P0-24 (D8), P0-30 (pantallas nuevas).
+
+> La revisión `revision-readiness-v0.7.md` del equipo se hizo sobre v0.7; sus hallazgos se responden en el tablero con la versión vigente.

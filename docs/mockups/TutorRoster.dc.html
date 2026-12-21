@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tutor console: my students</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F6E6E}a:hover{color:#0A4F4F}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #E3E6EA}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="min-height: 800px; background: #F6F7F8; font-family: Inter, system-ui, sans-serif; color: #16181D">
+  <header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EA">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 16px 32px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+      <p style="margin: 0; font-size: 15px; font-weight: 700">C1 Tutor</p>
+      <nav aria-label="Tutor" style="display: flex; gap: 24px; font-size: 14px">
+        <a href="TutorRoster.dc.html" style="font-weight: 600; text-decoration: none; padding: 10px 0">Students</a>
+        <a href="TutorStudent.dc.html" style="color: #555B66; text-decoration: none; padding: 10px 0">Weekly reviews · 4</a>
+        <a href="TutorRoster.dc.html" style="color: #555B66; text-decoration: none; padding: 10px 0">Alerts · 4</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
+      <div>
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700">My students</h1>
+        <p style="margin: 6px 0 0; font-size: 14px; color: #555B66">Sorted by what needs you first · 6 students · one decision per student each week (~10 min each)</p>
+      </div>
+      <div role="group" aria-label="Filter" style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" aria-pressed="true" style="min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #0F6E6E; background: #E2F1F1; color: #0A4F4F; font: 600 13px Inter, sans-serif">Needs attention · 4</button>
+        <button type="button" aria-pressed="false" style="min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #C9CFD6; background: #FFFFFF; color: #23262D; font: 500 13px Inter, sans-serif">On track · 2</button>
+        <button type="button" aria-pressed="false" style="min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #C9CFD6; background: #FFFFFF; color: #23262D; font: 500 13px Inter, sans-serif">All</button>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+      <div style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 12px; padding: 14px 16px"><p style="margin: 0; font-size: 12px; color: #555B66">Off trajectory</p><p style="margin: 4px 0 0; font-size: 24px; font-weight: 700; color: #8A4500">2</p></div>
+      <div style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 12px; padding: 14px 16px"><p style="margin: 0; font-size: 12px; color: #555B66">Weekly reviews due by Sun</p><p style="margin: 4px 0 0; font-size: 24px; font-weight: 700">4 of 6</p></div>
+      <div style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 12px; padding: 14px 16px"><p style="margin: 0; font-size: 12px; color: #555B66">Inactive 5+ days</p><p style="margin: 4px 0 0; font-size: 24px; font-weight: 700">1</p></div>
+      <div style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 12px; padding: 14px 16px"><p style="margin: 0; font-size: 12px; color: #555B66">Adjustments ending</p><p style="margin: 4px 0 0; font-size: 24px; font-weight: 700">1</p></div>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 14px; overflow-x: auto">
+      <table class="t" style="width: 100%; min-width: 860px; font-size: 14px; text-align: left">
+        <thead>
+          <tr style="background: #F1F3F5">
+            <th scope="col" style="width: 20%; padding: 12px 16px; font-size: 12px; font-weight: 600; color: #555B66">Student</th>
+            <th scope="col" style="width: 12%; padding: 12px 16px; font-size: 12px; font-weight: 600; color: #555B66">Exam date</th>
+            <th scope="col" style="width: 10%; padding: 12px 16px; font-size: 12px; font-weight: 600; color: #555B66">Overall</th>
+            <th scope="col" style="width: 20%; padding: 12px 16px; font-size: 12px; font-weight: 600; color: #555B66">Weakest vs trajectory</th>
+            <th scope="col" style="width: 26%; padding: 12px 16px; font-size: 12px; font-weight: 600; color: #555B66">Needs you</th>
+            <th scope="col" style="width: 12%; padding: 12px 16px; font-size: 12px; font-weight: 600; color: #555B66"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" style="padding: 14px 16px; font-weight: 600">Pablo R.</th>
+            <td style="padding: 14px 16px">12 Jun</td>
+            <td style="padding: 14px 16px">188</td>
+            <td style="padding: 14px 16px"><span style="font-weight: 600; color: #8A4500">Listening −4</span></td>
+            <td style="padding: 14px 16px"><div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #FDF0E1; color: #8A4500">Off trajectory</span><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #EEF1F4; color: #23262D">1 review</span></div></td>
+            <td style="padding: 14px 16px; text-align: right"><a href="TutorStudent.dc.html" style="font-weight: 600; text-decoration: none; padding: 10px 4px">Open</a></td>
+          </tr>
+          <tr>
+            <th scope="row" style="padding: 14px 16px; font-weight: 600">María J.</th>
+            <td style="padding: 14px 16px">20 Mar</td>
+            <td style="padding: 14px 16px">183</td>
+            <td style="padding: 14px 16px"><span style="font-weight: 600; color: #8A4500">Writing −5</span></td>
+            <td style="padding: 14px 16px"><div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #FDF0E1; color: #8A4500">Off trajectory</span><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #EEF1F4; color: #23262D">Appeal open</span></div></td>
+            <td style="padding: 14px 16px; text-align: right"><a href="TutorStudent.dc.html" style="font-weight: 600; text-decoration: none; padding: 10px 4px">Open</a></td>
+          </tr>
+          <tr>
+            <th scope="row" style="padding: 14px 16px; font-weight: 600">Andrés V.</th>
+            <td style="padding: 14px 16px">12 Jun</td>
+            <td style="padding: 14px 16px">190</td>
+            <td style="padding: 14px 16px">Speaking −1</td>
+            <td style="padding: 14px 16px"><div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #EEF1F4; color: #23262D">Inactive 6 days</span></div></td>
+            <td style="padding: 14px 16px; text-align: right"><a href="TutorStudent.dc.html" style="font-weight: 600; text-decoration: none; padding: 10px 4px">Open</a></td>
+          </tr>
+          <tr>
+            <th scope="row" style="padding: 14px 16px; font-weight: 600">Lucía M.</th>
+            <td style="padding: 14px 16px">5 May</td>
+            <td style="padding: 14px 16px">194</td>
+            <td style="padding: 14px 16px">Reading +2</td>
+            <td style="padding: 14px 16px"><div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #EEF1F4; color: #23262D">2 reviews</span><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #EEF1F4; color: #23262D">Adjustment ends Fri</span></div></td>
+            <td style="padding: 14px 16px; text-align: right"><a href="TutorStudent.dc.html" style="font-weight: 600; text-decoration: none; padding: 10px 4px">Open</a></td>
+          </tr>
+          <tr>
+            <th scope="row" style="padding: 14px 16px; font-weight: 500; color: #555B66">Diego P.</th>
+            <td style="padding: 14px 16px; color: #555B66">12 Jun</td>
+            <td style="padding: 14px 16px; color: #555B66">191</td>
+            <td style="padding: 14px 16px; color: #555B66">On track</td>
+            <td style="padding: 14px 16px; color: #555B66">—</td>
+            <td style="padding: 14px 16px; text-align: right"><a href="TutorStudent.dc.html" style="text-decoration: none; padding: 10px 4px">Open</a></td>
+          </tr>
+          <tr>
+            <th scope="row" style="padding: 14px 16px; font-weight: 500; color: #555B66">Sofía C.</th>
+            <td style="padding: 14px 16px; color: #555B66">20 Mar</td>
+            <td style="padding: 14px 16px; color: #555B66">197</td>
+            <td style="padding: 14px 16px; color: #555B66">On track</td>
+            <td style="padding: 14px 16px; color: #555B66">—</td>
+            <td style="padding: 14px 16px; text-align: right"><a href="TutorStudent.dc.html" style="text-decoration: none; padding: 10px 4px">Open</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin: 0; font-size: 12px; color: #555B66">Estimates are not official scores. You only see students who accepted you as their tutor; their private reading is never shown.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

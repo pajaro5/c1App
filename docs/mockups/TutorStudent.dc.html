@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tutor console: student plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F6E6E}a:hover{color:#0A4F4F}
+</style>
+</helmet>
+<div style="min-height: 940px; background: #F6F7F8; font-family: Inter, system-ui, sans-serif; color: #16181D">
+  <header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EA">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 16px 32px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+      <a href="TutorRoster.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 0">← My students</a>
+      <nav aria-label="Student views" style="display: flex; gap: 20px; font-size: 14px"><a href="TutorStudent.dc.html" style="font-weight: 600; text-decoration: none; padding: 10px 0">Plan</a><a href="TutorMap.dc.html" style="color: #555B66; text-decoration: none; padding: 10px 0">Knowledge map</a></nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 24px 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
+      <div>
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700">Pablo R.</h1>
+        <p style="margin: 6px 0 0; font-size: 14px; color: #555B66">Exam 12 Jun · goal 193 · reading <em>The Hunger Games</em>, ch. 3 · last active today</p>
+      </div>
+      <span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FDF0E1; color: #8A4500">Listening off trajectory · 2 weeks</span>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+
+        <section aria-labelledby="h-skills" style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <h2 id="h-skills" style="margin: 0; font-size: 17px; font-weight: 600">Estimate vs trajectory</h2>
+            <p style="margin: 0; font-size: 12px; color: #555B66">Dark mark: now · ring: where the trajectory expects today · amber line: 193</p>
+          </div>
+          <sc-for list="{{ skills }}" as="s" hint-placeholder-count="5">
+            <div style="display: grid; grid-template-columns: 140px minmax(0, 1fr) 150px; gap: 14px; align-items: center">
+              <span style="font-size: 14px; font-weight: 500">{{ s.name }}</span>
+              <div style="position: relative; height: 12px; background: #EEF1F4; border-radius: 6px">
+                <div style="position: absolute; top: 0; bottom: 0; left: {{ s.lo }}; width: {{ s.span }}; background: #CDEBEB; border-radius: 6px"></div>
+                <div style="position: absolute; top: -3px; width: 12px; height: 12px; margin-left: -8px; left: {{ s.exp }}; border: 2px solid #23262D; border-radius: 8px; background: #FFFFFF"></div>
+                <div style="position: absolute; top: -2px; width: 4px; height: 16px; margin-left: -2px; left: {{ s.val }}; background: #0F6E6E; border-radius: 2px"></div>
+                <div style="position: absolute; top: -4px; width: 2px; height: 20px; left: 66%; background: #B35C00"></div>
+              </div>
+              <span style="font-size: 13px; color: #555B66; text-align: right">{{ s.label }}</span>
+            </div>
+          </sc-for>
+        </section>
+
+        <section aria-labelledby="h-plan" style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+          <h2 id="h-plan" style="margin: 0; font-size: 17px; font-weight: 600">This week's plan · time per paper</h2>
+          <div role="img" aria-label="Reading 18%, Use of English 20%, Writing 22%, Listening 28%, Speaking 12%" style="display: flex; height: 36px; border-radius: 8px; overflow: hidden; font-size: 12px; font-weight: 600; color: #FFFFFF">
+            <div style="width: 18%; background: #3B6E8F; display: flex; align-items: center; justify-content: center">R 18%</div>
+            <div style="width: 20%; background: #0F6E6E; display: flex; align-items: center; justify-content: center">UoE 20%</div>
+            <div style="width: 22%; background: #5B5F97; display: flex; align-items: center; justify-content: center">W 22%</div>
+            <div style="width: 28%; background: #B35C00; display: flex; align-items: center; justify-content: center">L 28% ↑</div>
+            <div style="width: 12%; background: #6B7280; display: flex; align-items: center; justify-content: center">S 12%</div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; font-size: 13px">
+            <div style="background: #F6F7F8; border-radius: 10px; padding: 12px"><p style="margin: 0 0 4px; font-weight: 600">1 · Automatic</p><p style="margin: 0; color: #555B66; line-height: 1.45">Gaps, score bands, PHaVE band 1, genre: email</p></div>
+            <div style="background: #FDF0E1; border-radius: 10px; padding: 12px"><p style="margin: 0 0 4px; font-weight: 600; color: #8A4500">2 · Your adjustments</p><p style="margin: 0; color: #23262D; line-height: 1.45">Listening +10% · inversion pinned</p></div>
+            <div style="background: #F6F7F8; border-radius: 10px; padding: 12px"><p style="margin: 0 0 4px; font-weight: 600">3 · Student</p><p style="margin: 0; color: #555B66; line-height: 1.45">20 min sessions · no Sundays</p></div>
+          </div>
+        </section>
+
+        <section aria-labelledby="h-rev" style="background: #FFFFFF; border: 2px solid #B35C00; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: baseline">
+            <h2 id="h-rev" style="margin: 0; font-size: 17px; font-weight: 600">Weekly review · due Sun</h2>
+            <span style="font-size: 12px; color: #555B66">Step 2 of 4 · review one production</span>
+          </div>
+          <p style="margin: 0; font-size: 14px; color: #23262D">Email to a friend · draft 1 → 2 · AI bands (provisional): C 4 · CA 3 · O 4 · L 3</p>
+          <p style="margin: 0; font-size: 14px; line-height: 1.45; background: #F6F7F8; border-radius: 10px; padding: 10px 12px">Suggested decision: Listening is still 4 below trajectory. Keep +10% for two more weeks?</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px">
+            <a href="TutorStudent.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 10px; background: #0F6E6E; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none">Review and confirm bands</a>
+            <button type="button" style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #C9CFD6; background: #FFFFFF; font: 600 14px Inter, sans-serif; color: #23262D">Keep plan</button>
+            <button type="button" style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #C9CFD6; background: #FFFFFF; font: 600 14px Inter, sans-serif; color: #23262D">Adjust</button>
+            <button type="button" style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #C9CFD6; background: #FFFFFF; font: 600 14px Inter, sans-serif; color: #23262D">Assign task</button>
+          </div>
+        </section>
+      </div>
+
+      <aside aria-labelledby="h-adj" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+          <h2 id="h-adj" style="margin: 0; font-size: 17px; font-weight: 600">Active adjustments</h2>
+          <div style="border: 1px solid #E3E6EA; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+            <p style="margin: 0; font-size: 14px; font-weight: 600">Listening 20% → 30%</p>
+            <p style="margin: 0; font-size: 13px; color: #555B66">"Recover your trajectory before the mock test." · until 8 Jan</p>
+          </div>
+          <div style="border: 1px solid #E3E6EA; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+            <p style="margin: 0; font-size: 14px; font-weight: 600">Pinned: negative inversion</p>
+            <p style="margin: 0; font-size: 13px; color: #555B66">"Your essays are ready for it." · until 1 Jan</p>
+          </div>
+        </section>
+
+        <section aria-labelledby="h-new" style="background: #FFFFFF; border: 2px solid #0F6E6E; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+          <h2 id="h-new" style="margin: 0; font-size: 17px; font-weight: 600">New adjustment</h2>
+          <label for="adj-type" style="font-size: 13px; font-weight: 600">Type</label>
+          <select id="adj-type" style="height: 44px; margin-top: -6px; border: 1px solid #C9CFD6; border-radius: 10px; padding: 0 10px; font: 500 14px Inter, sans-serif; background: #FFFFFF; color: #16181D">
+            <option>Weight per paper</option>
+            <option>Focus within a score band</option>
+            <option>Pace or exam date</option>
+            <option>Assign task or text</option>
+            <option>Pin items or structures</option>
+            <option>Pause an activity</option>
+          </select>
+          <label for="adj-val" style="font-size: 13px; font-weight: 600">Speaking</label>
+          <input id="adj-val" type="text" value="5%" style="height: 44px; margin-top: -6px; box-sizing: border-box; border: 2px solid #B3261E; border-radius: 10px; padding: 0 12px; font: 500 14px Inter, sans-serif; color: #16181D">
+          <div role="alert" style="background: #FBEAEA; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.45; color: #7A1A14">No skill can go below 10% of the week. Set Speaking to 10%?</div>
+          <label for="adj-why" style="font-size: 13px; font-weight: 600">Reason the student will see</label>
+          <textarea id="adj-why" rows="2" style="margin-top: -6px; box-sizing: border-box; border: 1px solid #C9CFD6; border-radius: 10px; padding: 10px 12px; font: 400 14px/1.45 Inter, sans-serif; resize: none">More time for Listening this month.</textarea>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+            <button type="button" style="height: 44px; border-radius: 10px; border: 1px solid #C9CFD6; background: #FFFFFF; font: 600 14px Inter, sans-serif; color: #23262D">Use 10%</button>
+            <button type="button" disabled style="height: 44px; border-radius: 10px; border: 0; background: #C9CFD6; font: 600 14px Inter, sans-serif; color: #555B66">Preview plan</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pct = (v) => ((v - 160) / 50 * 100).toFixed(0) + '%';
+    const rows = [
+      ['Reading', 190, 184, 196, 189],
+      ['Use of English', 196, 191, 201, 192],
+      ['Writing', 188, 180, 196, 188],
+      ['Listening', 181, 174, 188, 185],
+      ['Speaking', 185, 176, 194, 186]
+    ];
+    return {
+      skills: rows.map(([name, v, lo, hi, exp]) => ({
+        name,
+        label: v + ' now · ' + exp + ' expected',
+        val: pct(v),
+        exp: pct(exp),
+        lo: pct(lo),
+        span: ((hi - lo) / 50 * 100).toFixed(0) + '%'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

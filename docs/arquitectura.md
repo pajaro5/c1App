@@ -1,0 +1,578 @@
+# Arquitectura: app para aprobar Cambridge C1 Advanced
+
+**Autor:** Claude (arquitecto de software)
+**Para:** Pablo Robayo
+**Fecha:** 2026-12-21
+**Estado:** Borrador v0.3
+**Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.3:** respuesta a la observación P0-03 del equipo de desarrollo (decisión de Pablo, 2026-12-21). Nuevo **ADR-035 Identidad y roles**: se separa la persona (cuenta) del rol; el modelo de datos admite varios roles por persona (`user_roles`), pero en el MVP cada cuenta opera con un solo rol. Pablo usa cuentas separadas de aprendiz y tutor; su autotutoría es un `TutorLink` normal. Se define el rol **admin** con dos grupos de capacidades (plataforma y curador), el arranque del primer admin y la consola `/admin` (§4, §7, §11, §11.1, §13).
+
+**Cambios en v0.2:** el plan por iteraciones (§15) sigue el backlog del MVP, con releases y el orden recomendado en D12 (lectura antes que la consola del tutor); se marca qué cambia si Pablo elige el otro orden. Nueva carpeta `content/` para los bancos de contenido versionados (§8). Nuevos ADR-033 (contenido como datos versionados en el repositorio) y ADR-034 (elección del proveedor de LLM y ASR, pendiente). El horizonte del plan sin fecha de examen es configurable (RN-48). Riesgos técnicos ampliados.
+
+> Las versiones de librerías y los precios de DigitalOcean deben verificarse al empezar la implementación; aquí se fijan las decisiones, no los números de versión.
+
+---
+
+## 0. Resumen
+
+| Decisión | Elección |
+|---|---|
+| Estilo | **Monolito modular** con puertos y adaptadores |
+| Aplicación | **SvelteKit** (PWA del aprendiz + consola del tutor), **TypeScript** de punta a punta |
+| Datos | **PostgreSQL** (un esquema por módulo) + **IndexedDB** en el cliente |
+| Trabajos en segundo plano | Cola sobre PostgreSQL (pg-boss) en un proceso *worker* |
+| SRS | `ts-fsrs` compartido entre cliente y servidor, dos pistas por ítem |
+| Autenticación | OpenID Connect (Google) + enlace mágico por correo; sin contraseñas propias |
+| Desarrollo | PC de Pablo con Docker Compose |
+| Producción | **DigitalOcean**: un Droplet Linux con Docker Compose, Caddy (HTTPS), Spaces para archivos y copias de seguridad |
+| Escala objetivo del año 1 | ~20 estudiantes y 1–2 tutores |
+| Integraciones futuras | LTI 1.3 como adaptador (entrar desde Moodle o Canvas) |
+
+La regla de diseño que guía todo: **la complejidad va donde está el valor pedagógico** (SRS, plan en capas, evaluación, mapa de conocimiento). Todo lo demás se resuelve con piezas estándar y aburridas.
+
+---
+
+## 1. Contexto y restricciones
+
+- **Equipo:** Pablo + Claude Code. La arquitectura debe ser comprensible por una persona y fácil de modificar con un agente de código.
+- **Usuarios:** adultos (D9), ~20 estudiantes y 1–2 tutores el primer año.
+- **Uso:** sesiones diarias de 15–20 minutos en el móvil, a veces sin conexión; el tutor trabaja en el computador.
+- **Datos sensibles:** producciones escritas, grabaciones de voz entregadas, progreso. Normativa aplicable: Ley Orgánica de Protección de Datos Personales de Ecuador (revisión legal pendiente antes de abrir a terceros).
+- **Costo:** infraestructura mínima; el gasto variable principal es la IA (LLM y voz).
+
+---
+
+## 2. Atributos de calidad prioritarios (ISO/IEC 25010)
+
+| Prioridad | Atributo | Escenario medible |
+|---|---|---|
+| 1 | **Fiabilidad del aprendizaje** | Ningún intento se pierde: un intento hecho sin conexión aparece en el servidor tras sincronizar, exactamente una vez |
+| 2 | **Seguridad y privacidad** | Un tutor sin `TutorLink` activo recibe 403 en cualquier dato del estudiante; probado con tests automáticos |
+| 3 | **Mantenibilidad** | Un módulo nuevo o un cambio de proveedor de LLM no toca otros módulos |
+| 4 | **Eficiencia** | Respuesta determinista < 200 ms; evaluación LLM < 4 s p95 (asíncrona para textos largos) |
+| 5 | **Usabilidad** | Sesión completa usable a 375 px de ancho; WCAG 2.2 AA |
+| 6 | **Disponibilidad** | 99 % mensual es suficiente; el repaso funciona offline aunque el servidor caiga |
+| 7 | **Costo** | Costo de IA por estudiante y mes acotado por un presupuesto configurable |
+
+---
+
+## 3. Vista de contexto (C4 nivel 1)
+
+```mermaid
+flowchart LR
+    A["Aprendiz<br/>(móvil, PWA)"] --> S["App C1"]
+    T["Tutor<br/>(computador, web)"] --> S
+    S --> LLM["Proveedor LLM"]
+    S --> ASR["Servicio de voz (ASR)"]
+    S --> MAIL["Correo transaccional"]
+    S --> IDP["Proveedor de identidad (Google)"]
+    LMS["Moodle / Canvas<br/>(futuro, LTI 1.3)"] -.-> S
+```
+
+---
+
+## 4. Vista de contenedores (C4 nivel 2)
+
+```mermaid
+flowchart TB
+    subgraph Cliente["Navegador del aprendiz"]
+        PWA["PWA SvelteKit<br/>Service Worker + IndexedDB<br/>FSRS local"]
+    end
+    subgraph Navegador2["Navegador del tutor"]
+        CON["Consola del tutor<br/>(rutas SvelteKit)"]
+    end
+    subgraph Droplet["DigitalOcean Droplet (Docker Compose)"]
+        CADDY["Caddy<br/>HTTPS + proxy"]
+        APP["App SvelteKit<br/>(adapter-node)<br/>API + SSR"]
+        WRK["Worker<br/>trabajos en segundo plano"]
+        PG[("PostgreSQL<br/>esquema por módulo<br/>+ cola pg-boss")]
+    end
+    SPACES[("DO Spaces<br/>audio, fotos OCR,<br/>copias de seguridad")]
+    EXT["LLM · ASR · Correo · Google OIDC"]
+
+    PWA -->|HTTPS, sync| CADDY
+    CON -->|HTTPS| CADDY
+    CADDY --> APP
+    APP --> PG
+    WRK --> PG
+    APP --> SPACES
+    WRK --> SPACES
+    WRK --> EXT
+    APP --> EXT
+```
+
+| Contenedor | Responsabilidad |
+|---|---|
+| **PWA** | Interfaz del aprendiz; repaso sin conexión con la última cola y el último `PlanSnapshot`; guarda intentos en IndexedDB y los sincroniza |
+| **Consola del tutor** | Rutas `/tutor` del mismo proyecto SvelteKit, solo para cuentas con rol tutor; requiere conexión |
+| **Consola de administración** *(v0.3)* | Rutas `/admin`, solo para cuentas con rol admin: cuentas, roles, vínculos y gasto de IA (ADR-035); requiere conexión |
+| **App** | API (endpoints de SvelteKit), autenticación, autorización, casos de uso síncronos |
+| **Worker** | Mismo código, otro punto de entrada: evaluación LLM, ASR, dominio nocturno, `MasterySnapshot` semanal, alertas, correos, copias |
+| **PostgreSQL** | Fuente de verdad; un esquema por módulo; cola de trabajos |
+| **Spaces** | Archivos binarios (audio entregado, fotos para OCR) y copias de seguridad cifradas |
+
+---
+
+## 5. Módulos del monolito (C4 nivel 3)
+
+Cada módulo es dueño de su esquema en PostgreSQL. **Ningún módulo lee las tablas de otro**: se comunica por su API interna (funciones de aplicación) o por eventos.
+
+| Módulo | Responsabilidad | Tablas principales | Publica | Consume |
+|---|---|---|---|---|
+| **identity** | Usuarios, sesiones, roles, `TutorLink`, consentimiento | users, sessions, tutor_links, consents | `TutorLinked`, `TutorUnlinked` | — |
+| **content** | Listas de referencia (PHaVE…), `LexicalItem`/`LexicalSense`, `GrammarStructure`, banco tipo examen, `Subskill`, libros y capítulos del aprendiz | lexical_items, lexical_senses, grammar_structures, reference_lists, exam_items, subskills, books, chapters, captures | `ReferenceListImported`, `CaptureCreated` | — |
+| **learner** | `LearnerItem` con dos pistas FSRS, estados de dominio, `Attempt` (xAPI), `Draft` | learner_items, attempts, drafts | `AttemptRecorded`, `ItemStateChanged` | `CaptureCreated`, `EvaluationCompleted` |
+| **activities** | Generación de actividades por ítem y estado; tareas del capítulo; producción creativa; pasada de mejora | tasks, task_templates | `TaskAssigned` | `PlanSnapshotPublished` |
+| **assessment** | Evaluación con rúbricas (LLM), `TutorReview`, estimaciones por destreza, `ScoreBand`, evaluación inicial (`PlacementSession`), simulacros | evaluations, tutor_reviews, estimates, placement_sessions, mock_tests | `EvaluationCompleted`, `EstimateUpdated`, `PlacementBlockCompleted` | `AttemptRecorded` (producciones) |
+| **planning** | Plan en capas, guardas declarativas, `PlanAdjustment`, `PlanSnapshot`, trayectoria | plan_adjustments, plan_snapshots, trajectories | `PlanSnapshotPublished` | `EstimateUpdated`, `PlacementBlockCompleted`, `TutorReviewCompleted` |
+| **tutoring** | Panel por excepción, `WeeklyReview`, comentarios, alertas | weekly_reviews, comments, alerts | `WeeklyReviewCompleted`, `TutorReviewCompleted` | `EstimateUpdated`, `ItemStateChanged` |
+| **analytics** | Dominio por subdestreza, `MasterySnapshot`, dosis, señales | mastery_current, mastery_snapshots, dose_weekly | `MasteryRecomputed` | `AttemptRecorded`, `EstimateUpdated` |
+
+### 5.1 Eventos de dominio
+- Se escriben en una tabla `outbox` **en la misma transacción** que el cambio que los origina, y el worker los despacha (patrón *transactional outbox*). Así ningún evento se pierde si el proceso cae.
+- Los manejadores son **idempotentes** (clave: id del evento).
+
+### 5.2 Puertos y adaptadores
+
+| Puerto | Uso | Adaptador inicial | Notas |
+|---|---|---|---|
+| `LlmEvaluator` | Rúbricas, preguntas del capítulo, pasada de mejora, validación de ítems | Proveedor LLM elegido | Salida en JSON validada con esquema; temperatura baja; versión de prompt registrada |
+| `SpeechRecognizer` | Speaking, shadowing | Servicio ASR con marcas de tiempo por palabra | Audio solo si el estudiante lo entrega |
+| `TextRecognizer` | OCR de la página del libro | Tesseract en el navegador (MVP) | La foto no sale del dispositivo en el MVP |
+| `Mailer` | Enlaces mágicos, alertas | Proveedor SMTP transaccional | — |
+| `IdentityProvider` | Inicio de sesión | Google OIDC + enlace mágico | — |
+| `LmsLaunch` *(futuro)* | Entrar desde Moodle/Canvas | LTI 1.3 | Fuera del MVP |
+
+Todos los puertos tienen un **adaptador falso** para tests y desarrollo sin conexión a servicios pagos.
+
+---
+
+## 6. Flujos clave
+
+### 6.1 Intento sin conexión y sincronización
+
+```mermaid
+sequenceDiagram
+    participant U as Aprendiz
+    participant P as PWA (IndexedDB)
+    participant A as App (API)
+    participant W as Worker
+    U->>P: Responde una actividad
+    P->>P: Guarda Attempt (UUID v7) y actualiza FSRS local
+    Note over P: Sin conexión: el intento queda en la cola local
+    P->>A: POST /sync/push (lote de intentos)
+    A->>A: Inserta si no existe (idempotente por id)
+    A->>A: Recalcula FSRS en servidor y guarda outbox
+    A-->>P: Confirmación + estado autoritativo de los ítems
+    W->>W: Despacha AttemptRecorded
+    W->>W: Analytics y estimaciones
+    P->>A: GET /sync/pull (desde último cursor)
+    A-->>P: PlanSnapshot, cola, ítems cambiados
+```
+
+**Reglas de sincronización:**
+- Los **intentos son append-only**: nunca hay conflicto, solo deduplicación por id.
+- El **servidor es autoritativo** para el estado de los ítems, el plan y las estimaciones. El cliente aplica FSRS localmente para no bloquear al estudiante, y adopta el resultado del servidor al sincronizar (mismo algoritmo y parámetros, así que normalmente coincide).
+- Las ediciones del aprendiz (por ejemplo, editar un chunk) usan número de versión; si hay conflicto gana la última escritura y se registra.
+
+### 6.2 Evaluación de una producción escrita
+
+```mermaid
+sequenceDiagram
+    participant P as PWA
+    participant A as App
+    participant Q as Cola (pg-boss)
+    participant W as Worker
+    participant L as LLM
+    P->>A: Entrega Draft v2
+    A->>Q: Encola evaluate_draft
+    A-->>P: "Evaluando…"
+    W->>Q: Toma el trabajo
+    W->>L: Rúbrica + muestras ancla + texto
+    L-->>W: JSON con bandas y evidencia
+    W->>W: Valida esquema y guarda Evaluation provisional
+    W->>W: Publica EvaluationCompleted
+    W-->>P: Notificación (o la PWA consulta)
+    Note over W: La revisión del tutor (CU-52) la vuelve definitiva
+```
+
+### 6.3 Ajuste del tutor y nuevo plan
+
+```mermaid
+sequenceDiagram
+    participant T as Tutor
+    participant A as App
+    participant PL as planning
+    participant P as PWA del estudiante
+    T->>A: Ajuste (tipo, valor, motivo, vigencia)
+    A->>PL: Validar guardas
+    alt Viola una guarda
+        PL-->>T: Rechazo + guarda + valor permitido
+    else Válido
+        PL->>PL: Guarda PlanAdjustment y recalcula PlanSnapshot
+        PL->>PL: Outbox: PlanSnapshotPublished
+        PL-->>T: Antes / después
+        P->>A: Próximo pull
+        A-->>P: Nuevo PlanSnapshot + mensaje del tutor
+    end
+```
+
+### 6.4 Evaluación inicial y plan inicial
+1. Cada bloque completado publica `PlacementBlockCompleted`.
+2. `assessment` actualiza las estimaciones; `planning` genera un `PlanSnapshot` provisional (CU-59).
+3. Al terminar el bloque 3, `tutoring` crea la primera `WeeklyReview` en modo "evaluación inicial" (CU-60).
+
+---
+
+## 7. Modelo de datos físico (extracto)
+
+Un esquema por módulo. Identificadores UUID v7 (ordenables por tiempo, generables en el cliente). Fechas en UTC.
+
+```sql
+-- identity
+create table identity.users (
+  id uuid primary key,
+  email text unique not null,
+  display_name text not null,
+  status text not null default 'invited' check (status in ('invited','active','disabled')),
+  created_at timestamptz not null default now()
+);
+-- v0.3 (ADR-035): una persona puede tener varios roles en el modelo;
+-- en el MVP una política de aplicación limita a un rol por cuenta.
+create table identity.user_roles (
+  user_id uuid not null references identity.users(id),
+  role text not null check (role in ('learner','tutor','admin')),
+  granted_by uuid references identity.users(id),
+  granted_at timestamptz not null default now(),
+  primary key (user_id, role)
+);
+create table identity.admin_capabilities (
+  user_id uuid not null references identity.users(id),
+  capability text not null check (capability in ('platform','curator')),
+  primary key (user_id, capability)
+);
+create table identity.tutor_links (
+  id uuid primary key,
+  tutor_id uuid not null references identity.users(id),
+  learner_id uuid not null references identity.users(id),
+  status text not null check (status in ('pending','active','revoked')),
+  scope jsonb not null default '{"adjust": true, "review": true}',
+  accepted_at timestamptz,
+  unique (tutor_id, learner_id),
+  check (tutor_id <> learner_id)  -- v0.3: nadie es tutor de su propia cuenta
+);
+
+-- content
+create table content.lexical_senses (
+  id uuid primary key,
+  lexical_item_id uuid not null,
+  definition text not null,
+  example text,
+  usage_pct numeric(5,2),
+  learnability text check (learnability in ('directional','aspectual','idiomatic')),
+  formal_equivalent text,
+  source_list_id uuid,           -- p. ej. PHaVE v2014
+  source_rank int
+);
+create table content.subskills (
+  id uuid primary key,
+  paper text not null,           -- 'UoE','Reading','Writing','Listening','Speaking'
+  part int,                      -- null para criterios de Writing/Speaking
+  name text not null
+);
+
+-- learner
+create table learner.learner_items (
+  id uuid primary key,
+  learner_id uuid not null,
+  sense_id uuid,                 -- o structure_id
+  structure_id uuid,
+  mastery_state text not null,   -- captured|noticed|recognised|cued|free|transferred
+  receptive_fsrs jsonb not null, -- stability, difficulty, due, reps, lapses, state
+  productive_fsrs jsonb not null,
+  origin text not null check (origin in ('capture','core','placement','tutor')),
+  version int not null default 1,
+  check ((sense_id is null) <> (structure_id is null))
+);
+create table learner.attempts (
+  id uuid primary key,           -- generado en el cliente; deduplica la sincronización
+  learner_id uuid not null,
+  learner_item_id uuid,
+  task_id uuid,
+  activity_type text not null,
+  track text check (track in ('receptive','productive')),
+  exam_target text not null,     -- 'UoE.3'
+  subskill_ids uuid[] not null default '{}',
+  verb text not null,            -- xAPI: answered, completed…
+  response jsonb not null,       -- intento crudo
+  result jsonb,                  -- correcto, nota FSRS, latencia, pistas
+  occurred_at timestamptz not null,
+  received_at timestamptz not null default now()
+);
+create index on learner.attempts (learner_id, occurred_at);
+
+-- planning
+create table planning.plan_adjustments (
+  id uuid primary key,
+  learner_id uuid not null,
+  tutor_id uuid not null,
+  kind text not null,            -- weight|focus|pace|task|pin|core|pause
+  params jsonb not null,
+  reason text not null,
+  valid_from date not null,
+  valid_to date,
+  created_at timestamptz not null default now()
+);
+create table planning.plan_snapshots (
+  id uuid primary key,
+  learner_id uuid not null,
+  week_start date not null,
+  status text not null check (status in ('provisional','validated')),
+  allocation jsonb not null,     -- % por paper
+  tasks jsonb not null,
+  guards_applied jsonb not null,
+  unique (learner_id, week_start)
+);
+
+-- tutoring
+create table tutoring.weekly_reviews (
+  id uuid primary key,
+  learner_id uuid not null,
+  tutor_id uuid not null,
+  week_start date not null,
+  mode text not null default 'weekly' check (mode in ('weekly','placement')),
+  status text not null check (status in ('pending','done','overdue')),
+  decision text check (decision in ('keep','adjust','assign')),
+  reason text,
+  message text,
+  unique (learner_id, week_start)
+);
+
+-- comunes
+create table public.outbox (
+  id uuid primary key,
+  type text not null,
+  payload jsonb not null,
+  created_at timestamptz not null default now(),
+  dispatched_at timestamptz
+);
+create table public.audit_log (
+  id uuid primary key,
+  actor_id uuid not null,
+  action text not null,
+  subject_id uuid,
+  details jsonb not null,
+  at timestamptz not null default now()
+);
+```
+
+---
+
+## 8. Estructura del repositorio
+
+```text
+c1-app/
+├─ CLAUDE.md
+├─ docker-compose.dev.yml        # PostgreSQL local (+ Mailpit para correos)
+├─ docker-compose.prod.yml       # app, worker, caddy, postgres
+├─ Caddyfile
+├─ drizzle/                      # migraciones SQL generadas
+├─ src/
+│  ├─ lib/
+│  │  ├─ shared/                 # código que corre en cliente y servidor
+│  │  │  ├─ fsrs/                # envoltorio de ts-fsrs, dos pistas, mapeo de notas
+│  │  │  ├─ schemas/             # esquemas Zod (contratos de API y xAPI)
+│  │  │  └─ guards/              # guardas del plan (declarativas)
+│  │  ├─ client/                 # IndexedDB (Dexie), sync, stores
+│  │  ├─ components/
+│  │  │  └─ activities/          # componentes tipo H5P: DragWords, FillBlanks, MarkWords…
+│  │  └─ server/
+│  │     ├─ modules/
+│  │     │  ├─ identity/  { domain/ application/ infrastructure/ }
+│  │     │  ├─ content/   …
+│  │     │  ├─ learner/   …
+│  │     │  ├─ activities/…
+│  │     │  ├─ assessment/…
+│  │     │  ├─ planning/  …
+│  │     │  ├─ tutoring/  …
+│  │     │  └─ analytics/ …
+│  │     ├─ ports/               # LlmEvaluator, SpeechRecognizer, Mailer…
+│  │     ├─ adapters/            # implementaciones reales y falsas
+│  │     ├─ events/              # outbox y despachador
+│  │     └─ auth/                # sesión, políticas de acceso
+│  ├─ routes/
+│  │  ├─ (learner)/              # hoy, leer, practicar, escribir, progreso, evaluación inicial
+│  │  ├─ (tutor)/                # estudiantes, plan, mapa, revisiones
+│  │  └─ api/                    # sync, evaluación, etc.
+│  └─ worker.ts                  # punto de entrada del worker (pg-boss)
+├─ tests/
+│  ├─ unit/                      # Vitest: dominio, guardas, FSRS, mapeo de notas
+│  ├─ integration/               # Vitest + PostgreSQL de prueba: casos de uso, políticas
+│  └─ e2e/                       # Playwright: hilo mínimo del MVP
+├─ content/                      # bancos de contenido versionados (ADR-033)
+│  ├─ placement/                 # evaluación inicial: bloque 1, etapas 2, listening, consignas (C-01, C-02)
+│  ├─ exam-bank/                 # tareas UoE 1–4 validadas (C-05)
+│  ├─ anchors/                   # muestras ancla de Writing por género y banda (C-04)
+│  ├─ subskills.yaml             # taxonomía por parte del examen (C-03)
+│  └─ structures.yaml            # estructuras C1 y banco de funciones (C-07)
+└─ scripts/                      # importar PHaVE y content/, sembrar datos de prueba, copias
+```
+
+**Regla de dependencias:** `domain` no importa nada externo; `application` usa `domain` y puertos; `infrastructure` implementa puertos y acceso a datos; las rutas solo llaman a `application`. Un test de arquitectura (por ejemplo con dependency-cruiser) lo verifica en CI.
+
+---
+
+## 9. Tecnologías
+
+| Necesidad | Elección | Motivo |
+|---|---|---|
+| Framework | SvelteKit + `adapter-node` | Un proyecto para PWA, consola y API; servidor Node en el Droplet |
+| Lenguaje | TypeScript estricto | Mismo código de FSRS y guardas en cliente y servidor |
+| Acceso a datos | Drizzle ORM + migraciones SQL | Tipado, cercano a SQL, migraciones legibles |
+| Validación | Zod | Contratos de API, salidas del LLM y eventos xAPI |
+| Cola | pg-boss | Usa PostgreSQL; sin Redis |
+| PWA | Plugin PWA de Vite para SvelteKit (Workbox) | Service worker y precarga |
+| IndexedDB | Dexie | API simple y consultas por índice |
+| SRS | ts-fsrs | Implementación de referencia de FSRS en TypeScript |
+| Autenticación | Auth.js para SvelteKit | Google OIDC + enlace mágico |
+| OCR | Tesseract.js en el navegador | Sin costo de servidor; la foto no sale del dispositivo |
+| Tests | Vitest, Playwright | Unidad, integración y extremo a extremo |
+| Logs | pino (JSON) | Sin datos personales en los logs |
+
+---
+
+## 10. Despliegue
+
+### 10.1 Desarrollo (PC de Pablo)
+- `docker compose -f docker-compose.dev.yml up` levanta PostgreSQL y un buzón de correo de pruebas.
+- `pnpm dev` arranca SvelteKit; `pnpm worker` el worker.
+- Adaptadores falsos de LLM y ASR por defecto (`AI_MODE=fake`), para trabajar sin gasto; se activan los reales con variables de entorno.
+- `pnpm seed` carga usuarios de prueba, la lista PHaVE y un banco de ítems mínimo.
+
+### 10.2 Producción (DigitalOcean)
+
+```mermaid
+flowchart LR
+    DEV["PC de Pablo<br/>git push"] --> GH["GitHub<br/>repositorio"]
+    GH --> CI["GitHub Actions<br/>lint · tipos · tests · build"]
+    CI --> REG["Registro de contenedores<br/>(imagen de la app)"]
+    CI -->|SSH: pull + migrate + up| DROP
+    subgraph DROP["Droplet Linux (Docker Compose)"]
+        C["Caddy :443"] --> APP2["app"]
+        W2["worker"]
+        DB[("postgres<br/>volumen persistente")]
+        APP2 --> DB
+        W2 --> DB
+    end
+    W2 -->|pg_dump cifrado, diario| SP[("DO Spaces")]
+    APP2 --> SP
+```
+
+- **Un Droplet** pequeño (2 GB de RAM es razonable para 20 usuarios; verificar en la calculadora de DigitalOcean) con Docker Compose: `caddy`, `app`, `worker`, `postgres`.
+- **Caddy** obtiene y renueva el certificado HTTPS automáticamente.
+- **Copias de seguridad:** `pg_dump` diario cifrado a Spaces, retención de 30 días, más las copias automáticas del Droplet. **Prueba de restauración mensual** documentada: una copia que nunca se restauró no es una copia.
+- **Cuándo pasar a PostgreSQL administrado de DigitalOcean:** si se supera ~100 estudiantes, si hay ingresos que lo justifiquen o si se necesita recuperación a un punto en el tiempo.
+- **Entornos:** local y producción. Un entorno de pruebas (*staging*) se agrega cuando haya más de un tutor externo usando la app.
+
+### 10.3 CI/CD
+1. En cada *pull request*: lint, verificación de tipos, tests unitarios y de integración (PostgreSQL en contenedor), test de arquitectura.
+2. En `main`: construir la imagen, publicarla, conectarse por SSH al Droplet, ejecutar migraciones y reiniciar con `docker compose up -d`.
+3. Test de humo de Playwright contra producción tras el despliegue (inicio de sesión y una sesión de práctica con usuario de prueba).
+
+---
+
+## 11. Seguridad y privacidad
+
+- **Autorización en una capa de políticas** del servidor: cada caso de uso declara quién puede ejecutarlo; el acceso del tutor exige `TutorLink` activo y alcance suficiente. Tests de integración para cada política.
+- **Datos mínimos:** el texto del libro del estudiante es privado (ADR-010); el audio solo se guarda si el estudiante lo entrega para revisión, y se borra según una política de retención.
+- **Proveedores de IA:** configuración sin entrenamiento con los datos enviados; nunca se envían nombre ni correo, solo el texto a evaluar.
+- **Secretos** en variables de entorno del Droplet, fuera del repositorio.
+- **Exportar y borrar datos** (CU-24, CU-24a) implementados desde el MVP.
+- **Registro auditable** de ajustes, revisiones y accesos del tutor, y de los cambios de cuentas, roles y vínculos hechos por el admin.
+
+### 11.1 Identidad, roles y administración (v0.3, ADR-035)
+
+**Principio:** la cuenta identifica a una persona; el rol dice qué puede hacer. El modelo admite varios roles por persona, pero en el MVP **una cuenta = un rol**. Así cada pantalla y cada política sabe con certeza desde qué papel se actúa.
+
+| Rol | Rutas | Puede | No puede |
+|---|---|---|---|
+| **Aprendiz** (`learner`) | `/app` | Estudiar, autoevaluarse, ver su progreso, aceptar o revocar un tutor, exportar y borrar sus datos | Ver la vista del tutor (bandas estimadas, notas internas) |
+| **Tutor** (`tutor`) | `/tutor` | Con `TutorLink` activo y según su alcance: ver progreso, revisar producciones, ajustar el plan (con apoyo del LLM) | Ver estudiantes sin vínculo; ver el texto privado del libro (ADR-010) |
+| **Admin · plataforma** (`admin` + `platform`) | `/admin` | Invitar y desactivar cuentas, asignar roles, crear y revocar `TutorLink`, recibir la escalada del día 10, ver el gasto de IA, atender solicitudes de exportación y borrado | Leer producciones, respuestas o progreso individual de los estudiantes |
+| **Admin · curador** (`admin` + `curator`) | `/admin/content` y scripts | Importar listas (CU-47), validar el banco (CU-41), calibrar el evaluador e impugnaciones (CU-25, CU-25a), gestionar el banco léxico (CU-26) | Lo mismo que plataforma |
+
+**Reglas:**
+- **Una cuenta, un rol (MVP).** Una política de aplicación rechaza asignar un segundo rol a una cuenta. Para levantarla en el futuro basta cambiar la política; el esquema ya lo soporta.
+- **Pablo durante el MVP:** una cuenta de aprendiz, una de tutor y, si hace falta, una de admin, cada una con su correo (se admiten alias `+tutor`, `+admin`). Su autotutoría es un `TutorLink` normal entre sus cuentas de aprendiz y tutor.
+- **Sin autotutoría en una misma cuenta:** restricción `tutor_id <> learner_id`.
+- **Razón pedagógica:** el tutor aporta una mirada externa, y el aprendiz no ve la vista del tutor antes de autoevaluarse, para no saltarse la reflexión sobre su propio desempeño.
+- **Mínimo privilegio para el admin:** administra cuentas y contenido, no lee datos de aprendizaje. Los totales agregados (gasto de IA, número de sesiones) sí son visibles.
+- **Registro cerrado:** no hay alta pública. Las cuentas se crean por invitación del admin; la invitación se acepta con Google o enlace mágico.
+- **Arranque del primer admin:** comando `pnpm admin:bootstrap` que lee `BOOTSTRAP_ADMIN_EMAIL` del entorno, solo funciona si no existe ningún admin y queda en el registro auditable.
+- **UI o scripts:** en el MVP la consola `/admin` cubre cuentas, roles, vínculos y gasto de IA. Importar listas y calibrar se hace con scripts versionados en `content/` (ADR-033); una pantalla para curador se reconsidera si hay más de un autor de contenido.
+
+---
+
+## 12. Control del costo de IA
+
+- Presupuesto mensual por estudiante configurable; el worker lo controla antes de cada llamada.
+- **Caché** de resultados deterministas (por ejemplo, validación de ítems del banco).
+- **Asíncrono** para textos largos; síncrono solo para respuestas cortas.
+- Con 20 estudiantes, una producción larga por semana y unas decenas de respuestas abiertas cortas por estudiante, el gasto es bajo; el panel de administración muestra el gasto real por semana.
+
+---
+
+## 13. Decisiones de arquitectura (continúa la numeración de la propuesta)
+
+| ADR | Decisión | Alternativas | Razón |
+|---|---|---|---|
+| **025** | **Monolito modular** en un proyecto SvelteKit con *worker* separado | Microservicios; backend separado del frontend | Un equipo pequeño; un despliegue; fronteras de módulo verificadas por tests |
+| **026** | **Un esquema de PostgreSQL por módulo**; prohibido leer tablas de otro módulo | Esquema único compartido | Permite extraer un módulo en el futuro; evita acoplamiento oculto |
+| **027** | **Outbox transaccional** para eventos de dominio, despachados por el worker con pg-boss | Eventos en memoria; Redis | Ningún evento se pierde; sin infraestructura adicional |
+| **028** | **Sincronización append-only de intentos** con id generado en el cliente; servidor autoritativo para estado y plan | CRDT; sincronización bidireccional genérica | Simple, sin conflictos en lo crítico; suficiente para un solo dispositivo activo por estudiante |
+| **029** | **Autenticación delegada** (Google OIDC + enlace mágico) | Contraseñas propias | No custodiar contraseñas; menos superficie de ataque |
+| **030** | **Docker Compose en un Droplet** con Caddy; Spaces para archivos y copias | Kubernetes; plataforma administrada | Proporcional a 20 usuarios; barato; reproducible en el PC |
+| **031** | **Adaptadores falsos** para todos los servicios externos, por defecto en desarrollo y tests | Usar servicios reales siempre | Desarrollo sin costo; tests deterministas |
+| **032** | **OCR en el navegador** para el MVP | OCR en el servidor | Sin costo; la foto del libro no sale del dispositivo |
+| **033** *(v0.2)* | **Contenido como datos versionados en el repositorio** (`content/`, YAML o JSON) validado con Zod en CI (`pnpm content:validate`) e importado con un script idempotente | Editor de contenido en la app; hoja de cálculo externa | El experto trabaja en paralelo al código; cada cambio tiene historia y revisión; ningún ítem sin `ExamTarget` ni estado de validación llega a producción. Un editor en la app se reconsidera con más de un autor de contenido |
+| **034** *(v0.2)* | **Proveedor de LLM y ASR: pendiente** (historia H-410, iteración 4). Criterios: calidad con la rúbrica y las muestras ancla, salida JSON fiable, costo por estudiante y mes, sin entrenamiento con los datos enviados, ubicación de los datos | — | Hasta entonces todo funciona con los adaptadores falsos (ADR-031) |
+| **035** *(v0.3)* | **Identidad y roles:** persona y rol separados (`user_roles` N:M); en el MVP una cuenta = un rol; admin con capacidades `platform` y `curator`; registro cerrado por invitación; primer admin por comando de arranque (§11.1) | Columna única `users.role`; una cuenta con selector de rol | Separa claramente quién aprende y quién revisa; evita la autotutoría dentro de una cuenta; el multirol futuro no exige migración. Decisión de Pablo, 2026-12-21 (P0-03) |
+
+---
+
+## 14. Riesgos técnicos
+
+| Riesgo | Mitigación |
+|---|---|
+| Pérdida de intentos al sincronizar | Ids del cliente, inserción idempotente, cola local persistente, test e2e sin conexión |
+| Divergencia de FSRS entre cliente y servidor | Misma librería y parámetros versionados; el servidor es autoritativo |
+| Un solo Droplet = punto único de falla | Copias diarias probadas; repaso offline; restauración documentada en menos de 2 horas |
+| Acoplamiento entre módulos con el tiempo | Test de arquitectura en CI; revisión de dependencias en cada PR |
+| Salida del LLM con formato inválido | Validación con Zod, un reintento, evaluación pendiente si falla |
+| Crecimiento del costo de IA | Presupuesto por estudiante, caché, asíncrono; medir costo por estudiante al cerrar R2 |
+| La pista de contenido no llega a tiempo y bloquea historias | Banco falso en `pnpm seed`; validación de `content/` en CI para que el experto vea errores pronto |
+| Desarrollo a medio tiempo alarga el MVP | Releases que sirven solos (R1 y R2 ya son útiles para Pablo) |
+
+---
+
+## 15. Plan técnico por iteraciones (2 semanas cada una, v0.2)
+
+Sigue `backlog-mvp.md`, que tiene las historias (H-xxx) con sus criterios de aceptación. Aplica la opción recomendada de D12: **lectura antes que la consola del tutor**.
+
+| Iteración | Entregable | Casos de uso | Módulos principales | Release |
+|---|---|---|---|---|
+| 0 | Repositorio, Docker local, test de arquitectura, CI/CD, despliegue en DigitalOcean, autenticación, políticas, copias | CU-01 | identity | **R0 · Esqueleto** (sem. 2) |
+| 1 | Importación PHaVE, modelo de ítems con dos pistas, `ExamTarget` obligatorio, bloque 1 de la evaluación, plan provisional | CU-47, CU-02 (bloque 1), CU-03, CU-59 | content, learner, assessment, planning | — |
+| 2 | Intento y FSRS, cola diaria con siembra PHaVE, 3 actividades tipo H5P, sesión diaria, sin conexión y sincronización, repertorio | CU-14, CU-09, CU-45, CU-11, CU-10, CU-22, CU-19 | learner, activities | **R1 · Práctica diaria** (sem. 6) |
+| 3 | Libro y pasaje privado, lector con captura, triage y chunk, primer encuentro | CU-36, CU-05, CU-29, CU-30, CU-31 | content, learner | — |
+| 4 | Proveedor de LLM y ASR (ADR-034), evaluación con rúbrica asíncrona, bloques 2 y 3, resultado de la evaluación | CU-16, CU-02 (bloques 2 y 3), CU-59 | assessment, planning | — |
+| 5 | Preguntas del capítulo, planificar antes de escribir, producción creativa, pasada de mejora | CU-32, CU-15b, CU-33, CU-44 | activities, assessment | **R2 · Ciclo del capítulo** (sem. 12) |
+| 6 | Vínculo tutor–estudiante, panel, detalle, revisión de producción, revisión semanal, validación del plan inicial, exportar y borrar | CU-55, CU-49, CU-50, CU-52, CU-56, CU-60, CU-24 | identity, tutoring, assessment | **R3 · Listo para otros estudiantes** (sem. 14) |
+| 7 | Ajustes con guardas, práctica UoE 1–4, mapa de conocimiento, progreso y trayectoria | CU-51, CU-51c, CU-37, CU-57, CU-48 | planning, analytics | **R4 · MVP completo** (sem. 16) |
+| 8–9 | Audio auténtico, dictogloss, club de lectura con IA, shadowing | CU-43, CU-12, CU-34, CU-13 | activities, assessment | R5 (sem. 20) |
+| 10–11 | Simulacros, reevaluación, estimación por paper, planificador por brechas | CU-38, CU-02a, CU-39, CU-40 | assessment, planning | R6 (sem. 24) |
+
+**Si Pablo elige la consola del tutor primero (D12):** el orden de las iteraciones 3 a 6 pasa a ser 3 = evaluación con rúbrica y bloques 2 y 3 (la actual 4, porque la revisión de producción del tutor necesita bandas del LLM), 4 = tutor y privacidad (la actual 6), 5 = lectura y captura (la actual 3) y 6 = comprensión y escritura (la actual 5). R3 llegaría hacia la semana 10 y R2 hacia la semana 14. Es el orden de la arquitectura v0.1.
+
+Al final de R1 ya hay un producto usable por Pablo como estudiante; al final de R3, por un estudiante y un tutor reales.

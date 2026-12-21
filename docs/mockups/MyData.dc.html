@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My data</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F6E6E}a:hover{color:#0A4F4F}
+button{font-family:inherit}
+:focus-visible{outline:3px solid #0F6E6E;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F7F8; font-family: Inter, system-ui, sans-serif; color: #16181D; display: flex; flex-direction: column">
+  <div style="flex: 1; padding: 24px 20px 12px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+    <div>
+      <a href="Progress.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 0">← Settings</a>
+      <h1 style="margin: 6px 0 0; font-size: 28px; font-weight: 700">My data</h1>
+    </div>
+    <section aria-labelledby="h-tutor" style="background: #FFFFFF; border-radius: 16px; padding: 16px 18px; border: 1px solid #E3E6EA; display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 12px; font-weight: 600; color: #8A4500; text-transform: uppercase; letter-spacing: 0.04em">Tutor invitation</p>
+      <h2 id="h-tutor" style="margin: 0; font-size: 17px; font-weight: 600">Ana M. wants to be your tutor</h2>
+      <div style="font-size: 14px; line-height: 1.45">
+        <p style="margin: 0"><strong>Your tutor will see:</strong> your progress, the writing and recordings you hand in, and feedback.</p>
+        <p style="margin: 4px 0 0"><strong>Your tutor won't see:</strong> your book passages or recordings you didn't hand in.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+        <button type="button" style="height: 48px; border-radius: 12px; border: 1px solid #C9CED6; background: #FFFFFF; color: #16181D; font-size: 16px; font-weight: 600; cursor: pointer">Decline</button>
+        <button type="button" style="height: 48px; border-radius: 12px; border: 0; background: #0F6E6E; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer">Accept</button>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #555B66">You can remove your tutor at any time here. Their changes to your plan then stop.</p>
+    </section>
+    <section aria-labelledby="h-export" style="background: #FFFFFF; border-radius: 16px; padding: 16px 18px; border: 1px solid #E3E6EA; display: flex; flex-direction: column; gap: 8px">
+      <h2 id="h-export" style="margin: 0; font-size: 17px; font-weight: 600">Download my data</h2>
+      <p style="margin: 0; font-size: 14px; color: #555B66; line-height: 1.45">Profile, repertoire, answers, drafts and feedback, in one file.</p>
+      <button type="button" style="height: 48px; border-radius: 12px; border: 1px solid #0F6E6E; background: #FFFFFF; color: #0F6E6E; font-size: 16px; font-weight: 600; cursor: pointer">Download</button>
+    </section>
+    <section aria-labelledby="h-delete" style="background: #FFFFFF; border-radius: 16px; padding: 16px 18px; border: 1px solid #E3E6EA; display: flex; flex-direction: column; gap: 8px">
+      <h2 id="h-delete" style="margin: 0; font-size: 17px; font-weight: 600">Delete my account</h2>
+      <p style="margin: 0; font-size: 14px; color: #555B66; line-height: 1.45">Removes your personal data, your book passages and your recordings. This can't be undone.</p>
+      <button type="button" style="height: 48px; border-radius: 12px; border: 1px solid #B3261E; background: #FFFFFF; color: #B3261E; font-size: 16px; font-weight: 600; cursor: pointer">Delete my account…</button>
+    </section>
+  </div>
+  <nav aria-label="Main" style="height: 64px; background: #FFFFFF; border-top: 1px solid #E3E6EA; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; text-align: center; font-size: 12px">
+    <a href="Main.dc.html" style="color: #555B66; text-decoration: none; padding: 12px 0">Today</a>
+    <a href="Reader.dc.html" style="color: #555B66; text-decoration: none; padding: 12px 0">Read</a>
+    <a href="Practice.dc.html" style="color: #555B66; text-decoration: none; padding: 12px 0">Practice</a>
+    <a href="Creative.dc.html" style="color: #555B66; text-decoration: none; padding: 12px 0">Write</a>
+    <a href="Progress.dc.html" style="color: #555B66; text-decoration: none; padding: 12px 0">Progress</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
