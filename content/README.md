@@ -1,0 +1,27 @@
+# content/ — bancos de contenido versionados (ADR-033)
+
+Contenido pedagógico como datos: lo redacta Claude o el experto, lo valida Pablo (CU-41) y la app lo importa con un script idempotente. Nada llega a producción sin `ExamTarget` ni estado de validación.
+
+| Carpeta | Banco | Estado |
+|---|---|---|
+| `subskills/` | **C-03** Taxonomía de subdestrezas por parte del examen | Borrador v0.1.0, pendiente de validación |
+| `placement/` | C-01 y C-02 Evaluación inicial | Pendiente |
+| `anchors/` | C-04 Muestras ancla de Writing | Pendiente |
+| `uoe-practice/` | C-05 Banco de práctica UoE 1–4 | Pendiente |
+| `strategies/` | C-06 Estrategia por parte | Pendiente |
+| `functions/` | C-07 Funciones y estructuras C1 | Pendiente |
+
+## Estados de validación
+
+`draft` (redactado, sin revisar) → `validated` (Pablo lo aprobó como experto) → `retired`. Solo `validated` se importa a producción.
+
+## Política de fuentes y derechos (ADR-010, D8)
+
+- **Todo ítem es original.** Ningún ítem copia ni adapta de cerca preguntas de exámenes publicados.
+- **Material de referencia de Pablo** (no se sube al repositorio; se usa para calibrar formato, nivel y temas):
+  - *C1 Advanced Handbook for teachers* (Cambridge): formato, *focus* de cada parte y escalas de evaluación. Se citan nombres de destrezas y criterios; no se copian tareas.
+  - Tabla de conversión a la Cambridge English Scale (`c1scale`): puntos de corte por sección; sirve para la estimación (P0-19).
+  - *Level C1 Learner Outcomes*: descriptores "can do" de referencia para C-01.
+  - Exámenes modelo y tests de práctica: solo para calibrar dificultad y formato.
+  - Listas de vocabulario C1 de terceros: solo como orientación de temas; no se importan sin licencia.
+  - Libros de lectura (p. ej. la novela del piloto): son lectura privada del estudiante y **nunca** alimentan el banco compartido (ADR-010).

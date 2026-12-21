@@ -1,0 +1,618 @@
+# C-03 · Taxonomía de subdestrezas (Subskill) por parte del examen C1 Advanced
+# Fuente: el 'focus' de cada parte en el C1 Advanced Handbook for teachers (Cambridge University Press & Assessment)
+# y las escalas de evaluación de Writing y Speaking. Solo se toman los nombres de las destrezas; no se copia material de examen.
+# source: handbook = tomado del handbook; expert = subdivisión propuesta por Claude para dar granularidad al mapa (CU-57).
+# Borrador redactado por Claude. Pendiente de validación de Pablo como experto (CU-41).
+# Nombres y descripciones en inglés: el español no aparece en la app (D4).
+# score_section: sección en la que puntúa la parte (handbook y tabla de conversión c1scale): Parts 1, 5-8 = reading; 2-4 = use_of_english.
+version: 0.1.0
+status: draft
+subskills:
+  - code: RUE1.IDIOM
+    paper: reading_use_of_english
+    part: 1
+    score_section: reading
+    task_type: "Multiple-choice cloze"
+    name: "Idioms"
+    description: "Recognise the idiom that completes the meaning."
+    source: handbook
+  - code: RUE1.COLLOC
+    paper: reading_use_of_english
+    part: 1
+    score_section: reading
+    task_type: "Multiple-choice cloze"
+    name: "Collocations"
+    description: "Choose the word that collocates with its neighbours."
+    source: handbook
+  - code: RUE1.FIXED
+    paper: reading_use_of_english
+    part: 1
+    score_section: reading
+    task_type: "Multiple-choice cloze"
+    name: "Fixed phrases"
+    description: "Complete fixed and semi-fixed expressions."
+    source: handbook
+  - code: RUE1.COMPL
+    paper: reading_use_of_english
+    part: 1
+    score_section: reading
+    task_type: "Multiple-choice cloze"
+    name: "Complementation"
+    description: "Choose the word whose pattern fits what follows (preposition, -ing, to-infinitive, that-clause)."
+    source: handbook
+  - code: RUE1.PHRV
+    paper: reading_use_of_english
+    part: 1
+    score_section: reading
+    task_type: "Multiple-choice cloze"
+    name: "Phrasal verbs"
+    description: "Choose the phrasal verb or particle with the right meaning in context."
+    source: handbook
+  - code: RUE1.PRECIS
+    paper: reading_use_of_english
+    part: 1
+    score_section: reading
+    task_type: "Multiple-choice cloze"
+    name: "Semantic precision"
+    description: "Distinguish near-synonyms by meaning, connotation and register."
+    source: handbook
+  - code: RUE2.AUX
+    paper: reading_use_of_english
+    part: 2
+    score_section: use_of_english
+    task_type: "Open cloze"
+    name: "Auxiliaries and verb forms"
+    description: "Supply auxiliaries, modals and verb-form words."
+    source: expert
+  - code: RUE2.PREP
+    paper: reading_use_of_english
+    part: 2
+    score_section: use_of_english
+    task_type: "Open cloze"
+    name: "Prepositions"
+    description: "Supply dependent and fixed prepositions."
+    source: expert
+  - code: RUE2.DET
+    paper: reading_use_of_english
+    part: 2
+    score_section: use_of_english
+    task_type: "Open cloze"
+    name: "Articles, determiners and quantifiers"
+    description: "Supply articles, determiners and quantifiers."
+    source: expert
+  - code: RUE2.PRON
+    paper: reading_use_of_english
+    part: 2
+    score_section: use_of_english
+    task_type: "Open cloze"
+    name: "Pronouns and relatives"
+    description: "Supply pronouns, relative and reference words."
+    source: expert
+  - code: RUE2.LINK
+    paper: reading_use_of_english
+    part: 2
+    score_section: use_of_english
+    task_type: "Open cloze"
+    name: "Conjunctions and linkers"
+    description: "Supply words that link clauses and ideas (contrast, cause, condition)."
+    source: expert
+  - code: RUE2.FIXED
+    paper: reading_use_of_english
+    part: 2
+    score_section: use_of_english
+    task_type: "Open cloze"
+    name: "Fixed phrases and comparison"
+    description: "Supply the missing word in fixed phrases and comparative structures."
+    source: expert
+  - code: RUE3.PREFIX
+    paper: reading_use_of_english
+    part: 3
+    score_section: use_of_english
+    task_type: "Word formation"
+    name: "Prefixes (incl. negative)"
+    description: "Add prefixes, especially negative ones (un-, in-, dis-, mis-, over-)."
+    source: handbook
+  - code: RUE3.SUFFIX
+    paper: reading_use_of_english
+    part: 3
+    score_section: use_of_english
+    task_type: "Word formation"
+    name: "Suffixes and word class"
+    description: "Change the word class with suffixes (-ness, -ity, -ive, -ly, -ment...)."
+    source: handbook
+  - code: RUE3.INTERNAL
+    paper: reading_use_of_english
+    part: 3
+    score_section: use_of_english
+    task_type: "Word formation"
+    name: "Internal changes"
+    description: "Apply internal spelling or sound changes (strong > strength)."
+    source: handbook
+  - code: RUE3.COMPOUND
+    paper: reading_use_of_english
+    part: 3
+    score_section: use_of_english
+    task_type: "Word formation"
+    name: "Compounding"
+    description: "Form compound words."
+    source: handbook
+  - code: RUE3.FORM
+    paper: reading_use_of_english
+    part: 3
+    score_section: use_of_english
+    task_type: "Word formation"
+    name: "Form agreement"
+    description: "Choose the plural, tense or comparative form the gap requires."
+    source: expert
+  - code: RUE4.GRAM
+    paper: reading_use_of_english
+    part: 4
+    score_section: use_of_english
+    task_type: "Key word transformation"
+    name: "Grammatical transformation"
+    description: "Rephrase with a structure change (passive, reported speech, inversion, conditionals, comparison)."
+    source: handbook
+  - code: RUE4.LEX
+    paper: reading_use_of_english
+    part: 4
+    score_section: use_of_english
+    task_type: "Key word transformation"
+    name: "Lexical and fixed phrases"
+    description: "Rephrase using a fixed phrase or idiom built on the key word."
+    source: handbook
+  - code: RUE4.COLLOC
+    paper: reading_use_of_english
+    part: 4
+    score_section: use_of_english
+    task_type: "Key word transformation"
+    name: "Collocation"
+    description: "Rephrase using a collocation with the key word."
+    source: handbook
+  - code: RUE4.PHRV
+    paper: reading_use_of_english
+    part: 4
+    score_section: use_of_english
+    task_type: "Key word transformation"
+    name: "Phrasal verbs"
+    description: "Rephrase using a phrasal verb with the key word."
+    source: expert
+  - code: RUE5.DETAIL
+    paper: reading_use_of_english
+    part: 5
+    score_section: reading
+    task_type: "Multiple choice"
+    name: "Detail"
+    description: "Understand specific details."
+    source: handbook
+  - code: RUE5.OPINION
+    paper: reading_use_of_english
+    part: 5
+    score_section: reading
+    task_type: "Multiple choice"
+    name: "Opinion and attitude"
+    description: "Identify the writer's opinion and attitude."
+    source: handbook
+  - code: RUE5.TONE
+    paper: reading_use_of_english
+    part: 5
+    score_section: reading
+    task_type: "Multiple choice"
+    name: "Tone"
+    description: "Recognise tone."
+    source: handbook
+  - code: RUE5.PURPOSE
+    paper: reading_use_of_english
+    part: 5
+    score_section: reading
+    task_type: "Multiple choice"
+    name: "Purpose"
+    description: "Identify the writer's purpose."
+    source: handbook
+  - code: RUE5.MAIN
+    paper: reading_use_of_english
+    part: 5
+    score_section: reading
+    task_type: "Multiple choice"
+    name: "Main idea"
+    description: "Identify the main idea."
+    source: handbook
+  - code: RUE5.IMPLIC
+    paper: reading_use_of_english
+    part: 5
+    score_section: reading
+    task_type: "Multiple choice"
+    name: "Implication"
+    description: "Infer what is implied, not stated."
+    source: handbook
+  - code: RUE5.ORG
+    paper: reading_use_of_english
+    part: 5
+    score_section: reading
+    task_type: "Multiple choice"
+    name: "Text organisation"
+    description: "Follow exemplification, comparison and reference."
+    source: handbook
+  - code: RUE6.OPINION
+    paper: reading_use_of_english
+    part: 6
+    score_section: reading
+    task_type: "Cross-text multiple matching"
+    name: "Opinion and attitude in each text"
+    description: "Understand each writer's opinion and attitude."
+    source: handbook
+  - code: RUE6.COMPARE
+    paper: reading_use_of_english
+    part: 6
+    score_section: reading
+    task_type: "Cross-text multiple matching"
+    name: "Comparing across texts"
+    description: "Compare and contrast opinions and attitudes across texts."
+    source: handbook
+  - code: RUE7.COHESION
+    paper: reading_use_of_english
+    part: 7
+    score_section: reading
+    task_type: "Gapped text"
+    name: "Cohesion"
+    description: "Use reference and linking devices to place paragraphs."
+    source: handbook
+  - code: RUE7.COHERENCE
+    paper: reading_use_of_english
+    part: 7
+    score_section: reading
+    task_type: "Gapped text"
+    name: "Coherence"
+    description: "Follow the line of argument or narrative."
+    source: handbook
+  - code: RUE7.STRUCT
+    paper: reading_use_of_english
+    part: 7
+    score_section: reading
+    task_type: "Gapped text"
+    name: "Text structure"
+    description: "Recognise how the text is organised."
+    source: handbook
+  - code: RUE7.GLOBAL
+    paper: reading_use_of_english
+    part: 7
+    score_section: reading
+    task_type: "Gapped text"
+    name: "Global meaning"
+    description: "Understand the text as a whole."
+    source: handbook
+  - code: RUE8.DETAIL
+    paper: reading_use_of_english
+    part: 8
+    score_section: reading
+    task_type: "Multiple matching"
+    name: "Detail"
+    description: "Locate detail across texts or sections."
+    source: handbook
+  - code: RUE8.OPINION
+    paper: reading_use_of_english
+    part: 8
+    score_section: reading
+    task_type: "Multiple matching"
+    name: "Opinion and attitude"
+    description: "Locate opinions and attitudes."
+    source: handbook
+  - code: RUE8.SPECIFIC
+    paper: reading_use_of_english
+    part: 8
+    score_section: reading
+    task_type: "Multiple matching"
+    name: "Specific information"
+    description: "Scan for specific information."
+    source: handbook
+  - code: W1.CONTENT
+    paper: writing
+    part: 1
+    score_section: writing
+    task_type: "Essay (compulsory)"
+    name: "Content"
+    description: "Cover all points relevantly; the target reader is fully informed."
+    source: handbook
+  - code: W1.CA
+    paper: writing
+    part: 1
+    score_section: writing
+    task_type: "Essay (compulsory)"
+    name: "Communicative achievement"
+    description: "Use the conventions of the genre and register to hold the reader's attention."
+    source: handbook
+  - code: W1.ORG
+    paper: writing
+    part: 1
+    score_section: writing
+    task_type: "Essay (compulsory)"
+    name: "Organisation"
+    description: "Organise the text coherently with a variety of cohesive devices."
+    source: handbook
+  - code: W1.LANG
+    paper: writing
+    part: 1
+    score_section: writing
+    task_type: "Essay (compulsory)"
+    name: "Language"
+    description: "Use a range of vocabulary and simple and complex grammar with control and flexibility."
+    source: handbook
+  - code: W2.CONTENT
+    paper: writing
+    part: 2
+    score_section: writing
+    task_type: "Letter/email, proposal, report or review"
+    name: "Content"
+    description: "Cover all points relevantly; the target reader is fully informed."
+    source: handbook
+  - code: W2.CA
+    paper: writing
+    part: 2
+    score_section: writing
+    task_type: "Letter/email, proposal, report or review"
+    name: "Communicative achievement"
+    description: "Use the conventions of the genre and register to hold the reader's attention."
+    source: handbook
+  - code: W2.ORG
+    paper: writing
+    part: 2
+    score_section: writing
+    task_type: "Letter/email, proposal, report or review"
+    name: "Organisation"
+    description: "Organise the text coherently with a variety of cohesive devices."
+    source: handbook
+  - code: W2.LANG
+    paper: writing
+    part: 2
+    score_section: writing
+    task_type: "Letter/email, proposal, report or review"
+    name: "Language"
+    description: "Use a range of vocabulary and simple and complex grammar with control and flexibility."
+    source: handbook
+  - code: L1.FEELING
+    paper: listening
+    part: 1
+    score_section: listening
+    task_type: "Multiple choice (3 extracts)"
+    name: "Feeling and attitude"
+    description: "Identify speakers' feelings and attitudes."
+    source: handbook
+  - code: L1.OPINION
+    paper: listening
+    part: 1
+    score_section: listening
+    task_type: "Multiple choice (3 extracts)"
+    name: "Opinion and agreement"
+    description: "Identify opinions and whether speakers agree."
+    source: handbook
+  - code: L1.PURPOSE
+    paper: listening
+    part: 1
+    score_section: listening
+    task_type: "Multiple choice (3 extracts)"
+    name: "Purpose and function"
+    description: "Identify the purpose or function of what is said."
+    source: handbook
+  - code: L1.ACTION
+    paper: listening
+    part: 1
+    score_section: listening
+    task_type: "Multiple choice (3 extracts)"
+    name: "Course of action"
+    description: "Identify what a speaker will do or suggests doing."
+    source: handbook
+  - code: L1.GIST
+    paper: listening
+    part: 1
+    score_section: listening
+    task_type: "Multiple choice (3 extracts)"
+    name: "Gist"
+    description: "Understand the overall point."
+    source: handbook
+  - code: L1.DETAIL
+    paper: listening
+    part: 1
+    score_section: listening
+    task_type: "Multiple choice (3 extracts)"
+    name: "Detail"
+    description: "Understand specific details."
+    source: handbook
+  - code: L2.SPECIFIC
+    paper: listening
+    part: 2
+    score_section: listening
+    task_type: "Sentence completion"
+    name: "Specific information"
+    description: "Catch the exact words that complete a sentence."
+    source: handbook
+  - code: L2.STATED
+    paper: listening
+    part: 2
+    score_section: listening
+    task_type: "Sentence completion"
+    name: "Stated opinion"
+    description: "Identify explicitly stated opinions."
+    source: handbook
+  - code: L3.ATTITUDE
+    paper: listening
+    part: 3
+    score_section: listening
+    task_type: "Multiple choice (interview or discussion)"
+    name: "Attitude and opinion"
+    description: "Understand stated and implied attitudes and opinions."
+    source: handbook
+  - code: L3.AGREE
+    paper: listening
+    part: 3
+    score_section: listening
+    task_type: "Multiple choice (interview or discussion)"
+    name: "Agreement"
+    description: "Identify where speakers agree or disagree."
+    source: handbook
+  - code: L3.GIST
+    paper: listening
+    part: 3
+    score_section: listening
+    task_type: "Multiple choice (interview or discussion)"
+    name: "Gist"
+    description: "Follow the line of development."
+    source: handbook
+  - code: L3.PURPOSE
+    paper: listening
+    part: 3
+    score_section: listening
+    task_type: "Multiple choice (interview or discussion)"
+    name: "Purpose, function and feeling"
+    description: "Identify purpose, function and feeling."
+    source: handbook
+  - code: L3.DETAIL
+    paper: listening
+    part: 3
+    score_section: listening
+    task_type: "Multiple choice (interview or discussion)"
+    name: "Detail"
+    description: "Understand detail."
+    source: handbook
+  - code: L4.GIST
+    paper: listening
+    part: 4
+    score_section: listening
+    task_type: "Multiple matching (5 monologues)"
+    name: "Gist and main points"
+    description: "Identify the main point of each speaker."
+    source: handbook
+  - code: L4.ATTITUDE
+    paper: listening
+    part: 4
+    score_section: listening
+    task_type: "Multiple matching (5 monologues)"
+    name: "Attitude and opinion"
+    description: "Identify each speaker's attitude or opinion."
+    source: handbook
+  - code: L4.PURPOSE
+    paper: listening
+    part: 4
+    score_section: listening
+    task_type: "Multiple matching (5 monologues)"
+    name: "Speaker purpose and feeling"
+    description: "Identify why the speaker speaks and how they feel."
+    source: handbook
+  - code: L4.CONTEXT
+    paper: listening
+    part: 4
+    score_section: listening
+    task_type: "Multiple matching (5 monologues)"
+    name: "Interpreting context"
+    description: "Infer the situation from clues."
+    source: handbook
+  - code: S.GR
+    paper: speaking
+    part: null
+    score_section: speaking
+    task_type: "Assessment criteria (all parts)"
+    name: "Grammatical resource"
+    description: "Range and control of grammar."
+    source: handbook
+  - code: S.LR
+    paper: speaking
+    part: null
+    score_section: speaking
+    task_type: "Assessment criteria (all parts)"
+    name: "Lexical resource"
+    description: "Range and appropriacy of vocabulary, including less common lexis and idiomatic language."
+    source: handbook
+  - code: S.DM
+    paper: speaking
+    part: null
+    score_section: speaking
+    task_type: "Assessment criteria (all parts)"
+    name: "Discourse management"
+    description: "Extended, coherent, relevant contributions."
+    source: handbook
+  - code: S.PRON
+    paper: speaking
+    part: null
+    score_section: speaking
+    task_type: "Assessment criteria (all parts)"
+    name: "Pronunciation"
+    description: "Intelligibility, word and sentence stress, rhythm and intonation (D3)."
+    source: handbook
+  - code: S.IC
+    paper: speaking
+    part: null
+    score_section: speaking
+    task_type: "Assessment criteria (all parts)"
+    name: "Interactive communication"
+    description: "Initiate, respond, develop the interaction and negotiate."
+    source: handbook
+  - code: S1.SOCIAL
+    paper: speaking
+    part: 1
+    score_section: speaking
+    task_type: "Interview"
+    name: "Social language"
+    description: "Give personal information and opinions in conversation."
+    source: handbook
+  - code: S2.COMPARE
+    paper: speaking
+    part: 2
+    score_section: speaking
+    task_type: "Long turn"
+    name: "Comparing and describing"
+    description: "Compare two pictures and describe them selectively."
+    source: handbook
+  - code: S2.SPECULATE
+    paper: speaking
+    part: 2
+    score_section: speaking
+    task_type: "Long turn"
+    name: "Speculating and opinion"
+    description: "Speculate and give opinions about the pictures."
+    source: handbook
+  - code: S3.SUSTAIN
+    paper: speaking
+    part: 3
+    score_section: speaking
+    task_type: "Collaborative task"
+    name: "Sustaining interaction"
+    description: "Exchange ideas and build on the partner's points."
+    source: handbook
+  - code: S3.EVALUATE
+    paper: speaking
+    part: 3
+    score_section: speaking
+    task_type: "Collaborative task"
+    name: "Evaluating and suggesting"
+    description: "Evaluate options and make suggestions."
+    source: handbook
+  - code: S3.NEGOTIATE
+    paper: speaking
+    part: 3
+    score_section: speaking
+    task_type: "Collaborative task"
+    name: "Reaching a decision"
+    description: "Negotiate towards a decision."
+    source: handbook
+  - code: S4.JUSTIFY
+    paper: speaking
+    part: 4
+    score_section: speaking
+    task_type: "Discussion"
+    name: "Justifying opinions"
+    description: "Express and justify opinions in depth."
+    source: handbook
+  - code: S4.AGREE
+    paper: speaking
+    part: 4
+    score_section: speaking
+    task_type: "Discussion"
+    name: "Agreeing and disagreeing"
+    description: "Agree and disagree with reasons."
+    source: handbook
+  - code: S4.SPECULATE
+    paper: speaking
+    part: 4
+    score_section: speaking
+    task_type: "Discussion"
+    name: "Speculating"
+    description: "Speculate about abstract issues."
+    source: handbook
