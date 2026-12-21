@@ -1,0 +1,274 @@
+# C-01 · Prueba PHaVE de reconocimiento (evaluación inicial, bloque 1, CU-02c, H-106)
+# 20 acepciones: 10 de la banda 1 y 10 de la banda 2 (así lo exige el Gherkin de H-106).
+# Frases de contexto ORIGINALES (redactadas por Claude), distintas de los ejemplos de la lista, para no evaluar con el mismo material que luego se enseña.
+# Opciones: la definición de la PHaVE List (Garnier y Schmitt, 2014; uso libre con cita, D8) y 3 distractores tomados de otras acepciones de la misma banda.
+# Resultado: acepción reconocida -> estado 'recognized'; banda inicial de siembra = primera banda con menos de 8/10 reconocidas.
+# Estado: draft, pendiente de validación de Pablo (CU-41).
+version: 0.1.0
+status: draft
+source_list: phave-list-2014
+citation: "Garnier, M., & Schmitt, N. (2014). The PHaVE List. Language Teaching Research, 19(6), 645-666."
+subskill: RUE1.PHRV
+exam_target: "UoE Part 1"
+instructions: "Choose the meaning of the phrasal verb in this sentence."
+items:
+  - id: PV-01
+    verb: "go on"
+    sense: 1
+    rank: 1
+    band: 1
+    context: "Everyone rushed to the window to see what was going on in the street."
+    options:
+      - "Remove STH/SB from somewhere (container or abstract whole)"
+      - "Undertake or handle (role, task, responsibility, problem, issue)"
+      - "Happen, take place"
+      - "Become known or revealed after being kept secret"
+    answer: 2
+    status: draft
+  - id: PV-02
+    verb: "come up"
+    sense: 1
+    rank: 4
+    band: 1
+    context: "After an hour of discussion, the team came up with a solution nobody had considered."
+    options:
+      - "Said to encourage SB to try harder, or do or say STH"
+      - "Rise or cause to rise after lying in bed or sitting/kneeling"
+      - "Said to show SB disbelief, disagreement, or anger"
+      - "Bring forth or produce"
+    answer: 3
+    status: draft
+  - id: PV-03
+    verb: "come out"
+    sense: 2
+    rank: 7
+    band: 1
+    context: "It later came out that the minister had known about the problem for months."
+    options:
+      - "Undertake or handle (role, task, responsibility, problem, issue)"
+      - "Become known or revealed after being kept secret"
+      - "Discover STH; obtain knowledge of STH"
+      - "(Be coming up) Be happening soon (esp. be broadcast soon)"
+    answer: 1
+    status: draft
+  - id: PV-04
+    verb: "point out"
+    sense: 1
+    rank: 9
+    band: 1
+    context: "My tutor pointed out that I always use the same three linking words."
+    options:
+      - "Move from a standing position to a sitting position"
+      - "(Go out and do STH) Used as an intensifier, to highlight the active nature of what is being done"
+      - "Become involved in a situation"
+      - "Direct attention toward STH (fact, idea, information)"
+    answer: 3
+    status: draft
+  - id: PV-05
+    verb: "turn out"
+    sense: 1
+    rank: 12
+    band: 1
+    context: "The exam turned out to be much easier than we had feared."
+    options:
+      - "Prove or be discovered to happen or be"
+      - "Form the whole of an amount or entity"
+      - "Rise or cause to rise after lying in bed or sitting/kneeling"
+      - "Acquire or assume as one’s own (quality, meaning, colour, shape)"
+    answer: 0
+    status: draft
+  - id: PV-06
+    verb: "take on"
+    sense: 1
+    rank: 15
+    band: 1
+    context: "She has taken on far too much work this term and is exhausted."
+    options:
+      - "(Be coming up) Be happening soon (esp. be broadcast soon)"
+      - "Undertake or handle (role, task, responsibility, problem, issue)"
+      - "Said to encourage SB to try harder, or do or say STH"
+      - "Obtain an official document or service from an authority"
+    answer: 1
+    status: draft
+  - id: PV-07
+    verb: "give up"
+    sense: 1
+    rank: 16
+    band: 1
+    context: "He gave up sugar for a month to see whether he would sleep better."
+    options:
+      - "Stop doing or having STH; abandon (activity, belief, possession)"
+      - "Said to encourage SB to try harder, or do or say STH"
+      - "Leave a container (vehicle, room, building) or make SB/STH leave a container"
+      - "Become known or revealed after being kept secret"
+    answer: 0
+    status: draft
+  - id: PV-08
+    verb: "make up"
+    sense: 2
+    rank: 17
+    band: 1
+    context: "I missed the class on Monday, so I'll make up for it by studying on Saturday."
+    options:
+      - "Compensate for STH lacking, lost or missed"
+      - "Raise one’s eyes"
+      - "Move from a standing position to a sitting position"
+      - "Acquire or assume as one’s own (quality, meaning, colour, shape)"
+    answer: 0
+    status: draft
+  - id: PV-09
+    verb: "end up"
+    sense: 1
+    rank: 18
+    band: 1
+    context: "We meant to stay in for the evening but ended up dancing until two in the morning."
+    options:
+      - "Discover STH; obtain knowledge of STH"
+      - "Rise or cause to rise after lying in bed or sitting/kneeling"
+      - "(Make up one’s mind) Make a decision"
+      - "Finally do STH or be in a particular place, state, or situation after doing STH or as a consequence of it, esp. unexpectedly"
+    answer: 3
+    status: draft
+  - id: PV-10
+    verb: "figure out"
+    sense: 1
+    rank: 21
+    band: 1
+    context: "It took me a while to figure out how the new timetable works."
+    options:
+      - "Said to encourage SB to try harder, or do or say STH"
+      - "Come to understand or determine STH"
+      - "Raise one’s eyes"
+      - "Compensate for STH lacking, lost or missed"
+    answer: 1
+    status: draft
+  - id: PV-11
+    verb: "show up"
+    sense: 1
+    rank: 27
+    band: 2
+    context: "Only half of the people who registered actually showed up to the talk."
+    options:
+      - "Make an appearance at a social or professional gathering"
+      - "Happen or develop in a particular way"
+      - "Remove STH (esp. piece of clothing or jewellery from one’s body)"
+      - "Start doing or discussing STH new (job, activity, conversation topic)"
+    answer: 0
+    status: draft
+  - id: PV-12
+    verb: "work out"
+    sense: 1
+    rank: 29
+    band: 2
+    context: "We need to work out a budget before we book anything."
+    options:
+      - "Plan, devise or think about STH carefully or in detail"
+      - "Move from a higher spatial location to a lower one; fall/land onto the ground"
+      - "Move upward, or from a lower spatial location to a higher one"
+      - "Grasp an object, often moving it from a lower to a higher position"
+    answer: 0
+    status: draft
+  - id: PV-13
+    verb: "come down"
+    sense: 2
+    rank: 31
+    band: 2
+    context: "In the end, the decision comes down to how much time you can spend on it."
+    options:
+      - "Ask SB to do a particular job or task"
+      - "Start doing a particular job or activity, esp. for pleasure"
+      - "Reduce itself to one particular thing that is the most important or essential matter"
+      - "Open STH (door, gate, book, bag)"
+    answer: 2
+    status: draft
+  - id: PV-14
+    verb: "carry out"
+    sense: 1
+    rank: 36
+    band: 2
+    context: "The researchers carried out a survey of two thousand teenagers."
+    options:
+      - "Take care of SB and make sure they are well; protect SB’s interests"
+      - "Be willing to accept STH unpleasant or not desirable; tolerate"
+      - "Think of STH again; reconsider STH past"
+      - "Perform or complete (task, activity, study, experiment, attack, duties, etc)"
+    answer: 3
+    status: draft
+  - id: PV-15
+    verb: "take over"
+    sense: 1
+    rank: 37
+    band: 2
+    context: "When the founder retired, her daughter took over the business."
+    options:
+      - "Move upward, or from a lower spatial location to a higher one"
+      - "Become higher in value; increase"
+      - "Gain control, management, or possession of STH/SB (task, job, political party, organisation)"
+      - "(Stand up and say STH) Make public knowledge a privately held position"
+    answer: 2
+    status: draft
+  - id: PV-16
+    verb: "hold up"
+    sense: 3
+    rank: 38
+    band: 2
+    context: "Sorry I'm late, I was held up by an accident on the motorway."
+    options:
+      - "Discuss or deal with (issue, idea, matter)"
+      - "Take care of SB and make sure they are well; protect SB’s interests"
+      - "Raise for discussion or consideration"
+      - "Delay or prevent the progression of STH/SB"
+    answer: 3
+    status: draft
+  - id: PV-17
+    verb: "bring up"
+    sense: 1
+    rank: 45
+    band: 2
+    context: "I didn't want to bring up the subject of money during dinner."
+    options:
+      - "Proceed with a course of action without further hesitation"
+      - "Ask SB to do a particular job or task"
+      - "Use a particular amount of space, time or effort"
+      - "Raise for discussion or consideration"
+    answer: 3
+    status: draft
+  - id: PV-18
+    verb: "put up"
+    sense: 2
+    rank: 43
+    band: 2
+    context: "I can't put up with the noise from the building site much longer."
+    options:
+      - "Be willing to accept STH unpleasant or not desirable; tolerate"
+      - "Bring STH to a place or situation"
+      - "Lower one’s eyes to see what is below"
+      - "Delay or prevent the progression of STH/SB"
+    answer: 0
+    status: draft
+  - id: PV-19
+    verb: "take up"
+    sense: 3
+    rank: 41
+    band: 2
+    context: "After retiring, my father took up painting and now exhibits his work."
+    options:
+      - "Start doing a particular job or activity, esp. for pleasure"
+      - "Move so as to face in the opposite direction"
+      - "Leave the ground and rise into the air"
+      - "Take STH/SB out of a container, thing or place"
+    answer: 0
+    status: draft
+  - id: PV-20
+    verb: "move on"
+    sense: 3
+    rank: 50
+    band: 2
+    context: "It was a painful break-up, but she has finally moved on."
+    options:
+      - "Forget about a difficult experience and move forward mentally/emotionally"
+      - "Ask SB to do a particular job or task"
+      - "Make STH become better or more successful than it previously was (economy, business)"
+      - "Delay or prevent the progression of STH/SB"
+    answer: 0
+    status: draft
