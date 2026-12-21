@@ -4,10 +4,18 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.5` | 2026-12-21 | v0.8.5 | v0.8.5 | v0.3.2 | v0.2 | 20 |
 | `docs-v0.8.4` | 2026-12-21 | v0.8.4 | v0.8.4 | v0.3.2 | v0.2 | 20 |
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-21 · `docs-v0.8.5` · Decisiones D1, D3, D4, D7 y D12 cerradas
+
+**Cambió:** D1 = uso particular con piloto cerrado (Pablo y hasta 20 adultos invitados, sin pagos, una instancia; colegio o comercial tras MVP-1). D3 = inteligibilidad y prosodia (desde R5). D4 = el español no aparece en la app; en acepciones idiomáticas el primer encuentro lleva andamiaje en inglés. D7 = ambas variedades, aviso solo si se mezclan en un texto. D12 = lectura primero (R2 sem 12, R3 sem 14).
+
+**Qué revisar:** propuesta §13 (filas D1, D3, D4, D7, D12) y §14.1; casos de uso S1 y §7; backlog §2.1; arquitectura §15; README.
+**Tarjetas afectadas:** P0-06, P0-35, P0-36 (resueltas); P0-08 y P0-26 (sin multi-tenancy ni pagos); P0-28 (primer encuentro sin L1).
 
 ## 2026-12-21 · `docs-v0.8.4` · Aprendibilidad inferida por el tutor y fuente oficial de PHaVE (P0-37, tarjeta #75)
 

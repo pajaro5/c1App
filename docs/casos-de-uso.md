@@ -26,7 +26,7 @@
 
 | # | Decisión | Por qué |
 |---|---|---|
-| S1 | **D1 sigue abierta.** El sistema se modela para el aprendiz individual (n = 1), con actores futuros marcados como `«futuro»`. | Si la app pasa al colegio o a un producto comercial, solo se activa el paquete G sin rehacer el resto. |
+| S1 | **D1 cerrada (v0.8.5):** uso particular con piloto cerrado (hasta 20 adultos invitados, sin pagos, una instancia). Antes: el sistema se modelaba para n = 1, con actores futuros marcados como `«futuro»`. | Si la app pasa al colegio o a un producto comercial, solo se activa el paquete G sin rehacer el resto. |
 | S2 | Los casos de uso describen **objetivos del usuario**, no pantallas ni botones. | Un caso de uso que dice "pulsar Guardar" es una especificación de UI, no un requisito. |
 | S3 | `«include»` solo se usa para comportamiento **obligatorio y reutilizado**. `«extend»` solo para comportamiento **opcional o condicional**. | El mal uso de include/extend es el error más común en estos diagramas; los vuelve ilegibles. |
 | S4 | Los servicios externos (LLM, ASR) son **actores secundarios**, no casos de uso. | Están fuera de la frontera del sistema y se pueden reemplazar (ADR-004). |
@@ -751,7 +751,7 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 
 **Alcance (v0.8.2, P0-01):** el hilo de abajo es el **MVP-1** (termina en R4). El **MVP-0** es su tramo hasta **(R1)**. Criterios de salida en `propuesta.md` §14.0. Los Must que no están en este hilo se programan en P0-02.
 
-**Hilo mínimo del MVP (v0.8, en orden de construcción):** CU-01 → CU-02 (bloque 1) → CU-59 → CU-47 → CU-45 → CU-09 → CU-10 → CU-11 → CU-14 **(R1)** → CU-36 → CU-29 → CU-30 → CU-31 → CU-32 → CU-02 (bloques 2 y 3) → CU-16 → CU-15b → CU-33 → CU-44 **(R2)** → CU-55 → CU-49 → CU-56 (CU-50, CU-52) → CU-60 → CU-24 **(R3)** → CU-51 (+51c) → CU-37 (UoE 1–4) → CU-57 → CU-48 **(R4)**. Es el mismo conjunto que v0.7; solo cambia el orden (D12 de la propuesta: lectura antes que la consola del tutor, pendiente de confirmar).
+**Hilo mínimo del MVP (v0.8, en orden de construcción):** CU-01 → CU-02 (bloque 1) → CU-59 → CU-47 → CU-45 → CU-09 → CU-10 → CU-11 → CU-14 **(R1)** → CU-36 → CU-29 → CU-30 → CU-31 → CU-32 → CU-02 (bloques 2 y 3) → CU-16 → CU-15b → CU-33 → CU-44 **(R2)** → CU-55 → CU-49 → CU-56 (CU-50, CU-52) → CU-60 → CU-24 **(R3)** → CU-51 (+51c) → CU-37 (UoE 1–4) → CU-57 → CU-48 **(R4)**. Es el mismo conjunto que v0.7; solo cambia el orden (D12 de la propuesta: lectura antes que la consola del tutor, **confirmada en v0.8.5**).
 
 **Hilo mínimo del MVP (v0.7):** CU-01 → **CU-02 (3 bloques) → CU-59 → CU-60** → y luego el hilo de v0.5.
 
@@ -1531,10 +1531,10 @@ Cada parte del examen debe estar cubierta por al menos dos casos de uso: uno de 
 
 ## 7. Siguientes pasos sugeridos (v0.8)
 
-1. **Decidir D12** (orden de construcción): lectura o consola del tutor después de la práctica diaria.
+1. ~~Decidir D12~~ **Cerrada (v0.8.5): lectura primero.**
 2. **Empezar la pista de contenido** del backlog (§4): C-01 (banco del bloque 1) y C-03 (subdestrezas) antes de la iteración 1.
 3. **Seguir con el Mago de Oz** (Anki + libreta) hasta R1; luego pasar el SRS a la app.
 4. **Diagramas de secuencia** para CU-44, CU-29 (con OCR y sin conexión), CU-33, CU-10, CU-51 y CU-52, antes de sus iteraciones.
 5. **Diagrama de estados** del `LearnerItem` (vale para acepciones y estructuras), antes de la iteración 2.
 6. **Detallar R5 y R6** como historias cuando el MVP esté en la iteración 6.
-7. **Cerrar D1 y D7.** D6 queda como supuesto hasta la decisión de inscripción; D8 está cerrada.
+7. ~~Cerrar D1 y D7~~ **Cerradas (v0.8.5)**, junto con D3 y D4 (propuesta §13). D6 queda como supuesto hasta la decisión de inscripción; D8 está cerrada.

@@ -41,7 +41,7 @@ CU-01 → CU-02 (bloque 1) → CU-59 → CU-47 → CU-45 → CU-09 → CU-10 →
       → CU-51 (+51c) → CU-37 (UoE 1–4) → CU-57 → CU-48                                 ← MVP completo
 ```
 
-### 2.1 Orden de construcción: decisión D12 (recomendado, pendiente de Pablo)
+### 2.1 Orden de construcción: decisión D12 (cerrada en v0.8.5: lectura primero)
 
 La arquitectura v0.1 construía la consola del tutor **antes** del ciclo de lectura. Este backlog (y la arquitectura v0.2) proponen lo contrario:
 

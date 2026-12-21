@@ -16,8 +16,8 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 ## Supuestos y decisiones abiertas
 
 - **D6 (fecha del examen):** sin fecha fija; se trabaja con un horizonte de un año (≈ diciembre de 2027).
-- **D12 (orden de construcción):** pendiente. Los documentos siguen la opción recomendada, lectura antes que la consola del tutor; backlog §2.1 y arquitectura §15 dicen qué cambia con la otra.
-- D1 y D7 siguen abiertas. D8 (licencias) está cerrada: uso libre con cita obligatoria.
+- **Cerradas en v0.8.5:** D1 uso particular con piloto cerrado (hasta 20 adultos, sin pagos); D3 inteligibilidad y prosodia; D4 sin español en la app; D7 ambas variedades con coherencia; D12 lectura primero.
+- D8 (licencias) está cerrada: uso libre con cita obligatoria.
 
 ## Mockups
 
