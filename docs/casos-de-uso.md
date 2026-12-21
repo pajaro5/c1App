@@ -747,6 +747,7 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 - **RN-52.** El alcance es acumulativo: `view` siempre; `review` y `adjust` opcionales, elegidos por el estudiante al aceptar (CU-55) y modificables en cualquier momento. Cada caso de uso del tutor declara el alcance que exige: CU-49, CU-50, CU-57 → `view`; CU-52, CU-56 (paso 2), CU-60 → `review`; CU-51, CU-51a → `adjust`.
 - **RN-53.** El título y el capítulo del libro del estudiante solo se muestran al tutor si `share_book_title` es verdadero. El texto nunca.
 - **RN-54.** Sin `TutorLink` activo: CU-60 no aplica (el plan inicial queda provisional), las bandas LLM se marcan "sin revisión humana", CU-56 se sustituye por la autorrevisión guiada del estudiante, CU-54 no envía alertas y CU-18 va a CU-25a.
+- **RN-55 (v0.8.4, P0-37).** La aprendibilidad de una acepción llega **nula** de la importación y la **infiere el tutor** con la evidencia de sus estudiantes; queda auditada (quién, cuándo, motivo) y solo afecta siembras futuras. Nula no bloquea nada. Pantalla pendiente en P0-30.
 
 **Alcance (v0.8.2, P0-01):** el hilo de abajo es el **MVP-1** (termina en R4). El **MVP-0** es su tramo hasta **(R1)**. Criterios de salida en `propuesta.md` §14.0. Los Must que no están en este hilo se programan en P0-02.
 
@@ -1278,7 +1279,7 @@ Escenario: Comparación entre versiones
 **Flujo principal**
 1. Al generar la cola diaria (CU-09), el sistema calcula cuántos ítems nuevos puede añadir (RN-01) y reserva como máximo la mitad para el núcleo.
 2. Elige las acepciones no cubiertas de la banda activa, por rango y luego por número de acepción.
-3. Ajusta la dificultad inicial de FSRS según la aprendibilidad (direccional, aspectual, idiomática).
+3. Ajusta la dificultad inicial de FSRS según la aprendibilidad (direccional, aspectual, idiomática) **si el tutor ya la infirió**; si es nula, usa la dificultad por defecto (RN-55).
 4. Si existe un texto tipo examen o un audio auténtico que contenga la acepción, lo vincula como contexto; si no, usa el ejemplo de la lista.
 5. Crea los `LearnerItem` y los incluye en la sesión del día.
 

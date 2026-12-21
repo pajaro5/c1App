@@ -4,9 +4,17 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.4` | 2026-12-21 | v0.8.4 | v0.8.4 | v0.3.2 | v0.2 | 20 |
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-21 · `docs-v0.8.4` · Aprendibilidad inferida por el tutor y fuente oficial de PHaVE (P0-37, tarjeta #75)
+
+**Cambió:** la PHaVE List oficial (norbertschmitt.co.uk) es la fuente de importación; el mazo de AnkiWeb queda solo para el prototipo Mago de Oz. `LexicalSense.learnability` llega nula y la infiere el tutor con evidencia (dificultad FSRS, errores, días hasta "Reconocido"), con autor, fecha y motivo; solo afecta siembras futuras. Nuevo ADR-036 y RN-55. Depende del dataset del PR #3 (`docs/referencias/phave/`).
+
+**Qué revisar:** propuesta §9A.3, §9A.6 y ADR-013 (§12); arquitectura §6.5 (nueva), §7 (`content.lexical_senses`), §11.1 (tutor) y ADR-036; casos de uso CU-45 paso 3 y RN-55; backlog H-101.
+**Tarjetas afectadas:** #75 (resuelta), P0-37, P0-14, P0-17 (dificultad inicial FSRS), P0-30 (pantalla de inferencia pendiente).
 
 ## 2026-12-21 · `docs-v0.8.3` · Modelo de tutoría (P0-04)
 

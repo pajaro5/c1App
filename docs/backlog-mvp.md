@@ -168,11 +168,11 @@ Escenario: Restauración
 ### Iteración 1 · Datos base y bloque 1 de la evaluación (camino a R1)
 
 **H-101 · Importar PHaVE** · M
-Como administrador, quiero importar la lista PHaVE con sus 150 verbos y 288 acepciones, rango, aprendibilidad y ejemplo, para que el núcleo exista como contenido.
+Como administrador, quiero importar la lista PHaVE con sus 150 verbos y 288 acepciones, rango, banda, porcentaje de uso y ejemplo, para que el núcleo exista como contenido. *(v0.8.4: fuente `docs/referencias/phave/phave-list-2014.json`, de la PHaVE List oficial; `learnability` llega nula y la infiere el tutor, RN-55.)*
 - CU: CU-47 · `ExamTarget`: UoE 1 · Dependencias: H-001
 ```gherkin
 Escenario: Importación completa
-  Dado el archivo de PHaVE preparado desde Garnier y Schmitt (2014)
+  Dado el archivo docs/referencias/phave/phave-list-2014.json (PHaVE List oficial, Garnier y Schmitt, 2014)
   Cuando ejecuto la importación
   Entonces hay 150 LexicalItem y 288 LexicalSense con origen "PHaVE"
   Y cada acepción guarda la versión de la lista y la cita (RN-27)
