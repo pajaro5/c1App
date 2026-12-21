@@ -66,12 +66,14 @@ Las historias y sus criterios no cambian; solo su posición. La pista de conteni
 | Release | Iteraciones | Qué puede hacer Pablo al terminar | Semana (desde ene 2027) |
 |---|---|---|---|
 | **R0 · Esqueleto** | 0 | Entrar con su cuenta a una app vacía desplegada en DigitalOcean | 2 |
-| **R1 · Práctica diaria** | 1–2 | Hacer el bloque 1 de la evaluación, recibir un plan provisional y practicar PHaVE cada día, también sin conexión | 6 |
+| **R1 · Práctica diaria = MVP-0** | 1–2 | Hacer el bloque 1 de la evaluación, recibir un plan provisional y practicar PHaVE cada día, también sin conexión | 6 |
 | **R2 · Ciclo del capítulo** | 3–5 | Leer su libro, capturar, hacer el primer encuentro, responder preguntas del capítulo y escribir en dos pasadas cada semana; terminar la evaluación inicial | 12 |
 | **R3 · Listo para otros estudiantes** | 6 | Revisarse como tutor cada semana; invitar a un estudiante con consentimiento y exportación o borrado de datos | 14 |
-| **R4 · MVP completo** | 7 | Ajustes del tutor con guardas, práctica de UoE Parts 1–4, mapa de conocimiento y trayectoria | 16 |
+| **R4 · MVP completo = MVP-1** | 7 | Ajustes del tutor con guardas, práctica de UoE Parts 1–4, mapa de conocimiento y trayectoria | 16 |
 | R5 · Listening y Speaking | 8–9 (después del MVP) | Audio auténtico con preguntas de actitud, dictogloss, club de lectura con IA | 20 |
 | R6 · Simulacros | 10–11 (después del MVP) | Simulacros cronometrados, reevaluación y estimación por paper | 24 (≈ junio 2027) |
+
+**MVP-0 y MVP-1 (v0.8.2, P0-01):** R1 es el **MVP-0**, una validación del hábito diario y del SRS con Pablo como único aprendiz; R4 es el **MVP-1**, el piloto con tutor y estudiantes invitados. Los criterios de salida de cada uno están en `propuesta.md` §14.0. R0, R2 y R3 son pasos intermedios, no hitos de alcance.
 
 ## 4. Pista de contenido (trabajo de experto, no de código)
 

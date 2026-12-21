@@ -575,4 +575,4 @@ Sigue `backlog-mvp.md`, que tiene las historias (H-xxx) con sus criterios de ace
 
 **Si Pablo elige la consola del tutor primero (D12):** el orden de las iteraciones 3 a 6 pasa a ser 3 = evaluación con rúbrica y bloques 2 y 3 (la actual 4, porque la revisión de producción del tutor necesita bandas del LLM), 4 = tutor y privacidad (la actual 6), 5 = lectura y captura (la actual 3) y 6 = comprensión y escritura (la actual 5). R3 llegaría hacia la semana 10 y R2 hacia la semana 14. Es el orden de la arquitectura v0.1.
 
-Al final de R1 ya hay un producto usable por Pablo como estudiante; al final de R3, por un estudiante y un tutor reales.
+Al final de R1 ya hay un producto usable por Pablo como estudiante; al final de R3, por un estudiante y un tutor reales. **R1 es el MVP-0 y R4 el MVP-1** (`propuesta.md` §14.0, P0-01).

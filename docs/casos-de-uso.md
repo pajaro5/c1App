@@ -740,6 +740,8 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 | CU-57a *(v0.6)* | Ver evidencia de una celda | Tutor | K | La de la celda | **Must** |
 | CU-58 *(v0.6)* | Ver mapa del grupo | Tutor | K | Subdestrezas | Could |
 
+**Alcance (v0.8.2, P0-01):** el hilo de abajo es el **MVP-1** (termina en R4). El **MVP-0** es su tramo hasta **(R1)**. Criterios de salida en `propuesta.md` §14.0. Los Must que no están en este hilo se programan en P0-02.
+
 **Hilo mínimo del MVP (v0.8, en orden de construcción):** CU-01 → CU-02 (bloque 1) → CU-59 → CU-47 → CU-45 → CU-09 → CU-10 → CU-11 → CU-14 **(R1)** → CU-36 → CU-29 → CU-30 → CU-31 → CU-32 → CU-02 (bloques 2 y 3) → CU-16 → CU-15b → CU-33 → CU-44 **(R2)** → CU-55 → CU-49 → CU-56 (CU-50, CU-52) → CU-60 → CU-24 **(R3)** → CU-51 (+51c) → CU-37 (UoE 1–4) → CU-57 → CU-48 **(R4)**. Es el mismo conjunto que v0.7; solo cambia el orden (D12 de la propuesta: lectura antes que la consola del tutor, pendiente de confirmar).
 
 **Hilo mínimo del MVP (v0.7):** CU-01 → **CU-02 (3 bloques) → CU-59 → CU-60** → y luego el hilo de v0.5.

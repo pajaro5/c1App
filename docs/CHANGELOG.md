@@ -4,7 +4,15 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-21 · `docs-v0.8.2` · Alcance único del MVP (P0-01)
+
+**Cambió:** una sola definición de MVP en dos hitos. **MVP-0 = R1** (semana 6): validación del hábito diario y del SRS con Pablo como único aprendiz, con criterios de salida medidos durante 4 semanas. **MVP-1 = R4** (semana 16): piloto con tutor y estudiantes invitados (hasta 20). El párrafo "MVP (porción delgada)" de la propuesta pasa a describir MVP-1.
+
+**Qué revisar:** propuesta §14.0 (nueva) y §14.1; casos de uso §4 (nota antes del hilo mínimo v0.8); backlog §3; arquitectura §15 (última línea).
+**Tarjetas afectadas:** P0-01 (resuelta), P0-02 (programar los Must fuera del hilo), P0-21.
 
 ## 2026-12-21 · `docs-v0.8.1` · Repositorio como fuente de verdad
 
