@@ -16,13 +16,13 @@
       "verbs_with_4_senses": 6
     },
     "learnability": {
-      "status": "pending",
-      "note": "La PHaVE List no incluye aprendibilidad; el manual oficial dice que no considera transparencia. El PHaVE Dictionary ofrece una guía de categorías (direccional/aspectual/idiomática) pero no etiquetas por acepción. Requiere clasificación experta o decisión de dejarla nula."
+      "status": "inferred_by_tutor",
+      "note": "La PHaVE List no incluye aprendibilidad. Decisión de Pablo (2026-12-21): el rol de tutor la infiere; el dataset deja el campo null."
     },
     "extraction": {
       "primary": "PHaVE List PDF (2014) en norbertschmitt.co.uk",
       "cross_check": "PHaVE Dictionary (150 JSON, 288 acepciones): mismas cifras y porcentajes; 8 definiciones y 5 ejemplos con variantes de redacción.",
-      "note": "Se usa la redacción de la PHaVE List oficial; learnability queda null."
+      "note": "Se usa la redacción de la PHaVE List oficial; learnability queda null y la infiere el tutor."
     }
   },
   "verbs": [
