@@ -4,11 +4,21 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.6` | 2026-12-21 | v0.8.5 | v0.8.5 | v0.3.3 | v0.2 | 20 |
 | `docs-v0.8.5` | 2026-12-21 | v0.8.5 | v0.8.5 | v0.3.2 | v0.2 | 20 |
 | `docs-v0.8.4` | 2026-12-21 | v0.8.4 | v0.8.4 | v0.3.2 | v0.2 | 20 |
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-21 · `docs-v0.8.6` · C-03 Taxonomía de subdestrezas (validada)
+
+**Cambió:** nuevo `content/subskills/subskills.yaml` con 76 subdestrezas (Reading y Use of English 37, Listening 17, Speaking 14, Writing 8), tomadas del *focus* de cada parte del C1 Advanced Handbook (68) y subdivididas por el arquitecto donde hacía falta granularidad (8, `source: expert`). Cada una con código, parte, tipo de tarea y sección de puntuación. Nuevo `content/README.md` con estados de validación y política de fuentes y derechos. Arquitectura v0.3.3: `content.subskills` con `code`, `score_section`, `task_type`, `source` y `status`.
+
+**Qué revisar:** `content/subskills/subskills.yaml`; `content/README.md`; arquitectura §7 (`content.subskills`).
+**Validación (Pablo, CU-41):** aprobadas las 76, v1.0.0, con tres ajustes: `RUE2.FIXED` pasa a "Fixed phrases and comparatives" con ejemplos; `RUE3.FORM` pasa a "Inflection and number" (plural, participio -ed/-ing, comparativo); `RUE4.COLLOC` en plural. Se quitó el `>` de `RUE3.INTERNAL`.
+
+**Tarjetas afectadas:** C-03 (validada), P0-13 (ontología de ítems), P0-14, P0-19 (estimación por sección), H-103, H-703.
 
 ## 2026-12-21 · `docs-v0.8.5` · Decisiones D1, D3, D4, D7 y D12 cerradas
 

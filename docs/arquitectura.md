@@ -3,7 +3,7 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.3.2
+**Estado:** Borrador v0.3.3
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
 
 **Cambios en v0.3:** respuesta a la observación P0-03 del equipo de desarrollo (decisión de Pablo, 2026-12-21). Nuevo **ADR-035 Identidad y roles**: se separa la persona (cuenta) del rol; el modelo de datos admite varios roles por persona (`user_roles`), pero en el MVP cada cuenta opera con un solo rol. Pablo usa cuentas separadas de aprendiz y tutor; su autotutoría es un `TutorLink` normal. Se define el rol **admin** con dos grupos de capacidades (plataforma y curador), el arranque del primer admin y la consola `/admin` (§4, §7, §11, §11.1, §13).
@@ -296,9 +296,14 @@ create table content.lexical_senses (
 );
 create table content.subskills (
   id uuid primary key,
-  paper text not null,           -- 'UoE','Reading','Writing','Listening','Speaking'
-  part int,                      -- null para criterios de Writing/Speaking
-  name text not null
+  code text unique not null,     -- v0.3.3 (C-03): p. ej. 'RUE1.COLLOC', 'L3.ATTITUDE'
+  paper text not null,           -- 'reading_use_of_english','writing','listening','speaking'
+  part int,                      -- null para criterios transversales de Speaking
+  score_section text not null,   -- 'reading','use_of_english','writing','listening','speaking'
+  task_type text not null,
+  name text not null,
+  source text not null check (source in ('handbook','expert')),
+  status text not null default 'draft' check (status in ('draft','validated','retired'))
 );
 
 -- learner
