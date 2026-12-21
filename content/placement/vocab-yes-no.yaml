@@ -1,9 +1,9 @@
 # C-01 · Prueba de vocabulario sí/no con pseudopalabras (CU-02c, H-106, RN-43). Tipo Meara (yes/no test).
 # 60 palabras reales en 6 bandas de frecuencia (10 por banda) + 20 pseudopalabras.
-# ATENCIÓN: la banda de cada palabra es una ESTIMACIÓN del arquitecto; verificar contra las listas BNC/COCA de Nation
-# antes de pasar a validated. Las pseudopalabras se crearon para parecer inglés plausible; verificar que ninguna exista.
+# Bandas cotejadas con las listas BNC/COCA de Nation (basewords v1.3.0), por familia de palabras.
+# Pseudopalabras: ninguna figura como palabra inglesa en Wiktionary ni en las listas consultadas (OED sin consultar).
 # Estado: draft, pendiente de validación de Pablo (CU-41).
-version: 0.1.0
+version: 0.1.1
 status: draft
 instructions: "Tick the words you know. Some of these words are not real English words, so don't guess."
 bands:
@@ -12,20 +12,20 @@ bands:
     words: [decide, weather, borrow, journey, honest, explain, empty, invite, shout, prepare]
   - id: K3
     size: 1000
-    words: [rely, beneath, frown, eager, harvest, rumour, shrink, tidy, loyal, ancient]
+    words: [eager, rumour, loyal, ancient, dispose, endorse, grateful, thorough, reluctant, scatter]
   - id: K4
     size: 1000
-    words: [blunt, dispose, hinder, vivid, stumble, fragile, mourn, peculiar, wrinkle, thrive]
+    words: [vivid, stumble, fragile, mourn, peculiar, thrive, frown, shrink, deter, cling]
   - id: K5
     size: 1000
-    words: [plight, endorse, prudent, nuance, wary, deter, tedious, cling, oust, verge]
+    words: [prudent, wary, verge, tidy, blunt, hinder, wrinkle, elusive, ponder, stubborn]
   - id: K6-7
     size: 2000
-    words: [lenient, mundane, scrutinise, cumbersome, quaint, rebuke, elusive, galvanise, impede, ponder]
+    words: [mundane, quaint, galvanise, impede, plight, oust, nuance, tedious, meticulous, shabby]
   - id: K8-10
     size: 3000
-    words: [meticulous, ubiquitous, cajole, perfunctory, obfuscate, quell, irk, fastidious, ostracise, egregious]
-pseudowords: [blanter, crandle, prestiful, morlify, glumber, devastic, flarch, nurgent, plinder, sploach, trenticate, quorbish, vandrous, ambrolate, crelling, faspish, hobstruse, mendicule, plorative, snerdle]
+    words: [ubiquitous, cajole, quell, fastidious, ostracise, lenient, cumbersome, rebuke, haggle, scathing]
+pseudowords: [blanter, crandle, prestiful, morlify, glumber, devastic, vostrel, nurgent, plinder, sploach, trenticate, quorbish, vandrous, ambrolate, crelling, faspish, hobstruse, mendicule, plorative, brindock]
 scoring:
   false_alarm_rate: "f = pseudopalabras marcadas / 20"
   per_band: "p = (h - f) / (1 - f), con h = reales marcadas / 10; se recorta a [0, 1]"

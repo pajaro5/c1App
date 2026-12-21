@@ -16,6 +16,8 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 **Cambió:** nueva carpeta `content/placement/` con cuatro bancos en estado `draft`: `self-assessment.yaml` (10 descriptores "can do" B2/C1, escala de 4 puntos y regla del prior), `vocab-yes-no.yaml` (60 palabras en 6 bandas de frecuencia + 20 pseudopalabras, con la fórmula de corrección de RN-43), `phave-recognition.yaml` (20 acepciones, 10 de la banda 1 y 10 de la banda 2, con frases de contexto originales) y `routing-stage1.yaml` (12 ítems originales de UoE 1–4 y Reading 5, con umbral 8/12 de RN-44). Backlog: C-01 pide bandas 1 y 2 de PHaVE, alineado con el Gherkin de H-106.
 
+**Correcciones tras la revisión (v0.1.1, sigue en `draft`):** vocabulario re-bandado según BNC/COCA de Nation (v1.3.0), con 8 palabras sustituidas; pseudopalabras `snerdle` (existe en dialecto) y `flarch` (argot) sustituidas por `brindock` y `vostrel`; R1-01 a R1-05 con una sola respuesta o clave ampliada; claves de R1-08 y R1-09 ampliadas e instrucciones de Part 4; un distractor cambiado en PV-03, PV-09 y PV-18.
+
 **Qué revisar:** `content/placement/*.yaml`; `content/README.md`; backlog §4 (C-01).
 **Tarjetas afectadas:** C-01 (borrador, falta validación de Pablo), H-105, H-106, H-107, P0-25 (placement y banco mínimo).
 

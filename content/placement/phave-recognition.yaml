@@ -4,7 +4,7 @@
 # Opciones: la definición de la PHaVE List (Garnier y Schmitt, 2014; uso libre con cita, D8) y 3 distractores tomados de otras acepciones de la misma banda.
 # Resultado: acepción reconocida -> estado 'recognized'; banda inicial de siembra = primera banda con menos de 8/10 reconocidas.
 # Estado: draft, pendiente de validación de Pablo (CU-41).
-version: 0.1.0
+version: 0.1.1
 status: draft
 source_list: phave-list-2014
 citation: "Garnier, M., & Schmitt, N. (2014). The PHaVE List. Language Teaching Research, 19(6), 645-666."
@@ -47,7 +47,7 @@ items:
     options:
       - "Undertake or handle (role, task, responsibility, problem, issue)"
       - "Become known or revealed after being kept secret"
-      - "Discover STH; obtain knowledge of STH"
+      - "Leave a place (room, building, container) or appear from it"
       - "(Be coming up) Be happening soon (esp. be broadcast soon)"
     answer: 1
     status: draft
@@ -125,7 +125,7 @@ items:
     options:
       - "Discover STH; obtain knowledge of STH"
       - "Rise or cause to rise after lying in bed or sitting/kneeling"
-      - "(Make up one’s mind) Make a decision"
+      - "Invite to a recreational place or social event"
       - "Finally do STH or be in a particular place, state, or situation after doing STH or as a consequence of it, esp. unexpectedly"
     answer: 3
     status: draft
@@ -243,7 +243,7 @@ items:
       - "Be willing to accept STH unpleasant or not desirable; tolerate"
       - "Bring STH to a place or situation"
       - "Lower one’s eyes to see what is below"
-      - "Delay or prevent the progression of STH/SB"
+      - "Build or place STH somewhere"
     answer: 0
     status: draft
   - id: PV-19

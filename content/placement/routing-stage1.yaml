@@ -2,25 +2,26 @@
 # Todos los ítems son ORIGINALES (redactados por Claude). Formato inspirado en el C1 Advanced Handbook; no se copia material de examen.
 # Enrutamiento: >= 8/12 -> etapa 2 difícil; < 8/12 -> etapa 2 fácil (RN-44).
 # difficulty: 1 (B2), 2 (B2+/C1), 3 (C1). Estado: draft, pendiente de validación de Pablo (CU-41).
-version: 0.1.0
+version: 0.1.1
 status: draft
 routing_threshold: 8
+part4_instructions: "Complete the second sentence so that it means the same as the first. Use between three and six words, including the word given. Do not change the word given."
 items:
   - id: R1-01
     part: 1
     subskill: RUE1.COLLOC
     difficulty: 2
-    prompt: "The new policy has come in for a great deal of ___ from teachers."
-    options: ["criticism", "blame", "complaint", "objection"]
+    prompt: "The new policy has ___ in for a great deal of criticism from teachers."
+    options: ["come", "run", "gone", "got"]
     answer: 0
-    explanation: "'Come in for criticism' is a fixed collocation meaning 'receive criticism'."
+    explanation: "'Come in for criticism' is a fixed expression meaning 'receive criticism'. The other verbs do not form it."
     status: draft
   - id: R1-02
     part: 1
     subskill: RUE1.COLLOC
     difficulty: 2
     prompt: "She was ___ aware that her decision would upset some of her colleagues."
-    options: ["fully", "highly", "greatly", "strongly"]
+    options: ["fully", "heavily", "greatly", "strongly"]
     answer: 0
     explanation: "'Fully aware' is the natural collocation; the others do not combine with 'aware'."
     status: draft
@@ -29,25 +30,25 @@ items:
     subskill: RUE1.PRECIS
     difficulty: 2
     prompt: "It never ___ to me that she might be telling the truth."
-    options: ["occurred", "struck", "happened", "appeared"]
+    options: ["occurred", "struck", "happened", "crossed"]
     answer: 0
-    explanation: "'It occurred to me that...' means 'the idea came to me'. 'Struck' needs an object: 'it struck me that...'."
+    explanation: "'It occurred to me that...' means 'the idea came to me'. 'Struck' needs an object: 'it struck me that...'. 'Crossed' is used with 'mind': 'it never crossed my mind'."
     status: draft
   - id: R1-04
     part: 2
     subskill: RUE2.LINK
     difficulty: 1
-    prompt: "___ having trained for months, he failed to finish the race."
-    answer_text: ["despite"]
-    explanation: "'Despite' + -ing shows contrast. 'In spite' would need 'of', so it does not fit one gap."
+    prompt: "___ the fact that he had trained for months, he failed to finish the race."
+    answer_text: ["despite", "notwithstanding"]
+    explanation: "'Despite the fact that' shows contrast; 'notwithstanding' is also possible but more formal. 'In spite' would need 'of', so it does not fit one gap."
     status: draft
   - id: R1-05
     part: 2
     subskill: RUE2.LINK
     difficulty: 3
     prompt: "Hardly had we sat down ___ the fire alarm went off."
-    answer_text: ["when"]
-    explanation: "'Hardly ... when' is a fixed pattern with inversion for one event happening immediately after another."
+    answer_text: ["when", "before"]
+    explanation: "'Hardly ... when' is a fixed pattern with inversion for one event happening immediately after another; 'before' is also accepted."
     status: draft
   - id: R1-06
     part: 3
@@ -70,7 +71,7 @@ items:
     subskill: RUE4.GRAM
     difficulty: 2
     prompt: "I regret not studying harder for the test. (WISH) I ______ harder for the test."
-    answer_text: ["wish I had studied", "wish I'd studied"]
+    answer_text: ["wish I had studied", "wish I'd studied", "wish that I had studied", "wish that I'd studied"]
     explanation: "'Wish' + past perfect expresses regret about the past."
     status: draft
   - id: R1-09
@@ -78,7 +79,7 @@ items:
     subskill: RUE4.LEX
     difficulty: 3
     prompt: "People say he is a brilliant cook. (REPUTATION) He ______ a brilliant cook."
-    answer_text: ["has a reputation for being", "has the reputation of being", "has a reputation as"]
+    answer_text: ["has a reputation for being", "has a reputation of being", "has the reputation of being", "has a reputation as", "has a reputation as being", "has got a reputation for being", "has got a reputation as"]
     explanation: "'Have a reputation for being / as' expresses what people generally say about someone."
     status: draft
   - id: R1-10
