@@ -1,5 +1,7 @@
 # Especificación: vínculo tutor–estudiante, permisos y matriz de autorización (P0-08)
 
+> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** De este documento siguen vigentes solo la política `authorize()` para el dueño de los datos y las capacidades del admin, y la auditoría de cambios. Los vínculos, los alcances, los comentarios, las notas internas y la matriz del tutor salen del MVP (tutor-ia.md §7). Manda `docs/specs/tutor-ia.md`.
+
 **Tarjeta:** P0-08 (#40) · **Casos de uso:** CU-55, CU-53, CU-49–CU-52, CU-56, CU-57, CU-60, y todos los del admin · **Historias:** H-601, H-607 y todas las de `/tutor` y `/admin` · **Estado:** v1.0 (2026-12-22)
 **Relacionado:** propuesta §9D.0, §9D.6, §9D.7; casos de uso RN-50 a RN-54; arquitectura §11 y §11.1 (ADR-018, ADR-035); `specs/api-eventos.md` (errores); `specs/plan.md` §5 (capas); P0-09 (privacidad) y P0-10 (avisos).
 

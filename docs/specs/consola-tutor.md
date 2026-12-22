@@ -1,5 +1,7 @@
 # Especificación: consola del tutor (P0-22)
 
+> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** Las señales (§2), las tareas (§4) y `proposeWeeklyDecision` (§5) las usa el **tutor IA** en la revisión semanal. El panel, el detalle (§3) y la acción humana salen del MVP. Manda `docs/specs/tutor-ia.md`.
+
 **Tarjeta:** P0-22 (#54) · **Casos de uso:** CU-49, CU-50, CU-51a, CU-51c, CU-52, CU-53, CU-56 (decisión propuesta) · **Historias:** H-602, H-603, H-604, H-605, H-607, H-701 · **Estado:** v1.0 (2026-12-22)
 **Relacionado:** propuesta §9D.8 y §9D.9; `specs/autorizacion.md` (alcance y matriz); `specs/notificaciones.md` (ciclo semanal); `specs/plan.md` (capas y guardas); `specs/puntuacion.md` (trayectoria, dominio); `specs/evaluacion.md` (bandas y revisión). §6 cierra P0-22: dónde está la spec y el Gherkin de cada caso de uso que pedía la tarjeta.
 

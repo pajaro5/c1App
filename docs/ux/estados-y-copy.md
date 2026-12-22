@@ -1,5 +1,7 @@
 # Estados de pantalla, glosario de la interfaz y copy (P0-30 y P0-31)
 
+> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** Los mockups `Tutor*` quedan obsoletos, salvo `TutorLearnability`, que pasa a ser una pantalla del curador. Nuevo mockup `WeeklyReview` (revisión semanal del estudiante). Manda `docs/specs/tutor-ia.md`.
+
 **Tarjetas:** P0-30 (#62), P0-31 (#63) · **Estado:** v1.0 (2026-12-22) · **Manda junto con:** `design-system.md` (tokens, componentes, accesibilidad). Los mockups son ilustraciones; si no coinciden con este documento, manda este documento.
 
 > **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.

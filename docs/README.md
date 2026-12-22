@@ -27,12 +27,13 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 | `specs/notificaciones.md` | Canales, catálogo de avisos por rol, recordatorio diario, ciclo de la revisión semanal (días 7 y 10), modo evaluación inicial, sin tutor, preferencias y entrega (P0-10) |
 | `politica-contenido.md` | Material de Cambridge, ítems del LLM, libro demo original, texto del libro del estudiante, OCR y Kindle (R7), idioma y variedades (P0-26) |
 | `ux/estados-y-copy.md` | Mockups nuevos, matriz pantalla × estado, glosario de la interfaz, reglas de copy y datos de demo (P0-30, P0-31) |
+| `specs/tutor-ia.md` | **ADR-041: el tutor es la IA, sin tutor humano.** Qué hace el tutor IA, revisión semanal, evaluación sin revisión humana, roles y qué cambia en cada documento. Manda sobre cualquier texto que suponga un tutor humano |
 | `specs/lectura-escritura.md` | Libro y pasaje, preguntas del capítulo con validador, plan, producción semanal y pasada de mejora (P0-23) |
 | `specs/practica-examen.md` | Validación del banco, práctica por partes, estrategia, mapa de conocimiento y repertorio (P0-23) |
 | `specs/consola-tutor.md` | Señales y orden del panel, detalle del estudiante, tareas del tutor, decisión propuesta de la revisión semanal y tabla de spec y Gherkin por CU (P0-22) |
 | `specs/modelo-datos.md` | Modelo de datos físico v1: convenciones, inventario de tablas con su spec, DDL que faltaba para R1, versionado, ER y tests de migración (P0-14) |
 | `ux/design-system.md` | Design system mínimo: tokens, componentes base, navegación por rol y lista de accesibilidad WCAG 2.2 AA (P0-29). Manda sobre los mockups |
-| `mockups/` | Mockups de pantallas (25). Se abren en cualquier navegador gracias a `support.js` |
+| `mockups/` | Mockups de pantallas (26; los `Tutor*` quedan obsoletos por ADR-041, salvo `TutorLearnability`, que pasa al curador). Se abren en cualquier navegador gracias a `support.js` |
 
 ## Supuestos y decisiones abiertas
 

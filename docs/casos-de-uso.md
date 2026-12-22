@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.21. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.22. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.22 (ADR-041, decisión de Pablo):** no hay tutor humano; el tutor es la IA. Salen el actor Tutor y CU-49, CU-50, CU-52, CU-54, CU-55 y CU-58. CU-51, CU-51a y CU-56 pasan al tutor IA, disparados por el reloj del sistema; CU-60 pasa al estudiante; CU-57 lo ve el estudiante. Ver `docs/specs/tutor-ia.md` §2 y §8.
 
 **Cambios en v0.8.21 (P0-33, P0-34):**
 - Diagramas coherentes con S3: CU-16→14 y CU-32→14 pasan a include sin condición; CU-16 extiende a CU-37 y CU-38 (Writing o Speaking); CU-52 extiende a CU-56; CU-50 extiende a CU-49; CU-25 extiende a CU-52. CU-45 ya no incluye a CU-31.
@@ -86,7 +88,7 @@
 | **Evaluador LLM** | Secundario, sistema externo | Evalúa producción abierta con rúbrica y muestras ancla. | — |
 | **Servicio de voz (ASR)** | Secundario, sistema externo | Transcribe con marcas de tiempo por palabra y evalúa pronunciación; prosodia solo en inglés americano. Azure AI Speech, con Google de respaldo solo para transcribir (ADR-034). | — |
 | **Banco léxico de referencia** | Secundario, sistema externo | EVP, Academic Collocation List, PHRASE List (uso libre, D8 cerrada; cita obligatoria). | — |
-| **Tutor** *(v0.4)* | Primario, humano | Ve el progreso de sus estudiantes vinculados, ajusta el plan de cada uno dentro de las guardas y revisa producciones. | Que cada estudiante llegue a su meta con el menor tiempo de tutor posible. |
+| ~~**Tutor**~~ *(v0.4; sale en v0.8.22, ADR-041)* | ~~Primario, humano~~ Reemplazado por el **tutor IA**: comportamiento del sistema disparado por el reloj (tutor-ia.md) | Ve el progreso de sus estudiantes vinculados, ajusta el plan de cada uno dentro de las guardas y revisa producciones. | Que cada estudiante llegue a su meta con el menor tiempo de tutor posible. |
 
 ```plantuml
 @startuml actores
@@ -599,6 +601,8 @@ end note
 ```
 
 ### K. Tutor (nuevo v0.4)
+
+> **⚠ v0.8.22 (ADR-041):** no hay tutor humano. El diagrama se conserva como historia del diseño; los casos vigentes y su nuevo actor están en `docs/specs/tutor-ia.md` §2.
 
 ```plantuml
 @startuml K-tutor

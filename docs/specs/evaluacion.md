@@ -1,5 +1,7 @@
 # Especificación: evaluación con rúbrica, anclas y calibración (P0-18)
 
+> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** La evaluación IA es la definitiva; no existe *"pending tutor confirmation"* ni `tutor_reviews`. Las reglas que la reemplazan (tercera corrida, baja confianza, impugnación y curador) están en tutor-ia.md §5. Manda `docs/specs/tutor-ia.md`.
+
 **Tarjeta:** P0-18 (#50) · **Casos de uso:** CU-16, CU-18, CU-25, CU-25a, CU-02f, CU-02g, CU-52, CU-60 · **Historias:** H-410, H-411, H-402, H-403, H-604 · **Estado:** v1.0 (2026-12-22)
 **Relacionado:** propuesta §9B, §9D.0, §9D.5; `specs/llm.md` (ADR-039: DeepSeek, `deepseek-flash`, minimización, §5 calibración); `specs/voz.md` (transcripción y pronunciación); `specs/puntuacion.md` §2.3 y §3 (bandas → escala, σ); C-03 (`W1.*`, `W2.*`, `S.*`); C-04 (anclas).
 **Fuente de los criterios:** *C1 Advanced Handbook for teachers*, escalas de evaluación de Writing y Speaking (material de referencia de Pablo). **Solo se toman los nombres de los criterios y la escala 0–5.** Los descriptores de `content/rubrics/` son redacción original.

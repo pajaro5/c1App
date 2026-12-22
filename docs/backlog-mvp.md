@@ -818,6 +818,14 @@ Escenario: Comparación entre versiones
 
 ### Iteración 6 · Tutor y privacidad (R3 · Listo para otros estudiantes)
 
+> **⚠ v0.8.33 (ADR-041): no hay tutor humano.** Las historias H-601 a H-607 salen del MVP y se conservan solo como historia del diseño. Las reemplazan:
+> - **H-611 · Revisión semanal del tutor IA** (L): señales, decisión con guardas, ajuste aplicado y mensaje redactado sin textos del estudiante (tutor-ia.md §3).
+> - **H-612 · Revisión semanal del estudiante** (M): acepta o rechaza el cambio, autorrevisión, meta y nota (§3).
+> - **H-613 · Impugnar y cola del curador** (M): reevaluación con `challenge-v1` y cola del curador (§5).
+> - **H-614 · Aprendibilidad sugerida y confirmada** (S): sugerencia automática que confirma el curador (§6).
+>
+> H-608 sigue igual. Los criterios de aceptación están en tutor-ia.md §10.
+
 **H-601 · Vincular tutor y estudiante** · M
 Como tutor, quiero invitar a un estudiante y que él acepte el vínculo, para ver su progreso con su consentimiento.
 - CU: CU-55 · ADR-018 · Spec: `docs/specs/autorizacion.md` (v0.8.27; la matriz de §6 y los tests de §9 son obligatorios) · Pantalla: `MyData` (aceptar o revocar el vínculo) · Dependencias: H-005
@@ -969,6 +977,7 @@ Escenario: Restaurar una copia (RN-81)
 ### Iteración 7 · Ajustes, práctica de examen y mapa (R4 · MVP completo)
 
 **H-701 · Ajustar el plan con guardas** · L
+> **⚠ v0.8.33 (ADR-041):** los ajustes y tareas los aplica el tutor IA en la revisión semanal (H-611), con las mismas guardas, y el estudiante puede rechazarlos. No hay pantalla de tutor.
 Como tutor, quiero cambiar el peso de un paper, el ritmo o asignar una tarea, con motivo y vigencia, para cerrar una brecha sin rehacer el plan.
 - CU: CU-51, CU-51a, CU-51c · ADR-021 · Spec: `docs/specs/plan.md` §5–6 y `docs/specs/consola-tutor.md` §4 (tareas) · Pantalla: `TutorStudent` · Dependencias: H-603
 ```gherkin

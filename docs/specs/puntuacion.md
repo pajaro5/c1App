@@ -1,5 +1,7 @@
 # Especificación: puntuación, estimaciones, trayectoria, dominio y bandas (P0-19)
 
+> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** Las bandas IA cuentan con σ 10 (σ 15 con baja confianza) y nunca esperan a un tutor. El σ "tutor" de §3 queda sin uso. La alerta de trayectoria la ve el estudiante y la usa el tutor IA. Manda `docs/specs/tutor-ia.md`.
+
 **Tarjeta:** P0-19 (#51) · **Casos de uso:** CU-02 (paso 6), CU-48, CU-49, CU-57, CU-59, CU-40 · **Historias:** H-108, H-404, H-6xx, H-7xx · **Estado:** v1.0 (2026-12-22)
 **Relacionado:** propuesta §2 (métricas), §4.3, §9C, §9D.0; `specs/plan.md` (usa estas estimaciones); `specs/modelo-datos.md` §3.4; C-03 (`content/subskills/subskills.yaml`, 76 códigos); P0-18 (bandas de Writing y Speaking).
 **Fuentes oficiales:** tabla *"The Cambridge English Scale explained: converting practice test scores"* para C1 Advanced (Cambridge, 2019; material de referencia de Pablo) y la hoja *"C1 Advanced Statement of Results"* (cambridgeenglish.org): grado A 200–210, B 193–199, C 180–192, nivel B2 160–179; se informan puntuaciones de 142 a 210; la puntuación global es la **media de las cinco** destrezas.

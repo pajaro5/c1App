@@ -8,6 +8,10 @@
 
 ---
 
+## Cambios en v0.8.8 (`docs-v0.8.33`)
+
+- **ADR-041 (decisión de Pablo):** el tutor es la IA y no hay tutor humano. La §9D, D10 y la §9A.3 quedan reemplazadas por `docs/specs/tutor-ia.md`.
+
 ## Cambios en v0.8.7 (`docs-v0.8.32`)
 
 - El contenido de demostración usa un libro original, *The Salt Road*. *The Hunger Games* queda solo como la lectura personal de Pablo para el prototipo (`docs/politica-contenido.md`).
@@ -74,7 +78,7 @@
 |---|---|---|
 | **Integración explícita de las actividades tipo H5P con el SRS** y **dos pistas de memoria por ítem** (receptiva y productiva), para que acertar un arrastre no alargue el intervalo de producción. | Pregunta de Pablo | §7.5, ADR-022 |
 | **D9 cerrada:** solo adultos. Se simplifica el consentimiento. | Pablo | §9D.7, §13 |
-| **D10 cerrada:** el tutor decide **al menos una vez por semana** por estudiante. Nueva **revisión semanal obligatoria**, con estimaciones provisionales hasta que el tutor confirme. | Pablo | §9D.5, §9D.9, ADR-023 |
+| **D10 cerrada (actualizada en v0.8.8, ADR-041):** el **tutor IA** decide cada semana y el estudiante acepta o rechaza. *Antes:* el tutor decide **al menos una vez por semana** por estudiante. Nueva **revisión semanal obligatoria**, con estimaciones provisionales hasta que el tutor confirme. | Pablo | §9D.5, §9D.9, ADR-023 |
 
 ## Cambios en v0.4
 
@@ -598,7 +602,7 @@ Los dos motores comparten el **límite diario de ítems nuevos** (RN-01). Por de
 
 **Conexión con el examen:** UoE Part 1 (phrasal verbs y colocaciones), Speaking (Lexical Resource) y el registro informal de Writing Part 2.
 
-### 9A.3 Aprendibilidad: no todas las acepciones cuestan lo mismo (v0.8.4: la infiere el tutor)
+### 9A.3 Aprendibilidad: no todas las acepciones cuestan lo mismo (v0.8.4: la infiere el tutor; v0.8.8: la confirma el curador con una sugerencia automática, tutor-ia.md §6)
 El artículo advierte que las acepciones menos transparentes probablemente requieren más tiempo de enseñanza que las concretas. **La PHaVE List no trae esa etiqueta** (su manual dice que no consideró la transparencia semántica) y el PHaVE Dictionary solo ofrece una guía de categorías, no una etiqueta por acepción.
 
 **Decisión de Pablo (2026-12-21, P0-37):** la aprendibilidad **la infiere el tutor**. No se usan etiquetas externas (ni de la PHaVE List ni de "PHaVE 2.0").
@@ -722,6 +726,8 @@ Cuando el banco esté calibrado, el diagnóstico (CU-02) pasa a ser adaptativo: 
 ---
 
 ## 9D. Dimensión del tutor (nuevo v0.4) ⭐
+
+> **⚠ Reemplazada por ADR-041 (v0.8.8):** no hay tutor humano; el tutor es la IA. Lo que sigue se conserva como historia del diseño. Siguen vigentes las capas del plan (§9D.2, con la capa 2 del tutor IA), las guardas (§9D.3), la transparencia (§9D.6, ahora con opción de rechazo) y el mapa (§9D.10, visto por el estudiante). Manda `docs/specs/tutor-ia.md`.
 
 ### 9D.0 Modelo de tutoría (v0.8.3, decisión de Pablo, P0-04)
 
