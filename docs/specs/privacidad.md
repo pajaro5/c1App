@@ -3,15 +3,15 @@
 **Tarjeta:** P0-09 (#41) · **Casos de uso:** CU-24 (exportar), CU-24a (borrar), CU-24b (consentimiento de voz), CU-01 (aviso al entrar) · **Historias:** H-608, H-403, H-601 · **Estado:** v1.0 (2026-12-22)
 **Relacionado:** propuesta §9D.7 (ADR-018), ADR-010 (libro privado); arquitectura §10 (copias) y §11; `specs/autorizacion.md` (quién ve qué); `specs/voz.md` §5 (audio); `specs/llm.md` §3 (DeepSeek, RN-69); `specs/modelo-datos.md` §3.1 (`identity.consents`); `specs/evaluacion.md` §5.4 (anclas de estudiantes).
 
-> **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar. **Esto no es asesoría legal:** antes de abrir la app a personas que no sean Pablo hace falta la revisión legal prevista (backlog, fin de R3).
+> **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar; **[Pablo]**, lo que decidió Pablo. **Esto no es asesoría legal:** antes de abrir la app a terceros hace falta la revisión legal prevista (backlog, fin de R3).
 
 ---
 
-## 1. Ley aplicable
+## 1. Ley aplicable **[Pablo]**
 
-Los documentos citan leyes distintas: la arquitectura y la propuesta, la **LOPDP de Ecuador** (2021); `llm.md`, la **Ley 1581 de 2012 de Colombia**. **Pendiente de Pablo:** confirmar dónde opera el piloto (dónde está el responsable y dónde viven los estudiantes).
+**Decisión de Pablo (2026-12-22):** la app es de **uso privado y no comercial**, así que hoy no se aplica una ley de protección de datos como obligación. Si en el futuro se abre a terceros, la referencia es la **LOPDP de Ecuador** (2021), con la revisión legal prevista antes de hacerlo.
 
-El diseño cumple los puntos que las dos leyes tienen en común, así que no cambia con la respuesta: consentimiento previo, expreso e informado; finalidad declarada; derechos de acceso, rectificación, supresión y revocación; transferencia internacional autorizada; seguridad; y aviso de incidentes. Solo cambian los textos legales y los plazos de respuesta (§9).
+Aun así, el diseño sigue estas reglas como **buena práctica**, porque protegen al estudiante y hacen que abrir la app más adelante no exija rehacer nada: consentimiento previo, expreso e informado; finalidad declarada; derechos de acceso, rectificación, supresión y revocación; transferencia internacional autorizada; seguridad; y aviso de incidentes.
 
 ## 2. Inventario de datos
 
@@ -100,7 +100,7 @@ En el MVP, Pablo opera la base de datos y las copias. Reglas:
 
 1. Detectar y contener (revocar sesiones, rotar claves).
 2. En menos de 72 h: evaluar qué datos y de quién se vieron afectados, y anotarlo.
-3. Avisar a la autoridad y a los afectados en el plazo de la ley aplicable (§1). Plantilla del aviso en el runbook.
+3. Avisar a los afectados sin demora. Si la app se abre a terceros, también a la autoridad, en el plazo de la LOPDP (§1). Plantilla del aviso en el runbook.
 4. Revisión posterior sin culpables.
 
 ## 10. Datos

@@ -61,13 +61,14 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 **Cambió:**
 - Nueva `docs/specs/privacidad.md`:
-  - Ley aplicable por confirmar (Ecuador o Colombia); el diseño cumple lo común a las dos.
+  - Uso privado y no comercial, sin obligación legal hoy; si se abre a terceros, la referencia es la LOPDP de Ecuador **[Pablo]**. El diseño sigue sus reglas como buena práctica.
   - Inventario de datos con su retención y lo que pasa al borrar.
   - Cinco consentimientos (nuevo: `anchor_contribution`); aviso en inglés con versión legal en español.
   - Exportación en ZIP con sesión obligatoria.
   - Borrado con 7 días de gracia: cada módulo borra lo suyo; los intentos se borran como excepción legal al append-only.
   - `erasure_log`, que se vuelve a aplicar al restaurar copias.
   - Cuentas inactivas, acceso del operador e incidentes.
+- `llm.md` §3 ya no cita la ley colombiana.
 - Arquitectura v0.4.8 (§1, §10, §11); casos de uso v0.8.17 (RN-79 a RN-82); backlog (H-608), modelo-datos, README.
 
 **Qué revisar (Dev):**
@@ -76,7 +77,6 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - El runbook de restauración aplica `erasure_log`.
 
 **[Revisar] (Pablo):**
-- Ley aplicable.
 - Conservar los consentimientos 5 años.
 - Tratar el audio como dato sensible.
 - Aviso legal en español en PDF.

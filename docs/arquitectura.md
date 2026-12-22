@@ -8,7 +8,7 @@
 
 **Cambios en v0.4.9 (P0-10):** notificaciones y ciclo semanal en `docs/specs/notificaciones.md`: canales (en la app, correo y Web Push opcional desde R1 para el recordatorio diario), catálogo por rol, sin rachas ni culpa, correos sin contenido de aprendizaje, ciclo de la `WeeklyReview` (estados `in_progress`, `lapsed`, `cancelled`; día 7 y día 10), modo evaluación inicial, autorrevisión sin tutor, preferencias y horas de silencio. Nuevo módulo **notifications** (único que envía correo y push) y puerto `PushSender`. Variables `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
 
-**Cambios en v0.4.8 (P0-09):** privacidad y ciclo de vida del dato en `docs/specs/privacidad.md`: inventario de datos con retención y efecto del borrado, consentimientos (nuevo `anchor_contribution`), exportación en ZIP con sesión, borrado con 7 días de gracia en el que cada módulo borra lo suyo, lista de borrado que se vuelve a aplicar al restaurar copias, cuentas inactivas, acceso del operador e incidentes. La ley aplicable (Ecuador o Colombia) queda por confirmar; el diseño cumple lo común a las dos. Tablas nuevas: `identity.data_requests` e `identity.erasure_log`.
+**Cambios en v0.4.8 (P0-09):** privacidad y ciclo de vida del dato en `docs/specs/privacidad.md`: inventario de datos con retención y efecto del borrado, consentimientos (nuevo `anchor_contribution`), exportación en ZIP con sesión, borrado con 7 días de gracia en el que cada módulo borra lo suyo, lista de borrado que se vuelve a aplicar al restaurar copias, cuentas inactivas, acceso del operador e incidentes. Uso privado y no comercial; si se abre a terceros, la referencia es la LOPDP de Ecuador (Pablo). El diseño sigue sus reglas como buena práctica. Tablas nuevas: `identity.data_requests` e `identity.erasure_log`.
 
 **Cambios en v0.4.7 (P0-08):** vínculo tutor–estudiante, permisos y matriz de autorización en `docs/specs/autorizacion.md`: ciclo del vínculo (`pending`, `active`, `declined`, `expired`, `revoked`), invitación sin revelar si la cuenta existe, cambio de alcance con efecto inmediato, efectos de revocar, política por acción en `application`, 404 sin vínculo y 403 con alcance insuficiente, comentarios CU-53, matriz objeto × actor, auditoría de lecturas del tutor y tests dirigidos por la matriz. `identity.tutor_links` permite volver a vincular tras revocar; tablas nuevas `identity.tutor_link_scope_changes`, `tutoring.comments` y `tutoring.private_notes`.
 
@@ -70,7 +70,7 @@ La regla de diseño que guía todo: **la complejidad va donde está el valor ped
 - **Equipo:** Pablo + Claude Code. La arquitectura debe ser comprensible por una persona y fácil de modificar con un agente de código.
 - **Usuarios:** adultos (D9), ~20 estudiantes y 1–2 tutores el primer año.
 - **Uso:** sesiones diarias de 15–20 minutos en el móvil, a veces sin conexión; el tutor trabaja en el computador.
-- **Datos sensibles:** producciones escritas, grabaciones de voz entregadas, progreso. Normativa aplicable: por confirmar entre la LOPDP de Ecuador y la Ley 1581 de Colombia (v0.4.8, `docs/specs/privacidad.md` §1); revisión legal pendiente antes de abrir a terceros.
+- **Datos sensibles:** producciones escritas, grabaciones de voz entregadas, progreso. Normativa: uso privado y no comercial, sin obligación legal hoy; si se abre a terceros, la referencia es la LOPDP de Ecuador, con revisión legal previa (decisión de Pablo, `docs/specs/privacidad.md` §1).
 - **Costo:** infraestructura mínima; el gasto variable principal es la IA (LLM y voz).
 
 ---
