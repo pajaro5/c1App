@@ -52,12 +52,13 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - La validación de citas y sugerencias va **después** de Zod y no reintenta.
 - La puerta de calibración se guarda por combinación de versiones.
 
-**[Revisar] (Pablo):**
-- Tabla de pronunciación de Azure a banda.
+**Decisiones de Pablo (2026-12-22), marcadas [Pablo]:**
+- Tabla de pronunciación de Azure a banda, con recalibración.
 - Dos corridas por producción.
-- Autoevaluación antes del feedback.
-- Quién escribe las anclas (decisión aparte).
-- Validar las rúbricas.
+- Autoevaluación de unos 20 segundos antes del feedback.
+- Claude redacta los 32 textos ancla y Pablo los califica a ciegas.
+
+**Pendiente de Pablo:** validar las rúbricas y calificar las anclas.
 
 ## 2026-12-22 · `docs-v0.8.24` · P0-19 Puntuación, estimaciones, trayectoria y bandas
 

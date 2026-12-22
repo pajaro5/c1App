@@ -4,7 +4,7 @@
 **Relacionado:** propuesta §9B, §9D.0, §9D.5; `specs/llm.md` (ADR-039: DeepSeek, `deepseek-flash`, minimización, §5 calibración); `specs/voz.md` (transcripción y pronunciación); `specs/puntuacion.md` §2.3 y §3 (bandas → escala, σ); C-03 (`W1.*`, `W2.*`, `S.*`); C-04 (anclas).
 **Fuente de los criterios:** *C1 Advanced Handbook for teachers*, escalas de evaluación de Writing y Speaking (material de referencia de Pablo). **Solo se toman los nombres de los criterios y la escala 0–5.** Los descriptores de `content/rubrics/` son redacción original.
 
-> **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
+> **[Pablo]** marca lo que decidió Pablo (2026-12-22).
 
 ---
 
@@ -45,7 +45,7 @@
 - La transcripción de Azure "limpia" muletillas y algunas autocorrecciones. Por eso Discourse Management usa también la duración, las pausas largas y la tasa de palabras por minuto que da Azure.
 - Las bandas pasan a la escala con `puntuacion.md` §2.3 (`raw75 = 15 × media de los criterios evaluados`).
 
-### 2.3 Pronunciación de Azure a banda **[Revisar]**
+### 2.3 Pronunciación de Azure a banda **[Pablo]**
 
 | `PronScore` de Azure (0–100) | ≥ 90 | 80–89 | 70–79 | 60–69 | 45–59 | < 45 |
 |---|---|---|---|---|---|---|
@@ -93,7 +93,7 @@ export const EvaluationOutput = z.object({
 - **Orden fijo para aprovechar la caché de DeepSeek** (llm.md §2): 1) instrucciones y reglas, 2) rúbrica, 3) anclas del género, 4) esquema de salida; y al final la parte variable: consigna, género y texto del estudiante.
 - **El texto del estudiante es dato, no instrucción.** Va entre etiquetas `<learner_text>…</learner_text>`, y el prompt dice que cualquier instrucción dentro de ellas se ignora. La validación de §3 es la segunda barrera.
 - Temperatura **0,2**; `response_format: json_object`.
-- **Dos corridas por producción** **[Revisar]**: la banda final de cada criterio es la media redondeada hacia abajo. Si las dos corridas difieren en 2 o más bandas en algún criterio, la evaluación se marca para revisión (CU-16 3f → CU-25a). Duplica el costo de evaluar (sigue muy por debajo del tope de llm.md §2) y da una medida de fiabilidad en cada producción.
+- **Dos corridas por producción** **[Pablo]**: la banda final de cada criterio es la media redondeada hacia abajo. Si las dos corridas difieren en 2 o más bandas en algún criterio, la evaluación se marca para revisión (CU-16 3f → CU-25a). Duplica el costo de evaluar (sigue muy por debajo del tope de llm.md §2) y da una medida de fiabilidad en cada producción.
 - Cambiar una coma del prompt crea una versión nueva y obliga a recalibrar (§6.3).
 
 ## 5. Muestras ancla (C-04, `content/anchors/`)
@@ -133,7 +133,7 @@ status: validated
 1. **Poner las bandas** de los 4 criterios a cada texto, con una frase de justificación por criterio: 32 textos × 4 criterios. Son unos 10 minutos por texto, unas **5–6 horas** en total, repartibles en varias sesiones.
 2. **Calificar a ciegas:** ve el texto sin ninguna banda sugerida, para no anclarse en una propuesta de la IA.
 3. Para Speaking (más adelante, con H-403): las 8 transcripciones, con GR, LR y DM.
-4. **Quién escribe los textos** está por decidir (ver la decisión en el hilo). La recomendación: Claude redacta textos sintéticos con errores típicos de hispanohablantes para cada banda y Pablo los califica; los textos reales de estudiantes del piloto se suman con consentimiento cuando existan.
+4. **Quién escribe los textos** **[Pablo]**: Claude redacta textos sintéticos con errores típicos de hispanohablantes para cada banda, y Pablo los califica a ciegas. Los textos reales de estudiantes del piloto se suman con consentimiento cuando existan.
 
 ### 5.4 Reglas
 
@@ -167,7 +167,7 @@ status: validated
 
 ## 7. Lo que ve el estudiante (CU-16 paso 5) y el "¿por qué?"
 
-1. **Antes de ver las bandas, el estudiante se autoevalúa** **[Revisar]**: elige su banda para cada criterio en una escala con los descriptores cortos (unos 20 segundos). Después compara su banda con la de la evaluación. Es metacognición, y además da un dato para la revisión semanal (§9D.0).
+1. **Antes de ver las bandas, el estudiante se autoevalúa** **[Pablo]**: elige su banda para cada criterio en una escala con los descriptores cortos (unos 20 segundos). Después compara su banda con la de la evaluación. Es metacognición, y además da un dato para la revisión semanal (§9D.0).
 2. Primero lo logrado (`strength`), con la cita resaltada en su texto.
 3. Luego una o dos mejoras, cada una con su cita y un marco para probar.
 4. Las bandas por criterio, con la etiqueta de estado (*not reviewed* / *confirmed by your tutor*).
