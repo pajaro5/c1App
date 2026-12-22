@@ -1,17 +1,19 @@
 # C-02 · Consignas de producción de la evaluación inicial, bloque 3 (CU-02f, CU-02g, H-403, H-404).
 # Redacción ORIGINAL (Claude). Formato inspirado en el C1 Advanced Handbook; no se copia material de examen.
 # Se evalúan con la rúbrica C1 (CU-16) y las bandas son provisionales hasta que el tutor las confirma (RN-46).
-# Las imágenes de Speaking Part 2 están pendientes: fotos propias o con licencia libre que cumplan la descripción.
-# Estado: draft, pendiente de validación de Pablo (CU-41).
-version: 0.1.0
-status: draft
+# Las imágenes de Speaking Part 2 están en content/placement/images; créditos en images/CREDITS.md.
+# Estado: validado por Pablo como experto (CU-41) el 2026-12-22.
+version: 1.0.0
+status: validated
+validated_by: Pablo (experto, CU-41)
+validated_at: 2026-12-22
 writing:
   id: PW-1
   part: 1
   genre: essay
   subskills: [W1.CONTENT, W1.CA, W1.ORG, W1.LANG]
-  words: {min: 180, max: 220}     # reducido frente a 220–260 del examen, para que el bloque dure ~30 min
-  time_minutes: 30
+  words: {min: 150, max: 180}     # reducido frente a 220–260 del examen; alineado con H-402 y la propuesta (~25 min)
+  time_minutes: 25
   instructions: >-
     Your class has attended a panel discussion on how cities could encourage people to use their cars less.
     You have made the notes below. Write an essay discussing two of the methods in your notes. You should explain
@@ -32,9 +34,9 @@ speaking:
     time_seconds: 60
     instructions: "Here are three pictures. They show people working in different places. Compare two of the pictures, and say why the people might have chosen to work there and how they might be feeling."
     pictures:
-      - {id: A, description: "A person working on a laptop at a small table in a busy café, with headphones on.", status: pending}
-      - {id: B, description: "A farmer checking crops in a field at sunrise, alone.", status: pending}
-      - {id: C, description: "A team of surgeons concentrating during an operation.", status: pending}
+      - {id: A, description: "A person working on a laptop at a small table in a busy café, with headphones beside them.", image: "images/ps2-a.jpg", status: validated}
+      - {id: B, description: "A farmer working in a rice field, alone.", image: "images/ps2-b.jpg", status: validated}
+      - {id: C, description: "Two medical staff concentrating during an operation.", image: "images/ps2-c.jpg", status: validated}
   discussion:
     id: PS-4
     part: 4

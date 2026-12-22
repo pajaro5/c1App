@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.18` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
 | `docs-v0.8.17` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
 | `docs-v0.8.16` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
 | `docs-v0.8.15` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
@@ -21,6 +22,18 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.18` · C-02 validada: audio TTS e imágenes
+
+**Cambió:** C-02 pasa a `validated` v1.0.0 en `content/placement/` (CU-41, Pablo). Los cuatro YAML llevan `validated_by` y `validated_at`; los ítems pasan a `status: validated`.
+
+- `listening.yaml`: audio en `audio/lx1.mp3` y `audio/lx3.mp3`; las voces están descritas en `audio/README.md`. Se generó con Microsoft Edge TTS (voces neuronales): LX1 en-US; LX3 en-GB. El proveedor definitivo/DPA del servicio de voz sigue en P0-27.
+- `production-prompts.yaml`: 3 imágenes en `images/ps2-a.jpg`, `ps2-b.jpg` y `ps2-c.jpg`, con créditos y licencia Pexels en `images/CREDITS.md`. Se ajustaron las descripciones de las fotos a las imágenes elegidas. LX3 usa voz británica estándar; Edge TTS no ofrece el acento del norte de Inglaterra.
+- Ensayo reducido: se alinea con H-402 y la propuesta (**150–180 palabras, 25 minutos**); el borrador de C-02 decía 180–220/30.
+- `content/README.md` y backlog §4 (C-02) actualizados.
+
+**Qué revisar:** `content/placement/*.yaml`, `audio/`, `images/CREDITS.md`, `content/README.md`, backlog §4 (C-02).
+**Tarjetas afectadas:** C-02 (#112, #117), P0-25, P0-27, H-401 a H-404.
 
 ## 2026-12-22 · `docs-v0.8.17` · C-02 Evaluación inicial, bloques 2 y 3 (borrador)
 

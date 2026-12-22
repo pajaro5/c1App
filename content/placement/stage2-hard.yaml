@@ -2,9 +2,11 @@
 # Todos los ítems son ORIGINALES (redactados por Claude). Formato inspirado en el C1 Advanced Handbook; no se copia material de examen.
 # 14 ítems: Part 1 ×3, Part 2 ×3, Part 3 ×3, Part 4 ×2, Part 5 ×3 (un texto). difficulty: 1 (B2), 2 (B2+/C1), 3 (C1).
 # La app baraja las opciones al mostrarlas; 'answer' es el índice en esta lista.
-# Estado: draft, pendiente de validación de Pablo (CU-41).
-version: 0.1.0
-status: draft
+# Estado: validado por Pablo como experto (CU-41) el 2026-12-22.
+version: 1.0.0
+status: validated
+validated_by: Pablo (experto, CU-41)
+validated_at: 2026-12-22
 stage: hard
 part4_instructions: "Complete the second sentence so that it means the same as the first. Use between three and six words, including the word given. Do not change the word given."
 items:
@@ -16,7 +18,7 @@ items:
     options: ["eye", "face", "head", "hand"]
     answer: 0
     explanation: "'See eye to eye' is an idiom meaning 'agree'."
-    status: draft
+    status: validated
   - id: H2-02
     part: 1
     subskill: RUE1.COMPL
@@ -25,7 +27,7 @@ items:
     options: ["accused", "blamed", "charged", "criticised"]
     answer: 0
     explanation: "'Accuse someone of' + -ing. 'Blame' and 'criticise' take 'for'; 'charge' takes 'with'."
-    status: draft
+    status: validated
   - id: H2-03
     part: 1
     subskill: RUE1.PRECIS
@@ -34,7 +36,7 @@ items:
     options: ["draws", "pulls", "catches", "holds"]
     answer: 0
     explanation: "'Draw attention to' means 'make people notice'. 'Catch' and 'hold' attention take no 'to'; 'pull' does not collocate."
-    status: draft
+    status: validated
   - id: H2-04
     part: 2
     subskill: RUE2.LINK
@@ -42,7 +44,7 @@ items:
     prompt: "Not ___ did she apologise, but she also offered to pay for the damage."
     answer_text: ["only"]
     explanation: "'Not only … but also' with inversion after the negative adverbial."
-    status: draft
+    status: validated
   - id: H2-05
     part: 2
     subskill: RUE2.FIXED
@@ -50,7 +52,7 @@ items:
     prompt: "The more you practise, ___ more confident you will become."
     answer_text: ["the"]
     explanation: "Double comparative: 'the more …, the more …'."
-    status: draft
+    status: validated
   - id: H2-06
     part: 2
     subskill: RUE2.DET
@@ -58,7 +60,7 @@ items:
     prompt: "There's hardly ___ milk left, so could you buy some on your way home?"
     answer_text: ["any"]
     explanation: "'Hardly any' means 'almost no'."
-    status: draft
+    status: validated
   - id: H2-07
     part: 3
     subskill: RUE3.INTERNAL
@@ -66,7 +68,7 @@ items:
     prompt: "The ______ of the river made it impossible to cross on foot. (DEEP)"
     answer_text: ["depth"]
     explanation: "Noun from 'deep' with an internal vowel change: 'depth'."
-    status: draft
+    status: validated
   - id: H2-08
     part: 3
     subskill: RUE3.PREFIX
@@ -74,7 +76,7 @@ items:
     prompt: "The government was accused of ______ the problem, which turned out to be far worse than the official figures suggested. (ESTIMATE)"
     answer_text: ["underestimating"]
     explanation: "Gerund after 'of', with the prefix under-: the problem was worse than they said."
-    status: draft
+    status: validated
   - id: H2-09
     part: 3
     subskill: RUE3.SUFFIX
@@ -82,7 +84,7 @@ items:
     prompt: "Her ______ to compromise eventually brought the negotiations to a successful end. (WILLING)"
     answer_text: ["willingness"]
     explanation: "After the possessive 'her' we need a noun: willing + -ness."
-    status: draft
+    status: validated
   - id: H2-10
     part: 4
     subskill: RUE4.GRAM
@@ -90,7 +92,7 @@ items:
     prompt: "As soon as she arrived, it started to rain. (SOONER) No ______ than it started to rain."
     answer_text: ["sooner had she arrived", "sooner did she arrive"]
     explanation: "'No sooner' + inversion + 'than'. The past perfect is the usual form; the past simple is also accepted."
-    status: draft
+    status: validated
   - id: H2-11
     part: 4
     subskill: RUE4.PHRV
@@ -98,7 +100,7 @@ items:
     prompt: "The meeting has been postponed until next Friday. (PUT) The meeting ______ until next Friday."
     answer_text: ["has been put off", "has been put back"]
     explanation: "'Put off' and 'put back' both mean 'postpone'; the passive present perfect keeps the meaning."
-    status: draft
+    status: validated
   - id: H2-12
     part: 5
     subskill: RUE5.DETAIL
@@ -112,7 +114,7 @@ items:
       - "They are a necessary part of modern life."
     answer: 0
     explanation: "She 'concedes' that boredom that drags on for weeks is linked to poor mood and risky behaviour."
-    status: draft
+    status: validated
   - id: H2-13
     part: 5
     subskill: RUE5.OPINION
@@ -126,7 +128,7 @@ items:
       - "She admits that her conclusions were premature."
     answer: 0
     explanation: "'Varga accepts the point but remains unrepentant.'"
-    status: draft
+    status: validated
   - id: H2-14
     part: 5
     subskill: RUE5.PURPOSE
@@ -140,7 +142,7 @@ items:
       - "To illustrate a criticism of her research."
     answer: 0
     explanation: "Her phone stays in her bag: she applies her own idea to her routine."
-    status: draft
+    status: validated
 passages:
   - id: H1
     title: "The case for boredom"
