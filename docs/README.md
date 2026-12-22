@@ -22,6 +22,7 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 | `specs/plan.md` | Plan en capas: reparto por brechas entre las 5 destrezas, slots, género de escritura, capas, vigencias y guardas, con ejemplos numéricos (P0-20) |
 | `specs/puntuacion.md` | Conversión a la Cambridge English Scale, estimaciones con intervalo (Kalman), global y grado, trayectoria y alerta, dominio por subdestreza, `ScoreBand` y métricas (P0-19) |
 | `specs/evaluacion.md` | Rúbricas, esquema JSON con citas verificadas, prompts versionados, anclas y set de calibración, métricas y puerta, feedback y "¿por qué?", impugnación (P0-18) |
+| `specs/autorizacion.md` | Vínculo tutor–estudiante (ciclo, alcance, revocación), códigos 401/403/404, comentarios CU-53, matriz de autorización, auditoría y tests (P0-08) |
 | `specs/modelo-datos.md` | Modelo de datos físico v1: convenciones, inventario de tablas con su spec, DDL que faltaba para R1, versionado, ER y tests de migración (P0-14) |
 | `ux/design-system.md` | Design system mínimo: tokens, componentes base, navegación por rol y lista de accesibilidad WCAG 2.2 AA (P0-29). Manda sobre los mockups |
 | `mockups/` | Mockups de pantallas (20) |
