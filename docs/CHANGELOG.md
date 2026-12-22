@@ -56,19 +56,19 @@ Cobertura de P0-21 por documento: CU-09, CU-14 y CU-45 en `docs/specs/srs.md`; C
 - Arquitectura v0.3.9: §5 corrige dueños y consumidores; `TutorReviewCompleted` pasa a `TutorReviewRecorded` (assessment); §6.4 crea la primera `WeeklyReview` con bloque 3 y tutor activo en cualquier orden; outbox con sobre completo.
 - `docs/specs/sync.md`: rutas con `/api/v1`.
 
-**Decisión para revisar:** aviso al admin cuando un trabajo cae a la cola de errores, y reproceso con un botón.
+**Decisión de Pablo (2026-12-22):** aviso al admin cuando un trabajo cae a la cola de errores, y reproceso con un botón.
 **Qué revisar:** `docs/specs/api-eventos.md`; arquitectura §5, §5.1 y §6.4.
 **Tarjetas afectadas:** P0-15 (resuelta), H-004, H-005, H-108, H-202, H-205, P0-10 (notificaciones), H-605/H-606 (revisión semanal).
 
 ## 2026-12-22 · `docs-v0.8.14` · P0-16 Sincronización offline y conflictos
 
 **Cambió:**
-- Nuevo `docs/specs/sync.md`: política por entidad (intentos append-only, estado de ítems solo del servidor, LWW por campo para capturas y preferencias, borradores versionados); cola local por usuario en IndexedDB; *push* en lotes de 200 con `mutation_id` idempotente; *pull* con cursor `server_seq`; recálculo del ítem si llega un intento antiguo; varios dispositivos no simultáneos; CU-22a solo para borradores; reloj adelantado; límites de 14 y 7 días; Gherkin y e2e.
+- Nuevo `docs/specs/sync.md`: política por entidad (intentos append-only, estado de ítems solo del servidor, LWW por campo para capturas y preferencias, borradores versionados); cola local por usuario en IndexedDB; *push* en lotes de 200 con `mutation_id` idempotente; *pull* con cursor `server_seq`; recálculo del ítem si llega un intento antiguo; varios dispositivos no simultáneos; CU-22a solo para borradores; reloj adelantado; límites de 7 días offline y aviso a los 3; Gherkin y e2e.
 - Arquitectura v0.3.8: §6.1 y ADR-028 remiten a la spec.
 - Casos de uso v0.8.9: CU-22 y CU-22a apuntan a la spec.
 - Backlog H-205: dos escenarios nuevos.
 
-**Decisiones para revisar:** cola duplicada si practica en dos dispositivos el mismo día; 14 días offline y aviso a los 7.
+**Decisiones de Pablo (2026-12-22):** se acepta la cola repetida si practica en dos dispositivos el mismo día; **7 días offline y aviso a los 3** (la recomendación era 14 y 7).
 **Qué revisar:** `docs/specs/sync.md`; arquitectura §6.1; backlog H-205.
 **Tarjetas afectadas:** P0-16 (resuelta), H-205, P0-11 (seguridad local y cierre de sesión), P0-15 (endpoints de sync).
 
@@ -79,7 +79,7 @@ Cobertura de P0-21 por documento: CU-09, CU-14 y CU-45 en `docs/specs/srs.md`; C
 - Arquitectura v0.3.7: ADR-038 y tablas `lexical_items`, `frame_details`, `grammar_structures`, `exam_parts`, `exam_items`, `exam_item_subskills`, `exam_item_targets`; `subskills.part_code`; `attempts` copia `exam_part` y `subskill_codes`.
 - Backlog: H-102 corrige el escenario (el ítem nace en `captured`, coherente con `docs/specs/srs.md`); H-103 con escenario de validación de contenido.
 
-**Decisión para revisar:** una sola parte por ítem; las tareas que cruzan partes usan la principal.
+**Decisión de Pablo (2026-12-22):** una sola parte por ítem; las tareas que cruzan partes usan la principal.
 **Qué revisar:** `docs/specs/ontologia.md`; arquitectura §7 `content` y ADR-038; backlog H-102 y H-103.
 **Tarjetas afectadas:** P0-13 (resuelta), P0-14 (parte `content`), H-101 a H-103, H-107, P0-19 (analítica por subdestreza), C-02 y C-05 (formato de ítem).
 
@@ -92,10 +92,10 @@ Cobertura de P0-21 por documento: CU-09, CU-14 y CU-45 en `docs/specs/srs.md`; C
 - Propuesta v0.8.6: §6.2 y §7.4 remiten a la spec; "Transferido" ya no es terminal.
 - Backlog: H-201 a H-204 enlazan la spec; nombre de estado corregido en H-205.
 
-**Decisiones del arquitecto para revisar (marcadas [Revisar] en la spec):** `transferred` no terminal; intervalo máximo de 180 días; umbrales de latencia; ajuste de dificultad por aprendibilidad; sin nuevos si no caben los vencidos; reparto 45/45/10; primer encuentro compacto en R1; una sola pista por ítem y sesión.
+**Decisiones de Pablo (2026-12-22), marcadas [Pablo] en la spec:** `transferred` no terminal; intervalo máximo de 180 días; umbrales de latencia 15/20/30 s y Easy ≤ 8 s; ajuste de dificultad por aprendibilidad (+0,5 / +1); sin nuevos si no caben los vencidos; reparto 45/45/10; solo la pista productiva si vencen las dos; un fallo vuelve una vez al final. **Cambio:** primer encuentro **completo** desde R1 (nueva H-207), por lo que **R1 / MVP-0 pasa de la semana 6 a la 8** (backlog §3, propuesta §14, arquitectura §15).
 
-**Qué revisar:** `docs/specs/srs.md` completo; arquitectura §7 (`learner`).
-**Tarjetas afectadas:** P0-12, P0-17 (resueltas), H-102, H-201 a H-205, P0-16 (el servidor recalcula), P0-21.
+**Qué revisar:** `docs/specs/srs.md` completo; arquitectura §7 (`learner`); backlog §3 y H-207.
+**Tarjetas afectadas:** P0-12, P0-17 (resueltas), H-102, H-201 a H-205, H-207 (nueva), H-304, P0-02 (calendario), P0-16 (el servidor recalcula), P0-21.
 
 ## 2026-12-22 · `docs-v0.8.11` · P0-14 Modelo físico, parte de identidad
 

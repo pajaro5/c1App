@@ -3,7 +3,7 @@
 **Autor:** Claude (arquitecto) · **Fecha:** 2026-12-22 · **Estado:** v0.1, para R1
 **ADR:** 012, 014, 015, **038** (nuevo) · **Historias:** H-101, H-102, H-103 · **Contenido:** C-01, C-03
 
-> **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
+> **[Pablo]** marca decisiones confirmadas por Pablo el 2026-12-22.
 
 ---
 
@@ -57,7 +57,7 @@ Estructura C1 que se practica con frases propias: inversión tras adverbio negat
 
 ### 2.2 Reglas
 
-- **RN-65 (nueva).** Todo `ExamItem` y toda `Task` tiene **exactamente una** parte (`exam_part`) y **al menos una** subdestreza. Las subdestrezas son de esa parte o, en Speaking, transversales (`S.*`) **[Revisar: una sola parte por ítem; las tareas que cruzan partes, como el dictogloss, se etiquetan con la parte principal]**.
+- **RN-65 (nueva).** Todo `ExamItem` y toda `Task` tiene **exactamente una** parte (`exam_part`) y **al menos una** subdestreza. Las subdestrezas son de esa parte o, en Speaking, transversales (`S.*`) **[Pablo: una sola parte por ítem; las tareas que cruzan partes, como el dictogloss, se etiquetan con la parte principal]**.
 - **RN-66 (nueva).** Solo se usan subdestrezas `validated`. Retirar una subdestreza (`retired`) no borra el historial: los intentos guardan los códigos que tenían.
 - Los `Attempt` guardan una **copia** de `exam_part` y de los códigos de subdestreza en el momento del intento. Es historia inmutable; la analítica del mapa (CU-57) lee de ahí.
 

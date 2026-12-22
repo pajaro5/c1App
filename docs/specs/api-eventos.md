@@ -3,7 +3,7 @@
 **Autor:** Claude (arquitecto) · **Fecha:** 2026-12-22 · **Estado:** v0.1, para R0 y R1 (el catálogo cubre hasta R4)
 **Relacionadas:** `docs/specs/sync.md`, `docs/specs/srs.md`, arquitectura §5 y §6
 
-> **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
+> **[Pablo]** marca decisiones confirmadas por Pablo el 2026-12-22.
 
 ---
 
@@ -129,7 +129,7 @@ Un cambio que rompe el payload sube `version`; durante la transición el product
 1. El caso de uso escribe el cambio y sus eventos en `public.outbox` **en la misma transacción**.
 2. El worker lee lotes de 100 con `select … where dispatched_at is null order by id for update skip locked`, crea un trabajo de pg-boss **por cada manejador suscrito** (cola `<módulo>.<evento>`, p. ej. `analytics.AttemptRecorded`) y marca `dispatched_at`.
 3. Cada manejador es **idempotente**: en su misma transacción inserta `(handler, event_id)` en `<esquema>.processed_events`; si ya existe, no hace nada.
-4. **Reintentos:** 5, con espera exponencial (pg-boss `retryBackoff`). Después, el trabajo va a la cola `dlq.<manejador>` y se avisa al admin en `/admin` **[Revisar]**. Reprocesar es un botón del admin, seguro porque el manejador es idempotente.
+4. **Reintentos:** 5, con espera exponencial (pg-boss `retryBackoff`). Después, el trabajo va a la cola `dlq.<manejador>` y se avisa al admin en `/admin` **[Pablo]**. Reprocesar es un botón del admin, seguro porque el manejador es idempotente.
 5. **Orden:** no se garantiza entre eventos. Los manejadores no deben depender del orden: leen el estado actual o recalculan (por ejemplo, analytics recalcula el dominio de la semana).
 6. **Retención:** las filas despachadas se borran a los 7 días; `processed_events`, a los 30.
 
