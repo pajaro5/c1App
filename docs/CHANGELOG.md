@@ -25,7 +25,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - Arquitectura v0.3.7: ADR-038 y tablas `lexical_items`, `frame_details`, `grammar_structures`, `exam_parts`, `exam_items`, `exam_item_subskills`, `exam_item_targets`; `subskills.part_code`; `attempts` copia `exam_part` y `subskill_codes`.
 - Backlog: H-102 corrige el escenario (el ítem nace en `captured`, coherente con `docs/specs/srs.md`); H-103 con escenario de validación de contenido.
 
-**Decisión para revisar:** una sola parte por ítem; las tareas que cruzan partes usan la principal.
+**Decisión de Pablo (2026-12-22):** una sola parte por ítem; las tareas que cruzan partes usan la principal.
 **Qué revisar:** `docs/specs/ontologia.md`; arquitectura §7 `content` y ADR-038; backlog H-102 y H-103.
 **Tarjetas afectadas:** P0-13 (resuelta), P0-14 (parte `content`), H-101 a H-103, H-107, P0-19 (analítica por subdestreza), C-02 y C-05 (formato de ítem).
 
