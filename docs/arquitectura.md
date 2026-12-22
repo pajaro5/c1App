@@ -720,7 +720,7 @@ Sigue `backlog-mvp.md`, que tiene las historias (H-xxx) con sus criterios de ace
 |---|---|---|---|---|
 | 0 | Repositorio, Docker local, test de arquitectura, CI/CD, despliegue en DigitalOcean, autenticación, políticas, copias | CU-01 | identity | **R0 · Esqueleto** (sem. 2) |
 | 1 | Importación PHaVE, modelo de ítems con dos pistas, `ExamTarget` obligatorio, bloque 1 de la evaluación, plan provisional | CU-47, CU-02 (bloque 1), CU-03, CU-59 | content, learner, assessment, planning | — |
-| 2 | Intento y FSRS, cola diaria con siembra PHaVE, 3 actividades tipo H5P, sesión diaria, sin conexión y sincronización, repertorio | CU-14, CU-09, CU-45, CU-11, CU-10, CU-22, CU-19 | learner, activities | **R1 · Práctica diaria** (sem. 6) |
+| 2 | Intento y FSRS, cola diaria con siembra PHaVE, 3 actividades tipo H5P, sesión diaria, sin conexión y sincronización, repertorio | CU-14, CU-09, CU-45, CU-31 (primer encuentro del núcleo), CU-11, CU-10, CU-22, CU-19 | learner, activities | **R1 · Práctica diaria** (sem. 8) |
 | 3 | Libro y pasaje privado, lector con captura, triage y chunk, primer encuentro | CU-36, CU-05, CU-29, CU-30, CU-31 | content, learner | — |
 | 4 | Proveedor de LLM y ASR (ADR-034), evaluación con rúbrica asíncrona, bloques 2 y 3, resultado de la evaluación | CU-16, CU-02 (bloques 2 y 3), CU-59 | assessment, planning | — |
 | 5 | Preguntas del capítulo, planificar antes de escribir, producción creativa, pasada de mejora | CU-32, CU-15b, CU-33, CU-44 | activities, assessment | **R2 · Ciclo del capítulo** (sem. 12) |
