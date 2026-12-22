@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.3.3
+**Estado:** Borrador v0.3.4
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.3.4 (P0-07):** nueva §10.1.1 **Autenticación en desarrollo local sin credenciales reales** (Mailpit, Google opcional, `.env.example`) y nuevo **ADR-037**. Las credenciales reales de OAuth, SMTP y DigitalOcean quedan para el despliegue (P0-32, H-003). Reglas de sesión y enlace mágico en CU-01 (RN-56 a RN-60).
 
 **Cambios en v0.3:** respuesta a la observación P0-03 del equipo de desarrollo (decisión de Pablo, 2026-12-21). Nuevo **ADR-035 Identidad y roles**: se separa la persona (cuenta) del rol; el modelo de datos admite varios roles por persona (`user_roles`), pero en el MVP cada cuenta opera con un solo rol. Pablo usa cuentas separadas de aprendiz y tutor; su autotutoría es un `TutorLink` normal. Se define el rol **admin** con dos grupos de capacidades (plataforma y curador), el arranque del primer admin y la consola `/admin` (§4, §7, §11, §11.1, §13).
 
@@ -474,6 +476,31 @@ c1-app/
 - Adaptadores falsos de LLM y ASR por defecto (`AI_MODE=fake`), para trabajar sin gasto; se activan los reales con variables de entorno.
 - `pnpm seed` carga usuarios de prueba, la lista PHaVE y un banco de ítems mínimo.
 
+#### 10.1.1 Autenticación en desarrollo local, sin credenciales reales (v0.3.4, ADR-037)
+
+En local se trabaja **sin ninguna credencial real**. Las de Google, SMTP y DigitalOcean solo existen en el servidor (§10.2, P0-32).
+
+- **Correo:** Auth.js con el proveedor Nodemailer apunta a **Mailpit** (en `docker-compose.dev.yml`): SMTP en `localhost:1025`, sin usuario ni contraseña. Los enlaces mágicos y los códigos se leen en `http://localhost:8025`.
+- **Google:** el proveedor se registra **solo si** existen `AUTH_GOOGLE_ID` y `AUTH_GOOGLE_SECRET`. Si faltan, `SignIn` no muestra el botón. No hay Google simulado: el enlace mágico cubre el flujo completo.
+- **Sin atajos:** no hay inicio de sesión sin correo ni usuario "de desarrollo" que salte la autenticación (RN-60). Los tests e2e entran leyendo el enlace desde la API de Mailpit.
+- **Datos de prueba:** `pnpm seed` crea invitaciones para `learner@example.test`, `tutor@example.test` y `admin@example.test` (dominio `.test`, reservado), con un `TutorLink` entre las dos primeras. `pnpm admin:bootstrap` usa `BOOTSTRAP_ADMIN_EMAIL`.
+- **Código para la PWA:** el token de verificación es el código de 6 dígitos (`generateVerificationToken`); la pantalla de código arma la URL de verificación. El límite de intentos (RN-57) lo controla la app, porque Auth.js no lo trae.
+- **`.env.example`** en el repositorio, con valores locales y sin secretos. `.env` va en `.gitignore`.
+
+| Variable | Valor en local | En producción |
+|---|---|---|
+| `DATABASE_URL` | `postgres://c1:c1@localhost:5432/c1` | Secreto del servidor |
+| `ORIGIN` | `http://localhost:5173` | URL pública |
+| `AUTH_SECRET` | Se genera en cada PC (`openssl rand -base64 32`); nunca se comparte | Secreto del servidor |
+| `EMAIL_SERVER_HOST` / `EMAIL_SERVER_PORT` | `localhost` / `1025` (Mailpit) | Proveedor SMTP transaccional |
+| `EMAIL_SERVER_USER` / `EMAIL_SERVER_PASSWORD` | Vacías | Secreto del servidor |
+| `EMAIL_FROM` | `C1 App <no-reply@c1app.test>` | Remitente del dominio real |
+| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Vacías: botón oculto | Secreto del servidor |
+| `AI_MODE` | `fake` (ADR-031) | `real` cuando se elija proveedor (ADR-034) |
+| `BOOTSTRAP_ADMIN_EMAIL` | `admin@example.test` | Correo del admin real |
+
+**Dónde viven los secretos de producción:** en los *secrets* de GitHub Actions y en el `.env` del Droplet, configurados por Pablo. **Nunca** en el repositorio ni en el Kanban. El runbook de dominio, SMTP y OAuth se escribe con el despliegue (P0-32, H-003).
+
 ### 10.2 Producción (DigitalOcean)
 
 ```mermaid
@@ -563,6 +590,7 @@ flowchart LR
 | **034** *(v0.2)* | **Proveedor de LLM y ASR: pendiente** (historia H-410, iteración 4). Criterios: calidad con la rúbrica y las muestras ancla, salida JSON fiable, costo por estudiante y mes, sin entrenamiento con los datos enviados, ubicación de los datos | — | Hasta entonces todo funciona con los adaptadores falsos (ADR-031) |
 | **035** *(v0.3)* | **Identidad y roles:** persona y rol separados (`user_roles` N:M); en el MVP una cuenta = un rol; admin con capacidades `platform` y `curator`; registro cerrado por invitación; primer admin por comando de arranque (§11.1) | Columna única `users.role`; una cuenta con selector de rol | Separa claramente quién aprende y quién revisa; evita la autotutoría dentro de una cuenta; el multirol futuro no exige migración. Decisión de Pablo, 2026-12-21 (P0-03) |
 | **036** *(v0.3.2)* | **Aprendibilidad inferida por el tutor:** `lexical_senses.learnability` llega nula de la importación; la asigna un tutor con la evidencia de sus estudiantes, con autor, fecha y motivo; solo afecta siembras futuras. Fuente de PHaVE: la lista oficial (ADR-013 de la propuesta) | Etiquetas externas (PHaVE 2.0, PHaVE Dictionary); calcularla solo con FSRS | La lista oficial no trae la etiqueta; la transparencia depende del aprendiz; el tutor decide con datos reales. Decisión de Pablo, 2026-12-21 (P0-37, tarjeta #75) |
+| **037** *(v0.3.4)* | **Desarrollo local sin credenciales reales:** enlace mágico contra Mailpit; Google solo si hay variables; ningún atajo de inicio de sesión; secretos solo en el servidor (§10.1.1) | Usuario de desarrollo que salta la autenticación; usar SMTP y Google reales en local | Se prueba el flujo real de punta a punta sin gasto ni secretos en los PC; un atajo de login es una puerta trasera que acaba en producción. Pablo decidió que las credenciales reales son solo para el servidor (2026-12-22, P0-07); el diseño local es del arquitecto |
 
 ---
 

@@ -104,6 +104,12 @@ Escenario: Entorno local desde cero
   Cuando ejecuto "docker compose -f docker-compose.dev.yml up -d", "pnpm install", "pnpm db:migrate" y "pnpm dev"
   Entonces la app responde en http://localhost:5173
   Y "pnpm check" termina sin errores
+
+Escenario: Sin credenciales reales (v0.8.9, ADR-037)
+  Dado un .env copiado de .env.example sin cambios, salvo AUTH_SECRET
+  Cuando levanto el entorno
+  Entonces Mailpit responde en http://localhost:8025
+  Y ninguna variable de Google, SMTP real ni DigitalOcean es necesaria
 ```
 
 **H-002 · Test de arquitectura** · S
@@ -129,12 +135,29 @@ Escenario: Despliegue con migraciones
 
 **H-004 · Iniciar sesión** · M
 Como usuario, quiero entrar con Google o con un enlace mágico, para no tener otra contraseña.
-- CU: CU-01 · Pantalla: `SignIn` · Dependencias: H-001
+- CU: CU-01 (*fully dressed* en casos de uso §5, RN-56 a RN-60) · Pantalla: `SignIn` · Dependencias: H-001
 ```gherkin
-Escenario: Enlace mágico
-  Dado un correo sin cuenta
+Escenario: Enlace mágico con invitación (v0.8.9: registro cerrado, RN-56)
+  Dado un correo con invitación vigente de rol "learner" y sin cuenta
   Cuando pide un enlace y lo abre dentro de su vigencia
   Entonces tiene una cuenta con rol "learner" y una sesión activa
+
+Escenario: Correo sin invitación (RN-59)
+  Dado un correo sin invitación ni cuenta
+  Cuando pide un enlace
+  Entonces ve el mismo mensaje que un correo invitado
+  Y Mailpit no recibe ningún correo
+
+Escenario: Código de 6 dígitos en la PWA instalada (RN-57)
+  Dado un usuario invitado en la PWA instalada
+  Cuando escribe el código del correo dentro de su vigencia
+  Entonces queda con sesión activa
+  Y tras 5 códigos fallidos el código se invalida
+
+Escenario: Google no configurado (ADR-037)
+  Dado que faltan AUTH_GOOGLE_ID y AUTH_GOOGLE_SECRET
+  Cuando abre SignIn
+  Entonces no ve el botón de Google
 
 Escenario: Enlace vencido
   Dado un enlace mágico con más de 15 minutos

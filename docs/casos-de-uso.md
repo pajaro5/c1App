@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.6. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.6 (P0-07):** **CU-01 Crear cuenta e iniciar sesión** pasa a *fully dressed* (§5): registro cerrado por invitación, enlace mágico con código de 6 dígitos para la PWA instalada, Google opcional, sesión revocable en servidor y respuestas neutrales. Nuevas **RN-56 a RN-60**. Funciona en desarrollo local sin credenciales reales (arquitectura §10.1.1, ADR-037).
 
 **Cambios en v0.8:** el horizonte por defecto de CU-02 (flujo 2a) pasa a ser **configurable** (12 meses para Pablo; supuesto D6 de la propuesta). Nueva **RN-48** (horizonte) y **RN-49** (regla de inscripción en CU-48). D8 cerrada: listas de uso libre. Nueva §4.1 con la **correspondencia entre casos de uso e historias del backlog**, el hilo mínimo v0.8 en orden de construcción y la pantalla de cada caso. Siguientes pasos (§7) actualizados.
 
@@ -811,6 +813,66 @@ Cada historia del backlog cita su caso de uso. Esta tabla permite ir en sentido 
 ## 5. Especificaciones detalladas (casos críticos)
 
 Formato *fully dressed* (Cockburn). Se especifican los cinco casos del hilo central y los que tienen más riesgo.
+
+### CU-01 Crear cuenta e iniciar sesión (v0.8.6, P0-07)
+
+| Campo | Contenido |
+|---|---|
+| **Actor primario** | Usuario: aprendiz, tutor o admin (una cuenta, un rol; ADR-035). |
+| **Objetivo** | Entrar a la app sin crear ni recordar una contraseña propia (ADR-029). |
+| **ExamTarget** | — |
+| **Precondiciones** | El correo tiene una **invitación vigente** del admin o una **cuenta activa** (registro cerrado, §11.1 de la arquitectura). El primer admin se crea con `pnpm admin:bootstrap`. |
+| **Postcondiciones de éxito** | Sesión activa en el servidor, revocable, con el rol de la cuenta. Si era la primera vez, la cuenta existe con el rol de la invitación y la invitación queda aceptada. El inicio de sesión queda en el registro auditable sin datos personales. |
+
+**Flujo principal (enlace mágico)**
+1. El usuario abre `SignIn` y escribe su correo.
+2. El sistema responde siempre lo mismo: *"If this email has an invitation or an account, we've sent you a sign-in link."*
+3. Si el correo tiene invitación vigente o cuenta activa, el sistema envía un correo con un **enlace** y un **código de 6 dígitos**. Los dos son de un solo uso y valen 15 minutos.
+4. El usuario abre el enlace, o escribe el código en `SignIn`.
+5. El sistema valida, crea la cuenta si es la primera vez, abre la sesión y lleva al usuario a la entrada de su rol: aprendiz → "Hoy" (o CU-02 si no ha hecho la evaluación inicial), tutor → `/tutor`, admin → `/admin`.
+
+**Flujos alternativos**
+- **1a. Google.** Si Google está configurado, el usuario elige *Continue with Google*. El correo verificado por Google debe tener invitación o cuenta; si no, ve *"This Google account doesn't have an invitation."* Si Google **no** está configurado (por ejemplo, en desarrollo local), el botón no aparece.
+- **3a. Correo sin invitación ni cuenta.** No se envía nada. El intento queda auditado con el correo en hash, nunca en claro.
+- **4a. Enlace o código vencido o ya usado.** El usuario ve *"This link has expired"* y puede pedir otro.
+- **4b. App instalada (PWA).** El enlace se abre en el navegador y no en la app instalada. El usuario escribe el código en la app. Tras 5 códigos fallidos, el código se invalida y debe pedir otro.
+- **4c. Demasiadas solicitudes.** Más de 5 enlaces por correo en una hora: *"Too many requests. Please try again later."*
+- **\*a. Cerrar sesión.** El sistema borra la sesión del servidor. Si hay intentos sin sincronizar, avisa y ofrece sincronizar antes; no borra la cola local sin sincronizar (detalle en P0-11 y P0-16).
+- **\*b. Cuenta desactivada o rol cambiado por el admin.** Todas sus sesiones se revocan; la siguiente petición lleva a `SignIn`.
+
+**Reglas de negocio**
+- **RN-56.** Registro cerrado: solo entra un correo con invitación vigente (7 días) o cuenta activa. El rol lo fija la invitación.
+- **RN-57.** Enlace y código: un solo uso, 15 minutos, guardados con hash. Máximo 5 solicitudes por correo y hora, y 5 intentos de código.
+- **RN-58.** Sesión en el servidor (tabla de sesiones), cookie `HttpOnly`, `Secure` y `SameSite=Lax`. Vence a los 30 días sin uso y se renueva con el uso. Se revoca al cerrar sesión, al desactivar la cuenta o al cambiar su rol.
+- **RN-59.** Respuestas neutrales: ninguna pantalla ni respuesta de la API revela si un correo tiene cuenta.
+- **RN-60.** No existe ningún atajo para entrar sin correo, en ningún entorno. En desarrollo local los correos llegan a un buzón de pruebas (Mailpit) y Google se oculta si faltan sus variables (ADR-037).
+
+**Criterio de aceptación**
+```gherkin
+Escenario: Primer ingreso con invitación
+  Dado una invitación vigente de rol "learner" para ana@example.test
+  Cuando pide un enlace y lo abre dentro de 15 minutos
+  Entonces tiene una cuenta con rol "learner", una sesión activa y ve la evaluación inicial
+
+Escenario: Correo sin invitación
+  Dado un correo sin invitación ni cuenta
+  Cuando pide un enlace
+  Entonces ve el mismo mensaje que un correo invitado
+  Y no se envía ningún correo
+
+Escenario: Código en la app instalada
+  Dado un usuario invitado que usa la PWA instalada
+  Cuando escribe el código de 6 dígitos del correo dentro de su vigencia
+  Entonces queda con sesión activa en la PWA
+
+Escenario: Desarrollo local sin credenciales
+  Dado un entorno local sin variables de Google
+  Cuando el usuario abre SignIn
+  Entonces no ve el botón de Google
+  Y el correo del enlace aparece en Mailpit
+```
+
+---
 
 ### CU-02 Realizar la evaluación inicial (v0.7)
 
