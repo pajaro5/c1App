@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.4.3
+**Estado:** Borrador v0.4.4
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.4.4 (P0-14):** modelo de datos físico v1 completo para R0 y R1 en `docs/specs/modelo-datos.md`: convenciones (FK entre esquemas solo hacia `identity.users` y `content`), inventario por esquema con la spec dueña de cada tabla, DDL nuevo (`identity.consents`, `content.reference_lists`, `content_releases`, `books`, `chapters`, `learner.contexts`, `drafts`, `assessment.placement_sessions`, `estimates`, columnas nuevas en `attempts` y `exam_items`), tabla de versionado, ER y tests de migración. §7 pasa a ser un extracto que remite a ese documento.
 
 **Cambios en v0.4.3 (P0-20):** el esquema `planning` se completa: `plan_adjustments` con tipo, destreza, estado, reemplazo y vigencias validadas, más un índice de un ajuste activo por tipo; `plan_snapshots` versionados, con entradas, slots, explicaciones y algoritmo `plan-v1`; preferencias en `learner.profiles`. Algoritmo y guardas en `docs/specs/plan.md`.
 
@@ -259,6 +261,8 @@ sequenceDiagram
 ---
 
 ## 7. Modelo de datos físico (extracto; `identity` completo desde v0.3.5)
+
+> *v0.4.4:* el modelo completo, las convenciones y los tests están en **`docs/specs/modelo-datos.md`**, que manda donde no coincida con este extracto.
 
 Un esquema por módulo. Identificadores UUID v7 (ordenables por tiempo, generables en el cliente). Fechas en UTC.
 

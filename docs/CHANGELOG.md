@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.23` | 2026-12-22 | v0.8.6 | v0.8.13 | v0.4.4 | v0.2 | 20 |
 | `docs-v0.8.22` | 2026-12-22 | v0.8.6 | v0.8.13 | v0.4.3 | v0.2 | 20 |
 | `docs-v0.8.21` | 2026-12-22 | v0.8.6 | v0.8.12 | v0.4.2 | v0.2 | 20 |
 | `docs-v0.8.20` | 2026-12-22 | v0.8.6 | v0.8.11 | v0.4.1 | v0.2 | 20 |
@@ -26,6 +27,31 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.23` · P0-14 Modelo de datos físico v1
+
+**Cambió:**
+- Nueva `docs/specs/modelo-datos.md`.
+- Convenciones:
+  - UUID v7 generado en el cliente.
+  - `text` + `CHECK` en lugar de enum; `jsonb` solo para blobs versionados.
+  - FK entre esquemas solo hacia `identity.users` y `content`.
+  - `learner_id` indexado en toda tabla con datos de estudiante.
+  - `server_seq` en las tablas que baja el *pull*.
+- Inventario de todas las tablas, con release y la spec que las define.
+- DDL nuevo:
+  - `identity.consents`: aviso, transferencia del LLM (RN-69), voz y alcance del tutor; sin editar, solo revocar.
+  - `content.reference_lists`, `content_releases`, `books` y `chapters` (privados).
+  - `learner.contexts` (RN-02) y `drafts`.
+  - `assessment.placement_sessions` y `estimates` (historia con intervalo y versión del modelo).
+  - Columnas nuevas en `attempts` (`exam_item_id`, `family`, `clock_skew`, `server_seq`) y en `exam_items` (`pool`).
+- Tabla de versionado por número, ER del núcleo de R1, migraciones Drizzle y 5 grupos de tests (migración desde cero, restricciones, arquitectura, propiedad, sync).
+- Arquitectura v0.4.4: §7 remite al documento.
+
+**Pendiente (otras tarjetas):** `assessment.evaluations`, `tutor_reviews` y `mock_tests` (P0-18, P0-19); `tutoring.comments` y `alerts` (P0-10); tablas de `analytics` (P0-19).
+
+**Qué revisar:** `docs/specs/modelo-datos.md`.
+**Tarjetas afectadas:** P0-14 (#46), P0-09 (borrado por `learner_id`), P0-32 (migraciones en el despliegue).
 
 ## 2026-12-22 · `docs-v0.8.22` · P0-20 Plan en capas, reparto y guardas
 
