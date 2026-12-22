@@ -608,7 +608,7 @@ Escenario: Sin autorización de transferencia (RN-69)
 
 Escenario: Calibración
   Dado el set de anclas de C-04
-  Cuando se evalúa con deepseek-v4-pro
+  Cuando se evalúa con deepseek-flash
   Entonces al menos el 80 % de las bandas coincide ±1 con la nota de Pablo
 ```
 

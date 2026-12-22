@@ -36,8 +36,8 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - Puerto nuevo `SpeechSynthesizer` y gateway de IA con presupuesto (~USD 2 por estudiante y mes, tope de USD 3), reintentos, cortacircuitos y fallback. Esquema `ai.usage_ledger`, tabla `assessment.speech_assessments` y evento `SpeechAssessed`.
 - Retención: audio crudo 90 días o hasta la revisión del tutor; shadowing sin audio guardado. Variables de voz, sin secretos en el repositorio.
 - **LLM: DeepSeek** (ADR-039, decisión de Pablo). Nueva `docs/specs/llm.md`:
-  - `deepseek-v4-pro` para rúbricas y `deepseek-flash` para respuestas cortas y apoyo al tutor.
-  - Costo de menos de USD 0,20 por estudiante y mes, con tope de USD 1.
+  - Solo `deepseek-flash`, para todos los usos (Pablo).
+  - Costo de menos de USD 0,10 por estudiante y mes, con tope de USD 1.
   - Medidas obligatorias por el procesamiento en China: datos minimizados y sin identificadores, exclusión del entrenamiento pedida por escrito y autorización del estudiante (RN-69).
   - Sin LLM de respaldo: si falla, la evaluación queda pendiente.
   - Calibración con las anclas: ≥ 80 % de coincidencia ±1.

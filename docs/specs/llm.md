@@ -11,11 +11,9 @@
 
 | Uso | Modelo | Por qué |
 |---|---|---|
-| Evaluación con rúbrica: Writing, bandas de Speaking sobre la transcripción, pasada de mejora | `deepseek-v4-pro` | Es el más capaz, y la nota es el riesgo nº 1 del producto |
-| Respuestas cortas: preguntas del capítulo, `produced_cued` y `produced_free`, validación de ítems | `deepseek-flash` | Barato y rápido |
-| Apoyo al tutor: borradores de comentarios y propuesta de ajustes | `deepseek-flash` | El tutor revisa siempre |
+| Todo: evaluación con rúbrica (Writing, bandas de Speaking sobre la transcripción, pasada de mejora), respuestas cortas, validación de ítems, apoyo al tutor y fichas de contenido | **`deepseek-flash`** **[Pablo]** | Un solo modelo, el más barato. Si la calibración (§5) no alcanza la meta, se ajustan los prompts y las bandas siguen como "pending tutor confirmation"; cambiar de modelo requiere una nueva decisión de Pablo |
 
-- Los nombres de modelo son configuración (`LLM_MODEL_RUBRIC`, `LLM_MODEL_SHORT`), no código. DeepSeek ya retiró nombres antes (`deepseek-chat` se retiró en 2026).
+- El nombre del modelo es configuración (`LLM_MODEL`), no código. DeepSeek ya retiró nombres antes (`deepseek-chat` se retiró en 2026).
 - Salida en **JSON** (`response_format: json_object`), validada con Zod. Si no cumple, hay un reintento y después queda pendiente (H-411). Se usa temperatura baja. Cada evaluación guarda la versión de la rúbrica, del prompt y del modelo (RN-11).
 
 ## 2. Costo
@@ -25,11 +23,10 @@ Precios oficiales consultados el 2026-12-22, por millón de tokens. El primer va
 | Modelo | Entrada | Salida |
 |---|---|---|
 | `deepseek-flash` | USD 0,15 / 0,30 | USD 0,60 / 1,20 |
-| `deepseek-v4-pro` | USD 0,66 / 1,32 | USD 1,98 / 3,96 |
 
 - La hora pico es de 01:00 a 04:00 y de 06:00 a 10:00 UTC, de lunes a viernes. En Bogotá equivale a 20:00–23:00 y 01:00–05:00.
 - La caché de prompt de DeepSeek abarata mucho la entrada que se repite (rúbrica y anclas). Por eso los prompts ponen primero la parte fija.
-- Uso estimado: unos 150 000 tokens de entrada y 30 000 de salida por estudiante y mes, lo que da **menos de USD 0,20 por estudiante y mes**.
+- Uso estimado: unos 150 000 tokens de entrada y 30 000 de salida por estudiante y mes, lo que da **menos de USD 0,10 por estudiante y mes**.
 - **Tope de LLM:** USD 1 por estudiante y mes (`AI_LLM_BUDGET_USD_PER_LEARNER`). Se avisa al admin al llegar al 80 %. Al 100 % se pausan el apoyo al tutor y la validación de ítems. **La evaluación de producciones nunca se bloquea**, igual que el Speaking en voz.
 - Los trabajos asíncronos que no son urgentes (validación de ítems del banco, recalibración) se programan fuera de hora pico.
 
@@ -63,7 +60,7 @@ DeepSeek procesa y guarda los datos en la República Popular China. Su política
 ## 5. Calibración
 
 Elegir un proveedor no exime de calibrar. Antes de mostrar bandas de LLM al estudiante:
-- se corren las anclas de C-04 con `deepseek-v4-pro`;
+- se corren las anclas de C-04 con `deepseek-flash`;
 - el criterio de aceptación es que **≥ 80 % de las bandas coincidan ±1 con la nota de Pablo**;
 - el detalle es de P0-18. Si no se alcanza, las bandas se muestran como "pending tutor confirmation" hasta ajustar los prompts.
 
@@ -74,7 +71,7 @@ Elegir un proveedor no exime de calibrar. Antes de mostrar bandas de LLM al estu
 | `LLM_PROVIDER` | `fake` | `deepseek` |
 | `DEEPSEEK_API_KEY` | Vacía | Secreto del servidor (P0-32) |
 | `DEEPSEEK_BASE_URL` | Vacía | `https://api.deepseek.com` |
-| `LLM_MODEL_RUBRIC` / `LLM_MODEL_SHORT` | Vacías | `deepseek-v4-pro` / `deepseek-flash` |
+| `LLM_MODEL` | Vacía | `deepseek-flash` |
 | `AI_LLM_BUDGET_USD_PER_LEARNER` | `1` | `1` |
 
 Las claves nunca van al repositorio ni al Kanban. Con `AI_MODE=real` y una variable faltante, la app no arranca.
