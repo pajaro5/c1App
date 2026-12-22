@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.19` | 2026-12-22 | v0.8.6 | v0.8.10 | v0.4.0 | v0.2 | 20 |
 | `docs-v0.8.18` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
 | `docs-v0.8.17` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
 | `docs-v0.8.16` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
@@ -22,6 +23,31 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.19` · P0-27 Voz: ADR-034
+
+**Cambió:**
+- Nueva `docs/specs/voz.md`. ADR-034 queda decidido para la voz (decisión de Pablo, tarjetas #59 y #119):
+  - Azure AI Speech es el principal: TTS, ASR y evaluación de pronunciación.
+  - Google Cloud es el respaldo, solo para TTS y transcripción.
+  - ElevenLabs se usa solo para generar audio de contenido fuera de línea.
+  - Edge TTS no es proveedor de producción.
+- La prosodia se puntúa solo en `en-US`: nuevo `learner.profiles.speech_locale` y RN-67. Si la evaluación falla, no hay sustituto (RN-68).
+- Puerto nuevo `SpeechSynthesizer` y gateway de IA con presupuesto (~USD 2 por estudiante y mes, tope de USD 3), reintentos, cortacircuitos y fallback. Esquema `ai.usage_ledger`, tabla `assessment.speech_assessments` y evento `SpeechAssessed`.
+- Retención: audio crudo 90 días o hasta la revisión del tutor; shadowing sin audio guardado. Variables de voz, sin secretos en el repositorio.
+- El LLM pasa a ADR-039 (pendiente, H-410). Nueva historia H-412 (adaptadores de voz y gateway); H-403 depende de ella.
+- Arquitectura v0.4.0 (§5.2, §7, §10.1.1, §12, §13, §15); casos de uso v0.8.10; backlog S-AI, H-410, H-412, H-403.
+
+**Decisiones del arquitecto para revisar ([Revisar] en la spec):**
+- `en-US` como variedad de habla por defecto.
+- Región East US.
+- Retención de 90 días.
+- Tope de USD 3.
+- No usar la API batch.
+- Regenerar el audio de C-02 con Azure antes de R3.
+
+**Qué revisar:** `docs/specs/voz.md` completo.
+**Tarjetas afectadas:** P0-27 (#59) y #119; H-403, H-410, H-412; P0-32 (secretos de voz en el servidor).
 
 ## 2026-12-22 · `docs-v0.8.18` · C-02 validada: audio TTS e imágenes
 
