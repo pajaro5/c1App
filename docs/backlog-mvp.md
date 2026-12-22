@@ -215,22 +215,29 @@ Escenario: Importación repetida
 
 **H-102 · Modelo de ítems y repertorio** · M
 Como desarrollador, quiero las tablas de `LexicalItem`, `LexicalSense`, `GrammarStructure` y `LearnerItem` con dos pistas FSRS, para que todo lo demás se apoye en ellas.
-- CU: CU-14 (base) · Dependencias: H-101
+- CU: CU-14 (base) · Spec: `docs/specs/ontologia.md` (incluye `FrameDetail`, `ExamPart` y `ExamItem`) · Dependencias: H-101
 ```gherkin
-Escenario: Dos pistas por ítem
-  Cuando se crea un LearnerItem
-  Entonces tiene una pista FSRS receptiva y una productiva independientes
-  Y su estado de dominio es "noticed"
+Escenario: Dos pistas por ítem (v0.8.13, docs/specs/srs.md §3.2)
+  Cuando se siembra un LearnerItem del núcleo
+  Entonces su estado es "captured" y aún no tiene tarjetas FSRS
+  Cuando completa el primer encuentro
+  Entonces pasa a "noticed" con una tarjeta receptiva
+  Y la tarjeta productiva nace al llegar a "recognized", independiente de la receptiva
 ```
 
 **H-103 · `ExamTarget` obligatorio** · S
-Como arquitecto, quiero que ninguna `Task` se pueda crear sin `ExamTarget` (paper · parte · subdestreza), para cumplir la regla de alineación.
+Como arquitecto, quiero que ninguna `Task` se pueda crear sin `ExamTarget` (una parte y al menos una subdestreza de C-03; `docs/specs/ontologia.md` §2), para cumplir la regla de alineación.
 - CU: S6 · ADR-012 · Dependencias: H-102, C-03
 ```gherkin
 Escenario: Tarea sin alineación
   Cuando el código intenta crear una Task sin exam_target
   Entonces la operación falla con un error de validación
   Y no se guarda nada
+
+Escenario: Contenido sin subdestreza (v0.8.13, RN-65)
+  Dado un ítem de content/ sin subskill o con una de otra parte
+  Cuando corre "pnpm content:validate"
+  Entonces falla y nombra el archivo y el id del ítem
 ```
 
 **H-104 · Pantalla de bienvenida de la evaluación** · S

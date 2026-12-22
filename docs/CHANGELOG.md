@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.13` | 2026-12-22 | v0.8.6 | v0.8.8 | v0.3.7 | v0.2 | 20 |
 | `docs-v0.8.12` | 2026-12-22 | v0.8.6 | v0.8.7 | v0.3.6 | v0.2 | 20 |
 | `docs-v0.8.11` | 2026-12-22 | v0.8.5 | v0.8.6 | v0.3.5 | v0.2 | 20 |
 | `docs-v0.8.10` | 2026-12-22 | v0.8.5 | v0.8.6 | v0.3.4 | v0.2 | 20 |
@@ -16,6 +17,17 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.13` · P0-13 Ontología de ítems y ExamTarget
+
+**Cambió:**
+- Nuevo `docs/specs/ontologia.md`: `LexicalItem.kind` (`word`, `chunk`, `phrasal_verb`, `frame`); `FunctionFrame` = acepción de tipo `frame` con `FrameDetail` (función, géneros, registro); `GrammarStructure` con código y referencia al English Grammar Profile; ExamTarget = una `ExamPart` (`RUE1`…`S4`, `S`) + al menos una subdestreza validada de C-03, por código; RN-65 y RN-66; dónde se hace cumplir (Zod en CI, FK, importador, dominio).
+- Arquitectura v0.3.7: ADR-038 y tablas `lexical_items`, `frame_details`, `grammar_structures`, `exam_parts`, `exam_items`, `exam_item_subskills`, `exam_item_targets`; `subskills.part_code`; `attempts` copia `exam_part` y `subskill_codes`.
+- Backlog: H-102 corrige el escenario (el ítem nace en `captured`, coherente con `docs/specs/srs.md`); H-103 con escenario de validación de contenido.
+
+**Decisión de Pablo (2026-12-22):** una sola parte por ítem; las tareas que cruzan partes usan la principal.
+**Qué revisar:** `docs/specs/ontologia.md`; arquitectura §7 `content` y ADR-038; backlog H-102 y H-103.
+**Tarjetas afectadas:** P0-13 (resuelta), P0-14 (parte `content`), H-101 a H-103, H-107, P0-19 (analítica por subdestreza), C-02 y C-05 (formato de ítem).
 
 ## 2026-12-22 · `docs-v0.8.12` · P0-12 y P0-17 Estados SRS, FSRS y generador de sesión
 

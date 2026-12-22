@@ -12,6 +12,7 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 | `CLAUDE.md` | Instrucciones para Claude Code cuando trabaje en el repositorio |
 | `referencias/garnier2014-PHaVE.pdf` | Lista PHaVE de phrasal verbs (Garnier y Schmitt, 2014) |
 | `specs/srs.md` | Especificación ejecutable de estados de dominio, FSRS (parámetros y mapeo) y generador de cola y sesión (P0-12, P0-17) |
+| `specs/ontologia.md` | Ontología de ítems (acepciones, marcos funcionales, estructuras) y ExamTarget = parte + subdestrezas de C-03 (P0-13, ADR-038) |
 | `ux/design-system.md` | Design system mínimo: tokens, componentes base, navegación por rol y lista de accesibilidad WCAG 2.2 AA (P0-29). Manda sobre los mockups |
 | `mockups/` | Mockups de pantallas (20) |
 
