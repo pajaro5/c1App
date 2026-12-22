@@ -1,0 +1,165 @@
+# Especificación: privacidad y ciclo de vida del dato (P0-09)
+
+**Tarjeta:** P0-09 (#41) · **Casos de uso:** CU-24 (exportar), CU-24a (borrar), CU-24b (consentimiento de voz), CU-01 (aviso al entrar) · **Historias:** H-608, H-403, H-601 · **Estado:** v1.0 (2026-12-22)
+**Relacionado:** propuesta §9D.7 (ADR-018), ADR-010 (libro privado); arquitectura §10 (copias) y §11; `specs/autorizacion.md` (quién ve qué); `specs/voz.md` §5 (audio); `specs/llm.md` §3 (DeepSeek, RN-69); `specs/modelo-datos.md` §3.1 (`identity.consents`); `specs/evaluacion.md` §5.4 (anclas de estudiantes).
+
+> **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar. **Esto no es asesoría legal:** antes de abrir la app a personas que no sean Pablo hace falta la revisión legal prevista (backlog, fin de R3).
+
+---
+
+## 1. Ley aplicable
+
+Los documentos citan leyes distintas: la arquitectura y la propuesta, la **LOPDP de Ecuador** (2021); `llm.md`, la **Ley 1581 de 2012 de Colombia**. **Pendiente de Pablo:** confirmar dónde opera el piloto (dónde está el responsable y dónde viven los estudiantes).
+
+El diseño cumple los puntos que las dos leyes tienen en común, así que no cambia con la respuesta: consentimiento previo, expreso e informado; finalidad declarada; derechos de acceso, rectificación, supresión y revocación; transferencia internacional autorizada; seguridad; y aviso de incidentes. Solo cambian los textos legales y los plazos de respuesta (§9).
+
+## 2. Inventario de datos
+
+| Categoría | Ejemplos | Sensibilidad | Dónde | Retención | Exporta | Al borrar la cuenta |
+|---|---|---|---|---|---|---|
+| Identidad | correo, nombre, rol | Personal | `identity.users` | Mientras exista la cuenta | Sí | Se borra |
+| Sesión | sesiones, tokens de acceso | Seguridad | `identity.sessions`, `verification_tokens` | 30 días sin uso; tokens 15 min | No | Se borra |
+| Consentimientos | aviso, voz, transferencia LLM | Prueba legal | `identity.consents` | Cuenta + 5 años **[Revisar]** | Sí | Se conserva sin correo ni nombre (§5.3) |
+| Perfil y plan | zona horaria, fecha de examen, preferencias, ajustes | Personal | `learner.profiles`, `planning.*` | Cuenta | Sí | Se borra |
+| Aprendizaje | ítems, intentos, estados, estimaciones, dominio | Personal | `learner.*`, `assessment.*`, `analytics.*` | Cuenta | Sí | Se borra |
+| Lectura privada | título del libro, capítulos, frases de captura | Privada (ADR-010) | `content.books`, `chapters`, `learner.contexts` | Cuenta; el estudiante puede borrar un libro | Sí | Se borra |
+| Producciones | ensayos, borradores, transcripciones | Personal | `learner.drafts`, `assessment.evaluations` | Cuenta | Sí | Se borra |
+| Audio entregado | grabaciones de Speaking | Biométrico en sentido amplio **[Revisar]** | Spaces | 90 días o hasta la revisión del tutor, lo que pase después (voz.md §5) | Sí, mientras exista | Se borra |
+| Relación con el tutor | vínculo, comentarios, revisiones | Personal | `identity.tutor_links`, `tutoring.*` | Cuenta | Sí (sin las notas internas del tutor) | Se borra |
+| Uso de IA | tokens, costo por llamada | Operativo | `ai.usage_ledger` | 13 meses; después solo totales sin `learner_id` | No | Se quita `learner_id` |
+| Auditoría | quién hizo qué | Seguridad | `public.audit_log` | 24 meses **[Revisar]** | No | Se conserva con identificadores sin persona (§5.3) |
+| Copias de seguridad | todo lo anterior | Todo | Spaces, cifrado | 30 días (arquitectura §10) | No | Caducan solas; lista de borrado al restaurar (§5.4) |
+
+## 3. Consentimientos
+
+| Consentimiento | Obligatorio | Cuándo se pide | Si no se da o se revoca |
+|---|---|---|---|
+| `privacy_notice` | **Sí** | Al aceptar la invitación (CU-01), antes de crear la cuenta | Sin él no hay cuenta. Una versión nueva del aviso con cambios de fondo se vuelve a pedir al entrar |
+| `llm_transfer` (RN-69) | No | En el primer texto que se fuera a evaluar con IA | Sus producciones las evalúa solo el tutor (o quedan sin banda si no hay tutor). Lo ya enviado no se puede recuperar de DeepSeek; el aviso lo dice |
+| `voice_recording` (CU-24b) | No | Antes de la primera grabación (H-403) | No se graba. Al revocarlo, el audio guardado se borra en menos de 24 h; las transcripciones y bandas quedan como evidencia, salvo que pida borrarlas |
+| `tutor_link_scope` | No | Al aceptar un vínculo (autorizacion.md §2.2) | Sin vínculo |
+| `anchor_contribution` *(nuevo)* | No | Solo si el curador propone usar un texto suyo como ancla (evaluacion.md §5.4) | El texto no se usa. Si lo revoca, sale del set y se recalibra |
+
+- Cada consentimiento guarda la versión exacta del texto aceptado (`document_version`). Nunca se edita: revocar pone `revoked_at` y volver a darlo crea otra fila (modelo-datos.md §3.1).
+- **El aviso está en inglés sencillo dentro de la app (D4)**, con un enlace a la versión legal en español en PDF, fuera de la interfaz de estudio **[Revisar]**. El aviso legal en el idioma del estudiante protege su consentimiento informado sin romper la inmersión.
+- El aviso dice en claro: qué datos, para qué, quién los procesa y dónde (DigitalOcean, Azure en EE. UU., DeepSeek en China, Google si hay respaldo), cuánto tiempo, y cómo ejercer cada derecho.
+
+## 4. Exportar (CU-24)
+
+- Desde `MyData` → "Download my data". Un job del worker arma un **ZIP** con:
+  - `README.txt`, que explica cada archivo;
+  - JSON por módulo (`profile.json`, `items.json`, `attempts.json`, `productions.json`, `evaluations.json`, `estimates.json`, `plan.json`, `tutor.json`, `consents.json`), con fechas ISO 8601;
+  - el audio que aún exista, en `audio/`.
+- Se genera en menos de 1 hora. El estudiante recibe un aviso; la descarga **exige sesión activa** (no hay enlace público) y caduca a las 24 horas. Como máximo una exportación al día.
+- No incluye las notas internas del tutor ni datos de otras personas (los comentarios del tutor sí, porque se los escribió a él).
+- Cada exportación queda en `audit_log`.
+
+## 5. Borrar la cuenta (CU-24a)
+
+### 5.1 Flujo
+
+1. `MyData` → "Delete my account". La pantalla explica qué se borra, qué se conserva (§5.3) y ofrece exportar antes.
+2. El estudiante escribe `DELETE` y vuelve a autenticarse con un enlace mágico.
+3. **Periodo de gracia de 7 días** **[Revisar]**: la cuenta queda desactivada (sin sesiones), el tutor deja de verla y se puede cancelar entrando con el enlace. Es la protección frente a un borrado por error o por alguien que tomó el teléfono.
+4. Al día 7, el worker emite `AccountDeletionDue`. **Cada módulo borra sus propias tablas** (ningún módulo toca las de otro) y confirma con `ModuleDataErased`. Cuando confirman todos, se borra `identity.users` y se cierra la solicitud.
+5. Si un módulo no confirma en 24 h, va a la cola de errores con aviso al admin (api-eventos.md).
+
+### 5.2 Intentos append-only y borrado
+
+Los intentos son *append-only* para la lógica de la app (ADR-028): ningún caso de uso los edita. El derecho de supresión es una excepción legal por encima de esa regla: el borrado de cuenta **sí** elimina los intentos. El test de arquitectura que vigila el *append-only* exime solo al job de borrado.
+
+### 5.3 Lo que se conserva, y por qué
+
+- **Consentimientos:** prueba de que se pidió permiso. Se conservan sin correo ni nombre, solo con el `user_id`, que ya no apunta a nadie.
+- **Auditoría:** ídem. Los correos ya iban como HMAC.
+- **Totales anónimos** (número de sesiones, costo de IA por mes) sin `learner_id`.
+- Nada más. Si el estudiante aportó un ancla con consentimiento, sale del set y se recalibra.
+
+### 5.4 Copias de seguridad y proveedores
+
+- Las copias tienen 30 días y no se editan. Para que un borrado sobreviva a una restauración, se guarda `identity.erasure_log` (solo `user_id` y fecha). **Toda restauración vuelve a aplicar los borrados** de esa lista antes de abrir la app. Es un paso del runbook de restauración.
+- Azure en tiempo real no guarda audio ni texto (voz.md §5). DeepSeek conserva lo que recibió mientras exista la cuenta de API y no permite borrar por estudiante: el aviso lo dice y por eso se minimiza lo que se envía (llm.md §3).
+
+## 6. Rectificar
+
+El estudiante corrige en la app su nombre, zona horaria, fecha de examen, variedad de habla y preferencias. Una banda o una estimación no se "rectifican": se impugnan (CU-18), porque son un juicio, no un dato personal erróneo.
+
+## 7. Cuentas inactivas
+
+Tras **12 meses sin entrar**, la app envía un correo: *"Your account will be deleted in 30 days unless you sign in."* Si no entra, empieza el borrado de §5 sin periodo de gracia adicional **[Revisar]**.
+
+## 8. Acceso del operador
+
+En el MVP, Pablo opera la base de datos y las copias. Reglas:
+- solo para incidentes, soporte pedido por el estudiante o restauraciones;
+- cada acceso directo a la base se anota en un registro de operación (fecha, motivo, tablas) fuera de la app;
+- nunca se consultan producciones ni lecturas privadas para otro fin;
+- la clave de cifrado de las copias la guarda Pablo fuera del repositorio y del Kanban (P0-32).
+
+## 9. Incidentes
+
+1. Detectar y contener (revocar sesiones, rotar claves).
+2. En menos de 72 h: evaluar qué datos y de quién se vieron afectados, y anotarlo.
+3. Avisar a la autoridad y a los afectados en el plazo de la ley aplicable (§1). Plantilla del aviso en el runbook.
+4. Revisión posterior sin culpables.
+
+## 10. Datos
+
+```sql
+alter table identity.consents drop constraint consents_kind_check;
+alter table identity.consents add constraint consents_kind_check check (kind in
+  ('privacy_notice','llm_transfer','voice_recording','tutor_link_scope','anchor_contribution'));
+
+create table identity.data_requests (
+  id uuid primary key,
+  user_id uuid not null,
+  kind text not null check (kind in ('export','deletion')),
+  status text not null check (status in ('requested','grace','processing','ready','completed','cancelled','failed')),
+  requested_at timestamptz not null,
+  due_at timestamptz,                    -- borrado: requested_at + 7 días
+  file_key text,                         -- exportación: Spaces, caduca a las 24 h
+  modules_confirmed text[] not null default '{}',
+  completed_at timestamptz
+);
+create table identity.erasure_log (       -- se vuelve a aplicar al restaurar una copia
+  user_id uuid primary key,
+  erased_at timestamptz not null
+);
+```
+
+**Eventos:** `DataExportRequested`, `AccountDeletionRequested`, `AccountDeletionCancelled`, `AccountDeletionDue`, `ModuleDataErased`, `ConsentRevoked`.
+
+## 11. Criterios de aceptación
+
+```gherkin
+Escenario: Exportar exige sesión
+  Dado que la exportación está lista
+  Cuando alguien abre el enlace sin sesión
+  Entonces recibe 401 y no descarga nada
+
+Escenario: Periodo de gracia
+  Dado un estudiante que pidió borrar su cuenta hace 3 días
+  Cuando entra con un enlace mágico y elige "Cancel deletion"
+  Entonces la cuenta vuelve a estar activa con todos sus datos
+
+Escenario: Borrado completo
+  Dado que pasaron los 7 días
+  Cuando termina el borrado
+  Entonces no queda ninguna fila con su learner_id en learner, assessment, planning, tutoring ni analytics
+  Y en audit_log y consents queda su user_id sin correo ni nombre
+
+Escenario: Restaurar una copia
+  Dado un estudiante borrado ayer
+  Cuando se restaura la copia de hace 5 días
+  Entonces el borrado se vuelve a aplicar antes de abrir la app
+
+Escenario: Retirar el consentimiento de voz
+  Cuando el estudiante lo retira
+  Entonces su audio guardado se borra en menos de 24 horas
+  Y no puede grabar hasta darlo de nuevo
+
+Escenario: Sin autorización de transferencia
+  Dado un estudiante sin llm_transfer
+  Cuando entrega un ensayo
+  Entonces no se llama a DeepSeek y la evaluación queda "tutor_only"
+```
