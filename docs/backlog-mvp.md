@@ -815,8 +815,13 @@ Escenario: Sin vínculo no se revela nada (RN-77)
 
 **H-602 · Panel por excepción** · M
 Como tutor, quiero ver primero a los estudiantes que me necesitan y por qué, para decidir en menos de 2 minutos.
-- CU: CU-49 · Pantalla: `TutorRoster` · Dependencias: H-601
+- CU: CU-49 · Spec: `docs/specs/consola-tutor.md` §2 (señales, gravedad y orden) · Pantalla: `TutorRoster` · Dependencias: H-601
 ```gherkin
+Escenario: Gravedad de las señales (v0.8.30)
+  Dado un estudiante con una impugnación abierta y otro inactivo 6 días
+  Cuando el tutor abre el panel
+  Entonces aparece primero el de la impugnación
+
 Escenario: Orden por excepción
   Dado un estudiante inactivo 6 días y otro al día
   Cuando el tutor abre el panel
@@ -829,7 +834,18 @@ Escenario: Nada privado (RN-29)
 
 **H-603 · Detalle del estudiante** · M
 Como tutor, quiero ver la trayectoria, la dosis por paper y el plan por capas de un estudiante, para entender su semana.
-- CU: CU-50 · Pantalla: `TutorStudent` · Dependencias: H-602
+- CU: CU-50 · Spec: `docs/specs/consola-tutor.md` §3 · Pantalla: `TutorStudent` · Dependencias: H-602
+```gherkin
+Escenario: Plan por capas (v0.8.30)
+  Dado un ajuste vigente del tutor en Listening
+  Cuando el tutor abre el detalle del estudiante
+  Entonces ve qué parte del plan viene del automático, cuál de su ajuste y cuál de las preferencias del estudiante
+
+Escenario: Producciones solo con "review"
+  Dado un vínculo con alcance "view"
+  Cuando el tutor abre el detalle
+  Entonces no ve la lista de producciones
+```
 
 **H-604 · Revisar producción y confirmar bandas** · M
 Como tutor, quiero confirmar o cambiar las bandas del LLM con su evidencia, para que la nota humana mande.
@@ -862,6 +878,10 @@ Escenario: Decisión propuesta (RN-38)
   Cuando se abre la revisión
   Entonces la app propone una decisión con su justificación
   Y no la aplica hasta que el tutor la confirme
+
+Escenario: Propuesta por trayectoria (v0.8.30, consola-tutor.md §5)
+  Dado Listening fuera de trayectoria y sin ajuste vigente
+  Entonces la propuesta es "Adjust: Listening +10 for 3 weeks"
 ```
 
 **H-606 · Validar el plan inicial** · M
@@ -880,6 +900,18 @@ Escenario: Sin validación en 7 días (RN-47)
 **H-607 · Mensaje del tutor en "Today"** · S
 Como estudiante, quiero ver qué cambió en mi plan y por qué, y poder responder, para entender las decisiones sobre mi aprendizaje.
 - CU: §9D.6, CU-53 · Spec: `docs/specs/autorizacion.md` §5 (comentarios) · Pantalla: `Main` (tarjeta "Your tutor changed your plan") · Dependencias: H-605
+```gherkin
+Escenario: Ver el motivo y responder (v0.8.30)
+  Dado que el tutor subió Listening con el motivo "recover your path"
+  Cuando el estudiante abre "Today"
+  Entonces ve la tarjeta con el cambio y el motivo
+  Y puede responder con un comentario, pero no anular el ajuste (§9D.6)
+
+Escenario: Editar dentro de 15 minutos
+  Dado un comentario enviado hace 20 minutos
+  Cuando su autor intenta editarlo
+  Entonces no puede
+```
 
 **H-608 · Exportar y borrar mis datos** · M
 Como estudiante, quiero descargar todos mis datos y poder borrar mi cuenta, para tener control sobre ellos.
@@ -913,7 +945,7 @@ Escenario: Restaurar una copia (RN-81)
 
 **H-701 · Ajustar el plan con guardas** · L
 Como tutor, quiero cambiar el peso de un paper, el ritmo o asignar una tarea, con motivo y vigencia, para cerrar una brecha sin rehacer el plan.
-- CU: CU-51, CU-51a, CU-51c · ADR-021 · Pantalla: `TutorStudent` · Dependencias: H-603
+- CU: CU-51, CU-51a, CU-51c · ADR-021 · Spec: `docs/specs/plan.md` §5–6 y `docs/specs/consola-tutor.md` §4 (tareas) · Pantalla: `TutorStudent` · Dependencias: H-603
 ```gherkin
 Escenario: Ajuste válido de peso
   Dado un estudiante con Listening 4 puntos por debajo de su trayectoria
@@ -928,6 +960,15 @@ Escenario: Ajuste que viola una guarda
   Entonces el ajuste se rechaza en el servidor
   Y se explica que ninguna destreza puede bajar de 10 %
   Y se propone 10 %
+
+Escenario: La tarea ocupa un slot (CU-51a, v0.8.30)
+  Dado un plan con 2 slots de Writing esta semana
+  Cuando el tutor asigna una tarea de escritura de 25 minutos
+  Entonces uno de los 2 slots es la tarea y el tiempo total de la semana no cambia
+
+Escenario: Tarea sin ExamTarget (G3)
+  Cuando el tutor asigna una tarea sin parte ni subdestreza
+  Entonces se rechaza
 ```
 
 **H-702 · Practicar UoE Parts 1–4** · L

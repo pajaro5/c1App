@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.30` | 2026-12-22 | v0.8.6 | v0.8.19 | v0.4.9 | v0.2 | 20 |
 | `docs-v0.8.29` | 2026-12-22 | v0.8.6 | v0.8.18 | v0.4.9 | v0.2 | 20 |
 | `docs-v0.8.28` | 2026-12-22 | v0.8.6 | v0.8.17 | v0.4.8 | v0.2 | 20 |
 | `docs-v0.8.27` | 2026-12-22 | v0.8.6 | v0.8.16 | v0.4.7 | v0.2 | 20 |
@@ -33,6 +34,22 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.30` · P0-22 Consola del tutor y cierre de specs y Gherkin
+
+**Cambió:**
+- Nueva `docs/specs/consola-tutor.md`:
+  - Señales del panel con su gravedad y orden (CU-49).
+  - Detalle del estudiante (CU-50).
+  - Tareas del tutor que ocupan un slot y no suman tiempo (CU-51a).
+  - Decisión propuesta de la revisión semanal como función pura (CU-56).
+  - Tabla de spec y Gherkin por cada caso de uso de la tarjeta.
+- Backlog: Gherkin nuevo en H-603 y H-607; ampliado en H-602, H-605 y H-701.
+- Casos de uso v0.8.19; README.
+
+**Qué revisar (Dev):** `proposeWeeklyDecision` es una función pura con tests por cada fila de §5.
+
+**[Revisar] (Pablo):** con adherencia baja, la propuesta es mantener el plan con un mensaje de apoyo.
 
 ## 2026-12-22 · `docs-v0.8.29` · P0-10 Notificaciones, alertas y ciclo semanal
 
