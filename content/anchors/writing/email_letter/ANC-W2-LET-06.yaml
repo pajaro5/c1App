@@ -1,0 +1,35 @@
+id: ANC-W2-LET-06
+genre: email_letter
+part: 2
+set: prompt
+task_ref: AT-L2
+text: |
+  Dear Editor,
+
+  I am writing about the library. The council want to close the library more early because they need to save money. I think this is a very bad idea.
+
+  The library is very important for the people of the town. Many students go there for study because in their houses there is noise. Also old people go to read the newspaper and to talk with other people. And the children can do the homework there. If the library close early, all these people don't have a place to go.
+
+  The council say that in the evening there is not many people in the library. Maybe is true, but I think the people go more in the weekend. Also, the council spend a lot of money in other things, for example the new parking in the centre and the parties of the town. They can save money there, not in the library.
+
+  Other idea is to ask money to the companies of the town, or make a small fee for the members. I think many people will pay a little money for keep the library open.
+
+  In conclusion, the library is necessary for the community and the council must to think again.
+
+  Yours faithfully,
+  Carlos Pérez
+words: 207
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

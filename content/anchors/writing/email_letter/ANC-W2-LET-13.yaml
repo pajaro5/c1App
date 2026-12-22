@@ -1,0 +1,35 @@
+id: ANC-W2-LET-13
+genre: email_letter
+part: 2
+set: calibration
+task_ref: AT-L1
+text: |
+  Dear Ms Harper,
+
+  I am writing following your request for feedback on the weekend photography course I attended on 12 and 13 October.
+
+  I must say that the course exceeded my expectations. What I found most useful was the outdoor session on Saturday, during which we put into practice what we had learnt in the morning. The tutor's suggestion that we photograph the same scene with different settings was particularly effective, as it allowed us to see immediately how each choice changed the result. I also appreciated the friendly atmosphere, which encouraged even the shyest participants to ask questions.
+
+  Nevertheless, I believe a few changes could make the course even more valuable. Firstly, the theory session on Sunday morning was rather intense; a short break in the middle would have helped us to stay focused. Secondly, given the size of the group, it was not always possible to receive individual feedback, so perhaps the number of participants could be limited in future. Lastly, it would be useful to set up an online group where participants could share their photos and continue learning after the weekend.
+
+  I would not hesitate to recommend the course to anyone interested in improving their photography skills, as long as they are at beginner or intermediate level. More experienced photographers might find some of the content too basic.
+
+  Thank you for organising such an enjoyable weekend, and I look forward to any future courses the centre may offer.
+
+  Yours sincerely,
+  Tomás Vidal
+words: 246
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

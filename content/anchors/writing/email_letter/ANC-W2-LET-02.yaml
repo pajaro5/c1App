@@ -1,0 +1,35 @@
+id: ANC-W2-LET-02
+genre: email_letter
+part: 2
+set: prompt
+task_ref: AT-L2
+text: |
+  Dear Editor,
+
+  I was dismayed to read that the council intends to cut the opening hours of Westbridge Library in order to save money. While I appreciate that budgets are tight, I would urge councillors to reconsider a decision that seems likely to cost the community far more than it saves.
+
+  The library is not merely a place to borrow books. For many residents it is the only free, warm and quiet space in town. Students without a desk at home revise there in the evenings; older people come for the company as much as the newspapers; job seekers rely on its computers to apply for work. Closing the doors at five o'clock, as proposed, would exclude precisely those who have nowhere else to go.
+
+  The council argues that evening visitor numbers are low. Yet these figures were collected during the winter months, when the building was undergoing repairs and the reading room was closed. Basing such a significant decision on incomplete data hardly seems prudent.
+
+  There are, I believe, fairer ways to balance the books. The council could share the building with other services, such as the citizens' advice bureau, thereby splitting the running costs. Local businesses might be invited to sponsor events, and volunteers, of whom there is no shortage, could help staff quieter periods.
+
+  A library that is open when people need it is one of the few truly public spaces we have left. I sincerely hope the council will think again before allowing it to slip quietly out of reach.
+
+  Yours faithfully,
+  Martin Cole
+words: 258
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

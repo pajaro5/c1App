@@ -1,0 +1,28 @@
+id: ANC-W1-ESS-04
+genre: essay
+part: 1
+set: prompt
+task_ref: AT-E2
+text: |
+  It is hardly news that many teenagers struggle to eat well, sleep enough or stay active. What is less obvious is how schools and families can help without turning healthy living into yet another set of rules. Of the ideas raised in the documentary, cooking lessons and limits on screen time illustrate this dilemma particularly well.
+
+  Teaching young people to cook has an appeal that goes beyond nutrition. A teenager who can prepare a simple, balanced meal is no longer entirely dependent on processed food, and, as one contributor pointed out, this is a skill that tends to last a lifetime. Admittedly, a few lessons cannot compete with the convenience of a takeaway, and families who lack time or money may struggle to put those skills into practice at home. Even so, the knowledge stays with the learner, which cannot be said of most short-term campaigns.
+
+  Restricting screen time, by contrast, addresses a more immediate problem: late-night scrolling undoubtedly harms sleep and concentration. Yet limits imposed from above are notoriously hard to enforce. Forbidding phones risks making them even more desirable, and determined teenagers will usually find a way around any restriction.
+
+  Weighing up the two, I would argue that cooking lessons are likely to have the more lasting effect, precisely because they build a capability rather than impose a prohibition. That is not to say screen time should be ignored; rather, it is best tackled through open conversation, so that young people learn to manage their own habits instead of merely obeying someone else's.
+words: 255
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

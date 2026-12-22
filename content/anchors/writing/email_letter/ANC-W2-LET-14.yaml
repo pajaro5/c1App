@@ -1,0 +1,35 @@
+id: ANC-W2-LET-14
+genre: email_letter
+part: 2
+set: calibration
+task_ref: AT-L2
+text: |
+  Dear Editor,
+
+  I am writing because I read in your newspaper that the council wants to reduce the opening hours of the library, and I disagree with this decision.
+
+  The library is very important for our town. Many people use it, for example students, children and elderly people. Students need a quiet place to study, especially when they have exams, and many of them don't have a good place at home. Children can borrow books and participate in activities like storytelling. Old people can read the newspaper and meet other people, so they don't feel lonely.
+
+  The council explains that they need to save money and that the library has few visitors in the evening. However, I think this is because many people don't know the evening timetable. If the library advertised its activities better, more people would come.
+
+  There are other ways to save money. For instance, the council could reduce the money spent on decorations for the festivals, which are very expensive. Also, the library could organise a book sale once a month with old books, and the money could help to pay the costs.
+
+  To sum up, the library is a very valuable service for the community and reducing the hours is not the best solution. I hope the council will think about other options.
+
+  Yours faithfully,
+  Pedro Navarro
+words: 222
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

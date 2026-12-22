@@ -1,0 +1,42 @@
+# Consignas de las anclas de C-04 (P0-18, evaluacion.md §5). Redacción ORIGINAL (Claude); formato inspirado en el Handbook.
+# PW-1 está en content/placement/production-prompts.yaml; para las anclas se usa con la extensión del examen (220–260 palabras).
+version: 0.1.0
+status: draft
+tasks:
+  - id: PW-1
+    part: 1
+    genre: essay
+    words: {min: 220, max: 260}
+    source: content/placement/production-prompts.yaml
+  - id: AT-E2
+    part: 1
+    genre: essay
+    words: {min: 220, max: 260}
+    instructions: >-
+      Your class has watched a documentary about how to help young people develop healthier habits. You have made the
+      notes below. Write an essay discussing two of the methods in your notes. You should explain which method you think
+      would be more effective, giving reasons in support of your answer. You may, if you wish, make use of the opinions
+      expressed in the documentary, but you should use your own words as far as possible.
+    notes:
+      title: "Helping young people live more healthily"
+      methods: ["more sport at school", "cooking lessons", "limits on screen time"]
+      opinions:
+        - "Kids already have too much homework to add more sport."
+        - "If teenagers learnt to cook, they'd eat better all their lives."
+        - "Banning phones only makes them more attractive."
+  - id: AT-L1
+    part: 2
+    genre: email_letter
+    words: {min: 220, max: 260}
+    instructions: >-
+      You recently attended a weekend photography course at a local arts centre. The director, Ms Harper, has asked
+      participants to send her an email with their feedback. In your email, you should explain which parts of the course
+      were most useful, suggest how it could be improved, and say whether you would recommend it to other people.
+  - id: AT-L2
+    part: 2
+    genre: email_letter
+    words: {min: 220, max: 260}
+    instructions: >-
+      Your local council is planning to reduce the opening hours of the town library in order to save money. You decide
+      to write a letter to the editor of the local newspaper. In your letter, you should explain why the library is
+      important to the community, comment on the council's reasons, and suggest other ways of saving money.

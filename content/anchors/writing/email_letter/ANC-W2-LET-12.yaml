@@ -1,0 +1,35 @@
+id: ANC-W2-LET-12
+genre: email_letter
+part: 2
+set: calibration
+task_ref: AT-L2
+text: |
+  Dear Editor,
+
+  The council's plan to curtail the opening hours of the town library has been presented as a modest, sensible saving. I would suggest it is neither.
+
+  It is easy to underestimate what a library does until it is no longer there. Ours is, at various points in the day, a study hall for students who share a bedroom with siblings, a job centre for those without a computer at home, a playgroup for toddlers and, for a good number of older residents, the one place where they can count on a conversation. Shutting it at five o'clock would not trim a service so much as remove it altogether for anyone who works or studies during the day.
+
+  The council's case rests on low evening attendance. But attendance is partly a product of opening hours, not merely a measure of demand: a library that is reliably open, and that advertises what it offers, tends to attract more visitors, not fewer. Before concluding that residents do not want an evening service, the council might consider whether it has ever given them a fair chance to use one.
+
+  If savings must be found, there are less damaging places to look. Sharing the building with other public services would spread the fixed costs; a "friends of the library" scheme could recruit volunteers and raise funds, as has happened successfully in neighbouring towns; and a modest charge for room hire in the evenings would generate income while keeping the lights on.
+
+  A library is cheap to keep and expensive to lose. I hope councillors will remember that when they vote next month.
+
+  Yours faithfully,
+  David Hughes
+words: 273
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

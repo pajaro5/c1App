@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.26` | 2026-12-22 | v0.8.6 | v0.8.15 | v0.4.6 | v0.2 | 20 |
 | `docs-v0.8.25` | 2026-12-22 | v0.8.6 | v0.8.15 | v0.4.6 | v0.2 | 20 |
 | `docs-v0.8.24` | 2026-12-22 | v0.8.6 | v0.8.14 | v0.4.5 | v0.2 | 20 |
 | `docs-v0.8.23` | 2026-12-22 | v0.8.6 | v0.8.13 | v0.4.4 | v0.2 | 20 |
@@ -29,6 +30,20 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.26` · C-04 Textos ancla de Writing (borrador)
+
+**Cambió:**
+- 32 textos ancla sintéticos en `content/anchors/writing/`, todos en `draft`, sin bandas:
+  - 16 ensayos (Part 1);
+  - 16 emails y cartas (Part 2).
+- Cada género tiene 4 textos con `set: prompt` y 12 con `set: calibration`.
+- Nuevas consignas en `content/anchors/writing/tasks.yaml`: AT-E2, AT-L1 y AT-L2; PW-1 se usa con la extensión del examen.
+- `content/anchors/README.md` explica cómo calificar.
+
+**Qué revisar (Pablo):** calificar a ciegas los 32 textos (4 criterios cada uno, con una frase de justificación por criterio) y validar las consignas.
+
+**Qué revisar (Dev):** nada bloquea R1. H-410 y H-411 necesitan las bandas para la calibración.
 
 ## 2026-12-22 · `docs-v0.8.25` · P0-18 Evaluación con rúbrica, anclas y calibración
 

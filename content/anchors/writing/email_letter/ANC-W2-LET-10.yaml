@@ -1,0 +1,35 @@
+id: ANC-W2-LET-10
+genre: email_letter
+part: 2
+set: calibration
+task_ref: AT-L2
+text: |
+  Dear Editor,
+
+  I am writing to protest against the council's proposal to shorten the opening hours of the town library, which was reported in your newspaper last week.
+
+  The library has served our community for over fifty years, and its importance has, if anything, increased in recent times. It provides free access to computers for people who cannot afford them, a safe space for teenagers after school and a range of activities for young children and their parents. For many elderly residents who live alone, a visit to the library may be their only social contact during the day.
+
+  The council claims that cutting the hours is necessary to save money and that few people visit in the evenings. While I do not doubt that savings must be made, I find it hard to believe that a library is the right place to make them. Moreover, the evening is precisely when working people and students are free, so low numbers may simply reflect poor publicity rather than a lack of interest.
+
+  There are other options which, in my view, deserve to be explored. The council could invite local companies to sponsor particular services, such as the children's reading club. Alternatively, parts of the building could be hired out for meetings or classes in the evenings, bringing in extra income while keeping the doors open.
+
+  I would encourage all readers who value the library to make their views known to their councillors before it is too late.
+
+  Yours faithfully,
+  Ana Moreno
+words: 250
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

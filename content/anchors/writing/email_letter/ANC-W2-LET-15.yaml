@@ -1,0 +1,35 @@
+id: ANC-W2-LET-15
+genre: email_letter
+part: 2
+set: calibration
+task_ref: AT-L1
+text: |
+  Dear Ms Harper,
+
+  I am writing for tell you my opinion of the course of photography.
+
+  The course was very interesting. I learned a lot of things, for example how to use the manual mode and the importance of the light. The teacher Daniel was very professional and very kind. The excursion to the park was the best part of the course, we took a lot of photos and the teacher help us.
+
+  But in my opinion there is some things to improve. The first thing is the number of people, we were twenty and is too much. The teacher can't help all the people. The second thing is the theory of the Sunday, it was very long and boring, three hours without practice. And the third thing, the coffee in the break was not good.
+
+  I recommend the course for the people who don't know nothing about photography. For people with more level, I think is too easy.
+
+  I hope you consider my comments.
+
+  Yours sincerely,
+  Sofía Ramírez
+words: 169
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

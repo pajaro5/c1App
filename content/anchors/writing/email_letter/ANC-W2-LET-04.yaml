@@ -1,0 +1,35 @@
+id: ANC-W2-LET-04
+genre: email_letter
+part: 2
+set: calibration
+task_ref: AT-L2
+text: |
+  Dear Editor,
+
+  I am writing in response to the recent announcement that the council plans to reduce the opening hours of our town library. As a regular user, I feel strongly that this decision would be a serious mistake.
+
+  First of all, the library plays an essential role in our community. It is far more than a collection of books: it offers free internet access, homework clubs for children and a quiet place to study for those who cannot work at home. For elderly residents, in particular, it is often one of the few places where they can meet other people. Reducing the opening hours would therefore affect the most vulnerable members of our town.
+
+  I understand that the council needs to save money, and I accept that difficult choices have to be made. However, the argument that few people use the library in the evenings is not entirely convincing. Many people work during the day, so the evening is the only time they are able to visit. If the hours are cut, it is likely that even fewer people will use the service in the future.
+
+  Instead, I would suggest some alternative ways of saving money. The council could rent out one of the rooms for private events or courses, which would generate income. It could also rely more on volunteers to help with simple tasks.
+
+  I hope the council will listen to the opinions of local residents before making a final decision.
+
+  Yours faithfully,
+  Sarah Wells
+words: 248
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

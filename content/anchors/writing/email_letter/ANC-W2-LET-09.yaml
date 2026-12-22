@@ -1,0 +1,35 @@
+id: ANC-W2-LET-09
+genre: email_letter
+part: 2
+set: calibration
+task_ref: AT-L1
+text: |
+  Hi Ms Harper,
+
+  I want to tell you about the photography course. It was ok but I have some comments.
+
+  The good things: the teacher know a lot about photography and he was friendly. I liked the part in the park. We learn about the light and the speed.
+
+  The bad things: the course was very long, two days completely, and I was very tired in the Sunday. The theory was boring and difficult for understand. Also it was expensive for only two days. And there was not enough cameras for all, I didn't have camera so I shared with other person.
+
+  You can improve with more practice, less theory and cheaper price. Also more small groups.
+
+  I don't know if I recommend it. Maybe for people who like a lot the photography. For me it was ok but not more.
+
+  Thanks,
+  Miguel
+words: 143
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

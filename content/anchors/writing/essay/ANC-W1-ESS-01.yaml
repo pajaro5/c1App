@@ -1,0 +1,28 @@
+id: ANC-W1-ESS-01
+genre: essay
+part: 1
+set: prompt
+task_ref: PW-1
+text: |
+  Cars are part of everyday life in most cities, but they also bring traffic jams, noise and pollution. The panel discussed several ways of persuading people to leave their cars at home. In this essay I will look at cheaper public transport and higher parking charges, and argue that the first is likely to be more effective.
+
+  Making buses and trains cheaper is an attractive option because it rewards people instead of punishing them. As one speaker said, many drivers would switch to the bus if it cost less than petrol and parking. However, price is not the only factor. If services are unreliable or overcrowded, lower fares alone will not change people's habits, so the city would also need to invest in more frequent routes.
+
+  Higher parking charges, on the other hand, work quickly because drivers feel the cost every day. The money raised could even be used to improve public transport. The problem is that this measure can seem unfair. People who work night shifts or live far from a bus stop often have no real alternative, and they would simply pay more without changing anything.
+
+  On balance, I believe cheaper public transport would be more effective in the long term. It offers people a real choice rather than just making their lives more expensive, and a measure that is seen as fair is more likely to receive public support. Ideally, though, the two approaches could be combined, with parking income paying for better and cheaper buses.
+words: 249
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

@@ -1,0 +1,28 @@
+id: ANC-W1-ESS-15
+genre: essay
+part: 1
+set: calibration
+task_ref: PW-1
+text: |
+  Every city that has tried to tame its traffic has discovered the same uncomfortable truth: people do not abandon their cars simply because they are told to. They do so when the alternatives become easier, cheaper or more pleasant. Judged by that standard, the two measures I wish to consider here, cheaper public transport and safer cycle lanes, both have considerable potential, though not in equal measure.
+
+  Reducing fares is the more straightforward of the two. Its logic is hard to fault, and it carries the added advantage of helping lower-income residents, who are disproportionately reliant on buses. Experience suggests, however, that price on its own is a blunt instrument. If services remain infrequent or overcrowded, cheaper tickets will mainly benefit existing passengers rather than tempt new ones away from their cars.
+
+  Safer cycle lanes, by comparison, remove a barrier that fares cannot touch: fear. As one panellist remarked, nobody will cycle if it feels dangerous, and the transformation of cities such as Seville, where a network of segregated lanes was built in only a few years, shows how quickly behaviour can shift once that fear is addressed. Cycling is also cheap to provide, silent and emission-free.
+
+  Ultimately, I would give the edge to cycle lanes, not because cheaper transport is unimportant, but because well-designed infrastructure changes what people believe is possible. Once residents discover that a ten-minute ride can replace a twenty-minute drive, the car begins to look less like a necessity and more like a habit, and habits, unlike necessities, can be broken.
+words: 255
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

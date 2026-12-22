@@ -1,0 +1,37 @@
+id: ANC-W2-LET-03
+genre: email_letter
+part: 2
+set: calibration
+task_ref: AT-L1
+text: |
+  Dear Ms Harper,
+
+  I write you for give my opinion about the photography course of the weekend.
+
+  The course was good. I learned many things about the camera, for example the light and how to take photos of people. The teacher was very nice and he explain very good. The best part was when we go to the park for take photos, it was very fun and I take many photos.
+
+  But there was some problems. The room was very small and hot and we was too many people. Also the course start late in the Saturday because the projector didn't work. I think you need to check the equipment before. And the Sunday the lunch was not included and we must to go out for buy food, so we lost time.
+
+  For improve the course you can make the groups more small and give more time for the practice. Also you can give a certificate in the end, is very important for me.
+
+  I recommend the course to my friends because is not expensive and you learn the basic things. But is not for people with experience because is very basic.
+
+  Thank you very much and I hope you can do more courses in the future.
+
+  Best regards,
+  Andrés
+words: 210
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

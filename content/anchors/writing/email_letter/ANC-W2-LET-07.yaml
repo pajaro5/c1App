@@ -1,0 +1,35 @@
+id: ANC-W2-LET-07
+genre: email_letter
+part: 2
+set: prompt
+task_ref: AT-L1
+text: |
+  Dear Ms Harper,
+
+  I am writing to share my thoughts on the weekend photography course which took place at the Arts Centre on 12–13 October.
+
+  Overall, I found the course extremely worthwhile. The most valuable part was, without doubt, the practical workshop on Saturday afternoon. Being able to experiment with different settings outdoors, while the tutor walked around offering advice, helped me understand concepts that had always seemed confusing, such as depth of field. I was also impressed by the way he adapted his explanations to each participant's level.
+
+  There are, however, a few aspects that could be improved. To begin with, the group was rather large, which meant that some participants had to wait quite a while for individual help. Reducing the number of places, or having a second tutor, would solve this. Furthermore, the Sunday morning session was mainly theoretical and, in my opinion, slightly too long. It might be more effective to combine the theory with short practical exercises so that participants can apply what they have just learnt. Finally, it would be helpful if handouts were provided, as it was difficult to take notes and listen at the same time.
+
+  Despite these minor issues, I would definitely recommend the course, particularly to beginners who want to make the most of their cameras. It is well organised, reasonably priced and taught by someone who is clearly passionate about the subject.
+
+  Thank you once again for the opportunity to give feedback.
+
+  Yours sincerely,
+  Javier Ortega
+words: 247
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

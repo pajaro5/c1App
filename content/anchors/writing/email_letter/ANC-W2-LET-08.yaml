@@ -1,0 +1,35 @@
+id: ANC-W2-LET-08
+genre: email_letter
+part: 2
+set: calibration
+task_ref: AT-L2
+text: |
+  Dear Editor,
+
+  I would like to express my opinion about the council's plan to reduce the library's opening hours.
+
+  In my opinion, the library is one of the most important places in our town. A lot of people use it every day for different reasons. Students go there to study, especially during the exam period, because it is quiet and there is free Wi-Fi. Families take their children to the activities on Saturday mornings, and elderly people read the newspapers and meet their friends. For this reason, I think that reducing the hours would have a negative effect on many people.
+
+  The council says that the library is too expensive and that not many people go there in the evening. I understand that the council has economic problems, but I don't agree with this decision. If the library closes earlier, people who work all day will not be able to go at all.
+
+  I would like to suggest some other ways to save money. For example, the council could use energy-saving lights in public buildings, or organise events to raise money for the library. Another possibility is to ask volunteers to help the staff.
+
+  I hope that the council will change its mind, because the library is a service for everyone and we should protect it.
+
+  Yours faithfully,
+  Lucía Torres
+words: 220
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft
