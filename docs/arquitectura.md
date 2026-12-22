@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.4.5
+**Estado:** Borrador v0.4.6
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.4.6 (P0-18):** evaluación con rúbrica en `docs/specs/evaluacion.md`: rúbricas de Writing y Speaking con descriptores originales (`content/rubrics/`), esquema JSON de salida con citas verificadas contra el texto (RN-10) y sugerencias que no reescriben (ADR-016), prompts versionados con orden fijo para la caché (`content/prompts/`), dos corridas por producción, anclas del prompt separadas del set de calibración (C-04, `content/anchors/`), métricas y puerta de calibración, autoevaluación antes del feedback, "¿por qué?", impugnación con evidencia y estados de una evaluación. Tablas: `assessment.evaluations`, `tutor_reviews`, `challenges`, `calibration_runs`.
 
 **Cambios en v0.4.5 (P0-19):** puntuación y estimaciones en `docs/specs/puntuacion.md`: conversión bruta → Cambridge English Scale con la tabla oficial (`content/scoring/conversion-v1.yaml`), observaciones con su error, estimación por destreza con un filtro de Kalman (`estimate-v1`) e intervalo del 80 %, global y grado previsto, trayectoria y alerta "fuera de trayectoria", dominio por subdestreza (`mastery-v1`), catálogo de `ScoreBand` (C-09, `content/score-bands/`) y métricas de éxito. Tablas nuevas: `assessment.score_observations`, `planning.trajectories`, `analytics.mastery_current` y `mastery_snapshots`. Eventos nuevos: `ScoreObservationRecorded` y `TrajectoryStatusChanged`.
 

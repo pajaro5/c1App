@@ -8,7 +8,9 @@ Contenido pedagógico como datos: lo redacta Claude o el experto, lo valida Pabl
 | `placement/` | **C-01** Evaluación inicial, bloque 1: autoevaluación, vocabulario sí/no, PHaVE, etapa 1 · **C-02** bloques 2 y 3: etapa 2 fácil y difícil, Listening (Part 1 y 3), consignas de Writing y Speaking | C-01 **Validado** v1.0.0 (Pablo, 2026-12-22) · C-02 **Validado** v1.0.0 (Pablo, 2026-12-22); audio TTS en `audio/` e imágenes Pexels en `images/` (ver `audio/README.md` e `images/CREDITS.md`) |
 | `scoring/` | Tabla de conversión a la Cambridge English Scale (`conversion-v1`, P0-19) | Borrador (puntos 142–200 oficiales; 210 y reglas de la evaluación inicial por revisar) |
 | `score-bands/` | **C-09** Catálogo de `ScoreBand` | Borrador v0.1.0 (Claude); lo valida Pablo |
-| `anchors/` | C-04 Muestras ancla de Writing | Pendiente |
+| `rubrics/` | Rúbricas de Writing y Speaking con descriptores originales (P0-18) | Borrador; lo valida Pablo |
+| `prompts/` | Prompts versionados del evaluador (P0-18) | Borrador |
+| `anchors/` | **C-04** Muestras ancla: 32 de Writing y 8 de Speaking (ver `anchors/README.md`) | Pendiente |
 | `uoe-practice/` | C-05 Banco de práctica UoE 1–4 | Pendiente |
 | `strategies/` | C-06 Estrategia por parte | Pendiente |
 | `functions/` | C-07 Funciones y estructuras C1 | Pendiente |

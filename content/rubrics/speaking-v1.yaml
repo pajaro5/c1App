@@ -1,0 +1,37 @@
+# Rúbrica de Speaking para la app (P0-18, docs/specs/evaluacion.md §2.2). Nombres de criterios del Handbook; descriptores ORIGINALES.
+# IC y Global Achievement solo los evalúa el tutor. Pronunciación: Azure + tutor (evaluacion.md §2.3). Lo valida Pablo (CU-41).
+version: speaking-v1
+status: draft
+scale: {min: 0, max: 5, described: [5, 3, 1]}
+criteria:
+  grammatical_resource:
+    subskills: [S.GR]
+    evaluator: llm
+    bands:
+      5: {descriptor: "Complex structures used flexibly and with good control.", next_step: null}
+      3: {descriptor: "Simple structures are controlled and some complex ones are attempted.", next_step: "Use one structure for speculating or contrasting in every answer."}
+      1: {descriptor: "Mostly simple structures, with errors that sometimes confuse.", next_step: "Keep sentences short and accurate, then add a linker."}
+  lexical_resource:
+    subskills: [S.LR]
+    evaluator: llm
+    bands:
+      5: {descriptor: "Wide vocabulary, including idiomatic and less common words, to give and exchange views.", next_step: null}
+      3: {descriptor: "Enough vocabulary for familiar topics, with some less common words.", next_step: "Replace general words like 'good' or 'thing' with precise ones."}
+      1: {descriptor: "Limited vocabulary; meaning is sometimes hard to express.", next_step: "Learn the key words for the topic before you speak."}
+  discourse_management:
+    subskills: [S.DM]
+    evaluator: llm
+    uses: [transcript, duration, long_pauses, words_per_minute]
+    bands:
+      5: {descriptor: "Extended, coherent turns with a clear structure and very little hesitation.", next_step: null}
+      3: {descriptor: "Turns are relevant and mostly coherent, with some hesitation.", next_step: "Plan an opening, two points and a short conclusion for your turn."}
+      1: {descriptor: "Short or disconnected contributions; long pauses.", next_step: "Give a reason and an example after each idea."}
+  pronunciation:
+    subskills: [S.PRON]
+    evaluator: azure_and_tutor
+    from_azure: [[90, 5], [80, 4], [70, 3], [60, 2], [45, 1], [0, 0]]
+  interactive_communication:
+    subskills: [S.IC]
+    evaluator: tutor_only
+  global_achievement:
+    evaluator: tutor_only

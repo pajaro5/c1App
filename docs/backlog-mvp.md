@@ -86,7 +86,7 @@ Estas tareas bloquean historias de código. Las hace Pablo, o alguien con criter
 | **C-01** | Banco de la evaluación inicial: 10 descriptores "can do" B2/C1; prueba de vocabulario sí/no por bandas de frecuencia con pseudopalabras (≈ 60 palabras + 20 pseudopalabras); 20 ítems PHaVE de reconocimiento (bandas 1 y 2, 10 por banda, como pide el Gherkin de H-106; v0.8.7); **etapa 1** de UoE y Reading (12 ítems de enrutamiento). Cada ítem con su parte y subdestreza. **Validado** v1.0.0 (Pablo, 2026-12-22) en `content/placement/`. | H-104 a H-107 | Iteración 1 |
 | **C-02** | Banco de la evaluación inicial, segunda parte: **etapa 2** fácil y difícil (12–16 ítems cada una); 2 extractos de Listening (Part 1 y Part 3) con audio; consigna del ensayo reducido; consigna del long turn y 2 preguntas de Part 4. *Validado v1.0.0 (docs-v0.8.18, Pablo 2026-12-22): 14 + 14 ítems, 6 preguntas de Listening con audio TTS (`audio/lx1.mp3`, `audio/lx3.mp3`) y 3 imágenes Pexels con créditos (`images/`). Ensayo alineado con H-402 (150–180 palabras, 25 min). El proveedor de voz definitivo y su DPA siguen en P0-27.* | H-401 a H-404 | Iteración 4 |
 | **C-03** | Taxonomía de subdestrezas (`Subskill`) por parte del examen, empezando por UoE 1–4, Reading 5–8 y Writing. | H-103, H-703 | Iteración 1 |
-| **C-04** | Muestras ancla de Writing: al menos un texto por banda (2 a 5) para ensayo y para email, con bandas por criterio justificadas. | H-411 | Iteración 4 |
+| **C-04** | Muestras ancla de Writing: al menos un texto por banda (2 a 5) para ensayo y para email, con bandas por criterio justificadas. *(v0.8.25: 4 anclas del prompt + 12 de calibración por género = 32 textos; 8 transcripciones de Speaking con H-403; formato y reglas en `docs/specs/evaluacion.md` §5. Pablo califica a ciegas.)* | H-411 | Iteración 4 |
 | **C-05** | Banco de práctica UoE Parts 1–4: al menos 4 tareas completas por parte, con explicación por pregunta, validadas (CU-41). | H-702 | Iteración 7 |
 | **C-06** | Estrategia de cada parte del examen en menos de un minuto de lectura (CU-37a). | H-702, H-503 | Iteración 5 |
 | **C-07** | Banco de funciones (conceder, matizar, enfatizar…) y lista de estructuras C1 (`GrammarStructure`) con marco y ejemplo de otro tema. | H-503, H-504 | Iteración 5 |
@@ -603,7 +603,7 @@ Escenario: Límite diario (RN-01)
 
 **H-410 · Adaptador de LLM (DeepSeek) y calibración** · M *(v0.8.19: el proveedor ya está elegido en ADR-039)*
 Como responsable del producto, quiero conectar DeepSeek con datos minimizados y calibrarlo con las anclas, para confiar en sus bandas.
-- Spec: `docs/specs/llm.md` · Dependencias: C-04, P0-18
+- Spec: `docs/specs/llm.md` y `docs/specs/evaluacion.md` §6 · Dependencias: C-04
 ```gherkin
 Escenario: Minimización
   Dado un ensayo que incluye el correo del estudiante
@@ -643,7 +643,7 @@ Escenario: Tope de voz
 
 **H-411 · Evaluar producción con rúbrica (asíncrono)** · L
 Como estudiante, quiero bandas por criterio con evidencia citada de mi texto, para saber qué hice bien y qué mejorar.
-- CU: CU-16 · ADR-004, ADR-020 · `ExamTarget`: Writing · Dependencias: H-410, C-04
+- CU: CU-16 · ADR-004, ADR-020 · Spec: `docs/specs/evaluacion.md` (v0.8.25) · `ExamTarget`: Writing · Dependencias: H-410, C-04
 ```gherkin
 Escenario: Respuesta inválida
   Dado que el LLM devuelve un JSON que no cumple el esquema dos veces

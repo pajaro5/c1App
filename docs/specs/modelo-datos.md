@@ -41,7 +41,8 @@
 | assessment | `score_observations` | R1 | puntuacion.md §9 |
 | planning | `trajectories` | R4 | puntuacion.md §9 |
 | assessment | `speech_assessments` | R4 | voz.md §7 |
-| assessment | `evaluations`, `tutor_reviews`, `mock_tests` | R4–R6 | Pendiente: P0-18 y P0-19 fijan sus columnas; §4 fija ya el versionado |
+| assessment | `evaluations`, `tutor_reviews`, `challenges`, `calibration_runs` | R2–R3 | evaluacion.md §10 |
+| assessment | `mock_tests` | R6 | Pendiente (simulacros, CU-24) |
 | planning | `plan_adjustments`, `plan_snapshots` | R1 | plan.md §9 |
 | tutoring | `weekly_reviews` | R3 | arquitectura §7 |
 | tutoring | `comments`, `alerts` | R3 | Pendiente: P0-10 (notificaciones) |
@@ -203,7 +204,7 @@ create index estimates_current on assessment.estimates (learner_id, skill, compu
 | Triage de una captura | `content.captures` | `triage_rules_version` |
 | Plan | `planning.plan_snapshots` | `algorithm_version` e `inputs` completos |
 | Estimación | `assessment.estimates` | `model_version` |
-| Banda del LLM *(R4)* | `assessment.evaluations` | `rubric_version`, `prompt_version`, `provider`, `model`, `anchor_set_version` (RN-11); se fija en P0-18 |
+| Banda del LLM *(R4)* | `assessment.evaluations` | `rubric_version`, `prompt_version`, `provider`, `model`, `anchor_set_version` (RN-11); columnas en evaluacion.md §10 |
 | Evaluación de voz | `assessment.speech_assessments` | `provider`, `provider_version`, `locale` |
 | Contenido usado | `placement_sessions`, `exam_items` | `content_release_id`, `source_version` |
 | Consentimiento | `identity.consents` | `document_version` |

@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.14. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.15. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.15 (P0-18):** CU-16, CU-18, CU-25 y CU-25a se apoyan en `docs/specs/evaluacion.md`. Nuevas RN-72 (una cita que no está en el texto anula la banda), RN-73 (las bandas del LLM solo cuentan si su combinación pasó la calibración) y RN-74 (impugnar exige señalar una frase del propio texto).
 
 **Cambios en v0.8.14 (P0-19):** CU-02 (paso 6), CU-48 y CU-57 se apoyan en `docs/specs/puntuacion.md`. Nuevas RN-70 (el repaso SRS no mueve la estimación) y RN-71 (estimación provisional no dispara la alerta de trayectoria).
 
@@ -1156,6 +1158,9 @@ Escenario: Reconocer no basta para subir de estado
 - **RN-10.** Toda banda va acompañada de evidencia citada; sin evidencia no se muestra.
 - **RN-11.** Se guardan siempre las versiones de la rúbrica, del prompt y del modelo, para poder recalibrar y auditar.
 - **RN-12.** El feedback prioriza como máximo dos mejoras (carga cognitiva).
+- **RN-72 (v0.8.15).** El sistema comprueba que cada cita exista en el texto del estudiante. Una cita inventada se descarta; si un criterio se queda sin citas, su banda no se muestra (`docs/specs/evaluacion.md` §3).
+- **RN-73 (v0.8.15).** Si la combinación de prompt, rúbrica, anclas y modelo no pasó la calibración, el estudiante ve "pending tutor confirmation" y la banda no cuenta para su estimación (§6.2).
+- **RN-74 (v0.8.15).** Para impugnar un criterio, el estudiante señala una frase de su texto que muestre la banda que pide; hay como máximo una impugnación abierta por evaluación (§8).
 
 ---
 
