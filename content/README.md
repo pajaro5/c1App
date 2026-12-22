@@ -5,7 +5,7 @@ Contenido pedagógico como datos: lo redacta Claude o el experto, lo valida Pabl
 | Carpeta | Banco | Estado |
 |---|---|---|
 | `subskills/` | **C-03** Taxonomía de subdestrezas por parte del examen | **Validado** v1.0.0 (Pablo, 2026-12-21) |
-| `placement/` | **C-01** Evaluación inicial, bloque 1: autoevaluación, vocabulario sí/no, PHaVE, etapa 1 · C-02 pendiente | C-01 borrador v0.1.1 (autoevaluación v0.1.0), pendiente de validación |
+| `placement/` | **C-01** Evaluación inicial, bloque 1: autoevaluación, vocabulario sí/no, PHaVE, etapa 1 · C-02 pendiente | C-01 **Validado** v1.0.0 (Pablo, 2026-12-22) |
 | `anchors/` | C-04 Muestras ancla de Writing | Pendiente |
 | `uoe-practice/` | C-05 Banco de práctica UoE 1–4 | Pendiente |
 | `strategies/` | C-06 Estrategia por parte | Pendiente |

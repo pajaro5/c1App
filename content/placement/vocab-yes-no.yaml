@@ -2,9 +2,11 @@
 # 60 palabras reales en 6 bandas de frecuencia (10 por banda) + 20 pseudopalabras.
 # Bandas cotejadas con las listas BNC/COCA de Nation (basewords v1.3.0), por familia de palabras.
 # Pseudopalabras: ninguna figura como palabra inglesa en Wiktionary ni en las listas consultadas (OED sin consultar).
-# Estado: draft, pendiente de validación de Pablo (CU-41).
-version: 0.1.1
-status: draft
+# Estado: validado por Pablo como experto (CU-41) el 2026-12-22.
+version: 1.0.0
+status: validated
+validated_by: Pablo (experto, CU-41)
+validated_at: 2026-12-22
 instructions: "Tick the words you know. Some of these words are not real English words, so don't guess."
 bands:
   - id: K1-2
