@@ -14,6 +14,7 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 | `specs/srs.md` | Especificación ejecutable de estados de dominio, FSRS (parámetros y mapeo) y generador de cola y sesión (P0-12, P0-17) |
 | `specs/ontologia.md` | Ontología de ítems (acepciones, marcos funcionales, estructuras) y ExamTarget = parte + subdestrezas de C-03 (P0-13, ADR-038) |
 | `specs/sync.md` | Sincronización offline: política por entidad, push/pull, recálculo en el servidor, varios dispositivos, conflictos de borradores (P0-16) |
+| `specs/api-eventos.md` | Convenciones de la API (`/api/v1`, Zod, errores), endpoints y mutaciones de R0–R1, catálogo de eventos, outbox y reintentos (P0-15) |
 | `ux/design-system.md` | Design system mínimo: tokens, componentes base, navegación por rol y lista de accesibilidad WCAG 2.2 AA (P0-29). Manda sobre los mockups |
 | `mockups/` | Mockups de pantallas (20) |
 

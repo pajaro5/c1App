@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.15` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
 | `docs-v0.8.14` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.8 | v0.2 | 20 |
 | `docs-v0.8.13` | 2026-12-22 | v0.8.6 | v0.8.8 | v0.3.7 | v0.2 | 20 |
 | `docs-v0.8.12` | 2026-12-22 | v0.8.6 | v0.8.7 | v0.3.6 | v0.2 | 20 |
@@ -18,6 +19,17 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.15` · P0-15 API, eventos y outbox
+
+**Cambió:**
+- Nuevo `docs/specs/api-eventos.md`: form actions para la consola y JSON en `/api/v1` para la PWA; contratos Zod compartidos; errores RFC 9457 con códigos; 404 para lo que no es visible; 426 para clientes viejos; endpoints de R0–R1; mutaciones de sync (`attempt.recorded`, `first_encounter.completed`, `placement.block_completed`, `session.completed`…); sobre de evento versionado; catálogo de 15 eventos con dueño, consumidores, payload e iteración; despacho de la outbox a colas pg-boss por manejador, idempotencia con `processed_events`, 5 reintentos y cola de errores.
+- Arquitectura v0.3.9: §5 corrige dueños y consumidores; `TutorReviewCompleted` pasa a `TutorReviewRecorded` (assessment); §6.4 crea la primera `WeeklyReview` con bloque 3 y tutor activo en cualquier orden; outbox con sobre completo.
+- `docs/specs/sync.md`: rutas con `/api/v1`.
+
+**Decisión para revisar:** aviso al admin cuando un trabajo cae a la cola de errores, y reproceso con un botón.
+**Qué revisar:** `docs/specs/api-eventos.md`; arquitectura §5, §5.1 y §6.4.
+**Tarjetas afectadas:** P0-15 (resuelta), H-004, H-005, H-108, H-202, H-205, P0-10 (notificaciones), H-605/H-606 (revisión semanal).
 
 ## 2026-12-22 · `docs-v0.8.14` · P0-16 Sincronización offline y conflictos
 

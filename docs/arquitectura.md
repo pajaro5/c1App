@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.3.8
+**Estado:** Borrador v0.3.9
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.3.9 (P0-15):** convenciones de la API, catálogo de endpoints de R0–R1 y de mutaciones de sync, catálogo de eventos, outbox con reintentos y cola de errores en `docs/specs/api-eventos.md`. Correcciones: `TutorReviewCompleted` pasa a `TutorReviewRecorded` de assessment; la primera `WeeklyReview` se crea con bloque 3 completo y tutor activo, en cualquier orden (§5, §6.4).
 
 **Cambios en v0.3.8 (P0-16):** §6.1 y ADR-028 remiten a `docs/specs/sync.md`: política por entidad, *push* y *pull* con cursor `server_seq`, mutaciones idempotentes, recálculo del ítem en el servidor, varios dispositivos, borradores sin pisarse, reloj y límites offline.
 
@@ -134,12 +136,13 @@ Cada módulo es dueño de su esquema en PostgreSQL. **Ningún módulo lee las ta
 | **content** | Listas de referencia (PHaVE…), `LexicalItem`/`LexicalSense`, `GrammarStructure`, banco tipo examen, `Subskill`, libros y capítulos del aprendiz | lexical_items, lexical_senses, grammar_structures, reference_lists, exam_items, subskills, books, chapters, captures | `ReferenceListImported`, `CaptureCreated` | — |
 | **learner** | `LearnerItem` con dos pistas FSRS, estados de dominio, `Attempt` (xAPI), `Draft` | learner_items, attempts, drafts | `AttemptRecorded`, `ItemStateChanged` | `CaptureCreated`, `EvaluationCompleted` |
 | **activities** | Generación de actividades por ítem y estado; tareas del capítulo; producción creativa; pasada de mejora | tasks, task_templates | `TaskAssigned` | `PlanSnapshotPublished` |
-| **assessment** | Evaluación con rúbricas (LLM), `TutorReview`, estimaciones por destreza, `ScoreBand`, evaluación inicial (`PlacementSession`), simulacros | evaluations, tutor_reviews, estimates, placement_sessions, mock_tests | `EvaluationCompleted`, `EstimateUpdated`, `PlacementBlockCompleted` | `AttemptRecorded` (producciones) |
-| **planning** | Plan en capas, guardas declarativas, `PlanAdjustment`, `PlanSnapshot`, trayectoria | plan_adjustments, plan_snapshots, trajectories | `PlanSnapshotPublished` | `EstimateUpdated`, `PlacementBlockCompleted`, `TutorReviewCompleted` |
-| **tutoring** | Panel por excepción, `WeeklyReview`, comentarios, alertas | weekly_reviews, comments, alerts | `WeeklyReviewCompleted`, `TutorReviewCompleted` | `EstimateUpdated`, `ItemStateChanged` |
+| **assessment** | Evaluación con rúbricas (LLM), `TutorReview`, estimaciones por destreza, `ScoreBand`, evaluación inicial (`PlacementSession`), simulacros | evaluations, tutor_reviews, estimates, placement_sessions, mock_tests | `EvaluationCompleted`, `EstimateUpdated`, `PlacementBlockCompleted`, `TutorReviewRecorded` | `AttemptRecorded` (producciones) |
+| **planning** | Plan en capas, guardas declarativas, `PlanAdjustment`, `PlanSnapshot`, trayectoria | plan_adjustments, plan_snapshots, trajectories | `PlanSnapshotPublished` | `EstimateUpdated`, `PlacementBlockCompleted`, `WeeklyReviewCompleted` |
+| **tutoring** | Panel por excepción, `WeeklyReview`, comentarios, alertas | weekly_reviews, comments, alerts | `WeeklyReviewCompleted` | `EstimateUpdated`, `ItemStateChanged`, `PlacementBlockCompleted`, `TutorLinked`, `TutorUnlinked`, `MasteryRecomputed` |
 | **analytics** | Dominio por subdestreza, `MasterySnapshot`, dosis, señales | mastery_current, mastery_snapshots, dose_weekly | `MasteryRecomputed` | `AttemptRecorded`, `EstimateUpdated` |
 
 ### 5.1 Eventos de dominio
+*v0.3.9:* catálogo completo (dueño, consumidores, payload), sobre del evento, despacho, reintentos y cola de errores en `docs/specs/api-eventos.md`. Convenciones de la API (`/api/v1`, Zod, errores RFC 9457) en el mismo documento.
 - Se escriben en una tabla `outbox` **en la misma transacción** que el cambio que los origina, y el worker los despacha (patrón *transactional outbox*). Así ningún evento se pierde si el proceso cae.
 - Los manejadores son **idempotentes** (clave: id del evento).
 
@@ -232,7 +235,7 @@ sequenceDiagram
 ### 6.4 Evaluación inicial y plan inicial
 1. Cada bloque completado publica `PlacementBlockCompleted`.
 2. `assessment` actualiza las estimaciones; `planning` genera un `PlanSnapshot` provisional (CU-59).
-3. Al terminar el bloque 3, `tutoring` crea la primera `WeeklyReview` en modo "evaluación inicial" (CU-60).
+3. `tutoring` crea la primera `WeeklyReview` en modo "evaluación inicial" (CU-60) cuando se cumplen las dos condiciones, en cualquier orden: bloque 3 completo (`PlacementBlockCompleted`) y un `TutorLink` activo (`TutorLinked`). Sin tutor no se crea (RN-54). *(v0.3.9, P0-15)*
 
 
 ### 6.5 Importación de PHaVE y aprendibilidad (v0.3.2, ADR-013 y ADR-036)
@@ -533,13 +536,18 @@ create table tutoring.weekly_reviews (
 );
 
 -- comunes
-create table public.outbox (
+create table public.outbox (      -- v0.3.9: sobre completo en docs/specs/api-eventos.md §5
   id uuid primary key,
   type text not null,
+  version int not null default 1,
+  producer text not null,
+  aggregate_id uuid,
+  learner_id uuid,
   payload jsonb not null,
   created_at timestamptz not null default now(),
   dispatched_at timestamptz
 );
+create index outbox_pending on public.outbox (id) where dispatched_at is null;
 create table public.audit_log (
   id uuid primary key,
   actor_id uuid,                 -- v0.3.5: nulo para eventos sin sesión (p. ej. pedir un enlace)
