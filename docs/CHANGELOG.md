@@ -65,7 +65,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - Actualización controlada de la PWA. 7 tests de seguridad en Playwright.
 - Arquitectura v0.4.2 (ADR-040, §11), casos de uso v0.8.12, sync.md §3.2 y §7, backlog H-205.
 
-**Decisiones del arquitecto para revisar ([Revisar] en la spec):**
+**Decisiones de Pablo (2026-12-22), marcadas [Pablo] en la spec:**
 - Borrar sin subir cuando la sesión se revoca.
 - Sin cifrado local en el MVP.
 
