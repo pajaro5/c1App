@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.6. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.7. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.7 (P0-12, P0-17):** CU-09, CU-10, CU-11 y CU-14 se apoyan en `docs/specs/srs.md` (máquina de estados, FSRS, mapeo y generador de sesión). Nuevas **RN-61 a RN-64**. Nombres de estado unificados (`produced_cued` en lugar de `produced_with_cue`).
 
 **Cambios en v0.8.6 (P0-07):** **CU-01 Crear cuenta e iniciar sesión** pasa a *fully dressed* (§5): registro cerrado por invitación, enlace mágico con código de 6 dígitos para la PWA instalada, Google opcional, sesión revocable en servidor y respuestas neutrales. Nuevas **RN-56 a RN-60**. Funciona en desarrollo local sin credenciales reales (arquitectura §10.1.1, ADR-037).
 
@@ -1042,7 +1044,7 @@ Escenario: Chunk duplicado
 ```gherkin
 Escenario: Sesión offline con producción abierta
   Dado que el aprendiz no tiene conexión
-  Y la cola incluye un ítem en estado "produced_with_cue"
+  Y la cola incluye un ítem en estado "produced_cued"
   Cuando el aprendiz escribe su respuesta
   Entonces el intento se guarda localmente como "pendiente de evaluación"
   Y el ítem no cambia de fecha FSRS hasta sincronizar
@@ -1103,6 +1105,11 @@ Escenario: Reconocer no basta para subir de estado
 - **RN-36 (v0.5).** Las actividades de reconocimiento actualizan la pista FSRS **receptiva**; las de recuerdo y producción, la **productiva** (ADR-022). El estado de dominio solo cambia con la productiva, salvo fallos repetidos de reconocimiento.
 - **RN-08.** La función de mapeo está versionada; cambiarla no reescribe el historial.
 - **RN-09.** FSRS y el estado de dominio son independientes: un ítem puede tener un intervalo largo y seguir en `recognized`.
+- **RN-61 (v0.8.7).** Un estado avanza un nivel con 2 éxitos (`good` o `easy`) en días locales distintos, en la familia de actividad que corresponde a ese estado. `hard` no suma ni reinicia.
+- **RN-62 (v0.8.7).** Fallo repetido = 2 `again` seguidos en la misma pista; baja exactamente un nivel, nunca por debajo de `noticed`.
+- **RN-63 (v0.8.7).** `transferred` no es terminal: sigue en mantenimiento productivo y un fallo repetido lo devuelve a `produced_free`.
+- **RN-64 (v0.8.7).** Dos acepciones nuevas del mismo phrasal verb no entran a la cola el mismo día.
+- **Especificación ejecutable:** `docs/specs/srs.md` (tabla estado × evento, parámetros FSRS, mapeo `map-v1`, generador de cola y Gherkin).
 
 **Por qué es crítico:** es la pieza que une pedagogía y motor. Es lo primero que conviene validar en el prototipo Mago de Oz con Anki.
 

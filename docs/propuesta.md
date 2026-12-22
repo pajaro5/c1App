@@ -8,6 +8,12 @@
 
 ---
 
+## Cambios en v0.8.6 (`docs-v0.8.12`)
+
+| Cambio | Origen | Secciones |
+|---|---|---|
+| Las reglas de estados de dominio, FSRS y generador de sesión pasan a una especificación ejecutable, `docs/specs/srs.md`, que manda donde no coincida con esta propuesta. Nombres únicos de estados (`produced_cued`, `produced_free`…); "Transferido" deja de ser terminal | P0-12, P0-17 | §6.2, §7.4, §7.5 |
+
 ## Cambios en v0.8.5 (`docs-v0.8.5`)
 
 | Cambio | Origen | Secciones |
@@ -384,7 +390,7 @@ stateDiagram-v2
     Transferido --> [*]
 ```
 
-**Reglas:**
+**Reglas** (*v0.8.6:* detalle ejecutable, nombres de estados y tabla de transiciones en `docs/specs/srs.md`; "Transferido" ya no es terminal, RN-63):
 - Avanzar requiere 2 éxitos espaciados en días distintos, en una actividad del estado correspondiente.
 - **Arrastrar, marcar o emparejar nunca suben un ítem más allá de "Reconocido".**
 - "Transferido" solo se alcanza por detección en producción libre no pedida por la tarea.
@@ -431,6 +437,8 @@ flowchart LR
 El planificador ajusta este esquema según las brechas detectadas (§5).
 
 ### 7.4 Función de mapeo producción → nota FSRS
+
+*v0.8.6:* versión ejecutable `map-v1`, con umbrales de latencia, en `docs/specs/srs.md` §4.3.
 
 | Resultado del intento | Nota FSRS |
 |---|---|

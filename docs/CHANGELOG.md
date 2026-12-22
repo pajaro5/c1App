@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.12` | 2026-12-22 | v0.8.6 | v0.8.7 | v0.3.6 | v0.2 | 20 |
 | `docs-v0.8.11` | 2026-12-22 | v0.8.5 | v0.8.6 | v0.3.5 | v0.2 | 20 |
 | `docs-v0.8.10` | 2026-12-22 | v0.8.5 | v0.8.6 | v0.3.4 | v0.2 | 20 |
 | `docs-v0.8.9` | 2026-12-22 | v0.8.5 | v0.8.6 | v0.3.4 | v0.2 | 20 |
@@ -15,6 +16,20 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.12` · P0-12 y P0-17 Estados SRS, FSRS y generador de sesión
+
+**Cambió:**
+- Nuevo `docs/specs/srs.md`: nombres únicos de estado; familias de actividad; tabla estado × evento × pista; RN-61 a RN-64; parámetros de `ts-fsrs` 6 (`fsrs-params-v1`); mapeo intento → nota (`map-v1`) con umbrales de latencia; ajuste por aprendibilidad; generador de cola y sesión con presupuesto de tiempo, nuevos condicionados, interferencia e intercalado; primer encuentro compacto en R1; Gherkin y vectores de prueba.
+- Arquitectura v0.3.6 §7: `learner.profiles`, `learner_items` con `CHECK` de estados y pistas nulables, `review_logs`.
+- Casos de uso v0.8.7: RN-61 a RN-64 en CU-14; `produced_with_cue` → `produced_cued`.
+- Propuesta v0.8.6: §6.2 y §7.4 remiten a la spec; "Transferido" ya no es terminal.
+- Backlog: H-201 a H-204 enlazan la spec; nombre de estado corregido en H-205.
+
+**Decisiones del arquitecto para revisar (marcadas [Revisar] en la spec):** `transferred` no terminal; intervalo máximo de 180 días; umbrales de latencia; ajuste de dificultad por aprendibilidad; sin nuevos si no caben los vencidos; reparto 45/45/10; primer encuentro compacto en R1; una sola pista por ítem y sesión.
+
+**Qué revisar:** `docs/specs/srs.md` completo; arquitectura §7 (`learner`).
+**Tarjetas afectadas:** P0-12, P0-17 (resueltas), H-102, H-201 a H-205, P0-16 (el servidor recalcula), P0-21.
 
 ## 2026-12-22 · `docs-v0.8.11` · P0-14 Modelo físico, parte de identidad
 

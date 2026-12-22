@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.3.5
+**Estado:** Borrador v0.3.6
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.3.6 (P0-12, P0-17):** §7, esquema `learner`: nueva `profiles` (zona horaria, tiempo de sesión, ritmos), `learner_items` con `CHECK` de estados unificados, pistas nulables hasta su estado, contadores de avance y fallos, un ítem por acepción o estructura, y nueva `review_logs`. Regla completa en `docs/specs/srs.md`.
 
 **Cambios en v0.3.5 (P0-14, parte identidad):** el esquema `identity` queda completo para R0 (§7): `invitations` (registro cerrado), tablas de Auth.js (`accounts`, `sessions`, `verification_tokens` con intentos fallidos), índice único de un rol por cuenta en el MVP, correo único sin distinguir mayúsculas, `users.status` sin `invited`, y `audit_log` con actor nulo, tipo de sujeto, índices y correo en hash. El resto del modelo físico sigue para R1.
 
@@ -375,17 +377,47 @@ create table content.subskills (
 );
 
 -- learner
+create table learner.profiles (
+  learner_id uuid primary key references identity.users(id),
+  timezone text not null default 'America/Bogota',  -- IANA; define el "día" del aprendiz (RN-61)
+  session_target_minutes int not null default 18 check (session_target_minutes between 5 and 60),
+  new_items_per_day int not null default 10,        -- RN-01
+  core_pace_per_day int not null default 4          -- H-202
+);
+-- v0.3.6 (P0-12, P0-17): ver docs/specs/srs.md
 create table learner.learner_items (
   id uuid primary key,
   learner_id uuid not null,
   sense_id uuid,                 -- o structure_id
   structure_id uuid,
-  mastery_state text not null,   -- captured|noticed|recognised|cued|free|transferred
-  receptive_fsrs jsonb not null, -- stability, difficulty, due, reps, lapses, state
-  productive_fsrs jsonb not null,
+  mastery_state text not null check (mastery_state in
+    ('captured','noticed','recognized','produced_cued','produced_free','transferred')),
+  receptive_fsrs jsonb,          -- nula hasta 'noticed'; stability, difficulty, due, reps, lapses, state
+  productive_fsrs jsonb,         -- nula hasta 'recognized'
+  advance_days date[] not null default '{}',   -- días locales con éxito en el estado actual (RN-61)
+  consecutive_again jsonb not null default '{"receptive": 0, "productive": 0}',  -- RN-62
   origin text not null check (origin in ('capture','core','placement','tutor')),
   version int not null default 1,
-  check ((sense_id is null) <> (structure_id is null))
+  check ((sense_id is null) <> (structure_id is null)),
+  check (mastery_state = 'captured' or receptive_fsrs is not null),
+  check (mastery_state in ('captured','noticed') or productive_fsrs is not null)
+);
+create unique index learner_items_one_per_sense on learner.learner_items (learner_id, sense_id) where sense_id is not null;
+create unique index learner_items_one_per_structure on learner.learner_items (learner_id, structure_id) where structure_id is not null;
+create table learner.review_logs (
+  id uuid primary key,
+  attempt_id uuid not null unique,        -- idempotencia: un ReviewLog por intento
+  learner_item_id uuid not null references learner.learner_items(id),
+  track text not null check (track in ('receptive','productive')),
+  grade text not null check (grade in ('again','hard','good','easy')),
+  state_before text not null,
+  state_after text not null,
+  fsrs_before jsonb,
+  fsrs_after jsonb not null,
+  mapping_version text not null,          -- 'map-v1' (RN-08)
+  params_version text not null,           -- 'fsrs-params-v1'
+  fsrs_lib_version text not null,         -- versión exacta de ts-fsrs
+  reviewed_at timestamptz not null
 );
 create table learner.attempts (
   id uuid primary key,           -- generado en el cliente; deduplica la sincronización

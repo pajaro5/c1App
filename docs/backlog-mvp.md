@@ -308,7 +308,7 @@ Escenario: Sin aprobado ni reprobado (RN-45)
 
 **H-201 · Registrar intento y reprogramar** · L
 Como estudiante, quiero que cada respuesta reprograme el ítem según lo bien que lo produje, para repasar justo cuando lo necesito.
-- CU: CU-14 · ADR-022, ADR-028 · Dependencias: H-102
+- CU: CU-14 · ADR-022, ADR-028 · Spec: `docs/specs/srs.md` §3, §4 y §7 (v0.8.12) · Dependencias: H-102
 ```gherkin
 Escenario: Reconocer actualiza la pista receptiva (RN-36)
   Dado un ítem en "noticed"
@@ -329,7 +329,7 @@ Escenario: Mapeo versionado (RN-08)
 
 **H-202 · Generar la cola diaria y sembrar PHaVE** · M
 Como estudiante, quiero que cada día la app me prepare repasos y unas pocas acepciones nuevas del núcleo, para avanzar sin saturarme.
-- CU: CU-09, CU-45 · `ExamTarget`: UoE 1 · Dependencias: H-201, H-108
+- CU: CU-09, CU-45 · `ExamTarget`: UoE 1 · Spec: `docs/specs/srs.md` §5 (v0.8.12) · Dependencias: H-201, H-108
 ```gherkin
 Escenario: Tope del núcleo
   Dado un límite de 10 ítems nuevos y ritmo PHaVE de 4 al día
@@ -345,7 +345,7 @@ Escenario: Avance de banda
 
 **H-203 · Tres actividades tipo H5P** · L
 Como estudiante, quiero practicar cada ítem con una actividad acorde a su estado (arrastrar palabras, completar el hueco, escribir desde la definición), para pasar de reconocer a producir.
-- CU: CU-11.2, CU-11.3 · Pantalla: `Practice` (escala de estados) · `ExamTarget`: UoE 1, 2, 4 · Dependencias: H-201
+- CU: CU-11.2, CU-11.3 · Spec: `docs/specs/srs.md` §2 y §3.3 · Pantalla: `Practice` (escala de estados) · `ExamTarget`: UoE 1, 2, 4 · Dependencias: H-201
 ```gherkin
 Escenario: La actividad depende del estado
   Dado un ítem en "recognized"
@@ -360,7 +360,7 @@ Escenario: Objetivos táctiles
 
 **H-204 · Sesión diaria** · L
 Como estudiante, quiero una sesión de 15–20 minutos con repaso, bloque del día y cierre, para estudiar a diario en poco tiempo.
-- CU: CU-10 · Pantalla: `Main` (Today) e inicio de sesión; cierre en `SessionClose` · Dependencias: H-202, H-203
+- CU: CU-10 · Spec: `docs/specs/srs.md` §5.2–5.5 · Pantalla: `Main` (Today) e inicio de sesión; cierre en `SessionClose` · Dependencias: H-202, H-203
 ```gherkin
 Escenario: Práctica disponible tras el bloque 1
   Dado que el estudiante completó solo el bloque 1
@@ -385,7 +385,7 @@ Como estudiante, quiero practicar en el bus sin señal y que todo se suba despu�
 ```gherkin
 Escenario: Sesión offline con producción abierta
   Dado que el estudiante no tiene conexión
-  Y la cola incluye un ítem en "produced_with_cue" que requiere el LLM
+  Y la cola incluye un ítem en "produced_cued" que requiere el LLM
   Cuando escribe su respuesta
   Entonces el intento se guarda localmente como "pending evaluation"
   Y la fecha FSRS del ítem no cambia hasta sincronizar
