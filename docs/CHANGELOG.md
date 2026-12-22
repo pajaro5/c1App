@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.9` | 2026-12-22 | v0.8.5 | v0.8.6 | v0.3.4 | v0.2 | 20 |
 | `docs-v0.8.8` | 2026-12-22 | v0.8.5 | v0.8.5 | v0.3.3 | v0.2 | 20 |
 | `docs-v0.8.7` | 2026-12-21 | v0.8.5 | v0.8.5 | v0.3.3 | v0.2 | 20 |
 | `docs-v0.8.6` | 2026-12-21 | v0.8.5 | v0.8.5 | v0.3.3 | v0.2 | 20 |
@@ -12,6 +13,19 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.9` · P0-07 CU-01 y autenticación en local
+
+**Decisión de Pablo:** las credenciales de OAuth, SMTP y DigitalOcean son para el despliegue en el servidor; ahora se trabaja en local.
+
+**Cambió:**
+- Casos de uso v0.8.6: **CU-01** *fully dressed* (§5). Registro cerrado por invitación; enlace mágico más código de 6 dígitos para la PWA instalada; Google opcional; sesión revocable en el servidor; respuestas neutrales. Nuevas RN-56 a RN-60.
+- Arquitectura v0.3.4: nueva §10.1.1 (autenticación local con Mailpit, Google solo si hay variables, sin atajos de login, tabla de variables y `.env.example`) y **ADR-037**.
+- Backlog: H-001 con escenario "sin credenciales reales"; H-004 corrige el escenario del enlace mágico (antes creaba cuenta a cualquier correo, en contra del registro cerrado de ADR-035) y suma correo sin invitación, código en la PWA y Google no configurado.
+- Mockup `SignIn`: el texto menciona el enlace y el código de 6 dígitos.
+
+**Qué revisar:** casos de uso §5 (CU-01); arquitectura §10.1.1 y ADR-037; backlog H-001 y H-004.
+**Tarjetas afectadas:** P0-07 (lista para R0), #82 (bloqueantes R0), P0-32 y H-003 (credenciales y runbook de producción, después), P0-11 (cierre de sesión y PWA), P0-29 (pantalla de código en `SignIn`).
 
 ## 2026-12-22 · `docs-v0.8.8` · C-01 Evaluación inicial, bloque 1 (validada)
 
