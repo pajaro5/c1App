@@ -1,0 +1,140 @@
+# C-01 · Etapa 1 de Use of English y Reading: 12 ítems de enrutamiento (CU-02d, H-107, RN-44).
+# Todos los ítems son ORIGINALES (redactados por Claude). Formato inspirado en el C1 Advanced Handbook; no se copia material de examen.
+# Enrutamiento: >= 8/12 -> etapa 2 difícil; < 8/12 -> etapa 2 fácil (RN-44).
+# difficulty: 1 (B2), 2 (B2+/C1), 3 (C1). Estado: draft, pendiente de validación de Pablo (CU-41).
+version: 0.1.1
+status: draft
+routing_threshold: 8
+part4_instructions: "Complete the second sentence so that it means the same as the first. Use between three and six words, including the word given. Do not change the word given."
+items:
+  - id: R1-01
+    part: 1
+    subskill: RUE1.COLLOC
+    difficulty: 2
+    prompt: "The new policy has ___ in for a great deal of criticism from teachers."
+    options: ["come", "run", "gone", "got"]
+    answer: 0
+    explanation: "'Come in for criticism' is a fixed expression meaning 'receive criticism'. The other verbs do not form it."
+    status: draft
+  - id: R1-02
+    part: 1
+    subskill: RUE1.COLLOC
+    difficulty: 2
+    prompt: "She was ___ aware that her decision would upset some of her colleagues."
+    options: ["fully", "heavily", "greatly", "strongly"]
+    answer: 0
+    explanation: "'Fully aware' is the natural collocation; the others do not combine with 'aware'."
+    status: draft
+  - id: R1-03
+    part: 1
+    subskill: RUE1.PRECIS
+    difficulty: 2
+    prompt: "It never ___ to me that she might be telling the truth."
+    options: ["occurred", "struck", "happened", "crossed"]
+    answer: 0
+    explanation: "'It occurred to me that...' means 'the idea came to me'. 'Struck' needs an object: 'it struck me that...'. 'Crossed' is used with 'mind': 'it never crossed my mind'."
+    status: draft
+  - id: R1-04
+    part: 2
+    subskill: RUE2.LINK
+    difficulty: 1
+    prompt: "___ the fact that he had trained for months, he failed to finish the race."
+    answer_text: ["despite", "notwithstanding"]
+    explanation: "'Despite the fact that' shows contrast; 'notwithstanding' is also possible but more formal. 'In spite' would need 'of', so it does not fit one gap."
+    status: draft
+  - id: R1-05
+    part: 2
+    subskill: RUE2.LINK
+    difficulty: 3
+    prompt: "Hardly had we sat down ___ the fire alarm went off."
+    answer_text: ["when", "before"]
+    explanation: "'Hardly ... when' is a fixed pattern with inversion for one event happening immediately after another; 'before' is also accepted."
+    status: draft
+  - id: R1-06
+    part: 3
+    subskill: RUE3.PREFIX
+    difficulty: 2
+    prompt: "Nobody guessed what would happen: the ending of the film was completely ______. (PREDICT)"
+    answer_text: ["unpredictable"]
+    explanation: "Adjective with the negative prefix un- and the suffix -able; the context ('nobody guessed') requires the negative."
+    status: draft
+  - id: R1-07
+    part: 3
+    subskill: RUE3.SUFFIX
+    difficulty: 3
+    prompt: "Recent figures show a further ______ of the gap between rich and poor. (WIDE)"
+    answer_text: ["widening"]
+    explanation: "After 'a further' we need a noun: 'widening' (from the verb 'widen')."
+    status: draft
+  - id: R1-08
+    part: 4
+    subskill: RUE4.GRAM
+    difficulty: 2
+    prompt: "I regret not studying harder for the test. (WISH) I ______ harder for the test."
+    answer_text: ["wish I had studied", "wish I'd studied", "wish that I had studied", "wish that I'd studied"]
+    explanation: "'Wish' + past perfect expresses regret about the past."
+    status: draft
+  - id: R1-09
+    part: 4
+    subskill: RUE4.LEX
+    difficulty: 3
+    prompt: "People say he is a brilliant cook. (REPUTATION) He ______ a brilliant cook."
+    answer_text: ["has a reputation for being", "has a reputation of being", "has the reputation of being", "has a reputation as", "has a reputation as being", "has got a reputation for being", "has got a reputation as"]
+    explanation: "'Have a reputation for being / as' expresses what people generally say about someone."
+    status: draft
+  - id: R1-10
+    part: 5
+    subskill: RUE5.MAIN
+    difficulty: 2
+    passage: P1
+    prompt: "What is the main point of the text?"
+    options:
+      - "Children learn languages more efficiently than adults in every respect."
+      - "The belief that adults cannot learn languages well is too simple."
+      - "Adults should focus on pronunciation before grammar."
+      - "Most research on adult learners is unreliable."
+    answer: 1
+    explanation: "The text moves from the old 'losing battle' view to a 'more nuanced picture' and ends saying it is rarely too late."
+    status: draft
+  - id: R1-11
+    part: 5
+    subskill: RUE5.OPINION
+    difficulty: 2
+    passage: P1
+    prompt: "What does Mira Castell think?"
+    options:
+      - "Age matters less than time and attitude."
+      - "Adults should avoid making mistakes."
+      - "Recent research is of little value."
+      - "Starting a language late is a disadvantage."
+    answer: 0
+    explanation: "She says age is rarely the obstacle; time and willingness to sound foolish matter more."
+    status: draft
+  - id: R1-12
+    part: 5
+    subskill: RUE5.IMPLIC
+    difficulty: 3
+    passage: P1
+    prompt: "What do some linguists suggest about the studies?"
+    options:
+      - "Adult learners are usually better educated than children."
+      - "The results may not apply to typical learners."
+      - "Volunteers tend to exaggerate their progress."
+      - "Children's advantage in pronunciation is a myth."
+    answer: 1
+    explanation: "They say the studies favour motivated, well-educated volunteers, so 'the average learner' may not see the same results."
+    status: draft
+passages:
+  - id: P1
+    title: "Too late to learn?"
+    text: >-
+      For decades, the received wisdom was that adults who take up a new language are fighting a losing battle.
+      Children, we were told, absorb grammar effortlessly, while grown-ups can at best hope for a serviceable,
+      heavily accented approximation. Recent research paints a more nuanced picture. Adults, it turns out, often
+      progress faster than children in the early stages, precisely because they can reason about rules, use their
+      first language as a scaffold and organise their own study. Where children do retain an edge is in
+      pronunciation and in the sheer number of hours they spend surrounded by the language. The researcher Mira
+      Castell is blunt about what this means: "Age is rarely the real obstacle. Time, and the willingness to sound
+      foolish for a while, matter far more." Not everyone is convinced. Some linguists argue that the studies
+      favour motivated, well-educated volunteers, and that the average learner may find the picture less rosy.
+      Even so, few would now claim that it is ever simply too late to start.

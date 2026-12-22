@@ -81,7 +81,7 @@ Estas tareas bloquean historias de código. Las hace Pablo, o alguien con criter
 
 | ID | Entregable | Bloquea | Para cuándo |
 |---|---|---|---|
-| **C-01** | Banco de la evaluación inicial: 10 descriptores "can do" B2/C1; prueba de vocabulario sí/no por bandas de frecuencia con pseudopalabras (≈ 60 palabras + 20 pseudopalabras); 20 ítems PHaVE de reconocimiento (bandas 1–3); **etapa 1** de UoE y Reading (12 ítems de enrutamiento). Cada ítem con su parte y subdestreza. | H-104 a H-107 | Iteración 1 |
+| **C-01** | Banco de la evaluación inicial: 10 descriptores "can do" B2/C1; prueba de vocabulario sí/no por bandas de frecuencia con pseudopalabras (≈ 60 palabras + 20 pseudopalabras); 20 ítems PHaVE de reconocimiento (bandas 1 y 2, 10 por banda, como pide el Gherkin de H-106; v0.8.7); **etapa 1** de UoE y Reading (12 ítems de enrutamiento). Cada ítem con su parte y subdestreza. | H-104 a H-107 | Iteración 1 |
 | **C-02** | Banco de la evaluación inicial, segunda parte: **etapa 2** fácil y difícil (12–16 ítems cada una); 2 extractos de Listening (Part 1 y Part 3) con audio; consigna del ensayo reducido; consigna del long turn y 2 preguntas de Part 4. | H-401 a H-404 | Iteración 4 |
 | **C-03** | Taxonomía de subdestrezas (`Subskill`) por parte del examen, empezando por UoE 1–4, Reading 5–8 y Writing. | H-103, H-703 | Iteración 1 |
 | **C-04** | Muestras ancla de Writing: al menos un texto por banda (2 a 5) para ensayo y para email, con bandas por criterio justificadas. | H-411 | Iteración 4 |
