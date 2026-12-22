@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.11` | 2026-12-22 | v0.8.5 | v0.8.6 | v0.3.5 | v0.2 | 20 |
 | `docs-v0.8.10` | 2026-12-22 | v0.8.5 | v0.8.6 | v0.3.4 | v0.2 | 20 |
 | `docs-v0.8.9` | 2026-12-22 | v0.8.5 | v0.8.6 | v0.3.4 | v0.2 | 20 |
 | `docs-v0.8.8` | 2026-12-22 | v0.8.5 | v0.8.5 | v0.3.3 | v0.2 | 20 |
@@ -14,6 +15,19 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.11` · P0-14 Modelo físico, parte de identidad
+
+**Cambió:** arquitectura v0.3.5, §7. El esquema `identity` queda completo para R0:
+- Nueva `identity.invitations` (registro cerrado, 7 días, una pendiente por correo, capacidades solo para admin). `users.status` pierde `invited`: la cuenta se crea al aceptar la invitación.
+- Tablas de Auth.js propias en `identity`: `accounts` (sin tokens de Google), `sessions` (revocables) y `verification_tokens` con `failed_attempts` (RN-57).
+- `user_roles_one_role_mvp`: la regla "una cuenta, un rol" también en la base; se borra el índice para habilitar el multirol.
+- Correo único sin distinguir mayúsculas (`lower(email)`).
+- `audit_log`: `actor_id` nulo para eventos sin sesión, `subject_type`, índices, solo inserción y correo en hash (HMAC).
+- Reglas de aplicación con test: capacidades solo para admin; roles correctos en `tutor_links`.
+
+**Qué revisar:** arquitectura §7, bloque `identity` y `audit_log`.
+**Tarjetas afectadas:** P0-14 (identidad lista; el resto del modelo sigue para R1), #82 (bloqueantes R0: completos), H-004, H-005, P0-09 (retención del registro).
 
 ## 2026-12-22 · `docs-v0.8.10` · P0-29 Design system mínimo, navegación y accesibilidad
 
