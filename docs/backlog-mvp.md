@@ -869,7 +869,7 @@ Como estudiante, quiero ver qué cambió en mi plan y por qué, y poder responde
 
 **H-608 · Exportar y borrar mis datos** · M
 Como estudiante, quiero descargar todos mis datos y poder borrar mi cuenta, para tener control sobre ellos.
-- CU: CU-24, CU-24a · Pantalla: `MyData` · Dependencias: H-005
+- CU: CU-24, CU-24a · Spec: `docs/specs/privacidad.md` (v0.8.28) · Pantalla: `MyData` · Dependencias: H-005
 ```gherkin
 Escenario: Exportar
   Cuando pide la exportación
@@ -879,6 +879,16 @@ Escenario: Borrar
   Cuando confirma el borrado
   Entonces sus datos personales y su texto del libro desaparecen de la base
   Y la auditoría conserva solo identificadores anónimos
+
+Escenario: Periodo de gracia (RN-80)
+  Dado que pidió el borrado hace 3 días
+  Cuando entra y elige "Cancel deletion"
+  Entonces la cuenta vuelve con todos sus datos
+
+Escenario: Restaurar una copia (RN-81)
+  Dado un estudiante borrado ayer
+  Cuando se restaura la copia de hace 5 días
+  Entonces el borrado se vuelve a aplicar antes de abrir la app
 ```
 
 > **Fin de R3.** Puede entrar el primer estudiante externo. Antes de abrir a terceros: revisión legal de la ley de protección de datos aplicable (propuesta §9D.7).

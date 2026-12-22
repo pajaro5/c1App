@@ -52,6 +52,7 @@
 | analytics | `mastery_current`, `mastery_snapshots` | R4 | puntuacion.md §9 |
 | analytics | `dose_weekly` | R4 | Pendiente (analítica de dosis, propuesta §9C.4) |
 | sync | `server_seq` (secuencia), `processed_mutations` | R1 | sync.md §8 |
+| identity | `data_requests`, `erasure_log` (+ `anchor_contribution` en `consents`) | R3 | privacidad.md §10 |
 | ai | `usage_ledger` | R1 (LLM de contenido) / R2 | voz.md §7 |
 | public | `outbox`, `audit_log` | R0 | api-eventos.md §5, arquitectura §7 |
 
@@ -64,7 +65,7 @@ create table identity.consents (
   id uuid primary key,
   user_id uuid not null references identity.users(id),
   kind text not null check (kind in (
-    'privacy_notice',        -- aviso de privacidad aceptado al entrar (P0-09)
+    'privacy_notice',        -- aviso de privacidad aceptado al entrar (P0-09; 'anchor_contribution' en privacidad.md §10)
     'llm_transfer',          -- RN-69: textos procesados por DeepSeek (China)
     'voice_recording',       -- H-403: grabar y evaluar la voz
     'tutor_link_scope'       -- alcance aceptado de un TutorLink (subject_id = tutor_link)

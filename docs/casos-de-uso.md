@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.16. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.17. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.17 (P0-09):** CU-24, CU-24a y CU-24b se especifican en `docs/specs/privacidad.md`. Nuevas RN-79 a RN-82.
 
 **Cambios en v0.8.16 (P0-08):** CU-55 y CU-53 se especifican en `docs/specs/autorizacion.md` (ciclo del vínculo, alcance, revocación, comentarios y matriz de autorización). Nuevas RN-75 a RN-78.
 
@@ -772,6 +774,10 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 - **RN-76 (v0.8.16).** Quitar `adjust` o revocar el vínculo deja sin efecto los ajustes del tutor en el siguiente cálculo del plan. Al revocar, el tutor pierde todo el acceso, también al historial; lo que hizo queda en el historial del estudiante.
 - **RN-77 (v0.8.16).** Sin vínculo activo, o con un recurso de otro estudiante, la API responde 404. Con vínculo pero sin alcance, responde 403 `insufficient_scope` (§4).
 - **RN-78 (v0.8.16).** El estudiante ve en `MyData` cuántos días miró su tutor cada tipo de dato en la semana (§7).
+- **RN-79 (v0.8.17).** La exportación se descarga solo con sesión activa, caduca a las 24 h y se permite una al día (`docs/specs/privacidad.md` §4).
+- **RN-80 (v0.8.17).** Borrar la cuenta tiene 7 días de gracia; después cada módulo borra sus datos, incluidos los intentos (excepción legal al append-only). Solo quedan consentimientos y auditoría sin correo ni nombre (§5).
+- **RN-81 (v0.8.17).** Toda restauración de copia vuelve a aplicar los borrados de `identity.erasure_log` antes de abrir la app (§5.4).
+- **RN-82 (v0.8.17).** Retirar el consentimiento de voz borra el audio guardado en menos de 24 h (§3).
 - **RN-54.** Sin `TutorLink` activo: CU-60 no aplica (el plan inicial queda provisional), las bandas LLM se marcan "sin revisión humana", CU-56 se sustituye por la autorrevisión guiada del estudiante, CU-54 no envía alertas y CU-18 va a CU-25a.
 - **RN-55 (v0.8.4, P0-37).** La aprendibilidad de una acepción llega **nula** de la importación y la **infiere el tutor** con la evidencia de sus estudiantes; queda auditada (quién, cuándo, motivo) y solo afecta siembras futuras. Nula no bloquea nada. Pantalla pendiente en P0-30.
 

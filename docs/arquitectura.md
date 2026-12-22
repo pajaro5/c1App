@@ -699,7 +699,7 @@ flowchart LR
 
 - **Un Droplet** pequeño (2 GB de RAM es razonable para 20 usuarios; verificar en la calculadora de DigitalOcean) con Docker Compose: `caddy`, `app`, `worker`, `postgres`.
 - **Caddy** obtiene y renueva el certificado HTTPS automáticamente.
-- **Copias de seguridad:** `pg_dump` diario cifrado a Spaces, retención de 30 días, más las copias automáticas del Droplet. **Prueba de restauración mensual** documentada: una copia que nunca se restauró no es una copia.
+- **Copias de seguridad:** `pg_dump` diario cifrado a Spaces, retención de 30 días, más las copias automáticas del Droplet. **Prueba de restauración mensual** documentada: una copia que nunca se restauró no es una copia. *v0.4.8:* toda restauración vuelve a aplicar `identity.erasure_log` antes de abrir la app (`docs/specs/privacidad.md` §5.4).
 - **Cuándo pasar a PostgreSQL administrado de DigitalOcean:** si se supera ~100 estudiantes, si hay ingresos que lo justifiquen o si se necesita recuperación a un punto en el tiempo.
 - **Entornos:** local y producción. Un entorno de pruebas (*staging*) se agrega cuando haya más de un tutor externo usando la app.
 
@@ -719,7 +719,7 @@ flowchart LR
 - **Datos mínimos:** el texto del libro del estudiante es privado (ADR-010); el audio solo se guarda si el estudiante lo entrega para revisión, y se borra según una política de retención.
 - **Proveedores de IA:** configuración sin entrenamiento con los datos enviados; nunca se envían nombre ni correo, solo el texto a evaluar.
 - **Secretos** en variables de entorno del Droplet, fuera del repositorio.
-- **Exportar y borrar datos** (CU-24, CU-24a) implementados desde el MVP.
+- **Exportar y borrar datos** (CU-24, CU-24a) implementados desde el MVP. *v0.4.8:* detalle, inventario y retención en `docs/specs/privacidad.md`.
 - **Registro auditable** de ajustes, revisiones y accesos del tutor, y de los cambios de cuentas, roles y vínculos hechos por el admin.
 
 ### 11.1 Identidad, roles y administración (v0.3, ADR-035)
