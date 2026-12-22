@@ -1,0 +1,115 @@
+# C-02 · Listening de la evaluación inicial, bloque 2 (CU-02e, H-402). Dos extractos: Part 1 y Part 3.
+# Guiones ORIGINALES (redactados por Claude). Formato inspirado en el C1 Advanced Handbook; no se copia material de examen.
+# Audio: pendiente de grabar o sintetizar con el proveedor de voz (P0-27, ADR-034). Cada extracto usa UNA variedad
+# de inglés de principio a fin (D7: ambas variedades, con coherencia dentro de cada texto).
+# Se escucha dos veces, como en el examen. La transcripción se muestra después de responder (accesibilidad, propuesta §10).
+# La app baraja las opciones al mostrarlas; 'answer' es el índice en esta lista.
+# Estado: draft, pendiente de validación de Pablo (CU-41).
+version: 0.1.0
+status: draft
+plays: 2
+extracts:
+  - id: LX1
+    part: 1
+    variety: american
+    voices: [{speaker: M, description: "man, 30s, relaxed"}, {speaker: F, description: "woman, 30s, lively"}]
+    context: "You hear two friends talking about a cooking course."
+    audio: pending
+    script:
+      - {speaker: M, text: "So, did you end up signing up for that evening cooking class?"}
+      - {speaker: F, text: "I did, and honestly, I nearly didn't go back after the first night. The instructor spent forty minutes on how to hold a knife."}
+      - {speaker: M, text: "That sounds kind of useful, though."}
+      - {speaker: F, text: "That's what I tell myself now. At the time I just wanted to make an actual meal. But by week three I was chopping twice as fast as anyone else, so I guess he knew what he was doing."}
+      - {speaker: M, text: "Would you recommend it?"}
+      - {speaker: F, text: "To someone patient, yes. If you're after quick recipes, you're better off watching videos. It's more about technique than dishes."}
+    items:
+      - id: LX1-1
+        subskill: L1.FEELING
+        difficulty: 2
+        prompt: "How did the woman feel after the first class?"
+        options:
+          - "Impatient to cook something real."
+          - "Embarrassed by her lack of skill."
+          - "Confused by the instructions."
+          - "Relieved that it was easier than expected."
+        answer: 0
+        explanation: "'At the time I just wanted to make an actual meal' and she 'nearly didn't go back'."
+        status: draft
+      - id: LX1-2
+        subskill: L1.OPINION
+        difficulty: 2
+        prompt: "What does the woman think of the course?"
+        options:
+          - "It suits people who want to improve their basic skills."
+          - "It is better than learning from videos for everyone."
+          - "The instructor moves too quickly."
+          - "It teaches a wide range of dishes."
+        answer: 0
+        explanation: "She recommends it 'to someone patient' because it is 'more about technique than dishes'."
+        status: draft
+  - id: LX3
+    part: 3
+    variety: british
+    voices: [{speaker: I, description: "radio interviewer, man, 50s"}, {speaker: H, description: "Hannah Price, woman, 40s, warm, northern English"}]
+    context: "You hear an interview with Hannah Price, who runs a community bicycle workshop."
+    audio: pending
+    script:
+      - {speaker: I, text: "My guest today is Hannah Price, who runs a community bike workshop in Leeds. Hannah, how did it all start?"}
+      - {speaker: H, text: "Almost by accident, really. I'd been fixing my own bikes for years, and neighbours started leaving theirs outside my door with little notes. At some point I realised I was spending every weekend in the garden shed, and I thought, there must be a better way of doing this."}
+      - {speaker: I, text: "And the better way was to teach people rather than fix things for them?"}
+      - {speaker: H, text: "Exactly. If I repair your puncture, you're back next month. If I show you how, you never need me again, which, from a business point of view, is a terrible idea! But that was never really the point."}
+      - {speaker: I, text: "Who comes to the workshop?"}
+      - {speaker: H, text: "I assumed it'd be mostly students on tight budgets, and there are some, but the biggest group is actually people over sixty. A lot of them haven't ridden for decades and they're a bit nervous. Fixing the bike themselves seems to give them the confidence to get back on it."}
+      - {speaker: I, text: "You've had some funding from the council. Has that changed things?"}
+      - {speaker: H, text: "It's made us more secure, certainly. The downside is the paperwork. I sometimes feel I spend more time filling in forms than holding a spanner. But I'm not complaining. Without that money we'd have closed last winter."}
+      - {speaker: I, text: "What's next?"}
+      - {speaker: H, text: "We're starting sessions in two secondary schools in the spring. Teenagers can be a tough audience, so I'm slightly terrified, but if we can get even a handful of them cycling to school instead of being driven, it'll be worth it."}
+    items:
+      - id: LX3-1
+        subskill: L3.DETAIL
+        difficulty: 2
+        prompt: "Why did Hannah start the workshop?"
+        options:
+          - "Repairing other people's bikes was taking up too much of her time."
+          - "She wanted to earn money from her hobby."
+          - "Her neighbours asked her to give them lessons."
+          - "She needed more space than her garden shed."
+        answer: 0
+        explanation: "She was 'spending every weekend in the garden shed' fixing neighbours' bikes and looked for 'a better way'."
+        status: draft
+      - id: LX3-2
+        subskill: L3.ATTITUDE
+        difficulty: 3
+        prompt: "What is Hannah's attitude to teaching people rather than repairing their bikes?"
+        options:
+          - "She knows it makes little business sense but does not mind."
+          - "She regrets that fewer customers come back."
+          - "She thinks it makes the workshop more profitable."
+          - "She finds it more tiring than doing the repairs herself."
+        answer: 0
+        explanation: "'From a business point of view, [it] is a terrible idea! But that was never really the point.'"
+        status: draft
+      - id: LX3-3
+        subskill: L3.DETAIL
+        difficulty: 2
+        prompt: "What surprised Hannah about the people who use the workshop?"
+        options:
+          - "Many of them are older people."
+          - "Most of them are students."
+          - "Few of them know how to ride a bike."
+          - "They are nervous about using tools."
+        answer: 0
+        explanation: "She 'assumed' students, but 'the biggest group is actually people over sixty'."
+        status: draft
+      - id: LX3-4
+        subskill: L3.PURPOSE
+        difficulty: 3
+        prompt: "How does Hannah feel about the council funding?"
+        options:
+          - "Grateful, despite the extra administration."
+          - "Annoyed that it arrived too late."
+          - "Worried that it will not continue."
+          - "Unsure whether it was worth applying for."
+        answer: 0
+        explanation: "She complains about the paperwork but adds 'I'm not complaining. Without that money we'd have closed'."
+        status: draft

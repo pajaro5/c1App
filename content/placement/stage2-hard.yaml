@@ -1,0 +1,161 @@
+# C-02 · Etapa 2 DIFÍCIL de Use of English y Reading (CU-02d, H-401, RN-44). Se asigna con >= 8/12 en la etapa 1.
+# Todos los ítems son ORIGINALES (redactados por Claude). Formato inspirado en el C1 Advanced Handbook; no se copia material de examen.
+# 14 ítems: Part 1 ×3, Part 2 ×3, Part 3 ×3, Part 4 ×2, Part 5 ×3 (un texto). difficulty: 1 (B2), 2 (B2+/C1), 3 (C1).
+# La app baraja las opciones al mostrarlas; 'answer' es el índice en esta lista.
+# Estado: draft, pendiente de validación de Pablo (CU-41).
+version: 0.1.0
+status: draft
+stage: hard
+part4_instructions: "Complete the second sentence so that it means the same as the first. Use between three and six words, including the word given. Do not change the word given."
+items:
+  - id: H2-01
+    part: 1
+    subskill: RUE1.IDIOM
+    difficulty: 2
+    prompt: "After months of negotiation, the two companies finally saw ___ to eye on the terms of the deal."
+    options: ["eye", "face", "head", "hand"]
+    answer: 0
+    explanation: "'See eye to eye' is an idiom meaning 'agree'."
+    status: draft
+  - id: H2-02
+    part: 1
+    subskill: RUE1.COMPL
+    difficulty: 3
+    prompt: "She ___ him of having taken the money without asking."
+    options: ["accused", "blamed", "charged", "criticised"]
+    answer: 0
+    explanation: "'Accuse someone of' + -ing. 'Blame' and 'criticise' take 'for'; 'charge' takes 'with'."
+    status: draft
+  - id: H2-03
+    part: 1
+    subskill: RUE1.PRECIS
+    difficulty: 3
+    prompt: "The report ___ attention to the growing number of young people leaving rural areas."
+    options: ["draws", "pulls", "catches", "holds"]
+    answer: 0
+    explanation: "'Draw attention to' means 'make people notice'. 'Catch' and 'hold' attention take no 'to'; 'pull' does not collocate."
+    status: draft
+  - id: H2-04
+    part: 2
+    subskill: RUE2.LINK
+    difficulty: 2
+    prompt: "Not ___ did she apologise, but she also offered to pay for the damage."
+    answer_text: ["only"]
+    explanation: "'Not only … but also' with inversion after the negative adverbial."
+    status: draft
+  - id: H2-05
+    part: 2
+    subskill: RUE2.FIXED
+    difficulty: 3
+    prompt: "The more you practise, ___ more confident you will become."
+    answer_text: ["the"]
+    explanation: "Double comparative: 'the more …, the more …'."
+    status: draft
+  - id: H2-06
+    part: 2
+    subskill: RUE2.DET
+    difficulty: 2
+    prompt: "There's hardly ___ milk left, so could you buy some on your way home?"
+    answer_text: ["any"]
+    explanation: "'Hardly any' means 'almost no'."
+    status: draft
+  - id: H2-07
+    part: 3
+    subskill: RUE3.INTERNAL
+    difficulty: 2
+    prompt: "The ______ of the river made it impossible to cross on foot. (DEEP)"
+    answer_text: ["depth"]
+    explanation: "Noun from 'deep' with an internal vowel change: 'depth'."
+    status: draft
+  - id: H2-08
+    part: 3
+    subskill: RUE3.PREFIX
+    difficulty: 3
+    prompt: "The government was accused of ______ the problem, which turned out to be far worse than the official figures suggested. (ESTIMATE)"
+    answer_text: ["underestimating"]
+    explanation: "Gerund after 'of', with the prefix under-: the problem was worse than they said."
+    status: draft
+  - id: H2-09
+    part: 3
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    prompt: "Her ______ to compromise eventually brought the negotiations to a successful end. (WILLING)"
+    answer_text: ["willingness"]
+    explanation: "After the possessive 'her' we need a noun: willing + -ness."
+    status: draft
+  - id: H2-10
+    part: 4
+    subskill: RUE4.GRAM
+    difficulty: 3
+    prompt: "As soon as she arrived, it started to rain. (SOONER) No ______ than it started to rain."
+    answer_text: ["sooner had she arrived", "sooner did she arrive"]
+    explanation: "'No sooner' + inversion + 'than'. The past perfect is the usual form; the past simple is also accepted."
+    status: draft
+  - id: H2-11
+    part: 4
+    subskill: RUE4.PHRV
+    difficulty: 3
+    prompt: "The meeting has been postponed until next Friday. (PUT) The meeting ______ until next Friday."
+    answer_text: ["has been put off", "has been put back"]
+    explanation: "'Put off' and 'put back' both mean 'postpone'; the passive present perfect keeps the meaning."
+    status: draft
+  - id: H2-12
+    part: 5
+    subskill: RUE5.DETAIL
+    difficulty: 2
+    passage: H1
+    prompt: "What does Varga say about long periods of boredom?"
+    options:
+      - "They can be harmful."
+      - "They encourage creativity."
+      - "Their effects have been exaggerated."
+      - "They are a necessary part of modern life."
+    answer: 0
+    explanation: "She 'concedes' that boredom that drags on for weeks is linked to poor mood and risky behaviour."
+    status: draft
+  - id: H2-13
+    part: 5
+    subskill: RUE5.OPINION
+    difficulty: 3
+    passage: H1
+    prompt: "How does Varga respond to her critics?"
+    options:
+      - "She accepts their point but keeps her view."
+      - "She rejects their criticism as unfair."
+      - "She agrees to repeat her experiments on a larger scale."
+      - "She admits that her conclusions were premature."
+    answer: 0
+    explanation: "'Varga accepts the point but remains unrepentant.'"
+    status: draft
+  - id: H2-14
+    part: 5
+    subskill: RUE5.PURPOSE
+    difficulty: 3
+    passage: H1
+    prompt: "Why does the writer mention Varga's journey to work?"
+    options:
+      - "To show that she follows her own advice."
+      - "To suggest that she finds commuting boring."
+      - "To give an example of a risky habit."
+      - "To illustrate a criticism of her research."
+    answer: 0
+    explanation: "Her phone stays in her bag: she applies her own idea to her routine."
+    status: draft
+passages:
+  - id: H1
+    title: "The case for boredom"
+    text: >-
+      It has become something of a modern reflex: the moment a gap appears in our day, we reach for a screen.
+      Waiting for a bus, queuing for coffee, even pausing between chapters of a novel, we fill every idle second.
+      The psychologist Lena Varga believes we are paying a price for this that we have barely begun to recognise.
+      Her studies suggest that people who are left without stimulation for a short period perform noticeably better
+      on tasks that call for original ideas than those who have spent the same time scrolling. "Boredom," she
+      argues, "is not a failure of the environment but an invitation to the mind to go looking for something of its
+      own." Varga is careful not to overstate her case. Boredom that drags on for weeks, she concedes, is linked to
+      poor mood and even risky behaviour, and nobody would recommend it as a way of life. What she objects to is the
+      assumption that every empty moment is a problem waiting to be solved. Critics point out that her experiments
+      are small and that the tasks involved, such as listing unusual uses for a paper clip, are a long way from
+      genuine creative work. Varga accepts the point but remains unrepentant. If the effect is real even on such
+      modest tasks, she reasons, it would be strange to dismiss it simply because it has not yet been measured on a
+      grander scale. In the meantime, she has made one small change to her own routine: on the train to work, her
+      phone stays in her bag.

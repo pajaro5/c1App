@@ -1,0 +1,158 @@
+# C-02 · Etapa 2 FÁCIL de Use of English y Reading (CU-02d, H-401, RN-44). Se asigna con < 8/12 en la etapa 1.
+# Todos los ítems son ORIGINALES (redactados por Claude). Formato inspirado en el C1 Advanced Handbook; no se copia material de examen.
+# 14 ítems: Part 1 ×3, Part 2 ×3, Part 3 ×3, Part 4 ×2, Part 5 ×3 (un texto). difficulty: 1 (B2), 2 (B2+/C1), 3 (C1).
+# La app baraja las opciones al mostrarlas; 'answer' es el índice en esta lista.
+# Estado: draft, pendiente de validación de Pablo (CU-41).
+version: 0.1.0
+status: draft
+stage: easy
+part4_instructions: "Complete the second sentence so that it means the same as the first. Use between three and six words, including the word given. Do not change the word given."
+items:
+  - id: E2-01
+    part: 1
+    subskill: RUE1.COLLOC
+    difficulty: 1
+    prompt: "Could you ___ me a favour and post this letter on your way to work?"
+    options: ["do", "make", "give", "take"]
+    answer: 0
+    explanation: "'Do someone a favour' is the fixed collocation."
+    status: draft
+  - id: E2-02
+    part: 1
+    subskill: RUE1.PHRV
+    difficulty: 2
+    prompt: "We had to ___ off the picnic until next weekend because of the rain."
+    options: ["put", "call", "set", "break"]
+    answer: 0
+    explanation: "'Put off' means 'postpone', which fits 'until next weekend'. 'Call off' means 'cancel', so it does not combine with 'until'."
+    status: draft
+  - id: E2-03
+    part: 1
+    subskill: RUE1.PRECIS
+    difficulty: 2
+    prompt: "She ___ her driving test at the third attempt."
+    options: ["passed", "succeeded", "managed", "achieved"]
+    answer: 0
+    explanation: "'Pass a test' is correct. 'Succeed' needs 'in', 'manage' needs 'to pass', and you do not 'achieve' a test."
+    status: draft
+  - id: E2-04
+    part: 2
+    subskill: RUE2.PREP
+    difficulty: 1
+    prompt: "She has been interested ___ photography since she was a child."
+    answer_text: ["in"]
+    explanation: "'Interested in' is the fixed preposition."
+    status: draft
+  - id: E2-05
+    part: 2
+    subskill: RUE2.AUX
+    difficulty: 1
+    prompt: "If I ___ known about the problem, I would have helped you."
+    answer_text: ["had"]
+    explanation: "Third conditional: 'if' + past perfect, 'would have' + past participle."
+    status: draft
+  - id: E2-06
+    part: 2
+    subskill: RUE2.PRON
+    difficulty: 2
+    prompt: "The woman ___ car was stolen called the police immediately."
+    answer_text: ["whose"]
+    explanation: "'Whose' is the possessive relative pronoun: the car belongs to the woman."
+    status: draft
+  - id: E2-07
+    part: 3
+    subskill: RUE3.SUFFIX
+    difficulty: 1
+    prompt: "The ______ of the new bridge took almost three years. (CONSTRUCT)"
+    answer_text: ["construction"]
+    explanation: "After 'the' and before 'of' we need a noun: 'construction'."
+    status: draft
+  - id: E2-08
+    part: 3
+    subskill: RUE3.PREFIX
+    difficulty: 2
+    prompt: "It is ______ to drive a car without a licence. (LEGAL)"
+    answer_text: ["illegal"]
+    explanation: "Negative prefix il- before words starting with 'l'."
+    status: draft
+  - id: E2-09
+    part: 3
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    prompt: "He answered the question ______, without thinking about it at all. (CARE)"
+    answer_text: ["carelessly"]
+    explanation: "An adverb is needed, and 'without thinking' requires the negative meaning: care + -less + -ly."
+    status: draft
+  - id: E2-10
+    part: 4
+    subskill: RUE4.GRAM
+    difficulty: 1
+    prompt: "'I'll call you tomorrow,' Anna told me. (WOULD) Anna told me that ______ the next day."
+    answer_text: ["she would call me", "she would phone me", "she would ring me", "she'd call me", "she'd phone me", "she'd ring me"]
+    explanation: "Reported speech: 'will' becomes 'would'. A contraction counts as two words."
+    status: draft
+  - id: E2-11
+    part: 4
+    subskill: RUE4.LEX
+    difficulty: 2
+    prompt: "It wasn't necessary for you to bring any food. (NEED) You ______ any food."
+    answer_text: ["didn't need to bring", "did not need to bring", "needn't have brought", "need not have brought"]
+    explanation: "'Didn't need to' or 'needn't have' + past participle express that something was not necessary."
+    status: draft
+  - id: E2-12
+    part: 5
+    subskill: RUE5.DETAIL
+    difficulty: 1
+    passage: E1
+    prompt: "What did the organisers discover about the participants?"
+    options:
+      - "They valued meeting their neighbours more than the food."
+      - "They mainly wanted to save money on vegetables."
+      - "Most of them were retired."
+      - "They preferred growing tomatoes to other crops."
+    answer: 0
+    explanation: "Participants 'rarely mentioned savings' and talked about meeting neighbours."
+    status: draft
+  - id: E2-13
+    part: 5
+    subskill: RUE5.OPINION
+    difficulty: 2
+    passage: E1
+    prompt: "What does Tom Haldane mean?"
+    options:
+      - "The main benefit of the garden is the chance to talk to people."
+      - "He grows tomatoes to give away to his neighbours."
+      - "He would like the garden to produce more food."
+      - "Gardening has helped him become a better teacher."
+    answer: 0
+    explanation: "'The tomatoes are a bonus. What I really grow up there is conversation.'"
+    status: draft
+  - id: E2-14
+    part: 5
+    subskill: RUE5.PURPOSE
+    difficulty: 2
+    passage: E1
+    prompt: "Why does the writer mention the engineers?"
+    options:
+      - "To give an example of a practical difficulty."
+      - "To explain why the council extended the scheme."
+      - "To suggest that rooftop gardens are always unsafe."
+      - "To criticise building owners for being too cautious."
+    answer: 0
+    explanation: "Two projects were abandoned on the engineers' advice: one of the scheme's problems."
+    status: draft
+passages:
+  - id: E1
+    title: "Gardens on the rooftops"
+    text: >-
+      When the council of a mid-sized northern town offered residents the chance to turn unused rooftops into
+      vegetable gardens, few expected much interest. Within a year, however, more than forty buildings had joined
+      the scheme. The organisers had assumed that people would be attracted mainly by the prospect of cheap, fresh
+      food. What they discovered was rather different. In interviews, participants rarely mentioned savings at all.
+      Instead, they talked about meeting neighbours they had passed on the stairs for years without exchanging a
+      word. One retired teacher, Tom Haldane, put it simply: "The tomatoes are a bonus. What I really grow up there
+      is conversation." The scheme has not been without problems. Some building owners worried about the weight of
+      soil and water, and two projects were abandoned after engineers advised against them. Others found that
+      enthusiasm faded once the first harvest was over, leaving a few dedicated volunteers to do most of the work.
+      Even so, the council now plans to extend the idea to schools and hospitals, arguing that the social benefits
+      alone justify the modest cost.

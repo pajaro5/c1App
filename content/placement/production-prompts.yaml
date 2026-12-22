@@ -1,0 +1,46 @@
+# C-02 · Consignas de producción de la evaluación inicial, bloque 3 (CU-02f, CU-02g, H-403, H-404).
+# Redacción ORIGINAL (Claude). Formato inspirado en el C1 Advanced Handbook; no se copia material de examen.
+# Se evalúan con la rúbrica C1 (CU-16) y las bandas son provisionales hasta que el tutor las confirma (RN-46).
+# Las imágenes de Speaking Part 2 están pendientes: fotos propias o con licencia libre que cumplan la descripción.
+# Estado: draft, pendiente de validación de Pablo (CU-41).
+version: 0.1.0
+status: draft
+writing:
+  id: PW-1
+  part: 1
+  genre: essay
+  subskills: [W1.CONTENT, W1.CA, W1.ORG, W1.LANG]
+  words: {min: 180, max: 220}     # reducido frente a 220–260 del examen, para que el bloque dure ~30 min
+  time_minutes: 30
+  instructions: >-
+    Your class has attended a panel discussion on how cities could encourage people to use their cars less.
+    You have made the notes below. Write an essay discussing two of the methods in your notes. You should explain
+    which method you think would be more effective, giving reasons in support of your answer. You may, if you wish,
+    make use of the opinions expressed in the discussion, but you should use your own words as far as possible.
+  notes:
+    title: "Ways to reduce car use in cities"
+    methods: ["cheaper public transport", "safer cycle lanes", "higher parking charges"]
+    opinions:
+      - "If buses were cheaper, I'd leave my car at home."
+      - "Nobody will cycle if it feels dangerous."
+      - "Making parking expensive just punishes people who have no choice."
+speaking:
+  long_turn:
+    id: PS-2
+    part: 2
+    subskills: [S2.COMPARE, S2.SPECULATE]
+    time_seconds: 60
+    instructions: "Here are three pictures. They show people working in different places. Compare two of the pictures, and say why the people might have chosen to work there and how they might be feeling."
+    pictures:
+      - {id: A, description: "A person working on a laptop at a small table in a busy café, with headphones on.", status: pending}
+      - {id: B, description: "A farmer checking crops in a field at sunrise, alone.", status: pending}
+      - {id: C, description: "A team of surgeons concentrating during an operation.", status: pending}
+  discussion:
+    id: PS-4
+    part: 4
+    subskills: [S4.JUSTIFY, S4.SPECULATE]
+    time_seconds_per_question: 60
+    questions:
+      - "Some people say working from home is better than working in an office. What do you think?"
+      - "Do you think people today care more about enjoying their work than about earning money? Why or why not?"
+  criteria: [S.GR, S.LR, S.DM, S.PRON, S.IC]
