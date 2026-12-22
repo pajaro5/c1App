@@ -388,7 +388,7 @@ Escenario: Cierre
 
 **H-205 · Sin conexión y sincronización** · L
 Como estudiante, quiero practicar en el bus sin señal y que todo se suba después, para no depender de la conexión.
-- CU: CU-10 (4e), CU-22 · ADR-002, ADR-028 · Dependencias: H-204
+- CU: CU-10 (4e), CU-22, CU-22a · ADR-002, ADR-028 · Spec: `docs/specs/sync.md` · Dependencias: H-204
 ```gherkin
 Escenario: Sesión offline con producción abierta
   Dado que el estudiante no tiene conexión
@@ -401,6 +401,16 @@ Escenario: Sincronización
   Dado 12 intentos hechos offline
   Cuando vuelve la conexión
   Entonces los 12 llegan al servidor una sola vez y en orden
+
+Escenario: Varios días offline (v0.8.14)
+  Dado 3 días sin conexión con 60 intentos
+  Cuando vuelve la conexión
+  Entonces el estado de cada ítem en el servidor coincide con el del cliente
+
+Escenario: Otra cuenta en el mismo navegador
+  Dado una cola local pendiente de la cuenta A
+  Cuando la cuenta B inicia sesión en ese navegador
+  Entonces B no ve ni sube los datos de A
 ```
 
 **H-206 · Repertorio** · S
