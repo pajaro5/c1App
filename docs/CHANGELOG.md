@@ -38,10 +38,10 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - Propuesta v0.8.6: §6.2 y §7.4 remiten a la spec; "Transferido" ya no es terminal.
 - Backlog: H-201 a H-204 enlazan la spec; nombre de estado corregido en H-205.
 
-**Decisiones del arquitecto para revisar (marcadas [Revisar] en la spec):** `transferred` no terminal; intervalo máximo de 180 días; umbrales de latencia; ajuste de dificultad por aprendibilidad; sin nuevos si no caben los vencidos; reparto 45/45/10; primer encuentro compacto en R1; una sola pista por ítem y sesión.
+**Decisiones de Pablo (2026-12-22), marcadas [Pablo] en la spec:** `transferred` no terminal; intervalo máximo de 180 días; umbrales de latencia 15/20/30 s y Easy ≤ 8 s; ajuste de dificultad por aprendibilidad (+0,5 / +1); sin nuevos si no caben los vencidos; reparto 45/45/10; solo la pista productiva si vencen las dos; un fallo vuelve una vez al final. **Cambio:** primer encuentro **completo** desde R1 (nueva H-207), por lo que **R1 / MVP-0 pasa de la semana 6 a la 8** (backlog §3, propuesta §14, arquitectura §15).
 
-**Qué revisar:** `docs/specs/srs.md` completo; arquitectura §7 (`learner`).
-**Tarjetas afectadas:** P0-12, P0-17 (resueltas), H-102, H-201 a H-205, P0-16 (el servidor recalcula), P0-21.
+**Qué revisar:** `docs/specs/srs.md` completo; arquitectura §7 (`learner`); backlog §3 y H-207.
+**Tarjetas afectadas:** P0-12, P0-17 (resueltas), H-102, H-201 a H-205, H-207 (nueva), H-304, P0-02 (calendario), P0-16 (el servidor recalcula), P0-21.
 
 ## 2026-12-22 · `docs-v0.8.11` · P0-14 Modelo físico, parte de identidad
 

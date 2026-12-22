@@ -4,7 +4,7 @@
 **Casos de uso:** CU-09, CU-10, CU-11, CU-14, CU-45 · **Historias:** H-102, H-201 a H-205 · **ADR:** 001, 015, 022, 036
 **Manda sobre:** propuesta §6.2, §7.4, §7.5 y §8 donde no coincidan; esta spec es la versión ejecutable de esas reglas.
 
-> Las decisiones marcadas **[Revisar]** son recomendaciones del arquitecto, fáciles de cambiar después. Pablo puede ajustarlas en la revisión del PR.
+> **Decisiones de Pablo (2026-12-22):** las nueve que estaban marcadas para revisar quedan cerradas, marcadas **[Pablo]**. La única que cambió respecto de la recomendación es el primer encuentro completo desde R1 (§5.5).
 
 ---
 
@@ -66,7 +66,7 @@ Cada actividad del catálogo (propuesta §8) pertenece a una familia. La familia
 - **RN-04 aclarada:** el reconocimiento solo puede llevar hasta `recognized`. De `recognized` en adelante, solo la pista productiva hace subir.
 - **RN-61 (nueva). Dos éxitos en días distintos** hacen avanzar un nivel. Nunca se salta más de un nivel por intento.
 - **RN-62 (nueva). Fallo repetido** = 2 `again` seguidos en la misma pista. Baja **exactamente un nivel**, nunca por debajo de `noticed`. Un solo fallo no baja: el aprendiz recibe feedback y FSRS acorta el intervalo.
-- **RN-63 (nueva). `transferred` no es terminal [Revisar].** Sigue en la pista productiva con intervalos largos (mantenimiento). Un fallo repetido lo devuelve a `produced_free`; la evidencia de la transferencia queda en el historial. Razón: si el aprendiz olvida un chunk, el mapa de conocimiento debe decirlo.
+- **RN-63 (nueva). `transferred` no es terminal [Pablo].** Sigue en la pista productiva con intervalos largos (mantenimiento). Un fallo repetido lo devuelve a `produced_free`; la evidencia de la transferencia queda en el historial. Razón: si el aprendiz olvida un chunk, el mapa de conocimiento debe decirlo.
 - Las capturas `book_specific` y `low_frequency` no crean `LearnerItem` (RN-15).
 
 ### 3.3 Qué actividades se ofrecen en cada estado
@@ -79,7 +79,7 @@ Cada actividad del catálogo (propuesta §8) pertenece a una familia. La familia
 | `produced_cued` | `recognition` | `cued_recall` o `production` (la que se usó menos) |
 | `produced_free`, `transferred` | `recognition` | `production` |
 
-Si vencen las dos pistas el mismo día, se practica **solo la productiva** cuando el estado es `recognized` o superior (es la frontera del aprendizaje) y la receptiva se considera revisada con la nota del intento, con tope `good` **[Revisar]**. Así un ítem no ocupa dos turnos en la misma sesión.
+Si vencen las dos pistas el mismo día, se practica **solo la productiva** cuando el estado es `recognized` o superior (es la frontera del aprendizaje) y la receptiva se considera revisada con la nota del intento, con tope `good` **[Pablo]**. Así un ítem no ocupa dos turnos en la misma sesión.
 
 ---
 
@@ -92,7 +92,7 @@ Si vencen las dos pistas el mismo día, se practica **solo la productiva** cuand
 | Librería | `ts-fsrs` **6.x**, misma versión exacta en cliente y servidor (fijada en `pnpm-lock`) | El cliente calcula offline (ADR-001) y el servidor recalcula igual |
 | `w` | Pesos por defecto de FSRS-6 | Sin datos propios todavía. Optimización por aprendiz después de ~1 000 revisiones (post-MVP) |
 | `request_retention` | 0,90 | Estándar; equilibrio entre carga y recuerdo |
-| `maximum_interval` | 180 días **[Revisar]** | Con el examen a ~1 año, nada debe quedar sin verse más de 6 meses |
+| `maximum_interval` | 180 días **[Pablo]** | Con el examen a ~1 año, nada debe quedar sin verse más de 6 meses |
 | `enable_short_term` | `false` | Hay una sesión al día; los pasos intradía no aportan |
 | `enable_fuzz` | `true` en producción, `false` en tests | Fuzz reparte la carga; los tests deben ser deterministas |
 
@@ -100,7 +100,7 @@ Si vencen las dos pistas el mismo día, se practica **solo la productiva** cuand
 
 ### 4.2 Aprendibilidad (ADR-036)
 
-Si el tutor ya asignó la aprendibilidad a la acepción, después de la **primera** revisión de cada tarjeta se ajusta su dificultad: `directional` sin cambio, `aspectual` +0,5, `idiomatic` +1,0, con tope 10 **[Revisar]**. Si es nula, no se toca. Solo afecta siembras futuras.
+Si el tutor ya asignó la aprendibilidad a la acepción, después de la **primera** revisión de cada tarjeta se ajusta su dificultad: `directional` sin cambio, `aspectual` +0,5, `idiomatic` +1,0, con tope 10 **[Pablo]**. Si es nula, no se toca. Solo afecta siembras futuras.
 
 ### 4.3 Mapeo intento → nota (versión `map-v1`, RN-08)
 
@@ -120,7 +120,7 @@ Si el tutor ya asignó la aprendibilidad a la acepción, después de la **primer
 | `cued_recall` | — | 20 s |
 | `production` | 8 s | 30 s |
 
-Los umbrales son configurables en `map-v1` **[Revisar]**. La latencia se mide desde que el ítem es visible hasta el envío, sin contar el tiempo con la app en segundo plano.
+Los umbrales son configurables en `map-v1` **[Pablo]** y se revisan con la mediana real del aprendiz tras las primeras semanas de uso. La latencia se mide desde que el ítem es visible hasta el envío, sin contar el tiempo con la app en segundo plano.
 
 **Actividades evaluadas por el LLM** (`production` abierta, `free_production`): el evaluador devuelve una categoría y se mapea igual: `blocking_error` → `again`, `minor_error` → `hard`, `correct` → `good`, `correct_with_variation` → `easy`. Sin conexión, el intento queda `pending_evaluation` y el ítem **no** se reprograma hasta tener nota (CU-10, 4e).
 
@@ -135,7 +135,7 @@ La cola del día se genera **en el cliente** al abrir la app por primera vez en 
 ### 5.2 Presupuesto de tiempo
 
 - Tiempo objetivo `T` (por defecto 18 min, configurable). Tope duro `1,2 × T` (RN-03).
-- Reparto: **repaso 45 %**, bloque del día 45 %, cierre 10 % (propuesta §7.2) **[Revisar]**.
+- Reparto: **repaso 45 %**, bloque del día 45 %, cierre 10 % (propuesta §7.2) **[Pablo]**.
 - Tiempo estimado por turno: `recognition` 15 s, `cued_recall` 25 s, `production` 40 s, primer encuentro 60 s. Se recalibra con la mediana real del aprendiz después de 50 turnos de cada familia.
 
 ### 5.3 Algoritmo
@@ -147,7 +147,7 @@ La cola del día se genera **en el cliente** al abrir la app por primera vez en 
    - Máximo `RN-01` (10 por defecto).
    - Núcleo PHaVE: máximo `min(ritmo, mitad de los nuevos)` (ritmo por defecto 4; H-202), de la banda activa, en orden de rango y número de acepción.
    - **RN-64 (nueva). Dos acepciones nuevas del mismo phrasal verb no entran el mismo día** (interferencia). Pasa a la siguiente del orden.
-   - Si los vencidos superan el presupuesto de repaso, ese día no entran nuevos **[Revisar]**: evita la bola de nieve.
+   - Si los vencidos superan el presupuesto de repaso, ese día no entran nuevos **[Pablo]**: evita la bola de nieve.
 5. **Actividad de cada turno:** pista que vence (§3.3) → actividades válidas para el estado y la pista → la **usada hace más tiempo** con ese ítem → si el planificador marca una brecha, la que lleva la etiqueta de esa parte del examen.
 6. **Intercalado:** nunca dos turnos seguidos de la misma actividad ni dos acepciones del mismo verbo seguidas. Si no se puede, se acepta el mejor orden posible.
 7. **Bloque del día:** lo elige el plan (CU-59, propuesta §7.3). En R1 es una parte de UoE 1–4 o Reading 5 con ítems del banco.
@@ -156,12 +156,12 @@ La cola del día se genera **en el cliente** al abrir la app por primera vez en 
 ### 5.4 Durante la sesión
 
 - Al llegar a `T` con turnos pendientes, la app ofrece terminar; al llegar a `1,2 × T` termina el repaso y pasa al cierre (RN-03). Lo pendiente queda para mañana.
-- Un ítem que falla (`again`) en la sesión vuelve **una vez** al final del repaso, con otra actividad de la misma familia. Esa segunda vez sí se registra como intento, pero no vuelve a reprogramar FSRS el mismo día (`ts-fsrs` sin pasos cortos lo programaría para mañana de todos modos) **[Revisar]**.
+- Un ítem que falla (`again`) en la sesión vuelve **una vez** al final del repaso, con otra actividad de la misma familia. Esa segunda vez sí se registra como intento, pero no vuelve a reprogramar FSRS el mismo día (`ts-fsrs` sin pasos cortos lo programaría para mañana de todos modos) **[Pablo]**.
 - Pausa guarda la posición; al volver el mismo día se continúa. Al día siguiente se genera una cola nueva.
 
-### 5.5 Primer encuentro en R1
+### 5.5 Primer encuentro en R1 (decisión de Pablo)
 
-El primer encuentro completo (CU-31, con familia de palabras e imagen) llega en R2. En **R1**, las acepciones del núcleo tienen un primer encuentro compacto: definición sencilla en inglés, porcentaje de uso, un ejemplo y una pregunta de reconocimiento. Completarlo pasa el ítem a `noticed` **[Revisar]**.
+Las acepciones del núcleo tienen desde **R1** el primer encuentro **completo** (CU-31, pantalla `FirstEncounter`): forma, definición sencilla en inglés, porcentaje de uso, ejemplos, compañeros frecuentes, familia de palabras cuando la hay, y una frase propia ("Now you"). Completarlo pasa el ítem a `noticed` **[Pablo]**. En R2 el mismo componente se reutiliza para los chunks capturados del libro (H-304). Efecto en el calendario: R1 pasa de la semana 6 a la 8 (backlog §3, H-207).
 
 ---
 
