@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.8` | 2026-12-22 | v0.8.5 | v0.8.5 | v0.3.3 | v0.2 | 20 |
 | `docs-v0.8.7` | 2026-12-21 | v0.8.5 | v0.8.5 | v0.3.3 | v0.2 | 20 |
 | `docs-v0.8.6` | 2026-12-21 | v0.8.5 | v0.8.5 | v0.3.3 | v0.2 | 20 |
 | `docs-v0.8.5` | 2026-12-21 | v0.8.5 | v0.8.5 | v0.3.2 | v0.2 | 20 |
@@ -11,6 +12,13 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.8` · C-01 Evaluación inicial, bloque 1 (validada)
+
+**Cambió:** Pablo validó C-01 como experto (CU-41). Los cuatro bancos de `content/placement/` pasan de `draft` a `validated`, versión 1.0.0, con `validated_by` y `validated_at` en la cabecera. El contenido es el de v0.1.1 (correcciones del commit 519b807), sin cambios en ítems. `content/README.md` y backlog §4 (C-01) marcan C-01 como validada.
+
+**Qué revisar:** cabeceras de `content/placement/*.yaml`; `content/README.md`; backlog §4.
+**Tarjetas afectadas:** #91 (pedido de Dev), H-105, H-106, H-107 (ya pueden importar C-01 a producción), P0-25 (sigue abierta por C-02 y el resto del banco mínimo).
 
 ## 2026-12-21 · `docs-v0.8.7` · C-01 Evaluación inicial, bloque 1 (borrador)
 

@@ -3,9 +3,11 @@
 # Frases de contexto ORIGINALES (redactadas por Claude), distintas de los ejemplos de la lista, para no evaluar con el mismo material que luego se enseña.
 # Opciones: la definición de la PHaVE List (Garnier y Schmitt, 2014; uso libre con cita, D8) y 3 distractores tomados de otras acepciones de la misma banda.
 # Resultado: acepción reconocida -> estado 'recognized'; banda inicial de siembra = primera banda con menos de 8/10 reconocidas.
-# Estado: draft, pendiente de validación de Pablo (CU-41).
-version: 0.1.1
-status: draft
+# Estado: validado por Pablo como experto (CU-41) el 2026-12-22.
+version: 1.0.0
+status: validated
+validated_by: Pablo (experto, CU-41)
+validated_at: 2026-12-22
 source_list: phave-list-2014
 citation: "Garnier, M., & Schmitt, N. (2014). The PHaVE List. Language Teaching Research, 19(6), 645-666."
 subskill: RUE1.PHRV
@@ -24,7 +26,7 @@ items:
       - "Happen, take place"
       - "Become known or revealed after being kept secret"
     answer: 2
-    status: draft
+    status: validated
   - id: PV-02
     verb: "come up"
     sense: 1
@@ -37,7 +39,7 @@ items:
       - "Said to show SB disbelief, disagreement, or anger"
       - "Bring forth or produce"
     answer: 3
-    status: draft
+    status: validated
   - id: PV-03
     verb: "come out"
     sense: 2
@@ -50,7 +52,7 @@ items:
       - "Leave a place (room, building, container) or appear from it"
       - "(Be coming up) Be happening soon (esp. be broadcast soon)"
     answer: 1
-    status: draft
+    status: validated
   - id: PV-04
     verb: "point out"
     sense: 1
@@ -63,7 +65,7 @@ items:
       - "Become involved in a situation"
       - "Direct attention toward STH (fact, idea, information)"
     answer: 3
-    status: draft
+    status: validated
   - id: PV-05
     verb: "turn out"
     sense: 1
@@ -76,7 +78,7 @@ items:
       - "Rise or cause to rise after lying in bed or sitting/kneeling"
       - "Acquire or assume as one’s own (quality, meaning, colour, shape)"
     answer: 0
-    status: draft
+    status: validated
   - id: PV-06
     verb: "take on"
     sense: 1
@@ -89,7 +91,7 @@ items:
       - "Said to encourage SB to try harder, or do or say STH"
       - "Obtain an official document or service from an authority"
     answer: 1
-    status: draft
+    status: validated
   - id: PV-07
     verb: "give up"
     sense: 1
@@ -102,7 +104,7 @@ items:
       - "Leave a container (vehicle, room, building) or make SB/STH leave a container"
       - "Become known or revealed after being kept secret"
     answer: 0
-    status: draft
+    status: validated
   - id: PV-08
     verb: "make up"
     sense: 2
@@ -115,7 +117,7 @@ items:
       - "Move from a standing position to a sitting position"
       - "Acquire or assume as one’s own (quality, meaning, colour, shape)"
     answer: 0
-    status: draft
+    status: validated
   - id: PV-09
     verb: "end up"
     sense: 1
@@ -128,7 +130,7 @@ items:
       - "Invite to a recreational place or social event"
       - "Finally do STH or be in a particular place, state, or situation after doing STH or as a consequence of it, esp. unexpectedly"
     answer: 3
-    status: draft
+    status: validated
   - id: PV-10
     verb: "figure out"
     sense: 1
@@ -141,7 +143,7 @@ items:
       - "Raise one’s eyes"
       - "Compensate for STH lacking, lost or missed"
     answer: 1
-    status: draft
+    status: validated
   - id: PV-11
     verb: "show up"
     sense: 1
@@ -154,7 +156,7 @@ items:
       - "Remove STH (esp. piece of clothing or jewellery from one’s body)"
       - "Start doing or discussing STH new (job, activity, conversation topic)"
     answer: 0
-    status: draft
+    status: validated
   - id: PV-12
     verb: "work out"
     sense: 1
@@ -167,7 +169,7 @@ items:
       - "Move upward, or from a lower spatial location to a higher one"
       - "Grasp an object, often moving it from a lower to a higher position"
     answer: 0
-    status: draft
+    status: validated
   - id: PV-13
     verb: "come down"
     sense: 2
@@ -180,7 +182,7 @@ items:
       - "Reduce itself to one particular thing that is the most important or essential matter"
       - "Open STH (door, gate, book, bag)"
     answer: 2
-    status: draft
+    status: validated
   - id: PV-14
     verb: "carry out"
     sense: 1
@@ -193,7 +195,7 @@ items:
       - "Think of STH again; reconsider STH past"
       - "Perform or complete (task, activity, study, experiment, attack, duties, etc)"
     answer: 3
-    status: draft
+    status: validated
   - id: PV-15
     verb: "take over"
     sense: 1
@@ -206,7 +208,7 @@ items:
       - "Gain control, management, or possession of STH/SB (task, job, political party, organisation)"
       - "(Stand up and say STH) Make public knowledge a privately held position"
     answer: 2
-    status: draft
+    status: validated
   - id: PV-16
     verb: "hold up"
     sense: 3
@@ -219,7 +221,7 @@ items:
       - "Raise for discussion or consideration"
       - "Delay or prevent the progression of STH/SB"
     answer: 3
-    status: draft
+    status: validated
   - id: PV-17
     verb: "bring up"
     sense: 1
@@ -232,7 +234,7 @@ items:
       - "Use a particular amount of space, time or effort"
       - "Raise for discussion or consideration"
     answer: 3
-    status: draft
+    status: validated
   - id: PV-18
     verb: "put up"
     sense: 2
@@ -245,7 +247,7 @@ items:
       - "Lower one’s eyes to see what is below"
       - "Build or place STH somewhere"
     answer: 0
-    status: draft
+    status: validated
   - id: PV-19
     verb: "take up"
     sense: 3
@@ -258,7 +260,7 @@ items:
       - "Leave the ground and rise into the air"
       - "Take STH/SB out of a container, thing or place"
     answer: 0
-    status: draft
+    status: validated
   - id: PV-20
     verb: "move on"
     sense: 3
@@ -271,4 +273,4 @@ items:
       - "Make STH become better or more successful than it previously was (economy, business)"
       - "Delay or prevent the progression of STH/SB"
     answer: 0
-    status: draft
+    status: validated

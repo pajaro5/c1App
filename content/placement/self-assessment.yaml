@@ -2,9 +2,11 @@
 # 10 descriptores (B2 y C1 por destreza), redacción ORIGINAL inspirada en los niveles CEFR y en "Level C1 Learner Outcomes";
 # no se copian descriptores literales. En inglés: el español no aparece en la app (D4).
 # Uso: prior inicial de cada destreza con peso bajo (propuesta §4.3). No muestra "aprobado/reprobado" (RN-45).
-# Estado: draft, pendiente de validación de Pablo (CU-41).
-version: 0.1.0
-status: draft
+# Estado: validado por Pablo como experto (CU-41) el 2026-12-22.
+version: 1.0.0
+status: validated
+validated_by: Pablo (experto, CU-41)
+validated_at: 2026-12-22
 scale:
   - {value: 1, label: "Not yet"}
   - {value: 2, label: "With difficulty"}
@@ -12,15 +14,15 @@ scale:
   - {value: 4, label: "Easily"}
 instructions: "How well can you do these things in English right now? There are no right or wrong answers."
 descriptors:
-  - {id: SA-01, skill: reading, level: B2, text: "I can read articles about current issues and understand the writer's point of view.", status: draft}
-  - {id: SA-02, skill: reading, level: C1, text: "I can understand long, complex texts and notice implied meaning and differences in style.", status: draft}
-  - {id: SA-03, skill: listening, level: B2, text: "I can follow long talks and discussions on familiar topics when people speak fairly clearly.", status: draft}
-  - {id: SA-04, skill: listening, level: C1, text: "I can follow fast conversations between fluent speakers, even when ideas are only implied.", status: draft}
-  - {id: SA-05, skill: writing, level: B2, text: "I can write a clear, detailed text giving reasons for and against a point of view.", status: draft}
-  - {id: SA-06, skill: writing, level: C1, text: "I can write well-structured texts on complex topics in a style that suits the reader.", status: draft}
-  - {id: SA-07, skill: speaking, level: B2, text: "I can take part in a discussion on a familiar topic, giving and defending my opinions.", status: draft}
-  - {id: SA-08, skill: speaking, level: C1, text: "I can express myself fluently and spontaneously without obviously searching for words.", status: draft}
-  - {id: SA-09, skill: use_of_english, level: B2, text: "I use a good range of grammar and vocabulary, though I still make mistakes in complex sentences.", status: draft}
-  - {id: SA-10, skill: use_of_english, level: C1, text: "I use idioms, collocations and complex structures accurately, and can rephrase an idea in several ways.", status: draft}
+  - {id: SA-01, skill: reading, level: B2, text: "I can read articles about current issues and understand the writer's point of view.", status: validated}
+  - {id: SA-02, skill: reading, level: C1, text: "I can understand long, complex texts and notice implied meaning and differences in style.", status: validated}
+  - {id: SA-03, skill: listening, level: B2, text: "I can follow long talks and discussions on familiar topics when people speak fairly clearly.", status: validated}
+  - {id: SA-04, skill: listening, level: C1, text: "I can follow fast conversations between fluent speakers, even when ideas are only implied.", status: validated}
+  - {id: SA-05, skill: writing, level: B2, text: "I can write a clear, detailed text giving reasons for and against a point of view.", status: validated}
+  - {id: SA-06, skill: writing, level: C1, text: "I can write well-structured texts on complex topics in a style that suits the reader.", status: validated}
+  - {id: SA-07, skill: speaking, level: B2, text: "I can take part in a discussion on a familiar topic, giving and defending my opinions.", status: validated}
+  - {id: SA-08, skill: speaking, level: C1, text: "I can express myself fluently and spontaneously without obviously searching for words.", status: validated}
+  - {id: SA-09, skill: use_of_english, level: B2, text: "I use a good range of grammar and vocabulary, though I still make mistakes in complex sentences.", status: validated}
+  - {id: SA-10, skill: use_of_english, level: C1, text: "I use idioms, collocations and complex structures accurately, and can rephrase an idea in several ways.", status: validated}
 scoring:
   rule: "Por destreza: media de B2 y C1. B2 >= 3 y C1 >= 3 -> prior C1; B2 >= 3 y C1 < 3 -> prior B2 alto; resto -> prior B2. Peso del prior: bajo (se reemplaza con la primera evidencia)."
