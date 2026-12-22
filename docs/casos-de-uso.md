@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.8. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.9. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.9 (P0-16):** CU-22 y CU-22a especificados en `docs/specs/sync.md` (CU-22a: solo los borradores editados en dos dispositivos llegan al aprendiz; todo lo demás se resuelve solo).
 
 **Cambios en v0.8.8 (P0-13):** S6 y S8 se precisan con `docs/specs/ontologia.md`: ExamTarget = una parte + al menos una subdestreza de C-03; `FunctionFrame` es una acepción de tipo `frame`. Nuevas **RN-65** y **RN-66** (en la spec).
 

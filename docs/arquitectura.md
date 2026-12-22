@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.3.7
+**Estado:** Borrador v0.3.8
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.3.8 (P0-16):** §6.1 y ADR-028 remiten a `docs/specs/sync.md`: política por entidad, *push* y *pull* con cursor `server_seq`, mutaciones idempotentes, recálculo del ítem en el servidor, varios dispositivos, borradores sin pisarse, reloj y límites offline.
 
 **Cambios en v0.3.7 (P0-13):** ADR-038 y §7 `content`: `lexical_items` con `kind`, `frame_details` (marcos funcionales), `grammar_structures`, `exam_parts`, `exam_items` con subdestrezas y objetivos, y `attempts` con copia de `exam_part` y códigos de subdestreza. Detalle en `docs/specs/ontologia.md`.
 
@@ -179,10 +181,11 @@ sequenceDiagram
     A-->>P: PlanSnapshot, cola, ítems cambiados
 ```
 
-**Reglas de sincronización:**
+**Reglas de sincronización** (*v0.3.8:* protocolo completo, política por entidad, recálculo en el servidor, varios dispositivos y límites en `docs/specs/sync.md`):
 - Los **intentos son append-only**: nunca hay conflicto, solo deduplicación por id.
 - El **servidor es autoritativo** para el estado de los ítems, el plan y las estimaciones. El cliente aplica FSRS localmente para no bloquear al estudiante, y adopta el resultado del servidor al sincronizar (mismo algoritmo y parámetros, así que normalmente coincide).
-- Las ediciones del aprendiz (por ejemplo, editar un chunk) usan número de versión; si hay conflicto gana la última escritura y se registra.
+- Las ediciones del aprendiz (por ejemplo, editar un chunk) usan número de versión; si hay conflicto gana la última escritura y se registra. **Excepción (v0.3.8):** los borradores de escritura nunca se pisan: cada guardado es una versión y, si dos dispositivos editan la misma, el aprendiz elige (CU-22a).
+- Si llega un intento más antiguo que los ya aplicados a un ítem, el servidor **rehace** ese ítem aplicando sus intentos en orden.
 
 ### 6.2 Evaluación de una producción escrita
 
@@ -740,7 +743,7 @@ flowchart LR
 | **025** | **Monolito modular** en un proyecto SvelteKit con *worker* separado | Microservicios; backend separado del frontend | Un equipo pequeño; un despliegue; fronteras de módulo verificadas por tests |
 | **026** | **Un esquema de PostgreSQL por módulo**; prohibido leer tablas de otro módulo | Esquema único compartido | Permite extraer un módulo en el futuro; evita acoplamiento oculto |
 | **027** | **Outbox transaccional** para eventos de dominio, despachados por el worker con pg-boss | Eventos en memoria; Redis | Ningún evento se pierde; sin infraestructura adicional |
-| **028** | **Sincronización append-only de intentos** con id generado en el cliente; servidor autoritativo para estado y plan | CRDT; sincronización bidireccional genérica | Simple, sin conflictos en lo crítico; suficiente para un solo dispositivo activo por estudiante |
+| **028** | **Sincronización append-only de intentos** con id generado en el cliente; servidor autoritativo para estado y plan | CRDT; sincronización bidireccional genérica | Simple, sin conflictos en lo crítico; suficiente para un solo dispositivo activo por estudiante. *v0.3.8:* se admiten varios dispositivos no simultáneos; el servidor rehace el ítem si llega un intento antiguo (`docs/specs/sync.md`) |
 | **029** | **Autenticación delegada** (Google OIDC + enlace mágico) | Contraseñas propias | No custodiar contraseñas; menos superficie de ataque |
 | **030** | **Docker Compose en un Droplet** con Caddy; Spaces para archivos y copias | Kubernetes; plataforma administrada | Proporcional a 20 usuarios; barato; reproducible en el PC |
 | **031** | **Adaptadores falsos** para todos los servicios externos, por defecto en desarrollo y tests | Usar servicios reales siempre | Desarrollo sin costo; tests deterministas |
