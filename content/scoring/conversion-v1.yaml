@@ -1,6 +1,6 @@
 # Conversión de puntuación bruta a la Cambridge English Scale, C1 Advanced (P0-19, docs/specs/puntuacion.md §2).
 # Puntos 142/160/180/200: tabla oficial "The Cambridge English Scale explained: converting practice test scores" (Cambridge, 2019).
-# Punto 210 (marcas máximas): suposición del arquitecto para cerrar la escala [Revisar]. Interpolación lineal entre puntos.
+# Punto 210 (marcas máximas): cierra la escala [Pablo, 2026-12-22]. Interpolación lineal entre puntos.
 version: conversion-v1
 status: draft
 reported_range: {min: 142, max: 210}
@@ -11,7 +11,7 @@ sections:
   writing:        {max_marks: 40, points: [[10, 142], [16, 160], [24, 180], [34, 200], [40, 210]]}
   listening:      {max_marks: 30, points: [[11, 142], [13, 160], [18, 180], [26, 200], [30, 210]]}
   speaking:       {max_marks: 75, points: [[17, 142], [30, 160], [45, 180], [66, 200], [75, 210]]}
-placement:   # placement-v1, hasta calibrar con Rasch (ADR-019) [Revisar]
+placement:   # placement-v1, hasta calibrar con Rasch (ADR-019) [Pablo, 2026-12-22]
   stage1_only: {base: 150, span: 40}
   stage2_easy: {base: 145, span: 40}
   stage2_hard: {base: 165, span: 40}
