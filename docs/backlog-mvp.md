@@ -348,7 +348,7 @@ Escenario: Respuestas abiertas aceptadas
 
 **H-108 · Plan provisional tras el bloque 1** · M
 Como estudiante, quiero un plan provisional en cuanto termino el bloque 1, para empezar a practicar el mismo día.
-- CU: CU-59 · Pantalla: `PlacementResult` (versión provisional) · Dependencias: H-106, H-107
+- CU: CU-59 · Spec: `docs/specs/plan.md` (v0.8.22; los ejemplos de §8 son tests obligatorios) · Pantalla: `PlacementResult` (versión provisional) · Dependencias: H-106, H-107
 ```gherkin
 Escenario: Plan provisional
   Dado que el estudiante terminó solo el bloque 1
@@ -366,6 +366,11 @@ Escenario: Estimación con intervalo (v0.8.16, P0-21; CU-39, P0-19)
   Cuando ve "Your starting point"
   Entonces cada destreza muestra un rango, no un número único
   Y Listening, Writing y Speaking, que solo tienen autoevaluación, muestran el rango más amplio y la etiqueta "provisional"
+
+Escenario: Tareas guiadas fuera de la app (v0.8.22, plan.md §4.6)
+  Dado que en R1 Listening no tiene actividad en la app
+  Cuando su slot aparece en Today
+  Entonces es una tarea guiada fuera de la app con "Done" y una pregunta de reflexión
 ```
 
 ---

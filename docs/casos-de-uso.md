@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.12. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.13. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.13 (P0-20):** CU-40, CU-51, CU-51c y CU-59 se apoyan en `docs/specs/plan.md`: reparto entre las **5 destrezas** con piso de 10 %, slots con redondeo de mayor resto, capas con reemplazo y vigencias, guardas G1 a G8 (nuevas G7 presencia y G8 pausa) y tareas guiadas fuera de la app para las destrezas sin actividad en la release.
 
 **Cambios en v0.8.12 (P0-11):** CU-01 \*a precisado y nuevo \*b (cerrar sesión en todos los dispositivos), según ADR-040.
 
