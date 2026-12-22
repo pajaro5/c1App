@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.31` | 2026-12-22 | v0.8.6 | v0.8.20 | v0.4.9 | v0.2 | 20 |
 | `docs-v0.8.30` | 2026-12-22 | v0.8.6 | v0.8.19 | v0.4.9 | v0.2 | 20 |
 | `docs-v0.8.29` | 2026-12-22 | v0.8.6 | v0.8.18 | v0.4.9 | v0.2 | 20 |
 | `docs-v0.8.28` | 2026-12-22 | v0.8.6 | v0.8.17 | v0.4.8 | v0.2 | 20 |
@@ -34,6 +35,39 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.31` · P0-23 Lectura, escritura, práctica de examen y mapa
+
+**Cambió:**
+- Nueva `docs/specs/lectura-escritura.md`:
+  - Libro, capítulo y pasaje privado (CU-36).
+  - Preguntas del capítulo con un validador de dos pasos (CU-32).
+  - Plan antes de escribir (CU-15b).
+  - Producción semanal con rotación de géneros (CU-33, CU-15).
+  - Pasada de mejora (CU-44).
+- Nueva `docs/specs/practica-examen.md`:
+  - Validación del banco, con versiones y revisión con datos (CU-41).
+  - Práctica por partes, con elección de tarea, corrección y Part 4 (CU-37, CU-37a).
+  - Mapa y su evidencia (CU-57, CU-57a).
+  - Repertorio (CU-19).
+- Backlog: Gherkin nuevo en H-502; ampliado en H-301, H-501, H-702 y H-703.
+- Casos de uso v0.8.20 (RN-87 a RN-92); README.
+
+**Qué revisar (Dev):**
+- `nextGenre` es una función pura.
+- El validador de preguntas no usa el LLM para la evidencia: es una comparación de texto.
+- Contenido nuevo que hay que crear (pista de contenido):
+  - `content/prompts/comprehension-v1.md`;
+  - `content/writing/genres.yaml`;
+  - `content/grammar/patterns.yaml`;
+  - `content/strategies/`;
+  - `content/bank/CHECKLIST.md`.
+
+**[Revisar] (Pablo):**
+- Un solo libro en lectura a la vez.
+- El plan se puede saltar.
+- Si el autor del ítem es el mismo experto, lo revisa con 7 días de distancia.
+- Con y sin tiempo pesan igual en la estimación.
 
 ## 2026-12-22 · `docs-v0.8.30` · P0-22 Consola del tutor y cierre de specs y Gherkin
 
