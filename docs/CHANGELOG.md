@@ -22,12 +22,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 ## 2026-12-22 · `docs-v0.8.14` · P0-16 Sincronización offline y conflictos
 
 **Cambió:**
-- Nuevo `docs/specs/sync.md`: política por entidad (intentos append-only, estado de ítems solo del servidor, LWW por campo para capturas y preferencias, borradores versionados); cola local por usuario en IndexedDB; *push* en lotes de 200 con `mutation_id` idempotente; *pull* con cursor `server_seq`; recálculo del ítem si llega un intento antiguo; varios dispositivos no simultáneos; CU-22a solo para borradores; reloj adelantado; límites de 14 y 7 días; Gherkin y e2e.
+- Nuevo `docs/specs/sync.md`: política por entidad (intentos append-only, estado de ítems solo del servidor, LWW por campo para capturas y preferencias, borradores versionados); cola local por usuario en IndexedDB; *push* en lotes de 200 con `mutation_id` idempotente; *pull* con cursor `server_seq`; recálculo del ítem si llega un intento antiguo; varios dispositivos no simultáneos; CU-22a solo para borradores; reloj adelantado; límites de 7 días offline y aviso a los 3; Gherkin y e2e.
 - Arquitectura v0.3.8: §6.1 y ADR-028 remiten a la spec.
 - Casos de uso v0.8.9: CU-22 y CU-22a apuntan a la spec.
 - Backlog H-205: dos escenarios nuevos.
 
-**Decisiones para revisar:** cola duplicada si practica en dos dispositivos el mismo día; 14 días offline y aviso a los 7.
+**Decisiones de Pablo (2026-12-22):** se acepta la cola repetida si practica en dos dispositivos el mismo día; **7 días offline y aviso a los 3** (la recomendación era 14 y 7).
 **Qué revisar:** `docs/specs/sync.md`; arquitectura §6.1; backlog H-205.
 **Tarjetas afectadas:** P0-16 (resuelta), H-205, P0-11 (seguridad local y cierre de sesión), P0-15 (endpoints de sync).
 
