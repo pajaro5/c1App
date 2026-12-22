@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.4.8
+**Estado:** Borrador v0.4.9
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.4.9 (P0-10):** notificaciones y ciclo semanal en `docs/specs/notificaciones.md`: canales (en la app, correo y Web Push opcional desde R1 para el recordatorio diario), catálogo por rol, sin rachas ni culpa, correos sin contenido de aprendizaje, ciclo de la `WeeklyReview` (estados `in_progress`, `lapsed`, `cancelled`; día 7 y día 10), modo evaluación inicial, autorrevisión sin tutor, preferencias y horas de silencio. Nuevo módulo **notifications** (único que envía correo y push) y puerto `PushSender`. Variables `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
 
 **Cambios en v0.4.8 (P0-09):** privacidad y ciclo de vida del dato en `docs/specs/privacidad.md`: inventario de datos con retención y efecto del borrado, consentimientos (nuevo `anchor_contribution`), exportación en ZIP con sesión, borrado con 7 días de gracia en el que cada módulo borra lo suyo, lista de borrado que se vuelve a aplicar al restaurar copias, cuentas inactivas, acceso del operador e incidentes. La ley aplicable (Ecuador o Colombia) queda por confirmar; el diseño cumple lo común a las dos. Tablas nuevas: `identity.data_requests` e `identity.erasure_log`.
 
@@ -157,6 +159,7 @@ Cada módulo es dueño de su esquema en PostgreSQL. **Ningún módulo lee las ta
 | **assessment** | Evaluación con rúbricas (LLM), `TutorReview`, estimaciones por destreza, `ScoreBand`, evaluación inicial (`PlacementSession`), simulacros | evaluations, tutor_reviews, estimates, placement_sessions, mock_tests | `EvaluationCompleted`, `EstimateUpdated`, `PlacementBlockCompleted`, `TutorReviewRecorded` | `AttemptRecorded` (producciones) |
 | **planning** | Plan en capas, guardas declarativas, `PlanAdjustment`, `PlanSnapshot`, trayectoria | plan_adjustments, plan_snapshots, trajectories | `PlanSnapshotPublished` | `EstimateUpdated`, `PlacementBlockCompleted`, `WeeklyReviewCompleted` |
 | **tutoring** | Panel por excepción, `WeeklyReview`, comentarios, alertas | weekly_reviews, comments, alerts | `WeeklyReviewCompleted` | `EstimateUpdated`, `ItemStateChanged`, `PlacementBlockCompleted`, `TutorLinked`, `TutorUnlinked`, `MasteryRecomputed` |
+| **notifications** *(v0.4.9)* | Avisos en la app, correo y Web Push; preferencias; recordatorio diario y resúmenes (`docs/specs/notificaciones.md`) | notifications, preferences, push_subscriptions | — | Eventos de la §5.1 que generan avisos; trabajos programados |
 | **analytics** | Dominio por subdestreza, `MasterySnapshot`, dosis, señales | mastery_current, mastery_snapshots, dose_weekly | `MasteryRecomputed` | `AttemptRecorded`, `EstimateUpdated` |
 
 ### 5.1 Eventos de dominio
@@ -172,7 +175,8 @@ Cada módulo es dueño de su esquema en PostgreSQL. **Ningún módulo lee las ta
 | `SpeechRecognizer` | Speaking, shadowing: transcripción y evaluación de pronunciación | Azure AI Speech; Google solo transcribe (ADR-034) | Audio solo si el estudiante lo entrega; prosodia solo en `en-US` (`docs/specs/voz.md`) |
 | `SpeechSynthesizer` *(v0.4.0)* | Audio del banco (pregenerado) y frases dinámicas con caché | Azure; Google de respaldo; ElevenLabs solo en scripts de contenido | `docs/specs/voz.md` §3–4 |
 | `TextRecognizer` | OCR de la página del libro | Tesseract en el navegador (MVP) | La foto no sale del dispositivo en el MVP |
-| `Mailer` | Enlaces mágicos, alertas | Proveedor SMTP transaccional | — |
+| `Mailer` | Enlaces mágicos, alertas | Proveedor SMTP transaccional | Solo lo usa `notifications` (y Auth.js para el enlace mágico) |
+| `PushSender` *(v0.4.9)* | Web Push de la PWA | `web-push` con claves VAPID | Opcional; recordatorio diario y mensajes del tutor |
 | `IdentityProvider` | Inicio de sesión | Google OIDC + enlace mágico | — |
 | `LmsLaunch` *(futuro)* | Entrar desde Moodle/Canvas | LTI 1.3 | Fuera del MVP |
 
@@ -675,6 +679,7 @@ En local se trabaja **sin ninguna credencial real**. Las de Google, SMTP y Digit
 | Voz: `SPEECH_PRIMARY`, `SPEECH_FALLBACK`, `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `GOOGLE_APPLICATION_CREDENTIALS`, `AI_VOICE_BUDGET_USD_PER_LEARNER`, `TTS_CACHE_BUCKET` | `fake` y vacías | Ver `docs/specs/voz.md` §8 (ADR-034) |
 | LLM: `LLM_PROVIDER`, `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `LLM_MODEL`, `AI_LLM_BUDGET_USD_PER_LEARNER` | `fake` y vacías | Ver `docs/specs/llm.md` §6 (ADR-039) |
 | `BOOTSTRAP_ADMIN_EMAIL` | `admin@example.test` | Correo del admin real |
+| Push: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` *(v0.4.9)* | Se generan en cada PC (`npx web-push generate-vapid-keys`); vacías = sin push | Secreto del servidor (P0-32) |
 
 **Dónde viven los secretos de producción:** en los *secrets* de GitHub Actions y en el `.env` del Droplet, configurados por Pablo. **Nunca** en el repositorio ni en el Kanban. El runbook de dominio, SMTP y OAuth se escribe con el despliegue (P0-32, H-003).
 

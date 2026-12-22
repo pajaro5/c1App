@@ -120,6 +120,10 @@ Un cambio que rompe el payload sube `version`; durante la transición el product
 | `PlanSnapshotPublished` | planning | activities | `learner_id`, `snapshot_id`, `valid_from`, `provisional` | R1 |
 | `WeeklyReviewCompleted` | tutoring | planning (si la decisión es `adjust`), analytics | `review_id`, `learner_id`, `decision`, `mode` | R3 |
 | `MasteryRecomputed` | analytics | tutoring | `learner_id`, `week_start` | R3 |
+| `WeeklyReviewCreated`, `WeeklyReviewOverdue`, `WeeklyReviewEscalated`, `WeeklyReviewLapsed` *(P0-10)* | tutoring | notifications | `review_id`, `learner_id`, `tutor_id`, `week_start` | R3 |
+| `DataExportReady` *(P0-10)* | identity | notifications | `request_id`, `user_id` | R3 |
+| `ChallengeOpened` *(P0-10)* | assessment | notifications, tutoring | `challenge_id`, `evaluation_id`, `learner_id` | R4 |
+| `TutorLinkDeclined` *(P0-10)* | identity | notifications | `link_id`, `tutor_id` | R3 |
 | `TrajectoryStatusChanged` *(P0-19)* | planning | tutoring, UI del estudiante | `learner_id`, `skill`, `status`, `gap` | R4 |
 
 **Correcciones a la arquitectura v0.3.8 (P0-15):**
