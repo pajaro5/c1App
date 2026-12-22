@@ -38,13 +38,13 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - El LLM pasa a ADR-039 (pendiente, H-410). Nueva historia H-412 (adaptadores de voz y gateway); H-403 depende de ella.
 - Arquitectura v0.4.0 (§5.2, §7, §10.1.1, §12, §13, §15); casos de uso v0.8.10; backlog S-AI, H-410, H-412, H-403.
 
-**Decisiones del arquitecto para revisar ([Revisar] en la spec):**
+**Decisiones de Pablo (2026-12-22), marcadas [Pablo] en la spec:**
 - `en-US` como variedad de habla por defecto.
 - Región East US.
-- Retención de 90 días.
-- Tope de USD 3.
-- No usar la API batch.
-- Regenerar el audio de C-02 con Azure antes de R3.
+- Retención del audio: 90 días o hasta la revisión del tutor.
+- Tope de USD 3 por estudiante y mes.
+- Solo reconocimiento en tiempo real, sin API por lotes.
+- **El audio de C-02 se queda con Edge TTS**: no se regenera. Edge TTS no se usa para contenido nuevo.
 
 **Qué revisar:** `docs/specs/voz.md` completo.
 **Tarjetas afectadas:** P0-27 (#59) y #119; H-403, H-410, H-412; P0-32 (secretos de voz en el servidor).

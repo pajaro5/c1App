@@ -3,7 +3,7 @@
 **Tarjetas:** P0-27 (#59), #119 · **Estado:** v1.0 (2026-12-22) · **Decisión de proveedor:** Pablo, 2026-12-22
 **Relacionado:** `arquitectura.md` §5.2, §7, §10, §12 y ADR-034; propuesta D3 (inteligibilidad y prosodia) y D7 (ambas variedades); `specs/api-eventos.md` (reintentos y cola de errores).
 
-> **[Pablo]** marca lo que decidió Pablo. **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
+> **[Pablo]** marca lo que decidió Pablo (todas las decisiones de esta spec quedaron cerradas el 2026-12-22).
 > El **LLM no está en este documento**: sigue pendiente en H-410 (ADR-039).
 
 ---
@@ -25,7 +25,7 @@
 - **Prosodia solo en inglés americano** **[Pablo]**. Azure solo la ofrece en `en-US`.
   - Si el estudiante habla en `en-US`, se piden `accuracy`, `fluency`, `completeness` y `prosody`.
   - Si habla en `en-GB`, se piden `accuracy`, `fluency` y `completeness`. `prosody_score` queda **nulo** y la pantalla dice *"Prosody isn't scored for British English. Your tutor will comment on it."* La prosodia la comenta el tutor (CU-52).
-- **Variedad de habla del estudiante:** `learner.profiles.speech_locale` (`en-US` por defecto, o `en-GB`). La elige el estudiante en su perfil y la puede cambiar. Por defecto es `en-US` porque así tiene prosodia automática **[Revisar]**. Coherente con D7: se aceptan ambas variedades, solo cambia qué mide la máquina.
+- **Variedad de habla del estudiante:** `learner.profiles.speech_locale` (`en-US` por defecto, o `en-GB`). La elige el estudiante en su perfil y la puede cambiar. Por defecto es `en-US` porque así tiene prosodia automática **[Pablo]**. Coherente con D7: se aceptan ambas variedades, solo cambia qué mide la máquina.
 - Modo **con guion** (shadowing, lectura en voz alta: hay texto de referencia) y modo **sin guion** (long turn, Part 4: la referencia es la transcripción). En ambos se guardan los errores por palabra (`Mispronunciation`, `Omission`, `Insertion`) y, con prosodia, `UnexpectedBreak`, `MissingBreak` y `Monotone`.
 
 ## 3. Puertos y adaptadores
@@ -48,15 +48,15 @@
 | Shadowing (CU-13, R5) | En la sesión | `SpeechRecognizer.assess` con guion | Síncrono, objetivo < 3 s p95 para clips ≤ 15 s |
 | Speaking: long turn y Part 4 (H-403, CU-16) | Al entregar | `transcribe` + `assess` sin guion | **Asíncrono** en el worker (job `speech.assess`), objetivo < 20 s p95 para 1 min. El estudiante ve *"Your feedback is on its way"* y recibe un aviso dentro de la app al terminar |
 
-**Audio de C-02:** se recomienda **regenerarlo con Azure** antes de invitar al primer estudiante externo (R3), con las mismas voces (`en-US-BrianNeural`, `en-US-EmmaNeural`, `en-GB-OliverNeural`, `en-GB-HollieNeural`, que existen en Azure). Así ningún asset de producción depende de un servicio no oficial **[Revisar]**. Mientras tanto, los MP3 actuales sirven para el desarrollo y para Pablo.
+**Audio de C-02:** se queda el generado con Edge TTS **[Pablo]**. Pablo aceptó el riesgo, que es leve: Edge TTS no es un servicio con contrato. Si algún día se cambia el guion o se quiere cerrar ese riesgo, se regenera con Azure con las mismas voces (`en-US-BrianNeural`, `en-US-EmmaNeural`, `en-GB-OliverNeural`, `en-GB-HollieNeural`). Edge TTS no se usa para contenido nuevo.
 
 ## 5. Privacidad, DPA y retención
 
 - **DPA:** Azure se contrata bajo los Microsoft Product Terms y el DPA de Microsoft. Google Cloud, bajo el Cloud Data Processing Addendum. ElevenLabs no recibe datos de estudiantes (solo guiones del banco).
-- **Qué guarda Azure:** en reconocimiento en tiempo real y *pronunciation assessment*, Microsoft declara que no almacena el audio ni el texto (se procesa en memoria). No se usa transcripción por lotes, que sí guardaría archivos. No se activa el registro de audio del recurso (*logging*). Por eso no se usa la API batch **[Revisar]**.
-- **Región:** un recurso de Azure Speech en **East US** (tiene todas las funciones de evaluación y voces HD) **[Revisar]**. Se anota en el registro de tratamiento del piloto (P0-32).
+- **Qué guarda Azure:** en reconocimiento en tiempo real y *pronunciation assessment*, Microsoft declara que no almacena el audio ni el texto (se procesa en memoria). No se usa transcripción por lotes, que sí guardaría archivos. No se activa el registro de audio del recurso (*logging*). Por eso solo se usa reconocimiento en tiempo real, nunca la API por lotes **[Pablo]**.
+- **Región:** un recurso de Azure Speech en **East US** (tiene todas las funciones de evaluación y voces HD) **[Pablo]**. Se anota en el registro de tratamiento del piloto (P0-32).
 - **Consentimiento:** no se graba sin el consentimiento de voz (H-403). El consentimiento se puede retirar. Al retirarlo se borra el audio guardado.
-- **Retención en la app** **[Revisar]**:
+- **Retención en la app** **[Pablo]**:
   - Audio crudo en Spaces: **90 días** desde la entrega, o hasta que el tutor revise, lo que pase **después**. Luego se borra con un job nocturno.
   - Transcripción, puntuaciones y errores por palabra: mientras exista la cuenta (son evidencia de progreso). Entran en la exportación y el borrado de datos (R3).
   - Clips de shadowing: **no se guardan**. Solo se guardan las puntuaciones.
@@ -64,7 +64,7 @@
 
 ## 6. Gateway de IA: presupuesto, reintentos y fallback
 
-### 6.1 Presupuesto por estudiante **[Revisar]**
+### 6.1 Presupuesto por estudiante (tope de USD 3, **[Pablo]**)
 
 Precios de lista consultados el 2026-12-22, que varían por región. Hay que verificarlos al crear el recurso:
 - Azure STT estándar, *pronunciation assessment* incluido: unos **USD 1,32 por hora** de audio. Nivel gratis de 5 h al mes.
@@ -147,7 +147,7 @@ En local todo funciona con `AI_MODE=fake` y **sin claves** (ADR-031, ADR-037). L
 | `AI_MODE` | `fake` | `real` |
 | `SPEECH_PRIMARY` / `SPEECH_FALLBACK` | `fake` / vacío | `azure` / `google` |
 | `AZURE_SPEECH_KEY` | Vacía | Secreto del servidor |
-| `AZURE_SPEECH_REGION` | Vacía | `eastus` **[Revisar]** |
+| `AZURE_SPEECH_REGION` | Vacía | `eastus` |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Vacía | Ruta al JSON de una cuenta de servicio con permisos solo de TTS y STT. Secreto del servidor |
 | `ELEVENLABS_API_KEY` | Vacía | **No va en el servidor**: solo en el PC de quien genere contenido |
 | `AI_VOICE_BUDGET_USD_PER_LEARNER` | `3` | `3` |
