@@ -8,6 +8,12 @@
 
 ---
 
+## Cambios en v0.8.6 (`docs-v0.8.12`)
+
+| Cambio | Origen | Secciones |
+|---|---|---|
+| Las reglas de estados de dominio, FSRS y generador de sesión pasan a una especificación ejecutable, `docs/specs/srs.md`, que manda donde no coincida con esta propuesta. Nombres únicos de estados (`produced_cued`, `produced_free`…); "Transferido" deja de ser terminal. Decisiones de Pablo: primer encuentro completo desde R1, así que **MVP-0 pasa a la semana 8** | P0-12, P0-17 | §6.2, §7.4, §7.5, §14 |
+
 ## Cambios en v0.8.5 (`docs-v0.8.5`)
 
 | Cambio | Origen | Secciones |
@@ -30,7 +36,7 @@
 
 | Cambio | Origen | Secciones |
 |---|---|---|
-| **Alcance único del MVP (P0-01):** MVP-0 = R1 (validación del hábito diario, solo Pablo, semana 6) y MVP-1 = R4 (piloto con tutor y estudiantes invitados, semana 16), con criterios de salida | Pablo | §14.0, §14.1 |
+| **Alcance único del MVP (P0-01):** MVP-0 = R1 (validación del hábito diario, solo Pablo, semana 8 desde v0.8.6) y MVP-1 = R4 (piloto con tutor y estudiantes invitados, semana 16), con criterios de salida | Pablo | §14.0, §14.1 |
 
 ## Cambios en v0.8
 
@@ -384,7 +390,7 @@ stateDiagram-v2
     Transferido --> [*]
 ```
 
-**Reglas:**
+**Reglas** (*v0.8.6:* detalle ejecutable, nombres de estados y tabla de transiciones en `docs/specs/srs.md`; "Transferido" ya no es terminal, RN-63):
 - Avanzar requiere 2 éxitos espaciados en días distintos, en una actividad del estado correspondiente.
 - **Arrastrar, marcar o emparejar nunca suben un ítem más allá de "Reconocido".**
 - "Transferido" solo se alcanza por detección en producción libre no pedida por la tarea.
@@ -431,6 +437,8 @@ flowchart LR
 El planificador ajusta este esquema según las brechas detectadas (§5).
 
 ### 7.4 Función de mapeo producción → nota FSRS
+
+*v0.8.6:* versión ejecutable `map-v1`, con umbrales de latencia, en `docs/specs/srs.md` §4.3.
 
 | Resultado del intento | Nota FSRS |
 |---|---|
@@ -1021,7 +1029,7 @@ Hay **una sola definición de MVP, en dos hitos**. Ambos son releases del backlo
 
 **MVP-0 incluye** (iteraciones 0–2): CU-01, CU-47, CU-02 (bloque 1), CU-03, CU-59 (plan provisional), CU-45 (siembra PHaVE banda 1), CU-09, CU-10, CU-11, CU-14, CU-22, CU-19, sin conexión y sincronización. **No incluye:** lectura y captura, LLM, escritura, consola del tutor ni otros estudiantes.
 
-**Criterios de salida de MVP-0** (se miden durante 4 semanas de uso real, de la semana 6 a la 10, mientras se construye R2):
+**Criterios de salida de MVP-0** (se miden durante 4 semanas de uso real, de la semana 8 a la 12, mientras se construye R2):
 - Adherencia: ≥ 5 días activos por semana, 4 semanas seguidas.
 - Sesión: mediana ≤ 20 minutos.
 - Retención temprana: ≥ 80 % de recuerdo a 7 días en los ítems PHaVE de la banda 1 (indicador adelantado de la retención a 30 días).
@@ -1069,7 +1077,7 @@ Inscribirse si las cinco destrezas están en 193 o más en dos simulacros seguid
 
 ### 14.4 Prototipo Mago de Oz
 
-**Prototipo Mago de Oz (en marcha con *The Hunger Games*, hasta R1):** cuando la app tenga práctica diaria (R1, semana 6), el SRS pasa de Anki a la app.
+**Prototipo Mago de Oz (en marcha con *The Hunger Games*, hasta R1):** cuando la app tenga práctica diaria (R1, semana 8), el SRS pasa de Anki a la app.
 - Anki con FSRS para el SRS; libreta o nota para capturas con triage manual.
 - **Instalar ya el mazo PHaVE de AnkiWeb** y añadirle un tipo de tarjeta de **producción** (significado + frase con hueco → escribir el phrasal verb), porque el mazo trae tarjetas de reconocimiento (oración y palabra). Seguir su orden, 4 acepciones nuevas por día.
 - Probar la **escritura en dos pasadas** con el LLM limitado a señalar 3 frases y proponer un rasgo por frase, sin reescribir.

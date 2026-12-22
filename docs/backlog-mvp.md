@@ -66,12 +66,14 @@ Las historias y sus criterios no cambian; solo su posición. La pista de conteni
 | Release | Iteraciones | Qué puede hacer Pablo al terminar | Semana (desde ene 2027) |
 |---|---|---|---|
 | **R0 · Esqueleto** | 0 | Entrar con su cuenta a una app vacía desplegada en DigitalOcean | 2 |
-| **R1 · Práctica diaria = MVP-0** | 1–2 | Hacer el bloque 1 de la evaluación, recibir un plan provisional y practicar PHaVE cada día, también sin conexión | 6 |
+| **R1 · Práctica diaria = MVP-0** | 1–2 | Hacer el bloque 1 de la evaluación, recibir un plan provisional, conocer cada acepción de PHaVE con el primer encuentro completo y practicarla cada día, también sin conexión | 8 *(v0.8.12: antes 6; primer encuentro completo desde R1, decisión de Pablo)* |
 | **R2 · Ciclo del capítulo** | 3–5 | Leer su libro, capturar, hacer el primer encuentro, responder preguntas del capítulo y escribir en dos pasadas cada semana; terminar la evaluación inicial | 12 |
 | **R3 · Listo para otros estudiantes** | 6 | Revisarse como tutor cada semana; invitar a un estudiante con consentimiento y exportación o borrado de datos | 14 |
 | **R4 · MVP completo = MVP-1** | 7 | Ajustes del tutor con guardas, práctica de UoE Parts 1–4, mapa de conocimiento y trayectoria | 16 |
 | R5 · Listening y Speaking | 8–9 (después del MVP) | Audio auténtico con preguntas de actitud, dictogloss, club de lectura con IA | 20 |
 | R6 · Simulacros | 10–11 (después del MVP) | Simulacros cronometrados, reevaluación y estimación por paper | 24 (≈ junio 2027) |
+
+**v0.8.12:** R1 se alarga 2 semanas porque el primer encuentro completo (H-207) entra en la iteración 2. R2 a R4 conservan su semana porque H-304 en la iteración 3 queda más liviana (reutiliza el componente); Dev lo confirma en P0-02.
 
 **MVP-0 y MVP-1 (v0.8.2, P0-01):** R1 es el **MVP-0**, una validación del hábito diario y del SRS con Pablo como único aprendiz; R4 es el **MVP-1**, el piloto con tutor y estudiantes invitados. Los criterios de salida de cada uno están en `propuesta.md` §14.0. R0, R2 y R3 son pasos intermedios, no hitos de alcance.
 
@@ -308,7 +310,7 @@ Escenario: Sin aprobado ni reprobado (RN-45)
 
 **H-201 · Registrar intento y reprogramar** · L
 Como estudiante, quiero que cada respuesta reprograme el ítem según lo bien que lo produje, para repasar justo cuando lo necesito.
-- CU: CU-14 · ADR-022, ADR-028 · Dependencias: H-102
+- CU: CU-14 · ADR-022, ADR-028 · Spec: `docs/specs/srs.md` §3, §4 y §7 (v0.8.12) · Dependencias: H-102
 ```gherkin
 Escenario: Reconocer actualiza la pista receptiva (RN-36)
   Dado un ítem en "noticed"
@@ -329,7 +331,7 @@ Escenario: Mapeo versionado (RN-08)
 
 **H-202 · Generar la cola diaria y sembrar PHaVE** · M
 Como estudiante, quiero que cada día la app me prepare repasos y unas pocas acepciones nuevas del núcleo, para avanzar sin saturarme.
-- CU: CU-09, CU-45 · `ExamTarget`: UoE 1 · Dependencias: H-201, H-108
+- CU: CU-09, CU-45 · `ExamTarget`: UoE 1 · Spec: `docs/specs/srs.md` §5 (v0.8.12) · Dependencias: H-201, H-108
 ```gherkin
 Escenario: Tope del núcleo
   Dado un límite de 10 ítems nuevos y ritmo PHaVE de 4 al día
@@ -345,7 +347,7 @@ Escenario: Avance de banda
 
 **H-203 · Tres actividades tipo H5P** · L
 Como estudiante, quiero practicar cada ítem con una actividad acorde a su estado (arrastrar palabras, completar el hueco, escribir desde la definición), para pasar de reconocer a producir.
-- CU: CU-11.2, CU-11.3 · Pantalla: `Practice` (escala de estados) · `ExamTarget`: UoE 1, 2, 4 · Dependencias: H-201
+- CU: CU-11.2, CU-11.3 · Spec: `docs/specs/srs.md` §2 y §3.3 · Pantalla: `Practice` (escala de estados) · `ExamTarget`: UoE 1, 2, 4 · Dependencias: H-201
 ```gherkin
 Escenario: La actividad depende del estado
   Dado un ítem en "recognized"
@@ -360,7 +362,7 @@ Escenario: Objetivos táctiles
 
 **H-204 · Sesión diaria** · L
 Como estudiante, quiero una sesión de 15–20 minutos con repaso, bloque del día y cierre, para estudiar a diario en poco tiempo.
-- CU: CU-10 · Pantalla: `Main` (Today) e inicio de sesión; cierre en `SessionClose` · Dependencias: H-202, H-203
+- CU: CU-10 · Spec: `docs/specs/srs.md` §5.2–5.5 · Pantalla: `Main` (Today) e inicio de sesión; cierre en `SessionClose` · Dependencias: H-202, H-203
 ```gherkin
 Escenario: Práctica disponible tras el bloque 1
   Dado que el estudiante completó solo el bloque 1
@@ -385,7 +387,7 @@ Como estudiante, quiero practicar en el bus sin señal y que todo se suba despu�
 ```gherkin
 Escenario: Sesión offline con producción abierta
   Dado que el estudiante no tiene conexión
-  Y la cola incluye un ítem en "produced_with_cue" que requiere el LLM
+  Y la cola incluye un ítem en "produced_cued" que requiere el LLM
   Cuando escribe su respuesta
   Entonces el intento se guarda localmente como "pending evaluation"
   Y la fecha FSRS del ítem no cambia hasta sincronizar
@@ -394,6 +396,22 @@ Escenario: Sincronización
   Dado 12 intentos hechos offline
   Cuando vuelve la conexión
   Entonces los 12 llegan al servidor una sola vez y en orden
+```
+
+**H-207 · Primer encuentro completo de las acepciones del núcleo** · L *(v0.8.12, decisión de Pablo)*
+Como estudiante, quiero conocer cada acepción nueva de PHaVE con su forma, significado, uso, ejemplos y familia de palabras, y usarla una vez, antes de repasarla.
+- CU: CU-31, CU-45 · Spec: `docs/specs/srs.md` §5.5 · Pantalla: `FirstEncounter` · `ExamTarget`: UoE 1, UoE 3 · Dependencias: H-202
+```gherkin
+Escenario: De captured a noticed
+  Dado una acepción del núcleo en "captured" en la cola de hoy
+  Cuando el estudiante completa su primer encuentro con una frase propia en "Now you"
+  Entonces pasa a "noticed" con una tarjeta receptiva
+  Y su frase queda guardada como contexto personal
+
+Escenario: Cuenta como ítem nuevo (RN-01)
+  Dado que ya hizo 4 primeros encuentros del núcleo hoy
+  Cuando se arma la cola
+  Entonces no entra un quinto
 ```
 
 **H-206 · Repertorio** · S
@@ -466,7 +484,7 @@ Escenario: Aviso de sobrecarga (RN-14)
 
 **H-304 · Primer encuentro** · L
 Como estudiante, quiero ver forma, significado, uso, compañeros frecuentes y familia de palabras del chunk, y usarlo una vez, antes de que entre al repaso.
-- CU: CU-31 · Pantalla: `FirstEncounter` · `ExamTarget`: UoE 3, UoE 1 · Dependencias: H-303
+- CU: CU-31 · Pantalla: `FirstEncounter` (componente de H-207, v0.8.12) · `ExamTarget`: UoE 3, UoE 1 · Dependencias: H-303, H-207
 ```gherkin
 Escenario: Del primer encuentro al SRS
   Dado un chunk capturado como "High value"
