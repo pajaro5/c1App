@@ -427,7 +427,7 @@ Escenario: Reconocer en contexto (v0.8.16, P0-21; CU-11.1, docs/specs/srs.md)
   Y el intento actualiza solo la pista receptiva
 
 Escenario: Producir sin pista (CU-11.3)
-  Dado un ítem en "produced_cued" cuya pista productiva vence hoy
+  Dado un ítem en "produced_free" cuya pista productiva vence hoy
   Cuando aparece en la sesión
   Entonces se muestra como "Write it from the definition" sin primera letra
   Y un acierto rápido al primer intento recibe "easy"
