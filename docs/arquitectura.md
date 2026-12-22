@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.3.6
+**Estado:** Borrador v0.3.7
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.3.7 (P0-13):** ADR-038 y §7 `content`: `lexical_items` con `kind`, `frame_details` (marcos funcionales), `grammar_structures`, `exam_parts`, `exam_items` con subdestrezas y objetivos, y `attempts` con copia de `exam_part` y códigos de subdestreza. Detalle en `docs/specs/ontologia.md`.
 
 **Cambios en v0.3.6 (P0-12, P0-17):** §7, esquema `learner`: nueva `profiles` (zona horaria, tiempo de sesión, ritmos), `learner_items` con `CHECK` de estados unificados, pistas nulables hasta su estado, contadores de avance y fallos, un ítem por acepción o estructura, y nueva `review_logs`. Regla completa en `docs/specs/srs.md`.
 
@@ -346,10 +348,17 @@ create unique index tutor_links_one_active_per_learner
   on identity.tutor_links (learner_id) where status = 'active';
 -- Regla de aplicación (con test): tutor_id tiene rol 'tutor' y learner_id rol 'learner'.
 
--- content
+-- content · v0.3.7 (P0-13, ADR-038): ontología completa en docs/specs/ontologia.md
+create table content.lexical_items (
+  id uuid primary key,
+  lemma text not null,
+  kind text not null check (kind in ('word','chunk','phrasal_verb','frame')),
+  pos text,
+  unique (lemma, kind)
+);
 create table content.lexical_senses (
   id uuid primary key,
-  lexical_item_id uuid not null,
+  lexical_item_id uuid not null references content.lexical_items(id),
   definition text not null,
   example text,
   usage_pct numeric(5,2),
@@ -364,6 +373,29 @@ create table content.lexical_senses (
   source_sense_no int,           -- número de acepción en la lista (1–4)
   check ((learnability is null) = (learnability_set_by is null))
 );
+create table content.frame_details (       -- FunctionFrame = acepción de un LexicalItem 'frame'
+  sense_id uuid primary key references content.lexical_senses(id),
+  function text not null,
+  genres text[] not null,
+  register text not null check (register in ('formal','neutral','informal'))
+);
+create table content.grammar_structures (
+  id uuid primary key,
+  code text unique not null,     -- 'GS.INV.NEG_ADV'
+  name text not null,
+  pattern text not null,
+  cefr_level text,               -- English Grammar Profile
+  egp_ref text,
+  examples jsonb not null default '[]',
+  status text not null default 'draft' check (status in ('draft','validated','retired'))
+);
+create table content.exam_parts (
+  code text primary key,         -- 'RUE1'…'RUE8','W1','W2','L1'…'L4','S1'…'S4','S'
+  paper text not null,
+  part int,                      -- null en 'S' (criterios transversales)
+  score_section text not null,
+  label text not null            -- 'Use of English · Part 3'
+);
 create table content.subskills (
   id uuid primary key,
   code text unique not null,     -- v0.3.3 (C-03): p. ej. 'RUE1.COLLOC', 'L3.ATTITUDE'
@@ -373,7 +405,31 @@ create table content.subskills (
   task_type text not null,
   name text not null,
   source text not null check (source in ('handbook','expert')),
-  status text not null default 'draft' check (status in ('draft','validated','retired'))
+  status text not null default 'draft' check (status in ('draft','validated','retired')),
+  part_code text not null references content.exam_parts(code)   -- v0.3.7: prefijo del code
+);
+create table content.exam_items (
+  id uuid primary key,
+  source_file text not null,     -- 'content/placement/routing-stage1.yaml'
+  source_id text not null,       -- 'R1-01'
+  source_version text not null,
+  exam_part text not null references content.exam_parts(code),   -- RN-65
+  format text not null,
+  difficulty int check (difficulty between 1 and 3),
+  body jsonb not null,           -- enunciado, opciones, respuestas aceptadas, explicación
+  status text not null check (status in ('draft','validated','retired')),
+  unique (source_file, source_id)
+);
+create table content.exam_item_subskills (            -- al menos una por ítem (RN-65)
+  exam_item_id uuid not null references content.exam_items(id),
+  subskill_code text not null references content.subskills(code),
+  primary key (exam_item_id, subskill_code)
+);
+create table content.exam_item_targets (              -- acepciones o estructuras que practica
+  exam_item_id uuid not null references content.exam_items(id),
+  sense_id uuid references content.lexical_senses(id),
+  structure_id uuid references content.grammar_structures(id),
+  check ((sense_id is null) <> (structure_id is null))
 );
 
 -- learner
@@ -388,8 +444,8 @@ create table learner.profiles (
 create table learner.learner_items (
   id uuid primary key,
   learner_id uuid not null,
-  sense_id uuid,                 -- o structure_id
-  structure_id uuid,
+  sense_id uuid references content.lexical_senses(id),      -- o structure_id
+  structure_id uuid references content.grammar_structures(id),
   mastery_state text not null check (mastery_state in
     ('captured','noticed','recognized','produced_cued','produced_free','transferred')),
   receptive_fsrs jsonb,          -- nula hasta 'noticed'; stability, difficulty, due, reps, lapses, state
@@ -426,8 +482,8 @@ create table learner.attempts (
   task_id uuid,
   activity_type text not null,
   track text check (track in ('receptive','productive')),
-  exam_target text not null,     -- 'UoE.3'
-  subskill_ids uuid[] not null default '{}',
+  exam_part text not null,       -- v0.3.7: copia del código ('RUE3'); historia inmutable (RN-66)
+  subskill_codes text[] not null check (cardinality(subskill_codes) >= 1),  -- copia de los códigos
   verb text not null,            -- xAPI: answered, completed…
   response jsonb not null,       -- intento crudo
   result jsonb,                  -- correcto, nota FSRS, latencia, pistas
@@ -694,6 +750,7 @@ flowchart LR
 | **035** *(v0.3)* | **Identidad y roles:** persona y rol separados (`user_roles` N:M); en el MVP una cuenta = un rol; admin con capacidades `platform` y `curator`; registro cerrado por invitación; primer admin por comando de arranque (§11.1) | Columna única `users.role`; una cuenta con selector de rol | Separa claramente quién aprende y quién revisa; evita la autotutoría dentro de una cuenta; el multirol futuro no exige migración. Decisión de Pablo, 2026-12-21 (P0-03) |
 | **036** *(v0.3.2)* | **Aprendibilidad inferida por el tutor:** `lexical_senses.learnability` llega nula de la importación; la asigna un tutor con la evidencia de sus estudiantes, con autor, fecha y motivo; solo afecta siembras futuras. Fuente de PHaVE: la lista oficial (ADR-013 de la propuesta) | Etiquetas externas (PHaVE 2.0, PHaVE Dictionary); calcularla solo con FSRS | La lista oficial no trae la etiqueta; la transparencia depende del aprendiz; el tutor decide con datos reales. Decisión de Pablo, 2026-12-21 (P0-37, tarjeta #75) |
 | **037** *(v0.3.4)* | **Desarrollo local sin credenciales reales:** enlace mágico contra Mailpit; Google solo si hay variables; ningún atajo de inicio de sesión; secretos solo en el servidor (§10.1.1) | Usuario de desarrollo que salta la autenticación; usar SMTP y Google reales en local | Se prueba el flujo real de punta a punta sin gasto ni secretos en los PC; un atajo de login es una puerta trasera que acaba en producción. Pablo decidió que las credenciales reales son solo para el servidor (2026-12-22, P0-07); el diseño local es del arquitecto |
+| **038** *(v0.3.7)* | **Ontología de ítems y ExamTarget:** `FunctionFrame` es una acepción de un `LexicalItem` de tipo `frame` con `FrameDetail`; `GrammarStructure` es tabla propia; ExamTarget = una `ExamPart` + al menos una `Subskill` de C-03, referidas por código; los intentos copian los códigos (docs/specs/ontologia.md) | `FunctionFrame` como entidad propia o como estructura; ExamTarget como texto libre; varias partes por ítem | Un solo motor para todo lo que se aprende; códigos estables que el contenido versionado puede citar; integridad con FK; historia inmutable. Propuesta del arquitecto (P0-13), a revisar por Pablo |
 
 ---
 

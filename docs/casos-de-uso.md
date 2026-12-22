@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.7. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.8. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.8 (P0-13):** S6 y S8 se precisan con `docs/specs/ontologia.md`: ExamTarget = una parte + al menos una subdestreza de C-03; `FunctionFrame` es una acepción de tipo `frame`. Nuevas **RN-65** y **RN-66** (en la spec).
 
 **Cambios en v0.8.7 (P0-12, P0-17):** CU-09, CU-10, CU-11 y CU-14 se apoyan en `docs/specs/srs.md` (máquina de estados, FSRS, mapeo y generador de sesión). Nuevas **RN-61 a RN-64**. Nombres de estado unificados (`produced_cued` en lugar de `produced_with_cue`).
 
