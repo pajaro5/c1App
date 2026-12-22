@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.3.4
+**Estado:** Borrador v0.3.5
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.3.5 (P0-14, parte identidad):** el esquema `identity` queda completo para R0 (§7): `invitations` (registro cerrado), tablas de Auth.js (`accounts`, `sessions`, `verification_tokens` con intentos fallidos), índice único de un rol por cuenta en el MVP, correo único sin distinguir mayúsculas, `users.status` sin `invited`, y `audit_log` con actor nulo, tipo de sujeto, índices y correo en hash. El resto del modelo físico sigue para R1.
 
 **Cambios en v0.3.4 (P0-07):** nueva §10.1.1 **Autenticación en desarrollo local sin credenciales reales** (Mailpit, Google opcional, `.env.example`) y nuevo **ADR-037**. Las credenciales reales de OAuth, SMTP y DigitalOcean quedan para el despliegue (P0-32, H-003). Reglas de sesión y enlace mágico en CU-01 (RN-56 a RN-60).
 
@@ -235,33 +237,96 @@ sequenceDiagram
 
 ---
 
-## 7. Modelo de datos físico (extracto)
+## 7. Modelo de datos físico (extracto; `identity` completo desde v0.3.5)
 
 Un esquema por módulo. Identificadores UUID v7 (ordenables por tiempo, generables en el cliente). Fechas en UTC.
 
 ```sql
--- identity
+-- identity · COMPLETO para R0 (v0.3.5, P0-14 parte identidad; CU-01, ADR-035, ADR-037)
+-- Las tablas users, accounts, sessions y verification_tokens las usa Auth.js con el adaptador
+-- de Drizzle, configurado con estas tablas propias (nombres en snake_case, esquema identity).
 create table identity.users (
-  id uuid primary key,
-  email text unique not null,
+  id uuid primary key,                       -- UUID v7 generado en la app
+  email text not null,
+  email_verified timestamptz,                -- Auth.js
   display_name text not null,
-  status text not null default 'invited' check (status in ('invited','active','disabled')),
-  created_at timestamptz not null default now()
+  status text not null default 'active' check (status in ('active','disabled')),
+  -- v0.3.5: 'invited' sale de aquí; la invitación vive en identity.invitations y la cuenta
+  -- se crea al aceptarla (RN-56)
+  disabled_at timestamptz,
+  created_at timestamptz not null default now(),
+  check ((status = 'disabled') = (disabled_at is not null))
 );
--- v0.3 (ADR-035): una persona puede tener varios roles en el modelo;
--- en el MVP una política de aplicación limita a un rol por cuenta.
+create unique index users_email_lower on identity.users (lower(email));
+
+-- v0.3 (ADR-035): el modelo admite varios roles por persona.
 create table identity.user_roles (
-  user_id uuid not null references identity.users(id),
+  user_id uuid not null references identity.users(id) on delete cascade,
   role text not null check (role in ('learner','tutor','admin')),
   granted_by uuid references identity.users(id),
   granted_at timestamptz not null default now(),
   primary key (user_id, role)
 );
+-- v0.3.5: "una cuenta, un rol" del MVP también en la base. Para habilitar el multirol
+-- basta borrar este índice; no hace falta migrar datos.
+create unique index user_roles_one_role_mvp on identity.user_roles (user_id);
+
 create table identity.admin_capabilities (
-  user_id uuid not null references identity.users(id),
+  user_id uuid not null references identity.users(id) on delete cascade,
   capability text not null check (capability in ('platform','curator')),
   primary key (user_id, capability)
 );
+-- Regla de aplicación (con test): solo una cuenta con rol 'admin' tiene capacidades.
+
+-- v0.3.5: registro cerrado (RN-56). Sin token propio: la invitación se acepta al iniciar
+-- sesión con ese correo (enlace mágico o Google).
+create table identity.invitations (
+  id uuid primary key,
+  email text not null,
+  role text not null check (role in ('learner','tutor','admin')),
+  capabilities text[] not null default '{}',  -- solo si role = 'admin'
+  invited_by uuid references identity.users(id),  -- nulo solo para pnpm admin:bootstrap
+  status text not null default 'pending' check (status in ('pending','accepted','revoked')),
+  expires_at timestamptz not null,              -- created_at + 7 días
+  accepted_user_id uuid references identity.users(id),
+  created_at timestamptz not null default now(),
+  check ((status = 'accepted') = (accepted_user_id is not null)),
+  check (role = 'admin' or capabilities = '{}')
+);
+-- Una invitación pendiente por correo. "Vencida" se calcula (pending y expires_at < now()).
+create unique index invitations_one_pending_per_email
+  on identity.invitations (lower(email)) where status = 'pending';
+
+-- Auth.js: cuentas de proveedores externos (Google)
+create table identity.accounts (
+  user_id uuid not null references identity.users(id) on delete cascade,
+  type text not null,
+  provider text not null,
+  provider_account_id text not null,
+  primary key (provider, provider_account_id)
+);
+-- No se guardan access_token ni refresh_token de Google: solo se usa para identificar (ADR-029).
+
+-- Auth.js: sesiones en base de datos (RN-58: revocables)
+create table identity.sessions (
+  session_token text primary key,
+  user_id uuid not null references identity.users(id) on delete cascade,
+  expires timestamptz not null
+);
+create index sessions_user on identity.sessions (user_id);
+-- Desactivar una cuenta o cambiar su rol borra sus filas aquí (CU-01 *b).
+
+-- Auth.js: enlace mágico y código de 6 dígitos (RN-57). Auth.js guarda el token con hash.
+create table identity.verification_tokens (
+  identifier text not null,                  -- correo
+  token text not null,                       -- hash
+  expires timestamptz not null,              -- 15 minutos
+  failed_attempts int not null default 0 check (failed_attempts between 0 and 5),
+  primary key (identifier, token)
+);
+-- Límite de solicitudes (RN-57): se cuenta en audit_log (acción 'identity.link_requested'
+-- por hash de correo en la última hora); con 20 usuarios no hace falta Redis.
+
 create table identity.tutor_links (
   id uuid primary key,
   tutor_id uuid not null references identity.users(id),
@@ -277,6 +342,7 @@ create table identity.tutor_links (
 -- v0.3.1 (P0-04, RN-51): como máximo un tutor activo por estudiante
 create unique index tutor_links_one_active_per_learner
   on identity.tutor_links (learner_id) where status = 'active';
+-- Regla de aplicación (con test): tutor_id tiene rol 'tutor' y learner_id rol 'learner'.
 
 -- content
 create table content.lexical_senses (
@@ -385,12 +451,17 @@ create table public.outbox (
 );
 create table public.audit_log (
   id uuid primary key,
-  actor_id uuid not null,
-  action text not null,
+  actor_id uuid,                 -- v0.3.5: nulo para eventos sin sesión (p. ej. pedir un enlace)
+  action text not null,          -- '<módulo>.<verbo>': identity.sign_in, identity.link_requested,
+                                 -- identity.role_granted, identity.invitation_created, tutor.plan_adjusted…
+  subject_type text,             -- v0.3.5: 'user', 'invitation', 'tutor_link'…
   subject_id uuid,
-  details jsonb not null,
+  details jsonb not null default '{}',  -- sin datos personales: un correo va como hash (HMAC con AUTH_SECRET)
   at timestamptz not null default now()
 );
+create index audit_log_actor on public.audit_log (actor_id, at);
+create index audit_log_action on public.audit_log (action, at);
+-- Solo inserción: la app no actualiza ni borra filas. Retención: P0-09.
 ```
 
 ---
