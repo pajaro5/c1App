@@ -2,7 +2,7 @@
 
 **Tarjeta:** P0-11 (#43) · **Estado:** v1.0 (2026-12-22) · **Historias:** H-001, H-004, H-205 · **Relacionado:** `specs/sync.md` (cola local, 7 días offline), `specs/api-eventos.md` (426, errores), casos de uso CU-01 (RN-56 a RN-60), `arquitectura.md` §11.
 
-> **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
+> **[Pablo]** marca lo que decidió Pablo (2026-12-22).
 
 ---
 
@@ -52,7 +52,7 @@ La sesión real es la del servidor: cookie `HttpOnly` de 30 días, revocable (RN
    - **200:** se sincroniza como siempre.
    - **401 `session_expired`** (venció por tiempo): la cola se conserva. Al entrar de nuevo con la **misma** cuenta, se sube (sync.md §3.2). Si entra otra cuenta, la base de la primera no se abre ni se sube.
    - **401 `session_revoked`** (cierre remoto, cuenta desactivada o cambio de rol): el cliente **borra la base local de ese usuario sin subirla** y vuelve a `SignIn`. Antes de borrar, si hay intentos pendientes, se guarda en `c1app-meta` solo **cuántos** se perdieron, para avisar.
-     - La seguridad pesa más que esos datos: quien revoca sospecha de un dispositivo **[Revisar]**.
+     - La seguridad pesa más que esos datos: quien revoca sospecha de un dispositivo **[Pablo]**.
      - Un cambio de rol no hace perder datos de estudiante, porque esa cuenta deja de ser de estudiante y en el MVP hay una cuenta por rol.
 5. **Cerrar sesión en todos los dispositivos:** un botón en Account → Security. Revoca todas las sesiones de la cuenta (`identity.sessions`) y lo anota en `audit_log`.
 
@@ -84,7 +84,7 @@ Por usuario, en `c1app-<user_id>`:
 
 ### 4.3 Cifrado local
 
-**No** se cifra IndexedDB a nivel de la app en el MVP **[Revisar]**. Una clave de WebCrypto guardada en el mismo navegador no protege contra quien ya tiene el dispositivo desbloqueado, y una clave derivada de una contraseña no existe porque no hay contraseñas (ADR-029). La protección real es esta:
+**No** se cifra IndexedDB a nivel de la app en el MVP **[Pablo]**. Una clave de WebCrypto guardada en el mismo navegador no protege contra quien ya tiene el dispositivo desbloqueado, y una clave derivada de una contraseña no existe porque no hay contraseñas (ADR-029). La protección real es esta:
 - base por usuario y borrado al cerrar sesión;
 - caducidad offline de 7 días y revocación remota;
 - datos mínimos en el dispositivo;
