@@ -43,7 +43,7 @@
 - Tabla `outbox` local: cada mutación con `mutation_id` (UUID v7), tipo, payload, `occurred_at` y número de intentos de envío.
 - Al abrir la app se pide `navigator.storage.persist()` para que el navegador no borre la base local.
 
-### 3.2 Push: `POST /api/sync/push`
+### 3.2 Push: `POST /api/v1/sync/push`
 
 - Lote de hasta **200 mutaciones**, en el orden en que ocurrieron.
 - Cada mutación es idempotente por `mutation_id` (tabla `sync.processed_mutations`, retención 30 días); un intento lo es además por su propio id.
@@ -51,7 +51,7 @@
 - Error de red o 5xx: reintento con espera exponencial (2 s, 4 s… hasta 5 min), sin perder el orden.
 - 401 (sesión vencida mientras estaba offline): la cola se conserva; tras volver a entrar con la **misma** cuenta, se sube.
 
-### 3.3 Pull: `GET /api/sync/pull?cursor=<n>`
+### 3.3 Pull: `GET /api/v1/sync/pull?cursor=<n>`
 
 - Cada fila que el servidor cambia para un aprendiz recibe un número de una secuencia global (`server_seq bigint`). El *pull* devuelve lo que tiene `server_seq > cursor`, en páginas de 500, y el nuevo cursor.
 - Devuelve: `LearnerItem` cambiados, resultados de intentos evaluados (por ejemplo, los que estaban `pending_evaluation`), plan y estimaciones, y la versión del paquete de contenido si cambió.
