@@ -11,6 +11,7 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 | `CHANGELOG.md` | Qué cambió en cada versión y qué revisar |
 | `CLAUDE.md` | Instrucciones para Claude Code cuando trabaje en el repositorio |
 | `referencias/garnier2014-PHaVE.pdf` | Lista PHaVE de phrasal verbs (Garnier y Schmitt, 2014) |
+| `ux/design-system.md` | Design system mínimo: tokens, componentes base, navegación por rol y lista de accesibilidad WCAG 2.2 AA (P0-29). Manda sobre los mockups |
 | `mockups/` | Mockups de pantallas (20) |
 
 ## Supuestos y decisiones abiertas

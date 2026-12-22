@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.10` | 2026-12-22 | v0.8.5 | v0.8.6 | v0.3.4 | v0.2 | 20 |
 | `docs-v0.8.9` | 2026-12-22 | v0.8.5 | v0.8.6 | v0.3.4 | v0.2 | 20 |
 | `docs-v0.8.8` | 2026-12-22 | v0.8.5 | v0.8.5 | v0.3.3 | v0.2 | 20 |
 | `docs-v0.8.7` | 2026-12-21 | v0.8.5 | v0.8.5 | v0.3.3 | v0.2 | 20 |
@@ -13,6 +14,17 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.10` · P0-29 Design system mínimo, navegación y accesibilidad
+
+**Cambió:**
+- Nuevo `docs/ux/design-system.md` (v0.1): tokens de color, tipo, espacio y movimiento medidos en los mockups y con contraste verificado; componentes base de R0 y R1 (`Button`, `TextField`, `CodeInput`, `Alert`, `AppShell`…); navegación por rol (aprendiz con 5 destinos y cuenta desde el perfil; Back y Pause dentro de actividades; tutor y admin con barra lateral); rutas de R0; lista de verificación WCAG 2.2 AA con axe en CI; especificación de `SignIn`.
+- Dos correcciones a los mockups: bordes de controles a `#767E89` (los actuales tienen 1,6:1 y WCAG 1.4.11 pide 3:1) y texto mínimo de 12 px (hay textos de 11 px).
+- Fuentes Inter y Source Serif 4 servidas desde la app, sin CDN.
+- Backlog H-004: escenario "SignIn accesible". `CLAUDE.md` y `docs/README.md` apuntan al design system.
+
+**Qué revisar:** `docs/ux/design-system.md` completo (es corto); backlog H-004.
+**Tarjetas afectadas:** P0-29 (lista para R0), #82 (bloqueantes R0), P0-31 (estados y copy, después), P0-11 (Back/Pause y cierre de sesión).
 
 ## 2026-12-22 · `docs-v0.8.9` · P0-07 CU-01 y autenticación en local
 

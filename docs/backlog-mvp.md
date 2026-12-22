@@ -159,6 +159,11 @@ Escenario: Google no configurado (ADR-037)
   Cuando abre SignIn
   Entonces no ve el botón de Google
 
+Escenario: SignIn accesible (v0.8.10, docs/ux/design-system.md)
+  Dado las pantallas SignIn y check-email
+  Cuando se prueban con axe, solo con teclado y a 320 px de ancho
+  Entonces no hay violaciones de axe, todo se completa con teclado y no hay scroll horizontal
+
 Escenario: Enlace vencido
   Dado un enlace mágico con más de 15 minutos
   Cuando lo abre
