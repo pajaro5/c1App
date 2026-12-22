@@ -27,7 +27,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - Arquitectura v0.3.9: §5 corrige dueños y consumidores; `TutorReviewCompleted` pasa a `TutorReviewRecorded` (assessment); §6.4 crea la primera `WeeklyReview` con bloque 3 y tutor activo en cualquier orden; outbox con sobre completo.
 - `docs/specs/sync.md`: rutas con `/api/v1`.
 
-**Decisión para revisar:** aviso al admin cuando un trabajo cae a la cola de errores, y reproceso con un botón.
+**Decisión de Pablo (2026-12-22):** aviso al admin cuando un trabajo cae a la cola de errores, y reproceso con un botón.
 **Qué revisar:** `docs/specs/api-eventos.md`; arquitectura §5, §5.1 y §6.4.
 **Tarjetas afectadas:** P0-15 (resuelta), H-004, H-005, H-108, H-202, H-205, P0-10 (notificaciones), H-605/H-606 (revisión semanal).
 
