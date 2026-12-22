@@ -1,12 +1,14 @@
 # C-02 · Listening de la evaluación inicial, bloque 2 (CU-02e, H-402). Dos extractos: Part 1 y Part 3.
 # Guiones ORIGINALES (redactados por Claude). Formato inspirado en el C1 Advanced Handbook; no se copia material de examen.
-# Audio: pendiente de grabar o sintetizar con el proveedor de voz (P0-27, ADR-034). Cada extracto usa UNA variedad
+# Audio: generado con Microsoft Edge TTS (voces neuronales) el 2026-12-22; ver audio/README.md. Cada extracto usa UNA variedad
 # de inglés de principio a fin (D7: ambas variedades, con coherencia dentro de cada texto).
 # Se escucha dos veces, como en el examen. La transcripción se muestra después de responder (accesibilidad, propuesta §10).
 # La app baraja las opciones al mostrarlas; 'answer' es el índice en esta lista.
-# Estado: draft, pendiente de validación de Pablo (CU-41).
-version: 0.1.0
-status: draft
+# Estado: validado por Pablo como experto (CU-41) el 2026-12-22.
+version: 1.0.0
+status: validated
+validated_by: Pablo (experto, CU-41)
+validated_at: 2026-12-22
 plays: 2
 extracts:
   - id: LX1
@@ -14,7 +16,7 @@ extracts:
     variety: american
     voices: [{speaker: M, description: "man, 30s, relaxed"}, {speaker: F, description: "woman, 30s, lively"}]
     context: "You hear two friends talking about a cooking course."
-    audio: pending
+    audio: audio/lx1.mp3
     script:
       - {speaker: M, text: "So, did you end up signing up for that evening cooking class?"}
       - {speaker: F, text: "I did, and honestly, I nearly didn't go back after the first night. The instructor spent forty minutes on how to hold a knife."}
@@ -34,7 +36,7 @@ extracts:
           - "Relieved that it was easier than expected."
         answer: 0
         explanation: "'At the time I just wanted to make an actual meal' and she 'nearly didn't go back'."
-        status: draft
+        status: validated
       - id: LX1-2
         subskill: L1.OPINION
         difficulty: 2
@@ -46,13 +48,13 @@ extracts:
           - "It teaches a wide range of dishes."
         answer: 0
         explanation: "She recommends it 'to someone patient' because it is 'more about technique than dishes'."
-        status: draft
+        status: validated
   - id: LX3
     part: 3
     variety: british
-    voices: [{speaker: I, description: "radio interviewer, man, 50s"}, {speaker: H, description: "Hannah Price, woman, 40s, warm, northern English"}]
+    voices: [{speaker: I, description: "radio interviewer, man, 50s"}, {speaker: H, description: "Hannah Price, woman, 40s, warm, British"}]
     context: "You hear an interview with Hannah Price, who runs a community bicycle workshop."
-    audio: pending
+    audio: audio/lx3.mp3
     script:
       - {speaker: I, text: "My guest today is Hannah Price, who runs a community bike workshop in Leeds. Hannah, how did it all start?"}
       - {speaker: H, text: "Almost by accident, really. I'd been fixing my own bikes for years, and neighbours started leaving theirs outside my door with little notes. At some point I realised I was spending every weekend in the garden shed, and I thought, there must be a better way of doing this."}
@@ -76,7 +78,7 @@ extracts:
           - "She needed more space than her garden shed."
         answer: 0
         explanation: "She was 'spending every weekend in the garden shed' fixing neighbours' bikes and looked for 'a better way'."
-        status: draft
+        status: validated
       - id: LX3-2
         subskill: L3.ATTITUDE
         difficulty: 3
@@ -88,7 +90,7 @@ extracts:
           - "She finds it more tiring than doing the repairs herself."
         answer: 0
         explanation: "'From a business point of view, [it] is a terrible idea! But that was never really the point.'"
-        status: draft
+        status: validated
       - id: LX3-3
         subskill: L3.DETAIL
         difficulty: 2
@@ -100,7 +102,7 @@ extracts:
           - "They are nervous about using tools."
         answer: 0
         explanation: "She 'assumed' students, but 'the biggest group is actually people over sixty'."
-        status: draft
+        status: validated
       - id: LX3-4
         subskill: L3.PURPOSE
         difficulty: 3
@@ -112,4 +114,4 @@ extracts:
           - "Unsure whether it was worth applying for."
         answer: 0
         explanation: "She complains about the paperwork but adds 'I'm not complaining. Without that money we'd have closed'."
-        status: draft
+        status: validated
