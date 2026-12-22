@@ -4,7 +4,7 @@
 **Relacionado:** propuesta §2 (métricas), §4.3, §9C, §9D.0; `specs/plan.md` (usa estas estimaciones); `specs/modelo-datos.md` §3.4; C-03 (`content/subskills/subskills.yaml`, 76 códigos); P0-18 (bandas de Writing y Speaking).
 **Fuentes oficiales:** tabla *"The Cambridge English Scale explained: converting practice test scores"* para C1 Advanced (Cambridge, 2019; material de referencia de Pablo) y la hoja *"C1 Advanced Statement of Results"* (cambridgeenglish.org): grado A 200–210, B 193–199, C 180–192, nivel B2 160–179; se informan puntuaciones de 142 a 210; la puntuación global es la **media de las cinco** destrezas.
 
-> **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar. Los ejemplos numéricos son casos de prueba: el código debe reproducirlos (los calculó un script).
+> **[Pablo]** marca lo que decidió Pablo (2026-12-22): confirmó las seis recomendaciones. Siguen fáciles de cambiar y se recalibran con datos. Los ejemplos numéricos son casos de prueba: el código debe reproducirlos (los calculó un script).
 
 ---
 
@@ -22,14 +22,14 @@
 
 | Sección | Marcas posibles | 142 (mínimo informado) | 160 (B2) | 180 (C1) | 200 (C2) | 210 |
 |---|---|---|---|---|---|---|
-| Reading (Parts 1, 5–8) | 50 | 17 | 23 | 32 | 43 | 50 **[Revisar]** |
-| Use of English (Parts 2–4) | 28 | 8 | 11 | 16 | 23 | 28 **[Revisar]** |
-| Writing (2 tareas × 20) | 40 | 10 | 16 | 24 | 34 | 40 **[Revisar]** |
-| Listening | 30 | 11 | 13 | 18 | 26 | 30 **[Revisar]** |
-| Speaking | 75 | 17 | 30 | 45 | 66 | 75 **[Revisar]** |
+| Reading (Parts 1, 5–8) | 50 | 17 | 23 | 32 | 43 | 50 **[Pablo]** |
+| Use of English (Parts 2–4) | 28 | 8 | 11 | 16 | 23 | 28 **[Pablo]** |
+| Writing (2 tareas × 20) | 40 | 10 | 16 | 24 | 34 | 40 **[Pablo]** |
+| Listening | 30 | 11 | 13 | 18 | 26 | 30 **[Pablo]** |
+| Speaking | 75 | 17 | 30 | 45 | 66 | 75 **[Pablo]** |
 
 - Entre dos puntos se **interpola en línea recta**. Por debajo del mínimo se guarda 142 con `below_scale = true` y se muestra "below 142".
-- **[Revisar]:** la tabla oficial llega a 200. El punto "marcas máximas = 210" es una suposición del arquitecto para cerrar la escala (el máximo informado es 210).
+- **[Pablo]:** la tabla oficial llega a 200. El punto "marcas máximas = 210" cierra la escala (el máximo informado es 210); lo propuso el arquitecto y lo aprobó Pablo.
 - La tabla vive como dato versionado en `content/scoring/conversion-v1.yaml` (ADR-033). Si Cambridge la cambia, se publica `conversion-v2` y las estimaciones se recalculan (§4.5).
 
 ### 2.2 Práctica parcial (una parte, no la sección entera)
@@ -39,10 +39,10 @@ La puntuación de una parte se lleva a la sección por proporción: `raw_equival
 ### 2.3 Writing y Speaking
 
 - **Writing:** cada tarea suma sus 4 criterios (0–5) = 0–20. Con una sola tarea (lo normal en la app), `raw40 = 2 × tarea`. Con dos tareas en un simulacro, se suman.
-- **Speaking:** el examen da 0–5 en 5 criterios analíticos (×2) y en logro global (×5) = 75. La app solo puede evaluar los criterios disponibles en una grabación individual (P0-18): `raw75 = 15 × media de los criterios evaluados`. Interactive Communication no se puede evaluar sin compañero; queda fuera hasta que el tutor lo evalúe. **[Revisar]**
+- **Speaking:** el examen da 0–5 en 5 criterios analíticos (×2) y en logro global (×5) = 75. La app solo puede evaluar los criterios disponibles en una grabación individual (P0-18): `raw75 = 15 × media de los criterios evaluados`. Interactive Communication no se puede evaluar sin compañero; queda fuera hasta que el tutor lo evalúe. **[Pablo]**
 - Las bandas que usa la conversión son las **vigentes**: la del tutor si existe; si no, la del LLM (P0-18).
 
-### 2.4 Evaluación inicial (`placement-v1`) **[Revisar]**
+### 2.4 Evaluación inicial (`placement-v1`) **[Pablo]**
 
 Hasta calibrar los ítems con Rasch (ADR-019), la evaluación inicial se convierte con reglas fijas:
 
@@ -71,7 +71,7 @@ Cada resultado que cuenta se guarda como una **observación** (`assessment.score
 | Sección completa con tiempo (simulacro de una sección) | 5 |
 | Simulacro completo (CU-24) | 4 |
 
-**[Revisar]:** los σ son supuestos iniciales razonables. Se recalibran con los simulacros: cuando haya 30 o más pares (estimación, simulacro), se ajustan para que el intervalo del 80 % contenga el resultado del simulacro entre el 70 % y el 90 % de las veces (§8).
+**[Pablo]:** los σ son supuestos iniciales razonables. Se recalibran con los simulacros: cuando haya 30 o más pares (estimación, simulacro), se ajustan para que el intervalo del 80 % contenga el resultado del simulacro entre el 70 % y el 90 % de las veces (§8).
 
 Cuando el tutor confirma o cambia una banda, la observación del LLM se **reemplaza** (no se añade otra), para no contar dos veces la misma producción.
 
@@ -85,7 +85,7 @@ La habilidad cambia con el tiempo (el estudiante aprende), así que el modelo de
 estado: media m, varianza P
 inicio: m = prior de la autoevaluación, P = 15²
 por cada observación (o, σ) en orden de occurred_at, a Δ semanas de la anterior:
-    P = P + q · Δ                      ← q = 1 punto² por semana  [Revisar]
+    P = P + q · Δ                      ← q = 1 punto² por semana  [Pablo]
     K = P / (P + σ²)
     m = m + K · (o − m)
     P = (1 − K) · P
@@ -135,12 +135,12 @@ Cada domingo, hora local del estudiante (con el `MasterySnapshot`), el worker co
 
 - Se activa cuando `brecha_trayectoria < −3` en **dos revisiones semanales seguidas** y la estimación no es provisional. Emite `TrajectoryStatusChanged` (`off_track`) → señal en Progreso (estudiante) y en el panel del tutor (CU-49).
 - Se desactiva con una revisión en `≥ −3`.
-- **[Revisar]:** se compara la **media**. La alternativa es comparar el límite superior del intervalo, lo que avisa menos y solo cuando es casi seguro.
+- **[Pablo]:** se compara la **media**. La alternativa es comparar el límite superior del intervalo, lo que avisa menos y solo cuando es casi seguro.
 
 ## 6. Dominio por subdestreza (`mastery-v1`, CU-57)
 
 - **Evidencia:** cada intento (`learner.attempts`) en un ítem con subdestreza de C-03, con puntuación 0–1 (Part 4 parcial = 0,5). Las bandas de criterio de Writing y Speaking cuentan como evidencia de su código (`W1.ORG`, `S.LR`…) con `banda / 5`.
-- **Fórmula:** media con peso por antigüedad y un prior neutro: `p = (1 + Σ wᵢ · scoreᵢ) / (2 + Σ wᵢ)`, con `wᵢ = 0,5^(días / 45)` (vida media de 45 días). **[Revisar]**
+- **Fórmula:** media con peso por antigüedad y un prior neutro: `p = (1 + Σ wᵢ · scoreᵢ) / (2 + Σ wᵢ)`, con `wᵢ = 0,5^(días / 45)` (vida media de 45 días). **[Pablo]**
 - **Niveles:** menos de 5 evidencias → "evidencia insuficiente" (RN-40); `p < 0,5` → emergente; `0,5 ≤ p < 0,8` → en desarrollo; `p ≥ 0,8` → firme.
 - **Tendencia:** `p` de hoy frente a `p` de hace 14 días: +0,1 o más sube, −0,1 o más baja; si no, estable.
 - Se recalcula en el worker con `AttemptRecorded` (tabla `analytics.mastery_current`); la foto semanal va a `mastery_snapshots`.

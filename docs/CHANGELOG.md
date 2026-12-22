@@ -80,14 +80,15 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - La estimación se recalcula siempre desde la historia ordenada por `occurred_at`.
 - Tablas nuevas: `assessment.score_observations`, `planning.trajectories` y `analytics.mastery_*`.
 
-**[Revisar] (Pablo):**
+**Decisiones de Pablo (2026-12-22), marcadas [Pablo]:**
 - Punto 210 en las marcas máximas.
-- Reglas de la evaluación inicial.
-- Speaking con los criterios disponibles.
-- Los σ de cada fuente y `q = 1`.
-- La alerta con la media.
+- Reglas fijas para la evaluación inicial hasta calibrar.
+- Speaking con los criterios evaluables (IC y logro global los pone el tutor).
+- Los σ de cada fuente y `q = 1`, con recalibración.
+- La alerta compara la media.
 - Vida media de 45 días en el dominio.
-- Validar C-09.
+
+**Pendiente de Pablo:** validar el catálogo C-09.
 
 ## 2026-12-22 · `docs-v0.8.23` · P0-14 Modelo de datos físico v1
 
