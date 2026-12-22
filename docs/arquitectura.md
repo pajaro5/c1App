@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.4.0
+**Estado:** Borrador v0.4.1
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.4.1 (P0-28):** esquema `content` con `encounter_cards` (fichas del primer encuentro) y `captures` (triage versionado, propuesta de chunk, acepción elegida); evento `CaptureTriaged`; la conexión del LLM pasa a la iteración 3 (§15). Especificación en `docs/specs/primer-encuentro.md`.
 
 **Cambios en v0.4.0 (P0-27, voz y LLM):** ADR-034 decidido para voz: Azure AI Speech principal (TTS, ASR y evaluación de pronunciación), Google Cloud de respaldo, ElevenLabs solo para generar audio de contenido. Nuevo puerto `SpeechSynthesizer`, gateway de IA con presupuesto y fallback, esquema `ai`, `assessment.speech_assessments`, `learner.profiles.speech_locale`, variables de voz (§10). Especificación completa en `docs/specs/voz.md`. El LLM queda en **ADR-039**: DeepSeek, decisión de Pablo (`docs/specs/llm.md`).
 
@@ -384,6 +386,7 @@ create table content.lexical_senses (
   source_sense_no int,           -- número de acepción en la lista (1–4)
   check ((learnability is null) = (learnability_set_by is null))
 );
+-- v0.4.1 (P0-28): content.encounter_cards y content.captures, en docs/specs/primer-encuentro.md §9
 create table content.frame_details (       -- FunctionFrame = acepción de un LexicalItem 'frame'
   sense_id uuid primary key references content.lexical_senses(id),
   function text not null,
@@ -799,8 +802,8 @@ Sigue `backlog-mvp.md`, que tiene las historias (H-xxx) con sus criterios de ace
 | 0 | Repositorio, Docker local, test de arquitectura, CI/CD, despliegue en DigitalOcean, autenticación, políticas, copias | CU-01 | identity | **R0 · Esqueleto** (sem. 2) |
 | 1 | Importación PHaVE, modelo de ítems con dos pistas, `ExamTarget` obligatorio, bloque 1 de la evaluación, plan provisional | CU-47, CU-02 (bloque 1), CU-03, CU-59 | content, learner, assessment, planning | — |
 | 2 | Intento y FSRS, cola diaria con siembra PHaVE, 3 actividades tipo H5P, sesión diaria, sin conexión y sincronización, repertorio | CU-14, CU-09, CU-45, CU-31 (primer encuentro del núcleo), CU-11, CU-10, CU-22, CU-19 | learner, activities | **R1 · Práctica diaria** (sem. 8) |
-| 3 | Libro y pasaje privado, lector con captura, triage y chunk, primer encuentro | CU-36, CU-05, CU-29, CU-30, CU-31 | content, learner | — |
-| 4 | Adaptadores de LLM (ADR-039) y de voz (ADR-034) con calibración, evaluación con rúbrica asíncrona, bloques 2 y 3, resultado de la evaluación | CU-16, CU-02 (bloques 2 y 3), CU-59 | assessment, planning | — |
+| 3 | Libro y pasaje privado, lector con captura, triage y chunk, primer encuentro de capturas; **conexión del adaptador de LLM** (v0.4.1, `docs/specs/primer-encuentro.md` §8) | CU-36, CU-05, CU-29, CU-30, CU-31 | content, learner | — |
+| 4 | Calibración del LLM (ADR-039) y adaptadores de voz (ADR-034), evaluación con rúbrica asíncrona, bloques 2 y 3, resultado de la evaluación | CU-16, CU-02 (bloques 2 y 3), CU-59 | assessment, planning | — |
 | 5 | Preguntas del capítulo, planificar antes de escribir, producción creativa, pasada de mejora | CU-32, CU-15b, CU-33, CU-44 | activities, assessment | **R2 · Ciclo del capítulo** (sem. 12) |
 | 6 | Vínculo tutor–estudiante, panel, detalle, revisión de producción, revisión semanal, validación del plan inicial, exportar y borrar | CU-55, CU-49, CU-50, CU-52, CU-56, CU-60, CU-24 | identity, tutoring, assessment | **R3 · Listo para otros estudiantes** (sem. 14) |
 | 7 | Ajustes con guardas, práctica UoE 1–4, mapa de conocimiento, progreso y trayectoria | CU-51, CU-51c, CU-37, CU-57, CU-48 | planning, analytics | **R4 · MVP completo** (sem. 16) |

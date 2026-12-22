@@ -161,7 +161,7 @@ La cola del día se genera **en el cliente** al abrir la app por primera vez en 
 
 ### 5.5 Primer encuentro en R1 (decisión de Pablo)
 
-Las acepciones del núcleo tienen desde **R1** el primer encuentro **completo** (CU-31, pantalla `FirstEncounter`): forma, definición sencilla en inglés, porcentaje de uso, ejemplos, compañeros frecuentes, familia de palabras cuando la hay, y una frase propia ("Now you"). Completarlo pasa el ítem a `noticed` **[Pablo]**. En R2 el mismo componente se reutiliza para los chunks capturados del libro (H-304). Efecto en el calendario: R1 pasa de la semana 6 a la 8 (backlog §3, H-207).
+Las acepciones del núcleo tienen desde **R1** el primer encuentro **completo** (CU-31, pantalla `FirstEncounter`): forma, definición sencilla en inglés, porcentaje de uso, ejemplos, compañeros frecuentes, familia de palabras cuando la hay, y una frase propia ("Now you"). Completarlo pasa el ítem a `noticed` **[Pablo]**. En R2 el mismo componente se reutiliza para los chunks capturados del libro (H-304). Efecto en el calendario: R1 pasa de la semana 6 a la 8 (backlog §3, H-207). Contenido, pantalla y reglas de siembra de la ficha: `docs/specs/primer-encuentro.md` (P0-28). Nunca se siembra una acepción con ficha `reported`.
 
 ---
 
