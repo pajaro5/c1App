@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.17` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
 | `docs-v0.8.16` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
 | `docs-v0.8.15` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
 | `docs-v0.8.14` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.8 | v0.2 | 20 |
@@ -20,6 +21,17 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.17` · C-02 Evaluación inicial, bloques 2 y 3 (borrador)
+
+**Cambió:** cuatro archivos nuevos en `content/placement/`, en estado `draft` y todos originales:
+- `stage2-easy.yaml` y `stage2-hard.yaml`: 14 ítems cada una (Parts 1–4 de UoE y 3 preguntas de Reading Part 5 sobre un texto propio). La fácil tiene dificultad 1–2; la difícil, 2–3.
+- `listening.yaml`: extracto de Part 1 (2 preguntas, inglés estadounidense) y entrevista de Part 3 (4 preguntas, inglés británico), con guion, voces y contexto. Se escucha dos veces. **Audio pendiente** (P0-27).
+- `production-prompts.yaml`: ensayo reducido (Writing Part 1, 180–220 palabras, 30 min), long turn de Speaking Part 2 con 3 imágenes (**pendientes**) y 2 preguntas de Part 4.
+- Todos los códigos de subdestreza existen en C-03 y pertenecen a su parte (comprobado con un script).
+
+**Qué revisar:** `content/placement/stage2-*.yaml`, `listening.yaml`, `production-prompts.yaml`; `content/README.md`; backlog §4 (C-02).
+**Tarjetas afectadas:** C-02, P0-25 (banco mínimo), H-401 a H-404, P0-27 (voz para el audio).
 
 ## 2026-12-22 · `docs-v0.8.16` · P0-21 Gherkin de las iteraciones 0 a 2
 
