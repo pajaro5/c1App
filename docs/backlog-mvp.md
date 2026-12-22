@@ -91,6 +91,7 @@ Estas tareas bloquean historias de código. Las hace Pablo, o alguien con criter
 | **C-06** | Estrategia de cada parte del examen en menos de un minuto de lectura (CU-37a). | H-702, H-503 | Iteración 5 |
 | **C-07** | Banco de funciones (conceder, matizar, enfatizar…) y lista de estructuras C1 (`GrammarStructure`) con marco y ejemplo de otro tema. | H-503, H-504 | Iteración 5 |
 | **C-08** *(v0.8.20)* | Fichas del primer encuentro de las 288 acepciones PHaVE: definición, compañeros, ejemplo en otro registro, familia, metáfora (obligatoria en las idiomáticas), frase "Now you" y audio de Azure. **Las genera DeepSeek y no se revisan antes**; se corrigen por reporte (decisión de Pablo, `docs/specs/primer-encuentro.md` §7). | H-207 | Iteración 1 |
+| **C-09** *(v0.8.24)* | Catálogo de `ScoreBand`: foco, partes, subdestrezas y actividades por tramo para las 5 destrezas (`content/score-bands/score-bands.yaml`, borrador de Claude). Lo valida Pablo (CU-41). | H-108 (foco del slot), H-7xx | Iteración 2 |
 
 ---
 
@@ -348,7 +349,7 @@ Escenario: Respuestas abiertas aceptadas
 
 **H-108 · Plan provisional tras el bloque 1** · M
 Como estudiante, quiero un plan provisional en cuanto termino el bloque 1, para empezar a practicar el mismo día.
-- CU: CU-59 · Spec: `docs/specs/plan.md` (v0.8.22; los ejemplos de §8 son tests obligatorios) · Pantalla: `PlacementResult` (versión provisional) · Dependencias: H-106, H-107
+- CU: CU-59 · Spec: `docs/specs/plan.md` (v0.8.22; los ejemplos de §8 son tests obligatorios) y `docs/specs/puntuacion.md` §2.4 y §4 (estimación desde el bloque 1, v0.8.24) · Pantalla: `PlacementResult` (versión provisional) · Dependencias: H-106, H-107
 ```gherkin
 Escenario: Plan provisional
   Dado que el estudiante terminó solo el bloque 1

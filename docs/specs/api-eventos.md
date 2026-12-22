@@ -111,11 +111,13 @@ Un cambio que rompe el payload sube `version`; durante la transición el product
 | `ItemStateChanged` | learner | analytics, tutoring | `learner_item_id`, `from`, `to`, `cause` | R1 |
 | `EvaluationCompleted` | assessment | learner (aplica CU-14) | `attempt_id`, `category`, `criteria?`, `prompt_version`, `model_version` | R2 |
 | `PlacementBlockCompleted` | assessment | planning, tutoring | `placement_session_id`, `learner_id`, `block` | R1 |
-| `EstimateUpdated` | assessment | planning, analytics, tutoring | `learner_id`, `section`, `estimate`, `interval`, `provisional` | R1 |
+| `ScoreObservationRecorded` *(P0-19)* | assessment | assessment (recalcula), analytics | `observation_id`, `learner_id`, `skill`, `source`, `scale_score`, `sd`, `supersedes?` | R1 |
+| `EstimateUpdated` | assessment | planning, analytics, tutoring | `learner_id`, `section`, `estimate`, `interval`, `sd`, `provisional`, `model_version` | R1 |
 | `TutorReviewRecorded` | **assessment** | analytics | `tutor_review_id`, `attempt_id`, `learner_id`, `bands` | R3 |
 | `PlanSnapshotPublished` | planning | activities | `learner_id`, `snapshot_id`, `valid_from`, `provisional` | R1 |
 | `WeeklyReviewCompleted` | tutoring | planning (si la decisión es `adjust`), analytics | `review_id`, `learner_id`, `decision`, `mode` | R3 |
 | `MasteryRecomputed` | analytics | tutoring | `learner_id`, `week_start` | R3 |
+| `TrajectoryStatusChanged` *(P0-19)* | planning | tutoring, UI del estudiante | `learner_id`, `skill`, `status`, `gap` | R4 |
 
 **Correcciones a la arquitectura v0.3.8 (P0-15):**
 - `TutorReviewCompleted` desaparece: la `TutorReview` vive en **assessment**, que publica `TutorReviewRecorded`. tutoring solo publica `WeeklyReviewCompleted`.

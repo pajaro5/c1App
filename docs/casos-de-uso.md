@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.13. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.14. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.14 (P0-19):** CU-02 (paso 6), CU-48 y CU-57 se apoyan en `docs/specs/puntuacion.md`. Nuevas RN-70 (el repaso SRS no mueve la estimación) y RN-71 (estimación provisional no dispara la alerta de trayectoria).
 
 **Cambios en v0.8.13 (P0-20):** CU-40, CU-51, CU-51c y CU-59 se apoyan en `docs/specs/plan.md`: reparto entre las **5 destrezas** con piso de 10 %, slots con redondeo de mayor resto, capas con reemplazo y vigencias, guardas G1 a G8 (nuevas G7 presencia y G8 pausa) y tareas guiadas fuera de la app para las destrezas sin actividad en la release.
 
@@ -1554,6 +1556,8 @@ Escenario: Celda con poca evidencia
 Muestra, por destreza, la estimación actual con su intervalo y la trayectoria esperada hasta la meta en la fecha del examen. Si una destreza queda más de 3 puntos por debajo durante 2 semanas, marca la señal "fuera de trayectoria" (para el aprendiz en Progreso y para el tutor en CU-49).
 
 - **RN-49 (v0.8).** Regla de inscripción: la app recomienda inscribirse cuando las cinco destrezas están en 193 o más en dos simulacros seguidos, con el límite inferior del intervalo cerca de 185. Si no se cumple 8 semanas antes de la fecha, propone moverla 2 o 3 meses. La decisión es del estudiante y su tutor; la app nunca la toma sola.
+- **RN-70 (v0.8.14).** Solo las tareas con formato de examen (evaluación inicial, práctica por parte, producciones con rúbrica, simulacros) mueven la estimación. El repaso SRS mueve el dominio por subdestreza, no la estimación (`docs/specs/puntuacion.md` §1).
+- **RN-71 (v0.8.14).** La alerta "fuera de trayectoria" compara la media con la línea esperada en dos revisiones semanales seguidas y no se activa con estimaciones provisionales (§5.3).
 
 ---
 

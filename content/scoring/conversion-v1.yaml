@@ -1,0 +1,28 @@
+# Conversión de puntuación bruta a la Cambridge English Scale, C1 Advanced (P0-19, docs/specs/puntuacion.md §2).
+# Puntos 142/160/180/200: tabla oficial "The Cambridge English Scale explained: converting practice test scores" (Cambridge, 2019).
+# Punto 210 (marcas máximas): suposición del arquitecto para cerrar la escala [Revisar]. Interpolación lineal entre puntos.
+version: conversion-v1
+status: draft
+reported_range: {min: 142, max: 210}
+grades: {A: 200, B: 193, C: 180, B2_level: 160}
+sections:
+  reading:        {max_marks: 50, points: [[17, 142], [23, 160], [32, 180], [43, 200], [50, 210]]}
+  use_of_english: {max_marks: 28, points: [[8, 142], [11, 160], [16, 180], [23, 200], [28, 210]]}
+  writing:        {max_marks: 40, points: [[10, 142], [16, 160], [24, 180], [34, 200], [40, 210]]}
+  listening:      {max_marks: 30, points: [[11, 142], [13, 160], [18, 180], [26, 200], [30, 210]]}
+  speaking:       {max_marks: 75, points: [[17, 142], [30, 160], [45, 180], [66, 200], [75, 210]]}
+placement:   # placement-v1, hasta calibrar con Rasch (ADR-019) [Revisar]
+  stage1_only: {base: 150, span: 40}
+  stage2_easy: {base: 145, span: 40}
+  stage2_hard: {base: 165, span: 40}
+  self_assessment_prior: {C1: 182, B2_high: 172, B2: 162}
+observation_sd:
+  self_assessment: 15
+  placement_stage1: 11
+  placement_stage2: 9
+  placement_listening: 12
+  part_practice: 10
+  production_llm: 10
+  production_tutor: 7
+  section_mock: 5
+  full_mock: 4

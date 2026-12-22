@@ -6,6 +6,8 @@ Contenido pedagógico como datos: lo redacta Claude o el experto, lo valida Pabl
 |---|---|---|
 | `subskills/` | **C-03** Taxonomía de subdestrezas por parte del examen | **Validado** v1.0.0 (Pablo, 2026-12-21) |
 | `placement/` | **C-01** Evaluación inicial, bloque 1: autoevaluación, vocabulario sí/no, PHaVE, etapa 1 · **C-02** bloques 2 y 3: etapa 2 fácil y difícil, Listening (Part 1 y 3), consignas de Writing y Speaking | C-01 **Validado** v1.0.0 (Pablo, 2026-12-22) · C-02 **Validado** v1.0.0 (Pablo, 2026-12-22); audio TTS en `audio/` e imágenes Pexels en `images/` (ver `audio/README.md` e `images/CREDITS.md`) |
+| `scoring/` | Tabla de conversión a la Cambridge English Scale (`conversion-v1`, P0-19) | Borrador (puntos 142–200 oficiales; 210 y reglas de la evaluación inicial por revisar) |
+| `score-bands/` | **C-09** Catálogo de `ScoreBand` | Borrador v0.1.0 (Claude); lo valida Pablo |
 | `anchors/` | C-04 Muestras ancla de Writing | Pendiente |
 | `uoe-practice/` | C-05 Banco de práctica UoE 1–4 | Pendiente |
 | `strategies/` | C-06 Estrategia por parte | Pendiente |
@@ -20,7 +22,7 @@ Contenido pedagógico como datos: lo redacta Claude o el experto, lo valida Pabl
 - **Todo ítem es original.** Ningún ítem copia ni adapta de cerca preguntas de exámenes publicados.
 - **Material de referencia de Pablo** (no se sube al repositorio; se usa para calibrar formato, nivel y temas):
   - *C1 Advanced Handbook for teachers* (Cambridge): formato, *focus* de cada parte y escalas de evaluación. Se citan nombres de destrezas y criterios; no se copian tareas.
-  - Tabla de conversión a la Cambridge English Scale (`c1scale`): puntos de corte por sección; sirve para la estimación (P0-19).
+  - Tabla de conversión a la Cambridge English Scale (`c1scale`): puntos de corte por sección; sirve para la estimación (P0-19); sus puntos de corte están en `scoring/conversion-v1.yaml`.
   - *Level C1 Learner Outcomes*: descriptores "can do" de referencia para C-01.
   - Exámenes modelo y tests de práctica: solo para calibrar dificultad y formato.
   - Listas de vocabulario C1 de terceros: solo como orientación de temas; no se importan sin licencia.

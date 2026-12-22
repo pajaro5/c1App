@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.24` | 2026-12-22 | v0.8.6 | v0.8.14 | v0.4.5 | v0.2 | 20 |
 | `docs-v0.8.23` | 2026-12-22 | v0.8.6 | v0.8.13 | v0.4.4 | v0.2 | 20 |
 | `docs-v0.8.22` | 2026-12-22 | v0.8.6 | v0.8.13 | v0.4.3 | v0.2 | 20 |
 | `docs-v0.8.21` | 2026-12-22 | v0.8.6 | v0.8.12 | v0.4.2 | v0.2 | 20 |
@@ -27,6 +28,36 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.24` · P0-19 Puntuación, estimaciones, trayectoria y bandas
+
+**Cambió:**
+- Nueva `docs/specs/puntuacion.md`:
+  - Conversión bruta → Cambridge English Scale con la tabla oficial, interpolación lineal y práctica por partes.
+  - Reglas fijas para la evaluación inicial hasta calibrar con Rasch.
+  - Observaciones con su error típico; estimación por destreza con un filtro de Kalman (`estimate-v1`) e intervalo del 80 %.
+  - Global (media de las 5) y grado previsto.
+  - Trayectoria y alerta "fuera de trayectoria".
+  - Dominio por subdestreza (`mastery-v1`).
+  - Métricas de éxito; 6 ejemplos numéricos y Gherkin.
+- Nuevo contenido:
+  - `content/scoring/conversion-v1.yaml`.
+  - `content/score-bands/score-bands.yaml` (C-09, borrador, 25 tramos).
+- Arquitectura v0.4.5; casos de uso v0.8.14 (RN-70, RN-71); modelo-datos, api-eventos, backlog (C-09, H-108), README.
+
+**Qué revisar (Dev):**
+- El repaso SRS **no** mueve la estimación (RN-70).
+- La estimación se recalcula siempre desde la historia ordenada por `occurred_at`.
+- Tablas nuevas: `assessment.score_observations`, `planning.trajectories` y `analytics.mastery_*`.
+
+**[Revisar] (Pablo):**
+- Punto 210 en las marcas máximas.
+- Reglas de la evaluación inicial.
+- Speaking con los criterios disponibles.
+- Los σ de cada fuente y `q = 1`.
+- La alerta con la media.
+- Vida media de 45 días en el dominio.
+- Validar C-09.
 
 ## 2026-12-22 · `docs-v0.8.23` · P0-14 Modelo de datos físico v1
 
