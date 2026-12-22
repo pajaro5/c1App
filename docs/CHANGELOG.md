@@ -24,7 +24,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
 
-## 2026-12-22 · `docs-v0.8.19` · P0-27 Voz: ADR-034
+## 2026-12-22 · `docs-v0.8.19` · P0-27 Voz (ADR-034) y LLM (ADR-039)
 
 **Cambió:**
 - Nueva `docs/specs/voz.md`. ADR-034 queda decidido para la voz (decisión de Pablo, tarjetas #59 y #119):
@@ -35,7 +35,14 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - La prosodia se puntúa solo en `en-US`: nuevo `learner.profiles.speech_locale` y RN-67. Si la evaluación falla, no hay sustituto (RN-68).
 - Puerto nuevo `SpeechSynthesizer` y gateway de IA con presupuesto (~USD 2 por estudiante y mes, tope de USD 3), reintentos, cortacircuitos y fallback. Esquema `ai.usage_ledger`, tabla `assessment.speech_assessments` y evento `SpeechAssessed`.
 - Retención: audio crudo 90 días o hasta la revisión del tutor; shadowing sin audio guardado. Variables de voz, sin secretos en el repositorio.
-- El LLM pasa a ADR-039 (pendiente, H-410). Nueva historia H-412 (adaptadores de voz y gateway); H-403 depende de ella.
+- **LLM: DeepSeek** (ADR-039, decisión de Pablo). Nueva `docs/specs/llm.md`:
+  - `deepseek-v4-pro` para rúbricas y `deepseek-flash` para respuestas cortas y apoyo al tutor.
+  - Costo de menos de USD 0,20 por estudiante y mes, con tope de USD 1.
+  - Medidas obligatorias por el procesamiento en China: datos minimizados y sin identificadores, exclusión del entrenamiento pedida por escrito y autorización del estudiante (RN-69).
+  - Sin LLM de respaldo: si falla, la evaluación queda pendiente.
+  - Calibración con las anclas: ≥ 80 % de coincidencia ±1.
+  - H-410 pasa a ser "Adaptador de LLM y calibración".
+- Nueva historia H-412 (adaptadores de voz y gateway); H-403 depende de ella.
 - Arquitectura v0.4.0 (§5.2, §7, §10.1.1, §12, §13, §15); casos de uso v0.8.10; backlog S-AI, H-410, H-412, H-403.
 
 **Decisiones de Pablo (2026-12-22), marcadas [Pablo] en la spec:**
@@ -46,7 +53,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - Solo reconocimiento en tiempo real, sin API por lotes.
 - **El audio de C-02 se queda con Edge TTS**: no se regenera. Edge TTS no se usa para contenido nuevo.
 
-**Qué revisar:** `docs/specs/voz.md` completo.
+**Qué revisar:** `docs/specs/voz.md` y `docs/specs/llm.md` completos.
 **Tarjetas afectadas:** P0-27 (#59) y #119; H-403, H-410, H-412; P0-32 (secretos de voz en el servidor).
 
 ## 2026-12-22 · `docs-v0.8.18` · C-02 validada: audio TTS e imágenes

@@ -27,7 +27,7 @@
 | S-DEV | El desarrollo empieza en enero de 2027, con iteraciones de 2 semanas. | Las fechas de §7 son indicativas. Si el desarrollo es a medio tiempo, cada iteración dura el doble. | Se sepa quién programa y con qué dedicación. |
 | S-ROL | Durante el MVP Pablo es el primer estudiante y también su propio tutor. | La consola del tutor se prueba con datos reales desde el principio, aunque sea un solo usuario. | Entre el primer estudiante externo. |
 | S-LIC | Las listas léxicas (PHaVE y otras) son de uso libre (confirmado por Pablo, D8). | Se importa PHaVE sin bloqueo; la app sigue citando la fuente (RN-27). | — |
-| S-AI | Voz decidida (ADR-034, 2026-12-22): Azure AI Speech principal, Google de respaldo. El proveedor de **LLM** no está elegido. | Todo se construye contra los puertos con `AI_MODE=fake`. Elegir el LLM es una tarea de la iteración 4 (H-410, ADR-039); los adaptadores de voz, H-412. | — |
+| S-AI | Decididos el 2026-12-22: voz con Azure AI Speech y Google de respaldo (ADR-034); LLM con DeepSeek (ADR-039). | Todo se construye contra los puertos con `AI_MODE=fake`. Los adaptadores reales y la calibración son de la iteración 4 (H-410, H-412). | Antes de pasar a `AI_MODE=real`: pedir la exclusión del entrenamiento a DeepSeek (P0-32). |
 
 ## 2. Hilo mínimo
 
@@ -592,9 +592,25 @@ Escenario: Límite diario (RN-01)
 
 ### Iteración 4 · Motor de evaluación y evaluación inicial completa (camino a R2)
 
-**H-410 · Elegir proveedor de LLM** · S
-Como responsable del producto, quiero comparar 2 proveedores en costo, calidad y política de datos (sin entrenamiento con nuestros datos), para conectar el adaptador real.
-- Dependencias: — · Entregable: ADR-039 en la arquitectura. *(v0.8.19: la voz ya está decidida en ADR-034.)*
+**H-410 · Adaptador de LLM (DeepSeek) y calibración** · M *(v0.8.19: el proveedor ya está elegido en ADR-039)*
+Como responsable del producto, quiero conectar DeepSeek con datos minimizados y calibrarlo con las anclas, para confiar en sus bandas.
+- Spec: `docs/specs/llm.md` · Dependencias: C-04, P0-18
+```gherkin
+Escenario: Minimización
+  Dado un ensayo que incluye el correo del estudiante
+  Cuando se envía a evaluar
+  Entonces el texto enviado contiene "[redacted]" en lugar del correo
+
+Escenario: Sin autorización de transferencia (RN-69)
+  Dado un estudiante que no autorizó el procesamiento en China
+  Cuando entrega un ensayo
+  Entonces no se llama al LLM y la producción va al tutor
+
+Escenario: Calibración
+  Dado el set de anclas de C-04
+  Cuando se evalúa con deepseek-v4-pro
+  Entonces al menos el 80 % de las bandas coincide ±1 con la nota de Pablo
+```
 
 **H-412 · Adaptadores de voz y gateway de IA** · M *(v0.8.19, P0-27)*
 Como estudiante, quiero que mi grabación se evalúe aunque el servicio principal falle, sin que el costo se dispare, para confiar en el feedback de Speaking.

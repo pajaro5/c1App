@@ -4,7 +4,7 @@
 **Relacionado:** `arquitectura.md` §5.2, §7, §10, §12 y ADR-034; propuesta D3 (inteligibilidad y prosodia) y D7 (ambas variedades); `specs/api-eventos.md` (reintentos y cola de errores).
 
 > **[Pablo]** marca lo que decidió Pablo (todas las decisiones de esta spec quedaron cerradas el 2026-12-22).
-> El **LLM no está en este documento**: sigue pendiente en H-410 (ADR-039).
+> El **LLM** está en `docs/specs/llm.md` (ADR-039, DeepSeek). Usa el mismo gateway, ledger y reintentos.
 
 ---
 
@@ -102,7 +102,7 @@ create table ai.usage_ledger (
   id uuid primary key,
   at timestamptz not null default now(),
   learner_id uuid,                       -- nulo para contenido (scripts)
-  provider text not null check (provider in ('azure','google','elevenlabs','llm')),
+  provider text not null check (provider in ('azure','google','elevenlabs','deepseek')),
   capability text not null check (capability in ('tts','stt','assess','llm')),
   units numeric not null,                -- caracteres o segundos de audio
   unit text not null check (unit in ('chars','seconds','tokens')),

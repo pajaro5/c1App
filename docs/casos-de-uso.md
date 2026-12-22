@@ -5,7 +5,7 @@
 **Fecha:** 2026-12-21
 **Estado:** Borrador v0.8.10. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
 
-**Cambios en v0.8.10 (P0-27):** nuevas **RN-67** (prosodia solo en `en-US`) y **RN-68** (la evaluación de pronunciación no tiene sustituto: si falla, queda pendiente). Actores de voz precisados con ADR-034 (`docs/specs/voz.md`).
+**Cambios en v0.8.10 (P0-27):** nuevas **RN-67** (prosodia solo en `en-US`), **RN-68** (la evaluación de pronunciación no tiene sustituto: si falla, queda pendiente) y **RN-69** (sin autorización de transferencia internacional no se usa el LLM). El evaluador LLM es DeepSeek (ADR-039). Actores de voz precisados con ADR-034 (`docs/specs/voz.md`).
 
 **Cambios en v0.8.9 (P0-16):** CU-22 y CU-22a especificados en `docs/specs/sync.md` (CU-22a: solo los borradores editados en dos dispositivos llegan al aprendiz; todo lo demás se resuelve solo).
 
@@ -1117,6 +1117,7 @@ Escenario: Reconocer no basta para subir de estado
 - **RN-64 (v0.8.7).** Dos acepciones nuevas del mismo phrasal verb no entran a la cola el mismo día.
 - **RN-67 (v0.8.10).** La prosodia se puntúa automáticamente solo si el estudiante habla en inglés americano (`speech_locale = en-US`). En inglés británico se puntúan precisión, fluidez y completitud, y la prosodia la comenta el tutor (D3, D7; `docs/specs/voz.md` §2).
 - **RN-68 (v0.8.10).** Si el servicio de voz no puede evaluar una grabación, la evaluación queda pendiente y se reintenta; nunca se sustituye por una puntuación de otro proveedor ni por una estimación.
+- **RN-69 (v0.8.10).** Si el estudiante no autoriza que sus textos se procesen en el servicio de LLM (DeepSeek, en China), el LLM no evalúa sus producciones: van directo a la revisión del tutor, y sin tutor quedan con autoevaluación guiada (`docs/specs/llm.md` §3).
 - **Especificación ejecutable:** `docs/specs/srs.md` (tabla estado × evento, parámetros FSRS, mapeo `map-v1`, generador de cola y Gherkin).
 
 **Por qué es crítico:** es la pieza que une pedagogía y motor. Es lo primero que conviene validar en el prototipo Mago de Oz con Anki.
