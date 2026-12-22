@@ -38,7 +38,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - Arquitectura v0.3.7: ADR-038 y tablas `lexical_items`, `frame_details`, `grammar_structures`, `exam_parts`, `exam_items`, `exam_item_subskills`, `exam_item_targets`; `subskills.part_code`; `attempts` copia `exam_part` y `subskill_codes`.
 - Backlog: H-102 corrige el escenario (el ítem nace en `captured`, coherente con `docs/specs/srs.md`); H-103 con escenario de validación de contenido.
 
-**Decisión para revisar:** una sola parte por ítem; las tareas que cruzan partes usan la principal.
+**Decisión de Pablo (2026-12-22):** una sola parte por ítem; las tareas que cruzan partes usan la principal.
 **Qué revisar:** `docs/specs/ontologia.md`; arquitectura §7 `content` y ADR-038; backlog H-102 y H-103.
 **Tarjetas afectadas:** P0-13 (resuelta), P0-14 (parte `content`), H-101 a H-103, H-107, P0-19 (analítica por subdestreza), C-02 y C-05 (formato de ítem).
 
@@ -51,10 +51,10 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - Propuesta v0.8.6: §6.2 y §7.4 remiten a la spec; "Transferido" ya no es terminal.
 - Backlog: H-201 a H-204 enlazan la spec; nombre de estado corregido en H-205.
 
-**Decisiones del arquitecto para revisar (marcadas [Revisar] en la spec):** `transferred` no terminal; intervalo máximo de 180 días; umbrales de latencia; ajuste de dificultad por aprendibilidad; sin nuevos si no caben los vencidos; reparto 45/45/10; primer encuentro compacto en R1; una sola pista por ítem y sesión.
+**Decisiones de Pablo (2026-12-22), marcadas [Pablo] en la spec:** `transferred` no terminal; intervalo máximo de 180 días; umbrales de latencia 15/20/30 s y Easy ≤ 8 s; ajuste de dificultad por aprendibilidad (+0,5 / +1); sin nuevos si no caben los vencidos; reparto 45/45/10; solo la pista productiva si vencen las dos; un fallo vuelve una vez al final. **Cambio:** primer encuentro **completo** desde R1 (nueva H-207), por lo que **R1 / MVP-0 pasa de la semana 6 a la 8** (backlog §3, propuesta §14, arquitectura §15).
 
-**Qué revisar:** `docs/specs/srs.md` completo; arquitectura §7 (`learner`).
-**Tarjetas afectadas:** P0-12, P0-17 (resueltas), H-102, H-201 a H-205, P0-16 (el servidor recalcula), P0-21.
+**Qué revisar:** `docs/specs/srs.md` completo; arquitectura §7 (`learner`); backlog §3 y H-207.
+**Tarjetas afectadas:** P0-12, P0-17 (resueltas), H-102, H-201 a H-205, H-207 (nueva), H-304, P0-02 (calendario), P0-16 (el servidor recalcula), P0-21.
 
 ## 2026-12-22 · `docs-v0.8.11` · P0-14 Modelo físico, parte de identidad
 
