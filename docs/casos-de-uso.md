@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.11. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.12. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.12 (P0-11):** CU-01 \*a precisado y nuevo \*b (cerrar sesión en todos los dispositivos), según ADR-040.
 
 **Cambios en v0.8.11 (P0-28):** CU-29, CU-30, CU-30a, CU-30b y CU-31 especificados en `docs/specs/primer-encuentro.md`. Las reglas clave son tres: el triage se hace por frecuencia (Zipf), con reglas versionadas; el estudiante **elige** la acepción; y la propuesta de chunk no copia más de 8 palabras seguidas del libro.
 
@@ -847,7 +849,8 @@ Formato *fully dressed* (Cockburn). Se especifican los cinco casos del hilo cent
 - **4a. Enlace o código vencido o ya usado.** El usuario ve *"This link has expired"* y puede pedir otro.
 - **4b. App instalada (PWA).** El enlace se abre en el navegador y no en la app instalada. El usuario escribe el código en la app. Tras 5 códigos fallidos, el código se invalida y debe pedir otro.
 - **4c. Demasiadas solicitudes.** Más de 5 enlaces por correo en una hora: *"Too many requests. Please try again later."*
-- **\*a. Cerrar sesión.** El sistema borra la sesión del servidor. Si hay intentos sin sincronizar, avisa y ofrece sincronizar antes; no borra la cola local sin sincronizar (detalle en P0-11 y P0-16).
+- **\*a. Cerrar sesión.** El sistema sincroniza, borra la sesión del servidor y borra la base local de ese usuario. Sin red y con intentos pendientes, la opción por defecto es seguir con la sesión; borrar exige escribir `DELETE` (`docs/specs/pwa-seguridad.md` §4.2).
+- **\*b. Cerrar sesión en todos los dispositivos.** Desde Account → Security; revoca todas las sesiones y, al reconectarse, cada dispositivo borra sus datos locales sin subirlos (ADR-040).
 - **\*b. Cuenta desactivada o rol cambiado por el admin.** Todas sus sesiones se revocan; la siguiente petición lleva a `SignIn`.
 
 **Reglas de negocio**

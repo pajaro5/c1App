@@ -49,7 +49,7 @@
 - Cada mutación es idempotente por `mutation_id` (tabla `sync.processed_mutations`, retención 30 días); un intento lo es además por su propio id.
 - Respuesta por mutación: `accepted`, `duplicate` (ya estaba, se trata como éxito) o `rejected` con motivo (validación). Una rechazada sale de la cola local y queda visible en "My data" para que el aprendiz no pierda el texto.
 - Error de red o 5xx: reintento con espera exponencial (2 s, 4 s… hasta 5 min), sin perder el orden.
-- 401 (sesión vencida mientras estaba offline): la cola se conserva; tras volver a entrar con la **misma** cuenta, se sube.
+- 401 `session_expired` (sesión vencida mientras estaba offline): la cola se conserva; tras volver a entrar con la **misma** cuenta, se sube. 401 `session_revoked`: se borra la base local sin subirla (`pwa-seguridad.md` §3, ADR-040).
 
 ### 3.3 Pull: `GET /api/v1/sync/pull?cursor=<n>`
 
@@ -101,7 +101,7 @@ Al abrir la app, al recuperar la conexión (`online`), al terminar una sesión y
 | Días offline con todo funcionando | 7 | El contenido y la cola están en caché |
 | Días sin sincronizar antes de avisar | 3 | Aviso suave en Today: *"Connect to back up your progress."* |
 | Intentos en la cola local | Sin límite práctico (~5 KB cada uno) | — |
-| Cerrar sesión con cola pendiente | Se avisa y se ofrece sincronizar; no se borra la cola sin sincronizar (CU-01 \*a) | — |
+| Cerrar sesión con cola pendiente | Se avisa y se ofrece sincronizar; sin red, la opción por defecto es seguir con la sesión y borrar exige confirmación escrita (CU-01 \*a, `pwa-seguridad.md` §4.2) | — |
 
 **[Pablo]** 7 días offline y aviso a los 3: respaldo más frecuente. Pasados los 7 días, la app sigue mostrando lo que tiene en caché, pero no genera cola nueva hasta sincronizar.
 

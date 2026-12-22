@@ -18,6 +18,7 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 | `specs/voz.md` | Servicios de voz (ADR-034): Azure principal y Google de respaldo, prosodia solo en `en-US`, puertos, presupuesto, fallback, retención y variables (P0-27) |
 | `specs/llm.md` | Proveedor de LLM (ADR-039): DeepSeek, modelos por uso, costo, minimización de datos, autorización, fallos y calibración (P0-27) |
 | `specs/primer-encuentro.md` | Captura, triage, acepción, propuesta de chunk y ficha del primer encuentro; contenido C-08 (P0-28) |
+| `specs/pwa-seguridad.md` | Seguridad de la PWA (ADR-040): caché del service worker, sesión sin conexión, borrado local, revocación, CSP y tests de seguridad (P0-11) |
 | `ux/design-system.md` | Design system mínimo: tokens, componentes base, navegación por rol y lista de accesibilidad WCAG 2.2 AA (P0-29). Manda sobre los mockups |
 | `mockups/` | Mockups de pantallas (20) |
 
