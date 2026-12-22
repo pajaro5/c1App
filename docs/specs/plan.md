@@ -3,7 +3,7 @@
 **Tarjeta:** P0-20 (#52) · **Casos de uso:** CU-40, CU-51, CU-51c, CU-59, CU-60 · **Historias:** H-108 (R1), H-404, H-6xx (tutor) · **Estado:** v1.0 (2026-12-22)
 **Relacionado:** propuesta §4.4, §5, §7.2–7.3, §9C, §9D.2–9D.4 (ADR-017, ADR-021); `specs/srs.md` §5 (sesión 45/45/10); P0-19 (estimaciones y bandas).
 
-> **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar. Los ejemplos numéricos son casos de prueba: el código debe reproducirlos.
+> **[Pablo]** marca lo que decidió Pablo (2026-12-22): las seis recomendaciones quedaron confirmadas. Los ejemplos numéricos son casos de prueba: el código debe reproducirlos.
 
 ---
 
@@ -16,7 +16,7 @@
 
 ## 2. Unidad de reparto: las 5 destrezas
 
-Se reparte entre **5 destrezas**: Reading, Use of English, Writing, Listening y Speaking. No se reparte entre los 4 papers **[Revisar]**. Las razones:
+Se reparte entre **5 destrezas**: Reading, Use of English, Writing, Listening y Speaking. No se reparte entre los 4 papers **[Pablo]**. Las razones:
 - Cambridge informa una puntuación por cada una de las 5 destrezas.
 - La nota global es su promedio, así que cada una pesa 20 %.
 - La meta de Pablo es "las cinco destrezas ≥ 193" (RN-49).
@@ -56,7 +56,7 @@ si no            → w_s = 10 % + 50 % × brecha_s / Σ brecha
 ```
 
 - El piso del 10 % ya está dentro de la fórmula. Ninguna destreza baja de él y ninguna pasa del 60 %.
-- El factor 0,25 sobre la mitad del intervalo es configurable **[Revisar]**. En el plan provisional (R1), Listening, Writing y Speaking solo tienen autoevaluación, con intervalos anchos, y por eso reciben algo más de tiempo. Eso también genera evidencia para estimarlas mejor.
+- El factor 0,25 sobre la mitad del intervalo es configurable **[Pablo]**. En el plan provisional (R1), Listening, Writing y Speaking solo tienen autoevaluación, con intervalos anchos, y por eso reciben algo más de tiempo. Eso también genera evidencia para estimarlas mejor.
 
 ### 4.3 De porcentajes a slots (redondeo)
 
@@ -64,7 +64,7 @@ La semana tiene `n` slots de bloque (uno por sesión) más la tarea semanal de W
 
 1. **Writing** recibe la tarea semanal: `35 / A` (42 % con los valores por defecto). Si `w_Writing` es mayor, recibe además los slots que falten. Si es menor, no se le quita la tarea, que es la producción semanal obligatoria. La diferencia se descuenta proporcionalmente a las demás.
 2. Los `n` slots se reparten entre las 4 destrezas restantes con el **método del mayor resto** (Hamilton). Así la suma es exacta y el redondeo es estable.
-3. **Guarda de presencia:** cada una de las 4 recibe al menos **1 slot por semana**. Si `n < 4`, la presencia se cumple en una ventana de **2 semanas** y el plan lo dice **[Revisar]**.
+3. **Guarda de presencia:** cada una de las 4 recibe al menos **1 slot por semana**. Si `n < 4`, la presencia se cumple en una ventana de **2 semanas** y el plan lo dice **[Pablo]**.
 4. **Orden en la semana:** la destreza con más slots no repite en días seguidos si se puede evitar (intercalado). Los días por defecto siguen la semana tipo de propuesta §7.3.
 
 ### 4.4 Foco dentro de cada destreza
@@ -79,7 +79,7 @@ Cada slot lleva un **foco** y una **parte del examen** según la `ScoreBand` de 
 
 ### 4.6 Slots de destrezas sin actividad en la app todavía (R1 a R4)
 
-En R1 la app solo tiene SRS, el núcleo PHaVE y el banco de evaluación. Un slot de una destreza sin actividad propia en la release actual se convierte en una **tarea guiada fuera de la app** **[Revisar]**. Ejemplos:
+En R1 la app solo tiene SRS, el núcleo PHaVE y el banco de evaluación. Un slot de una destreza sin actividad propia en la release actual se convierte en una **tarea guiada fuera de la app** **[Pablo]**. Ejemplos:
 - **Listening:** *"Listen to 6–8 minutes of a podcast or interview of your choice. Note two opinions and how the speaker signals them."*
 - **Speaking:** *"Record yourself for 1 minute answering: …"*
 
@@ -104,7 +104,7 @@ plan = guardas( preferencias( ajustes_tutor( automatico(inputs) ) ) )
 - **Peso del tutor** = fijar la proporción de una destreza. Las demás se reescalan en proporción a su peso automático y después se aplican las guardas. Ejemplo en §8.
 - **Un ajuste por tipo y destreza.** Uno nuevo del mismo tipo **reemplaza** al vigente (CU-51 3a, `superseded_by`).
 - **Vigencias** (RN-30):
-  - `weight` y `pause` exigen fecha de fin, como máximo 8 semanas **[Revisar]**;
+  - `weight` y `pause` exigen fecha de fin, como máximo 8 semanas **[Pablo]**;
   - `pin` dura entre 1 y 4 semanas;
   - `task` tiene fecha de entrega;
   - `focus`, `pace`, `core` y `exam_date` siguen hasta nueva revisión.
@@ -130,7 +130,7 @@ Cada `PlanSnapshot` guarda `guards_applied`: qué guarda recortó qué y en cuá
 
 - **Tras el bloque 1** (H-108): plan `provisional`, con UoE y Reading estimadas por la etapa 1 y las demás por autoevaluación (intervalos anchos). Incluye:
   - la banda inicial de PHaVE (la detectada en C-01);
-  - el límite de nuevos según `T`: 10 si `T ≥ 15` y 6 si `T < 15` **[Revisar]**;
+  - el límite de nuevos según `T`: 10 si `T ≥ 15` y 6 si `T < 15` **[Pablo]**;
   - el primer género: ensayo.
 - **Tras los bloques 2 y 3:** se recalcula, sigue `provisional`.
 - **CU-60:** el tutor confirma las bandas de Writing y Speaking y valida el plan (`validated`). Sin tutor, el plan queda `provisional` hasta la reevaluación (propuesta §9D.0) y la pantalla lo dice sin alarmar.

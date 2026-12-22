@@ -42,13 +42,13 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - 4 ejemplos numéricos que son tests. Esquema `planning` completo y preferencias en `learner.profiles`.
 - Arquitectura v0.4.3, casos de uso v0.8.13, backlog H-108.
 
-**Decisiones del arquitecto para revisar ([Revisar] en la spec):**
+**Decisiones de Pablo (2026-12-22), marcadas [Pablo] en la spec:**
 - 5 destrezas como unidad.
 - Factor 0,25 de incertidumbre.
 - Presencia cada 2 semanas con menos de 4 sesiones.
-- Tareas fuera de la app.
-- Máximo de 8 semanas.
-- Límite de nuevos según el tiempo de sesión.
+- Tareas guiadas fuera de la app.
+- Máximo de 8 semanas para peso y pausa.
+- 10 nuevos con sesiones de 15 min o más; 6 con menos.
 
 **Qué revisar:** `docs/specs/plan.md`, en especial §2, §4.6 y §8.
 **Tarjetas afectadas:** P0-20 (#52), H-108, H-404, CU-51 (H-6xx), P0-19 (las estimaciones son la entrada).
