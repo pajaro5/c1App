@@ -3,7 +3,7 @@
 **Autor:** Claude (arquitecto) · **Fecha:** 2026-12-22 · **Estado:** v0.1, para R1
 **ADR:** 001, 002, 028 · **Casos de uso:** CU-10 (4e), CU-22, CU-22a · **Historia:** H-205 · **Relacionada:** `docs/specs/srs.md`
 
-> **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
+> **[Pablo]** marca decisiones confirmadas por Pablo el 2026-12-22.
 
 ---
 
@@ -75,7 +75,7 @@ Al abrir la app, al recuperar la conexión (`online`), al terminar una sesión y
 ## 5. Varios dispositivos
 
 - Se permiten (por ejemplo, teléfono y portátil). No están pensados para usarse a la vez.
-- Cada dispositivo genera su propia cola del día. Si el aprendiz practica en los dos el mismo día, algún ítem puede aparecer dos veces; los intentos se reconcilian con §4. Es aceptable para un piloto de 20 personas **[Revisar]**.
+- Cada dispositivo genera su propia cola del día. Si el aprendiz practica en los dos el mismo día, algún ítem puede aparecer dos veces; los intentos se reconcilian con §4. Es aceptable para un piloto de 20 personas **[Pablo]**.
 - Los borradores sí pueden chocar: es el único caso de CU-22a.
 
 ### CU-22a Resolver conflicto de sincronización (borradores)
@@ -98,12 +98,12 @@ Al abrir la app, al recuperar la conexión (`online`), al terminar una sesión y
 
 | Límite | Valor | Qué pasa |
 |---|---|---|
-| Días offline con todo funcionando | 14 | El contenido y la cola están en caché |
-| Días sin sincronizar antes de avisar | 7 | Aviso suave en Today: *"Connect to back up your progress."* |
+| Días offline con todo funcionando | 7 | El contenido y la cola están en caché |
+| Días sin sincronizar antes de avisar | 3 | Aviso suave en Today: *"Connect to back up your progress."* |
 | Intentos en la cola local | Sin límite práctico (~5 KB cada uno) | — |
 | Cerrar sesión con cola pendiente | Se avisa y se ofrece sincronizar; no se borra la cola sin sincronizar (CU-01 \*a) | — |
 
-**[Revisar]** los valores de 14 y 7 días.
+**[Pablo]** 7 días offline y aviso a los 3: respaldo más frecuente. Pasados los 7 días, la app sigue mostrando lo que tiene en caché, pero no genera cola nueva hasta sincronizar.
 
 ---
 
