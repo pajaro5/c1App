@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.32` | 2026-12-22 | v0.8.7 | v0.8.21 | v0.4.10 | v0.2 | 25 |
 | `docs-v0.8.31` | 2026-12-22 | v0.8.6 | v0.8.20 | v0.4.9 | v0.2 | 20 |
 | `docs-v0.8.30` | 2026-12-22 | v0.8.6 | v0.8.19 | v0.4.9 | v0.2 | 20 |
 | `docs-v0.8.29` | 2026-12-22 | v0.8.6 | v0.8.18 | v0.4.9 | v0.2 | 20 |
@@ -35,6 +36,37 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.32` · Cierre de la documentación: P0-26, P0-30, P0-31, P0-33 y P0-34
+
+**Cambió:**
+- **P0-26:** nueva `docs/politica-contenido.md`.
+  - Los sample tests sirven solo como referencia de formato.
+  - Los ítems del LLM entran siempre como borrador.
+  - El libro demo es original (*The Salt Road*) y reemplaza a *The Hunger Games* en mockups y ejemplos.
+  - El texto del libro entra solo pegado; OCR y Kindle pasan a R7.
+  - Se aceptan las dos variedades del inglés.
+- **P0-30:** 5 mockups nuevos: `Review`, `Feedback`, `Speaking`, `MyMap` y `TutorLearnability`. El modo con tiempo es una variante de `Creative`.
+- **P0-31:** nueva `docs/ux/estados-y-copy.md`, con la matriz pantalla × estado, el glosario del dominio a la interfaz, las reglas de copy y los datos de demo. Nuevo `docs/mockups/support.js`: los 25 mockups abren en el navegador (probado con Chromium).
+- **P0-33 y P0-34:** casos de uso v0.8.21.
+  - include/extend coherentes con S3.
+  - CU-17 absorbido por CU-44.
+  - CU-33a sin `ExamTarget`.
+  - CU-48 Must, con la ADR corregida.
+  - CU-56 sin producción.
+  - Matriz §6 completa.
+  - Hueco de Listening y Speaking documentado.
+  - OCR en R7 (arquitectura v0.4.10, propuesta v0.8.7).
+
+**Qué revisar (Dev):**
+- La matriz de estados es el criterio de aceptación de cada pantalla.
+- Hay una prueba de CI nueva contra nombres de obras con derechos en mockups, contenido y semilla.
+
+**[Revisar] (Pablo):**
+- El libro demo con licencia CC BY 4.0 del proyecto.
+- Mezclar variedades se penaliza solo si afecta a la claridad.
+- Las cadenas de la interfaz van en `en.json`.
+- El club de lectura incluye un turno largo de 1 minuto para Speaking Part 2.
 
 ## 2026-12-22 · `docs-v0.8.31` · P0-23 Lectura, escritura, práctica de examen y mapa
 

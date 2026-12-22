@@ -8,6 +8,11 @@
 
 ---
 
+## Cambios en v0.8.7 (`docs-v0.8.32`)
+
+- El contenido de demostración usa un libro original, *The Salt Road*. *The Hunger Games* queda solo como la lectura personal de Pablo para el prototipo (`docs/politica-contenido.md`).
+- El OCR y la importación de Kindle pasan a R7, después del MVP. Antes decía "MVP+1".
+
 ## Cambios en v0.8.6 (`docs-v0.8.12`)
 
 | Cambio | Origen | Secciones |
@@ -519,8 +524,8 @@ flowchart LR
 | Canal | Cómo funciona | Prioridad |
 |---|---|---|
 | **Manual rápida** | Escribir la palabra y la frase (o parte de ella) | MVP |
-| **Foto de la página (OCR)** | Foto → texto → tocar la palabra | MVP+1 |
-| **Importar de Kindle** | Vocabulary Builder guarda la palabra con su frase | MVP+1 |
+| **Foto de la página (OCR)** | Foto → texto → tocar la palabra | R7 (después del MVP) |
+| **Importar de Kindle** | Vocabulary Builder guarda la palabra con su frase | R7 (después del MVP) |
 | **Compartir desde otra app / extensión de navegador** | Selección de texto → "Añadir a C1 App" | Más adelante |
 
 ### 9.2 Triage
@@ -548,7 +553,7 @@ Cada tarea declara **género**, **registro**, **destinatario**, **propósito**, 
 | Género Writing C1 | Ejemplo con el libro |
 |---|---|
 | Ensayo (Part 1) | Dos argumentos sobre la Cosecha: ¿cuál pesa más y por qué? |
-| Email / carta informal | Katniss escribe a Gale antes de los Juegos |
+| Email / carta informal | Mara escribe a su amiga Lena antes del viaje (libro demo, `politica-contenido.md` §4) |
 | Carta formal | El Distrito 12 pide más raciones al Capitolio |
 | Propuesta | Un plan para que el distrito prepare mejor a sus tributos |
 | Informe | Un Gamemaker evalúa la arena después de la primera semana |

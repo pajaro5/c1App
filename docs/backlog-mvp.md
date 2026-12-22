@@ -796,10 +796,10 @@ Como estudiante, quiero que la app señale 3 frases de mi borrador y me proponga
 - CU: CU-44 · ADR-016 · Spec: `docs/specs/lectura-escritura.md` §4.4 · Pantalla: `Upgrade` · `ExamTarget`: Writing (Language, Organisation) · Dependencias: H-503
 ```gherkin
 Escenario: Sugerencia con marco, sin frase resuelta
-  Dado un borrador con "I think the Reaping is unfair because children die."
+  Dado un borrador con "I think the salt tax is unfair because families go hungry."
   Cuando la app sugiere una mejora para esa frase
   Entonces muestra "cleft sentence" y el marco "What … is that …"
-  Y el ejemplo no contiene "Reaping", "unfair" ni "children"
+  Y el ejemplo no contiene "salt", "tax", "unfair" ni "families"
 
 Escenario: "Escríbela tú" (RN-24)
   Cuando pide que la app escriba la frase
