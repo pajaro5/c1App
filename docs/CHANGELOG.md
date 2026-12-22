@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.16` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
 | `docs-v0.8.15` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
 | `docs-v0.8.14` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.8 | v0.2 | 20 |
 | `docs-v0.8.13` | 2026-12-22 | v0.8.6 | v0.8.8 | v0.3.7 | v0.2 | 20 |
@@ -19,6 +20,22 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.16` · P0-21 Gherkin de las iteraciones 0 a 2
+
+**Cambió:** backlog, escenarios nuevos donde faltaban (las reglas de fondo ya están en `docs/specs/`):
+- H-101 (CU-47): archivo con errores no importa nada; aprendibilidad nula.
+- H-105 (CU-02b, CU-03): autoevaluación con la escala de C-01; minutos fuera de rango; cambiar metas después. Nota del horizonte actualizada (RN-48).
+- H-106 (CU-02c): demasiadas pseudopalabras; cálculo por banda; distractores de PHaVE.
+- H-107 (CU-02d): ruta fácil; respuestas abiertas aceptadas sin corrección parcial.
+- H-108 (CU-39): estimación como rango y "provisional".
+- H-203 (CU-11.1, CU-11.3): reconocer en contexto, producir sin pista, intercalado.
+- H-206: "Recognised" → "Recognized".
+
+Cobertura de P0-21 por documento: CU-09, CU-14 y CU-45 en `docs/specs/srs.md`; CU-22 y CU-22a en `docs/specs/sync.md`; CU-01 en casos de uso §5. CU-11.4 (transferir) es de R2 y queda para P0-22.
+
+**Qué revisar:** backlog, iteraciones 1 y 2.
+**Tarjetas afectadas:** P0-21 (resuelta), P0-22 (CU-11.4), P0-19 (conversión a la Cambridge English Scale).
 
 ## 2026-12-22 · `docs-v0.8.15` · P0-15 API, eventos y outbox
 

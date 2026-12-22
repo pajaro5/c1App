@@ -209,6 +209,16 @@ Escenario: Importación repetida
   Dado que PHaVE ya está importada
   Cuando la importo otra vez
   Entonces no se duplican ítems
+
+Escenario: Archivo con errores (v0.8.16, P0-21)
+  Dado un archivo de lista con una acepción sin definición o con un rango repetido
+  Cuando ejecuto la importación
+  Entonces no se importa nada
+  Y el error nombra la fila y el campo
+
+Escenario: Aprendibilidad nula al importar (RN-55)
+  Cuando termina la importación
+  Entonces las 288 acepciones tienen learnability nula y sin autor
 ```
 
 **H-102 · Modelo de ítems y repertorio** · M
@@ -258,8 +268,23 @@ Escenario: Sin fecha de examen
   Cuando termina el perfil
   Entonces el horizonte del plan es el valor configurado (12 meses para Pablo)
   Y "Today" le recuerda cada 4 semanas que puede fijar la fecha
+
+Escenario: Autoevaluación (v0.8.16, P0-21; content/placement/self-assessment.yaml)
+  Dado los 10 descriptores con la escala "Not yet", "With difficulty", "Quite well", "Easily"
+  Cuando el estudiante responde todos
+  Entonces cada destreza recibe un prior con peso bajo
+  Y la pantalla no muestra nivel, banda ni "pass" o "fail"
+
+Escenario: Minutos diarios fuera de rango
+  Cuando el estudiante escribe 3 o 90 minutos diarios
+  Entonces ve "Choose between 5 and 60 minutes a day"
+
+Escenario: Cambiar metas y preferencias después (CU-03)
+  Dado un estudiante con la evaluación iniciada
+  Cuando cambia en Account la fecha de examen o los minutos diarios
+  Entonces el plan se regenera con los nuevos valores desde el día siguiente
 ```
-> Nota: el caso de uso CU-02 (flujo 2a) dice 6 meses por defecto. Este backlog lo vuelve **configurable** por el supuesto S-D6.
+> Nota: el horizonte por defecto es **configurable** (RN-48, CU-02 flujo 2a; 12 meses para Pablo).
 
 **H-106 · Prueba de vocabulario y de phrasal verbs** · M
 Como estudiante, quiero una prueba sí/no corta y 20 acepciones de PHaVE en contexto, para que la app sepa cuánto vocabulario tengo y dónde empieza el núcleo.
@@ -276,6 +301,20 @@ Escenario: Banda PHaVE inicial
   Cuando termina la prueba
   Entonces la banda inicial de siembra es la 2
   Y las acepciones reconocidas quedan en estado "recognized"
+
+Escenario: Demasiadas pseudopalabras (v0.8.16, P0-21; content/placement/vocab-yes-no.yaml)
+  Dado que el estudiante marca como conocidas 6 de 20 pseudopalabras (falsa alarma 0,30)
+  Cuando termina la prueba
+  Entonces la estimación se marca como poco fiable y el rango se amplía a ±30 %
+
+Escenario: Cálculo por banda
+  Dado una banda con 8 de 10 palabras marcadas y una tasa de falsa alarma de 0,10
+  Cuando se calcula la banda
+  Entonces su proporción conocida es (0,8 − 0,1) / (1 − 0,1) ≈ 0,78
+
+Escenario: Distractores de PHaVE de la misma banda
+  Cuando se muestra un ítem de reconocimiento de PHaVE
+  Entonces tiene la definición correcta y 3 distractores de otras acepciones de la misma banda
 ```
 
 **H-107 · Etapa 1 de Use of English y Reading** · M
@@ -291,6 +330,17 @@ Escenario: Retomar donde lo dejó
   Dado que el estudiante cerró la app en la pregunta 7
   Cuando vuelve
   Entonces continúa en la pregunta 7 con sus respuestas anteriores guardadas
+
+Escenario: Ruta fácil (v0.8.16, P0-21)
+  Dado que el estudiante acierta 7 de 12
+  Cuando termina la etapa 1
+  Entonces queda asignada la etapa 2 fácil
+
+Escenario: Respuestas abiertas aceptadas
+  Dado un ítem de Part 4 con respuestas aceptadas "wish I had studied" y "wish I'd studied"
+  Cuando el estudiante escribe "Wish I'd  studied" con mayúscula y doble espacio
+  Entonces la respuesta se acepta
+  Y una respuesta fuera de la lista se marca incorrecta (no hay corrección parcial en la etapa 1)
 ```
 
 **H-108 · Plan provisional tras el bloque 1** · M
@@ -307,6 +357,12 @@ Escenario: Plan provisional
 Escenario: Sin aprobado ni reprobado (RN-45)
   Cuando ve su resultado
   Entonces ninguna pantalla contiene "pass", "fail", "aprobado" ni "reprobado"
+
+Escenario: Estimación con intervalo (v0.8.16, P0-21; CU-39, P0-19)
+  Dado que el estudiante terminó solo el bloque 1
+  Cuando ve "Your starting point"
+  Entonces cada destreza muestra un rango, no un número único
+  Y Listening, Writing y Speaking, que solo tienen autoevaluación, muestran el rango más amplio y la etiqueta "provisional"
 ```
 
 ---
@@ -363,6 +419,23 @@ Escenario: La actividad depende del estado
 Escenario: Objetivos táctiles
   Cuando se muestra cualquier actividad
   Entonces cada control interactivo mide al menos 44 × 44 px y es un button o un enlace real
+
+Escenario: Reconocer en contexto (v0.8.16, P0-21; CU-11.1, docs/specs/srs.md)
+  Dado un ítem en "noticed"
+  Cuando aparece en la sesión
+  Entonces se muestra como "Drag the Words" o "Multiple Choice" con su frase de contexto
+  Y el intento actualiza solo la pista receptiva
+
+Escenario: Producir sin pista (CU-11.3)
+  Dado un ítem en "produced_cued" cuya pista productiva vence hoy
+  Cuando aparece en la sesión
+  Entonces se muestra como "Write it from the definition" sin primera letra
+  Y un acierto rápido al primer intento recibe "easy"
+
+Escenario: Intercalado
+  Dado dos ítems seguidos en la cola con la misma actividad disponible
+  Cuando se arma la sesión
+  Entonces no se muestran dos turnos seguidos con la misma actividad si hay otra válida
 ```
 
 **H-204 · Sesión diaria** · L
@@ -420,7 +493,7 @@ Como estudiante, quiero ver mis ítems por estado, para saber qué ya produzco.
 Escenario: Conteo por estado
   Dado 3 ítems en "noticed" y 2 en "recognized"
   Cuando abre el repertorio
-  Entonces ve "3 Noticed" y "2 Recognised"
+  Entonces ve "3 Noticed" y "2 Recognized"
 ```
 
 > **Fin de R1.** Pablo puede usar la app a diario para PHaVE. Recomendación: desde aquí, dejar el mazo de Anki del prototipo y migrar a la app.
