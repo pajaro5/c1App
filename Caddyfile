@@ -1,0 +1,29 @@
+# C1 Advanced — Caddy en el Droplet (arquitectura §10.2, pwa-seguridad §5).
+#
+# Caddy obtiene y renueva solo el certificado HTTPS de APP_DOMAIN. El dominio y
+# el correo de ACME salen del .env del Droplet (no se escriben aquí):
+#   APP_DOMAIN   dominio público, sin esquema (p. ej. app.example.com)
+#   ACME_EMAIL   correo para Let's Encrypt
+#
+# La CSP (con nonce) la pone SvelteKit; aquí van solo las cabeceras de
+# endurecimiento que no dependen de la respuesta. No se añade analítica ni
+# terceros (pwa-seguridad §5).
+{
+	email {$ACME_EMAIL}
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		# HSTS (pwa-seguridad §5). Solo se emite por HTTPS, como exige la norma.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "microphone=(self), camera=(self), geolocation=()"
+		-Server
+	}
+
+	# La app escucha en 3000 dentro de la red de Compose; el puerto no se publica.
+	reverse_proxy app:3000
+}

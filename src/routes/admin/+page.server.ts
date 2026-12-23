@@ -1,0 +1,199 @@
+import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
+import { z } from 'zod';
+import type { Actions, PageServerLoad } from './$types';
+import { getActor } from '$lib/server/auth/actor';
+import { auditDenial } from '$lib/server/auth/guards';
+import {
+	AuthorizationError,
+	IdentityRuleError,
+	authorize,
+	getIdentity,
+	type Action,
+	type Actor,
+	type DenialDecision
+} from '$lib/server/auth/identity';
+import { performSignOut } from '$lib/server/auth/signout';
+
+const ROLE_VALUES = ['learner', 'tutor', 'admin'] as const;
+const CAPABILITY_VALUES = ['platform', 'curator'] as const;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const inviteSchema = z.object({
+	email: z.string().trim().min(3).max(254),
+	role: z.enum(ROLE_VALUES),
+	capabilities: z.array(z.enum(CAPABILITY_VALUES)).max(2)
+});
+
+const disableSchema = z.object({ userId: z.string().regex(UUID_PATTERN) });
+
+const setRoleSchema = z.object({
+	userId: z.string().regex(UUID_PATTERN),
+	role: z.enum(ROLE_VALUES),
+	capabilities: z.array(z.enum(CAPABILITY_VALUES)).max(2)
+});
+
+function denyPage(decision: DenialDecision): never {
+	throw error(
+		decision.status === 404 ? 404 : decision.status === 401 ? 401 : 403,
+		decision.status === 404 ? 'Not Found' : decision.status === 401 ? 'Unauthorized' : 'Forbidden'
+	);
+}
+
+/** Guard de la consola: admin + capacidad `platform` (/admin; /admin/content usa curator en hooks). */
+async function requireAdmin(event: RequestEvent, action: Action = 'admin.console.access'): Promise<Actor> {
+	const actor = await getActor(event);
+	if (!actor) throw redirect(303, '/sign-in');
+	const decision = authorize(actor, action);
+	if (!decision.allowed) {
+		await auditDenial(actor, action, decision);
+		denyPage(decision);
+	}
+	return actor;
+}
+
+/** Traduce errores de aplicación a respuestas de form action (400/403) sin filtrar datos. */
+async function actionFailure(
+	actor: Actor,
+	action: Action,
+	caught: unknown
+): Promise<ReturnType<typeof fail>> {
+	if (caught instanceof AuthorizationError) {
+		await auditDenial(actor, action, caught.decision);
+		return fail(caught.decision.status, { error: caught.decision.code });
+	}
+	if (caught instanceof IdentityRuleError) {
+		return fail(400, { error: caught.code });
+	}
+	throw caught;
+}
+
+function iso(date: Date): string {
+	return date.toISOString();
+}
+
+export const load: PageServerLoad = async (event) => {
+	const actor = await requireAdmin(event, 'admin.console.access');
+	const identity = getIdentity();
+	const [invitations, accounts] = await Promise.all([
+		identity.listInvitations(actor),
+		identity.listAccounts(actor)
+	]);
+	return {
+		user: { email: actor.email, role: actor.role, displayName: actor.displayName },
+		invitations: invitations.map((invitation) => ({
+			id: invitation.id,
+			email: invitation.email,
+			role: invitation.role,
+			capabilities: invitation.capabilities,
+			status: invitation.status,
+			expiresAt: iso(invitation.expiresAt),
+			createdAt: iso(invitation.createdAt)
+		})),
+		accounts: accounts.map((account) => ({
+			id: account.id,
+			email: account.email,
+			displayName: account.displayName,
+			role: account.role,
+			status: account.status,
+			createdAt: iso(account.createdAt)
+		}))
+	};
+};
+
+export const actions: Actions = {
+	/** `?/invite`: invitación (email, role, capabilities[] opcional). Admin `platform`. */
+	invite: async (event) => {
+		const actor = await requireAdmin(event, 'admin.invitation.create');
+		const form = await event.request.formData();
+		const rawEmail = form.get('email');
+		const rawRole = form.get('role');
+		const capabilities = form
+			.getAll('capabilities')
+			.filter((value): value is string => typeof value === 'string' && value.length > 0);
+		const parsed = inviteSchema.safeParse({
+			email: typeof rawEmail === 'string' ? rawEmail : '',
+			role: typeof rawRole === 'string' ? rawRole : '',
+			capabilities
+		});
+		if (!parsed.success) return fail(400, { error: 'invalid_input' });
+		try {
+			const { invitation } = await getIdentity().createInvitation(actor, parsed.data);
+			return {
+				invited: {
+					id: invitation.id,
+					email: invitation.email,
+					role: invitation.role,
+					capabilities: invitation.capabilities,
+					status: invitation.status,
+					expiresAt: iso(invitation.expiresAt)
+				}
+			};
+		} catch (caught) {
+			return await actionFailure(actor, 'admin.invitation.create', caught);
+		}
+	},
+
+	/** `?/disable` (userId): desactiva la cuenta y revoca todas sus sesiones. */
+	disable: async (event) => {
+		const actor = await requireAdmin(event, 'admin.account.disable');
+		const form = await event.request.formData();
+		const rawUserId = form.get('userId');
+		const parsed = disableSchema.safeParse({
+			userId: typeof rawUserId === 'string' ? rawUserId : ''
+		});
+		if (!parsed.success) return fail(400, { error: 'invalid_input' });
+		try {
+			const result = await getIdentity().disableAccount(actor, parsed.data.userId);
+			return { disabled: { userId: result.user.id, revokedSessions: result.revokedSessions } };
+		} catch (caught) {
+			return await actionFailure(actor, 'admin.account.disable', caught);
+		}
+	},
+
+	/** `?/set-role` (userId, role, capabilities[] opcional): cambia el rol y revoca sesiones. */
+	'set-role': async (event) => {
+		const actor = await requireAdmin(event, 'admin.role.assign');
+		const form = await event.request.formData();
+		const rawUserId = form.get('userId');
+		const rawRole = form.get('role');
+		const hasCapabilitiesField = form.has('capabilities');
+		const capabilities = form
+			.getAll('capabilities')
+			.filter((value): value is string => typeof value === 'string' && value.length > 0);
+		const parsed = setRoleSchema.safeParse({
+			userId: typeof rawUserId === 'string' ? rawUserId : '',
+			role: typeof rawRole === 'string' ? rawRole : '',
+			capabilities
+		});
+		if (!parsed.success) return fail(400, { error: 'invalid_input' });
+		try {
+			const result = await getIdentity().changeRole(
+				actor,
+				parsed.data.userId,
+				parsed.data.role,
+				hasCapabilitiesField ? parsed.data.capabilities : undefined
+			);
+			return {
+				changed: {
+					userId: result.user.id,
+					role: result.user.role,
+					revokedSessions: result.revokedSessions
+				}
+			};
+		} catch (caught) {
+			return await actionFailure(actor, 'admin.role.assign', caught);
+		}
+	},
+
+	/** `?/signout`: cierra la sesión del admin y vuelve a SignIn. */
+	signout: async (event) => {
+		const actor = await getActor(event);
+		if (!actor) throw redirect(303, '/sign-in');
+		const decision = authorize(actor, 'account.sign_out');
+		if (!decision.allowed) {
+			await auditDenial(actor, 'account.sign_out', decision);
+			denyPage(decision);
+		}
+		await performSignOut(event);
+	}
+};

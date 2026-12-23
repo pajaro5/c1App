@@ -1,0 +1,363 @@
+# Runbook · Despliegue a producción (H-003)
+
+Qué hace el pipeline, qué secretos configurar una vez, cómo provisionar el
+Droplet, cómo hacer el primer despliegue, cómo comprobar que quedó bien y cómo
+volver atrás. Referencias: `docs/arquitectura.md` §10.2–§10.3, `docs/specs/pwa-seguridad.md` §5,
+`docs/backlog-mvp.md` H-003.
+
+> **Estado de este runbook:** el código (workflows, Dockerfile, compose, Caddyfile,
+> smoke) está implementado y verificado en local hasta donde se puede sin
+> credenciales. **No se ha desplegado nunca contra DigitalOcean, GHCR, un dominio
+> real, SMTP real ni Spaces** porque Pablo aún no ha configurado esos secretos.
+> Lo que falta por verificar está listado en §9.
+>
+> **Disparo manual:** el workflow `Deploy production` solo se ejecuta con
+> `workflow_dispatch` (`gh workflow run "Deploy production" --repo pajaro5/c1App --ref main`).
+> Un merge o push a `main` **no despliega**; producción se lanza al final, cuando
+> estén configurados los secretos.
+
+## 1. Qué automatiza el pipeline
+
+```
+workflow_dispatch (manual; un push a main no despliega)
+  └─ ci.yml (reutilizable)
+       ├─ static : pnpm install · pnpm check · content:validate (cuando exista)
+       ├─ test   : PostgreSQL 17 propio · BD aislada c1_test · pnpm db:migrate · pnpm test
+       └─ e2e    : PostgreSQL 17 propio (BD c1) + Mailpit · pnpm db:migrate · Playwright
+  └─ build   : docker build/push de ghcr.io/pajaro5/c1app:<sha> y :latest
+               y ghcr.io/pajaro5/c1app-backup:<sha> y :latest
+  └─ deploy  : scp de docker-compose.prod.yml y Caddyfile a DEPLOY_PATH
+               SSH al Droplet:
+                 docker login ghcr.io (GHCR_PULL_TOKEN)
+                 docker compose pull
+                 docker compose up -d postgres  (espera healthy)
+                 docker compose --profile tools run --rm migrate
+                 docker compose --profile backup up -d --remove-orphans
+                 espera a que app esté healthy (/api/health)
+                 poda imágenes de más de 7 días
+  └─ smoke   : Playwright contra PROD_URL
+                 tests/e2e/smoke.e2e.ts --grep "@smoke"  (qa-dev)
+                 scripts/smoke/headers.smoke.spec.ts      (cabeceras de Caddy)
+```
+
+- El Droplet **no construye imágenes ni clona el repositorio**: solo recibe
+  `docker-compose.prod.yml` y `Caddyfile` por `scp`, tiene su `.env` y hace
+  `docker pull`. Las imágenes se publican en GHCR.
+- El repositorio es **privado**, por eso el Droplet se autentica en GHCR con un
+  PAT (`GHCR_PULL_TOKEN`) en cada despliegue; el workflow hace `docker logout` al
+  terminar.
+- Si CI falla, no se construye ni se despliega. Si `migrate` falla, no se
+  recrean `app`/`worker` (el `up -d` no llega a ejecutarse).
+- `worker` queda con perfil `worker` y no se arranca en R0 (aún no hay entry);
+  `backup` se arranca solo si el `.env` del Droplet tiene `BACKUP_AGE_RECIPIENT`
+  y `SPACES_*` (ver `backups.md`).
+
+## 2. Secretos y variables de GitHub Actions
+
+Configurar en `https://github.com/pajaro5/c1App/settings/secrets/actions`
+(los secretos de repositorio los ven también los jobs del entorno `production`;
+si en el futuro se añaden secretos al entorno `production`, hay que ponerlos allí).
+
+| Tipo | Nombre | Qué es |
+|---|---|---|
+| Secret | `DEPLOY_HOST` | IP o DNS del Droplet. |
+| Secret | `DEPLOY_USER` | Usuario SSH del Droplet (recomendado: `deploy`). |
+| Secret | `DEPLOY_PORT` | Puerto SSH. Opcional; por defecto `22`. |
+| Secret | `DEPLOY_PATH` | Carpeta de la app en el Droplet, ruta absoluta. Recomendado: `/opt/c1app`. |
+| Secret | `DEPLOY_SSH_KEY` | Clave privada SSH (ed25519) del usuario de despliegue, en formato OpenSSH (`-----BEGIN OPENSSH PRIVATE KEY-----`). |
+| Secret | `DEPLOY_KNOWN_HOSTS` | Salida de `ssh-keyscan -t ed25519 <IP>` (verifica la huella antes de guardarla). |
+| Secret | `GHCR_USER` | Usuario de GitHub para `docker login ghcr.io` (p. ej. `pajaro5`). |
+| Secret | `GHCR_PULL_TOKEN` | PAT con permiso de lectura de paquetes (`read:packages`; si el paquete está vinculado a un repo privado, añade `repo`). Fine-grained: *Packages: read* + *Contents: read*. |
+| Secret | `E2E_STORAGE_STATE` | **Opcional.** JSON de `storageState` de Playwright con la sesión de una cuenta de humo. Si falta, el humo autenticado se omite y se avisa en el log. Ver §7. |
+| Variable | `PROD_URL` | URL pública, p. ej. `https://app.tudominio.com`. La usan el smoke y el enlace del entorno. |
+
+No se necesitan secretos `DIGITALOCEAN_*`: el despliegue entra por SSH con la
+clave; Spaces se usa desde el Droplet con las variables del `.env`. Los secretos
+de la app (BD, Auth.js, SMTP, Google, Spaces, age) viven **solo** en el `.env`
+del Droplet (§4), nunca en GitHub ni en el repositorio.
+
+### 2.1 Crear los secretos desde la PC de Pablo
+
+Con `gh` autenticado (`gh auth login`) y desde la carpeta donde guardes los
+archivos temporales (nunca dentro del repo):
+
+```bash
+# Huella del Droplet: guárdala y compárala con la que muestra el Droplet.
+ssh-keyscan -t ed25519 <IP_DEL_DROPLET> > deploy_known_hosts.txt
+ssh-keygen -lf deploy_known_hosts.txt
+# En el Droplet: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub  (debe coincidir)
+
+gh secret set DEPLOY_HOST          --repo pajaro5/c1App --body "<IP>"
+gh secret set DEPLOY_USER          --repo pajaro5/c1App --body "deploy"
+gh secret set DEPLOY_PORT          --repo pajaro5/c1App --body "22"          # opcional
+gh secret set DEPLOY_PATH          --repo pajaro5/c1App --body "/opt/c1app"
+gh secret set DEPLOY_KNOWN_HOSTS   --repo pajaro5/c1App < deploy_known_hosts.txt
+gh secret set DEPLOY_SSH_KEY       --repo pajaro5/c1App < c1app_deploy_key
+gh secret set GHCR_USER            --repo pajaro5/c1App --body "pajaro5"
+gh secret set GHCR_PULL_TOKEN      --repo pajaro5/c1App --body "<PAT>"
+gh variable set PROD_URL           --repo pajaro5/c1App --body "https://<app.tudominio.com>"
+```
+
+En PowerShell, la redirección `<` no existe; usa
+`Get-Content deploy_known_hosts.txt -Raw | gh secret set DEPLOY_KNOWN_HOSTS --repo pajaro5/c1App`
+(o pega el contenido en la web de GitHub → Settings → Secrets and variables).
+
+### 2.2 Generar la clave SSH de despliegue
+
+En la PC de Pablo (Git Bash o PowerShell con OpenSSH):
+
+```bash
+ssh-keygen -t ed25519 -f c1app_deploy_key -N "" -C "github-actions-c1app"
+# La pública (c1app_deploy_key.pub) se pega en /home/deploy/.ssh/authorized_keys del Droplet.
+# La privada (c1app_deploy_key) se guarda como secret DEPLOY_SSH_KEY.
+```
+
+No commitees esa clave. Si se filtra: borra la línea de
+`/home/deploy/.ssh/authorized_keys`, genera otra y actualiza `DEPLOY_SSH_KEY`.
+
+## 3. Aprovisionar el Droplet (una sola vez)
+
+Requisitos: Droplet Linux (Ubuntu 24.04 LTS, 2 GB de RAM es razonable para 20
+usuarios), Docker + plugin `docker compose`, un dominio con registro DNS `A`
+apuntando a la IP del Droplet (espera la propagación; Caddy necesita que el
+dominio resuelva para emitir el certificado).
+
+En DigitalOcean se puede crear el Droplet con la imagen de Marketplace con
+Docker ya instalado, o instalar Docker desde el repositorio oficial. Después,
+como `root`:
+
+```bash
+# Usuario de despliegue sin contraseña (solo clave SSH)
+adduser --disabled-password --gecos "" deploy
+usermod -aG sudo deploy
+
+# Pegar la clave pública de c1app_deploy_key.pub en el authorized_keys de deploy
+mkdir -p /home/deploy/.ssh && chmod 700 /home/deploy/.ssh
+cp /root/.ssh/authorized_keys /home/deploy/.ssh/authorized_keys   # o crea el archivo con la clave pública
+chown -R deploy:deploy /home/deploy/.ssh
+chmod 600 /home/deploy/.ssh/authorized_keys
+
+# Docker (si la imagen del Droplet no lo trae): script oficial de Docker
+# Revisa https://get.docker.com antes de ejecutarlo; alternativa: repositorio apt de Docker.
+curl -fsSL https://get.docker.com | sh
+usermod -aG docker deploy
+systemctl enable --now docker
+
+# Firewall: solo SSH, HTTP y HTTPS (el puerto 5432 NO se publica)
+ufw allow OpenSSH
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw allow 443/udp
+ufw --force enable
+
+# Carpeta de la app
+install -d -m 750 -o deploy -g deploy /opt/c1app
+```
+
+Cierra la sesión y entra como `deploy` para comprobar que el acceso por clave
+funciona (`ssh deploy@<IP>`). Opcional: desactiva el acceso por contraseña y
+`PermitRootLogin no` en `/etc/ssh/sshd_config` cuando tengas una segunda vía de
+acceso verificada.
+
+Crear el `.env` del Droplet:
+
+```bash
+# En el Droplet, como deploy:
+cd /opt/c1app
+nano .env          # copia docs/runbooks/produccion.env.example y rellena los valores
+chmod 600 .env
+```
+
+## 4. El `.env` del Droplet y las variables de la app
+
+Plantilla comentada: [`produccion.env.example`](./produccion.env.example).
+Puntos que no se pueden pasar por alto:
+
+- **`APP_DOMAIN` y `ACME_EMAIL`**: Caddy los lee para el certificado HTTPS. Sin
+  ellos, `docker compose` falla al arrancar Caddy (interpolación obligatoria).
+- **`POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`** y **`DATABASE_URL`**
+  deben coincidir. Usa una contraseña URL-safe (`openssl rand -hex 24`). El
+  host de `DATABASE_URL` es `postgres` (nombre del servicio de Compose).
+- **`ORIGIN`** y **`AUTH_URL`** apuntan a la URL pública (`https://<dominio>`);
+  **`AUTH_TRUST_HOST=true`**. Sin `ORIGIN`, las form actions detrás de Caddy
+  pueden fallar por comprobación de origen.
+- **`AUTH_SECRET`**: `openssl rand -base64 32`, único de producción.
+- **`BOOTSTRAP_ADMIN_EMAIL`**: correo real de Pablo para `pnpm admin:bootstrap`.
+- **SMTP**: `EMAIL_SERVER_*` y `EMAIL_FROM` reales. **Sin SMTP real (o Google)
+  no se puede iniciar sesión**: no hay atajos de login (RN-60); el enlace mágico
+  y el código viajan por correo.
+- **`AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`**: opcionales; si faltan, el botón de
+  Google no aparece (ADR-037).
+- **Backups**: `BACKUP_AGE_RECIPIENT` (clave pública age) y `SPACES_*`. Si
+  faltan, el deploy arranca la app pero **no** el servicio `backup` y lo avisa
+  en el log. Ver [`backups.md`](./backups.md).
+- `AI_MODE` no tiene efecto en R0 (no hay llamadas a IA). Los secretos de voz,
+  LLM, DeepSeek y VAPID se añadirán cuando existan sus historias (R1+); están
+  listados al final de la plantilla.
+
+`docker-compose.prod.yml` lee `.env` automáticamente porque el proyecto Compose
+se ejecuta desde `/opt/c1app`; el `name: c1app` fija el nombre del proyecto.
+
+## 5. Primer despliegue
+
+1. Confirma que el commit con H-003 está en `main`.
+2. Lanza el pipeline (cualquier push a `main` lo dispara; también a mano):
+
+   ```bash
+   gh workflow run "Deploy production" --repo pajaro5/c1App --ref main
+   gh run watch --repo pajaro5/c1App
+   ```
+
+3. Observa los jobs: `CI` → `Construir y publicar imágenes` → `Desplegar en el
+   Droplet` → `Smoke Playwright contra producción`.
+4. En el Droplet, comprobación manual:
+
+   ```bash
+   cd /opt/c1app
+   docker compose -f docker-compose.prod.yml ps
+   docker compose -f docker-compose.prod.yml --profile backup ps
+   docker compose -f docker-compose.prod.yml logs --tail=80 app
+   docker compose -f docker-compose.prod.yml --profile backup logs --tail=80 backup
+   curl -fsS https://<dominio>/api/health
+   ```
+
+   Debe responder `{"status":"ok","db":"ok"}`; Caddy debe tener el certificado
+   (si no, `docker compose logs caddy` muestra el error de ACME).
+5. **Crear el primer admin** (H-005; solo si no existe ninguno):
+
+   ```bash
+   cd /opt/c1app
+   docker compose -f docker-compose.prod.yml exec app pnpm admin:bootstrap
+   ```
+
+   Lee `BOOTSTRAP_ADMIN_EMAIL` del `.env`. Hazlo una vez tras el primer deploy;
+   después inicia sesión con ese correo (enlace mágico por SMTP real o Google).
+
+   No ejecutes `pnpm seed` en producción: crea usuarios y datos de prueba.
+
+6. Fija `PROD_URL` (§2) antes de que corra el job de smoke; si no, el smoke
+   falla con un mensaje explícito pidiendo la variable.
+
+## 6. Verificación tras cada despliegue
+
+- El job `Deploy` solo termina bien si `/api/health` está healthy dentro del
+  Droplet y las migraciones devolvieron 0.
+- El job `Smoke` ejecuta contra la URL pública:
+  - `tests/e2e/smoke.e2e.ts` con `--grep "@smoke"`: `/sign-in` (h1 "Sign in",
+    `lang="en"`, skip link), `/sign-in/check-email`, `/api/health` y, si hay
+    `E2E_STORAGE_STATE`, que `/` entra en la app sin redirigir a `/sign-in`.
+  - `scripts/smoke/headers.smoke.spec.ts`: HSTS, `X-Content-Type-Options`,
+    `Referrer-Policy` y `Permissions-Policy` que pone Caddy.
+- La **CSP** (SvelteKit, con nonce) no forma parte de este smoke: su test de
+  cabeceras pertenece a la suite de seguridad de la PWA (`pwa-seguridad.md` §7).
+- Artifacts de Playwright si falla: pestaña *Actions* → run → `smoke-report`.
+- Una copia de seguridad que nunca se restauró no es una copia: programa la
+  prueba de restauración mensual de [`restauracion.md`](./restauracion.md).
+
+## 7. Humo autenticado opcional (`E2E_STORAGE_STATE`)
+
+El humo autenticado no usa atajos de login (RN-60). Necesita el `storageState`
+de una cuenta real (admin o aprendiz) obtenido con un login de verdad:
+
+1. En la PC de Pablo, con el navegador de Playwright:
+   ```bash
+   pnpm exec playwright open --save-storage=storage-state.json https://<dominio>/sign-in
+   ```
+   Inicia sesión con el enlace mágico que llegue al correo de la cuenta de humo
+   (crea antes la invitación/cuenta con la consola de admin o con el flujo real).
+   Cierra el navegador: `storage-state.json` contiene las cookies de sesión.
+2. Súbelo como secret y borra el archivo local:
+   ```bash
+   gh secret set E2E_STORAGE_STATE --repo pajaro5/c1App < storage-state.json
+   rm storage-state.json
+   ```
+3. Vuelve a lanzar el job de smoke. El workflow escribe el secret a un archivo
+   temporal del runner, exporta `E2E_STORAGE_STATE` como **ruta** y Playwright
+   abre `/` con esa sesión.
+4. Cuando la sesión caduque, el smoke fallará con un mensaje claro; repite el
+   paso 1. Sin el secret, el humo público sigue ejecutándose y el job lo avisa.
+
+## 8. Rollback
+
+No hay rollback automático. Si un despliegue deja la app unhealthy, el job falla
+y el contenedor anterior ya fue reemplazado; las imágenes anteriores siguen en
+GHCR y en el Droplet (se podan las de más de 7 días).
+
+**Opción A — volver a una imagen anterior sin tocar el código** (rápido):
+
+```bash
+cd /opt/c1app
+# Elige el SHA anterior en GitHub → Actions → Deploy production → runs anteriores
+APP_IMAGE=ghcr.io/pajaro5/c1app:<sha-anterior> \
+BACKUP_IMAGE=ghcr.io/pajaro5/c1app-backup:<sha-anterior> \
+docker compose -f docker-compose.prod.yml --profile backup up -d --remove-orphans
+docker compose -f docker-compose.prod.yml ps
+```
+
+**Opción B — revertir el commit y dejar que el pipeline reconstruya**:
+
+```bash
+git revert <commit-malo>
+git push origin main
+```
+
+**Ojo con las migraciones:** las migraciones son hacia adelante (forward-only) y
+no se revierten solas. Una app antigua debe tolerar el esquema nuevo; por eso las
+migraciones destructivas se hacen en dos releases (expandir → contraer). Si el
+esquema nuevo es incompatible con la app anterior, el rollback es restaurar la
+base a una copia previa ([`restauracion.md`](./restauracion.md)).
+
+## 9. Qué está verificado y qué no (sin credenciales)
+
+Verificado en local (ver también el informe de H-003/H-006):
+
+- `caddy validate` con la configuración real del `Caddyfile`.
+- `docker compose -f docker-compose.prod.yml config` con variables de ejemplo.
+- `docker build` de la imagen de la app y de la de backups; la app arranca y
+  `/api/health` responde 200 con PostgreSQL; el healthcheck de Docker pasa.
+- Stack de producción completo en local con el `docker-compose.prod.yml` real
+  (`name: c1app`): `postgres` + `migrate` (`--profile tools`) + `app` + `caddy`
+  con CA interna de Caddy. Resultado: migraciones aplicadas, `app` healthy,
+  `https://localhost/api/health` 200, redirección 80→443, cabeceras de
+  seguridad presentes, y `pnpm admin:bootstrap` dentro de la imagen (crea la
+  invitación admin y es idempotente; requiere `src/` en el runner, ya copiado).
+- `pnpm db:migrate` contra PostgreSQL 17; `pnpm check` (con `arch` resolviendo
+  `$lib`), `pnpm test` (209/209 con `TEST_DATABASE_URL` en una BD aislada),
+  `pnpm test:e2e` (9 tests: 8 passed / 1 skipped, smoke autenticado sin state) y
+  `pnpm build` (verificación de qa-dev/lead con el código integrado).
+- Aislamiento de BD en CI: el job `test` usa su propio PostgreSQL con base
+  `c1_test` (los tests de integración truncan `identity.*` y
+  `public.audit_log`); el job `e2e` usa otro contenedor PostgreSQL con base
+  `c1`. Nunca comparten instancia ni base.
+- Smoke de Playwright (qa-dev `@smoke` + cabeceras) contra la app en contenedor
+  detrás de un Caddy local.
+- Ciclo completo de backup/restore con Postgres 17 en Docker (ver `backups.md`
+  y `restauracion.md`).
+- `actionlint` sobre los dos workflows.
+
+**No verificado** (requiere credenciales/dominio que Pablo debe configurar):
+
+- Creación del Droplet, SSH real y permisos de `deploy`.
+- Publicación y descarga reales de imágenes en GHCR (push con `GITHUB_TOKEN`,
+  pull con `GHCR_PULL_TOKEN`).
+- Emisión del certificado HTTPS por Let's Encrypt (DNS + puertos 80/443).
+- SMTP real (entrega del enlace mágico) y Google OAuth real.
+- Subida real a DigitalOcean Spaces y retención de 30 días (ver `backups.md`).
+- Humo autenticado con `E2E_STORAGE_STATE` real.
+- La primera ejecución del workflow en GitHub Actions (no se ha hecho push de
+  estos archivos todavía).
+
+## 10. Problemas frecuentes
+
+| Síntoma | Causa probable | Qué hacer |
+|---|---|---|
+| `Permission denied (publickey)` en el deploy | `DEPLOY_USER`/`DEPLOY_SSH_KEY` no coinciden con `authorized_keys` | Prueba `ssh -i c1app_deploy_key deploy@<IP>` desde la PC; revisa permisos (`~/.ssh` 700, `authorized_keys` 600). |
+| `Host key verification failed` | `DEPLOY_KNOWN_HOSTS` no corresponde al Droplet o cambió la IP | Regenera con `ssh-keyscan -t ed25519 <IP>`; verifica la huella con `ssh-keygen -lf`; actualiza el secret. |
+| `denied: denied` en `docker compose pull` | `GHCR_PULL_TOKEN` caducado o sin `read:packages`/`repo` | Crea otro PAT y actualiza el secret; prueba en el Droplet `printf '<pat>' \| docker login ghcr.io -u pajaro5 --password-stdin`. |
+| Caddy no obtiene certificado | DNS aún no apunta al Droplet, puertos 80/443 cerrados o límite de Let's Encrypt | `docker compose logs caddy`; `dig +short <dominio>`; revisa el firewall de DigitalOcean y `ufw`. |
+| `migrate` falla | SQL inválido, BD no healthy o `DATABASE_URL` incorrecta | `docker compose ps`; `docker compose logs postgres`; corrige y relanza el pipeline (las migraciones ya aplicadas no se repiten). |
+| `app` reinicia o unhealthy | Faltan variables en `.env` (`AUTH_SECRET`, `ORIGIN`, `DATABASE_URL`...) | `docker compose logs --tail=100 app`; corrige `.env` y `docker compose up -d app`. |
+| `backup` no aparece en `ps` | El deploy no detectó `BACKUP_AGE_RECIPIENT`/`SPACES_*` en `.env` | Completa el `.env` y `docker compose --profile backup up -d backup`; ver `backups.md`. |
+| El smoke falla con "Falta la variable PROD_URL" | No está definida la variable de repositorio | `gh variable set PROD_URL --body "https://<dominio>"`; reejecuta el job. |
+| El smoke autenticado falla con "sesión caducada" | El `storageState` está caducado o es de otra cuenta | Regenera `E2E_STORAGE_STATE` (§7). |
+| El login no envía correo | SMTP real sin configurar o credenciales incorrectas | Revisa `EMAIL_*`; sin SMTP/Google no hay login (RN-60). |

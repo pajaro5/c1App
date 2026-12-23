@@ -1,0 +1,70 @@
+{
+  "app": {
+    "name": "C1 Advanced",
+    "skipToContent": "Skip to main content",
+    "progress": {
+      "of": "{value} of {total}"
+    }
+  },
+  "auth": {
+    "signIn": {
+      "title": "Sign in",
+      "tagline": "Turn what you read into English you can use.",
+      "intro": "Short daily sessions, your own book, and practice for every part of the exam.",
+      "google": "Continue with Google",
+      "divider": "or",
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@example.com",
+      "emailSubmit": "Email me a sign-in link",
+      "emailHelp": "No password needed. We will email you a link and a 6-digit code. Both work once, for 15 minutes."
+    },
+    "checkEmail": {
+      "title": "Check your email",
+      "neutral": "If this email has an invitation or an account, we've sent you a sign-in link.",
+      "checkInbox": "Check the inbox for {email}.",
+      "validity": "The link and the 6-digit code both work once, for 15 minutes. If you can't find the email, check your spam folder.",
+      "codeLabel": "6-digit code",
+      "codeHint": "Paste all 6 digits from the email.",
+      "codeSubmit": "Sign in",
+      "resend": "Send a new link",
+      "resendNeutral": "If this email has an invitation or an account, we've sent you a new link.",
+      "codeExpired": "This code can't be used any more. Send a new link to get a new one.",
+      "noEmail": "We don't have an email address for this sign-in. Start again to get a new link.",
+      "startAgain": "Go to sign in"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "expired": "This link has expired. Enter your email to get a new one.",
+      "invalidEmail": "Enter a valid email address, like you@example.com.",
+      "invalidEmailShort": "Enter a valid email address.",
+      "rateLimited": "Too many requests. Please try again later.",
+      "googleNoInvite": "This Google account doesn't have an invitation.",
+      "invalidCode": "That code isn't right. You have {count} attempts left.",
+      "invalidCodeOne": "That code isn't right. You have 1 attempt left.",
+      "invalidCodeUnknown": "That code isn't right. Check the email and try again.",
+      "invalidCodeShort": "That code isn't right.",
+      "codeExpired": "That code has expired. Send a new link to get a new one.",
+      "codeFormat": "Enter all 6 digits from the email."
+    },
+    "sessionExpired": "Your session has ended. Sign in again to continue."
+  },
+  "account": {
+    "title": "Account",
+    "email": "Email",
+    "role": "Role",
+    "roles": {
+      "learner": "Learner",
+      "tutor": "Tutor",
+      "admin": "Admin"
+    },
+    "signOut": "Sign out",
+    "signOutError": "We couldn't sign you out. Please try again.",
+    "unavailable": "We couldn't load your account details. Sign in again to continue."
+  },
+  "admin": {
+    "title": "Admin",
+    "signedInAs": "Signed in as {email}",
+    "intro": "You're signed in as an admin. Admin tools will appear here in a later update.",
+    "accountLink": "Go to your account"
+  }
+}
