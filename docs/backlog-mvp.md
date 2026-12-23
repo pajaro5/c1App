@@ -90,6 +90,7 @@ Estas tareas bloquean historias de código. Las hace Pablo, o alguien con criter
 | **C-05** | Banco de práctica UoE Parts 1–4: al menos 4 tareas completas por parte, con explicación por pregunta, validadas (CU-41). | H-702 | Iteración 7 |
 | **C-06** | Estrategia de cada parte del examen en menos de un minuto de lectura (CU-37a). | H-702, H-503 | Iteración 5 |
 | **C-07** | Banco de funciones (conceder, matizar, enfatizar…) y lista de estructuras C1 (`GrammarStructure`) con marco y ejemplo de otro tema. | H-503, H-504 | Iteración 5 |
+| **C-08** *(v0.8.20)* | Fichas del primer encuentro de las 288 acepciones PHaVE: definición, compañeros, ejemplo en otro registro, familia, metáfora (obligatoria en las idiomáticas), frase "Now you" y audio de Azure. **Las genera DeepSeek y no se revisan antes**; se corrigen por reporte (decisión de Pablo, `docs/specs/primer-encuentro.md` §7). | H-207 | Iteración 1 |
 
 ---
 
@@ -490,7 +491,7 @@ Escenario: Otra cuenta en el mismo navegador
 
 **H-207 · Primer encuentro completo de las acepciones del núcleo** · L *(v0.8.12, decisión de Pablo)*
 Como estudiante, quiero conocer cada acepción nueva de PHaVE con su forma, significado, uso, ejemplos y familia de palabras, y usarla una vez, antes de repasarla.
-- CU: CU-31, CU-45 · Spec: `docs/specs/srs.md` §5.5 · Pantalla: `FirstEncounter` · `ExamTarget`: UoE 1, UoE 3 · Dependencias: H-202
+- CU: CU-31, CU-45 · Spec: `docs/specs/srs.md` §5.5, `docs/specs/primer-encuentro.md` §5 · Pantalla: `FirstEncounter` · `ExamTarget`: UoE 1, UoE 3 · Dependencias: H-202, C-08
 ```gherkin
 Escenario: De captured a noticed
   Dado una acepción del núcleo en "captured" en la cola de hoy
@@ -534,6 +535,7 @@ Escenario: Texto privado (ADR-010)
 **H-302 · Lector con captura** · L
 Como estudiante, quiero tocar una palabra mientras leo y guardarla en menos de 5 segundos con una glosa breve, para no cortar la lectura.
 - CU: CU-29, CU-07 · Pantalla: `Reader` · `ExamTarget`: indirecto (UoE 1–4) · Dependencias: H-301
+- Spec: `docs/specs/primer-encuentro.md` §3–4 (v0.8.20)
 ```gherkin
 Escenario: Captura rápida (RN-13)
   Dado que el estudiante lee el capítulo 3
@@ -550,7 +552,7 @@ Escenario: Captura sin conexión
 
 **H-303 · Triage y propuesta de chunk** · M
 Como estudiante, quiero que la app sugiera si la palabra vale la pena y me proponga el chunk completo, para no llenar el repaso de palabras que no necesito.
-- CU: CU-30, CU-30a, CU-30b · ADR-009 · Pantalla: `Reader` · `ExamTarget`: UoE 1, 4 · Dependencias: H-302
+- CU: CU-30, CU-30a, CU-30b · ADR-009 · Spec: `docs/specs/primer-encuentro.md` §4 · Pantalla: `Reader` · `ExamTarget`: UoE 1, 4 · Dependencias: H-302, H-410 (solo la conexión, adelantada a la iteración 3)
 ```gherkin
 Escenario: Captura con propuesta de chunk
   Cuando captura "odds" en "may the odds be ever in your favour"

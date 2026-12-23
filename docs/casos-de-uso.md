@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.10. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.11. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.11 (P0-28):** CU-29, CU-30, CU-30a, CU-30b y CU-31 especificados en `docs/specs/primer-encuentro.md`. Las reglas clave son tres: el triage se hace por frecuencia (Zipf), con reglas versionadas; el estudiante **elige** la acepción; y la propuesta de chunk no copia más de 8 palabras seguidas del libro.
 
 **Cambios en v0.8.10 (P0-27):** nuevas **RN-67** (prosodia solo en `en-US`), **RN-68** (la evaluación de pronunciación no tiene sustituto: si falla, queda pendiente) y **RN-69** (sin autorización de transferencia internacional no se usa el LLM). El evaluador LLM es DeepSeek (ADR-039). Actores de voz precisados con ADR-034 (`docs/specs/voz.md`).
 

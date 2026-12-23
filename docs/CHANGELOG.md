@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.20` | 2026-12-22 | v0.8.6 | v0.8.11 | v0.4.1 | v0.2 | 20 |
 | `docs-v0.8.19` | 2026-12-22 | v0.8.6 | v0.8.10 | v0.4.0 | v0.2 | 20 |
 | `docs-v0.8.18` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
 | `docs-v0.8.17` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
@@ -23,6 +24,33 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.20` · P0-28 Captura, triage y primer encuentro
+
+**Cambió:**
+- Nueva `docs/specs/primer-encuentro.md`:
+  - Captura en ≤ 5 s, también sin conexión.
+  - Triage determinista por frecuencia (wordfreq, Zipf ≥ 3,5 = alto valor), con reglas versionadas `triage-v1`.
+  - El estudiante elige la acepción entre las de PHaVE.
+  - Propuesta de chunk con LLM que no copia más de 8 palabras seguidas del libro.
+  - Glosa con WordNet sin conexión y con LLM cuando hay.
+  - Ficha del primer encuentro (§5) con variantes por aprendibilidad.
+  - "Now you" con 2 intentos, comprobado en el cliente.
+  - Fichas generadas para capturas, con validador y botón de reporte.
+- **C-08** (nuevo contenido): fichas de las 288 acepciones PHaVE generadas con `deepseek-flash`, **sin revisión previa** (decisión de Pablo). Se corrigen por reporte; nunca se siembra una ficha `reported`. Audio con Azure.
+- La conexión del adaptador de LLM pasa a la iteración 3; la calibración sigue en la 4.
+- Arquitectura v0.4.1 (`content.encounter_cards`, `content.captures`, `CaptureTriaged`, §15); casos de uso v0.8.11; backlog C-08, H-207, H-302, H-303; srs.md §5.5.
+
+**Decisiones del arquitecto para revisar ([Revisar] en la spec):**
+- wordfreq como fuente de frecuencia.
+- Umbrales Zipf 3,5 y 2,5.
+- Lematizador `wink-nlp`.
+- Sin imágenes en el MVP; la metáfora va en texto.
+- Muestreo semanal de 10 fichas en `/admin`.
+- Conexión del LLM en la iteración 3.
+
+**Qué revisar:** `docs/specs/primer-encuentro.md`.
+**Tarjetas afectadas:** P0-28 (#60), H-207, H-302 a H-304, H-410, C-08.
 
 ## 2026-12-22 · `docs-v0.8.19` · P0-27 Voz (ADR-034) y LLM (ADR-039)
 
