@@ -29,6 +29,7 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 | `ux/estados-y-copy.md` | Mockups nuevos, matriz pantalla × estado, glosario de la interfaz, reglas de copy y datos de demo (P0-30, P0-31) |
 | `specs/tutor-ia.md` | **ADR-041: el tutor es la IA, sin tutor humano.** Qué hace el tutor IA, revisión semanal, evaluación sin revisión humana, roles y qué cambia en cada documento. Manda sobre cualquier texto que suponga un tutor humano |
 | `specs/reparto-papeles.md` | **ADR-042: la IA juzga el inglés, Pablo lo pedagógico.** Quién valida bancos, impugnaciones, calibración y contenido. Pablo no ve ítems ni claves del banco |
+| `specs/funciones-estructuras.md` | **C-07:** marcos funcionales y estructuras C1: siembra en 2 olas, activación por noticing, `use` obligatorio y cohesión invisible (RN-93 a RN-96) |
 | `specs/lectura-escritura.md` | Libro y pasaje, preguntas del capítulo con validador, plan, producción semanal y pasada de mejora (P0-23) |
 | `specs/practica-examen.md` | Validación del banco, práctica por partes, estrategia, mapa de conocimiento y repertorio (P0-23) |
 | `specs/consola-tutor.md` | Señales y orden del panel, detalle del estudiante, tareas del tutor, decisión propuesta de la revisión semanal y tabla de spec y Gherkin por CU (P0-22) |

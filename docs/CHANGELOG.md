@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.41` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.40` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.39` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.38` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 21 |
@@ -44,6 +45,21 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-23 · `docs-v0.8.41` · C-07: funciones aprobadas por Pablo con 4 ajustes
+
+**Decisión de Pablo:** aprueba las 10 funciones y su orden, con 4 ajustes que propuso otro revisor. Nueva `docs/specs/funciones-estructuras.md` (RN-93 a RN-96).
+
+**Cambió:**
+- **Olas 2 + 2 (RN-93):** cada marco lleva `wave`; la ola 2 de una función se desbloquea cuando los 2 marcos de la ola 1 están en `produced_free`. Inversiones y cleft siempre en la ola 2.
+- **Noticing (RN-94):** un marco se activa antes del orden por defecto si su `detect` aparece en el pasaje del estudiante o si el estudiante usa la forma B2 de `functions.<f>.upgrades_from` en la pasada de mejora.
+- **`use` obligatorio (RN-95):** `essay`, `report_proposal`, `review`, `email_letter`, `speaking`. Reemplaza `genres` en `FrameDetail` (`ontologia.md` §1.2).
+- **Cohesión invisible (RN-96):** `GS.COH.REF`, `GS.COH.SUBST` y `GS.COH.ELLIPSIS` en `structures.yaml` (19 en total), verificadas por LLM.
+- `frames.yaml` y `structures.yaml` pasan a v0.2.0. Ajustes en `srs.md` §5.3, `lectura-escritura.md` §4.4, backlog y `content/README.md`.
+
+**Qué revisar (Dev):**
+- `content:validate`: `use` y `wave` obligatorios en cada marco; 2 marcos por ola y función; cada `detect` debe coincidir con su `example` (test).
+- La detección en el pasaje es determinista, en el servidor y solo para su dueño; el pasaje no va al LLM para esto (ADR-010).
 
 ## 2026-12-23 · `docs-v0.8.40` · C-05: banco de práctica de Use of English (Parts 2 a 4)
 

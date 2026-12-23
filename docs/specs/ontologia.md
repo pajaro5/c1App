@@ -34,7 +34,8 @@ erDiagram
 
 Un marco funcional (*While it is true that…, …*) se aprende igual que un chunk: se reconoce, se completa, se produce. Por eso **no** es una entidad aparte ni una estructura gramatical: es un `LexicalItem` con `kind = frame` y su acepción lleva un `FrameDetail` con:
 - `function`: `concession`, `contrast`, `addition`, `cause`, `result`, `example`, `emphasis`, `hedging`, `recommendation`, `summary`.
-- `genres`: los de Writing en los que sirve (`essay`, `article`, `letter`, `proposal`, `report`, `review`).
+- `use` *(C-07 v0.2, RN-95)*: dónde sirve, obligatorio: `essay`, `report_proposal`, `review`, `email_letter`, `speaking`.
+- `wave` *(RN-93)*: 1 o 2; la ola 2 de una función se desbloquea con la ola 1 en `produced_free` (`funciones-estructuras.md`).
 - `register`: `formal`, `neutral` o `informal`.
 
 Razón: un solo motor (ADR-015) y los marcos aparecen junto al resto del repertorio en el mapa del aprendiz.

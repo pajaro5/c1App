@@ -1,337 +1,777 @@
-# C-07 (primera parte): banco de marcos funcionales (FunctionFrame, ontologia.md §1.2).
-# Cada marco es un LexicalItem kind=frame con una acepción y su FrameDetail (function, genres, register).
+# C-07 (primera parte): banco de marcos funcionales (FunctionFrame, ontologia.md §1.2). Spec: docs/specs/funciones-estructuras.md.
+# Cada marco es un LexicalItem kind=frame con una acepción y su FrameDetail (function, use, register, wave).
 # frame: el marco con huecos "…" que completa el estudiante. Se aprende con la escalera de siempre (srs.md).
+# use (OBLIGATORIO, al menos uno): essay | report_proposal | review | email_letter | speaking. Dónde sirve el marco.
+# wave: 1 = versátil y de sintaxis simple (se siembra primero); 2 = se desbloquea por función cuando los de la ola 1
+#   llegan a produced_free (spec §2). Las inversiones y cleft siempre en ola 2.
+# detect: regex (sin mayúsculas) para el noticing en el pasaje del libro y en el texto del estudiante (spec §3).
+#   detect_via: el marco se detecta con el patrón de su estructura.
+# functions.<f>.upgrades_from: formas B2 simples que, en la pasada de mejora, disparan la propuesta de un marco de f.
 # example: SIEMPRE de otro tema y con contenido neutro, para no escribir por el estudiante (ADR-016).
-# genres: ids de content/writing/genres.yaml (essay, email_letter, proposal, report, review).
 # exam_target: una parte principal (RN-65) y al menos una subdestreza de C-03; also_in: otras partes donde sirve.
-# Reparto (ADR-042): Claude redacta y la IA revisa el inglés; Pablo decide lo pedagógico (qué funciones,
-#   cuántos marcos, en qué orden se siembran). No trae claves de examen, así que Pablo puede revisarlo entero.
-# Redacción original de Claude (2026-12-23); borrador.
-version: 0.1.0
+# Reparto (ADR-042): Claude redacta y la IA revisa el inglés; Pablo decide lo pedagógico.
+# Pablo aprobó las 10 funciones, su orden y 4 ajustes (olas, use, noticing, cohesión) el 2026-12-23.
+version: 0.2.0
 status: draft
 source: ai
 license: CC BY 4.0 (proyecto)
-seed_order: [concession, contrast, addition, emphasis, hedging, cause, result, example, recommendation, summary]
+seed_order:
+- concession
+- contrast
+- addition
+- emphasis
+- hedging
+- cause
+- result
+- example
+- recommendation
+- summary
+functions:
+  concession:
+    upgrades_from:
+    - although
+    - but
+    - even though
+  contrast:
+    upgrades_from:
+    - but
+  addition:
+    upgrades_from:
+    - also
+    - and also
+    - too
+  emphasis:
+    upgrades_from:
+    - very important
+    - really
+    - the most important thing is
+  hedging:
+    upgrades_from:
+    - always
+    - never
+    - everybody
+    - all people
+  cause:
+    upgrades_from:
+    - because
+    - because of
+  result:
+    upgrades_from:
+    - so
+    - and so
+  example:
+    upgrades_from:
+    - for example
+  recommendation:
+    upgrades_from:
+    - you should
+    - i think you should
+  summary:
+    upgrades_from:
+    - in conclusion
 frames:
-  # --- concession: reconocer la otra postura antes de dar la propia (W1.CA: argumentar) ---
-  - id: fr-concession-while
-    frame: "While it is true that …, …"
-    function: concession
-    register: [formal, neutral]
-    genres: [essay, proposal, report]
-    exam_target: {part: W1, subskills: [W1.CA]}
-    also_in: [W2, S4]
-    example: "While it is true that night trains are slower, they save travellers the cost of a hotel."
-    note: "The second clause carries your real point."
-  - id: fr-concession-admittedly
-    frame: "Admittedly, …. However, …"
-    function: concession
-    register: [formal, neutral]
-    genres: [essay, review]
-    exam_target: {part: W1, subskills: [W1.CA]}
-    also_in: [W2]
-    example: "Admittedly, the new library is far from the centre. However, its opening hours are much longer."
-  - id: fr-concession-much-as
-    frame: "Much as I …, I …"
-    function: concession
-    register: [formal, neutral]
-    genres: [essay, email_letter, review]
-    exam_target: {part: W2, subskills: [W2.LANG]}
-    also_in: [W1, RUE4]
-    example: "Much as I enjoyed the first season, I found the second one rather slow."
-    structure: GS.CONC.MUCH_AS
-  - id: fr-concession-granted
-    frame: "Granted, …, but this does not mean that …"
-    function: concession
-    register: [neutral]
-    genres: [essay, review]
-    exam_target: {part: W1, subskills: [W1.CA]}
-    example: "Granted, the course is expensive, but this does not mean that it is poor value."
-  # --- contrast ---
-  - id: fr-contrast-whereas
-    frame: "…, whereas …"
-    function: contrast
-    register: [formal, neutral]
-    genres: [essay, report, proposal]
-    exam_target: {part: W1, subskills: [W1.ORG]}
-    also_in: [W2, S3]
-    example: "Younger visitors preferred the interactive rooms, whereas older visitors spent longer in the gallery."
-  - id: fr-contrast-on-the-other-hand
-    frame: "On the one hand, …. On the other hand, …"
-    function: contrast
-    register: [neutral]
-    genres: [essay, report]
-    exam_target: {part: W1, subskills: [W1.ORG]}
-    also_in: [S3]
-    example: "On the one hand, the app is free. On the other hand, it shows a lot of adverts."
-    note: "Use 'On the other hand' for a contrasting point, not to add a similar one."
-  - id: fr-contrast-unlike
-    frame: "Unlike …, … ."
-    function: contrast
-    register: [formal, neutral]
-    genres: [review, report]
-    exam_target: {part: W2, subskills: [W2.LANG]}
-    example: "Unlike the earlier model, this camera works well in low light."
-  - id: fr-contrast-by-contrast
-    frame: "…. By contrast, …"
-    function: contrast
-    register: [formal]
-    genres: [report, essay]
-    exam_target: {part: W2, subskills: [W2.ORG]}
-    also_in: [W1]
-    example: "Attendance rose in the spring. By contrast, the autumn sessions were half empty."
-  # --- addition ---
-  - id: fr-addition-not-only
-    frame: "Not only does …, but it also …"
-    function: addition
-    register: [formal, neutral]
-    genres: [essay, proposal, review]
-    exam_target: {part: W1, subskills: [W1.LANG]}
-    also_in: [W2, RUE4]
-    example: "Not only does the bridge shorten the journey, but it also reduces traffic in the old town."
-    structure: GS.INV.NOT_ONLY
-  - id: fr-addition-furthermore
-    frame: "…. Furthermore, …"
-    function: addition
-    register: [formal]
-    genres: [essay, report, proposal]
-    exam_target: {part: W1, subskills: [W1.ORG]}
-    also_in: [W2]
-    example: "The scheme is cheap to run. Furthermore, volunteers can join at any time."
-  - id: fr-addition-what-is-more
-    frame: "…, and what is more, …"
-    function: addition
-    register: [neutral, informal]
-    genres: [email_letter, review]
-    exam_target: {part: W2, subskills: [W2.ORG]}
-    also_in: [S3]
-    example: "The staff were friendly, and what is more, the prices were reasonable."
-  - id: fr-addition-as-well-as
-    frame: "As well as …ing, …"
-    function: addition
-    register: [neutral]
-    genres: [proposal, report, email_letter]
-    exam_target: {part: W2, subskills: [W2.LANG]}
-    example: "As well as cleaning the park, the group planted forty trees."
-  # --- emphasis ---
-  - id: fr-emphasis-it-cleft
-    frame: "It is … that …"
-    function: emphasis
-    register: [formal, neutral, informal]
-    genres: [essay, review, email_letter]
-    exam_target: {part: W1, subskills: [W1.LANG]}
-    also_in: [W2, RUE4, S4]
-    example: "It is the lack of parking, not the price, that keeps people away."
-    structure: GS.CLEFT.IT
-  - id: fr-emphasis-what-cleft
-    frame: "What … is …"
-    function: emphasis
-    register: [neutral, informal]
-    genres: [essay, review, proposal]
-    exam_target: {part: W1, subskills: [W1.LANG]}
-    also_in: [W2, S3]
-    example: "What the town needs is a reliable bus service."
-    structure: GS.CLEFT.WH
-  - id: fr-emphasis-above-all
-    frame: "…, but above all, …"
-    function: emphasis
-    register: [neutral]
-    genres: [essay, review, proposal]
-    exam_target: {part: W1, subskills: [W1.CA]}
-    example: "The hotel is quiet and clean, but above all, it is close to the station."
-  - id: fr-emphasis-by-no-means
-    frame: "… is by no means …"
-    function: emphasis
-    register: [formal]
-    genres: [essay, report]
-    exam_target: {part: W1, subskills: [W1.LANG]}
-    also_in: [RUE2]
-    example: "The result is by no means certain."
-  # --- hedging: matizar, no afirmar más de lo que se sabe ---
-  - id: fr-hedging-tend-to
-    frame: "… tend to …"
-    function: hedging
-    register: [formal, neutral]
-    genres: [essay, report]
-    exam_target: {part: W1, subskills: [W1.CA]}
-    also_in: [W2, S3]
-    example: "Smaller classes tend to produce more discussion."
-  - id: fr-hedging-it-could-be-argued
-    frame: "It could be argued that …"
-    function: hedging
-    register: [formal]
-    genres: [essay]
-    exam_target: {part: W1, subskills: [W1.CA]}
-    example: "It could be argued that the festival brings more noise than income."
-  - id: fr-hedging-to-some-extent
-    frame: "To some extent, …, although …"
-    function: hedging
-    register: [formal, neutral]
-    genres: [essay, report, review]
-    exam_target: {part: W1, subskills: [W1.CA]}
-    also_in: [S4]
-    example: "To some extent, the change has worked, although some users still complain."
-  - id: fr-hedging-appears
-    frame: "There appears to be …"
-    function: hedging
-    register: [formal]
-    genres: [report, proposal]
-    exam_target: {part: W2, subskills: [W2.LANG]}
-    example: "There appears to be little interest in evening classes."
-  # --- cause ---
-  - id: fr-cause-due-to
-    frame: "… is largely due to …"
-    function: cause
-    register: [formal, neutral]
-    genres: [essay, report]
-    exam_target: {part: W1, subskills: [W1.LANG]}
-    also_in: [W2]
-    example: "The delay was largely due to a shortage of drivers."
-  - id: fr-cause-given-that
-    frame: "Given that …, …"
-    function: cause
-    register: [formal, neutral]
-    genres: [essay, proposal, report]
-    exam_target: {part: W1, subskills: [W1.CA]}
-    also_in: [W2, S4]
-    example: "Given that most members work during the day, the meetings should be held in the evening."
-  - id: fr-cause-stems-from
-    frame: "The problem stems from …"
-    function: cause
-    register: [formal]
-    genres: [report, proposal, essay]
-    exam_target: {part: W2, subskills: [W2.LANG]}
-    also_in: [W1]
-    example: "The problem stems from a lack of clear signs."
-  - id: fr-cause-owing-to
-    frame: "Owing to …, …"
-    function: cause
-    register: [formal]
-    genres: [report, email_letter]
-    exam_target: {part: W2, subskills: [W2.LANG]}
-    example: "Owing to heavy rain, the match was postponed."
-  # --- result ---
-  - id: fr-result-as-a-result
-    frame: "…. As a result, …"
-    function: result
-    register: [neutral]
-    genres: [essay, report, proposal]
-    exam_target: {part: W1, subskills: [W1.ORG]}
-    also_in: [W2, S3]
-    example: "The centre opened at weekends. As a result, visitor numbers doubled."
-  - id: fr-result-which-means
-    frame: "…, which means that …"
-    function: result
-    register: [neutral, informal]
-    genres: [email_letter, review, proposal]
-    exam_target: {part: W2, subskills: [W2.ORG]}
-    also_in: [S3]
-    example: "The shop closes at six, which means that many workers cannot use it."
-  - id: fr-result-consequently
-    frame: "…; consequently, …"
-    function: result
-    register: [formal]
-    genres: [report, essay]
-    exam_target: {part: W1, subskills: [W1.ORG]}
-    example: "Few people knew about the survey; consequently, the response rate was low."
-  - id: fr-result-lead-to
-    frame: "… is likely to lead to …"
-    function: result
-    register: [formal, neutral]
-    genres: [essay, proposal]
-    exam_target: {part: W1, subskills: [W1.CA]}
-    also_in: [S4]
-    example: "A shorter lunch break is likely to lead to more mistakes in the afternoon."
-  # --- example ---
-  - id: fr-example-take
-    frame: "Take …, for instance: …"
-    function: example
-    register: [neutral]
-    genres: [essay, review]
-    exam_target: {part: W1, subskills: [W1.CONTENT]}
-    also_in: [S4]
-    example: "Take cycling, for instance: it is cheap, healthy and quiet."
-  - id: fr-example-such-as
-    frame: "…, such as … and …, …"
-    function: example
-    register: [neutral]
-    genres: [essay, report, proposal]
-    exam_target: {part: W1, subskills: [W1.CONTENT]}
-    also_in: [W2]
-    example: "Simple measures, such as better lighting and wider pavements, would help."
-  - id: fr-example-a-case-in-point
-    frame: "A case in point is …"
-    function: example
-    register: [formal]
-    genres: [essay, report]
-    exam_target: {part: W1, subskills: [W1.CONTENT]}
-    example: "Some local markets have become tourist attractions. A case in point is the fish market by the harbour."
-  - id: fr-example-illustrates
-    frame: "This is illustrated by …"
-    function: example
-    register: [formal]
-    genres: [report, essay]
-    exam_target: {part: W2, subskills: [W2.CONTENT]}
-    example: "The demand for courses is illustrated by the long waiting list."
-  # --- recommendation ---
-  - id: fr-rec-recommend-that
-    frame: "I would recommend that … (should) …"
-    function: recommendation
-    register: [formal]
-    genres: [report, proposal]
-    exam_target: {part: W2, subskills: [W2.CA]}
-    example: "I would recommend that the café (should) open an hour earlier."
-    note: "After 'recommend that', use the base form or 'should' + base form."
-  - id: fr-rec-it-would-be-advisable
-    frame: "It would be advisable to …"
-    function: recommendation
-    register: [formal]
-    genres: [report, proposal, email_letter]
-    exam_target: {part: W2, subskills: [W2.CA]}
-    example: "It would be advisable to book the room a month in advance."
-  - id: fr-rec-well-worth
-    frame: "… is well worth …ing"
-    function: recommendation
-    register: [neutral, informal]
-    genres: [review, email_letter]
-    exam_target: {part: W2, subskills: [W2.LANG]}
-    example: "The guided tour is well worth taking."
-  - id: fr-rec-the-best-way
-    frame: "The most effective way to … would be to …"
-    function: recommendation
-    register: [formal, neutral]
-    genres: [proposal, essay]
-    exam_target: {part: W2, subskills: [W2.CA]}
-    also_in: [W1, S4]
-    example: "The most effective way to reduce waste would be to offer refillable bottles."
-  # --- summary ---
-  - id: fr-summary-on-balance
-    frame: "On balance, I believe that …"
-    function: summary
-    register: [formal, neutral]
-    genres: [essay]
-    exam_target: {part: W1, subskills: [W1.CA]}
-    also_in: [S4]
-    example: "On balance, I believe that the benefits of the new timetable outweigh its drawbacks."
-  - id: fr-summary-all-things-considered
-    frame: "All things considered, …"
-    function: summary
-    register: [neutral]
-    genres: [review, essay, email_letter]
-    exam_target: {part: W2, subskills: [W2.ORG]}
-    also_in: [W1]
-    example: "All things considered, the trip was a success."
-  - id: fr-summary-to-sum-up
-    frame: "To sum up, … and …, so …"
-    function: summary
-    register: [neutral]
-    genres: [report, proposal]
-    exam_target: {part: W2, subskills: [W2.ORG]}
-    example: "To sum up, the space is cheap and central, so it is the best option."
-  - id: fr-summary-outweigh
-    frame: "… far outweigh …"
-    function: summary
-    register: [formal]
-    genres: [essay, proposal]
-    exam_target: {part: W1, subskills: [W1.CA]}
-    example: "The advantages of a shared garden far outweigh the extra work."
+- id: fr-concession-while
+  frame: While it is true that …, …
+  function: concession
+  wave: 1
+  register:
+  - formal
+  - neutral
+  use:
+  - essay
+  - report_proposal
+  - speaking
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CA
+  also_in:
+  - W2
+  - S4
+  example: While it is true that night trains are slower, they save travellers the cost of a hotel.
+  note: The second clause carries your real point.
+  detect: \bwhile it (?:is|may be) true that\b
+- id: fr-concession-admittedly
+  frame: Admittedly, …. However, …
+  function: concession
+  wave: 1
+  register:
+  - formal
+  - neutral
+  use:
+  - essay
+  - review
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CA
+  also_in:
+  - W2
+  example: Admittedly, the new library is far from the centre. However, its opening hours are much longer.
+  detect: \badmittedly\b
+- id: fr-concession-much-as
+  frame: Much as I …, I …
+  function: concession
+  wave: 2
+  register:
+  - formal
+  - neutral
+  use:
+  - essay
+  - email_letter
+  - review
+  exam_target:
+    part: W2
+    subskills:
+    - W2.LANG
+  also_in:
+  - W1
+  - RUE4
+  example: Much as I enjoyed the first season, I found the second one rather slow.
+  structure: GS.CONC.MUCH_AS
+  detect: \bmuch as (?:i|we|you|he|she|they|it)\b
+- id: fr-concession-granted
+  frame: Granted, …, but this does not mean that …
+  function: concession
+  wave: 2
+  register:
+  - neutral
+  use:
+  - essay
+  - review
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CA
+  example: Granted, the course is expensive, but this does not mean that it is poor value.
+  detect: \bgranted,
+- id: fr-contrast-whereas
+  frame: …, whereas …
+  function: contrast
+  wave: 1
+  register:
+  - formal
+  - neutral
+  use:
+  - essay
+  - report_proposal
+  - speaking
+  exam_target:
+    part: W1
+    subskills:
+    - W1.ORG
+  also_in:
+  - W2
+  - S3
+  example: Younger visitors preferred the interactive rooms, whereas older visitors spent longer in the gallery.
+  detect: \bwhereas\b
+- id: fr-contrast-on-the-other-hand
+  frame: On the one hand, …. On the other hand, …
+  function: contrast
+  wave: 1
+  register:
+  - neutral
+  use:
+  - essay
+  - report_proposal
+  - speaking
+  exam_target:
+    part: W1
+    subskills:
+    - W1.ORG
+  also_in:
+  - S3
+  example: On the one hand, the app is free. On the other hand, it shows a lot of adverts.
+  note: Use 'On the other hand' for a contrasting point, not to add a similar one.
+  detect: \bon the other hand\b
+- id: fr-contrast-unlike
+  frame: Unlike …, … .
+  function: contrast
+  wave: 2
+  register:
+  - formal
+  - neutral
+  use:
+  - review
+  - report_proposal
+  exam_target:
+    part: W2
+    subskills:
+    - W2.LANG
+  example: Unlike the earlier model, this camera works well in low light.
+  detect: (?:^|[.!?]\s+)unlike\b
+- id: fr-contrast-by-contrast
+  frame: …. By contrast, …
+  function: contrast
+  wave: 2
+  register:
+  - formal
+  use:
+  - report_proposal
+  - essay
+  exam_target:
+    part: W2
+    subskills:
+    - W2.ORG
+  also_in:
+  - W1
+  example: Attendance rose in the spring. By contrast, the autumn sessions were half empty.
+  detect: \bby contrast\b
+- id: fr-addition-not-only
+  frame: Not only does …, but it also …
+  function: addition
+  wave: 2
+  register:
+  - formal
+  - neutral
+  use:
+  - essay
+  - report_proposal
+  - review
+  exam_target:
+    part: W1
+    subskills:
+    - W1.LANG
+  also_in:
+  - W2
+  - RUE4
+  example: Not only does the bridge shorten the journey, but it also reduces traffic in the old town.
+  structure: GS.INV.NOT_ONLY
+  detect: \bnot only (?:do|does|did|is|are|was|were|has|have|had|will|can|could)\b
+- id: fr-addition-furthermore
+  frame: …. Furthermore, …
+  function: addition
+  wave: 1
+  register:
+  - formal
+  use:
+  - essay
+  - report_proposal
+  exam_target:
+    part: W1
+    subskills:
+    - W1.ORG
+  also_in:
+  - W2
+  example: The scheme is cheap to run. Furthermore, volunteers can join at any time.
+  detect: \bfurthermore\b
+- id: fr-addition-what-is-more
+  frame: …, and what is more, …
+  function: addition
+  wave: 2
+  register:
+  - neutral
+  - informal
+  use:
+  - email_letter
+  - review
+  - speaking
+  exam_target:
+    part: W2
+    subskills:
+    - W2.ORG
+  also_in:
+  - S3
+  example: The staff were friendly, and what is more, the prices were reasonable.
+  detect: '\bwhat(?: is|''s) more\b'
+- id: fr-addition-as-well-as
+  frame: As well as …ing, …
+  function: addition
+  wave: 1
+  register:
+  - neutral
+  use:
+  - report_proposal
+  - email_letter
+  exam_target:
+    part: W2
+    subskills:
+    - W2.LANG
+  example: As well as cleaning the park, the group planted forty trees.
+  detect: (?:^|[.!?]\s+)as well as \w+ing\b
+- id: fr-emphasis-it-cleft
+  frame: It is … that …
+  function: emphasis
+  wave: 2
+  register:
+  - formal
+  - neutral
+  - informal
+  use:
+  - essay
+  - review
+  - email_letter
+  - speaking
+  exam_target:
+    part: W1
+    subskills:
+    - W1.LANG
+  also_in:
+  - W2
+  - RUE4
+  - S4
+  example: It is the lack of parking, not the price, that keeps people away.
+  structure: GS.CLEFT.IT
+  detect_via: structure GS.CLEFT.IT (content/grammar/patterns.yaml)
+- id: fr-emphasis-what-cleft
+  frame: What … is …
+  function: emphasis
+  wave: 2
+  register:
+  - neutral
+  - informal
+  use:
+  - essay
+  - review
+  - report_proposal
+  - speaking
+  exam_target:
+    part: W1
+    subskills:
+    - W1.LANG
+  also_in:
+  - W2
+  - S3
+  example: What the town needs is a reliable bus service.
+  structure: GS.CLEFT.WH
+  detect_via: structure GS.CLEFT.WH (content/grammar/patterns.yaml)
+- id: fr-emphasis-above-all
+  frame: …, but above all, …
+  function: emphasis
+  wave: 1
+  register:
+  - neutral
+  use:
+  - essay
+  - review
+  - report_proposal
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CA
+  example: The hotel is quiet and clean, but above all, it is close to the station.
+  detect: \babove all\b
+- id: fr-emphasis-by-no-means
+  frame: … is by no means …
+  function: emphasis
+  wave: 1
+  register:
+  - formal
+  use:
+  - essay
+  - report_proposal
+  exam_target:
+    part: W1
+    subskills:
+    - W1.LANG
+  also_in:
+  - RUE2
+  example: The result is by no means certain.
+  detect: \bby no means\b
+- id: fr-hedging-tend-to
+  frame: … tend to …
+  function: hedging
+  wave: 1
+  register:
+  - formal
+  - neutral
+  use:
+  - essay
+  - report_proposal
+  - speaking
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CA
+  also_in:
+  - W2
+  - S3
+  example: Smaller classes tend to produce more discussion.
+  detect: \btends? to\b
+- id: fr-hedging-it-could-be-argued
+  frame: It could be argued that …
+  function: hedging
+  wave: 2
+  register:
+  - formal
+  use:
+  - essay
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CA
+  example: It could be argued that the festival brings more noise than income.
+  detect: \bit (?:could|can|might) be argued that\b
+- id: fr-hedging-to-some-extent
+  frame: To some extent, …, although …
+  function: hedging
+  wave: 1
+  register:
+  - formal
+  - neutral
+  use:
+  - essay
+  - report_proposal
+  - review
+  - speaking
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CA
+  also_in:
+  - S4
+  example: To some extent, the change has worked, although some users still complain.
+  detect: \bto (?:some|a certain|a large) extent\b
+- id: fr-hedging-appears
+  frame: There appears to be …
+  function: hedging
+  wave: 2
+  register:
+  - formal
+  use:
+  - report_proposal
+  exam_target:
+    part: W2
+    subskills:
+    - W2.LANG
+  example: There appears to be little interest in evening classes.
+  detect: \bthere (?:appears|seems) to be\b
+- id: fr-cause-due-to
+  frame: … is largely due to …
+  function: cause
+  wave: 1
+  register:
+  - formal
+  - neutral
+  use:
+  - essay
+  - report_proposal
+  exam_target:
+    part: W1
+    subskills:
+    - W1.LANG
+  also_in:
+  - W2
+  example: The delay was largely due to a shortage of drivers.
+  detect: \b(?:is|was|are|were) (?:largely |mainly |partly )?due to\b
+- id: fr-cause-given-that
+  frame: Given that …, …
+  function: cause
+  wave: 1
+  register:
+  - formal
+  - neutral
+  use:
+  - essay
+  - report_proposal
+  - speaking
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CA
+  also_in:
+  - W2
+  - S4
+  example: Given that most members work during the day, the meetings should be held in the evening.
+  detect: \bgiven that\b
+- id: fr-cause-stems-from
+  frame: The problem stems from …
+  function: cause
+  wave: 2
+  register:
+  - formal
+  use:
+  - report_proposal
+  - essay
+  exam_target:
+    part: W2
+    subskills:
+    - W2.LANG
+  also_in:
+  - W1
+  example: The problem stems from a lack of clear signs.
+  detect: \bstem(?:s|med)? from\b
+- id: fr-cause-owing-to
+  frame: Owing to …, …
+  function: cause
+  wave: 2
+  register:
+  - formal
+  use:
+  - report_proposal
+  - email_letter
+  exam_target:
+    part: W2
+    subskills:
+    - W2.LANG
+  example: Owing to heavy rain, the match was postponed.
+  detect: \bowing to\b
+- id: fr-result-as-a-result
+  frame: …. As a result, …
+  function: result
+  wave: 1
+  register:
+  - neutral
+  use:
+  - essay
+  - report_proposal
+  - speaking
+  exam_target:
+    part: W1
+    subskills:
+    - W1.ORG
+  also_in:
+  - W2
+  - S3
+  example: The centre opened at weekends. As a result, visitor numbers doubled.
+  detect: \bas a result\b
+- id: fr-result-which-means
+  frame: …, which means that …
+  function: result
+  wave: 1
+  register:
+  - neutral
+  - informal
+  use:
+  - email_letter
+  - review
+  - report_proposal
+  - speaking
+  exam_target:
+    part: W2
+    subskills:
+    - W2.ORG
+  also_in:
+  - S3
+  example: The shop closes at six, which means that many workers cannot use it.
+  detect: ', which means(?: that)?\b'
+- id: fr-result-consequently
+  frame: …; consequently, …
+  function: result
+  wave: 2
+  register:
+  - formal
+  use:
+  - report_proposal
+  - essay
+  exam_target:
+    part: W1
+    subskills:
+    - W1.ORG
+  example: Few people knew about the survey; consequently, the response rate was low.
+  detect: \bconsequently\b
+- id: fr-result-lead-to
+  frame: … is likely to lead to …
+  function: result
+  wave: 2
+  register:
+  - formal
+  - neutral
+  use:
+  - essay
+  - report_proposal
+  - speaking
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CA
+  also_in:
+  - S4
+  example: A shorter lunch break is likely to lead to more mistakes in the afternoon.
+  detect: \b(?:is|are) likely to lead to\b
+- id: fr-example-take
+  frame: 'Take …, for instance: …'
+  function: example
+  wave: 1
+  register:
+  - neutral
+  use:
+  - essay
+  - review
+  - speaking
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CONTENT
+  also_in:
+  - S4
+  example: 'Take cycling, for instance: it is cheap, healthy and quiet.'
+  detect: \btake [^.!?]{1,30}, for (?:instance|example)\b
+- id: fr-example-such-as
+  frame: …, such as … and …, …
+  function: example
+  wave: 1
+  register:
+  - neutral
+  use:
+  - essay
+  - report_proposal
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CONTENT
+  also_in:
+  - W2
+  example: Simple measures, such as better lighting and wider pavements, would help.
+  detect: \bsuch as\b
+- id: fr-example-a-case-in-point
+  frame: A case in point is …
+  function: example
+  wave: 2
+  register:
+  - formal
+  use:
+  - essay
+  - report_proposal
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CONTENT
+  example: Some local markets have become tourist attractions. A case in point is the fish market by the harbour.
+  detect: \ba case in point\b
+- id: fr-example-illustrates
+  frame: This is illustrated by …
+  function: example
+  wave: 2
+  register:
+  - formal
+  use:
+  - report_proposal
+  - essay
+  exam_target:
+    part: W2
+    subskills:
+    - W2.CONTENT
+  example: The demand for courses is illustrated by the long waiting list.
+  detect: \b(?:is|are|was|were) illustrated by\b
+- id: fr-rec-recommend-that
+  frame: I would recommend that … (should) …
+  function: recommendation
+  wave: 2
+  register:
+  - formal
+  use:
+  - report_proposal
+  exam_target:
+    part: W2
+    subskills:
+    - W2.CA
+  example: I would recommend that the café (should) open an hour earlier.
+  note: After 'recommend that', use the base form or 'should' + base form.
+  detect: \brecommend(?:s|ed)? that\b
+- id: fr-rec-it-would-be-advisable
+  frame: It would be advisable to …
+  function: recommendation
+  wave: 1
+  register:
+  - formal
+  use:
+  - report_proposal
+  - email_letter
+  exam_target:
+    part: W2
+    subskills:
+    - W2.CA
+  example: It would be advisable to book the room a month in advance.
+  detect: \bit would be advisable to\b
+- id: fr-rec-well-worth
+  frame: … is well worth …ing
+  function: recommendation
+  wave: 1
+  register:
+  - neutral
+  - informal
+  use:
+  - review
+  - email_letter
+  exam_target:
+    part: W2
+    subskills:
+    - W2.LANG
+  example: The guided tour is well worth taking.
+  detect: \bwell worth \w+ing\b
+- id: fr-rec-the-best-way
+  frame: The most effective way to … would be to …
+  function: recommendation
+  wave: 2
+  register:
+  - formal
+  - neutral
+  use:
+  - report_proposal
+  - essay
+  - speaking
+  exam_target:
+    part: W2
+    subskills:
+    - W2.CA
+  also_in:
+  - W1
+  - S4
+  example: The most effective way to reduce waste would be to offer refillable bottles.
+  detect: \bthe (?:most effective|best) way to [^.!?]{1,40} would be to\b
+- id: fr-summary-on-balance
+  frame: On balance, I believe that …
+  function: summary
+  wave: 1
+  register:
+  - formal
+  - neutral
+  use:
+  - essay
+  - speaking
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CA
+  also_in:
+  - S4
+  example: On balance, I believe that the benefits of the new timetable outweigh its drawbacks.
+  detect: \bon balance\b
+- id: fr-summary-all-things-considered
+  frame: All things considered, …
+  function: summary
+  wave: 2
+  register:
+  - neutral
+  use:
+  - review
+  - essay
+  - email_letter
+  exam_target:
+    part: W2
+    subskills:
+    - W2.ORG
+  also_in:
+  - W1
+  example: All things considered, the trip was a success.
+  detect: \ball things considered\b
+- id: fr-summary-to-sum-up
+  frame: To sum up, … and …, so …
+  function: summary
+  wave: 1
+  register:
+  - neutral
+  use:
+  - report_proposal
+  exam_target:
+    part: W2
+    subskills:
+    - W2.ORG
+  example: To sum up, the space is cheap and central, so it is the best option.
+  detect: \bto sum up\b
+- id: fr-summary-outweigh
+  frame: … far outweigh …
+  function: summary
+  wave: 2
+  register:
+  - formal
+  use:
+  - essay
+  - report_proposal
+  exam_target:
+    part: W1
+    subskills:
+    - W1.CA
+  example: The advantages of a shared garden far outweigh the extra work.
+  detect: \boutweighs?\b
