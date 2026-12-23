@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.38` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 21 |
 | `docs-v0.8.37` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 21 |
 | `docs-v0.8.36` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.35` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
@@ -41,6 +42,14 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-23 · `docs-v0.8.38` · Referencia externa de Cambridge sin trámite previo
+
+**Decisión de Pablo:** la app es personal, así que no hay que pedir permiso a Cambridge para usar sus muestras calificadas.
+
+**Cambió:** `evaluacion.md` §6.4 pasa de [Revisar] a [Pablo]; la comparación es un paso normal de la calibración. Los textos siguen fuera del repositorio.
+
+**Qué revisar (Dev):** `pnpm calibrate` debe poder leer esos textos de una carpeta local ignorada por git, sin enviar al evaluador la nota del examinador.
 
 ## 2026-12-23 · `docs-v0.8.37` · Cierre de fase cero: limpieza del tutor humano, prompts y contenido de apoyo
 
