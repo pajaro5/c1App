@@ -1,0 +1,87 @@
+import { expect, type Page } from '@playwright/test';
+
+/** Copy de `src/lib/i18n/en.json` que fija el contrato de SignIn (CU-01, RN-59). */
+export const NEUTRAL_MESSAGE =
+  "If this email has an invitation or an account, we've sent you a sign-in link.";
+export const EXPIRED_LINK_MESSAGE =
+  'This link has expired. Enter your email to get a new one.';
+
+/** Espera a dos frames: deja que Svelte monte adjuntos (`{@attach}`) y efectos. */
+export async function settleUi(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+}
+
+/**
+ * Abre `/sign-in` y espera a que la página esté hidratada antes de teclear o
+ * pulsar (en dev, el HTML SSR aparece antes de que Svelte monte los
+ * formularios; interactuar en esa ventana pierde lo tecleado o hace un POST
+ * nativo). `networkidle` espera a que carguen los módulos del cliente.
+ */
+export async function gotoSignIn(page: Page): Promise<void> {
+  await page.goto('/sign-in');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Sign in', exact: true }),
+  ).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await settleUi(page);
+}
+
+/** Rellena el correo y envía el formulario; espera a `/sign-in/check-email`. */
+export async function submitEmailForLink(page: Page, email: string): Promise<void> {
+  // Puede llamarse sobre un `/sign-in` recién cargado (p. ej. tras un enlace
+  // vencido): espera a la hidratación para no teclear sobre el HTML SSR.
+  await page.waitForLoadState('networkidle');
+  await settleUi(page);
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Email me a sign-in link', exact: true }).click();
+  await expect(page).toHaveURL(/\/sign-in\/check-email/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Check your email', exact: true }),
+  ).toBeVisible();
+  await settleUi(page);
+}
+
+/**
+ * Comprueba el estado neutral de check-email: mismo mensaje exista o no
+ * invitación/cuenta (RN-59), con el correo pendiente en la pantalla.
+ */
+export async function expectNeutralCheckEmail(page: Page, email: string): Promise<void> {
+  await expect(page.getByRole('status').first()).toContainText(NEUTRAL_MESSAGE);
+  await expect(page.getByText(`Check the inbox for ${email}.`)).toBeVisible();
+}
+
+/** El botón de Google no debe existir en local (sin AUTH_GOOGLE_ID/SECRET, ADR-037). */
+export async function expectNoGoogleButton(page: Page): Promise<void> {
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
+}
+
+/**
+ * Pulsa Tab hasta que el foco esté en el elemento que cumple `predicate`
+ * (evaluado en el navegador). Sirve para los tests de teclado sin depender del
+ * orden exacto de todos los controles.
+ */
+export async function tabUntilFocused(
+  page: Page,
+  predicate: string,
+  maxPresses = 12,
+): Promise<void> {
+  for (let index = 0; index < maxPresses; index += 1) {
+    await page.keyboard.press('Tab');
+    const matched = await page.evaluate((expression) => {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement)) return false;
+      // `expression` es un selector CSS o un texto exacto precedido de 'text:'.
+      if (expression.startsWith('text:')) {
+        return active.textContent?.trim() === expression.slice(5);
+      }
+      return active.matches(expression);
+    }, predicate);
+    if (matched) return;
+  }
+  throw new Error(`El foco no llegó a "${predicate}" tras ${maxPresses} Tab.`);
+}

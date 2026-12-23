@@ -1,0 +1,613 @@
+/**
+ * Casos de uso de identidad (CU-01, RN-56 a RN-60; H-004 y H-005).
+ *
+ * Orquesta reglas de `domain`, puertos (`ports/identity.ts`) y autorización.
+ * No conoce Drizzle, Auth.js, cookies ni HTTP: eso vive en infrastructure/auth
+ * y en las rutas.
+ */
+import {
+	ADMIN_CAPABILITIES,
+	INVITATION_TTL_DAYS,
+	LINK_REQUEST_WINDOW_MS,
+	MAX_CODE_ATTEMPTS,
+	MAX_LINK_REQUESTS_PER_HOUR,
+	SESSION_TTL_DAYS,
+	canRoleHaveCapabilities,
+	capabilitiesForRole,
+	displayNameFromEmail,
+	isAdminCapability,
+	isCodeFormat,
+	isInvitationUsable,
+	isRole,
+	isValidEmail,
+	normalizeEmail
+} from '../domain/identity';
+import type { AdminCapability, Role } from '../domain/identity';
+import { authorize, type Action, type Actor, type Resource } from './authorization';
+import { AuthorizationError, IdentityRuleError } from './errors';
+import type {
+	AuditEntry,
+	Clock,
+	IdentityRepository,
+	InvitationRecord,
+	TokenHasher,
+	UserRecord
+} from '../../../ports/identity';
+
+export type SignInLinkOutcome = 'send' | 'no_invite' | 'rate_limited';
+
+export type VerifyCodeResult =
+	| { status: 'ok' }
+	| { status: 'invalid_code'; attemptsLeft: number }
+	| { status: 'expired' };
+
+export interface InvitationView {
+	id: string;
+	email: string;
+	role: Role;
+	capabilities: AdminCapability[];
+	invitedBy: string | null;
+	status: InvitationRecord['status'];
+	expiresAt: Date;
+	acceptedUserId: string | null;
+	createdAt: Date;
+}
+
+export interface AccountView {
+	id: string;
+	email: string;
+	displayName: string;
+	role: Role | null;
+	status: UserRecord['status'];
+	capabilities: AdminCapability[];
+	createdAt: Date;
+	disabledAt: Date | null;
+}
+
+export interface CreateInvitationCommand {
+	email: string;
+	role: string;
+	capabilities?: readonly string[];
+}
+
+export interface CreateInvitationResult {
+	invitation: InvitationView;
+}
+
+export interface DisableAccountResult {
+	user: AccountView;
+	revokedSessions: number;
+}
+
+export interface ChangeRoleResult {
+	user: AccountView;
+	previousRole: Role | null;
+	revokedSessions: number;
+}
+
+export interface SeedInvitationItem {
+	email: string;
+	role: string;
+	capabilities?: readonly string[];
+}
+
+export interface SeedInvitationsResult {
+	created: string[];
+	skipped: string[];
+}
+
+export type BootstrapResult =
+	| { status: 'created'; invitation: InvitationView }
+	| { status: 'admin_exists' }
+	| { status: 'already_invited' }
+	| { status: 'account_exists' };
+
+export interface AccessDeniedRecord {
+	actorId: string | null;
+	action: string;
+	status: number;
+	code: string;
+	ownerId?: string;
+}
+
+export interface IdentityServiceDeps {
+	repository: IdentityRepository;
+	hasher: TokenHasher;
+	clock?: Clock;
+}
+
+const systemClock: Clock = { now: () => new Date() };
+
+function toInvitationView(invitation: InvitationRecord): InvitationView {
+	return {
+		id: invitation.id,
+		email: invitation.email,
+		role: invitation.role,
+		capabilities: invitation.capabilities,
+		invitedBy: invitation.invitedBy,
+		status: invitation.status,
+		expiresAt: invitation.expiresAt,
+		acceptedUserId: invitation.acceptedUserId,
+		createdAt: invitation.createdAt
+	};
+}
+
+function toAccountView(user: UserRecord): AccountView {
+	return {
+		id: user.id,
+		email: user.email,
+		displayName: user.displayName,
+		role: user.role,
+		status: user.status,
+		capabilities: user.role === 'admin' ? user.capabilities : [],
+		createdAt: user.createdAt,
+		disabledAt: user.disabledAt
+	};
+}
+
+export type IdentityService = ReturnType<typeof createIdentityService>;
+
+export function createIdentityService(deps: IdentityServiceDeps) {
+	const { repository, hasher } = deps;
+	const clock = deps.clock ?? systemClock;
+	const now = () => clock.now();
+
+	function assertAllowed(actor: Actor, action: Action, resource?: Resource): void {
+		const decision = authorize(actor, action, resource);
+		if (!decision.allowed) throw new AuthorizationError(decision);
+	}
+
+	function parseRole(value: unknown): Role {
+		if (!isRole(value)) throw new IdentityRuleError('invalid_role');
+		return value;
+	}
+
+	function parseCapabilities(
+		role: Role,
+		values: readonly unknown[] | undefined
+	): AdminCapability[] {
+		const raw = values ?? [];
+		const capabilities: AdminCapability[] = [];
+		for (const value of raw) {
+			if (!isAdminCapability(value)) throw new IdentityRuleError('invalid_capabilities');
+			if (!capabilities.includes(value)) capabilities.push(value);
+		}
+		if (!canRoleHaveCapabilities(role, capabilities)) {
+			throw new IdentityRuleError('invalid_capabilities');
+		}
+		return capabilitiesForRole(role, capabilities);
+	}
+
+	/**
+	 * Decide si el correo puede recibir un enlace: cuenta activa, o (si no hay
+	 * cuenta) invitación pendiente y vigente. Un correo sin invitación ni cuenta
+	 * recibe exactamente la misma respuesta (RN-59). Nunca lanza por "no existe".
+	 */
+	async function canReceiveSignInLink(email: string, at: Date): Promise<boolean> {
+		const user = await repository.findUserByEmail(email);
+		if (user) return user.status === 'active';
+		const invitation = await repository.findPendingInvitation(email, at);
+		return invitation !== null && isInvitationUsable(invitation, at);
+	}
+
+	/**
+	 * Prepara una solicitud de enlace/código (RN-57, RN-59, RN-60).
+	 * - Limita a 5 solicitudes por correo y hora, contando TODAS las solicitudes
+	 *   (con o sin invitación) por hash HMAC del correo, para no filtrar nada.
+	 * - Audita siempre el intento con el correo en hash, nunca en claro.
+	 * - No envía el correo: si devuelve `send`, la capa de auth llama a Auth.js.
+	 */
+	async function prepareSignInLink(rawEmail: string): Promise<SignInLinkOutcome> {
+		const email = normalizeEmail(rawEmail);
+		if (!isValidEmail(email)) throw new IdentityRuleError('invalid_email');
+		const at = now();
+		const emailHash = hasher.hashEmail(email);
+		const since = new Date(at.getTime() - LINK_REQUEST_WINDOW_MS);
+
+		const recent = await repository.countLinkRequests(emailHash, since);
+		if (recent >= MAX_LINK_REQUESTS_PER_HOUR) {
+			await repository.insertAudit({
+				action: 'identity.link_rate_limited',
+				details: { email_hash: emailHash },
+				at
+			});
+			return 'rate_limited';
+		}
+
+		const allowed = await canReceiveSignInLink(email, at);
+		await repository.insertAudit({
+			action: 'identity.link_requested',
+			details: { email_hash: emailHash, outcome: allowed ? 'sent' : 'no_invite' },
+			at
+		});
+		return allowed ? 'send' : 'no_invite';
+	}
+
+	/** Puerta del registro cerrado (RN-56): la llama el callback `signIn` de Auth.js. */
+	async function isSignInAllowed(rawEmail: string): Promise<boolean> {
+		const email = normalizeEmail(rawEmail);
+		if (!isValidEmail(email)) return false;
+		return canReceiveSignInLink(email, now());
+	}
+
+	/**
+	 * Verifica el código de 6 dígitos (RN-57) sin consumirlo: si es correcto,
+	 * la ruta redirige al callback de Auth.js, que lo consume (un solo uso).
+	 * Cada fallo incrementa `failed_attempts`; al 5.º se invalida el código.
+	 */
+	async function verifyCode(rawEmail: string, rawCode: string): Promise<VerifyCodeResult> {
+		const email = normalizeEmail(rawEmail);
+		if (!isValidEmail(email)) return { status: 'expired' };
+		const at = now();
+		const token = await repository.findVerificationToken(email);
+		if (!token) return { status: 'expired' };
+		if (token.expires.getTime() <= at.getTime()) {
+			await repository.deleteVerificationToken(email, token.token);
+			return { status: 'expired' };
+		}
+		if (token.failedAttempts >= MAX_CODE_ATTEMPTS) {
+			await repository.deleteVerificationToken(email, token.token);
+			return { status: 'expired' };
+		}
+		const code = rawCode.trim();
+		if (isCodeFormat(code) && hasher.hashCode(code) === token.token) {
+			return { status: 'ok' };
+		}
+		const attempts = (await repository.incrementVerificationAttempts(email, token.token)) ?? MAX_CODE_ATTEMPTS;
+		if (attempts >= MAX_CODE_ATTEMPTS) {
+			await repository.deleteVerificationToken(email, token.token);
+			await repository.insertAudit({
+				action: 'identity.code_invalidated',
+				details: { email_hash: hasher.hashEmail(email) },
+				at
+			});
+			return { status: 'expired' };
+		}
+		return { status: 'invalid_code', attemptsLeft: MAX_CODE_ATTEMPTS - attempts };
+	}
+
+	/** Crear invitación (admin `platform`). Rol fijado por la invitación; vale 7 días (RN-56). */
+	async function createInvitation(
+		actor: Actor,
+		command: CreateInvitationCommand
+	): Promise<CreateInvitationResult> {
+		assertAllowed(actor, 'admin.invitation.create');
+		const email = normalizeEmail(command.email ?? '');
+		if (!isValidEmail(email)) throw new IdentityRuleError('invalid_email');
+		const role = parseRole(command.role);
+		const capabilities = parseCapabilities(role, command.capabilities);
+		const at = now();
+
+		const existingUser = await repository.findUserByEmail(email);
+		if (existingUser) throw new IdentityRuleError('account_exists');
+		const pending = await repository.findPendingInvitation(email, at);
+		if (pending) throw new IdentityRuleError('invitation_exists');
+
+		const invitation = await repository.createInvitation({
+			email,
+			role,
+			capabilities,
+			invitedBy: actor.userId,
+			expiresAt: new Date(at.getTime() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000)
+		});
+		await repository.insertAudit({
+			actorId: actor.userId,
+			action: 'identity.invitation_created',
+			subjectType: 'invitation',
+			subjectId: invitation.id,
+			details: { role, capabilities, email_hash: hasher.hashEmail(email) },
+			at
+		});
+		return { invitation: toInvitationView(invitation) };
+	}
+
+	async function revokeInvitation(actor: Actor, invitationId: string): Promise<InvitationView> {
+		assertAllowed(actor, 'admin.invitation.revoke');
+		const invitation = await repository.revokeInvitation(invitationId);
+		if (!invitation) throw new IdentityRuleError('invitation_not_found');
+		await repository.insertAudit({
+			actorId: actor.userId,
+			action: 'identity.invitation_revoked',
+			subjectType: 'invitation',
+			subjectId: invitation.id,
+			details: { role: invitation.role },
+			at: now()
+		});
+		return toInvitationView(invitation);
+	}
+
+	async function listInvitations(actor: Actor): Promise<InvitationView[]> {
+		assertAllowed(actor, 'admin.invitations.read');
+		const invitations = await repository.listInvitations();
+		return invitations.map(toInvitationView);
+	}
+
+	async function listAccounts(actor: Actor): Promise<AccountView[]> {
+		assertAllowed(actor, 'admin.account.read');
+		const users = await repository.listUsers();
+		return users.map(toAccountView);
+	}
+
+	/**
+	 * Desactivar cuenta (admin `platform`): borra TODAS sus sesiones en la misma
+	 * transacción (RN-58, CU-01 *b); las revocaciones quedan auditadas por token
+	 * en hash para que el cliente reciba 401 `session_revoked` (pwa-seguridad §3).
+	 */
+	async function disableAccount(actor: Actor, userId: string): Promise<DisableAccountResult> {
+		assertAllowed(actor, 'admin.account.disable');
+		if (actor.userId === userId) throw new IdentityRuleError('cannot_disable_self');
+		const at = now();
+		const result = await repository.disableUserAndRevokeSessions({
+			userId,
+			actorId: actor.userId,
+			at
+		});
+		if (!result) throw new IdentityRuleError('user_not_found');
+		await repository.insertAudit({
+			actorId: actor.userId,
+			action: 'identity.account_disabled',
+			subjectType: 'user',
+			subjectId: userId,
+			details: { revoked_sessions: result.revokedSessions },
+			at
+		});
+		return { user: toAccountView(result.user), revokedSessions: result.revokedSessions };
+	}
+
+	/**
+	 * Cambiar el rol de una cuenta (admin `platform`). En el MVP una cuenta =
+	 * un rol: se reemplaza, nunca se añade un segundo rol. Cambiar el rol revoca
+	 * todas las sesiones de la cuenta (RN-58). Si el rol deja de ser admin, se
+	 * borran sus capacidades.
+	 */
+	async function changeRole(
+		actor: Actor,
+		userId: string,
+		rawRole: string,
+		rawCapabilities?: readonly string[]
+	): Promise<ChangeRoleResult> {
+		assertAllowed(actor, 'admin.role.assign');
+		if (actor.userId === userId) throw new IdentityRuleError('cannot_change_own_role');
+		const role = parseRole(rawRole);
+		const capabilities =
+			rawCapabilities === undefined ? null : parseCapabilities(role, rawCapabilities);
+		const at = now();
+		const result = await repository.changeUserRole({
+			userId,
+			role,
+			capabilities,
+			grantedBy: actor.userId,
+			actorId: actor.userId,
+			at
+		});
+		if (!result) throw new IdentityRuleError('user_not_found');
+		await repository.insertAudit({
+			actorId: actor.userId,
+			action: 'identity.role_changed',
+			subjectType: 'user',
+			subjectId: userId,
+			details: {
+				previous_role: result.previousRole,
+				role,
+				...(capabilities ? { capabilities } : {}),
+				revoked_sessions: result.revokedSessions
+			},
+			at
+		});
+		return {
+			user: toAccountView(result.user),
+			previousRole: result.previousRole,
+			revokedSessions: result.revokedSessions
+		};
+	}
+
+	/** Cerrar sesión en todos los dispositivos (CU-01 *b, RN-58). */
+	async function revokeAllSessions(actor: Actor): Promise<number> {
+		assertAllowed(actor, 'account.sign_out_all');
+		const at = now();
+		const count = await repository.revokeSessionsForUser({
+			userId: actor.userId,
+			actorId: actor.userId,
+			at,
+			reason: 'sign_out_all'
+		});
+		await repository.insertAudit({
+			actorId: actor.userId,
+			action: 'identity.sessions_revoked',
+			subjectType: 'user',
+			subjectId: actor.userId,
+			details: { count, reason: 'sign_out_all' },
+			at
+		});
+		return count;
+	}
+
+	/**
+	 * Cerrar la sesión actual (CU-01 *a): borra la fila de `sessions` y la audita
+	 * como revocada con el hash del token, para que un cliente que reutilice la
+	 * cookie reciba 401 `session_revoked`. La cookie la borra la capa HTTP.
+	 */
+	async function signOutCurrentSession(rawSessionToken: string | null): Promise<boolean> {
+		if (!rawSessionToken) return false;
+		const revoked = await repository.revokeSessionByToken({
+			sessionToken: rawSessionToken,
+			at: now()
+		});
+		return revoked !== null;
+	}
+
+	/** Auditoría del inicio de sesión (sin datos personales en `details`). */
+	async function recordSignIn(input: { userId: string; provider?: string }): Promise<void> {
+		await repository.insertAudit({
+			actorId: input.userId,
+			action: 'identity.sign_in',
+			subjectType: 'user',
+			subjectId: input.userId,
+			details: { provider: input.provider ?? 'unknown' },
+			at: now()
+		});
+	}
+
+	/** Auditoría del cierre de sesión; deja el hash del token para distinguir `session_revoked`. */
+	async function recordSignOut(input: { userId: string; sessionToken: string }): Promise<void> {
+		const at = now();
+		await repository.insertAudit({
+			actorId: input.userId,
+			action: 'identity.session_revoked',
+			subjectType: 'user',
+			subjectId: input.userId,
+			details: {
+				token_hash: hasher.hashSessionToken(input.sessionToken),
+				reason: 'sign_out'
+			},
+			at
+		});
+		await repository.insertAudit({
+			actorId: input.userId,
+			action: 'identity.sign_out',
+			subjectType: 'user',
+			subjectId: input.userId,
+			details: {},
+			at
+		});
+	}
+
+	/**
+	 * Denegaciones de un usuario autenticado (autorizacion.md §7). Sin correo ni
+	 * nombre en `details`: solo la acción, el estado y el código. Las peticiones
+	 * sin sesión (401) no se auditan para no permitir ruido no autenticado.
+	 */
+	async function recordAccessDenied(record: AccessDeniedRecord): Promise<void> {
+		if (!record.actorId) return;
+		await repository.insertAudit({
+			actorId: record.actorId,
+			action: 'identity.access_denied',
+			subjectType: record.ownerId ? 'user' : null,
+			subjectId: record.ownerId ?? null,
+			details: { action: record.action, status: record.status, code: record.code },
+			at: now()
+		});
+	}
+
+	/**
+	 * Distingue por qué una cookie de sesión ya no vale (pwa-seguridad §3):
+	 * - `session_revoked`: el servidor borró esa sesión (logout, todos los
+	 *   dispositivos, cuenta desactivada o cambio de rol) y lo auditó.
+	 * - `session_expired`: venció por tiempo o la cookie es inválida.
+	 */
+	async function describeMissingSession(
+		rawSessionToken: string | null
+	): Promise<'session_revoked' | 'session_expired'> {
+		if (!rawSessionToken) return 'session_expired';
+		const since = new Date(now().getTime() - SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
+		const revoked = await repository.isSessionRevoked(
+			hasher.hashSessionToken(rawSessionToken),
+			since
+		);
+		return revoked ? 'session_revoked' : 'session_expired';
+	}
+
+	/**
+	 * Invitaciones de desarrollo (`pnpm seed`): sistema, no un admin. Solo
+	 * scripts; no se expone por HTTP. Idempotente: omite correos con cuenta o
+	 * invitación pendiente vigente.
+	 */
+	async function seedDevInvitations(items: readonly SeedInvitationItem[]): Promise<SeedInvitationsResult> {
+		const created: string[] = [];
+		const skipped: string[] = [];
+		const at = now();
+		for (const item of items) {
+			const email = normalizeEmail(item.email);
+			if (!isValidEmail(email)) throw new IdentityRuleError('invalid_email');
+			const role = parseRole(item.role);
+			const capabilities = parseCapabilities(role, item.capabilities);
+			const user = await repository.findUserByEmail(email);
+			const pending = await repository.findPendingInvitation(email, at);
+			if (user || pending) {
+				skipped.push(email);
+				continue;
+			}
+			const invitation = await repository.createInvitation({
+				email,
+				role,
+				capabilities,
+				invitedBy: null,
+				expiresAt: new Date(at.getTime() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000)
+			});
+			await repository.insertAudit({
+				actorId: null,
+				action: 'identity.invitation_created',
+				subjectType: 'invitation',
+				subjectId: invitation.id,
+				details: { role, capabilities, source: 'seed', email_hash: hasher.hashEmail(email) },
+				at
+			});
+			created.push(email);
+		}
+		return { created, skipped };
+	}
+
+	/**
+	 * Arranque del primer admin (`pnpm admin:bootstrap`, §11.1): solo funciona
+	 * si no existe ningún admin; crea una invitación admin (invited_by nulo,
+	 * único caso permitido) con ambas capacidades y lo audita. La cuenta nace al
+	 * aceptar la invitación iniciando sesión.
+	 */
+	async function bootstrapFirstAdmin(rawEmail: string): Promise<BootstrapResult> {
+		const email = normalizeEmail(rawEmail);
+		if (!isValidEmail(email)) throw new IdentityRuleError('invalid_email');
+		const at = now();
+		const users = await repository.listUsers();
+		if (users.some((user) => user.role === 'admin')) return { status: 'admin_exists' };
+		if (users.some((user) => normalizeEmail(user.email) === email)) {
+			return { status: 'account_exists' };
+		}
+		const pending = await repository.findPendingInvitation(email, at);
+		if (pending) return { status: 'already_invited' };
+		const capabilities: AdminCapability[] = [...ADMIN_CAPABILITIES];
+		const invitation = await repository.createInvitation({
+			email,
+			role: 'admin',
+			capabilities,
+			invitedBy: null,
+			expiresAt: new Date(at.getTime() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000)
+		});
+		await repository.insertAudit({
+			actorId: null,
+			action: 'identity.admin_bootstrapped',
+			subjectType: 'invitation',
+			subjectId: invitation.id,
+			details: { role: 'admin', capabilities, email_hash: hasher.hashEmail(email) },
+			at
+		});
+		return { status: 'created', invitation: toInvitationView(invitation) };
+	}
+
+	/** Utilidad de `scripts/seed.ts`: nombre visible derivado del correo. */
+	function defaultDisplayName(email: string): string {
+		return displayNameFromEmail(email);
+	}
+
+	return {
+		prepareSignInLink,
+		isSignInAllowed,
+		verifyCode,
+		createInvitation,
+		revokeInvitation,
+		listInvitations,
+		listAccounts,
+		disableAccount,
+		changeRole,
+		revokeAllSessions,
+		signOutCurrentSession,
+		recordSignIn,
+		recordSignOut,
+		recordAccessDenied,
+		describeMissingSession,
+		seedDevInvitations,
+		bootstrapFirstAdmin,
+		defaultDisplayName
+	};
+}
+
+export type { AuditEntry };
