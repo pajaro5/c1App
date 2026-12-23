@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.40` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.39` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.37` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 21 |
 | `docs-v0.8.36` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
@@ -42,6 +43,15 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-23 · `docs-v0.8.40` · C-05: banco de práctica de Use of English (Parts 2 a 4)
+
+**Cambió:** 12 tareas originales (4 por parte) y 88 ítems en `content/bank/uoe/` (`draft` v0.1.0, `source: ai`). Resumen sin ítems en `content/bank/uoe/README.md`. Part 1 va con el banco de Reading.
+
+**Qué revisar (Dev):**
+- **No mostrar ítems ni claves a Pablo** en PR, Kanban, mensajes ni `/admin` (ADR-042).
+- Esquema: Parts 2 y 3 con `answer_text` (lista), Part 3 con `stem`, Part 4 con `first`, `key`, `second` y `answer_halves` (2 × 1 punto). La app compara sin mayúsculas.
+- Para `validated`: `item-review-v1` con DeepSeek cuando H-410 esté conectado (`reparto-papeles.md` §3).
 
 ## 2026-12-23 · `docs-v0.8.39` · ADR-042: la IA juzga el inglés, Pablo lo pedagógico · C-07
 
