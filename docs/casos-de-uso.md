@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.19. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.20. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.20 (P0-23):** lectura y escritura del capítulo (CU-36, CU-32, CU-15b, CU-33, CU-15, CU-44) en `docs/specs/lectura-escritura.md`; banco, práctica por partes y mapa (CU-41, CU-37, CU-37a, CU-57, CU-57a, CU-19) en `docs/specs/practica-examen.md`. Nuevas RN-87 a RN-92.
 
 **Cambios en v0.8.19 (P0-22):** CU-49 (señales, gravedad y orden), CU-50 (detalle), CU-51a (tareas que ocupan un slot) y la decisión propuesta de CU-56 se especifican en `docs/specs/consola-tutor.md`, que además cierra la tabla de spec y Gherkin por caso de uso.
 
@@ -1524,6 +1526,12 @@ Escenario: Ajuste que viola una guarda
 - **RN-83 (v0.8.18).** Como máximo una `WeeklyReview` abierta por estudiante. Si empieza otra semana sin completar la anterior, la anterior pasa a `lapsed` y la nueva cubre las dos semanas (`docs/specs/notificaciones.md` §4.2).
 - **RN-84 (v0.8.18).** Ningún aviso al estudiante usa rachas ni culpa; el recordatorio diario no sale si ya terminó la sesión del día (§1, §3.1).
 - **RN-85 (v0.8.18).** Los correos no incluyen contenido de aprendizaje (bandas, mensajes, progreso): avisan y enlazan a la app, que exige sesión (§1).
+- **RN-87 (v0.8.20).** Un pasaje tiene de 150 a 3000 palabras y solo lo leen su dueño y, con su consentimiento, el LLM (lectura-escritura.md §2).
+- **RN-88 (v0.8.20).** Una pregunta generada se muestra solo si su evidencia está literalmente en el pasaje y, en las de opción, si una segunda respuesta sin la clave coincide (§3).
+- **RN-89 (v0.8.20).** El ejemplo de la pasada de mejora no comparte sustantivos, verbos ni adjetivos con la frase del estudiante (§4.4).
+- **RN-90 (v0.8.20).** Un ítem validado no se edita: un cambio crea una versión nueva (practica-examen.md §2).
+- **RN-91 (v0.8.20).** Un ítem con 20 intentos o más y acierto < 20 % o > 95 %, o con discriminación negativa, se marca para revisión (§2).
+- **RN-92 (v0.8.20).** En UoE Part 2 y 3 la ortografía cuenta; en Part 4, cambiar la palabra clave vale 0 (§3).
 - **RN-86 (v0.8.18).** Horas de silencio: ningún push sale entre las 21:30 y las 08:00 locales por defecto; como máximo 2 push al día por estudiante (§3.1, §5).
 - **RN-37.** Una `WeeklyReview` por estudiante y semana; "mantener" es una decisión válida y exige motivo.
 - **RN-38.** La app nunca aplica sola la decisión propuesta.

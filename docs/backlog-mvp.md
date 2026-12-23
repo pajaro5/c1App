@@ -544,13 +544,17 @@ Escenario: Conteo por estado
 
 **H-301 · Registrar libro y capítulo, importar el pasaje** · M
 Como estudiante, quiero registrar el libro que leo y pegar el pasaje del capítulo, para que la app trabaje con mi lectura.
-- CU: CU-36, CU-05 · ADR-010 · Pantalla: `Main` ("Reading now") · Dependencias: H-102
+- CU: CU-36, CU-05 · ADR-010 · Spec: `docs/specs/lectura-escritura.md` §2 · Pantalla: `Main` ("Reading now") · Dependencias: H-102
 ```gherkin
 Escenario: Texto privado (ADR-010)
   Dado que el estudiante pega el pasaje del capítulo 3
   Cuando se guarda
   Entonces el texto solo es visible para ese estudiante
   Y nunca entra al banco compartido ni a la vista del tutor
+
+Escenario: Pasaje demasiado largo (v0.8.31, RN-87)
+  Cuando pega un pasaje de 4500 palabras
+  Entonces la app le pide elegir un fragmento de 3000 palabras como máximo
 ```
 
 **H-302 · Lector con captura** · L
@@ -730,7 +734,7 @@ Escenario: Punto de partida
 
 **H-501 · Preguntas del capítulo** · L
 Como estudiante, quiero preguntas literales, de inferencia y una crítica sobre mi pasaje, con la estrategia de Reading Part 5, para leer como pide el examen.
-- CU: CU-32, CU-42 · Pantalla: `Comprehension` · `ExamTarget`: Reading 5, 7, 8 · Dependencias: H-301, H-411
+- CU: CU-32, CU-42 · Spec: `docs/specs/lectura-escritura.md` §3 · Pantalla: `Comprehension` · `ExamTarget`: Reading 5, 7, 8 · Dependencias: H-301, H-411
 ```gherkin
 Escenario: Validador (RN-16)
   Cuando se genera una pregunta de inferencia
@@ -744,15 +748,36 @@ Escenario: ¿Por qué?
   Dado una respuesta incorrecta
   Cuando toca "Why?"
   Entonces ve la línea del pasaje que da la respuesta
+
+Escenario: Segundo respondedor (v0.8.31, RN-88)
+  Dado una pregunta de inferencia con la clave B
+  Cuando una segunda respuesta sin la clave elige C
+  Entonces la pregunta no se muestra
 ```
 
 **H-502 · Planificar antes de escribir** · M
 Como estudiante, quiero elegir la estructura del texto, 2–3 chunks y una estructura C1 que intentaré usar, para escribir con un plan.
-- CU: CU-15b · Pantalla: `WritingPlan` · `ExamTarget`: Writing · Dependencias: C-07
+- CU: CU-15b · Spec: `docs/specs/lectura-escritura.md` §4.1 · Pantalla: `WritingPlan` · `ExamTarget`: Writing · Dependencias: C-07
+```gherkin
+Escenario: Chunks propuestos del repertorio (v0.8.31)
+  Dado un ensayo como género de la semana
+  Cuando abre el plan
+  Entonces ve 6 chunks de su repertorio en "recognized" o "produced_cued" que encajan en el ensayo
+  Y elige 2 o 3
+
+Escenario: Estructura según el registro (RN-25)
+  Dado un email informal
+  Entonces la lista de estructuras C1 no incluye la inversión
+
+Escenario: Saltar el plan
+  Dado que saltó el plan 3 veces seguidas
+  Cuando el tutor abre la revisión semanal
+  Entonces ve "Skipped planning 3 times"
+```
 
 **H-503 · Producción creativa semanal** · L
 Como estudiante, quiero una consigna semanal de un género C1 sobre una situación de mi libro, con 3–5 chunks obligatorios, para practicar Writing con algo que me importa.
-- CU: CU-33 · Pantalla: `Creative` · `ExamTarget`: Writing 1 o 2 · Dependencias: H-411, H-502
+- CU: CU-33, CU-15 · Spec: `docs/specs/lectura-escritura.md` §4.2–4.3 · Pantalla: `Creative` · `ExamTarget`: Writing 1 o 2 · Dependencias: H-411, H-502
 ```gherkin
 Escenario: Uso de chunks obligatorios
   Dado una consigna de email informal con "bear in mind", "a far cry from" y "against all odds"
@@ -768,7 +793,7 @@ Escenario: Rotación de géneros (RN-18)
 
 **H-504 · Pasada de mejora** · L
 Como estudiante, quiero que la app señale 3 frases de mi borrador y me proponga un rasgo C1 con su marco, sin escribirlas por mí, para subir mi nivel con mis propias palabras.
-- CU: CU-44 · ADR-016 · Pantalla: `Upgrade` · `ExamTarget`: Writing (Language, Organisation) · Dependencias: H-503
+- CU: CU-44 · ADR-016 · Spec: `docs/specs/lectura-escritura.md` §4.4 · Pantalla: `Upgrade` · `ExamTarget`: Writing (Language, Organisation) · Dependencias: H-503
 ```gherkin
 Escenario: Sugerencia con marco, sin frase resuelta
   Dado un borrador con "I think the Reaping is unfair because children die."
@@ -973,7 +998,7 @@ Escenario: Tarea sin ExamTarget (G3)
 
 **H-702 · Practicar UoE Parts 1–4** · L
 Como estudiante, quiero hacer una tarea completa de una parte del examen con su formato real y su estrategia, para familiarizarme con el examen.
-- CU: CU-37, CU-37a, CU-41 · Pantalla: `Practice` · `ExamTarget`: UoE 1–4 · Dependencias: C-05, C-06
+- CU: CU-37, CU-37a, CU-41 · Spec: `docs/specs/practica-examen.md` §2–3 · Pantalla: `Practice` · `ExamTarget`: UoE 1–4 · Dependencias: C-05, C-06
 ```gherkin
 Escenario: Solo ítems validados (RN-21)
   Cuando se arma una tarea de UoE Part 3
@@ -982,11 +1007,21 @@ Escenario: Solo ítems validados (RN-21)
 Escenario: Puntuación como en el examen (RN-22)
   Cuando termina una tarea de UoE Part 4
   Entonces cada pregunta vale hasta 2 puntos
+
+Escenario: Ortografía (v0.8.31, RN-92)
+  Dado la respuesta esperada "unbelievable" en UoE Part 3
+  Cuando escribe "unbeleivable"
+  Entonces la respuesta es incorrecta
+
+Escenario: Tarea no vista
+  Dado 2 tareas de UoE Part 3 y una hecha hace 10 días
+  Cuando pide practicar Part 3
+  Entonces recibe la que no ha visto
 ```
 
 **H-703 · Mapa de conocimiento** · L
 Como tutor, quiero ver el dominio por subdestreza de cada parte con su evidencia a un toque, para decidir con datos.
-- CU: CU-57, CU-57a · ADR-024 · Pantalla: `TutorMap` · Dependencias: H-201, C-03
+- CU: CU-57, CU-57a · ADR-024 · Spec: `docs/specs/practica-examen.md` §4 y `puntuacion.md` §6 · Pantalla: `TutorMap` · Dependencias: H-201, C-03
 ```gherkin
 Escenario: Celda con poca evidencia (RN-40)
   Dado 3 intentos en "UoE 3 · prefijos negativos"
@@ -996,6 +1031,11 @@ Escenario: Celda con poca evidencia (RN-40)
 Escenario: Accesible (RN-41)
   Cuando se muestra el mapa
   Entonces cada nivel tiene etiqueta de texto además del color
+
+Escenario: Evidencia sin el pasaje privado (v0.8.31, ADR-010)
+  Dado un intento de inferencia sobre el pasaje del libro del estudiante
+  Cuando el tutor abre la evidencia de la celda
+  Entonces ve la pregunta y la respuesta, pero no el pasaje
 ```
 
 **H-704 · Progreso y trayectoria** · M
