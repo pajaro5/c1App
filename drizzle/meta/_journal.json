@@ -15,6 +15,20 @@
       "when": 1798058058078,
       "tag": "0001_content",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798058216927,
+      "tag": "0002_learner",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798058352906,
+      "tag": "0003_assessment",
+      "breakpoints": true
     }
   ]
 }

@@ -128,9 +128,13 @@ export function capabilitiesForRole(
 }
 
 /**
- * Entrada del rol tras iniciar sesión (CU-01 paso 5, adaptado a R0 y ADR-041):
- * admin → `/admin`; learner y tutor → `/account`. `/` usa este mismo destino.
+ * Entrada del rol tras iniciar sesión (CU-01 paso 5; R1 + ADR-041):
+ * admin → `/admin`; learner → `/app` (evaluación inicial / Today); tutor →
+ * `/account` (rol conservado sin superficies en el MVP). `/` y `/auth/complete`
+ * usan este mismo destino; `/account` sigue accesible al learner.
  */
-export function landingForRole(role: Role): '/admin' | '/account' {
-	return role === 'admin' ? '/admin' : '/account';
+export function landingForRole(role: Role): '/admin' | '/app' | '/account' {
+	if (role === 'admin') return '/admin';
+	if (role === 'learner') return '/app';
+	return '/account';
 }

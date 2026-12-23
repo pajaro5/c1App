@@ -55,6 +55,22 @@ export async function expectNeutralCheckEmail(page: Page, email: string): Promis
   await expect(page.getByText(`Check the inbox for ${email}.`)).toBeVisible();
 }
 
+/**
+ * Abre el enlace mágico del correo (camino de éxito). El callback de Auth.js
+ * encadena redirects (callback → /auth/complete → landing) y Chromium puede
+ * marcar la navegación inicial como abortada (ERR_ABORTED) cuando la siguiente
+ * ya está en curso; si seguimos en /auth/*, se espera a la landing final.
+ */
+export async function openMagicLink(page: Page, link: string): Promise<void> {
+  try {
+    await page.goto(link);
+  } catch (error) {
+    const aborted = error instanceof Error && /ERR_ABORTED/.test(error.message);
+    if (!aborted || !/\/auth\//.test(page.url())) throw error;
+  }
+  await expect(page).not.toHaveURL(/\/sign-in(?:\?|$)/);
+}
+
 /** El botón de Google no debe existir en local (sin AUTH_GOOGLE_ID/SECRET, ADR-037). */
 export async function expectNoGoogleButton(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);

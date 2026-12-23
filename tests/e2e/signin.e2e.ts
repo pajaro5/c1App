@@ -18,6 +18,7 @@ import {
   expectNeutralCheckEmail,
   expectNoGoogleButton,
   gotoSignIn,
+  openMagicLink,
   settleUi,
   submitEmailForLink,
 } from './helpers/signin';
@@ -51,17 +52,16 @@ test.describe('H-004 · SignIn con Mailpit', () => {
     const origin = new URL(page.url()).origin;
     const link = extractMagicLink(message, origin);
 
-    // Abrir el enlace del correo: sesión activa y entrada del rol (learner → /account).
-    await page.goto(link);
-    await expect(page).toHaveURL(/\/account$/);
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Account', exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText(email, { exact: true }).first()).toBeVisible();
+    // Abrir el enlace del correo: sesión activa y entrada del rol. En R1 el
+    // learner entra por `/app` (evaluación inicial); `/account` sigue siendo
+    // accesible para metas y cierre de sesión.
+    await openMagicLink(page, link);
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-    // Con sesión, `/` lleva a la entrada del rol.
+    // Con sesión, `/` lleva a la entrada del rol (learner → /app).
     await page.goto('/');
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/\/app$/);
 
     // Un learner no entra en la consola de administración: la autorización se
     // aplica en el servidor (H-005), no solo ocultando el enlace.
@@ -71,8 +71,13 @@ test.describe('H-004 · SignIn con Mailpit', () => {
       page.getByRole('heading', { level: 1, name: 'Admin', exact: true }),
     ).toHaveCount(0);
 
-    // Cerrar sesión (CU-01 *a): vuelve a SignIn y `/account` ya no es accesible.
+    // `/account` sigue disponible para el learner: muestra su correo y permite
+    // cerrar sesión (CU-01 *a) → vuelve a SignIn y `/account` ya no es accesible.
     await page.goto('/account');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Account', exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText(email, { exact: true }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
     await page.goto('/account');

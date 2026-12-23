@@ -13,6 +13,8 @@ export default defineConfig({
 		exclude: ['tests/e2e/**', 'node_modules/**'],
 		// Las pruebas de integración truncan tablas de su módulo; en serie evitan
 		// carreras entre archivos de content/learner/assessment (R1 en adelante).
-		fileParallelism: false
+		fileParallelism: false,
+		// La importación completa de PHaVE y los flujos de integración superan los 5 s.
+		testTimeout: 30_000
 	}
 });

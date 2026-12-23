@@ -1,4 +1,4 @@
-import { error, redirect } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getActor } from '$lib/server/auth/actor';
 import { auditDenial } from '$lib/server/auth/guards';
@@ -11,6 +11,11 @@ import {
 	type DenialDecision
 } from '$lib/server/auth/identity';
 import { performSignOut } from '$lib/server/auth/signout';
+import {
+	getLearner,
+	LearnerRuleError,
+	readProfileForm
+} from '$lib/server/learner';
 
 async function requireActor(event: Parameters<PageServerLoad>[0]): Promise<Actor> {
 	const actor = await getActor(event);
@@ -36,8 +41,27 @@ async function authorizeOrDeny(actor: Actor, action: Action): Promise<void> {
 export const load: PageServerLoad = async (event) => {
 	const actor = await requireActor(event);
 	await authorizeOrDeny(actor, 'account.read');
+	const saved = event.url.searchParams.get('saved') === '1';
+	const base = {
+		user: { email: actor.email, role: actor.role, displayName: actor.displayName },
+		saved
+	};
+	// Metas y preferencias (CU-03): solo el aprendiz las tiene; admin/tutor no
+	// ven datos de aprendizaje (autorizacion.md §6).
+	if (actor.role !== 'learner') {
+		return { ...base, goals: null, interestsOptions: null };
+	}
+	const learner = getLearner();
+	const profile = await learner.getProfile(actor);
 	return {
-		user: { email: actor.email, role: actor.role, displayName: actor.displayName }
+		...base,
+		goals: {
+			examDate: profile.examDate,
+			horizonMonths: profile.horizonMonths,
+			minutes: profile.sessionTargetMinutes,
+			interests: profile.interests
+		},
+		interestsOptions: learner.getInterestOptions()
 	};
 };
 
@@ -69,5 +93,39 @@ export const actions: Actions = {
 			throw caught;
 		}
 		await performSignOut(event);
+	},
+
+	/**
+	 * `?/goals` (CU-03; H-105): cambia fecha de examen (o "sin fecha"), minutos
+	 * diarios e intereses sin tocar la autoevaluación guardada. Solo learner:
+	 * si admin/tutor lo envía, 403 `{ goalsError: 'forbidden' }` y auditoría.
+	 * El plan se regenera "desde el día siguiente" cuando exista H-108; aquí
+	 * solo se persiste el perfil (deuda documentada, no se simula).
+	 */
+	goals: async (event) => {
+		const actor = await getActor(event);
+		if (!actor) throw redirect(303, '/sign-in');
+		const form = await event.request.formData();
+		const parsed = readProfileForm(form, { withSelfAssessment: false });
+		try {
+			await getLearner().saveProfile(actor, {
+				examDate: parsed.examDate,
+				sessionTargetMinutes: parsed.sessionTargetMinutes,
+				interests: parsed.interests
+			});
+		} catch (caught) {
+			if (caught instanceof LearnerRuleError) {
+				return fail(400, { goalsError: caught.code, values: parsed.values });
+			}
+			if (caught instanceof AuthorizationError) {
+				await auditDenial(actor, 'learner.data.write', caught.decision);
+				return fail(caught.decision.status, {
+					goalsError: 'forbidden',
+					values: parsed.values
+				});
+			}
+			throw caught;
+		}
+		throw redirect(303, '/account?saved=1');
 	}
 };

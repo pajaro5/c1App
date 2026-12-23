@@ -96,7 +96,9 @@
      Controles y tamaños (design-system §5.2): objetivo táctil mínimo 44 px.
      ------------------------------------------------------------------------ */
   --target-min: 2.75rem; /* 44 px */
+  --target-large: 3.5rem; /* 56 px · respuestas grandes de la evaluación (sí/no, opciones) */
   --border-width: 1px;
+  --border-width-strong: 2px; /* tarjeta activa / seleccionada */
   --border-width-accent: 4px;
   --icon-size: 1.25rem;
   --icon-stroke-width: 2;
@@ -114,6 +116,7 @@
   --sidebar-width: 16rem;
   --topbar-min-height: 3.5rem;
   --viewport-min-block: 100dvh;
+  --prompt-min-block: 10rem; /* tarjeta de palabra/contexto en PlacementVocab */
 
   --z-overlay: 100;
 }

@@ -6,10 +6,12 @@
   interface Props {
     /**
      * `auth`: pantallas públicas de acceso (fondo surface-alt, columna estrecha).
+     * `focus`: actividades de evaluación o práctica (misma columna estrecha y
+     *   barra superior compacta; sin barra inferior para dar foco, design-system §4.1).
      * `learner`: aprendiz móvil (sin barra lateral; barra inferior si se pasa `bottomNav`).
      * `tutor` / `admin`: web (barra lateral si se pasa `sidebar`).
      */
-    variant?: 'auth' | 'learner' | 'tutor' | 'admin';
+    variant?: 'auth' | 'focus' | 'learner' | 'tutor' | 'admin';
     children: Snippet;
     /**
      * Si se pasa, la marca es un enlace interno ya resuelto con `resolve()`
@@ -18,6 +20,11 @@
     brandHref?: ResolvedPathname;
     /** Contenido opcional a la derecha de la barra superior (p. ej. botón de cuenta). */
     topbarEnd?: Snippet;
+    /**
+     * Sustituye todo el contenido de la barra superior. Para actividades:
+     * Back/Pause a la izquierda y el progreso a la derecha.
+     */
+    topbar?: Snippet;
     /** Barra inferior del aprendiz (5 destinos: Today · Read · Practice · Write · Progress, R1). */
     bottomNav?: Snippet;
     /** Barra lateral de tutor/admin (R1). */
@@ -29,6 +36,7 @@
     children,
     brandHref,
     topbarEnd,
+    topbar,
     bottomNav,
     sidebar
   }: Props = $props();
@@ -46,13 +54,17 @@
 
   <div class="shell__column">
     <header class="shell__topbar">
-      {#if brandHref}
-        <a class="shell__brand shell__brand--link" href={brandHref}>{copy.app.name}</a>
+      {#if topbar}
+        {@render topbar()}
       {:else}
-        <span class="shell__brand">{copy.app.name}</span>
-      {/if}
-      {#if topbarEnd}
-        <div class="shell__topbar-end">{@render topbarEnd()}</div>
+        {#if brandHref}
+          <a class="shell__brand shell__brand--link" href={brandHref}>{copy.app.name}</a>
+        {:else}
+          <span class="shell__brand">{copy.app.name}</span>
+        {/if}
+        {#if topbarEnd}
+          <div class="shell__topbar-end">{@render topbarEnd()}</div>
+        {/if}
       {/if}
     </header>
 
@@ -75,7 +87,8 @@
     color: var(--color-text);
   }
 
-  .shell--auth {
+  .shell--auth,
+  .shell--focus {
     background: var(--color-surface-alt);
   }
 
@@ -155,6 +168,28 @@
     max-inline-size: var(--auth-max);
     margin-inline: auto;
     padding-block: var(--space-5) var(--space-8);
+    padding-inline: var(--space-4);
+  }
+
+  /* --- Actividades (evaluación): columna estrecha, barra compacta ---------- */
+
+  .shell--focus .shell__topbar {
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: var(--auth-max);
+    min-block-size: 0;
+    margin-inline: auto;
+    padding-block-start: var(--space-5);
+    padding-block-end: 0;
+    padding-inline: var(--space-4);
+  }
+
+  .shell--focus .shell__main {
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: var(--auth-max);
+    margin-inline: auto;
+    padding-block: var(--space-4) var(--space-8);
     padding-inline: var(--space-4);
   }
 

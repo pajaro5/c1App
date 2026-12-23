@@ -1,0 +1,23 @@
+/** Errores de regla del módulo learner; las rutas los traducen a errores de formulario. */
+export type LearnerRuleErrorCode =
+	| 'item_not_found'
+	| 'invalid_target'
+	| 'invalid_origin'
+	| 'invalid_state_transition'
+	| 'invalid_learner_id'
+	| 'invalid_sense_id'
+	| 'minutes_out_of_range'
+	| 'invalid_exam_date'
+	| 'exam_date_in_past'
+	| 'invalid_interests'
+	| 'missing_assessment';
+
+export class LearnerRuleError extends Error {
+	readonly code: LearnerRuleErrorCode;
+
+	constructor(code: LearnerRuleErrorCode, message?: string) {
+		super(message ?? code);
+		this.name = 'LearnerRuleError';
+		this.code = code;
+	}
+}

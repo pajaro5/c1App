@@ -1,15 +1,22 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import type { SubmitFunction } from '@sveltejs/kit';
+  import ProfileForm from '$lib/components/placement/ProfileForm.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Link from '$lib/components/ui/Link.svelte';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy } from '$lib/i18n';
+  import type {
+    GoalsValues,
+    InterestOption,
+    PlacementFormValues
+  } from '$lib/components/placement/types';
 
   // Contrato con src/routes/account/+page.server.ts (auth-dev):
-  // load → { user: { email, role, displayName } }; acción ?/signout.
+  // load → { user, goals, interestsOptions, saved }; learner tiene goals y
+  // action ?/goals (fallo { goalsError, values }); ?/signout sigue igual.
   interface AccountUser {
     email?: string;
     role?: string;
@@ -18,21 +25,29 @@
 
   interface AccountData {
     user?: AccountUser | null;
+    goals?: GoalsValues | null;
+    interestsOptions?: InterestOption[] | null;
+    saved?: boolean;
   }
 
   interface AccountForm {
-    error?: string;
+    goalsError?: string;
+    values?: PlacementFormValues;
+    signoutError?: string;
   }
 
   let { data, form }: { data: AccountData; form: AccountForm | null } = $props();
 
   let pending = $state(false);
+  /** El usuario ha editado las metas: el aviso de "guardado" anterior ya no aplica. */
+  let goalsDirty = $state(false);
 
   const email = $derived(data.user?.email ?? '');
   const role = $derived(data.user?.role ?? '');
   const roleLabel = $derived(
     role ? ((copy.account.roles as Record<string, string>)[role] ?? role) : ''
   );
+  const goals = $derived(data.goals ?? null);
 
   const signOutSubmit: SubmitFunction = ({ cancel }) => {
     if (pending) {
@@ -61,10 +76,6 @@
     <h1>{copy.account.title}</h1>
 
     {#if email}
-      {#if form?.error}
-        <Alert tone="error">{copy.account.signOutError}</Alert>
-      {/if}
-
       <dl class="account__details">
         <div class="account__row">
           <dt class="account__term">{copy.account.email}</dt>
@@ -77,6 +88,34 @@
           </div>
         {/if}
       </dl>
+
+      {#if goals}
+        <section class="account__goals" aria-labelledby="goals-title">
+          <header class="account__goals-head">
+            <h2 id="goals-title">{copy.account.goals.title}</h2>
+            <p class="account__goals-intro">{copy.account.goals.intro}</p>
+          </header>
+
+          {#if data.saved && !form?.goalsError && !goalsDirty}
+            <Alert tone="success">{copy.account.goals.saved}</Alert>
+          {/if}
+
+          <ProfileForm
+            mode="account"
+            action="?/goals"
+            {goals}
+            interestsOptions={data.interestsOptions ?? []}
+            errorCode={form?.goalsError ?? null}
+            formValues={form?.values ?? null}
+            submitLabel={copy.account.goals.submit}
+            bind:dirty={goalsDirty}
+          />
+        </section>
+      {/if}
+
+      {#if form?.signoutError}
+        <Alert tone="error">{copy.account.signOutError}</Alert>
+      {/if}
 
       <form method="POST" action="?/signout" {@attach signOutForm}>
         <Button type="submit" variant="secondary" fullWidth loading={pending}>
@@ -129,5 +168,27 @@
     font-weight: var(--font-weight-medium);
     line-height: var(--leading-snug);
     overflow-wrap: anywhere;
+  }
+
+  .account__goals {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .account__goals-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .account__goals-head h2 {
+    font-size: var(--text-lg);
+  }
+
+  .account__goals-intro {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
   }
 </style>

@@ -59,12 +59,143 @@
     },
     "signOut": "Sign out",
     "signOutError": "We couldn't sign you out. Please try again.",
-    "unavailable": "We couldn't load your account details. Sign in again to continue."
+    "unavailable": "We couldn't load your account details. Sign in again to continue.",
+    "goals": {
+      "title": "Goals and preferences",
+      "intro": "Your exam date, daily time and interests help shape your plan. You can change them at any time.",
+      "saved": "Your goals are saved.",
+      "submit": "Save changes"
+    }
   },
   "admin": {
     "title": "Admin",
     "signedInAs": "Signed in as {email}",
     "intro": "You're signed in as an admin. Admin tools will appear here in a later update.",
     "accountLink": "Go to your account"
+  },
+  "placement": {
+    "start": {
+      "welcome": "Welcome",
+      "welcomeName": "Welcome, {name}",
+      "title": "Find your starting point",
+      "intro": "Three short blocks this week. There is no pass or fail: the results build your personal plan.",
+      "progressLabel": "Assessment progress",
+      "blocks": {
+        "block1": {
+          "title": "Block 1 · about 20 min",
+          "description": "Your goals, self-assessment, vocabulary and phrasal verbs. It sets your starting point and your plan."
+        },
+        "block2": {
+          "title": "Block 2 · about 20 min",
+          "description": "Use of English and Reading stage 2, and two listening extracts."
+        },
+        "block3": {
+          "title": "Block 3 · about 25 min",
+          "description": "A short essay (150–180 words) and a 1-minute recorded talk."
+        }
+      },
+      "tags": {
+        "block1": ["UoE Part 1"],
+        "block2": ["UoE Parts 1–4", "Reading Parts 5, 7", "Listening Parts 1, 3"],
+        "block3": ["Writing Part 1", "Speaking Parts 2, 4"]
+      },
+      "statusDone": "Done",
+      "statusNow": "Now",
+      "statusInProgress": "In progress",
+      "statusLater": "Later",
+      "startBlock1": "Start block 1",
+      "continueBlock1": "Continue block 1",
+      "stage1Note": "Next: Use of English and Reading stage 1 (coming next).",
+      "complete": "Block 1 is complete. Your starting point is saved.",
+      "accountCta": "Go to your account",
+      "accountLink": "Account",
+      "pauseNote": "You can stop anytime and continue where you left off."
+    },
+    "profile": {
+      "title": "Your profile and goals",
+      "topbar": "Block 1 · Your profile",
+      "back": "Back",
+      "intro": "This helps us shape your plan. There are no right or wrong answers.",
+      "exam": {
+        "legend": "Your exam date",
+        "known": "I know my exam date",
+        "unknown": "I don't have a date yet",
+        "dateLabel": "Exam date",
+        "dateHint": "You can change this later in Account.",
+        "noneHint": "We'll plan for the next {months} months. You can add a date later."
+      },
+      "minutes": {
+        "legend": "Time to practise",
+        "label": "Minutes a day",
+        "hint": "Between 5 and 60 minutes. You can change this later."
+      },
+      "interests": {
+        "legend": "Your interests",
+        "hint": "Choose any topics you'd like to read about. You can change this later.",
+        "options": {
+          "work": "Work and careers",
+          "travel": "Travel and places",
+          "science": "Science and technology",
+          "environment": "Environment and nature",
+          "health": "Health and wellbeing",
+          "education": "Education and study",
+          "culture": "Arts, film and music",
+          "literature": "Books and reading",
+          "society": "Society and current issues",
+          "sport": "Sport and leisure"
+        }
+      },
+      "selfAssessment": {
+        "legend": "Your self-assessment",
+        "hint": "Choose one answer for each statement."
+      },
+      "submit": "Continue",
+      "pauseNote": "You can stop anytime and continue where you left off."
+    },
+    "errors": {
+      "minutes": "Choose between 5 and 60 minutes a day",
+      "missingAssessment": "Answer all 10 statements before you continue.",
+      "examDate": "Enter your exam date, or choose \"I don't have a date yet\".",
+      "examDatePast": "Enter an exam date from today onwards, or choose \"I don't have a date yet\".",
+      "interests": "Choose interests from the list.",
+      "generic": "Something went wrong. Please try again.",
+      "answer": "We couldn't save that answer. Please try again.",
+      "stale": "This question has moved on. Here is the current one."
+    },
+    "vocab": {
+      "pause": "Pause",
+      "examTagWords": "Vocabulary size · feeds UoE Part 1",
+      "examTagPhrases": "Phrasal verbs · feeds UoE Part 1",
+      "wordQuestion": "Do you know this word?",
+      "wordHelp": "\"Yes\" means you could explain what it means. Some items are not real English words, so answer honestly.",
+      "yes": "Yes",
+      "no": "No",
+      "wordProgress": "Vocabulary check progress",
+      "phrasalQuestion": "What does the phrasal verb mean here?",
+      "phrasalHelp": "Choose the meaning of the phrasal verb in this sentence.",
+      "phrasalVerbLabel": "Phrasal verb",
+      "optionsLabel": "Meanings",
+      "phrasalProgress": "Phrasal verbs progress",
+      "blockCount": "Block 1 · {current} of {total}",
+      "questionCount": "Question {current} of {total}.",
+      "thenPhrasal": "Then 20 phrasal verbs in context.",
+      "footer": "There is no pass or fail. This only sets where your plan starts.",
+      "result": {
+        "title": "Your starting point",
+        "intro": "This is where your vocabulary and phrasal verbs start. There is no pass or fail.",
+        "vocabLabel": "Vocabulary size",
+        "vocabRange": "Between {min} and {max} words",
+        "vocabCaption": "A starting estimate, not an exam score.",
+        "reliable": "Based on your answers, this is a solid starting estimate.",
+        "lowReliabilityTitle": "Low reliability",
+        "lowReliabilityText": "Some words marked as known weren't real English words, so the range is wider. Treat it as a rough starting point.",
+        "phrasalLabel": "Phrasal verbs",
+        "phrasalBand": "Band {band}",
+        "phrasalNote": "We'll start your phrasal verbs at band {band}.",
+        "phrasalFallback": "We'll start your phrasal verbs with the most common ones.",
+        "accountCta": "Go to your account",
+        "backCta": "Back to your starting point"
+      }
+    }
   }
 }
