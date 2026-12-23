@@ -111,7 +111,7 @@ pending ──abrir──▶ in_progress ──completar──▶ done
 ### 4.4 Sin tutor (RN-54)
 
 - No hay `WeeklyReview` del tutor, ni alertas de los días 7 y 10.
-- El domingo a las 19:00 local, el estudiante ve en `Today` la tarjeta **"Your week in 5 minutes"**: la **autorrevisión guiada** (propuesta §9D.0). Es opcional y se guarda en `tutoring.self_reviews`.
+- El domingo a las 19:00 local, el estudiante ve en `Today` la tarjeta **"Your week in 5 minutes"**: la **autorrevisión guiada** (propuesta §9D.0). Es opcional y se guarda en `coaching.self_reviews`.
 
 ## 5. Preferencias
 
@@ -151,9 +151,7 @@ create table notifications.preferences (
   push_enabled boolean not null default false,
   reminder_local_time time not null default '19:00',
   quiet_from time not null default '21:30', quiet_to time not null default '08:00',
-  weekly_review_email boolean not null default true,
-  tutor_email_mode text not null default 'digest' check (tutor_email_mode in ('immediate','digest')),
-  tutor_digest_local_time time not null default '18:00'
+  weekly_review_email boolean not null default true
 );
 
 create table notifications.push_subscriptions (
@@ -164,22 +162,26 @@ create table notifications.push_subscriptions (
   created_at timestamptz not null, last_ok_at timestamptz
 );
 
--- tutoring.weekly_reviews (v0.4.9): estados del ciclo y fechas
-alter table tutoring.weekly_reviews drop constraint weekly_reviews_status_check;
-alter table tutoring.weekly_reviews
-  add constraint weekly_reviews_status_check
-    check (status in ('pending','in_progress','done','overdue','cancelled','lapsed')),
-  add column created_at timestamptz not null,
-  add column due_at timestamptz not null,          -- created_at + 7 días
-  add column escalated_at timestamptz,             -- día 10
-  add column completed_at timestamptz,
-  add column late boolean not null default false,
-  add column covers_weeks int not null default 1,  -- 2 si la anterior quedó 'lapsed'
-  add column no_production boolean not null default false;
-create unique index weekly_reviews_one_open on tutoring.weekly_reviews (learner_id)
-  where status in ('pending','in_progress','overdue');
+-- coaching.weekly_reviews (v1.1, ADR-041): la hace el tutor IA cada lunes; nunca se atrasa
+create table coaching.weekly_reviews (
+  id uuid primary key,
+  learner_id uuid not null,
+  week_start date not null,
+  decision text not null check (decision in ('keep','adjust','assign')),
+  decision_reason text not null,
+  plan_adjustment_id uuid,                -- planning.plan_adjustments, si la decisión fue un ajuste
+  message text not null,                  -- weekly-review-v1 o plantilla
+  message_source text not null check (message_source in ('llm','template')),
+  student_note text check (length(student_note) <= 280),
+  status text not null default 'ready' check (status in ('ready','done','skipped')),
+  no_production boolean not null default false,
+  created_at timestamptz not null,        -- lunes 00:30 local
+  opened_at timestamptz,
+  completed_at timestamptz,
+  unique (learner_id, week_start)
+);
 
-create table tutoring.self_reviews (
+create table coaching.self_reviews (
   id uuid primary key,
   learner_id uuid not null,
   week_start date not null,
@@ -189,7 +191,7 @@ create table tutoring.self_reviews (
 );
 ```
 
-**Eventos nuevos:** `WeeklyReviewCreated`, `WeeklyReviewOverdue`, `WeeklyReviewEscalated`, `WeeklyReviewLapsed`, `DataExportReady`, `ChallengeOpened`, `TutorLinkDeclined`.
+**Eventos nuevos:** `WeeklyReviewReady`, `WeeklyReviewCompleted`, `DataExportReady`, `ChallengeOpened`, `ChallengeEscalated` (ADR-041: sin eventos de vencimiento ni de tutor).
 
 ## 8. Criterios de aceptación
 

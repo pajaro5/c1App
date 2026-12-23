@@ -170,14 +170,14 @@ create table assessment.score_observations (
   learner_id uuid not null,
   skill text not null check (skill in ('reading','use_of_english','writing','listening','speaking')),
   source text not null check (source in ('self_assessment','placement','part_practice','production_llm',
-                                         'production_tutor','section_mock','full_mock')),
-  ref_id uuid,                          -- attempt, evaluation, tutor_review o mock_test que la originó
+                                         'section_mock','full_mock')),
+  ref_id uuid,                          -- attempt, evaluation o mock_test que la originó
   raw numeric(5,1), raw_max numeric(5,1),
   scale_score numeric(5,1) not null,
   below_scale boolean not null default false,
   sd numeric(4,1) not null,
   conversion_version text not null,     -- 'conversion-v1'
-  superseded_by uuid references assessment.score_observations(id),  -- revisión del tutor (§3)
+  superseded_by uuid references assessment.score_observations(id),  -- impugnación aceptada (§3, tutor-ia.md §5)
   occurred_at timestamptz not null,     -- cuándo hizo la tarea el estudiante (no cuándo llegó)
   recorded_at timestamptz not null
 );
@@ -194,7 +194,7 @@ create table planning.trajectories (
   goal numeric(5,1) not null default 193, exam_date date not null,
   status text not null default 'on_track' check (status in ('on_track','off_track')),
   weeks_below int not null default 0,
-  reason text,                          -- motivo si la reinició el tutor
+  reason text,                          -- motivo si la reinició el tutor IA o el estudiante (nueva fecha de examen)
   created_at timestamptz not null,
   superseded_at timestamptz
 );

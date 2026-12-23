@@ -156,13 +156,13 @@ Cada módulo es dueño de su esquema en PostgreSQL. **Ningún módulo lee las ta
 
 | Módulo | Responsabilidad | Tablas principales | Publica | Consume |
 |---|---|---|---|---|
-| **identity** | Usuarios, sesiones, roles, `TutorLink`, consentimiento | users, sessions, tutor_links, consents | `TutorLinked`, `TutorUnlinked` | — |
+| **identity** | Usuarios, sesiones, roles (`learner`, `admin`), consentimiento | users, sessions, consents | `AccountDisabled` | — |
 | **content** | Listas de referencia (PHaVE…), `LexicalItem`/`LexicalSense`, `GrammarStructure`, banco tipo examen, `Subskill`, libros y capítulos del aprendiz | lexical_items, lexical_senses, grammar_structures, reference_lists, exam_items, subskills, books, chapters, captures | `ReferenceListImported`, `CaptureCreated` | — |
 | **learner** | `LearnerItem` con dos pistas FSRS, estados de dominio, `Attempt` (xAPI), `Draft` | learner_items, attempts, drafts | `AttemptRecorded`, `ItemStateChanged` | `CaptureCreated`, `EvaluationCompleted` |
 | **activities** | Generación de actividades por ítem y estado; tareas del capítulo; producción creativa; pasada de mejora | tasks, task_templates | `TaskAssigned` | `PlanSnapshotPublished` |
-| **assessment** | Evaluación con rúbricas (LLM), `TutorReview`, estimaciones por destreza, `ScoreBand`, evaluación inicial (`PlacementSession`), simulacros | evaluations, tutor_reviews, estimates, placement_sessions, mock_tests | `EvaluationCompleted`, `EstimateUpdated`, `PlacementBlockCompleted`, `TutorReviewRecorded` | `AttemptRecorded` (producciones) |
+| **assessment** | Evaluación con rúbricas (LLM, definitiva), impugnaciones y cola del curador, estimaciones por destreza, `ScoreBand`, evaluación inicial (`PlacementSession`), simulacros | evaluations, challenges, estimates, placement_sessions, mock_tests | `EvaluationCompleted`, `EstimateUpdated`, `PlacementBlockCompleted`, `ChallengeOpened`, `ChallengeEscalated` | `AttemptRecorded` (producciones) |
 | **planning** | Plan en capas, guardas declarativas, `PlanAdjustment`, `PlanSnapshot`, trayectoria | plan_adjustments, plan_snapshots, trajectories | `PlanSnapshotPublished` | `EstimateUpdated`, `PlacementBlockCompleted`, `WeeklyReviewCompleted` |
-| **tutoring** | Panel por excepción, `WeeklyReview`, comentarios, alertas | weekly_reviews, comments, alerts | `WeeklyReviewCompleted` | `EstimateUpdated`, `ItemStateChanged`, `PlacementBlockCompleted`, `TutorLinked`, `TutorUnlinked`, `MasteryRecomputed` |
+| **coaching** *(ADR-041)* | Tutor IA: `WeeklyReview` automática de los lunes, señales y decisión determinista, mensaje (LLM o plantilla), autorrevisión | weekly_reviews, self_reviews | `WeeklyReviewReady`, `WeeklyReviewCompleted` | `EstimateUpdated`, `ItemStateChanged`, `PlacementBlockCompleted`, `MasteryRecomputed`, `TrajectoryStatusChanged` |
 | **notifications** *(v0.4.9)* | Avisos en la app, correo y Web Push; preferencias; recordatorio diario y resúmenes (`docs/specs/notificaciones.md`) | notifications, preferences, push_subscriptions | — | Eventos de la §5.1 que generan avisos; trabajos programados |
 | **analytics** | Dominio por subdestreza, `MasterySnapshot`, dosis, señales | mastery_current, mastery_snapshots, dose_weekly | `MasteryRecomputed` | `AttemptRecorded`, `EstimateUpdated` |
 
@@ -368,22 +368,7 @@ create table identity.verification_tokens (
 -- Límite de solicitudes (RN-57): se cuenta en audit_log (acción 'identity.link_requested'
 -- por hash de correo en la última hora); con 20 usuarios no hace falta Redis.
 
-create table identity.tutor_links (
-  id uuid primary key,
-  tutor_id uuid not null references identity.users(id),
-  learner_id uuid not null references identity.users(id),
-  status text not null check (status in ('pending','active','revoked')),
-  -- v0.3.1 (P0-04): view siempre; review/adjust y share_book_title los elige el estudiante
-  scope jsonb not null default '{"view": true, "review": true, "adjust": true, "share_book_title": false}',
-  accepted_at timestamptz,
-  revoked_at timestamptz,
-  unique (tutor_id, learner_id),  -- v0.4.7: se reemplaza por un índice parcial (autorizacion.md §8)
-  check (tutor_id <> learner_id)  -- v0.3: nadie es tutor de su propia cuenta
-);
--- v0.3.1 (P0-04, RN-51): como máximo un tutor activo por estudiante
-create unique index tutor_links_one_active_per_learner
-  on identity.tutor_links (learner_id) where status = 'active';
--- Regla de aplicación (con test): tutor_id tiene rol 'tutor' y learner_id rol 'learner'.
+-- identity.tutor_links: eliminada por ADR-041 (sin tutor humano). Ver tutor-ia.md §7.
 
 -- content · v0.3.7 (P0-13, ADR-038): ontología completa en docs/specs/ontologia.md
 create table content.lexical_items (
@@ -534,19 +519,7 @@ create index on learner.attempts (learner_id, occurred_at);
 -- planning
 -- v0.4.3 (P0-20): definición completa en docs/specs/plan.md §9 (plan_adjustments, plan_snapshots y preferencias en learner.profiles)
 
--- tutoring
-create table tutoring.weekly_reviews (
-  id uuid primary key,
-  learner_id uuid not null,
-  tutor_id uuid not null,
-  week_start date not null,
-  mode text not null default 'weekly' check (mode in ('weekly','placement')),
-  status text not null check (status in ('pending','done','overdue')),
-  decision text check (decision in ('keep','adjust','assign')),
-  reason text,
-  message text,
-  unique (learner_id, week_start)
-);
+-- coaching (ADR-041): coaching.weekly_reviews y self_reviews en docs/specs/notificaciones.md §7
 
 -- comunes
 create table public.outbox (      -- v0.3.9: sobre completo en docs/specs/api-eventos.md §5

@@ -33,7 +33,7 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 | `specs/consola-tutor.md` | Señales y orden del panel, detalle del estudiante, tareas del tutor, decisión propuesta de la revisión semanal y tabla de spec y Gherkin por CU (P0-22) |
 | `specs/modelo-datos.md` | Modelo de datos físico v1: convenciones, inventario de tablas con su spec, DDL que faltaba para R1, versionado, ER y tests de migración (P0-14) |
 | `ux/design-system.md` | Design system mínimo: tokens, componentes base, navegación por rol y lista de accesibilidad WCAG 2.2 AA (P0-29). Manda sobre los mockups |
-| `mockups/` | Mockups de pantallas (26; los `Tutor*` quedan obsoletos por ADR-041, salvo `TutorLearnability`, que pasa al curador). Se abren en cualquier navegador gracias a `support.js` |
+| `mockups/` | Mockups de pantallas (21 vigentes; los 5 del tutor humano están en `mockups/_obsoletos/` por ADR-041, y `TutorLearnability` pasó a `CuratorLearnability`). Se abren en cualquier navegador gracias a `support.js` |
 
 ## Supuestos y decisiones abiertas
 
@@ -56,19 +56,16 @@ https://claude.ai/artifact/PsFCHNDi4cxKhNGYfs3sYw
 | 6 | `Creative.dc.html` | Creative writing | H-503 |
 | 7 | `Progress.dc.html` | C1 progress | H-206, H-704 |
 | 8 | `Upgrade.dc.html` | Upgrade pass (v0.3) | H-504 |
-| 9 | `TutorRoster.dc.html` | Tutor · my students (v0.4) | H-602 |
-| 10 | `TutorStudent.dc.html` | Tutor · student plan (v0.4) | H-603, H-701 |
-| 11 | `TutorMap.dc.html` | Tutor · knowledge map (v0.6) | H-703 |
+| 9–11 | *(obsoletos, en `_obsoletos/`)* | Tutor · my students, student plan, knowledge map | — |
 | 12 | `PlacementStart.dc.html` | Starting assessment (v0.7) | H-104, H-401 |
 | 13 | `PlacementResult.dc.html` | Starting point and plan (v0.7) | H-108, H-404 |
-| 14 | `TutorWeeklyReview.dc.html` | Tutor · weekly review (v0.8) | H-605, H-606 |
-| 15 | `TutorProductionReview.dc.html` | Tutor · review a production (v0.8) | H-604 |
+| 14–15 | *(obsoletos, en `_obsoletos/`)* | Tutor · weekly review, review a production | — |
 | 16 | `PlacementVocab.dc.html` | Vocabulary check (v0.8) | H-106 |
 | 17 | `SessionClose.dc.html` | Session close (v0.8) | H-204 |
 | 18 | `WritingPlan.dc.html` | Plan before writing (v0.8) | H-502 |
 | 19 | `SignIn.dc.html` | Sign in (v0.8) | H-004 |
-| 20 | `MyData.dc.html` | My data: tutor, export, delete (v0.8) | H-601, H-608 |
+| 20 | `MyData.dc.html` | My data: AI, export, delete (v1.1) | H-608 |
 
-`canvas.json` guarda la disposición del lienzo, con las 20 pantallas.
+`canvas.json` guarda la disposición del lienzo, con las 15 pantallas vigentes de la v0.8. Las de la v0.8.32 en adelante (`Review`, `Feedback`, `Speaking`, `MyMap`, `CuratorLearnability`, `WeeklyReview`) se abren sueltas.
 
 Las versiones anteriores a este repositorio (propuesta y casos de uso v0.2 a v0.7, arquitectura v0.1 y v0.2, backlog v0.1) quedan fuera; no se usan para trabajar.

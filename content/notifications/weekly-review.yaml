@@ -1,0 +1,34 @@
+# Plantillas del mensaje semanal del tutor IA cuando no se usa el LLM (sin consentimiento llm_transfer,
+# o si weekly-review-v1 falla dos veces). tutor-ia.md §3 paso 4, RN-34: primero lo logrado; sin rachas ni culpa.
+# Variables tipadas; solo cifras y nombres de destrezas (nunca textos del estudiante). Inglés (D4). Borrador de Claude (2026-12-23).
+version: 0.1.0
+status: draft
+variables:
+  sessions_done: int
+  sessions_planned: int
+  best_skill: skill_name          # destreza con mejor tendencia de la semana
+  best_subskill: string|null      # subdestreza que subió de nivel, si hay
+  adjusted_skill: skill_name|null
+  delta_points: int|null
+  weeks: int|null
+  path_gap: number|null           # puntos por debajo de la trayectoria
+  genre: genre_name|null
+  has_student_note: bool
+went_well:
+  - when: "best_subskill != null"
+    text: "Good progress: {{best_subskill}} moved up a level this week."
+  - when: "sessions_done >= sessions_planned"
+    text: "You did all {{sessions_done}} planned sessions this week. Well done."
+  - when: "true"
+    text: "You practised {{sessions_done}} times this week, and {{best_skill}} is moving in the right direction."
+this_week:
+  keep: "Your plan stays the same this week. It is working, so we keep it steady."
+  keep_low_adherence: "Your plan stays the same this week. Busy weeks happen; short sessions still count."
+  adjust: "This week {{adjusted_skill}} gets {{delta_points}} more points of your time, for {{weeks}} weeks, because it is {{path_gap}} points below its path."
+  assign_writing: "This week there is a {{genre}} to write, because there was no writing last week."
+  assign_challenge: "This week we look again at the band you questioned."
+note_line: "Thank you for your note. This week's plan takes it into account."
+goal:
+  - "Goal: finish your first session before Wednesday."
+  - "Goal: try one new chunk in your writing this week."
+  - "Goal: do one timed practice for {{best_skill}}."

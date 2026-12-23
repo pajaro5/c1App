@@ -1,0 +1,92 @@
+# Patrones de estructuras C1 para la pasada de mejora (lectura-escritura.md §4.4 paso 3) y el plan (§4.1).
+# detect: expresión regular (Python/JS, sin distinguir mayúsculas) que da una señal BARATA de que el rasgo aparece.
+#   Si detect coincide, el rasgo cuenta como presente; si no, y la frase es dudosa, se pregunta al LLM (máximo 2 pistas).
+#   Los patrones son conservadores: prefieren no detectar antes que dar un falso positivo.
+# exclude: si coincide, el rasgo NO cuenta (descarta falsos positivos conocidos). not_example: caso que no debe detectarse (test).
+# register: en qué registros encaja (RN-25). example: SIEMPRE con contenido neutro, para no escribir por el estudiante (ADR-016).
+# Redacción original de Claude (2026-12-23); borrador.
+version: 0.1.0
+status: draft
+patterns:
+  - id: inversion_negative_adverbial
+    name: "Inversion after a negative adverbial"
+    register: [formal, neutral]
+    detect: '\b(never|rarely|seldom|hardly|scarcely|little|not only|no sooner|under no circumstances|at no time|only (?:then|when|after|by))\b[^.!?]{0,30}?\b(do|does|did|have|has|had|is|are|was|were|will|would|can|could|should|must)\b\s+\w+'
+    example: "Rarely have trains in the region been so punctual."
+    hint: "Start with a negative word like 'Rarely' or 'Not only', then put the auxiliary before the subject."
+  - id: it_cleft
+    name: "It-cleft for emphasis"
+    register: [formal, neutral, informal]
+    detect: '\bit (?:is|was|was not|is not|isn''t|wasn''t) [^.!?]{1,40}? (?:that|who|which)\b'
+    exclude: '\bit (?:is|was|isn''t|wasn''t|is not|was not) (?:\w+ly )?(?:important|necessary|clear|likely|unlikely|possible|impossible|true|essential|obvious|vital|crucial|surprising|interesting|strange|a shame|a pity|good|bad|unfair|fair) that\b'
+    example: "It was the cost, not the distance, that worried the families."
+    not_example: "It is important that everyone arrives on time."
+    hint: "Use 'It is/was ... that ...' to focus on the most important part."
+  - id: wh_cleft
+    name: "What-cleft for emphasis"
+    register: [formal, neutral, informal]
+    detect: '\bwhat [^.!?]{2,40}? (?:is|was) (?:that|to|the|a|an|how|why)\b'
+    example: "What the museum needs is a clearer map."
+    hint: "Start with 'What ... is/was ...' to put the key idea at the end."
+  - id: participle_clause
+    name: "Participle clause"
+    register: [formal, neutral]
+    detect: '(?:^|[.!?]\s+)(?:having \w+ed|having been|\w+ing [^,]{2,40},|\w+ed by [^,]{2,40},)'
+    exclude: '(?:^|[.!?]\s+)(?:nothing|something|anything|everything|morning|evening|during|king|thing|spring|string|ceiling|building|wedding|meeting|ring|sing|bring|thing) '
+    example: "Having checked the forecast, the hikers changed their route."
+    not_example: "Nothing changed after the meeting, so we left."
+    hint: "Join two actions by the same person: 'Having finished…, she…'."
+  - id: inverted_conditional
+    name: "Inverted conditional"
+    register: [formal]
+    detect: '(?:^|[.!?]\s+)(?:had|should|were) (?:i|you|he|she|it|we|they|the \w+) [^.!?]{2,40}?,'
+    example: "Should the meeting run late, the bus will wait."
+    hint: "Drop 'if' and start with 'Had', 'Should' or 'Were'."
+  - id: mixed_conditional
+    name: "Mixed conditional"
+    register: [formal, neutral, informal]
+    detect: '\bif [^,]{2,40}? had \w+[^,]*, [^.!?]{0,30}?\bwould(?:n''t| not)? (?!have)\w+'
+    example: "If the bridge had been finished, the village would be busier today."
+    hint: "Past condition, present result: 'If … had …, … would … now'."
+  - id: passive_reporting
+    name: "Passive reporting structure"
+    register: [formal]
+    detect: '\b(?:it is (?:said|thought|believed|claimed|reported|expected|known) that|(?:is|are|was|were) (?:said|thought|believed|claimed|reported|expected|known) to)\b'
+    example: "The castle is thought to date from the twelfth century."
+    hint: "Report a general opinion: 'X is said to …' or 'It is believed that …'."
+  - id: past_modal_deduction
+    name: "Modal of deduction in the past"
+    register: [formal, neutral, informal]
+    detect: '\b(?:must|might|may|could|can''t|cannot|couldn''t) have (?:been|\w+ed|\w+en)\b'
+    example: "The parcel must have arrived while we were out."
+    hint: "Guess about the past with 'must/might/can't have + past participle'."
+  - id: not_only_but_also
+    name: "Not only … but also"
+    register: [formal, neutral]
+    detect: '\bnot only\b[^.!?]{2,60}?\bbut (?:also)?\b'
+    example: "The plan is not only cheap but also easy to start."
+    hint: "Add a second, stronger point with 'not only … but also …'."
+  - id: comparative_correlative
+    name: "The more …, the more …"
+    register: [formal, neutral, informal]
+    detect: '\bthe (?:more|less|fewer|\w+er) [^,]{1,40}?, the (?:more|less|fewer|\w+er)\b'
+    example: "The earlier you book, the cheaper the tickets are."
+    hint: "Link two changes: 'The more …, the …'."
+  - id: concession_much_as
+    name: "Fronted concession"
+    register: [formal, neutral]
+    detect: '\b(?:much as|while it is true that|although it may be|however \w+ (?:it|this|they|the \w+) (?:is|are|may be|might be)|\w+ as (?:it|this|they) (?:is|are|was|were|may be|might be),)\b'
+    example: "Much as I enjoy the city, I prefer living near the sea."
+    hint: "Accept a point before you argue against it: 'Much as …', 'While it is true that …'."
+  - id: nominalisation
+    name: "Nominalisation"
+    register: [formal]
+    detect: '\bthe (?:\w+(?:tion|ment|ance|ence|ity|ness|sion|al)) of\b'
+    example: "The introduction of night buses reduced traffic accidents."
+    hint: "Turn a verb into a noun to sound more formal: 'introduce' → 'the introduction of'."
+  - id: relative_with_preposition
+    name: "Preposition + which/whom"
+    register: [formal]
+    detect: '\b(?:in|on|at|for|with|by|to|from|of|about|under|through) (?:which|whom)\b'
+    example: "This is the hall in which the concert will take place."
+    hint: "In formal writing, put the preposition before 'which' or 'whom'."

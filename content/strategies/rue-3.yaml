@@ -1,0 +1,15 @@
+# C-06 · Estrategia por parte (practica-examen.md §3.1, CU-37a). Redacción original de Claude, 2026-12-23. Borrador.
+id: STR-RUE-3
+part: Reading and Use of English · Part 3
+task: Word formation
+version: 0.1.0
+status: draft
+source: ai
+steps:
+- 'Read the whole sentence: decide the word class you need (noun, verb, adjective, adverb).'
+- 'Check if the meaning is negative or plural: you may need a prefix (un-, dis-, im-) or -s.'
+- Some answers change the inside of the word (strong → strength). Think of the whole family.
+- Spelling counts. Read your word in the sentence once more.
+words: 58
+validated_by: null
+validated_at: null

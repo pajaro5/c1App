@@ -840,17 +840,17 @@ Cada historia del backlog cita su caso de uso. Esta tabla permite ir en sentido 
 | CU-33 | H-503 | `Creative` | R2 |
 | CU-44 | H-504 | `Upgrade` | R2 |
 | CU-55 | H-601 | `MyData` | R3 |
-| CU-49 | H-602 | `TutorRoster` | R3 |
-| CU-50 | H-603 | `TutorStudent` | R3 |
-| CU-52 | H-604 | `TutorProductionReview` | R3 |
-| CU-56 | H-605 | `TutorWeeklyReview` | R3 |
-| CU-60 | H-606 | `TutorWeeklyReview` (modo evaluación inicial) | R3 |
+| ~~CU-49~~ | — | *(obsoleto, ADR-041)* | — |
+| ~~CU-50~~ | — | *(obsoleto, ADR-041)* | — |
+| ~~CU-52~~ | — | *(obsoleto, ADR-041)* | — |
+| CU-56 v2 | H-611, H-612 | `WeeklyReview` (tutor IA) | R3 |
+| CU-60 | H-612 | `PlacementResult` + `WeeklyReview` (lo hace el estudiante) | R3 |
 | CU-53 | H-607 | `Main` | R3 |
 | CU-24, CU-24a | H-608 | `MyData` | R3 |
 | CU-24b | H-403 | — | R2 |
-| CU-51, CU-51a, CU-51c | H-701 | `TutorStudent` | R4 |
+| CU-51, CU-51a, CU-51c | H-701 | `WeeklyReview` (ajustes del tutor IA) | R4 |
 | CU-37, CU-37a, CU-41 | H-702 | `Practice` | R4 |
-| CU-57, CU-57a | H-703 | `TutorMap` | R4 |
+| CU-57, CU-57a | H-703 | `MyMap` | R4 |
 | CU-20, CU-48 | H-704 | `Progress` | R4 |
 | CU-43, CU-12, CU-34, CU-13 | R5 (sin historias detalladas aún) | — | R5 |
 | CU-38, CU-02a, CU-39, CU-40 | R6 (sin historias detalladas aún) | — | R6 |

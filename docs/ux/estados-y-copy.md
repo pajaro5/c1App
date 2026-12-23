@@ -1,6 +1,6 @@
 # Estados de pantalla, glosario de la interfaz y copy (P0-30 y P0-31)
 
-> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** Los mockups `Tutor*` quedan obsoletos, salvo `TutorLearnability`, que pasa a ser una pantalla del curador. Nuevo mockup `WeeklyReview` (revisión semanal del estudiante). Manda `docs/specs/tutor-ia.md`.
+> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** Los mockups `Tutor*` están en `docs/mockups/_obsoletos/` (v1.1), salvo `TutorLearnability`, que pasa a ser una pantalla del curador. Nuevo mockup `WeeklyReview` (revisión semanal del estudiante). Manda `docs/specs/tutor-ia.md`.
 
 **Tarjetas:** P0-30 (#62), P0-31 (#63) · **Estado:** v1.0 (2026-12-22) · **Manda junto con:** `design-system.md` (tokens, componentes, accesibilidad). Los mockups son ilustraciones; si no coinciden con este documento, manda este documento.
 
@@ -20,7 +20,7 @@
 | `Feedback` | CU-16, CU-18, CU-42 | Bandas con la autoevaluación al lado, primero lo logrado, evidencia citada, aviso de provisional, *Why this band?* y *Challenge* |
 | `Speaking` | CU-37 (Speaking), H-403 | Preparación, grabación con tiempo, estados del micrófono y retención del audio |
 | `MyMap` | CU-57 (vista del estudiante) | Mapa por parte y subdestreza con nivel en texto, símbolo de tendencia y número de evidencias |
-| `TutorLearnability` | ADR-036 | El tutor asigna la aprendibilidad de una acepción con evidencia agregada y un motivo obligatorio |
+| `CuratorLearnability` *(antes `TutorLearnability`)* | ADR-036, tutor-ia.md §6 | El curador confirma o cambia la aprendibilidad que sugiere la regla, con evidencia agregada y un motivo obligatorio |
 
 - **Modo con tiempo de la escritura:** es una variante de `Creative`, no una pantalla nueva. Añade en la cabecera un temporizador con `role="timer"`. Al llegar al límite, avisa sin cortar (practica-examen.md §3).
 - **"Upgrade" es la pasada de mejora (CU-44),** no un plan de pago. En la interfaz se llama *Improve my draft*. `Upgrade` es solo el nombre interno de la pantalla.
@@ -41,9 +41,6 @@ Estados: **Vacío**, **Carga**, **Error**, **Sin conexión**, **Permiso** (sin a
 | `Speaking` | — | Guarda el audio y lo envía después | Sin micrófono: *"Allow the microphone… or write your answer."* | *"Analysing your recording…"* |
 | `Progress`, `MyMap` | *"Not enough evidence yet"* por celda | Última foto con su fecha | — | — |
 | `MyData` | — | Solo lectura | — | Exportación: *"We'll email you when it's ready."* |
-| `TutorRoster` | *"No students yet. Invite one."* | Web: *"You're offline."* sin datos viejos | — | — |
-| `TutorStudent`, `TutorMap` | — | Igual | Sin `review`: oculta producciones (autorizacion.md §6) | — |
-| `TutorWeeklyReview`, `TutorProductionReview` | *"No production this week."* (CU-56 3a) | Igual | Sin `review` o `adjust`: acción deshabilitada con el motivo | — |
 
 **Estados comunes (todas las pantallas):**
 - **Carga:** esqueleto con la forma del contenido después de 300 ms. Antes, nada, para evitar parpadeos.
