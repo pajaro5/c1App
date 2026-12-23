@@ -21,18 +21,26 @@ text: |
 words: 210
 origin: synthetic
 bands:
-  content: 4
+  content: 5
   communicative_achievement: 3
   organisation: 3
   language: 3
 justification:
-  content: "All three points are covered with some detail."
+  content: "Useful parts, improvements and a recommendation are all given and explained."
   communicative_achievement: "Polite, recognisable feedback email; tone is suitable but plain."
   organisation: "Clear paragraphs with common links: \"First of all\", \"In addition\", \"In spite of these problems\"."
   language: "Everyday language, controlled: \"it was difficult to get personal attention\"; little range."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 4, communicative_achievement: 3, organisation: 3, language: 3}
   - {content: 4, communicative_achievement: 3, organisation: 3, language: 3}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 5
+    previous_rubric: writing-v1
+    previous_band: 4
+    previous_justification: "All three points are covered with some detail."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23

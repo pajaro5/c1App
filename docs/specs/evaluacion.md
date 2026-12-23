@@ -20,7 +20,9 @@
 
 ## 2. Rúbricas (`content/rubrics/`)
 
-### 2.1 Writing (`writing-v1.yaml`)
+### 2.1 Writing (`writing-v2.yaml`)
+
+> `writing-v2` (2026-12-23) cambia solo **Content**: la banda 5 pide que esté todo lo que pide la tarea y que el lector quede informado, como la escala de Cambridge, sin exigir más desarrollo. `writing-v1` se conserva. **[Revisar]**
 
 | Criterio | Código C-03 | Qué mira |
 |---|---|---|
@@ -169,14 +171,18 @@ status: draft           # validated solo tras la referencia externa (§6.4)
 - *(ADR-042)* Cuando el panel IA cambia una banda y sus 3 corridas coinciden, el par (texto, banda del panel) entra al **grupo de candidatos**. Pasa al set de calibración en la siguiente corrida automática.
 - **Vigilancia de deriva:** si en 4 semanas el panel IA cambia más del 30 % de las bandas impugnadas, aviso al admin y la combinación pasa a *"Low confidence"* hasta recalibrar.
 
-### 6.4 Referencia externa: muestras calificadas por Cambridge **[Revisar]**
+### 6.4 Referencia externa: muestras calificadas por Cambridge **[Pablo]** 2026-12-23
+
+Es un paso normal de la calibración: se corre junto con §6.1, cada vez que cambian el prompt, la rúbrica o el modelo.
 
 Las métricas de §6.1 comparan una IA con otra. La única referencia humana experta disponible son las respuestas de muestra que Cambridge publica con las notas de sus examinadores: `content/anchors/external-references.yaml`.
 
-- **Se guardan solo los enlaces y las notas**, nunca los textos. Las condiciones del sitio permiten uso personal y no comercial, y prohíben armar una base de datos con su contenido.
+- **En el repositorio se guardan solo los enlaces y las notas**, nunca los textos.
 - **Cómo se usa:** quien calibra descarga el PDF en su equipo y corre el evaluador con cada texto desde una carpeta local que git ignora. En el repositorio queda solo el resultado (bandas y diferencias). Estos textos no entran a un prompt como anclas ni se muestran en la app.
-- **Antes de enviarlos a un LLM externo** (DeepSeek), pedir permiso a Cambridge o confirmar que el uso está cubierto.
-- **Meta:** ≥ 80 % de los criterios a ± 1 banda y sesgo entre −0,5 y +0,5. Son pocos textos, así que el resultado es indicativo.
+- **Sin trámite con Cambridge** **[Pablo]**: la app es de uso personal, así que los textos se pueden enviar al evaluador (DeepSeek) sin pedir permiso. Si la app deja de ser personal, se revisa este punto.
+- **A ciegas:** el evaluador recibe la consigna y el texto, nunca la nota ni el comentario del examinador.
+- **Meta, en total y en cada criterio:** ≥ 80 % a ± 1 banda y sesgo entre −0,5 y +0,5. Son pocos textos, así que el resultado es indicativo.
+- **Primera corrida (2026-12-23, Claude, 13 textos de Writing):** 88 % a ± 1 en total, pero Content se queda en 69 % con sesgo −1,23 (`content/anchors/CALIFICACION-IA.md`). Por eso `writing-v2` ajusta Content (§2.1). Falta comprobarla con textos distintos de esos 13, y correrla con DeepSeek.
 - **Mientras no se corra o no pase:** las bandas se muestran con *"Low confidence"* y cuentan con σ 15 (tutor-ia.md §5), aunque §6.1 pase.
 
 ## 7. Lo que ve el estudiante (CU-16 paso 5) y el "¿por qué?"

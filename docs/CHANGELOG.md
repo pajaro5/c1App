@@ -5,6 +5,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
 | `docs-v0.8.39` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
+| `docs-v0.8.38` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 21 |
 | `docs-v0.8.37` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 21 |
 | `docs-v0.8.36` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.35` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
@@ -61,6 +62,17 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - `assessment.challenges.status`: `panel_kept` y `panel_changed`; `resolved_by` queda null.
 - Nada de la consola de administración muestra ítems ni claves del banco: solo conteos.
 - C-07: `frames.yaml` y `structures.yaml` se importan como `LexicalItem kind=frame` y `GrammarStructure` (`ontologia.md` §1.2–§1.3). `egp_ref` llega nulo.
+## 2026-12-23 · `docs-v0.8.38` · Referencia externa de Cambridge: sin trámite previo y primera comparación
+
+**Decisión de Pablo:** la app es personal, así que no hay que pedir permiso a Cambridge para usar sus muestras calificadas.
+
+**Primera comparación:** un agente de Claude calificó a ciegas 13 textos de Writing de Cambridge. 88 % a ± 1 banda, pero es más duro que los examinadores en Content (−1,23). Detalle en `content/anchors/CALIFICACION-IA.md`.
+
+**Cambió:** la meta de §6.4 se exige también por criterio. `evaluacion.md` §6.4 pasa de [Revisar] a [Pablo]; la comparación es un paso normal de la calibración. Los textos siguen fuera del repositorio.
+
+**Rúbrica `writing-v2`** [Revisar]: cambia solo Content, según la escala publicada de Cambridge. Se recalificó ese criterio en las 32 anclas de Writing; la nota anterior queda en `regrades`. `writing-eval-v1` apunta a `writing-v2`.
+
+**Qué revisar (Dev):** `content:validate` debe aceptar `rubric` y `regrades` en las anclas, y `guidance` y `supersedes` en la rúbrica. `pnpm calibrate` debe poder leer esos textos de una carpeta local ignorada por git, sin enviar al evaluador la nota del examinador.
 
 ## 2026-12-23 · `docs-v0.8.37` · Cierre de fase cero: limpieza del tutor humano, prompts y contenido de apoyo
 

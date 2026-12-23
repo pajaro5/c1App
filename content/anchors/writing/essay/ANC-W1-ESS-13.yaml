@@ -14,18 +14,26 @@ text: |
 words: 203
 origin: synthetic
 bands:
-  content: 3
+  content: 5
   communicative_achievement: 3
   organisation: 3
   language: 2
 justification:
-  content: "Two methods and a choice are covered; the second is mostly dismissed rather than discussed."
+  content: "Two methods are discussed and the choice is explained with reasons."
   communicative_achievement: "Recognisable essay with a mostly neutral tone and some lapses."
   organisation: "Clear plan and topic sentences: \"The second method is the parking charges.\"; links are simple."
   language: "Many transfer errors: \"In the actuality\", \"too much cars\", \"more cheap\"."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 3, communicative_achievement: 3, organisation: 3, language: 2}
   - {content: 3, communicative_achievement: 3, organisation: 3, language: 2}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 5
+    previous_rubric: writing-v1
+    previous_band: 3
+    previous_justification: "Two methods and a choice are covered; the second is mostly dismissed rather than discussed."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23

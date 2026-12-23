@@ -26,13 +26,21 @@ bands:
   organisation: 4
   language: 4
 justification:
-  content: "All points are developed, including who the course suits."
+  content: "Useful parts, improvements and a recommendation are all given and explained."
   communicative_achievement: "Courteous and tactful: \"I would not hesitate to recommend the course\"."
   organisation: "Well ordered; \"Firstly\", \"Secondly\", \"Lastly\" are effective but formulaic."
   language: "Complex forms are well controlled: \"What I found most useful was the outdoor session\"."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 5, communicative_achievement: 4, organisation: 4, language: 4}
   - {content: 5, communicative_achievement: 5, organisation: 4, language: 4}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 5
+    previous_rubric: writing-v1
+    previous_band: 5
+    previous_justification: "All points are developed, including who the course suits."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23

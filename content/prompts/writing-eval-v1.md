@@ -1,6 +1,6 @@
 ---
 version: writing-eval-v1
-rubric: writing-v1
+rubric: writing-v2
 anchor_set: anchors-writing-v1
 output_schema: eval-output-v1
 temperature: 0.2
