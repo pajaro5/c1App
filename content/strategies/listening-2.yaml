@@ -1,0 +1,15 @@
+# C-06 · Estrategia por parte (practica-examen.md §3.1, CU-37a). Redacción original de Claude, 2026-12-23. Borrador.
+id: STR-LISTENING-2
+part: Listening · Part 2
+task: Sentence completion
+version: 0.1.0
+status: draft
+source: ai
+steps:
+- Read the sentences before you listen and predict the kind of word you need (number, noun, place).
+- Write the exact words you hear; usually one to three words.
+- The answers come in order.
+- 'Check spelling and grammar: the sentence must still make sense.'
+words: 43
+validated_by: null
+validated_at: null

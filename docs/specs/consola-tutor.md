@@ -18,7 +18,7 @@
 | Señal | Regla | Gravedad | Etiqueta |
 |---|---|---|---|
 | Impugnación abierta | `challenges.status = 'open'` asignada a este tutor | 5 | *Challenge open* |
-| Revisión semanal vencida | `weekly_reviews.status = 'overdue'` | 5 | *Review overdue* |
+| ~~Revisión semanal vencida~~ | *Sale con ADR-041: la revisión del tutor IA nunca se atrasa* | — | — |
 | Fuera de trayectoria | `trajectories.status = 'off_track'` (puntuacion.md §5.3) | 4 | *Off track: Listening* |
 | Inactivo | 5 días locales o más sin sesión terminada | 3 | *Inactive 5+ days* |
 | ~~Producción por revisar~~ | *Sale con ADR-041: la evaluación IA es definitiva y nadie revisa producciones* | — | — |

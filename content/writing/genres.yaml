@@ -1,0 +1,89 @@
+# Géneros de Writing del C1 Advanced: plantillas de párrafos y su función (lectura-escritura.md §4.1, CU-15b).
+# Texto para el estudiante en inglés (D4). Redacción original de Claude (2026-12-23); borrador.
+# register: formal | neutral | informal. RN-25: una estructura C1 se sugiere solo si encaja en el registro del género.
+version: 0.1.0
+status: draft
+genres:
+  essay:
+    part: 1
+    register: [formal, neutral]
+    reader: "An educated reader, such as your teacher or a panel"
+    purpose: "Discuss two of the three points given, decide which is more important and say why"
+    conventions: ["Title optional", "No headings", "No contractions", "Impersonal or 'I' for your opinion only"]
+    templates:
+      - id: essay-balanced
+        label: "Two points, then your choice"
+        paragraphs:
+          - {function: introduction, guide: "Introduce the topic and say which two points you will discuss."}
+          - {function: point_1, guide: "First point: one clear idea, a reason and an example or consequence."}
+          - {function: point_2, guide: "Second point: same shape; contrast it with the first where you can."}
+          - {function: conclusion, guide: "Say which point matters more and why. Do not add a new point."}
+    useful_functions: [introduce_topic, add_argument, contrast, give_example, conclude_with_opinion]
+  email_letter:
+    part: 2
+    register: [formal, neutral, informal]
+    reader: "Named in the task: an editor, a manager, a friend…"
+    purpose: "Respond to a situation: request, complain, apply, give information or advice"
+    conventions: ["Greeting and closing that match the reader", "Clear reason for writing in the first paragraph", "Contractions only in informal letters"]
+    templates:
+      - id: letter-formal
+        label: "Formal letter or email"
+        paragraphs:
+          - {function: reason_for_writing, guide: "Say who you are (if relevant) and why you are writing."}
+          - {function: main_point_1, guide: "The first thing the task asks for, with detail."}
+          - {function: main_point_2, guide: "The second thing the task asks for, with detail."}
+          - {function: request_or_action, guide: "Say what you would like to happen next."}
+          - {function: closing, guide: "Polite closing line and sign-off."}
+      - id: letter-informal
+        label: "Informal email to a friend"
+        paragraphs:
+          - {function: opening, guide: "Friendly opening that links to their message."}
+          - {function: main_point_1, guide: "Answer their first question or give your news."}
+          - {function: main_point_2, guide: "Advice or a suggestion, with a reason."}
+          - {function: closing, guide: "Friendly close and a reason to reply."}
+    useful_functions: [state_purpose, request_politely, complain_politely, give_advice, close_letter]
+  proposal:
+    part: 2
+    register: [formal, neutral]
+    reader: "A manager, a committee or a funding body"
+    purpose: "Suggest a plan and persuade the reader to accept it"
+    conventions: ["Title", "Headings for each section", "Future and conditional forms", "Persuasive but not emotional"]
+    templates:
+      - id: proposal-standard
+        label: "Proposal with headings"
+        paragraphs:
+          - {function: introduction, guide: "Heading 'Introduction': the aim of the proposal."}
+          - {function: current_situation, guide: "What happens now and why it should change."}
+          - {function: suggestions, guide: "Two or three concrete suggestions, each with its benefit."}
+          - {function: conclusion, guide: "Heading 'Conclusion': why the plan is worth it."}
+    useful_functions: [state_aim, make_recommendation, describe_benefits, persuade]
+  report:
+    part: 2
+    register: [formal, neutral]
+    reader: "A manager, a teacher or a club committee"
+    purpose: "Describe a situation clearly and give recommendations"
+    conventions: ["Title", "Headings", "Factual tone", "Can use bullet points sparingly"]
+    templates:
+      - id: report-standard
+        label: "Report with headings"
+        paragraphs:
+          - {function: introduction, guide: "Heading 'Introduction': purpose of the report and how the information was gathered."}
+          - {function: finding_1, guide: "First area: what you found, with evidence."}
+          - {function: finding_2, guide: "Second area: what you found, with evidence."}
+          - {function: recommendations, guide: "Heading 'Recommendations': what should be done and why."}
+    useful_functions: [state_aim, report_findings, generalise, make_recommendation]
+  review:
+    part: 2
+    register: [neutral, informal]
+    reader: "Readers of a magazine or a website"
+    purpose: "Describe and evaluate something, and recommend it or not"
+    conventions: ["Catchy title", "Engage the reader", "Mix description and opinion", "Clear recommendation at the end"]
+    templates:
+      - id: review-standard
+        label: "Review"
+        paragraphs:
+          - {function: hook, guide: "Catch the reader's interest and say what you are reviewing."}
+          - {function: description, guide: "Brief description: what it is, where, who it is for."}
+          - {function: evaluation, guide: "What is good and what is less good, with examples."}
+          - {function: recommendation, guide: "Who should try it and why."}
+    useful_functions: [engage_reader, describe, evaluate, recommend]

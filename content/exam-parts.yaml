@@ -1,0 +1,37 @@
+# Partes del examen C1 Advanced: formato y duración recomendada para la práctica con tiempo (practica-examen.md §3).
+# Número de preguntas y extensión: formato público del examen (Handbook). Las duraciones por parte son una RECOMENDACIÓN
+# de la app para repartir el tiempo total de cada sección; no son oficiales. Al llegar al límite se avisa, no se corta.
+# Redactado por Claude (2026-12-23). Borrador: lo revisa quien valide el contenido (ver propuesta pendiente sobre el rol de experto).
+version: 0.1.0
+status: draft
+sections:
+  reading_and_use_of_english:
+    total_minutes: 90
+    parts:
+      - {part: 1, score_section: reading,        task: multiple_choice_cloze, items: 8,  marks_per_item: 1, answer: "A-D",                         recommended_minutes: 8}
+      - {part: 2, score_section: use_of_english, task: open_cloze,            items: 8,  marks_per_item: 1, answer: "one word",                    recommended_minutes: 8}
+      - {part: 3, score_section: use_of_english, task: word_formation,        items: 8,  marks_per_item: 1, answer: "one word from a stem",        recommended_minutes: 8}
+      - {part: 4, score_section: use_of_english, task: key_word_transformation, items: 6, marks_per_item: 2, answer: "3-6 words including the key word, unchanged", recommended_minutes: 12}
+      - {part: 5, score_section: reading,        task: multiple_choice,       items: 6,  marks_per_item: 2, answer: "A-D",                         recommended_minutes: 15}
+      - {part: 6, score_section: reading,        task: cross_text_matching,   items: 4,  marks_per_item: 2, answer: "A-D (4 texts)",               recommended_minutes: 10}
+      - {part: 7, score_section: reading,        task: gapped_text,           items: 6,  marks_per_item: 2, answer: "A-G (one extra)",             recommended_minutes: 14}
+      - {part: 8, score_section: reading,        task: multiple_matching,     items: 10, marks_per_item: 1, answer: "A-D/F sections",              recommended_minutes: 15}
+  writing:
+    total_minutes: 90
+    parts:
+      - {part: 1, task: essay, compulsory: true, words: [220, 260], recommended_minutes: 45}
+      - {part: 2, task: choice, options: [email_letter, proposal, report, review], words: [220, 260], recommended_minutes: 45}
+  listening:
+    total_minutes: 40      # aprox.; cada audio se oye dos veces
+    parts:
+      - {part: 1, task: multiple_choice_short_extracts, items: 6,  extracts: 3, answer: "A-C"}
+      - {part: 2, task: sentence_completion,            items: 8,  answer: "words from the recording"}
+      - {part: 3, task: multiple_choice_interview,      items: 6,  answer: "A-D"}
+      - {part: 4, task: multiple_matching,              items: 10, answer: "two tasks, A-H each"}
+  speaking:
+    total_minutes: 15      # dos candidatos
+    parts:
+      - {part: 1, task: interview,        minutes: 2}
+      - {part: 2, task: long_turn,        minutes: 4, long_turn_seconds: 60, response_seconds: 30}
+      - {part: 3, task: collaborative,    minutes: 4}
+      - {part: 4, task: discussion,       minutes: 5}

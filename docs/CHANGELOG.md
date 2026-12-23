@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.36` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 21 |
 | `docs-v0.8.35` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.34` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.33` | 2026-12-22 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
@@ -39,6 +40,20 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-23 · `docs-v0.8.36` · Cierre de fase cero: limpieza del tutor humano, prompts y contenido de apoyo
+
+**Cambió (sin decisiones nuevas de Pablo):**
+- **Sin tutor humano en datos y eventos (ADR-041):** `modelo-datos.md` v1.1, `autorizacion.md` §8, `evaluacion.md` §8–§10 (sin `tutor_reviews`; estados `changed` y `not_authorized`; impugnación con reevaluación y cola del curador), `plan.md` (`author_kind`), `notificaciones.md` (`coaching.weekly_reviews` nuevo; sin preferencias del tutor), `puntuacion.md`, `api-eventos.md` (salen 7 eventos del tutor; entran `WeeklyReviewReady` y `ChallengeEscalated`), `arquitectura.md` §5 y §7, `privacidad.md`.
+- **Mockups:** los 5 `Tutor*` pasan a `docs/mockups/_obsoletos/`; `TutorLearnability` pasa a `CuratorLearnability`; `MyData` cambia la sección del tutor por "Your AI tutor" (consentimiento `llm_transfer`). Índices de README, casos de uso, backlog y estados-y-copy.
+- **Prompts nuevos** en `content/prompts/`: `comprehension-v1`, `comprehension-check-v1`, `weekly-review-v1`, `challenge-v1`, `item-review-v1`, `speaking-eval-v1`.
+- **Contenido nuevo:** `exam-parts.yaml`, `writing/genres.yaml`, `grammar/patterns.yaml` (13 estructuras con regex probada contra su ejemplo), `bank/CHECKLIST.md`, `notifications/weekly-review.yaml` y **C-06** en `strategies/` (18 tarjetas, borrador).
+
+**Qué revisar (Dev):**
+- No construir `tutor_links`, `comments`, `private_notes`, `tutor_reviews` ni la consola `/tutor`.
+- `coaching.weekly_reviews` reemplaza la tabla de `arquitectura.md` §7.
+- `weekly-review-v1` recibe solo cifras y `has_student_note`, nunca la nota.
+- `patterns.yaml`: test con `example` (debe detectarse) y `not_example` (no debe).
 
 ## 2026-12-23 · `docs-v0.8.35` · C-09 y rúbricas validadas por Pablo
 

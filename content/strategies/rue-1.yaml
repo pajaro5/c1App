@@ -1,0 +1,16 @@
+# C-06 · Estrategia por parte (practica-examen.md §3.1, CU-37a). Redacción original de Claude, 2026-12-23. Borrador.
+id: STR-RUE-1
+part: Reading and Use of English · Part 1
+task: Multiple-choice cloze
+version: 0.1.0
+status: draft
+source: ai
+steps:
+- Read the whole text once for the topic before you look at the options.
+- 'For each gap, read the words just before and after it: many answers are collocations or fixed phrases.'
+- Test each option in the gap; check the preposition or structure that follows (depend ON, despite + noun).
+- If two options mean the same, the difference is usually grammar or collocation, not meaning.
+- Never leave a gap empty; there is no penalty for a wrong answer.
+words: 78
+validated_by: null
+validated_at: null
