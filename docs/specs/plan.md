@@ -1,6 +1,6 @@
 # Especificación: plan en capas, reparto por brechas y guardas (P0-20)
 
-> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** La capa 2 son los ajustes del **tutor IA** (`author_kind = 'ai_tutor'`), y el estudiante puede rechazar cada uno (tutor-ia.md §4). Las guardas no cambian. Manda `docs/specs/tutor-ia.md`.
+> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** La capa 2 son los ajustes del **tutor IA** (`author_kind = 'ai_tutor'`), que se aplican siempre con su motivo (tutor-ia.md §4). Las guardas no cambian. Manda `docs/specs/tutor-ia.md`.
 
 **Tarjeta:** P0-20 (#52) · **Casos de uso:** CU-40, CU-51, CU-51c, CU-59, CU-60 · **Historias:** H-108 (R1), H-404, H-6xx (tutor) · **Estado:** v1.0 (2026-12-22)
 **Relacionado:** propuesta §4.4, §5, §7.2–7.3, §9C, §9D.2–9D.4 (ADR-017, ADR-021); `specs/srs.md` §5 (sesión 45/45/10); P0-19 (estimaciones y bandas).

@@ -61,13 +61,26 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - La iteración 6 cambia de alcance (más pequeña).
 - `proposeWeeklyDecision` y las guardas siguen siendo el núcleo.
 
-**[Revisar] (Pablo):**
-- Tras 3 rechazos del mismo tipo, la regla deja de proponerlo 4 semanas.
-- El estudiante puede rechazar ajustes.
-- Tercera corrida si dos corridas difieren en más de 1 banda.
-- Con la calibración no aprobada, las bandas cuentan con σ 15.
-- Interactive Communication y Global Achievement no se evalúan hasta R5.
-- Calibración mensual con anclas nuevas.
+**Revisión de Pablo, una por una (2026-12-22): las 18 recomendaciones pendientes de los PR #27 a #33 quedan decididas y se aplican aquí como [Pablo]:**
+- **Privacidad (PR #28):**
+  - Gracia de 7 días al borrar la cuenta.
+  - **Cuenta inactiva: se borra a los 3 meses, automáticamente y sin aviso** (antes: 12 meses con aviso).
+  - **Audio: dato personal normal, 90 días**, sin consentimiento aparte.
+  - Aceptados: consentimientos 5 años, auditoría 24 meses, aviso legal en PDF y Web Push desde R1.
+  - Las 8 recomendaciones de autorizacion.md y "una revisión abierta" quedan obsoletas por ADR-041.
+- **PR #30:** con adherencia baja, mantener el plan y animar.
+- **PR #31:**
+  - **Varios libros a la vez**: el estudiante elige cada semana de cuál salen las preguntas y la escritura.
+  - El plan antes de escribir se puede saltar.
+  - **Ítem escrito por Pablo: el otro experto es la IA**, que revisa con la lista de comprobación; después Pablo aprueba, sin esperar.
+  - **Solo la práctica con tiempo mueve la estimación.** La práctica sin tiempo y las preguntas del libro mueven el dominio, no la estimación.
+- **PR #32:** libro demo con licencia CC BY 4.0; mezclar variedades se avisa sin bajar la nota; cadenas en `en.json`; turno largo de 1 minuto.
+- **PR #33:**
+  - **Los cambios del tutor IA se aplican siempre**, con su motivo; el estudiante no los rechaza. El mockup `WeeklyReview` se actualiza.
+  - Tercera corrida con mediana.
+  - σ 15 si la calibración no pasa.
+  - **Compañero IA desde R5** para evaluar los 5 criterios de Speaking (R5 se alarga una iteración).
+  - Calibración mensual.
 
 ## 2026-12-22 · `docs-v0.8.32` · Cierre de la documentación: P0-26, P0-30, P0-31, P0-33 y P0-34
 

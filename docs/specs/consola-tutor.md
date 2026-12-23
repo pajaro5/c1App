@@ -68,7 +68,7 @@ Una función pura (`proposeWeeklyDecision`) da **una** propuesta con su justific
 | 4 | Adherencia < 3 días en la semana | **Keep** y un mensaje de apoyo, sin cambiar el plan | *"3 sessions this week: keep the plan and check in."* |
 | 5 | Nada de lo anterior | **Keep** | *"On track in all skills."* |
 
-- **Por qué "keep" cuando la adherencia baja:** con menos práctica, subir la carga suele empeorar las cosas. Primero conviene entender qué pasa **[Revisar]**.
+- **Por qué "keep" cuando la adherencia baja:** con menos práctica, subir la carga suele empeorar las cosas. Primero conviene entender qué pasa **[Pablo]**.
 - La propuesta 2 pasa por las guardas antes de mostrarse. Si no cabe, se propone el máximo permitido.
 - **Mensaje sugerido:** cada propuesta trae un borrador de mensaje que sigue RN-34 (primero lo logrado). El tutor lo edita. Si el estudiante autorizó `llm_transfer`, el LLM puede redactar el borrador, pero no envía nada solo.
 

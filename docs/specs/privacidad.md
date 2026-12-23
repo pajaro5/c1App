@@ -21,15 +21,15 @@ Aun así, el diseño sigue estas reglas como **buena práctica**, porque protege
 |---|---|---|---|---|---|---|
 | Identidad | correo, nombre, rol | Personal | `identity.users` | Mientras exista la cuenta | Sí | Se borra |
 | Sesión | sesiones, tokens de acceso | Seguridad | `identity.sessions`, `verification_tokens` | 30 días sin uso; tokens 15 min | No | Se borra |
-| Consentimientos | aviso, voz, transferencia LLM | Prueba legal | `identity.consents` | Cuenta + 5 años **[Revisar]** | Sí | Se conserva sin correo ni nombre (§5.3) |
+| Consentimientos | aviso, voz, transferencia LLM | Prueba legal | `identity.consents` | Cuenta + 5 años **[Pablo]** | Sí | Se conserva sin correo ni nombre (§5.3) |
 | Perfil y plan | zona horaria, fecha de examen, preferencias, ajustes | Personal | `learner.profiles`, `planning.*` | Cuenta | Sí | Se borra |
 | Aprendizaje | ítems, intentos, estados, estimaciones, dominio | Personal | `learner.*`, `assessment.*`, `analytics.*` | Cuenta | Sí | Se borra |
 | Lectura privada | título del libro, capítulos, frases de captura | Privada (ADR-010) | `content.books`, `chapters`, `learner.contexts` | Cuenta; el estudiante puede borrar un libro | Sí | Se borra |
 | Producciones | ensayos, borradores, transcripciones | Personal | `learner.drafts`, `assessment.evaluations` | Cuenta | Sí | Se borra |
-| Audio entregado | grabaciones de Speaking | Biométrico en sentido amplio **[Revisar]** | Spaces | 90 días o hasta la revisión del tutor, lo que pase después (voz.md §5) | Sí, mientras exista | Se borra |
+| Audio entregado | grabaciones de Speaking | Dato personal normal, sin consentimiento aparte **[Pablo]** | Spaces | 90 días **[Pablo]** (voz.md §5) | Sí, mientras exista | Se borra |
 | Relación con el tutor | vínculo, comentarios, revisiones | Personal | `identity.tutor_links`, `tutoring.*` | Cuenta | Sí (sin las notas internas del tutor) | Se borra |
 | Uso de IA | tokens, costo por llamada | Operativo | `ai.usage_ledger` | 13 meses; después solo totales sin `learner_id` | No | Se quita `learner_id` |
-| Auditoría | quién hizo qué | Seguridad | `public.audit_log` | 24 meses **[Revisar]** | No | Se conserva con identificadores sin persona (§5.3) |
+| Auditoría | quién hizo qué | Seguridad | `public.audit_log` | 24 meses **[Pablo]** | No | Se conserva con identificadores sin persona (§5.3) |
 | Copias de seguridad | todo lo anterior | Todo | Spaces, cifrado | 30 días (arquitectura §10) | No | Caducan solas; lista de borrado al restaurar (§5.4) |
 
 ## 3. Consentimientos
@@ -43,7 +43,7 @@ Aun así, el diseño sigue estas reglas como **buena práctica**, porque protege
 | `anchor_contribution` *(nuevo)* | No | Solo si el curador propone usar un texto suyo como ancla (evaluacion.md §5.4) | El texto no se usa. Si lo revoca, sale del set y se recalibra |
 
 - Cada consentimiento guarda la versión exacta del texto aceptado (`document_version`). Nunca se edita: revocar pone `revoked_at` y volver a darlo crea otra fila (modelo-datos.md §3.1).
-- **El aviso está en inglés sencillo dentro de la app (D4)**, con un enlace a la versión legal en español en PDF, fuera de la interfaz de estudio **[Revisar]**. El aviso legal en el idioma del estudiante protege su consentimiento informado sin romper la inmersión.
+- **El aviso está en inglés sencillo dentro de la app (D4)**, con un enlace a la versión legal en español en PDF, fuera de la interfaz de estudio **[Pablo]**. El aviso legal en el idioma del estudiante protege su consentimiento informado sin romper la inmersión.
 - El aviso dice en claro: qué datos, para qué, quién los procesa y dónde (DigitalOcean, Azure en EE. UU., DeepSeek en China, Google si hay respaldo), cuánto tiempo, y cómo ejercer cada derecho.
 
 ## 4. Exportar (CU-24)
@@ -62,7 +62,7 @@ Aun así, el diseño sigue estas reglas como **buena práctica**, porque protege
 
 1. `MyData` → "Delete my account". La pantalla explica qué se borra, qué se conserva (§5.3) y ofrece exportar antes.
 2. El estudiante escribe `DELETE` y vuelve a autenticarse con un enlace mágico.
-3. **Periodo de gracia de 7 días** **[Revisar]**: la cuenta queda desactivada (sin sesiones), el tutor deja de verla y se puede cancelar entrando con el enlace. Es la protección frente a un borrado por error o por alguien que tomó el teléfono.
+3. **Periodo de gracia de 7 días** **[Pablo]**: la cuenta queda desactivada (sin sesiones), el tutor deja de verla y se puede cancelar entrando con el enlace. Es la protección frente a un borrado por error o por alguien que tomó el teléfono.
 4. Al día 7, el worker emite `AccountDeletionDue`. **Cada módulo borra sus propias tablas** (ningún módulo toca las de otro) y confirma con `ModuleDataErased`. Cuando confirman todos, se borra `identity.users` y se cierra la solicitud.
 5. Si un módulo no confirma en 24 h, va a la cola de errores con aviso al admin (api-eventos.md).
 
@@ -88,7 +88,7 @@ El estudiante corrige en la app su nombre, zona horaria, fecha de examen, varied
 
 ## 7. Cuentas inactivas
 
-Tras **12 meses sin entrar**, la app envía un correo: *"Your account will be deleted in 30 days unless you sign in."* Si no entra, empieza el borrado de §5 sin periodo de gracia adicional **[Revisar]**.
+Tras **3 meses sin entrar**, la cuenta se borra **automáticamente y sin aviso**, con el borrado de §5 y sin periodo de gracia **[Pablo]**. *Antes: 12 meses con aviso 30 días antes.* El aviso de privacidad lo dice desde el primer día.
 
 ## 8. Acceso del operador
 

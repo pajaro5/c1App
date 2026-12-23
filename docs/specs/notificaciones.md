@@ -23,7 +23,7 @@
 |---|---|---|
 | **En la app** (bandeja y tarjetas en `Today`) | Todo aviso tiene su versión en la app | R1 |
 | **Correo** (`Mailer`, SMTP) | Seguridad, invitaciones y resúmenes. El tutor elige inmediato o resumen diario | R0 (seguridad), R3 (resto) |
-| **Web Push** (PWA instalada) | Solo el recordatorio diario y "tu tutor te escribió". Es opcional y se activa con un botón | **R1** **[Revisar]** |
+| **Web Push** (PWA instalada) | Solo el recordatorio diario y "tu tutor te escribió". Es opcional y se activa con un botón | **R1** **[Pablo]** |
 
 **Por qué push en R1:** MVP-0 valida el hábito diario, y un recordatorio a la hora elegida es la ayuda de hábito más eficaz que se puede dar sin rachas. En iOS, Web Push solo funciona con la PWA instalada en la pantalla de inicio; la app lo explica al ofrecerlo. Las claves VAPID son secretos del servidor (P0-32), nunca van al repositorio.
 
@@ -97,7 +97,7 @@ pending ──abrir──▶ in_progress ──completar──▶ done
    └── empieza otra semana sin completar ──▶ lapsed
 ```
 
-- **Una revisión abierta por estudiante** **[Revisar]**: si llega el lunes y la anterior sigue abierta, la anterior pasa a `lapsed` y la nueva cubre las dos semanas. El tutor nunca acumula una pila de revisiones viejas, y el dato de que se saltó una semana queda para las métricas.
+- **Una revisión abierta por estudiante** *(obsoleto por ADR-041: el tutor IA hace la revisión cada lunes y nunca se atrasa)*: si llega el lunes y la anterior sigue abierta, la anterior pasa a `lapsed` y la nueva cubre las dos semanas. El tutor nunca acumula una pila de revisiones viejas, y el dato de que se saltó una semana queda para las métricas.
 - **El borrador se guarda:** `in_progress` conserva la decisión y el mensaje a medio escribir.
 - **Sin producción en la semana (CU-56 3a):** se puede completar sin CU-52 y queda la señal *"no production"* para la semana siguiente.
 - **Solo `view`:** no se crea revisión (propuesta §9D.0). El tutor mira y comenta.

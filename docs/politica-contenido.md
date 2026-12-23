@@ -30,7 +30,7 @@ Todo lo que la app **muestra a varios estudiantes** es original, tiene licencia 
 - **Libro demo:** *The Salt Road*, una novela corta **original** del proyecto. Mara, de 17 años, deja su pueblo de la costa para recorrer el camino de la sal hasta la ciudad. Su hermano menor, Elias, y su amiga Lena se quedan en casa, y el impuesto a la sal ahoga a las familias.
 - Los mockups, los ejemplos de los documentos, los Gherkin y los datos semilla usan solo ese libro o textos neutros.
 - **Desde v0.8.32 ya no aparece *The Hunger Games*** ni otra obra con derechos en mockups, ejemplos ni datos semilla. *The Hunger Games* solo se menciona como la lectura personal con la que Pablo prueba el prototipo (propuesta §2 y §14). Esa lectura no se copia al repositorio.
-- Cuando haga falta, el texto del libro demo va en `content/demo/salt-road/` con licencia CC BY 4.0 del propio proyecto **[Revisar]**: así cualquier entorno de desarrollo puede usarlo sin problemas.
+- Cuando haga falta, el texto del libro demo va en `content/demo/salt-road/` con licencia CC BY 4.0 del propio proyecto **[Pablo]**: así cualquier entorno de desarrollo puede usarlo sin problemas.
 - Los estudiantes demo (semilla de desarrollo, ADR-037) tienen nombres inventados y datos coherentes con las pantallas (estados-y-copy.md §4).
 
 ## 5. Texto del libro que trae el estudiante
@@ -43,7 +43,7 @@ Todo lo que la app **muestra a varios estudiantes** es original, tiene licencia 
 ## 6. Idioma y variedades
 
 - **D4:** la interfaz y el andamiaje están en inglés. El español no aparece en la app, ni siquiera en los errores (design-system.md §1).
-- **D7:** se aceptan las dos variedades, británica y estadounidense, como en el examen. Lo que se pide es coherencia dentro del mismo texto. El corrector no marca como error *colour* frente a *color*, y la rúbrica penaliza solo la mezcla dentro de un mismo texto si afecta a la claridad **[Revisar]**.
+- **D7:** se aceptan las dos variedades, británica y estadounidense, como en el examen. Lo que se pide es coherencia dentro del mismo texto. El corrector no marca como error *colour* frente a *color*, y si un texto mezcla las dos, el feedback lo señala **sin bajar la nota**, salvo que afecte a la claridad **[Pablo]**.
 - Los ejemplos de la app usan ortografía británica por defecto, porque es la de los materiales de Cambridge.
 
 ## 7. Verificación

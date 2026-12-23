@@ -78,7 +78,7 @@
 |---|---|---|
 | **Integración explícita de las actividades tipo H5P con el SRS** y **dos pistas de memoria por ítem** (receptiva y productiva), para que acertar un arrastre no alargue el intervalo de producción. | Pregunta de Pablo | §7.5, ADR-022 |
 | **D9 cerrada:** solo adultos. Se simplifica el consentimiento. | Pablo | §9D.7, §13 |
-| **D10 cerrada (actualizada en v0.8.8, ADR-041):** el **tutor IA** decide cada semana y el estudiante acepta o rechaza. *Antes:* el tutor decide **al menos una vez por semana** por estudiante. Nueva **revisión semanal obligatoria**, con estimaciones provisionales hasta que el tutor confirme. | Pablo | §9D.5, §9D.9, ADR-023 |
+| **D10 cerrada (actualizada en v0.8.8, ADR-041):** el **tutor IA** decide cada semana; el cambio se aplica y el estudiante ve el motivo. *Antes:* el tutor decide **al menos una vez por semana** por estudiante. Nueva **revisión semanal obligatoria**, con estimaciones provisionales hasta que el tutor confirme. | Pablo | §9D.5, §9D.9, ADR-023 |
 
 ## Cambios en v0.4
 
@@ -727,7 +727,7 @@ Cuando el banco esté calibrado, el diagnóstico (CU-02) pasa a ser adaptativo: 
 
 ## 9D. Dimensión del tutor (nuevo v0.4) ⭐
 
-> **⚠ Reemplazada por ADR-041 (v0.8.8):** no hay tutor humano; el tutor es la IA. Lo que sigue se conserva como historia del diseño. Siguen vigentes las capas del plan (§9D.2, con la capa 2 del tutor IA), las guardas (§9D.3), la transparencia (§9D.6, ahora con opción de rechazo) y el mapa (§9D.10, visto por el estudiante). Manda `docs/specs/tutor-ia.md`.
+> **⚠ Reemplazada por ADR-041 (v0.8.8):** no hay tutor humano; el tutor es la IA. Lo que sigue se conserva como historia del diseño. Siguen vigentes las capas del plan (§9D.2, con la capa 2 del tutor IA), las guardas (§9D.3), la transparencia (§9D.6) y el mapa (§9D.10, visto por el estudiante). Manda `docs/specs/tutor-ia.md`.
 
 ### 9D.0 Modelo de tutoría (v0.8.3, decisión de Pablo, P0-04)
 
