@@ -1,0 +1,1721 @@
+# C-08 · Fichas del primer encuentro, PHaVE banda 6 (primer-encuentro.md §5 y §7)
+# Redactadas por IA (Claude) a partir de la PHaVE List (Garnier y Schmitt, 2014; uso libre con cita, D8).
+# Sin revisión previa (decisión de Pablo): status 'unreviewed'; se corrigen por reporte (CU-41).
+# definition: inglés sencillo, ≤ 15 palabras; definition_list: la de la lista, sin cambios.
+# example_context: ejemplo de la lista; example_other_register, partners, metaphor y now_you: originales.
+version: 0.1.0
+status: unreviewed
+source: ai
+source_list: phave-list-2014
+citation: Garnier, M., & Schmitt, N. (2014). The PHaVE List. Language Teaching Research, 19(6), 645-666.
+subskill: RUE1.PHRV
+band: 6
+cards:
+- id: PHV-126-1
+  form: take down
+  sense: 1
+  rank: 126
+  band: 6
+  separability: separable
+  definition: Remove something that was put up
+  definition_list: Remove STH that was previously put up or put in place
+  usage_pct: 38.5
+  example_context: After the exhibition, they took the paintings down.
+  example_other_register: Workers took down the Christmas decorations in January.
+  partners:
+  - take down a poster
+  - take down a tent
+  - take down a website
+  family:
+  - takedown (n.)
+  metaphor: null
+  now_you:
+    sentence: After the party, we ____ all the balloons.
+    gap: full
+    accepted_lemmas:
+    - take down
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: workers took down the Christmas decorations in January.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-126-2
+  form: take down
+  sense: 2
+  rank: 126
+  band: 6
+  separability: separable
+  definition: Defeat, destroy or stop someone or something
+  definition_list: Destroy, kill, or disable
+  usage_pct: 27.5
+  example_context: The terrorists tried to take down the President's plane.
+  example_other_register: Police took down the gang leader after a long chase.
+  partners:
+  - take down a target
+  - take down an opponent
+  - take down a network
+  family:
+  - takedown (n.)
+  metaphor: Picture a hunter bringing a large animal to the ground.
+  now_you:
+    sentence: The security team ____ the hackers' server.
+    gap: full
+    accepted_lemmas:
+    - take down
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a hunter bringing a large animal to the ground.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-126-3
+  form: take down
+  sense: 3
+  rank: 126
+  band: 6
+  separability: separable
+  definition: Take someone or something to a lower or more southern place
+  definition_list: Take SB to a place, esp. further south or at a lower level
+  usage_pct: 18.0
+  example_context: My dad decided to take us down to Florida.
+  example_other_register: We took the kids down to the coast for the weekend.
+  partners:
+  - take someone down to the beach
+  - take it down to the basement
+  - take down south
+  family: []
+  metaphor: null
+  now_you:
+    sentence: Could you ____ these boxes to the basement?
+    gap: full
+    accepted_lemmas:
+    - take down
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: we took the kids down to the coast for the weekend.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-127-1
+  form: get on
+  sense: 1
+  rank: 127
+  band: 6
+  separability: not_separable
+  definition: (+ with) Continue doing something after stopping
+  definition_list: (+ with) Continue doing STH after stopping
+  usage_pct: 51.0
+  example_context: We might as well get on with it if we want to finish on time.
+  example_other_register: Stop chatting and get on with your homework.
+  partners:
+  - get on with work
+  - get on with your life
+  - get on with it
+  family: []
+  metaphor: Picture a train starting again after a short stop.
+  now_you:
+    sentence: Enough talking; let's ____ with the meeting.
+    gap: full
+    accepted_lemmas:
+    - get on
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a train starting again after a short stop.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-127-2
+  form: get on
+  sense: 2
+  rank: 127
+  band: 6
+  separability: not_separable
+  definition: Enter a bus, train, plane or lift
+  definition_list: Get on board some form of public transportation (train, bus, plane, elevator)
+  usage_pct: 14.5
+  example_context: He got on the bus to go to school.
+  example_other_register: Passengers can't get on the plane until boarding opens.
+  partners:
+  - get on a bus
+  - get on a train
+  - get on a plane
+  family: []
+  metaphor: null
+  now_you:
+    sentence: Hurry, or we won't be able to ____ the train!
+    gap: full
+    accepted_lemmas:
+    - get on
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: passengers can''t get on the plane until boarding opens.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-128-1
+  form: give back
+  sense: 1
+  rank: 128
+  band: 6
+  separability: separable
+  definition: Return something to its owner
+  definition_list: Return STH to its original owner/provider
+  usage_pct: 100.0
+  example_context: It’s nice to be able to give back to the community.
+  example_other_register: The museum agreed to give back the stolen statues.
+  partners:
+  - give back money
+  - give back a book
+  - give something back
+  family: []
+  metaphor: null
+  now_you:
+    sentence: Can you ____ my pen when you've finished?
+    gap: full
+    accepted_lemmas:
+    - give back
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: the museum agreed to give back the stolen statues.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-129-1
+  form: hand over
+  sense: 1
+  rank: 129
+  band: 6
+  separability: separable
+  definition: Give something to someone by putting it in their hand
+  definition_list: Give STH to SB by holding it in one’s hand and offering it to them
+  usage_pct: 58.5
+  example_context: She turned around to hand over her keys to her husband.
+  example_other_register: The guard handed over the keys to the new owner.
+  partners:
+  - hand over a letter
+  - hand over the keys
+  - hand it over
+  family:
+  - handover (n.)
+  metaphor: null
+  now_you:
+    sentence: The waiter ____ the bill to my father.
+    gap: full
+    accepted_lemmas:
+    - hand over
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: the guard handed over the keys to the new owner.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-129-2
+  form: hand over
+  sense: 2
+  rank: 129
+  band: 6
+  separability: separable
+  definition: Officially give control or responsibility to someone else
+  definition_list: Surrender control or responsibility for STH/SB to SB else, esp. officially
+  usage_pct: 41.5
+  example_context: The government isn’t willing to hand over power to local authorities.
+  example_other_register: The outgoing president handed over power peacefully.
+  partners:
+  - hand over power
+  - hand over control
+  - hand over to the police
+  family:
+  - handover (n.)
+  metaphor: Picture passing a heavy bag of responsibilities to the next person.
+  now_you:
+    sentence: Next month she will ____ the company to her son.
+    gap: full
+    accepted_lemmas:
+    - hand over
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: passing a heavy bag of responsibilities to the next person.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-130-1
+  form: sum up
+  sense: 1
+  rank: 130
+  band: 6
+  separability: separable
+  definition: Give the most important facts or ideas briefly
+  definition_list: Express or represent the most important/representative facts, ideas, or characteristics of SB/STH, especially in a brief manner
+  usage_pct: 97.0
+  example_context: He summed up the whole discussion in just a few minutes.
+  example_other_register: To sum up, the plan has clear benefits but serious risks.
+  partners:
+  - to sum up
+  - sum up the main points
+  - sum it up
+  family:
+  - summary (n., related)
+  metaphor: Picture packing a big story into a tiny box.
+  now_you:
+    sentence: Can you ____ the article in two sentences?
+    gap: full
+    accepted_lemmas:
+    - sum up
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: packing a big story into a tiny box.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-131-1
+  form: move out
+  sense: 1
+  rank: 131
+  band: 6
+  separability: intransitive
+  definition: Leave your home to live somewhere else
+  definition_list: Leave one’s place of residence permanently
+  usage_pct: 94.5
+  example_context: Our neighbour is going to move out next month.
+  example_other_register: The tenants moved out without paying the rent.
+  partners:
+  - move out of a flat
+  - move out of home
+  - move out next month
+  family: []
+  metaphor: null
+  now_you:
+    sentence: When I was eighteen, I ____ of my parents' house.
+    gap: full
+    accepted_lemmas:
+    - move out
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: the tenants moved out without paying the rent.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-132-1
+  form: come off
+  sense: 1
+  rank: 132
+  band: 6
+  separability: not_separable
+  definition: Become separated from the thing it was attached to
+  definition_list: Become detached or removed from a larger whole
+  usage_pct: 34.0
+  example_context: The button is coming off my shirt.
+  example_other_register: A button came off my coat.
+  partners:
+  - the handle came off
+  - a wheel came off
+  - the paint is coming off
+  family: []
+  metaphor: Picture a piece falling away from the whole.
+  now_you:
+    sentence: Be careful, the door handle might ____.
+    gap: full
+    accepted_lemmas:
+    - come off
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a piece falling away from the whole.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-132-2
+  form: come off
+  sense: 2
+  rank: 132
+  band: 6
+  separability: intransitive
+  definition: Seem or appear a particular way to others
+  definition_list: Appear or seem to be a particular way
+  usage_pct: 24.5
+  example_context: He was tired and not prepared, and so came off poorly in the interview.
+  example_other_register: His comments came off as arrogant.
+  partners:
+  - come off as rude
+  - come off well
+  - come off badly
+  family: []
+  metaphor: Picture the image other people see in a mirror.
+  now_you:
+    sentence: I didn't want to ____ as unfriendly, so I smiled.
+    gap: full
+    accepted_lemmas:
+    - come off
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: the image other people see in a mirror.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-132-3
+  form: come off
+  sense: 3
+  rank: 132
+  band: 6
+  separability: not_separable
+  definition: Finish or stop something such as a shift, course or drug
+  definition_list: Be finished with STH; have completed STH
+  usage_pct: 17.5
+  example_context: The team just came off an incredibly successful season.
+  example_other_register: The patient has just come off the medication.
+  partners:
+  - come off a drug
+  - come off a shift
+  - come off a winning season
+  family: []
+  metaphor: null
+  now_you:
+    sentence: She ____ a long night shift and went straight to bed.
+    gap: full
+    accepted_lemmas:
+    - come off
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: the patient has just come off the medication.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-133-1
+  form: pass on
+  sense: 1
+  rank: 133
+  band: 6
+  separability: separable
+  definition: Give someone information or an object that you received
+  definition_list: Circulate or communicate; give STH to SB after receiving it from SB else (information, ideas, object)
+  usage_pct: 37.5
+  example_context: I got this message this morning and was asked to pass it on to you.
+  example_other_register: Could you pass on the message to your manager?
+  partners:
+  - pass on a message
+  - pass on information
+  - pass it on
+  family: []
+  metaphor: Picture handing a note to the next person in line.
+  now_you:
+    sentence: If you see Tom, please ____ my best wishes.
+    gap: full
+    accepted_lemmas:
+    - pass on
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: handing a note to the next person in line.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-133-2
+  form: pass on
+  sense: 2
+  rank: 133
+  band: 6
+  separability: separable
+  definition: Give traditions, skills or things to the next generation
+  definition_list: Transmit from one generation to the next (traditions, beliefs, skills, possessions)
+  usage_pct: 37.0
+  example_context: These ancient traditions have been passed on from generation to generation.
+  example_other_register: Traditions are passed on from parents to children.
+  partners:
+  - pass on a tradition
+  - pass on skills
+  - pass on genes
+  family: []
+  metaphor: Picture a torch handed from one generation to the next.
+  now_you:
+    sentence: My grandmother ____ her love of music to all of us.
+    gap: full
+    accepted_lemmas:
+    - pass on
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a torch handed from one generation to the next.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-133-3
+  form: pass on
+  sense: 3
+  rank: 133
+  band: 6
+  separability: intransitive
+  definition: Die (a polite way of saying it)
+  definition_list: Die (euphemism)
+  usage_pct: 12.5
+  example_context: She has been very depressed since her mother passed on.
+  example_other_register: Sadly, her husband passed on last spring.
+  partners:
+  - pass on peacefully
+  - sadly passed on
+  - passed on at the age of 90
+  family: []
+  metaphor: null
+  now_you:
+    sentence: (polite) Our old neighbour ____ last winter.
+    gap: full
+    accepted_lemmas:
+    - pass on
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: sadly, her husband passed on last spring.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-134-1
+  form: take in
+  sense: 1
+  rank: 134
+  band: 6
+  separability: separable
+  definition: Let someone live or stay in your home
+  definition_list: Provide a place for SB to live or stay
+  usage_pct: 24.5
+  example_context: The family took her in when she was abandoned by her parents.
+  example_other_register: The family took in two refugees.
+  partners:
+  - take in a stray cat
+  - take in refugees
+  - take in lodgers
+  family:
+  - intake (n., related)
+  metaphor: Picture opening your door and welcoming someone inside.
+  now_you:
+    sentence: When the storm destroyed their home, their neighbours ____ them in.
+    gap: full
+    accepted_lemmas:
+    - take in
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: opening your door and welcoming someone inside.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-134-2
+  form: take in
+  sense: 2
+  rank: 134
+  band: 6
+  separability: separable
+  definition: Understand and remember something fully
+  definition_list: Fully understand or grasp the meaning of STH
+  usage_pct: 17.5
+  example_context: You have to explain more thoroughly; it’s too difficult to take in.
+  example_other_register: It was too much information to take in at once.
+  partners:
+  - take in information
+  - take in the news
+  - take it all in
+  family: []
+  metaphor: Picture a sponge slowly absorbing water.
+  now_you:
+    sentence: The lecture was so fast that I couldn't ____ everything.
+    gap: full
+    accepted_lemmas:
+    - take in
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a sponge slowly absorbing water.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-134-3
+  form: take in
+  sense: 3
+  rank: 134
+  band: 6
+  separability: separable
+  definition: Trick someone into believing something false
+  definition_list: Deceive by behaving in a dishonest way
+  usage_pct: 10.0
+  example_context: He was very convincing, so I was easily taken in.
+  example_other_register: Many investors were taken in by the fake company.
+  partners:
+  - be taken in by a lie
+  - taken in by a scam
+  - completely taken in
+  family: []
+  metaphor: Picture someone walking into a trap that looks like a gift.
+  now_you:
+    sentence: Don't be ____ by emails promising free money.
+    gap: full
+    accepted_lemmas:
+    - take in
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: someone walking into a trap that looks like a gift.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-135-1
+  form: set down
+  sense: 1
+  rank: 135
+  band: 6
+  separability: separable
+  definition: Put something down on a surface
+  definition_list: Put something on a surface or on the ground
+  usage_pct: 75.0
+  example_context: He carried the bags to his room and set them down.
+  example_other_register: She set down her bags and rang the bell.
+  partners:
+  - set down a tray
+  - set down your bags
+  - set it down
+  family: []
+  metaphor: null
+  now_you:
+    sentence: He ____ his coffee and answered the phone.
+    gap: full
+    accepted_lemmas:
+    - set down
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: she set down her bags and rang the bell.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-136-1
+  form: sort out
+  sense: 1
+  rank: 136
+  band: 6
+  separability: separable
+  definition: Deal with a problem or situation successfully
+  definition_list: Do what is needed to solve a problem, conflict or difficult situation
+  usage_pct: 51.0
+  example_context: A few ideas were raised to sort out the company’s financial issues.
+  example_other_register: The two countries sorted out their border dispute.
+  partners:
+  - sort out a problem
+  - sort out a mess
+  - sort things out
+  family: []
+  metaphor: Picture untangling a knot of strings, one by one.
+  now_you:
+    sentence: Don't worry, I'll ____ the problem with the bank.
+    gap: full
+    accepted_lemmas:
+    - sort out
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: untangling a knot of strings, one by one.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-136-2
+  form: sort out
+  sense: 2
+  rank: 136
+  band: 6
+  separability: separable
+  definition: Find out information so you understand a situation
+  definition_list: Find out information so as to understand STH
+  usage_pct: 25.5
+  example_context: He will need some time to sort out the reasons for his failure.
+  example_other_register: We need to sort out who is responsible for what.
+  partners:
+  - sort out the details
+  - sort out what happened
+  - sort out the facts
+  family: []
+  metaphor: Picture separating mixed coins into neat piles.
+  now_you:
+    sentence: Detectives are trying to ____ exactly what happened.
+    gap: full
+    accepted_lemmas:
+    - sort out
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: separating mixed coins into neat piles.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-137-1
+  form: follow up
+  sense: 1
+  rank: 137
+  band: 6
+  separability: intransitive
+  definition: Do something more after a first action to reinforce it
+  definition_list: Take action about STH after a previous action or thing, esp. so as to reinforce its effect
+  usage_pct: 48.5
+  example_context: You won’t be cured immediately after the operation; you will have to follow up with therapy.
+  example_other_register: The doctor followed up the treatment with weekly checks.
+  partners:
+  - follow up a call
+  - follow up with an email
+  - follow up on a promise
+  family:
+  - follow-up (n./adj.)
+  metaphor: Picture a second step that strengthens the first one.
+  now_you:
+    sentence: After the interview, ____ with a thank-you email.
+    gap: full
+    accepted_lemmas:
+    - follow up
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a second step that strengthens the first one.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-137-2
+  form: follow up
+  sense: 2
+  rank: 137
+  band: 6
+  separability: separable
+  definition: Try to find out more about something
+  definition_list: Try to find more information about STH
+  usage_pct: 45.5
+  example_context: Detectives are following up on a few promising leads.
+  example_other_register: Journalists followed up the story for months.
+  partners:
+  - follow up a lead
+  - follow up a complaint
+  - follow up on a report
+  family:
+  - follow-up (n.)
+  metaphor: Picture a detective following footprints to learn more.
+  now_you:
+    sentence: The police are ____ several leads in the case.
+    gap: full
+    accepted_lemmas:
+    - follow up
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a detective following footprints to learn more.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-138-1
+  form: come through
+  sense: 1
+  rank: 138
+  band: 6
+  separability: intransitive
+  definition: Be clearly noticed or felt (a feeling or quality)
+  definition_list: Be clearly perceived, noticed or seen (feeling, emotion, quality)
+  usage_pct: 20.5
+  example_context: Her disappointment came through by the tone of her voice.
+  example_other_register: Her passion for the subject really came through in her talk.
+  partners:
+  - come through clearly
+  - feelings come through
+  - the message came through
+  family: []
+  metaphor: Picture light shining through thin paper.
+  now_you:
+    sentence: His love for his family ____ in every song he wrote.
+    gap: full
+    accepted_lemmas:
+    - come through
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: light shining through thin paper.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-138-2
+  form: come through
+  sense: 2
+  rank: 138
+  band: 6
+  separability: intransitive
+  definition: Succeed or survive despite difficulty
+  definition_list: Reach success or a desired goal despite difficulty
+  usage_pct: 20.0
+  example_context: He worked really hard, and despite some difficulties, he came through in the end.
+  example_other_register: The team came through in the end and won the title.
+  partners:
+  - come through for someone
+  - come through a crisis
+  - come through in the end
+  family: []
+  metaphor: Picture someone crossing a storm and arriving safe.
+  now_you:
+    sentence: I knew you would ____ when we needed you.
+    gap: full
+    accepted_lemmas:
+    - come through
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: someone crossing a storm and arriving safe.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-138-3
+  form: come through
+  sense: 3
+  rank: 138
+  band: 6
+  separability: intransitive
+  definition: Arrive or pass through a place (train, ship, news)
+  definition_list: Arrive at a destination; come into view (train, ship)
+  usage_pct: 10.0
+  example_context: We had to wait for a ship to come through and rescue us.
+  example_other_register: The 9:15 train came through without stopping.
+  partners:
+  - a train comes through
+  - news comes through
+  - a ship came through
+  family: []
+  metaphor: null
+  now_you:
+    sentence: We waited at the station until our train ____.
+    gap: full
+    accepted_lemmas:
+    - come through
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: the 9:15 train came through without stopping.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-139-1
+  form: settle down
+  sense: 1
+  rank: 139
+  band: 6
+  separability: intransitive
+  definition: Start a quieter, more stable life
+  definition_list: Adopt a quieter and steadier lifestyle
+  usage_pct: 31.0
+  example_context: I just want to fall in love with the right guy and settle down.
+  example_other_register: After years of travelling, he settled down in a small village.
+  partners:
+  - settle down and marry
+  - settle down in a town
+  - settle down with someone
+  family: []
+  metaphor: Picture a bird finally landing on a branch after a long flight.
+  now_you:
+    sentence: She wants to ____ and have a family before she's thirty.
+    gap: full
+    accepted_lemmas:
+    - settle down
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a bird finally landing on a branch after a long flight.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-139-2
+  form: settle down
+  sense: 2
+  rank: 139
+  band: 6
+  separability: intransitive
+  definition: Become calmer and quieter
+  definition_list: Become calmer, quieter, more orderly
+  usage_pct: 26.5
+  example_context: We need things to settle down before we can make a serious decision.
+  example_other_register: The children finally settled down after the party.
+  partners:
+  - settle down, please
+  - the market settled down
+  - things will settle down
+  family: []
+  metaphor: Picture dust slowly falling after a storm.
+  now_you:
+    sentence: Okay class, ____ and open your books.
+    gap: full
+    accepted_lemmas:
+    - settle down
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: dust slowly falling after a storm.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-139-3
+  form: settle down
+  sense: 3
+  rank: 139
+  band: 6
+  separability: intransitive
+  definition: Get into a comfortable position
+  definition_list: Get into a comfortable position, either sitting or lying
+  usage_pct: 20.0
+  example_context: When he reached the top of the hill, he settled down in the grass to have a rest.
+  example_other_register: She settled down on the sofa with a good book.
+  partners:
+  - settle down in a chair
+  - settle down for the night
+  - settle down to watch
+  family: []
+  metaphor: null
+  now_you:
+    sentence: We ____ in front of the fire to watch a film.
+    gap: full
+    accepted_lemmas:
+    - settle down
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: she settled down on the sofa with a good book.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-140-1
+  form: come around
+  sense: 1
+  rank: 140
+  band: 6
+  separability: intransitive
+  definition: Come to a place, especially someone's home
+  definition_list: Come in the area near STH/SB
+  usage_pct: 45.0
+  example_context: He came around to my room and kissed me goodnight.
+  example_other_register: A man came around asking for donations.
+  partners:
+  - come around to the house
+  - come around for dinner
+  - come around the corner
+  family: []
+  metaphor: null
+  now_you:
+    sentence: Why don't you ____ to my place this evening?
+    gap: full
+    accepted_lemmas:
+    - come around
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a man came around asking for donations.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-140-2
+  form: come around
+  sense: 2
+  rank: 140
+  band: 6
+  separability: intransitive
+  definition: (+ to) Change your opinion and agree
+  definition_list: (+ to) Convert to an opinion or decision
+  usage_pct: 22.0
+  example_context: I believe she will come around to our way of thinking eventually.
+  example_other_register: She was against the plan at first, but she came around.
+  partners:
+  - come around to an idea
+  - come around in the end
+  - come around to someone's view
+  family: []
+  metaphor: Picture someone slowly turning to face the same direction as you.
+  now_you:
+    sentence: Dad hated the idea, but he ____ to it eventually.
+    gap: full
+    accepted_lemmas:
+    - come around
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: someone slowly turning to face the same direction as you.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-140-3
+  form: come around
+  sense: 3
+  rank: 140
+  band: 6
+  separability: intransitive
+  definition: Happen again at its usual time
+  definition_list: Happen again as a regular event, at its usual time
+  usage_pct: 10.0
+  example_context: You’ll have to wait until summer comes around.
+  example_other_register: Before we knew it, exam season came around again.
+  partners:
+  - birthdays come around
+  - summer comes around
+  - when the time comes around
+  family: []
+  metaphor: Picture the hands of a clock returning to the same number.
+  now_you:
+    sentence: It feels like Christmas ____ faster every year.
+    gap: full
+    accepted_lemmas:
+    - come around
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: the hands of a clock returning to the same number.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-141-1
+  form: fill in
+  sense: 1
+  rank: 141
+  band: 6
+  separability: intransitive
+  definition: (+ for) Do someone's work for a short time
+  definition_list: (+ for) Do SB’s work temporarily because they cannot or will not do it themselves
+  usage_pct: 31.0
+  example_context: I had to fill in for her yesterday because she was ill.
+  example_other_register: A substitute teacher filled in for Mr Lee while he was ill.
+  partners:
+  - fill in for someone
+  - fill in at work
+  - fill in temporarily
+  family:
+  - fill-in (n.)
+  metaphor: Picture someone stepping into an empty space in a team photo.
+  now_you:
+    sentence: Can you ____ for me at the shop on Saturday?
+    gap: full
+    accepted_lemmas:
+    - fill in
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: someone stepping into an empty space in a team photo.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-141-2
+  form: fill in
+  sense: 2
+  rank: 141
+  band: 6
+  separability: separable
+  definition: (+ on) Give someone the information they missed
+  definition_list: (+ on) Give SB extra or missing information they want or need
+  usage_pct: 29.5
+  example_context: She filled Carol in on the plan.
+  example_other_register: Can you fill me in on what happened at the meeting?
+  partners:
+  - fill someone in on
+  - fill in the details
+  - fill me in
+  family: []
+  metaphor: Picture filling the empty parts of a story map.
+  now_you:
+    sentence: I missed the class; can you ____ me in on what I missed?
+    gap: verb_only
+    accepted_lemmas:
+    - fill
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: filling the empty parts of a story map.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-141-3
+  form: fill in
+  sense: 3
+  rank: 141
+  band: 6
+  separability: separable
+  definition: Fill a space completely, or complete a form
+  definition_list: Put material or substance into STH in order to make it full or complete
+  usage_pct: 19.0
+  example_context: All the remaining holes had to be filled in with concrete.
+  example_other_register: Workers filled in the hole in the road.
+  partners:
+  - fill in a hole
+  - fill in a form
+  - fill in the gaps
+  family: []
+  metaphor: null
+  now_you:
+    sentence: Please ____ the gaps with the correct words.
+    gap: full
+    accepted_lemmas:
+    - fill in
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: workers filled in the hole in the road.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-142-1
+  form: give out
+  sense: 1
+  rank: 142
+  band: 6
+  separability: separable
+  definition: Give something to each person in a group
+  definition_list: Give to each of a large number of people
+  usage_pct: 40.0
+  example_context: The committee gave out more than 100 copies in the last meeting.
+  example_other_register: Volunteers gave out free water to the runners.
+  partners:
+  - give out leaflets
+  - give out prizes
+  - give out food
+  family: []
+  metaphor: null
+  now_you:
+    sentence: The teacher ____ the exam papers.
+    gap: full
+    accepted_lemmas:
+    - give out
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: volunteers gave out free water to the runners.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-142-2
+  form: give out
+  sense: 2
+  rank: 142
+  band: 6
+  separability: separable
+  definition: Make information known publicly
+  definition_list: Make known openly or publicly
+  usage_pct: 33.5
+  example_context: You should be more careful and not give out your phone number so easily.
+  example_other_register: The hospital did not give out any details about her condition.
+  partners:
+  - give out information
+  - give out a statement
+  - give out the news
+  family: []
+  metaphor: null
+  now_you:
+    sentence: The police won't ____ the victim's name yet.
+    gap: full
+    accepted_lemmas:
+    - give out
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: the hospital did not give out any details about her condition.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-142-3
+  form: give out
+  sense: 3
+  rank: 142
+  band: 6
+  separability: intransitive
+  definition: Stop working or collapse (an organ, engine or body part)
+  definition_list: Collapse/fail; stop functioning properly (heart, knees)
+  usage_pct: 11.5
+  example_context: At 95 years of age, her heart finally gave out.
+  example_other_register: After twenty miles, his legs finally gave out.
+  partners:
+  - knees give out
+  - the engine gave out
+  - my voice gave out
+  family: []
+  metaphor: Picture an old machine stopping with a last cough.
+  now_you:
+    sentence: The old car's engine ____ halfway up the hill.
+    gap: full
+    accepted_lemmas:
+    - give out
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: an old machine stopping with a last cough.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-143-1
+  form: give in
+  sense: 1
+  rank: 143
+  band: 6
+  separability: intransitive
+  definition: Stop resisting and accept what you were fighting
+  definition_list: Cease resistance to (liking/temptation/habit, or to SB’s demands/control)
+  usage_pct: 100.0
+  example_context: She shouldn’t give in to her children’s demands.
+  example_other_register: The government refused to give in to the strikers' demands.
+  partners:
+  - give in to pressure
+  - give in to temptation
+  - finally give in
+  family: []
+  metaphor: Picture a wall slowly bending under heavy wind.
+  now_you:
+    sentence: I wanted to stay strong, but I ____ and ate the cake.
+    gap: full
+    accepted_lemmas:
+    - give in
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a wall slowly bending under heavy wind.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-144-1
+  form: go along
+  sense: 1
+  rank: 144
+  band: 6
+  separability: intransitive
+  definition: Continue or make progress with an activity
+  definition_list: Progress or proceed with an activity
+  usage_pct: 44.0
+  example_context: You will learn as you go along.
+  example_other_register: You'll learn the rules as you go along.
+  partners:
+  - as you go along
+  - go along nicely
+  - go along fine
+  family: []
+  metaphor: null
+  now_you:
+    sentence: Don't worry about the details; you'll learn as you ____.
+    gap: full
+    accepted_lemmas:
+    - go along
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: you''ll learn the rules as you go along.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-144-2
+  form: go along
+  sense: 2
+  rank: 144
+  band: 6
+  separability: intransitive
+  definition: Agree with or accept something, often without saying no
+  definition_list: Act in cooperation or express agreement
+  usage_pct: 28.0
+  example_context: The Democrats are not likely to go along with the plan.
+  example_other_register: She went along with the plan to avoid an argument.
+  partners:
+  - go along with an idea
+  - go along with someone
+  - go along with the crowd
+  family: []
+  metaphor: Picture walking beside someone, in step, without arguing.
+  now_you:
+    sentence: I didn't agree, but I ____ with it to keep the peace.
+    gap: full
+    accepted_lemmas:
+    - go along
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: walking beside someone, in step, without arguing.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-144-3
+  form: go along
+  sense: 3
+  rank: 144
+  band: 6
+  separability: intransitive
+  definition: Go to an event, often without much planning
+  definition_list: Go to a place or event, esp. without much planning
+  usage_pct: 15.5
+  example_context: Would you like to go along with us to the party?
+  example_other_register: I wasn't invited, but I went along anyway.
+  partners:
+  - go along to a party
+  - go along for the ride
+  - go along to a meeting
+  family: []
+  metaphor: null
+  now_you:
+    sentence: There's a free concert tonight; let's ____ and see.
+    gap: full
+    accepted_lemmas:
+    - go along
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: i wasn''t invited, but I went along anyway.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-145-1
+  form: break off
+  sense: 1
+  rank: 145
+  band: 6
+  separability: separable
+  definition: Separate a part from something larger
+  definition_list: Separate a part (or become separate) from a larger piece
+  usage_pct: 40.0
+  example_context: He accidentally broke off a piece of wood from the fence.
+  example_other_register: A large piece of ice broke off the glacier.
+  partners:
+  - break off a piece
+  - a branch broke off
+  - break off a corner
+  family: []
+  metaphor: null
+  now_you:
+    sentence: He ____ a piece of chocolate and gave it to me.
+    gap: full
+    accepted_lemmas:
+    - break off
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a large piece of ice broke off the glacier.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-145-2
+  form: break off
+  sense: 2
+  rank: 145
+  band: 6
+  separability: intransitive
+  definition: Stop speaking suddenly
+  definition_list: Stop speaking, especially suddenly
+  usage_pct: 28.0
+  example_context: “There is something that…” He broke off abruptly.
+  example_other_register: She broke off in mid-sentence when the door opened.
+  partners:
+  - break off mid-sentence
+  - break off to answer
+  - break off suddenly
+  family: []
+  metaphor: Picture a line of speech snapping in half.
+  now_you:
+    sentence: He started to speak, then ____ and looked away.
+    gap: full
+    accepted_lemmas:
+    - break off
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a line of speech snapping in half.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-145-3
+  form: break off
+  sense: 3
+  rank: 145
+  band: 6
+  separability: separable
+  definition: End a relationship, discussion or agreement
+  definition_list: Put an end to STH (relationship, discussion, talks, negotiations)
+  usage_pct: 24.0
+  example_context: They broke off diplomatic relations in 1986.
+  example_other_register: The two sides broke off talks after a week.
+  partners:
+  - break off talks
+  - break off an engagement
+  - break off relations
+  family: []
+  metaphor: Picture cutting the thread that connects two people.
+  now_you:
+    sentence: They ____ their engagement a month before the wedding.
+    gap: full
+    accepted_lemmas:
+    - break off
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: cutting the thread that connects two people.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-146-1
+  form: put off
+  sense: 1
+  rank: 146
+  band: 6
+  separability: separable
+  definition: Delay something until a later time
+  definition_list: Delay until a later time or date
+  usage_pct: 68.0
+  example_context: Now that I had more free time, there was no excuse to put off exercising any longer.
+  example_other_register: The match was put off because of the rain.
+  partners:
+  - put off a decision
+  - put off a meeting
+  - put off going to the doctor
+  family: []
+  metaphor: Picture pushing a task further along a calendar.
+  now_you:
+    sentence: Don't ____ your homework until Sunday night.
+    gap: full
+    accepted_lemmas:
+    - put off
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: pushing a task further along a calendar.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-146-2
+  form: put off
+  sense: 2
+  rank: 146
+  band: 6
+  separability: separable
+  definition: Make someone dislike or lose interest in something
+  definition_list: Cause to feel intense dislike
+  usage_pct: 27.5
+  example_context: The bad smell put everyone off.
+  example_other_register: The smell of the place put me off my food.
+  partners:
+  - put someone off
+  - put off by the price
+  - put off the idea
+  family:
+  - off-putting (adj.)
+  metaphor: Picture a bad smell that makes you step away.
+  now_you:
+    sentence: The long queue ____ me off the restaurant.
+    gap: verb_only
+    accepted_lemmas:
+    - put
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: a bad smell that makes you step away.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-147-1
+  form: come about
+  sense: 1
+  rank: 147
+  band: 6
+  separability: intransitive
+  definition: Happen, especially in a way that is not planned
+  definition_list: Take place or happen/occur, esp. unexpectedly
+  usage_pct: 81.5
+  example_context: I did not expect this to come about.
+  example_other_register: Nobody knows how the mistake came about.
+  partners:
+  - how did it come about
+  - come about by chance
+  - the change came about
+  family: []
+  metaphor: Picture something appearing from around a corner.
+  now_you:
+    sentence: Can you explain how this situation ____?
+    gap: full
+    accepted_lemmas:
+    - come about
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: something appearing from around a corner.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-148-1
+  form: close down
+  sense: 1
+  rank: 148
+  band: 6
+  separability: separable
+  definition: Stop operating permanently, or make something stop
+  definition_list: Stop operating or functioning
+  usage_pct: 87.0
+  example_context: Non-profitable companies were closed down.
+  example_other_register: The local bakery closed down after forty years.
+  partners:
+  - close down a shop
+  - close down a factory
+  - the business closed down
+  family:
+  - closedown (n.)
+  metaphor: null
+  now_you:
+    sentence: The cinema in our town ____ last year.
+    gap: full
+    accepted_lemmas:
+    - close down
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: the local bakery closed down after forty years.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-149-1
+  form: put in
+  sense: 1
+  rank: 149
+  band: 6
+  separability: separable
+  definition: Put one thing inside another; add or include it
+  definition_list: Put one thing inside another; include or insert
+  usage_pct: 50.0
+  example_context: You need to put in your contact details in case there is a problem.
+  example_other_register: Did you put in enough salt?
+  partners:
+  - put in a coin
+  - put something in a box
+  - put in a request
+  family:
+  - input (n., related)
+  metaphor: null
+  now_you:
+    sentence: Don't forget to ____ your name on the form.
+    gap: full
+    accepted_lemmas:
+    - put in
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: did you put in enough salt?.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-149-2
+  form: put in
+  sense: 2
+  rank: 149
+  band: 6
+  separability: separable
+  definition: Give time or effort to achieve something
+  definition_list: Invest or devote so as to achieve STH (time, effort, work)
+  usage_pct: 26.5
+  example_context: I put in ten hours a day at the office.
+  example_other_register: She put in long hours to finish the project.
+  partners:
+  - put in time
+  - put in effort
+  - put in a lot of work
+  family: []
+  metaphor: Picture putting coins into a machine to make it work.
+  now_you:
+    sentence: If you ____ the effort, you will see results.
+    gap: full
+    accepted_lemmas:
+    - put in
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: putting coins into a machine to make it work.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null
+- id: PHV-150-1
+  form: set about
+  sense: 1
+  rank: 150
+  band: 6
+  separability: not_separable
+  definition: Start doing something with a clear purpose
+  definition_list: Begin a course of action, usually with a specific purpose/objective in mind
+  usage_pct: 97.0
+  example_context: We set about laying the table before our guests arrived.
+  example_other_register: The new manager set about reorganising the office.
+  partners:
+  - set about a task
+  - set about doing
+  - set about fixing
+  family: []
+  metaphor: Picture rolling up your sleeves before starting work.
+  now_you:
+    sentence: After the storm, we ____ cleaning up the garden.
+    gap: full
+    accepted_lemmas:
+    - set about
+  image:
+    key: null
+    prompt: 'Simple flat illustration, no text, no letters: rolling up your sleeves before starting work.'
+    alt: null
+    status: pending
+  audio_key: null
+  status: unreviewed
+  source: ai
+  validated_by: null
+  validated_at: null

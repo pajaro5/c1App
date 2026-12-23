@@ -90,7 +90,7 @@ Estas tareas bloquean historias de código. Las hace Pablo, o alguien con criter
 | **C-05** | Banco de práctica UoE Parts 1–4: al menos 4 tareas completas por parte, con explicación por pregunta, validadas (CU-41). | H-702 | Iteración 7 |
 | **C-06** | Estrategia de cada parte del examen en menos de un minuto de lectura (CU-37a). | H-702, H-503 | Iteración 5 |
 | **C-07** | Banco de funciones (conceder, matizar, enfatizar…) y lista de estructuras C1 (`GrammarStructure`) con marco y ejemplo de otro tema. | H-503, H-504 | Iteración 5 |
-| **C-08** *(v0.8.20)* | Fichas del primer encuentro de las 288 acepciones PHaVE: definición, compañeros, ejemplo en otro registro, familia, metáfora (obligatoria en las idiomáticas), frase "Now you" y audio de Azure. **Las genera DeepSeek y no se revisan antes**; se corrigen por reporte (decisión de Pablo, `docs/specs/primer-encuentro.md` §7). | H-207 | Iteración 1 |
+| **C-08** *(v0.8.20)* | Fichas del primer encuentro de las 288 acepciones PHaVE: definición, compañeros, ejemplo en otro registro, familia, metáfora (obligatoria en las idiomáticas), frase "Now you" y audio de Azure. **No se revisan antes**; se corrigen por reporte (decisión de Pablo, `docs/specs/primer-encuentro.md` §7). *(docs-v0.8.34)* Texto hecho: v0.1.0 en `content/phave/encounters/`, redactado por Claude. Cada ficha lleva además una **imagen generada por IA** (decisión de Pablo, §5.4), pendiente de generar con `pnpm content:images`. | H-207 | Iteración 1 |
 | **C-09** *(v0.8.24)* | Catálogo de `ScoreBand`: foco, partes, subdestrezas y actividades por tramo para las 5 destrezas (`content/score-bands/score-bands.yaml`, borrador de Claude). Lo valida Pablo (CU-41). | H-108 (foco del slot), H-7xx | Iteración 2 |
 
 ---
@@ -499,6 +499,7 @@ Escenario: Otra cuenta en el mismo navegador
 **H-207 · Primer encuentro completo de las acepciones del núcleo** · L *(v0.8.12, decisión de Pablo)*
 Como estudiante, quiero conocer cada acepción nueva de PHaVE con su forma, significado, uso, ejemplos y familia de palabras, y usarla una vez, antes de repasarla.
 - CU: CU-31, CU-45 · Spec: `docs/specs/srs.md` §5.5, `docs/specs/primer-encuentro.md` §5 · Pantalla: `FirstEncounter` · `ExamTarget`: UoE 1, UoE 3 · Dependencias: H-202, C-08
+- *(docs-v0.8.34)* Incluye mostrar la imagen de la ficha (§5.4) si existe, con su `alt`, y el script `pnpm content:images`. El hueco de "Now you" puede ser `full` o `verb_only` (§5.1).
 ```gherkin
 Escenario: De captured a noticed
   Dado una acepción del núcleo en "captured" en la cola de hoy

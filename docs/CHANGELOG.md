@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.34` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.33` | 2026-12-22 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.32` | 2026-12-22 | v0.8.7 | v0.8.21 | v0.4.10 | v0.2 | 25 |
 | `docs-v0.8.31` | 2026-12-22 | v0.8.6 | v0.8.20 | v0.4.9 | v0.2 | 20 |
@@ -37,6 +38,24 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-23 · `docs-v0.8.34` · C-08: 288 fichas PHaVE y 3 decisiones del primer encuentro
+
+**Decisiones de Pablo (primer-encuentro.md):**
+- Umbral de "alto valor" al capturar: **Zipf 3,5** (≈ 3 por millón); entre 2,5 y 3,5 solo si está en C1.
+- **Imágenes generadas por IA** en cada ficha, en lugar de solo la metáfora en texto. Nueva §5.4.
+- La **calibración con anclas** se queda en la iteración 4.
+
+**Cambió:**
+- Nuevo `content/phave/encounters/band-1.yaml` a `band-6.yaml`: las 288 fichas (C-08) v0.1.0, `unreviewed`, redactadas por Claude como IA. README en la misma carpeta.
+- `primer-encuentro.md` v1.1: campo `image` y `now_you.gap` (`full` o `verb_only`) en §5.1; §5.4 de imágenes; regla de "Now you" en §5.2; columnas `image_*` en `content.encounter_cards`; §7 y §8 actualizadas.
+- Backlog: C-08 y H-207 incluyen la imagen y el script `pnpm content:images`.
+- `content/README.md`: fila de C-08.
+
+**Qué revisar (Dev):**
+- `content:validate` debe aceptar `image` y `now_you.gap`.
+- La comparación de "Now you" con `gap: verb_only` acepta solo el verbo.
+- Proveedor de imágenes **[Revisar]**: se recomienda Azure OpenAI; DeepSeek no genera imágenes.
 
 ## 2026-12-22 · `docs-v0.8.33` · ADR-041: el tutor es la IA, sin tutor humano
 
