@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.4.9
+**Estado:** Borrador v0.4.10
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.4.10 (P0-33):** el OCR en el navegador (ADR-032) y la importación de Kindle quedan para R7, después del MVP; en el MVP el texto del libro entra solo pegado (`docs/politica-contenido.md` §5).
 
 **Cambios en v0.4.9 (P0-10):** notificaciones y ciclo semanal en `docs/specs/notificaciones.md`: canales (en la app, correo y Web Push opcional desde R1 para el recordatorio diario), catálogo por rol, sin rachas ni culpa, correos sin contenido de aprendizaje, ciclo de la `WeeklyReview` (estados `in_progress`, `lapsed`, `cancelled`; día 7 y día 10), modo evaluación inicial, autorrevisión sin tutor, preferencias y horas de silencio. Nuevo módulo **notifications** (único que envía correo y push) y puerto `PushSender`. Variables `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
 
@@ -174,7 +176,7 @@ Cada módulo es dueño de su esquema en PostgreSQL. **Ningún módulo lee las ta
 | `LlmEvaluator` | Rúbricas, preguntas del capítulo, pasada de mejora, validación de ítems | DeepSeek (ADR-039, `docs/specs/llm.md`) | Salida en JSON validada con esquema; temperatura baja; versión de prompt registrada |
 | `SpeechRecognizer` | Speaking, shadowing: transcripción y evaluación de pronunciación | Azure AI Speech; Google solo transcribe (ADR-034) | Audio solo si el estudiante lo entrega; prosodia solo en `en-US` (`docs/specs/voz.md`) |
 | `SpeechSynthesizer` *(v0.4.0)* | Audio del banco (pregenerado) y frases dinámicas con caché | Azure; Google de respaldo; ElevenLabs solo en scripts de contenido | `docs/specs/voz.md` §3–4 |
-| `TextRecognizer` | OCR de la página del libro | Tesseract en el navegador (MVP) | La foto no sale del dispositivo en el MVP |
+| `TextRecognizer` | OCR de la página del libro | Tesseract en el navegador (R7, después del MVP) | La foto no sale del dispositivo |
 | `Mailer` | Enlaces mágicos, alertas | Proveedor SMTP transaccional | Solo lo usa `notifications` (y Auth.js para el enlace mágico) |
 | `PushSender` *(v0.4.9)* | Web Push de la PWA | `web-push` con claves VAPID | Opcional; recordatorio diario y mensajes del tutor |
 | `IdentityProvider` | Inicio de sesión | Google OIDC + enlace mágico | — |
@@ -641,7 +643,7 @@ c1-app/
 | IndexedDB | Dexie | API simple y consultas por índice |
 | SRS | ts-fsrs | Implementación de referencia de FSRS en TypeScript |
 | Autenticación | Auth.js para SvelteKit | Google OIDC + enlace mágico |
-| OCR | Tesseract.js en el navegador | Sin costo de servidor; la foto no sale del dispositivo |
+| OCR (R7) | Tesseract.js en el navegador | Sin costo de servidor; la foto no sale del dispositivo |
 | Tests | Vitest, Playwright | Unidad, integración y extremo a extremo |
 | Logs | pino (JSON) | Sin datos personales en los logs |
 
@@ -771,7 +773,7 @@ flowchart LR
 | **029** | **Autenticación delegada** (Google OIDC + enlace mágico) | Contraseñas propias | No custodiar contraseñas; menos superficie de ataque |
 | **030** | **Docker Compose en un Droplet** con Caddy; Spaces para archivos y copias | Kubernetes; plataforma administrada | Proporcional a 20 usuarios; barato; reproducible en el PC |
 | **031** | **Adaptadores falsos** para todos los servicios externos, por defecto en desarrollo y tests | Usar servicios reales siempre | Desarrollo sin costo; tests deterministas |
-| **032** | **OCR en el navegador** para el MVP | OCR en el servidor | Sin costo; la foto del libro no sale del dispositivo |
+| **032** | **OCR en el navegador** cuando se construya (R7, después del MVP; v0.4.10) | OCR en el servidor | Sin costo; la foto del libro no sale del dispositivo |
 | **033** *(v0.2)* | **Contenido como datos versionados en el repositorio** (`content/`, YAML o JSON) validado con Zod en CI (`pnpm content:validate`) e importado con un script idempotente | Editor de contenido en la app; hoja de cálculo externa | El experto trabaja en paralelo al código; cada cambio tiene historia y revisión; ningún ítem sin `ExamTarget` ni estado de validación llega a producción. Un editor en la app se reconsidera con más de un autor de contenido |
 | **034** *(v0.4.0)* | **Voz:** Azure AI Speech como principal (TTS, ASR y evaluación de pronunciación, con prosodia solo en `en-US`); Google Cloud TTS y STT de respaldo, sin evaluación; ElevenLabs solo TTS fuera de línea para contenido; Edge TTS no es proveedor de producción (`docs/specs/voz.md`) | ElevenLabs principal; Google principal; solo Edge TTS | Único proveedor con evaluación de pronunciación y prosodia además de TTS y ASR; un solo DPA para lo que toca la voz del estudiante; en tiempo real no guarda audio. Decisión de Pablo, 2026-12-22 (P0-27, tarjetas #59 y #119) |
 | **039** *(v0.4.0)* | **LLM: DeepSeek** por la API oficial, **solo `deepseek-flash`** para todos los usos. Datos minimizados y sin identificadores; exclusión del entrenamiento pedida por escrito; autorización de transferencia internacional del estudiante; sin fallback de LLM (queda pendiente); calibración con las anclas antes de mostrar bandas (`docs/specs/llm.md`) | Claude (Sonnet + Haiku); Gemini Flash; OpenAI | Costo más bajo (< USD 0,10 por estudiante y mes) y continuidad con el uso previo de Pablo. Riesgo aceptado: datos procesados en China con una política que permite entrenar. Mitigado con minimización, exclusión, autorización y la puerta de salida del puerto. Decisión de Pablo, 2026-12-22 (P0-27) |

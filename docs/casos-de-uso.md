@@ -3,7 +3,16 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.20. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.21. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.21 (P0-33, P0-34):**
+- Diagramas coherentes con S3: CU-16→14 y CU-32→14 pasan a include sin condición; CU-16 extiende a CU-37 y CU-38 (Writing o Speaking); CU-52 extiende a CU-56; CU-50 extiende a CU-49; CU-25 extiende a CU-52. CU-45 ya no incluye a CU-31.
+- CU-17 queda absorbido por CU-44.
+- CU-33a no tiene `ExamTarget` (motivación).
+- CU-48 pasa a Must, con la ADR corregida.
+- Matriz §6 completa para los CU del MVP; hueco de Listening y Speaking documentado en §6.1.
+- OCR en R7.
+- Referencia al mapeo FSRS corregida (srs.md §4.3).
 
 **Cambios en v0.8.20 (P0-23):** lectura y escritura del capítulo (CU-36, CU-32, CU-15b, CU-33, CU-15, CU-44) en `docs/specs/lectura-escritura.md`; banco, práctica por partes y mapa (CU-41, CU-37, CU-37a, CU-57, CU-57a, CU-19) en `docs/specs/practica-examen.md`. Nuevas RN-87 a RN-92.
 
@@ -58,7 +67,7 @@
 |---|---|---|
 | S1 | **D1 cerrada (v0.8.5):** uso particular con piloto cerrado (hasta 20 adultos invitados, sin pagos, una instancia). Antes: el sistema se modelaba para n = 1, con actores futuros marcados como `«futuro»`. | Si la app pasa al colegio o a un producto comercial, solo se activa el paquete G sin rehacer el resto. |
 | S2 | Los casos de uso describen **objetivos del usuario**, no pantallas ni botones. | Un caso de uso que dice "pulsar Guardar" es una especificación de UI, no un requisito. |
-| S3 | `«include»` solo se usa para comportamiento **obligatorio y reutilizado**. `«extend»` solo para comportamiento **opcional o condicional**. | El mal uso de include/extend es el error más común en estos diagramas; los vuelve ilegibles. |
+| S3 | `«include»` solo se usa para comportamiento **obligatorio y reutilizado**, sin condición. `«extend»` solo para comportamiento **opcional o condicional**, con la condición entre corchetes. **v0.8.21:** un caso incluido que recibe una lista (CU-14 recibe los ítems objetivo) puede recibirla vacía; eso no es una condición. | El mal uso de include/extend es el error más común en estos diagramas; los vuelve ilegibles. |
 | S4 | Los servicios externos (LLM, ASR) son **actores secundarios**, no casos de uso. | Están fuera de la frontera del sistema y se pueden reemplazar (ADR-004). |
 | S5 | La regla central de la propuesta se mantiene: **el SRS programa ítems léxicos; los ejercicios son vistas del ítem según su estado.** | Por eso "Practicar ítem" es un caso de uso generalizado con cuatro especializaciones (diagrama C). |
 | S6 | **Regla de alineación (propuesta §5):** todo caso de uso que produce una `Task` declara su `ExamTarget` (paper · parte · criterio). | Si un caso de uso no puede declararlo, no entra al catálogo, o entra como "motivación" con tope de tiempo. |
@@ -322,7 +331,6 @@ rectangle "App C1" {
   usecase "CU-42 Pedir explicación\n\"¿por qué?\"" as UC42
   usecase "CU-15a Proponer\ntarea semanal" as UC15a
   usecase "CU-16 Evaluar producción\ncon rúbrica C1" as UC16
-  usecase "CU-17 Revisar feedback\ny reescribir" as UC17
   usecase "CU-18 Impugnar\nuna evaluación" as UC18
   usecase "CU-14 Registrar intento\ny reprogramar (FSRS)" as UC14
 }
@@ -330,8 +338,7 @@ rectangle "App C1" {
 R --> UC15a
 A --> UC15
 UC15 ..> UC16 : <<include>>
-UC16 ..> UC14 : <<include>>\n[por cada ítem del\nrepertorio usado]
-UC17 ..> UC15 : <<extend>>\n[el aprendiz quiere\nmejorar su texto]
+UC16 ..> UC14 : <<include>>
 UC18 ..> UC16 : <<extend>>\n[el aprendiz no está\nde acuerdo con la nota]
 UC42 ..> UC16 : <<extend>>\n[el aprendiz pide\nentender la corrección]
 UC15 <|-- UC151
@@ -469,7 +476,7 @@ UC29a ..> UC29 : <<extend>>\n[libro físico]
 UC29b ..> UC29 : <<extend>>\n[libro en Kindle]
 UC31 ..> UC30 : <<extend>>\n[triage = alto valor]
 UC31 ..> UC14 : <<include>>
-UC32 ..> UC14 : <<include>>\n[si la pregunta usa\nítems del repertorio]
+UC32 ..> UC14 : <<include>>
 UC15 <|-- UC33
 UC33a ..> UC33 : <<extend>>\n[semana con tarea\nde motivación]
 UC33 ..> UC16 : <<include>>
@@ -523,8 +530,8 @@ UC43 ..> UC39 : <<include>>
 UC40 ..> UC39 : <<include>>
 UC37a ..> UC37 : <<extend>>\n[primera vez en la parte\no a pedido]
 UC42 ..> UC37 : <<extend>>\n[respuesta incorrecta]
-UC37 ..> UC16 : <<include>>\n[Writing o Speaking]
-UC38 ..> UC16 : <<include>>\n[Writing o Speaking]
+UC16 ..> UC37 : <<extend>>\n[la parte es de\nWriting o Speaking]
+UC16 ..> UC38 : <<extend>>\n[el simulacro incluye\nWriting o Speaking]
 UC38 ..> UC39 : <<include>>
 UC16 -- LLM
 UC16 -- ASR
@@ -565,7 +572,7 @@ R --> UC45
 A --> UC46
 A --> UC15
 UC47 -- LEX
-UC45 ..> UC31 : <<include>>
+' v0.8.21: CU-45 deja los ítems listos; el primer encuentro (CU-31) ocurre después, en la sesión (CU-10)
 UC15 ..> UC15b : <<include>>
 UC44 ..> UC15 : <<extend>>\n[borrador entregado\nen modo dos pasadas]
 UC44 ..> UC16 : <<include>>
@@ -631,7 +638,7 @@ UC56 ..> UC57 : <<include>>
 UC57a ..> UC57 : <<extend>>\n[toca una celda]
 UC51b ..> UC57a : <<extend>>\n[fijar desde la evidencia]
 UC56 ..> UC50 : <<include>>
-UC56 ..> UC52 : <<include>>\n[al menos 1 producción]
+UC52 ..> UC56 : <<extend>>\n[hay producciones\nde la semana]
 UC51 ..> UC56 : <<extend>>\n[decisión = ajustar]
 A --> UC55
 T --> UC49
@@ -642,14 +649,14 @@ A --> UC48
 A --> UC53
 R --> UC54
 UC54 --> T
-UC49 ..> UC50 : <<include>>\n[al elegir un estudiante]
+UC50 ..> UC49 : <<extend>>\n[el tutor elige\nun estudiante]
 UC50 ..> UC48 : <<include>>
 UC51 ..> UC51c : <<include>>
 UC51 ..> UC40 : <<include>>\n[recalcula el PlanSnapshot]
 UC51a ..> UC51 : <<extend>>
 UC51b ..> UC51 : <<extend>>
 UC52 ..> UC16 : <<include>>\n[muestra las bandas del LLM]
-UC52 ..> UC25 : <<include>>\n[si tutor y LLM difieren]
+UC25 ..> UC52 : <<extend>>\n[tutor y LLM difieren]
 UC16 -- LLM
 
 note right of UC51c
@@ -700,7 +707,7 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 | CU-15 | Realizar tarea C1 semanal | Aprendiz | D | Should (solo writing al inicio) |
 | CU-15a | Proponer tarea semanal | Reloj | D | Could |
 | CU-16 | Evaluar producción con rúbrica | Sistema (incluido) | D | Should |
-| CU-17 | Revisar feedback y reescribir | Aprendiz | D | Could |
+| CU-17 | ~~Revisar feedback y reescribir~~ **Absorbido por CU-44 (v0.8.21)** | Aprendiz | D | — |
 | CU-18 | Impugnar una evaluación | Aprendiz | D | Should |
 | CU-19 | Consultar mi repertorio (y 19a, 19b) | Aprendiz | E | Must |
 | CU-20 | Ver progreso | Aprendiz | E | Should |
@@ -718,14 +725,14 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 | ID | Caso de uso | Actor primario | Paquete | ExamTarget | Prioridad MVP |
 |---|---|---|---|---|---|
 | CU-29 | Capturar palabra o chunk durante la lectura | Aprendiz | H | Indirecto: alimenta UoE 1–4 vía SRS | **Must** (canal manual) |
-| CU-29a | Capturar desde foto de la página (OCR) | Aprendiz | H | Igual que CU-29 | Should |
+| CU-29a | Capturar desde foto de la página (OCR) | Aprendiz | H | Igual que CU-29 | Could (R7, después del MVP; v0.8.21) |
 | CU-29b | Importar desde Kindle | Aprendiz | H | Igual que CU-29 | Could |
 | CU-30 | Clasificar la captura (triage) | Sistema (incluido) | H | — (protege la carga del SRS) | **Must** |
 | CU-30a | Proponer el chunk que contiene la palabra | Sistema (incluido) | H | UoE 1, 4 (colocaciones) | Must |
 | CU-31 | Completar el primer encuentro | Aprendiz | H | **UoE 3** (familia de palabras), UoE 1 | **Must** |
 | CU-32 | Responder preguntas del capítulo | Aprendiz | H | **Reading 5, 7, 8** | **Must** (literal + inferencia) |
 | CU-33 | Realizar producción creativa del capítulo | Aprendiz | H | **Writing 1 o 2** según el género | **Must** (1 por semana) |
-| CU-33a | Crear meme con chunk obligatorio | Aprendiz | H | Motivación (≤ 10 % del tiempo) | Could |
+| CU-33a | Crear meme con chunk obligatorio | Aprendiz | H | **Ninguno:** tarea de motivación (RN-19, ≤ 10 % del tiempo). No mueve estimaciones; solo registra el uso del chunk (CU-14) | Could |
 | CU-34 | Conversar en el club de lectura | Aprendiz | H | **Speaking 3, 4** | Should |
 | CU-35 | Estimar cobertura léxica del capítulo | Sistema (incluido) | H | — (adecuación del input) | Should |
 | CU-36 | Registrar libro y capítulo | Aprendiz | H | — | **Must** |
@@ -752,7 +759,7 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 
 | ID | Caso de uso | Actor primario | Paquete | ExamTarget | Prioridad MVP |
 |---|---|---|---|---|---|
-| CU-48 | Ver trayectoria hacia la meta | Aprendiz / Tutor | K / E | Las 5 destrezas | Should |
+| CU-48 | Ver trayectoria hacia la meta | Aprendiz / Tutor | K / E | Las 5 destrezas | **Must** (v0.8.21: está en el hilo del MVP, R4) |
 | CU-49 | Ver panel de estudiantes por excepción | Tutor | K | — | **Must** |
 | CU-50 | Ver progreso de un estudiante | Tutor | K | Las 5 destrezas | **Must** |
 | CU-51 | Ajustar el plan del estudiante | Tutor | K | Cambia el reparto por paper | **Must** (peso, ritmo, tarea) |
@@ -1109,7 +1116,7 @@ Escenario: Reconocer no basta para subir de estado
 3. El aprendiz reconstruye el texto por escrito.
 4. El sistema envía la reconstrucción al Evaluador LLM con el texto original y los ítems objetivo.
 5. El sistema muestra una comparación alineada: qué chunks objetivo aparecieron, cuáles se reemplazaron por paráfrasis y cuáles faltaron.
-6. Se ejecuta CU-14 para cada ítem objetivo, según la tabla de mapeo calidad → nota FSRS (propuesta §6.1).
+6. Se ejecuta CU-14 para cada ítem objetivo, según la tabla de mapeo calidad → nota FSRS (`docs/specs/srs.md` §4.3, `map-v1`).
 
 **Flujos alternativos**
 - **1a.** El aprendiz pide una tercera escucha: se permite y se registra (influye en la nota).
@@ -1130,7 +1137,7 @@ Escenario: Reconocer no basta para subir de estado
 | **Postcondiciones** | `ReviewLog` guardado con el intento crudo, la nota, el estado anterior y el nuevo, y la versión de la función de mapeo. |
 
 **Flujo principal**
-1. Recibe el ítem, el intento crudo, el tipo de mecánica y la evaluación.
+1. Recibe la lista de ítems objetivo (puede estar vacía: entonces no reprograma nada; S3), el intento crudo, el tipo de mecánica y la evaluación.
 2. Aplica la función de mapeo calidad → nota FSRS (Again, Hard, Good, Easy).
 3. Calcula la nueva fecha con FSRS.
 4. Evalúa la transición de estado de dominio según RN-04.
@@ -1277,7 +1284,7 @@ Escenario: Término propio del libro
 3. El aprendiz entrega.
 4. El sistema ejecuta CU-16 con la rúbrica de Writing y las muestras ancla del género.
 5. El sistema muestra las bandas por criterio, la evidencia, qué chunks usó bien y una reformulación.
-6. El aprendiz puede reescribir (CU-17); la segunda versión se evalúa y se compara con la primera.
+6. El aprendiz puede reescribir con la pasada de mejora (CU-44, que absorbe a CU-17 desde v0.8.21); la segunda versión se evalúa y se compara con la primera.
 
 **Flujos alternativos**
 - **1a.** Semana de motivación → CU-33a: meme con un chunk obligatorio sobre una plantilla genérica o un dibujo propio. Se evalúa solo el uso correcto del chunk, no con la rúbrica de Writing.
@@ -1361,10 +1368,10 @@ Escenario: Rotación de géneros
 **Criterios de aceptación**
 ```gherkin
 Escenario: Sugerencia con marco, sin frase resuelta
-  Dado un borrador con la frase "I think the Reaping is unfair because children die."
+  Dado un borrador con la frase "I think the salt tax is unfair because families go hungry."
   Cuando el sistema sugiere una mejora para esa frase
   Entonces muestra el rasgo "cleft sentence" y el marco "What … is that …"
-  Y el ejemplo no contiene las palabras "Reaping", "unfair" ni "children"
+  Y el ejemplo no contiene las palabras "salt", "tax", "unfair" ni "families"
 
 Escenario: Comparación entre versiones
   Dado que el aprendiz reescribió 3 frases
@@ -1384,7 +1391,7 @@ Escenario: Comparación entre versiones
 | **Principio pedagógico** | Selección por frecuencia de formas **y acepciones** (P18, Garnier y Schmitt). |
 | **ExamTarget** | **UoE 1** · Speaking (Lexical Resource) · Writing 2 informal. |
 | **Precondiciones** | La lista está importada y validada (CU-47). |
-| **Postcondiciones de éxito** | Nuevos `LearnerItem` en estado "Capturado", con origen "núcleo", listos para el primer encuentro (CU-31). |
+| **Postcondiciones de éxito** | Nuevos `LearnerItem` en estado "Capturado", con origen "núcleo", listos para el primer encuentro, que ocurre después, en la sesión (CU-10 → CU-31). CU-45 no incluye a CU-31 (v0.8.21). |
 
 **Flujo principal**
 1. Al generar la cola diaria (CU-09), el sistema calcula cuántos ítems nuevos puede añadir (RN-01) y reserva como máximo la mitad para el núcleo.
@@ -1504,13 +1511,13 @@ Escenario: Ajuste que viola una guarda
 | **Actor primario** | Tutor |
 | **Objetivo** | Tomar al menos una decisión por semana sobre el plan de cada estudiante (D10). |
 | **Precondiciones** | `TutorLink` activo; existe una `WeeklyReview` pendiente para la semana. |
-| **Postcondiciones de éxito** | `WeeklyReview` en estado "hecha", con decisión, motivo y mensaje; al menos una `TutorReview`; si la decisión es ajustar, un `PlanAdjustment` (CU-51); las estimaciones provisionales de las producciones revisadas pasan a definitivas. |
+| **Postcondiciones de éxito** | `WeeklyReview` en estado "hecha", con decisión, motivo y mensaje; al menos una `TutorReview` **si hubo producciones** (3a); si la decisión es ajustar, un `PlanAdjustment` (CU-51); las estimaciones provisionales de las producciones revisadas pasan a definitivas. |
 | **Disparador** | El tutor abre la revisión desde el panel (CU-49) o desde la alerta (CU-54). |
 
 **Flujo principal**
 1. El sistema muestra el resumen de la semana del estudiante (CU-50): señales, trayectoria, dosis por paper, mensajes del estudiante y su **mapa de conocimiento** con las celdas que cambiaron esta semana (CU-57).
 2. El sistema propone una **decisión por defecto** basada en los datos, con su justificación.
-3. El tutor revisa al menos una producción (CU-52).
+3. Si hay producciones de la semana, el tutor revisa al menos una (CU-52, que extiende a CU-56).
 4. El tutor elige: **mantener** el plan, **ajustar** (CU-51) o **asignar** una tarea (CU-51a), y escribe el motivo.
 5. El tutor escribe un mensaje breve para el estudiante (o acepta uno sugerido y lo edita).
 6. El sistema guarda la revisión, recalcula el plan si hace falta y notifica al estudiante.
@@ -1616,7 +1623,7 @@ Muestra, por destreza, la estimación actual con su intervalo y la trayectoria e
 | CU-37 / 38 | Assessment, ExamTarget | 011, 012 | Alineación constructiva | Ítems con errores; estimación engañosa |
 | CU-44 | Draft, GrammarStructure, Attempt | 015, 016 | Pushed output; fluidez vs. complejidad | Evitación; la IA escribe por el aprendiz |
 | CU-45 / 47 | ReferenceList, ReferenceEntry, LexicalSense | 013, 014 | Selección por frecuencia de acepciones | Huecos de phrasal verbs; datos sin licencia |
-| CU-48 | Trajectory, Assessment | 019 | Metas y retroalimentación sobre el progreso | Desviaciones detectadas tarde |
+| CU-48 | Trajectory, Estimate | 023 (provisionales); `specs/puntuacion.md` §5 | Metas y retroalimentación sobre el progreso | Desviaciones detectadas tarde |
 | CU-49 / 50 | TutorLink, señales | 018 | — | Sobrecarga del tutor; privacidad |
 | CU-51 / 51c | PlanAdjustment, PlanSnapshot | 017, 021 | Andamiaje del experto; autonomía | Ajustes que rompen la alineación |
 | CU-52 | TutorReview, AnchorSample | 020 | Evaluación de referencia humana | Inconsistencia del LLM |
@@ -1624,6 +1631,14 @@ Muestra, por destreza, la estimación actual con su intervalo y la trayectoria e
 | CU-56 | WeeklyReview, TutorReview, PlanAdjustment | 023 | Acompañamiento experto regular | Estudiante sin seguimiento; tutor sobrecargado |
 | CU-02 / 59 / 60 | PlacementSession, Assessment, PlanSnapshot | 019, 017 | Diagnóstico inicial; andamiaje desde el punto de partida | Plan genérico; estimación inicial imprecisa |
 | CU-57 / 57a / 58 | Subskill, MasterySnapshot, Attempt | 024 | Metacognición; decisiones basadas en evidencia | Decisiones a ciegas; contenido "enlatado" |
+| CU-09 *(v0.8.21)* | Session, PlanSnapshot | 001, 017 | Práctica distribuida; carga controlada | Sesiones largas o vacías |
+| CU-15 / 15b *(v0.8.21)* | Task, Draft, GrammarStructure | 012, 016 | Planificación previa (Skehan) | Escritura sin plan; evitación |
+| CU-19 *(v0.8.21)* | LearnerItem (estado) | 006, 014 | Autonomía; conciencia del progreso | Ilusión de dominio |
+| CU-36 *(v0.8.21)* | Book, Chapter | 010 | Lectura extensa con interés propio | Derechos de autor; fuga de texto privado |
+| CU-41 *(v0.8.21)* | ExamItem (estado, versión) | 011, 033 | Alineación constructiva | Ítems con errores |
+| CU-42 *(v0.8.21)* | Attempt, Feedback | 004 | Feedback explicativo | Corrección sin comprensión |
+| CU-43 *(v0.8.21)* | Task, Attempt | 011, 012 | Input auténtico | Listening sin práctica |
+| CU-53 / 54 *(v0.8.21)* | TutorComment, Notification | 018, 023 | Relación tutor–estudiante | Comunicación fuera de la app; alertas que cansan |
 
 ### 6.1 Cobertura del examen
 
@@ -1643,9 +1658,11 @@ Cada parte del examen debe estar cubierta por al menos dos casos de uso: uno de 
 | Writing 2 Email, propuesta, informe, reseña | CU-15.2–15.5, CU-38 | CU-33 (géneros del capítulo), CU-44, CU-45 (phrasal verbs en registro informal) |
 | Listening 1, 3, 4 | CU-37, CU-38 | CU-43 (audio auténtico con preguntas de actitud) |
 | Listening 2 Sentence completion | CU-37, CU-38 | CU-12 (dictogloss) |
-| Speaking 1 Entrevista | CU-37 | CU-34 |
-| Speaking 2 Long turn | CU-37 | CU-13 (shadowing) |
+| Speaking 1 Entrevista | CU-37 (R5) | CU-34 |
+| Speaking 2 Long turn | CU-37 (R5) | CU-34 (turno largo en el club, v0.8.21); CU-13 como apoyo de fluidez |
 | Speaking 3–4 Colaborativa y discusión | CU-37 | CU-34 (club de lectura) |
+
+> **Hueco conocido (v0.8.21): Listening y Speaking en el MVP.** El MVP (R1–R4) no tiene práctica de formato examen ni habilidad subyacente para Listening y Speaking: CU-43, CU-12, CU-13 y CU-34 son Should o Could y llegan en **R5**. Es una decisión de alcance (propuesta §12), no un olvido. Mientras tanto, la estimación de esas dos destrezas queda provisional y la trayectoria lo dice. Speaking 1 y 2 se cubren en R5 con CU-37 (Speaking) y CU-34. El club de lectura incluye un turno largo de 1 minuto sobre el capítulo para Part 2 **[Revisar]**, y CU-13 (shadowing) queda como apoyo de fluidez, no como cobertura de Part 2.
 
 > **Hueco cerrado en v0.2:** Listening solo tenía dictogloss como habilidad subyacente, que entrena Part 2 pero no las partes de actitud y opinión. Se añadió CU-43: audios auténticos (podcasts, entrevistas) con preguntas sobre actitud, opinión y propósito.
 
@@ -1656,7 +1673,7 @@ Cada parte del examen debe estar cubierta por al menos dos casos de uso: uno de 
 1. ~~Decidir D12~~ **Cerrada (v0.8.5): lectura primero.**
 2. **Empezar la pista de contenido** del backlog (§4): C-01 (banco del bloque 1) y C-03 (subdestrezas) antes de la iteración 1.
 3. **Seguir con el Mago de Oz** (Anki + libreta) hasta R1; luego pasar el SRS a la app.
-4. **Diagramas de secuencia** para CU-44, CU-29 (con OCR y sin conexión), CU-33, CU-10, CU-51 y CU-52, antes de sus iteraciones.
+4. **Diagramas de secuencia** para CU-44, CU-29 (sin conexión; el OCR llega en R7), CU-33, CU-10, CU-51 y CU-52, antes de sus iteraciones.
 5. **Diagrama de estados** del `LearnerItem` (vale para acepciones y estructuras), antes de la iteración 2.
 6. **Detallar R5 y R6** como historias cuando el MVP esté en la iteración 6.
 7. ~~Cerrar D1 y D7~~ **Cerradas (v0.8.5)**, junto con D3 y D4 (propuesta §13). D6 queda como supuesto hasta la decisión de inscripción; D8 está cerrada.

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tutor · learnability</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F6E6E}a:hover{color:#0A4F4F}
+button{font-family:inherit}
+:focus-visible{outline:3px solid #0F6E6E;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1280px; min-height: 800px; box-sizing: border-box; background: #F6F7F8; font-family: Inter, system-ui, sans-serif; color: #16181D; padding: 32px 48px; display: flex; flex-direction: column; gap: 18px">
+  <div>
+    <p style="margin: 0; font-size: 13px; color: #555B66">Content · PHaVE band 1 · sense 2 of 4</p>
+    <h1 style="margin: 2px 0 0; font-size: 26px; font-weight: 700">Set learnability: <em>put off</em> ("postpone")</h1>
+  </div>
+  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 18px">
+    <section style="background: #FFFFFF; border-radius: 16px; padding: 16px 18px; border: 1px solid #E3E6EA; display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 600">Evidence from your students</h2>
+      <table style="border-collapse: collapse; font-size: 14px; width: 100%">
+        <thead><tr style="text-align: left; color: #555B66"><th style="padding: 6px 0">Students</th><th>Attempts</th><th>First-try success</th><th>Avg. reviews to "With cue"</th></tr></thead>
+        <tbody><tr style="border-top: 1px solid #E3E6EA"><td style="padding: 6px 0">4</td><td>37</td><td>41 %</td><td>5.2</td></tr></tbody>
+      </table>
+      <p style="margin: 0; font-size: 13px; color: #555B66">Compared with the band average: 58 % first-try success and 3.4 reviews.</p>
+      <p style="margin: 0; font-size: 13px; color: #555B66">Only aggregated numbers are shown. Students' texts are never shown here.</p>
+    </section>
+    <fieldset style="background: #FFFFFF; border-radius: 16px; padding: 16px 18px; border: 1px solid #E3E6EA; display: flex; flex-direction: column; gap: 8px; margin: 0">
+      <legend style="float: left; width: 100%; padding: 0; margin-bottom: 4px; font-size: 17px; font-weight: 600">Learnability</legend>
+      <label style="display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 15px; clear: both"><input type="radio" name="l" style="width: 20px; height: 20px; margin: 0"> Directional (literal: "put the box off the table")</label>
+      <label style="display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 15px"><input type="radio" name="l" style="width: 20px; height: 20px; margin: 0"> Aspectual</label>
+      <label style="display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 15px"><input type="radio" name="l" checked style="width: 20px; height: 20px; margin: 0"> Idiomatic</label>
+      <label style="font-size: 13px; color: #555B66">Reason (required)<textarea rows="3" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; border: 1px solid #767E89; border-radius: 10px; padding: 8px 12px; font-size: 15px; font-family: inherit">Low first-try success; meaning is not predictable from "off".</textarea></label>
+      <button type="button" style="display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 12px; background: #0F6E6E; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; border: 0; width: 100%; cursor: pointer">Save</button>
+      <p style="margin: 0; font-size: 13px; color: #555B66">Changes initial FSRS difficulty for new items only (ADR-036).</p>
+    </fieldset>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
