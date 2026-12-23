@@ -14,15 +14,19 @@ text: |
 words: 231
 origin: synthetic
 bands:
-  content: null
-  communicative_achievement: null
-  organisation: null
-  language: null
+  content: 4
+  communicative_achievement: 3
+  organisation: 3
+  language: 3
 justification:
-  content: ''
-  communicative_achievement: ''
-  organisation: ''
-  language: ''
-graded_by: null
-graded_at: null
+  content: "Both methods and a justified choice are present; development is moderate."
+  communicative_achievement: "Clear essay form with a mostly neutral tone, slightly conversational in places."
+  organisation: "Clear paragraphs; \"On the one hand\" and \"On the other hand\" are used for two topics, not a contrast."
+  language: "Everyday range, mostly accurate; \"like someone said\" and \"decide a time\" are slips."
+grading_runs:
+  - {content: 4, communicative_achievement: 3, organisation: 3, language: 3}
+  - {content: 4, communicative_achievement: 3, organisation: 3, language: 3}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

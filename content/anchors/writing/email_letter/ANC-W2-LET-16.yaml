@@ -21,15 +21,19 @@ text: |
 words: 272
 origin: synthetic
 bands:
-  content: null
-  communicative_achievement: null
-  organisation: null
-  language: null
+  content: 5
+  communicative_achievement: 5
+  organisation: 5
+  language: 5
 justification:
-  content: ''
-  communicative_achievement: ''
-  organisation: ''
-  language: ''
-graded_by: null
-graded_at: null
+  content: "All points are developed; the council's claim is examined with evidence."
+  communicative_achievement: "Persuasive and controlled voice for a newspaper reader."
+  organisation: "Cohesive throughout: \"To cut the service further on that basis\", \"There are, moreover, alternatives\"."
+  language: "Wide and exact: \"would be to create a self-fulfilling prophecy\"."
+grading_runs:
+  - {content: 5, communicative_achievement: 5, organisation: 5, language: 5}
+  - {content: 5, communicative_achievement: 5, organisation: 5, language: 5}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

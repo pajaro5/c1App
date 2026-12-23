@@ -11,13 +11,17 @@ long_pauses: 8
 words_per_minute: 111
 origin: synthetic
 bands:
-  grammatical_resource: null
-  lexical_resource: null
-  discourse_management: null
+  grammatical_resource: 1
+  lexical_resource: 1
+  discourse_management: 1
 justification:
-  grammatical_resource: ''
-  lexical_resource: ''
-  discourse_management: ''
-graded_by: null
-graded_at: null
+  grammatical_resource: "Basic errors in most sentences: \"They make an operation\", \"The doctors no relax\"."
+  lexical_resource: "Very limited: \"Is more relax\" and repeated \"like\" and \"want\"."
+  discourse_management: "Short, broken contributions with 8 long pauses in 45 seconds."
+grading_runs:
+  - {grammatical_resource: 1, lexical_resource: 1, discourse_management: 1}
+  - {grammatical_resource: 1, lexical_resource: 1, discourse_management: 1}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

@@ -21,15 +21,19 @@ text: |
 words: 246
 origin: synthetic
 bands:
-  content: null
-  communicative_achievement: null
-  organisation: null
-  language: null
+  content: 5
+  communicative_achievement: 4
+  organisation: 4
+  language: 4
 justification:
-  content: ''
-  communicative_achievement: ''
-  organisation: ''
-  language: ''
-graded_by: null
-graded_at: null
+  content: "All points are developed, including who the course suits."
+  communicative_achievement: "Courteous and tactful: \"I would not hesitate to recommend the course\"."
+  organisation: "Well ordered; \"Firstly\", \"Secondly\", \"Lastly\" are effective but formulaic."
+  language: "Complex forms are well controlled: \"What I found most useful was the outdoor session\"."
+grading_runs:
+  - {content: 5, communicative_achievement: 4, organisation: 4, language: 4}
+  - {content: 5, communicative_achievement: 5, organisation: 4, language: 4}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

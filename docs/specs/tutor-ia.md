@@ -63,7 +63,7 @@
 - **Evaluación inicial, bloque 3 (RN-46):** igual que cualquier otra producción. Ya no espera al tutor.
 - **Criterios de Speaking que solo podía juzgar el tutor** (Interactive Communication y Global Achievement): **desde R5, un compañero IA** conversa con el estudiante como en las Parts 3 y 4 del examen, y con esa conversación se evalúan los 5 criterios **[Pablo]**. R5 se alarga para incluirlo (backlog, R5).
 - **Impugnación (CU-18):** el estudiante señala el criterio y la evidencia. Se corre una reevaluación con `challenge-v1`, que recibe el argumento del estudiante y debe citar su texto. Si la banda sube, se reemplaza. Si no, el estudiante puede pasarla a la **cola del curador** (CU-25a), que responde en 7 días. Lo que decide el curador entra al grupo de candidatos de calibración.
-- **Referencia humana:** el curador mantiene las rúbricas, las anclas (C-04) y la puerta de calibración. Corre la calibración cuando cambia el prompt o el modelo, y una vez al mes con anclas nuevas **[Pablo]**. La vigilancia de deriva usa las impugnaciones aceptadas en lugar de los cambios del tutor.
+- **Referencia humana:** el curador mantiene las rúbricas, las anclas (C-04, calificadas por IA; evaluacion.md §5.3) y la puerta de calibración, que incluye la referencia externa de Cambridge (§6.4). Corre la calibración cuando cambia el prompt o el modelo, y una vez al mes con anclas nuevas **[Pablo]**. La vigilancia de deriva usa las impugnaciones aceptadas en lugar de los cambios del tutor.
 
 ## 6. Aprendibilidad (reemplaza ADR-036 en quién decide)
 

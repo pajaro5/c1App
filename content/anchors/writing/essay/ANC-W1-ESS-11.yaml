@@ -14,15 +14,19 @@ text: |
 words: 222
 origin: synthetic
 bands:
-  content: null
-  communicative_achievement: null
-  organisation: null
-  language: null
+  content: 4
+  communicative_achievement: 1
+  organisation: 3
+  language: 4
 justification:
-  content: ''
-  communicative_achievement: ''
-  organisation: ''
-  language: ''
-graded_by: null
-graded_at: null
+  content: "Two methods, reasons and a choice are given in full, though lightly developed."
+  communicative_achievement: "Tone does not fit an essay: \"This one's a no-brainer really\", \"loads more people\"."
+  organisation: "Easy to follow, but the links are spoken: \"Then there's\", \"Anyway\"."
+  language: "Good, natural control of informal English: \"I'd be mad to do it\"; range is mostly colloquial."
+grading_runs:
+  - {content: 4, communicative_achievement: 2, organisation: 3, language: 4}
+  - {content: 4, communicative_achievement: 1, organisation: 3, language: 4}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

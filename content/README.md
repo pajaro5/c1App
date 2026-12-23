@@ -11,7 +11,7 @@ Contenido pedagógico como datos: lo redacta Claude o el experto, lo valida Pabl
 | `score-bands/` | **C-09** Catálogo de `ScoreBand` | **Validado** v1.0.0 (Pablo, 2026-12-23) |
 | `rubrics/` | Rúbricas de Writing y Speaking con descriptores originales (P0-18) | **Validadas** (Pablo, 2026-12-23) |
 | `prompts/` | Prompts versionados: evaluación de Writing y Speaking, comprensión del capítulo y su verificación, mensaje semanal del tutor IA, impugnación y revisión de ítems | Borrador |
-| `anchors/` | **C-04** Muestras ancla: 32 de Writing y 8 de Speaking (ver `anchors/README.md`) | 32 textos de Writing redactados (v0.1.0); faltan las bandas de Pablo. Speaking pendiente |
+| `anchors/` | **C-04** Muestras ancla: 32 de Writing y 8 de Speaking (ver `anchors/README.md`) | 40 muestras calificadas por IA (2026-12-23), `draft` hasta pasar la referencia externa (`evaluacion.md` §6.4) |
 | `exam-parts.yaml` | Formato de cada parte y duración recomendada para la práctica con tiempo | Borrador v0.1.0 |
 | `writing/genres.yaml` | Plantillas de los 5 géneros de Writing (párrafos y función) | Borrador v0.1.0 |
 | `grammar/patterns.yaml` | 13 estructuras C1 con patrón de detección para la pasada de mejora | Borrador v0.1.0 |

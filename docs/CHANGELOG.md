@@ -5,6 +5,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
 | `docs-v0.8.37` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 21 |
+| `docs-v0.8.36` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.35` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.34` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.33` | 2026-12-22 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
@@ -54,6 +55,16 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - `coaching.weekly_reviews` reemplaza la tabla de `arquitectura.md` §7.
 - `weekly-review-v1` recibe solo cifras y `has_student_note`, nunca la nota.
 - `patterns.yaml`: test con `example` (debe detectarse) y `not_example` (no debe).
+## 2026-12-23 · `docs-v0.8.36` · C-04: las anclas las califica una IA
+
+**Decisión de Pablo:** él está aprendiendo inglés, así que las 40 anclas las califica una IA y no él.
+
+**Cambió:** bandas, justificaciones y `grading_runs` en los 40 archivos de `content/anchors/`; nuevos `CALIFICACION-IA.md` y `external-references.yaml`; `evaluacion.md` §5.2, §5.3, §6.1 y nueva §6.4 **[Revisar]**; `llm.md` §5; `tutor-ia.md` §5; backlog (C-04 y H-410).
+
+**Qué revisar (Dev):**
+- `content:validate` debe aceptar `grading_runs`, `grader_type` y una ancla con bandas en `draft`.
+- `pnpm calibrate` compara con anclas calificadas por IA: mide consistencia, no acierto frente a Cambridge.
+- Hasta pasar la referencia externa (§6.4), las bandas se muestran con *"Low confidence"* y σ 15.
 
 ## 2026-12-23 · `docs-v0.8.35` · C-09 y rúbricas validadas por Pablo
 
