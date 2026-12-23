@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.29` | 2026-12-22 | v0.8.6 | v0.8.18 | v0.4.9 | v0.2 | 20 |
 | `docs-v0.8.28` | 2026-12-22 | v0.8.6 | v0.8.17 | v0.4.8 | v0.2 | 20 |
 | `docs-v0.8.27` | 2026-12-22 | v0.8.6 | v0.8.16 | v0.4.7 | v0.2 | 20 |
 | `docs-v0.8.26` | 2026-12-22 | v0.8.6 | v0.8.15 | v0.4.6 | v0.2 | 20 |
@@ -32,6 +33,29 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.29` · P0-10 Notificaciones, alertas y ciclo semanal
+
+**Cambió:**
+- Nueva `docs/specs/notificaciones.md`:
+  - Canales: en la app, correo y Web Push (opcional, desde R1, para el recordatorio diario).
+  - Catálogo de avisos de estudiante (N-L1 a N-L10), tutor (N-T1 a N-T7) y admin (N-A1 a N-A6).
+  - Sin rachas ni culpa; correos sin contenido de aprendizaje.
+  - Semana local de lunes a domingo; estados de la `WeeklyReview` (`in_progress`, `lapsed`, `cancelled`) y días 7 y 10.
+  - Modo evaluación inicial; autorrevisión sin tutor.
+  - Preferencias y horas de silencio; deduplicación y entrega.
+- Nuevo módulo **notifications** y puerto `PushSender`; variables VAPID.
+- Nueva historia **H-208 · Recordatorio diario** (iteración 2).
+- Arquitectura v0.4.9; casos de uso v0.8.18 (RN-83 a RN-86); backlog (H-208, H-605), api-eventos, modelo-datos, README.
+
+**Qué revisar (Dev):**
+- Solo `notifications` envía correo y push; los demás módulos publican eventos.
+- El recordatorio corre en un trabajo cada 15 minutos por ventana de hora local.
+- Índice parcial: una revisión abierta por estudiante.
+
+**[Revisar] (Pablo):**
+- Web Push desde R1.
+- Una sola revisión abierta (la anterior pasa a `lapsed`).
 
 ## 2026-12-22 · `docs-v0.8.28` · P0-09 Privacidad y ciclo de vida del dato
 

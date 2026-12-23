@@ -47,7 +47,8 @@
 | tutoring | `weekly_reviews` | R3 | arquitectura §7 |
 | tutoring | `comments`, `private_notes` | R3 | autorizacion.md §8 |
 | identity | `tutor_link_scope_changes` (+ columnas nuevas de `tutor_links`) | R3 | autorizacion.md §8 |
-| tutoring | `alerts` | R3 | Pendiente: P0-10 (notificaciones) |
+| notifications | `notifications`, `preferences`, `push_subscriptions` | R1 | notificaciones.md §7 |
+| tutoring | `self_reviews` (+ estados y fechas de `weekly_reviews`) | R3 | notificaciones.md §7 |
 | analytics | `processed_events` | R1 | api-eventos.md §5 |
 | analytics | `mastery_current`, `mastery_snapshots` | R4 | puntuacion.md §9 |
 | analytics | `dose_weekly` | R4 | Pendiente (analítica de dosis, propuesta §9C.4) |

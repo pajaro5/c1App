@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.17. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.18. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.18 (P0-10):** CU-54, CU-56 y CU-60 se apoyan en `docs/specs/notificaciones.md` (canales, catálogo, ciclo semanal y estados). Nuevas RN-83 a RN-86.
 
 **Cambios en v0.8.17 (P0-09):** CU-24, CU-24a y CU-24b se especifican en `docs/specs/privacidad.md`. Nuevas RN-79 a RN-82.
 
@@ -1517,6 +1519,10 @@ Escenario: Ajuste que viola una guarda
 - **E1.** Pasan 7 días sin revisión: alerta al tutor (CU-54). A los 10 días, aviso al coordinador. El plan del estudiante sigue con la capa automática y los ajustes vigentes.
 
 **Reglas de negocio**
+- **RN-83 (v0.8.18).** Como máximo una `WeeklyReview` abierta por estudiante. Si empieza otra semana sin completar la anterior, la anterior pasa a `lapsed` y la nueva cubre las dos semanas (`docs/specs/notificaciones.md` §4.2).
+- **RN-84 (v0.8.18).** Ningún aviso al estudiante usa rachas ni culpa; el recordatorio diario no sale si ya terminó la sesión del día (§1, §3.1).
+- **RN-85 (v0.8.18).** Los correos no incluyen contenido de aprendizaje (bandas, mensajes, progreso): avisan y enlazan a la app, que exige sesión (§1).
+- **RN-86 (v0.8.18).** Horas de silencio: ningún push sale entre las 21:30 y las 08:00 locales por defecto; como máximo 2 push al día por estudiante (§3.1, §5).
 - **RN-37.** Una `WeeklyReview` por estudiante y semana; "mantener" es una decisión válida y exige motivo.
 - **RN-38.** La app nunca aplica sola la decisión propuesta.
 - **RN-39.** El sistema calcula la carga semanal del tutor y avisa si supera el tope recomendado de estudiantes (por defecto 20).

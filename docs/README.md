@@ -24,6 +24,7 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 | `specs/evaluacion.md` | Rúbricas, esquema JSON con citas verificadas, prompts versionados, anclas y set de calibración, métricas y puerta, feedback y "¿por qué?", impugnación (P0-18) |
 | `specs/autorizacion.md` | Vínculo tutor–estudiante (ciclo, alcance, revocación), códigos 401/403/404, comentarios CU-53, matriz de autorización, auditoría y tests (P0-08) |
 | `specs/privacidad.md` | Ley aplicable, inventario y retención de datos, consentimientos, exportar, borrar (gracia, módulos, copias), cuentas inactivas, operador e incidentes (P0-09) |
+| `specs/notificaciones.md` | Canales, catálogo de avisos por rol, recordatorio diario, ciclo de la revisión semanal (días 7 y 10), modo evaluación inicial, sin tutor, preferencias y entrega (P0-10) |
 | `specs/modelo-datos.md` | Modelo de datos físico v1: convenciones, inventario de tablas con su spec, DDL que faltaba para R1, versionado, ER y tests de migración (P0-14) |
 | `ux/design-system.md` | Design system mínimo: tokens, componentes base, navegación por rol y lista de accesibilidad WCAG 2.2 AA (P0-29). Manda sobre los mockups |
 | `mockups/` | Mockups de pantallas (20) |

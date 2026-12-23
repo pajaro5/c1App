@@ -512,6 +512,20 @@ Escenario: Cuenta como ítem nuevo (RN-01)
   Entonces no entra un quinto
 ```
 
+**H-208 · Recordatorio diario** · S *(v0.8.29, P0-10)*
+Como estudiante, quiero un recordatorio a la hora que elijo, que no me regañe, para sostener mi práctica diaria.
+- Spec: `docs/specs/notificaciones.md` §2, §3.1 (N-L1), §5 · Dependencias: H-204
+```gherkin
+Escenario: No avisa si ya estudió
+  Dado que terminó la sesión del día
+  Cuando llega la hora del recordatorio
+  Entonces no recibe nada
+
+Escenario: Push opcional
+  Dado un estudiante que no activó el push
+  Entonces no se le pide permiso de notificaciones hasta que toque "Remind me"
+```
+
 **H-206 · Repertorio** · S
 Como estudiante, quiero ver mis ítems por estado, para saber qué ya produzco.
 - CU: CU-19 · Pantalla: `Progress` (sección Repertoire) · Dependencias: H-201
@@ -830,7 +844,7 @@ Escenario: La nota del tutor prevalece (RN-33)
 
 **H-605 · Revisión semanal** · L
 Como tutor, quiero un ritual guiado de unos 10 minutos (mirar, revisar, decidir, comunicar), para tomar al menos una decisión por semana por estudiante.
-- CU: CU-56 · ADR-023 · Pantalla: `TutorWeeklyReview` · Dependencias: H-604
+- CU: CU-56 · ADR-023 · Spec: `docs/specs/notificaciones.md` §4 (ciclo, estados, días 7 y 10) · Pantalla: `TutorWeeklyReview` · Dependencias: H-604
 ```gherkin
 Escenario: Mantener el plan es una decisión registrada
   Dado una revisión semanal pendiente
