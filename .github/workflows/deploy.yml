@@ -1,6 +1,7 @@
 # C1 Advanced — despliegue a producción (H-003, arquitectura §10.3).
 #
-# En cada push a main:
+# Manual (`workflow_dispatch`), no en cada push a main: producción se lanza al
+# final, cuando Pablo haya configurado los secretos. Un merge a main NO despliega.
 #   1. CI completo (reutiliza ci.yml: check, tests, e2e).
 #   2. Construye y publica en GHCR la imagen de la app y la del servicio de backups.
 #   3. Copia docker-compose.prod.yml y Caddyfile al Droplet por scp y, por SSH:
@@ -15,8 +16,6 @@
 name: Deploy production
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
