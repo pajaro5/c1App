@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.28` | 2026-12-22 | v0.8.6 | v0.8.17 | v0.4.8 | v0.2 | 20 |
 | `docs-v0.8.27` | 2026-12-22 | v0.8.6 | v0.8.16 | v0.4.7 | v0.2 | 20 |
 | `docs-v0.8.26` | 2026-12-22 | v0.8.6 | v0.8.15 | v0.4.6 | v0.2 | 20 |
 | `docs-v0.8.25` | 2026-12-22 | v0.8.6 | v0.8.15 | v0.4.6 | v0.2 | 20 |
@@ -31,6 +32,33 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.28` · P0-09 Privacidad y ciclo de vida del dato
+
+**Cambió:**
+- Nueva `docs/specs/privacidad.md`:
+  - Uso privado y no comercial, sin obligación legal hoy; si se abre a terceros, la referencia es la LOPDP de Ecuador **[Pablo]**. El diseño sigue sus reglas como buena práctica.
+  - Inventario de datos con su retención y lo que pasa al borrar.
+  - Cinco consentimientos (nuevo: `anchor_contribution`); aviso en inglés con versión legal en español.
+  - Exportación en ZIP con sesión obligatoria.
+  - Borrado con 7 días de gracia: cada módulo borra lo suyo; los intentos se borran como excepción legal al append-only.
+  - `erasure_log`, que se vuelve a aplicar al restaurar copias.
+  - Cuentas inactivas, acceso del operador e incidentes.
+- `llm.md` §3 ya no cita la ley colombiana.
+- Arquitectura v0.4.8 (§1, §10, §11); casos de uso v0.8.17 (RN-79 a RN-82); backlog (H-608), modelo-datos, README.
+
+**Qué revisar (Dev):**
+- El borrado es por eventos: ningún módulo borra tablas de otro.
+- El test del append-only exime solo al job de borrado.
+- El runbook de restauración aplica `erasure_log`.
+
+**[Revisar] (Pablo):**
+- Conservar los consentimientos 5 años.
+- Tratar el audio como dato sensible.
+- Aviso legal en español en PDF.
+- 7 días de gracia.
+- Auditoría de 24 meses.
+- Borrar tras 12 meses de inactividad.
 
 ## 2026-12-22 · `docs-v0.8.27` · P0-08 Vínculo tutor, permisos y matriz de autorización
 

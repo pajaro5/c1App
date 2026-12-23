@@ -42,7 +42,7 @@ DeepSeek procesa y guarda los datos en la República Popular China. Su política
 2. **Exclusión del entrenamiento:** antes de pasar a `AI_MODE=real`, Pablo pide por escrito a `privacy@deepseek.com` la exclusión de la cuenta de API. La respuesta se archiva fuera del repositorio. *(Tarea de P0-32.)*
 3. **Aviso y autorización del estudiante (P0-09, R3):**
    - El aviso de privacidad dice en claro que sus textos se evalúan con un servicio que los procesa en China.
-   - La invitación pide autorizar esa transferencia internacional (en Colombia, Ley 1581 de 2012).
+   - La invitación pide autorizar esa transferencia internacional (buena práctica; si la app se abre a terceros, lo exige la LOPDP de Ecuador, privacidad.md §1).
    - Si un estudiante no autoriza, sus producciones las evalúa solo el tutor. Esto queda como **RN-69**.
 4. **Sin menores de edad en el piloto** con esta configuración, salvo que se revise de nuevo.
 5. **Puerta de salida:**

@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.4.7
+**Estado:** Borrador v0.4.8
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.4.8 (P0-09):** privacidad y ciclo de vida del dato en `docs/specs/privacidad.md`: inventario de datos con retención y efecto del borrado, consentimientos (nuevo `anchor_contribution`), exportación en ZIP con sesión, borrado con 7 días de gracia en el que cada módulo borra lo suyo, lista de borrado que se vuelve a aplicar al restaurar copias, cuentas inactivas, acceso del operador e incidentes. Uso privado y no comercial; si se abre a terceros, la referencia es la LOPDP de Ecuador (Pablo). El diseño sigue sus reglas como buena práctica. Tablas nuevas: `identity.data_requests` e `identity.erasure_log`.
 
 **Cambios en v0.4.7 (P0-08):** vínculo tutor–estudiante, permisos y matriz de autorización en `docs/specs/autorizacion.md`: ciclo del vínculo (`pending`, `active`, `declined`, `expired`, `revoked`), invitación sin revelar si la cuenta existe, cambio de alcance con efecto inmediato, efectos de revocar, política por acción en `application`, 404 sin vínculo y 403 con alcance insuficiente, comentarios CU-53, matriz objeto × actor, auditoría de lecturas del tutor y tests dirigidos por la matriz. `identity.tutor_links` permite volver a vincular tras revocar; tablas nuevas `identity.tutor_link_scope_changes`, `tutoring.comments` y `tutoring.private_notes`.
 
@@ -66,7 +68,7 @@ La regla de diseño que guía todo: **la complejidad va donde está el valor ped
 - **Equipo:** Pablo + Claude Code. La arquitectura debe ser comprensible por una persona y fácil de modificar con un agente de código.
 - **Usuarios:** adultos (D9), ~20 estudiantes y 1–2 tutores el primer año.
 - **Uso:** sesiones diarias de 15–20 minutos en el móvil, a veces sin conexión; el tutor trabaja en el computador.
-- **Datos sensibles:** producciones escritas, grabaciones de voz entregadas, progreso. Normativa aplicable: Ley Orgánica de Protección de Datos Personales de Ecuador (revisión legal pendiente antes de abrir a terceros).
+- **Datos sensibles:** producciones escritas, grabaciones de voz entregadas, progreso. Normativa: uso privado y no comercial, sin obligación legal hoy; si se abre a terceros, la referencia es la LOPDP de Ecuador, con revisión legal previa (decisión de Pablo, `docs/specs/privacidad.md` §1).
 - **Costo:** infraestructura mínima; el gasto variable principal es la IA (LLM y voz).
 
 ---
@@ -697,7 +699,7 @@ flowchart LR
 
 - **Un Droplet** pequeño (2 GB de RAM es razonable para 20 usuarios; verificar en la calculadora de DigitalOcean) con Docker Compose: `caddy`, `app`, `worker`, `postgres`.
 - **Caddy** obtiene y renueva el certificado HTTPS automáticamente.
-- **Copias de seguridad:** `pg_dump` diario cifrado a Spaces, retención de 30 días, más las copias automáticas del Droplet. **Prueba de restauración mensual** documentada: una copia que nunca se restauró no es una copia.
+- **Copias de seguridad:** `pg_dump` diario cifrado a Spaces, retención de 30 días, más las copias automáticas del Droplet. **Prueba de restauración mensual** documentada: una copia que nunca se restauró no es una copia. *v0.4.8:* toda restauración vuelve a aplicar `identity.erasure_log` antes de abrir la app (`docs/specs/privacidad.md` §5.4).
 - **Cuándo pasar a PostgreSQL administrado de DigitalOcean:** si se supera ~100 estudiantes, si hay ingresos que lo justifiquen o si se necesita recuperación a un punto en el tiempo.
 - **Entornos:** local y producción. Un entorno de pruebas (*staging*) se agrega cuando haya más de un tutor externo usando la app.
 
@@ -717,7 +719,7 @@ flowchart LR
 - **Datos mínimos:** el texto del libro del estudiante es privado (ADR-010); el audio solo se guarda si el estudiante lo entrega para revisión, y se borra según una política de retención.
 - **Proveedores de IA:** configuración sin entrenamiento con los datos enviados; nunca se envían nombre ni correo, solo el texto a evaluar.
 - **Secretos** en variables de entorno del Droplet, fuera del repositorio.
-- **Exportar y borrar datos** (CU-24, CU-24a) implementados desde el MVP.
+- **Exportar y borrar datos** (CU-24, CU-24a) implementados desde el MVP. *v0.4.8:* detalle, inventario y retención en `docs/specs/privacidad.md`.
 - **Registro auditable** de ajustes, revisiones y accesos del tutor, y de los cambios de cuentas, roles y vínculos hechos por el admin.
 
 ### 11.1 Identidad, roles y administración (v0.3, ADR-035)
