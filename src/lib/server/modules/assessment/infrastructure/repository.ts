@@ -1,22 +1,30 @@
 /**
- * Repositorio Drizzle de assessment (`assessment.placement_sessions`).
+ * Repositorio Drizzle de assessment:
+ * - `placement_sessions` (bloque 1: resultado, ruta etapa 2).
+ * - `estimates` y `score_observations` (H-108, `estimate-v1`).
  *
  * - `updateResult` hace compare-and-swap sobre `result`: si otra petición
  *   cambió la fila, devuelve null (la acción responderá `stale_item`).
- * - `createBlockIfAbsent` se apoya en el índice único (learner_id, block) y no
- *   usa atajos: si la fila ya existe, devuelve null.
+ * - `createBlockIfAbsent` se apoya en el índice único (learner_id, block).
+ * - `completeBlockWithEstimates` completa el bloque 1 y guarda observaciones y
+ *   estimaciones en la MISMA transacción (todo o nada).
  */
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type {
 	CreatePlacementSessionInput,
+	EstimateRecord,
+	NewEstimate,
+	NewScoreObservation,
 	PlacementSessionRecord,
 	PlacementSessionRepository
 } from '../../../ports/assessment';
-import type { PlacementBlockNumber } from '../domain/placement';
+import type { EstimateSkill } from '../domain/estimates';
+import type { PlacementBlockNumber, StoredPlacementResult } from '../domain/placement';
 import type { AssessmentDb } from './db';
-import { placementSessions } from './schema';
+import { estimates, placementSessions, scoreObservations } from './schema';
 
 type PlacementSessionRow = typeof placementSessions.$inferSelect;
+type EstimateRow = typeof estimates.$inferSelect;
 
 function toRecord(row: PlacementSessionRow): PlacementSessionRecord {
 	return {
@@ -29,6 +37,67 @@ function toRecord(row: PlacementSessionRow): PlacementSessionRecord {
 		startedAt: row.startedAt,
 		completedAt: row.completedAt,
 		result: row.result ?? null
+	};
+}
+
+function toEstimateRecord(row: EstimateRow): EstimateRecord {
+	return {
+		id: row.id,
+		learnerId: row.learnerId,
+		skill: row.skill as EstimateSkill,
+		mean: row.mean,
+		lo: row.lo,
+		hi: row.hi,
+		sd: row.sd,
+		provisional: row.provisional,
+		source: row.source as NewEstimate['source'],
+		modelVersion: row.modelVersion,
+		evidenceCount: row.evidenceCount,
+		computedAt: row.computedAt,
+		conversionVersion: row.conversionVersion
+	};
+}
+
+function expectedResultCondition(expected: StoredPlacementResult | null) {
+	return expected === null
+		? sql`${placementSessions.result} is null`
+		: sql`${placementSessions.result} is not distinct from ${JSON.stringify(expected)}::jsonb`;
+}
+
+function observationValues(observation: NewScoreObservation) {
+	return {
+		id: observation.id,
+		learnerId: observation.learnerId,
+		skill: observation.skill,
+		source: observation.source,
+		refId: observation.refId,
+		raw: observation.raw,
+		rawMax: observation.rawMax,
+		scaleScore: observation.scaleScore,
+		belowScale: observation.belowScale,
+		sd: observation.sd,
+		conversionVersion: observation.conversionVersion,
+		supersededBy: observation.supersededBy,
+		occurredAt: observation.occurredAt,
+		recordedAt: observation.recordedAt
+	};
+}
+
+function estimateValues(estimate: NewEstimate) {
+	return {
+		id: estimate.id,
+		learnerId: estimate.learnerId,
+		skill: estimate.skill,
+		mean: estimate.mean,
+		lo: estimate.lo,
+		hi: estimate.hi,
+		sd: estimate.sd,
+		provisional: estimate.provisional,
+		source: estimate.source,
+		modelVersion: estimate.modelVersion,
+		evidenceCount: estimate.evidenceCount,
+		computedAt: estimate.computedAt,
+		conversionVersion: estimate.conversionVersion
 	};
 }
 
@@ -74,10 +143,6 @@ export function createDrizzlePlacementRepository(db: AssessmentDb): PlacementSes
 		async updateResult(input) {
 			// Compare-and-swap: solo escribe si `result` sigue siendo el que se leyó
 			// (null si la fila existía sin resultado).
-			const expectedCondition =
-				input.expected === null
-					? sql`${placementSessions.result} is null`
-					: sql`${placementSessions.result} is not distinct from ${JSON.stringify(input.expected)}::jsonb`;
 			const rows = await db
 				.update(placementSessions)
 				.set({ result: input.next })
@@ -85,11 +150,56 @@ export function createDrizzlePlacementRepository(db: AssessmentDb): PlacementSes
 					and(
 						eq(placementSessions.learnerId, input.learnerId),
 						eq(placementSessions.block, input.block),
-						expectedCondition
+						expectedResultCondition(input.expected)
 					)
 				)
 				.returning();
 			return rows[0] ? toRecord(rows[0]) : null;
+		},
+
+		async completeBlockWithEstimates(input) {
+			return db.transaction(async (tx) => {
+				const updated = await tx
+					.update(placementSessions)
+					.set({
+						result: input.next,
+						status: 'completed',
+						stage2Route: input.stage2Route,
+						completedAt: input.completedAt
+					})
+					.where(
+						and(
+							eq(placementSessions.learnerId, input.learnerId),
+							eq(placementSessions.block, input.block),
+							expectedResultCondition(input.expected)
+						)
+					)
+					.returning();
+
+				if (!updated[0]) return null;
+
+				if (input.observations.length > 0) {
+					await tx.insert(scoreObservations).values(input.observations.map(observationValues));
+				}
+				if (input.estimates.length > 0) {
+					await tx.insert(estimates).values(input.estimates.map(estimateValues));
+				}
+				return toRecord(updated[0]);
+			});
+		},
+
+		async findLatestEstimates(learnerId) {
+			const rows = await db
+				.select()
+				.from(estimates)
+				.where(eq(estimates.learnerId, learnerId))
+				.orderBy(desc(estimates.computedAt), desc(estimates.id));
+			const latest = new Map<EstimateSkill, EstimateRecord>();
+			for (const row of rows) {
+				const record = toEstimateRecord(row);
+				if (!latest.has(record.skill)) latest.set(record.skill, record);
+			}
+			return [...latest.values()];
 		}
 	};
 }

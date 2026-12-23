@@ -1,10 +1,19 @@
 /**
  * Validación de `content/` con Zod (ADR-033; H-103, RN-65/RN-66).
  *
- * Alcance de R1 (C-01, C-02 placement y C-03):
+ * Alcance de R1 (C-01, C-02 placement, C-03 y tareas guiadas de H-108):
  * - `content/exam-parts.yaml` (deriva las partes: RUE1…8, W1, W2, L1…4, S1…4, S)
  * - `content/subskills/subskills.yaml` (taxonomía C-03)
  * - los 8 `content/placement/*.yaml` (evaluación inicial C-01/C-02)
+ * - `content/guided-tasks/guided-tasks.yaml` (tareas guiadas fuera de la app,
+ *   plan.md §4.6; H-108)
+ *
+ * H-107: `routing-stage1.yaml` y `stage2-easy/hard.yaml` se validan además para
+ * que se puedan calificar sin ambigüedad: una sola forma de respuesta por ítem
+ * (Part 1/5: `options` + `answer` índice 0-based; Part 2/3/4: `answer_text`),
+ * formatos por parte, `answer_text` sin duplicados tras la normalización canónica
+ * (`normalizeAnswerForComparison`: trim, colapsar espacios, minúsculas, apóstrofos
+ * rectos), Part 4 con ≥2 aceptadas, pasajes referenciados y umbral de enrutamiento.
  *
  * NO valida bank/, anchors/, rubrics/, prompts/, strategies/, functions/,
  * grammar/, etc. (son de otras historias; ver `modules/content/README.md`).
@@ -20,6 +29,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { z } from 'zod';
+import { normalizeAnswerForComparison } from '../domain/answers';
 
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -114,7 +124,9 @@ export function formatContentValidationError(error: ContentValidationError): str
 const examPartSchema = z.object({
 	part: z.number().int().min(1),
 	task: z.string().min(1),
-	score_section: z.string().min(1).optional()
+	score_section: z.string().min(1).optional(),
+	// H-108: la etapa 1 puntúa con las marcas por ítem de C-03 (1 o 2).
+	marks_per_item: z.number().int().min(1).max(2).optional()
 });
 
 const EXAM_PART_SECTIONS: Array<{
@@ -258,6 +270,15 @@ function collectExamParts(
 				scoreSection = declared;
 				partLabel =
 					partNo <= 4 ? `Use of English · Part ${partNo}` : `Reading · Part ${partNo}`;
+				// H-108 (assessment) lee marks_per_item de C-03 para puntuar la etapa 1
+				// (Reading = P1×1 + P5×2; UoE = P2×1 + P3×1 + P4×2). Debe existir.
+				if (parsed.data.marks_per_item === undefined) {
+					errors.push({
+						file,
+						itemId: null,
+						message: `${label}.marks_per_item: is required for reading_and_use_of_english parts`
+					});
+				}
 			} else if (spec.key === 'writing') {
 				scoreSection = 'writing';
 				partLabel = `Writing · Part ${partNo}`;
@@ -478,19 +499,34 @@ function targetCodes(raw: {
 // Archivos de placement
 // ---------------------------------------------------------------------------
 
+/** Partes de la etapa 1 y 2 de la evaluación inicial: UoE 1–4 y Reading 5. */
+const PRACTICE_PARTS = [1, 2, 3, 4, 5] as const;
+
+const passageSchema = z.object({
+	id: z.string().min(1),
+	title: z.string().min(1),
+	text: z.string().min(1)
+});
+
+/**
+ * Ítem de `routing-stage1.yaml` o `stage2-*.yaml`. `answer` es siempre el
+ * índice 0-based de la opción correcta (Part 1/5) y `answer_text` la lista de
+ * respuestas aceptadas (Part 2/3/4); las reglas de exclusión están en
+ * `validatePracticeAnswer`.
+ */
 const practiceItemSchema = z.object({
 	id: z.string().min(1),
-	part: z.number().int().min(1).max(8),
+	part: z.number().int().min(1).max(5),
 	subskill: z.string().min(1).optional(),
 	subskills: z.array(z.string().min(1)).optional(),
 	difficulty: z.number().int().min(1).max(3),
 	prompt: z.string().min(1),
 	options: z.array(z.string().min(1)).optional(),
-	answer: z.union([z.number(), z.string(), z.array(z.string())]).optional(),
-	answer_text: z.union([z.array(z.string().min(1)), z.string().min(1)]).optional(),
+	answer: z.number().int().optional(),
+	answer_text: z.array(z.string().min(1)).optional(),
 	explanation: z.string().min(1),
 	status: statusSchema,
-	passage: z.string().optional()
+	passage: z.string().min(1).optional()
 });
 
 type PracticeItem = z.infer<typeof practiceItemSchema>;
@@ -503,12 +539,53 @@ function validatePracticeFile(params: {
 	errors: ContentValidationError[];
 	expectedCount: { min: number; max?: number };
 }): void {
-	const { file, doc, ctx, errors, expectedCount } = params;
+	const { name, file, doc, ctx, errors, expectedCount } = params;
 	if (!isRecord(doc)) {
 		errors.push({ file, itemId: null, message: 'file must be a YAML mapping' });
 		return;
 	}
 	validateHeader(file, doc, errors);
+
+	// stage2-easy / stage2-hard declaran su etapa; routing-stage1 no la tiene.
+	const expectedStage =
+		name === 'stage2-easy.yaml' ? 'easy' : name === 'stage2-hard.yaml' ? 'hard' : null;
+	const isRoutingStage1 = name === 'routing-stage1.yaml';
+	if (expectedStage !== null && doc.stage !== expectedStage) {
+		errors.push({ file, itemId: null, message: `stage: must be "${expectedStage}"` });
+	}
+
+	// Instrucciones específicas de Part 4 (key word transformation) para la UI.
+	if (typeof doc.part4_instructions !== 'string' || !doc.part4_instructions.trim()) {
+		errors.push({
+			file,
+			itemId: null,
+			message: 'part4_instructions: must be a non-empty string'
+		});
+	}
+
+	// Pasajes de Reading (Part 5): los ítems los referencian por id.
+	const passageIds = new Set<string>();
+	if (doc.passages !== undefined) {
+		if (!Array.isArray(doc.passages)) {
+			errors.push({ file, itemId: null, message: 'passages: must be an array' });
+		} else {
+			for (let index = 0; index < doc.passages.length; index += 1) {
+				const parsed = passageSchema.safeParse(doc.passages[index]);
+				if (!parsed.success) {
+					pushZodIssues(errors, file, `passages[${index}]`, parsed.error);
+					continue;
+				}
+				if (passageIds.has(parsed.data.id)) {
+					errors.push({
+						file,
+						itemId: parsed.data.id,
+						message: 'id: duplicate passage id'
+					});
+				}
+				passageIds.add(parsed.data.id);
+			}
+		}
+	}
 
 	const itemsRaw = doc.items;
 	if (!Array.isArray(itemsRaw)) {
@@ -527,7 +604,25 @@ function validatePracticeFile(params: {
 		});
 	}
 
+	// Umbral de enrutamiento (RN-44): routing-stage1 lo exige; stage2 lo admite.
+	if (isRoutingStage1 || doc.routing_threshold !== undefined) {
+		const threshold = doc.routing_threshold;
+		if (
+			typeof threshold !== 'number' ||
+			!Number.isInteger(threshold) ||
+			threshold < 1 ||
+			threshold > itemsRaw.length
+		) {
+			errors.push({
+				file,
+				itemId: null,
+				message: `routing_threshold: must be an integer between 1 and ${itemsRaw.length}`
+			});
+		}
+	}
+
 	const seen = new Map<string, number>();
+	const partsSeen = new Set<number>();
 	for (let index = 0; index < itemsRaw.length; index += 1) {
 		const raw: unknown = itemsRaw[index];
 		const itemId =
@@ -540,8 +635,34 @@ function validatePracticeFile(params: {
 			continue;
 		}
 		const item: PracticeItem = parsed.data;
+		partsSeen.add(item.part);
 		validateItemId(file, item.id, index, seen, errors);
-		validateAnswerShape(file, item, errors);
+
+		// C-01/C-02: solo ítems validados; los loaders de placement no filtran.
+		if (item.status !== 'validated') {
+			errors.push({
+				file,
+				itemId: item.id,
+				message: `status: must be "validated" for placement items (found "${item.status}")`
+			});
+		}
+
+		validatePracticeAnswer(file, item, errors);
+
+		// Pasaje: Part 5 lo exige; si aparece en otro ítem, también debe existir.
+		if (item.part === 5 && item.passage === undefined) {
+			errors.push({
+				file,
+				itemId: item.id,
+				message: 'passage: Part 5 items must reference a passage declared in passages'
+			});
+		} else if (item.passage !== undefined && !passageIds.has(item.passage)) {
+			errors.push({
+				file,
+				itemId: item.id,
+				message: `passage: "${item.passage}" does not reference a declared passage`
+			});
+		}
 
 		const targets = targetCodes(item);
 		if (targets.conflict) {
@@ -561,6 +682,17 @@ function validatePracticeFile(params: {
 			ctx,
 			errors
 		});
+	}
+
+	// C-01/C-02: el enrutamiento cubre UoE 1–4 y Reading 5 (H-107).
+	for (const part of PRACTICE_PARTS) {
+		if (!partsSeen.has(part)) {
+			errors.push({
+				file,
+				itemId: null,
+				message: `items: expected at least one item of part ${part} (UoE 1–4 / Reading 5)`
+			});
+		}
 	}
 }
 
@@ -607,31 +739,84 @@ function validateItemId(
 	seen.set(id, index);
 }
 
-function validateAnswerShape(
+/**
+ * Reglas de respuesta para calificar H-107 sin ambigüedad:
+ * - Part 1 y 5 (UoE 1 / Reading 5): opción múltiple de 4 opciones con `answer`
+ *   índice entero 0-based; sin `answer_text`.
+ * - Part 2, 3 y 4: abiertas con `answer_text` (lista de aceptadas); sin
+ *   `options` ni `answer`. Part 4 exige ≥2 aceptadas (variantes equivalentes).
+ * - Aceptadas únicas tras `normalizeAnswerForComparison` (H-107 normaliza
+ *   mayúsculas, espacios y apóstrofos rectos); no hay corrección parcial.
+ */
+function validatePracticeAnswer(
 	file: string,
-	item: Pick<PracticeItem, 'id' | 'options' | 'answer' | 'answer_text'>,
+	item: PracticeItem,
 	errors: ContentValidationError[]
 ): void {
-	if (item.options) {
-		if (item.options.length < 2) {
-			errors.push({ file, itemId: item.id, message: 'options: must have at least 2 options' });
+	const push = (message: string) => errors.push({ file, itemId: item.id, message });
+	const multipleChoice = item.part === 1 || item.part === 5;
+	const hasOptions = item.options !== undefined;
+	const hasAccepted = item.answer_text !== undefined;
+
+	if (multipleChoice) {
+		if (!hasOptions) push('options: is required for Part 1/5 items (multiple choice)');
+		if (hasAccepted) {
+			push('answer_text: must not be present for multiple-choice items (use options + answer)');
 		}
 		if (item.answer === undefined) {
-			errors.push({
-				file,
-				itemId: item.id,
-				message: 'answer: is required when options are present'
-			});
+			push('answer: is required for multiple-choice items (0-based option index)');
 		}
-		return;
+	} else {
+		if (hasOptions) push('options: must not be present for open items (use answer_text)');
+		if (item.answer !== undefined) {
+			push('answer: must not be present for open items (use answer_text)');
+		}
+		if (!hasAccepted || (item.answer_text?.length ?? 0) === 0) {
+			push('answer_text: is required for open items (non-empty list of accepted answers)');
+		}
 	}
-	const answerText = item.answer_text;
-	if (answerText === undefined || (Array.isArray(answerText) && answerText.length === 0)) {
-		errors.push({
-			file,
-			itemId: item.id,
-			message: 'answer_text: is required when the item has no options'
-		});
+
+	if (item.options) {
+		const options = item.options;
+		if (options.length < 2) push('options: must have at least 2 options');
+		if (multipleChoice && options.length !== 4) {
+			push('options: Part 1 and Part 5 items have exactly 4 options (A–D)');
+		}
+		const seenOptions = new Set<string>();
+		for (const option of options) {
+			const key = option.trim().toLowerCase();
+			if (seenOptions.has(key)) {
+				push('options: option texts must be unique');
+				break;
+			}
+			seenOptions.add(key);
+		}
+		if (item.answer !== undefined) {
+			if (!Number.isInteger(item.answer) || item.answer < 0 || item.answer >= options.length) {
+				push(`answer: must be an integer index between 0 and ${options.length - 1}`);
+			}
+		}
+	}
+
+	if (item.answer_text) {
+		const accepted = item.answer_text;
+		const seenAccepted = new Set<string>();
+		const duplicates = new Set<string>();
+		for (const raw of accepted) {
+			const key = normalizeAnswerForComparison(raw);
+			if (seenAccepted.has(key)) {
+				if (!duplicates.has(key)) {
+					push(
+						'answer_text: accepted answers are ambiguous after normalization (two variants are equivalent)'
+					);
+				}
+				duplicates.add(key);
+			}
+			seenAccepted.add(key);
+		}
+		if (item.part === 4 && accepted.length < 2) {
+			push('answer_text: Part 4 items need at least 2 accepted answers (list of variants)');
+		}
 	}
 }
 
@@ -1167,6 +1352,152 @@ function validateProductionPromptsFile(
 	}
 }
 
+// --- guided-tasks/guided-tasks.yaml (H-108; plan.md §4.6) ---
+
+const GUIDED_SKILLS = [
+	'reading',
+	'use_of_english',
+	'writing',
+	'listening',
+	'speaking'
+] as const;
+type GuidedSkill = (typeof GUIDED_SKILLS)[number];
+
+/** Parte del examen a la que corresponde `examPart` según la destreza. */
+const GUIDED_SKILL_PARTS: Record<GuidedSkill, { min: number; max: number; prefix: string }> = {
+	reading: { min: 5, max: 8, prefix: 'RUE' },
+	use_of_english: { min: 1, max: 4, prefix: 'RUE' },
+	writing: { min: 1, max: 2, prefix: 'W' },
+	listening: { min: 1, max: 4, prefix: 'L' },
+	speaking: { min: 1, max: 4, prefix: 'S' }
+};
+
+/** Destrezas `self_reported` en R1 (auth-dev/H-108): el YAML debe cubrirlas. */
+const R1_SELF_REPORTED_SKILLS = ['reading', 'listening', 'speaking'] as const;
+
+const guidedTaskSchema = z.object({
+	id: z.string().min(1),
+	skill: z.enum(GUIDED_SKILLS),
+	examPart: z.number().int().min(1),
+	subskills: z.array(z.string().min(1)).min(1),
+	minutes: z.number().int().min(1).max(60),
+	title: z.string().min(1),
+	instruction: z.string().min(1),
+	reflectionQuestion: z.string().min(1)
+});
+
+/**
+ * Tareas guiadas fuera de la app (H-108): cada tarea lleva su ExamTarget
+ * (skill + examPart + subskills validated de esa parte; `S.*` transversal en
+ * Speaking), título/instrucción en inglés y una pregunta de reflexión de una
+ * línea. Debe haber tareas para las tres destrezas `self_reported` de R1.
+ */
+function validateGuidedTasksFile(
+	doc: unknown,
+	file: string,
+	ctx: ValidationContext,
+	errors: ContentValidationError[]
+): void {
+	if (!isRecord(doc)) {
+		errors.push({ file, itemId: null, message: 'file must be a YAML mapping' });
+		return;
+	}
+	validateHeader(file, doc, errors);
+	// Política de contenido: fuente y licencia explícitas.
+	if (typeof doc.source !== 'string' || !doc.source.trim()) {
+		errors.push({ file, itemId: null, message: 'source: must be a non-empty string' });
+	}
+	if (typeof doc.license !== 'string' || !doc.license.trim()) {
+		errors.push({ file, itemId: null, message: 'license: must be a non-empty string' });
+	}
+
+	const tasksRaw = doc.tasks;
+	if (!Array.isArray(tasksRaw)) {
+		errors.push({ file, itemId: null, message: 'tasks: must be an array' });
+		return;
+	}
+
+	const seen = new Map<string, number>();
+	const skillsSeen = new Set<string>();
+	for (let index = 0; index < tasksRaw.length; index += 1) {
+		const raw: unknown = tasksRaw[index];
+		const itemId =
+			isRecord(raw) && typeof raw.id === 'string' && raw.id.trim()
+				? raw.id.trim()
+				: `tasks[${index}]`;
+		const parsed = guidedTaskSchema.safeParse(raw);
+		if (!parsed.success) {
+			pushZodIssues(errors, file, itemId, parsed.error);
+			continue;
+		}
+		const task = parsed.data;
+		skillsSeen.add(task.skill);
+
+		const previous = seen.get(task.id);
+		if (previous !== undefined) {
+			errors.push({
+				file,
+				itemId: task.id,
+				message: `id: duplicate task id (first at tasks[${previous}])`
+			});
+		} else {
+			seen.set(task.id, index);
+		}
+
+		if (/[\r\n]/.test(task.title)) {
+			errors.push({ file, itemId: task.id, message: 'title: must be a single line' });
+		}
+		if (/[\r\n]/.test(task.reflectionQuestion) || !task.reflectionQuestion.trim().endsWith('?')) {
+			errors.push({
+				file,
+				itemId: task.id,
+				message: 'reflectionQuestion: must be a one-line question ending with "?"'
+			});
+		}
+
+		const range = GUIDED_SKILL_PARTS[task.skill];
+		if (task.examPart < range.min || task.examPart > range.max) {
+			errors.push({
+				file,
+				itemId: task.id,
+				message: `examPart: must be between ${range.min} and ${range.max} for ${task.skill}`
+			});
+			continue;
+		}
+		const partCode = `${range.prefix}${task.examPart}`;
+		if (!ctx.examParts.has(partCode)) {
+			errors.push({
+				file,
+				itemId: task.id,
+				message: `examPart: ${partCode} does not exist in content/exam-parts.yaml`
+			});
+			continue;
+		}
+		checkTargets({
+			file,
+			itemId: task.id,
+			partCode,
+			codes: task.subskills,
+			missingMessage: 'subskills is required',
+			ctx,
+			errors
+		});
+	}
+
+	if (tasksRaw.length === 0) {
+		errors.push({ file, itemId: null, message: 'tasks: must contain at least one guided task' });
+	}
+	for (const skill of R1_SELF_REPORTED_SKILLS) {
+		if (!skillsSeen.has(skill)) {
+			errors.push({
+				file,
+				itemId: null,
+				message: `tasks: expected at least one guided task for ${skill} (self_reported in R1)`
+			});
+		}
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Entrada principal
 // ---------------------------------------------------------------------------
@@ -1257,6 +1588,10 @@ export function validateContentDir(
 			ctx.subskills
 		);
 	}
+	const guidedTasksFile = readYaml('guided-tasks/guided-tasks.yaml');
+	if (guidedTasksFile) {
+		validateGuidedTasksFile(guidedTasksFile.data, guidedTasksFile.display, ctx, errors);
+	}
 
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);
@@ -1301,7 +1636,7 @@ export function validateContentDir(
 				file: displayPath(path.join(placementDir, entry), displayRoot),
 				itemId: null,
 				message:
-					'no validation schema for this file in content:validate (R1 scope: exam-parts, subskills, placement C-01/C-02/C-03)'
+					'no validation schema for this file in content:validate (R1 scope: exam-parts, subskills, guided-tasks, placement C-01/C-02/C-03)'
 			});
 		}
 	}

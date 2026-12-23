@@ -41,6 +41,25 @@ export function createLearnerGateway(learner: LearnerService): PlacementLearnerG
 		async seedRecognized(learnerId, senseIds, now) {
 			// Siembra `recognized` (dos tarjetas FSRS, origin=placement), idempotente.
 			return learner.seedRecognizedFromPlacement(learnerId, senseIds, { now });
+		},
+		async getSelfAssessment(learnerId) {
+			const profile = await learner.getProfileForLearner(learnerId);
+			const selfAssessment = profile.selfAssessment;
+			if (!selfAssessment) return null;
+			const priors = selfAssessment.priors;
+			return {
+				priors: {
+					reading: { score: priors.reading.score, sigma: priors.reading.sigma },
+					use_of_english: {
+						score: priors.use_of_english.score,
+						sigma: priors.use_of_english.sigma
+					},
+					writing: { score: priors.writing.score, sigma: priors.writing.sigma },
+					listening: { score: priors.listening.score, sigma: priors.listening.sigma },
+					speaking: { score: priors.speaking.score, sigma: priors.speaking.sigma }
+				},
+				completedAt: new Date(selfAssessment.completedAt)
+			};
 		}
 	};
 }

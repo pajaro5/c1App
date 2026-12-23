@@ -1,3 +1,5 @@
+// Carga `.env` antes de que auth lea `process.env` (también con `pnpm dev`).
+import 'dotenv/config';
 import { sequence } from '@sveltejs/kit/hooks';
 import { redirect, type Handle } from '@sveltejs/kit';
 import { authHandle } from '$lib/server/auth/auth';

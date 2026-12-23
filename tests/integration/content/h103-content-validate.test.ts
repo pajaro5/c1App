@@ -43,11 +43,16 @@ function tempDir(prefix: string): string {
 function copyValidatedContent(): string {
 	const dir = tempDir('c1-content-validate-');
 	fs.mkdirSync(path.join(dir, 'subskills'), { recursive: true });
+	fs.mkdirSync(path.join(dir, 'guided-tasks'), { recursive: true });
 	fs.mkdirSync(path.join(dir, 'placement'), { recursive: true });
 	fs.copyFileSync(path.join(CONTENT_DIR, 'exam-parts.yaml'), path.join(dir, 'exam-parts.yaml'));
 	fs.copyFileSync(
 		path.join(CONTENT_DIR, 'subskills', 'subskills.yaml'),
 		path.join(dir, 'subskills', 'subskills.yaml')
+	);
+	fs.copyFileSync(
+		path.join(CONTENT_DIR, 'guided-tasks', 'guided-tasks.yaml'),
+		path.join(dir, 'guided-tasks', 'guided-tasks.yaml')
 	);
 	for (const entry of fs.readdirSync(path.join(CONTENT_DIR, 'placement'))) {
 		if (!entry.endsWith('.yaml')) continue;
@@ -76,13 +81,14 @@ function errorsFor(result: ContentValidationResult, filePart: string, itemId?: s
 }
 
 describe('H-103 · content:validate', () => {
-	it('el content/ actual valida sin errores (C-01, C-02 placement y C-03)', () => {
+	it('el content/ actual valida sin errores (C-01, C-02 placement, C-03 y tareas guiadas)', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(10);
+		expect(result.filesChecked).toHaveLength(11);
 		expect(result.filesChecked.every((file) => file.startsWith('content/'))).toBe(true);
 		expect(result.filesChecked).toContain('content/exam-parts.yaml');
 		expect(result.filesChecked).toContain('content/subskills/subskills.yaml');
+		expect(result.filesChecked).toContain('content/guided-tasks/guided-tasks.yaml');
 		for (const name of [
 			'self-assessment.yaml',
 			'vocab-yes-no.yaml',

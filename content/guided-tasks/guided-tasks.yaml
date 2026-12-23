@@ -1,0 +1,91 @@
+# H-108 · Tareas guiadas fuera de la app para destrezas sin actividad propia en R1
+# (plan.md §4.6; decisión [Pablo]). El estudiante marca "Done" y responde una
+# pregunta de reflexión de una línea; cuenta como `self_reported` (suma minutos,
+# no cambia estimaciones).
+#
+# En R1: Reading, Listening y Speaking son `self_reported` y usan estas tareas.
+# Use of English tiene actividad in_app (SRS/PHaVE) y Writing tiene su tarea
+# semanal (`weekly_writing`, que planning genera desde el género): no llevan
+# tarea guiada aquí.
+#
+# Textos en inglés (D4); prompts de Listening/Speaking basados en plan.md §4.6.
+# Redactado por Claude para H-108. `status: draft`: pendiente de revisión de
+# Pablo/lead; no se atribuye validación humana no realizada. `source` cita la
+# especificación que fija la decisión pedagógica.
+version: 1.0.0
+status: draft
+source: plan.md §4.6
+license: CC BY 4.0 (proyecto)
+tasks:
+  - id: read-01
+    skill: reading
+    examPart: 5
+    subskills: [RUE5.MAIN, RUE5.OPINION]
+    minutes: 10
+    title: "Read for the main idea"
+    instruction: "Read a short opinion article or review for 8–10 minutes. Note the writer's main idea and one opinion, with the line that supports it."
+    reflectionQuestion: "Which line helped you see the writer's opinion most clearly?"
+  - id: read-02
+    skill: reading
+    examPart: 7
+    subskills: [RUE7.COHESION, RUE7.COHERENCE]
+    minutes: 10
+    title: "Follow the flow of a text"
+    instruction: "Read a short article of three or four paragraphs. Cover one paragraph, predict what comes next, then uncover it and check how the writer links the ideas."
+    reflectionQuestion: "What helped you predict what the next paragraph would say?"
+  - id: read-03
+    skill: reading
+    examPart: 8
+    subskills: [RUE8.DETAIL, RUE8.SPECIFIC]
+    minutes: 8
+    title: "Scan for specific details"
+    instruction: "Choose a news article or feature you like and read it for 8 minutes. Find two specific facts or figures and note where the writer states them."
+    reflectionQuestion: "Which detail was hardest to find, and why?"
+  - id: listen-01
+    skill: listening
+    examPart: 3
+    subskills: [L3.ATTITUDE]
+    minutes: 8
+    title: "Listen for opinions"
+    instruction: "Listen to 6–8 minutes of a podcast or interview of your choice. Note two opinions and how the speaker signals them."
+    reflectionQuestion: "Which phrase did a speaker use to signal an opinion?"
+  - id: listen-02
+    skill: listening
+    examPart: 1
+    subskills: [L1.GIST, L1.FEELING]
+    minutes: 6
+    title: "Catch the gist of short extracts"
+    instruction: "Listen to three short extracts from a podcast or radio programme (2–3 minutes in total). Note the main point of each extract and how the speaker feels."
+    reflectionQuestion: "What helped you follow the speaker's feeling?"
+  - id: listen-03
+    skill: listening
+    examPart: 2
+    subskills: [L2.SPECIFIC]
+    minutes: 8
+    title: "Note specific information"
+    instruction: "Listen to a 5–6 minute talk or interview about a topic you know. Note three specific facts or figures you hear."
+    reflectionQuestion: "Which detail was easiest to catch, and why?"
+  - id: speak-01
+    skill: speaking
+    examPart: 1
+    subskills: [S1.SOCIAL, S.DM]
+    minutes: 5
+    title: "Answer with reasons and examples"
+    instruction: "Record yourself for 1 minute answering: What do you enjoy doing in your free time, and why?"
+    reflectionQuestion: "Did you give a reason and an example for your answer?"
+  - id: speak-02
+    skill: speaking
+    examPart: 2
+    subskills: [S2.COMPARE, S2.SPECULATE, S.DM]
+    minutes: 6
+    title: "Compare two pictures aloud"
+    instruction: "Look at two photos of the same place or activity. Record yourself for 1 minute comparing them and speculating about what is happening."
+    reflectionQuestion: "Which phrases did you use to compare the pictures?"
+  - id: speak-03
+    skill: speaking
+    examPart: 4
+    subskills: [S4.JUSTIFY, S4.SPECULATE, S.LR]
+    minutes: 6
+    title: "Give and justify an opinion"
+    instruction: "Record yourself for 1 minute answering: Do people spend too much time online? Give your opinion with reasons and examples."
+    reflectionQuestion: "Which example helped you justify your opinion?"

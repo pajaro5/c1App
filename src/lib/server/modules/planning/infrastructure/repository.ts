@@ -1,0 +1,171 @@
+/**
+ * Repositorio Drizzle de planning (H-108): plan_snapshots, plan_adjustments
+ * (solo lectura en R1) y slot_completions (Today mínimo).
+ */
+import { and, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import type {
+	PlanAdjustmentRecord,
+	PlanSnapshotRecord,
+	PlanningRepository,
+	SlotCompletionRecord,
+	UpsertCompletionInput
+} from '../../../ports/planning';
+import type { PlanInputsSnapshot, PlanSlot, GuardApplication, Skill, WritingGenre } from '../domain/plan';
+import type { PlanningDb } from './db';
+import { planAdjustments, planSnapshots, slotCompletions } from './schema';
+
+type SnapshotRow = typeof planSnapshots.$inferSelect;
+type AdjustmentRow = typeof planAdjustments.$inferSelect;
+type CompletionRow = typeof slotCompletions.$inferSelect;
+
+function mapSnapshot(row: SnapshotRow): PlanSnapshotRecord {
+	return {
+		id: row.id,
+		learnerId: row.learnerId,
+		weekStart: row.weekStart,
+		version: row.version,
+		status: row.status as PlanSnapshotRecord['status'],
+		algorithmVersion: row.algorithmVersion as PlanSnapshotRecord['algorithmVersion'],
+		inputs: row.inputs as PlanInputsSnapshot,
+		allocation: row.allocation as Record<Skill, number>,
+		slots: row.slots as PlanSlot[],
+		writingGenre: row.writingGenre as WritingGenre,
+		guardsApplied: row.guardsApplied as GuardApplication[],
+		explanations: row.explanations as string[],
+		createdAt: row.createdAt.toISOString()
+	};
+}
+
+function mapAdjustment(row: AdjustmentRow): PlanAdjustmentRecord {
+	return {
+		id: row.id,
+		learnerId: row.learnerId,
+		authorKind: row.authorKind as PlanAdjustmentRecord['authorKind'],
+		kind: row.kind,
+		skill: row.skill as Skill | null,
+		params: row.params as Record<string, unknown>,
+		reason: row.reason,
+		validFrom: row.validFrom,
+		validTo: row.validTo,
+		status: row.status as PlanAdjustmentRecord['status']
+	};
+}
+
+function mapCompletion(row: CompletionRow): SlotCompletionRecord {
+	return {
+		id: row.id,
+		learnerId: row.learnerId,
+		planSnapshotId: row.planSnapshotId,
+		slotKey: row.slotKey,
+		skill: row.skill as Skill,
+		kind: row.kind as SlotCompletionRecord['kind'],
+		reflection: row.reflection,
+		completedAt: row.completedAt.toISOString()
+	};
+}
+
+export function createDrizzlePlanningRepository(db: PlanningDb): PlanningRepository {
+	return {
+		async findLatestSnapshot(learnerId, weekStart) {
+			const rows = await db
+				.select()
+				.from(planSnapshots)
+				.where(and(eq(planSnapshots.learnerId, learnerId), eq(planSnapshots.weekStart, weekStart)))
+				.orderBy(desc(planSnapshots.version))
+				.limit(1);
+			return rows[0] ? mapSnapshot(rows[0]) : null;
+		},
+
+		async listSnapshotsForWeeks(learnerId, weekStarts) {
+			if (weekStarts.length === 0) return [];
+			const rows = await db
+				.select()
+				.from(planSnapshots)
+				.where(
+					and(eq(planSnapshots.learnerId, learnerId), inArray(planSnapshots.weekStart, weekStarts))
+				)
+				.orderBy(planSnapshots.weekStart, desc(planSnapshots.version));
+			return rows.map(mapSnapshot);
+		},
+
+		async insertSnapshotIfAbsent(record) {
+			const inserted = await db
+				.insert(planSnapshots)
+				.values({
+					id: record.id,
+					learnerId: record.learnerId,
+					weekStart: record.weekStart,
+					version: record.version,
+					status: record.status,
+					algorithmVersion: record.algorithmVersion,
+					inputs: record.inputs,
+					allocation: record.allocation,
+					slots: record.slots,
+					writingGenre: record.writingGenre,
+					guardsApplied: record.guardsApplied,
+					explanations: record.explanations,
+					createdAt: new Date(record.createdAt)
+				})
+				.onConflictDoNothing({
+					target: [planSnapshots.learnerId, planSnapshots.weekStart, planSnapshots.version]
+				})
+				.returning({ id: planSnapshots.id });
+			return inserted.length > 0;
+		},
+
+		async listActiveAdjustments(learnerId, onDate) {
+			const rows = await db
+				.select()
+				.from(planAdjustments)
+				.where(
+					and(
+						eq(planAdjustments.learnerId, learnerId),
+						eq(planAdjustments.status, 'active'),
+						lte(planAdjustments.validFrom, onDate),
+						or(isNull(planAdjustments.validTo), gte(planAdjustments.validTo, onDate))
+					)
+				)
+				.orderBy(planAdjustments.createdAt);
+			return rows.map(mapAdjustment);
+		},
+
+		async listCompletions(learnerId, planSnapshotId) {
+			const rows = await db
+				.select()
+				.from(slotCompletions)
+				.where(
+					and(
+						eq(slotCompletions.learnerId, learnerId),
+						eq(slotCompletions.planSnapshotId, planSnapshotId)
+					)
+				);
+			return rows.map(mapCompletion);
+		},
+
+		async upsertCompletion(input: UpsertCompletionInput) {
+			const rows = await db
+				.insert(slotCompletions)
+				.values({
+					id: input.id,
+					learnerId: input.learnerId,
+					planSnapshotId: input.planSnapshotId,
+					slotKey: input.slotKey,
+					skill: input.skill,
+					kind: input.kind,
+					reflection: input.reflection,
+					completedAt: new Date(input.completedAt)
+				})
+				.onConflictDoUpdate({
+					target: [slotCompletions.learnerId, slotCompletions.planSnapshotId, slotCompletions.slotKey],
+					set: {
+						reflection: input.reflection,
+						completedAt: new Date(input.completedAt),
+						skill: input.skill,
+						kind: input.kind
+					}
+				})
+				.returning();
+			return mapCompletion(rows[0]);
+		}
+	};
+}

@@ -254,6 +254,11 @@ En esta máquina (Windows + Docker Desktop, 2026-12-23):
   `learner` y `assessment`; la copia usa `pg_dump` de toda la base, así que las
   incluye sin cambios en los scripts. `learner.attempts` sigue sin existir
   (H-201/R2) y `identity.erasure_log` tampoco (R3).
+- **R1.2 (H-107/H-108):** `0004_assessment` añade `assessment.estimates` y
+  `assessment.score_observations`; `0005_planning` añade
+  `planning.plan_snapshots`, `planning.plan_adjustments` y
+  `planning.slot_completions`. También entran en el `pg_dump` completo;
+  `slot_completions` es provisional hasta H-204.
 - **No probado:** subida/descarga real a Spaces, retención real, `BACKUP_CRON`
   en un contenedor en marcha durante días, y claves/permisos reales de Spaces.
   El modo `BACKUP_UPLOAD=false` (solo para pruebas locales) exige

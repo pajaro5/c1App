@@ -208,8 +208,8 @@ se ejecuta desde `/opt/c1app`; el `name: c1app` fija el nombre del proyecto.
 ## 5. Primer despliegue
 
 1. Confirma que el commit que quieres desplegar está en `main` (los pull
-   request no despliegan; solo un push a `main` o un `workflow_dispatch`).
-2. Lanza el pipeline (cualquier push a `main` lo dispara; también a mano):
+   request no despliegan; un push o merge a `main` tampoco).
+2. Lanza el pipeline a mano (`workflow_dispatch`):
 
    ```bash
    gh workflow run "Deploy production" --repo pajaro5/c1App --ref main
@@ -327,7 +327,7 @@ base a una copia previa ([`restauracion.md`](./restauracion.md)).
 
 ## 9. Qué está verificado y qué no (sin credenciales)
 
-Verificado en local y en GitHub Actions real (R0 + R1):
+Verificado en local y en GitHub Actions real (R0 + R1 + R1.2):
 
 - **CI en GitHub Actions real:** los PR #43 (`feat/r0`) y #44 (`feat/r1`)
   ejecutaron `CI` con resultado **success** en sus tres jobs: `Check`
@@ -337,10 +337,17 @@ Verificado en local y en GitHub Actions real (R0 + R1):
   arranque real de CI ya está validado; en el PR #44 el job `e2e` pasó con 14
   tests (13 passed + 1 skipped sin `E2E_STORAGE_STATE`, incluido el test
   responsive de R1.1).
-- `pnpm check` (arch: 106 archivos / 0 infracciones), `pnpm content:validate`
-  (10 archivos OK), `pnpm test` (365/365, 27 archivos, con `TEST_DATABASE_URL`
-  en `c1_test`), `pnpm test:e2e` (14 tests: 13 passed + 1 skipped) y
-  `pnpm build` OK (verificación de qa-dev/lead con el código integrado).
+- **R1.2 (H-107/H-108)** verificado en local con `src/` congelado: `pnpm check`
+  (arch: 129 archivos / 0 infracciones), `pnpm content:validate` (11 archivos
+  OK), `pnpm test` (480/480, 37 archivos, con `TEST_DATABASE_URL` en `c1_test`),
+  `pnpm test:e2e` (18 tests: 17 passed + 1 skipped, 7 archivos) y
+  `pnpm build` OK. Migraciones nuevas `0004_assessment` (estimates,
+  score_observations) y `0005_planning` (plan_snapshots, plan_adjustments,
+  slot_completions), aplicadas en `c1` y `c1_test`. El CI real de R1.2 se
+  ejecutará al subir la rama `feat/h107-h108` y abrir su PR; los runs reales
+  validados hasta ahora son los de R0/R1 (PR #43 y #44). El job `test` de CI
+  aplica las migraciones 0000–0005 sobre `c1_test` (misma base que
+  `TEST_DATABASE_URL`) e importa PHaVE antes de `pnpm test`.
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de
   ejemplo.
@@ -368,10 +375,10 @@ Verificado en local y en GitHub Actions real (R0 + R1):
 
 **No verificado** (requiere credenciales/dominio que Pablo debe configurar):
 
-- El workflow **`Deploy production`**: solo se dispara con push a `main` (o
-  `workflow_dispatch`); los PR son drafts y no lo ejecutan. Incluye build/push
-  real a GHCR, `scp`/SSH al Droplet, migraciones + `content:import phave` en el
-  Droplet y el smoke contra la URL pública.
+- El workflow **`Deploy production`**: es manual (`workflow_dispatch`); un push
+  o merge a `main` no lo dispara. Incluye build/push real a GHCR, `scp`/SSH al
+  Droplet, migraciones + `content:import phave` en el Droplet y el smoke contra
+  la URL pública.
 - Creación del Droplet, SSH real y permisos de `deploy`.
 - Publicación y descarga reales de imágenes en GHCR (push con `GITHUB_TOKEN`,
   pull con `GHCR_PULL_TOKEN`).

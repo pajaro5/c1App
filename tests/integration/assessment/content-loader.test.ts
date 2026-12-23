@@ -61,3 +61,65 @@ describe('H-106 · loader de content/placement', () => {
 		);
 	});
 });
+
+describe('H-107 · loader de la etapa 1 (routing-stage1 + exam-parts)', () => {
+	it('12 ítems, umbral 8, Parts 1–5 con opciones/abiertas y claves válidas', async () => {
+		const gateway = createYamlPlacementContentGateway({ contentDir });
+		const stage1 = await gateway.loadStage1();
+
+		expect(stage1.version).toBeTruthy();
+		expect(stage1.routingThreshold).toBe(8);
+		expect(stage1.part4Instructions.trim().length).toBeGreaterThan(0);
+		expect(stage1.items).toHaveLength(12);
+		expect(new Set(stage1.items.map((item) => item.id)).size).toBe(12);
+
+		const perPart = new Map<number, number>();
+		for (const item of stage1.items) {
+			perPart.set(item.part, (perPart.get(item.part) ?? 0) + 1);
+			expect(item.examPart).toBe(`RUE${item.part}`);
+			expect(item.subskill.startsWith(`RUE${item.part}.`)).toBe(true);
+			expect(item.difficulty).toBeGreaterThanOrEqual(1);
+			expect(item.difficulty).toBeLessThanOrEqual(3);
+			expect(item.prompt.trim().length).toBeGreaterThan(0);
+			if (item.part === 1 || item.part === 5) {
+				expect(item.options).toHaveLength(4);
+				expect(new Set(item.options).size).toBe(4);
+				expect(item.answerIndex).toBeGreaterThanOrEqual(0);
+				expect(item.answerIndex).toBeLessThan(4);
+				expect(item.acceptedAnswers).toBeUndefined();
+			} else {
+				expect(item.options).toBeUndefined();
+				expect(item.answerIndex).toBeUndefined();
+				expect(item.acceptedAnswers && item.acceptedAnswers.length > 0).toBe(true);
+			}
+			if (item.part === 4) {
+				expect(item.acceptedAnswers && item.acceptedAnswers.length >= 2).toBe(true);
+			}
+			if (item.part === 5) {
+				expect(item.passageId).toBeTruthy();
+				expect(stage1.passages[item.passageId!]).toBeTruthy();
+			}
+		}
+		expect(Object.fromEntries(perPart)).toEqual({ 1: 3, 2: 2, 3: 2, 4: 2, 5: 3 });
+
+		// H-108: marcas y secciones de C-03 (Reading = Parts 1 y 5; UoE = Parts 2–4).
+		const marksFor = (part: number) =>
+			stage1.items.filter((item) => item.part === part).reduce((sum, item) => sum + item.marks, 0);
+		const readingItems = stage1.items.filter((item) => item.scoreSection === 'reading');
+		const uoeItems = stage1.items.filter((item) => item.scoreSection === 'use_of_english');
+		expect(readingItems.every((item) => item.part === 1 || item.part === 5)).toBe(true);
+		expect(uoeItems.every((item) => item.part >= 2 && item.part <= 4)).toBe(true);
+		expect(marksFor(1)).toBe(3); // 3 × 1
+		expect(marksFor(5)).toBe(6); // 3 × 2 → Reading 9
+		expect(marksFor(2)).toBe(2); // 2 × 1
+		expect(marksFor(3)).toBe(2); // 2 × 1
+		expect(marksFor(4)).toBe(4); // 2 × 2 → UoE 8
+		expect(readingItems.reduce((sum, item) => sum + item.marks, 0)).toBe(9);
+		expect(uoeItems.reduce((sum, item) => sum + item.marks, 0)).toBe(8);
+	});
+
+	it('directorio inexistente: error de la etapa 1 sin filtrar ítems', async () => {
+		const gateway = createYamlPlacementContentGateway({ contentDir: `${contentDir}/__no_existe__` });
+		await expect(gateway.loadStage1()).rejects.toThrow(/no se pudo leer el banco/);
+	});
+});

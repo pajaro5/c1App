@@ -1,0 +1,99 @@
+/**
+ * H-108 · Today mínimo (tareas guiadas `self_reported` + tarea semanal de
+ * Writing) para que el Gherkin de tareas guiadas fuera de la app sea real.
+ *
+ * GET: load con las tareas guiadas de la semana actual del plan provisional
+ *   (`tasks`: id, skill, title, instructions, reflectionPrompt, minutes,
+ *   examLabel, done, reflection) y `saved` (`?saved=1`). Si no hay plan
+ *   (bloque 1 incompleto) → 303 a `/app`.
+ * POST `?/done`: campos `taskId` (slotKey) y `reflection` (una línea,
+ *   obligatoria, 1–280 caracteres tras normalizar espacios). Éxito → 303 a
+ *   `/app/today?saved=1`; fallo → 400 `{ error, values }` con `error` =
+ *   `reflection_required` | `reflection_too_long` | `invalid_task` |
+ *   `forbidden` | `unknown`. Se puede reenviar (actualiza la reflexión).
+ *   NO toca estimaciones: el slot cuenta minutos pero no cambia la estimación.
+ * H-204 sustituirá este Today por la sesión diaria completa.
+ */
+import { error, fail, redirect } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+import { getActor } from '$lib/server/auth/actor';
+import { auditDenial } from '$lib/server/auth/guards';
+import { AuthorizationError, type Actor, type DenialDecision } from '$lib/server/auth/identity';
+import {
+	getPlanning,
+	PlanningRuleError,
+	type TodayView
+} from '$lib/server/planning';
+
+function denyPage(decision: DenialDecision): never {
+	throw error(
+		decision.status === 404 ? 404 : decision.status === 401 ? 401 : 403,
+		decision.status === 404 ? 'Not Found' : decision.status === 401 ? 'Unauthorized' : 'Forbidden'
+	);
+}
+
+async function requireLearner(event: Pick<Parameters<PageServerLoad>[0], 'locals'>): Promise<Actor> {
+	const actor = await getActor(event);
+	if (!actor) throw redirect(303, '/sign-in');
+	if (actor.role !== 'learner') throw error(403, 'Forbidden');
+	return actor;
+}
+
+function formErrorCode(code: PlanningRuleError['code']): string {
+	switch (code) {
+		case 'reflection_required':
+		case 'reflection_too_long':
+		case 'invalid_task':
+			return code;
+		default:
+			return 'unknown';
+	}
+}
+
+export const load: PageServerLoad = async (event) => {
+	const actor = await requireLearner(event);
+	let view: TodayView | null;
+	try {
+		view = await getPlanning().getTodayView(actor);
+	} catch (caught) {
+		if (caught instanceof AuthorizationError) {
+			await auditDenial(actor, 'learner.data.read', caught.decision);
+			denyPage(caught.decision);
+		}
+		if (caught instanceof PlanningRuleError) throw redirect(303, '/app');
+		throw caught;
+	}
+	if (!view) throw redirect(303, '/app');
+	return { ...view, saved: event.url.searchParams.get('saved') === '1' };
+};
+
+export const actions: Actions = {
+	/** `?/done`: marca "Done" y guarda la reflexión de una línea de una tarea guiada. */
+	done: async (event) => {
+		const actor = await requireLearner(event);
+		const form = await event.request.formData();
+		const rawTaskId = form.get('taskId');
+		const rawReflection = form.get('reflection');
+		const taskId = typeof rawTaskId === 'string' ? rawTaskId : '';
+		const reflection = typeof rawReflection === 'string' ? rawReflection : '';
+		try {
+			await getPlanning().completeGuidedTask(actor, { taskId, reflection });
+		} catch (caught) {
+			if (caught instanceof PlanningRuleError) {
+				return fail(400, {
+					error: formErrorCode(caught.code),
+					values: { taskId, reflection }
+				});
+			}
+			if (caught instanceof AuthorizationError) {
+				await auditDenial(actor, 'learner.data.write', caught.decision);
+				return fail(caught.decision.status, {
+					error: 'forbidden',
+					values: { taskId, reflection }
+				});
+			}
+			throw caught;
+		}
+		throw redirect(303, '/app/today?saved=1');
+	}
+};

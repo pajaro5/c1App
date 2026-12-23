@@ -2,14 +2,17 @@
  * `pnpm content:validate [--content-dir <dir>]` · H-103 / C-01 / C-03 (ADR-033).
  *
  * Valida con Zod los archivos de content/ en alcance de R1:
- * - `content/exam-parts.yaml`
+ * - `content/exam-parts.yaml` (incluye `score_section` y `marks_per_item` para H-108)
  * - `content/subskills/subskills.yaml` (C-03)
+ * - `content/guided-tasks/guided-tasks.yaml` (H-108, plan.md §4.6)
  * - los 8 `content/placement/*.yaml` (C-01/C-02)
  *
  * Comprueba, entre otras cosas, que todo ítem/tarea tiene parte y al menos una
  * subdestreza `validated` de esa parte (RN-65/RN-66). Si una subdestreza es de
  * otra parte, el error es exactamente `subskill <code> does not belong to <PART>`
  * y siempre incluye archivo e id: `content/...yaml · R1-01 · <mensaje>`.
+ * Para H-107 (routing/etapa 2) exige una sola forma de respuesta por ítem y
+ * respuestas abiertas sin ambigüedad tras la normalización canónica.
  *
  * `--content-dir` permite validar una copia temporal (fixtures de tests).
  * NO valida content/bank/, anchors/, rubrics/, prompts/, strategies/, etc.

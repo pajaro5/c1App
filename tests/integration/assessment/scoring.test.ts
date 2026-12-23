@@ -215,37 +215,62 @@ describe('H-106 · scorePhave e initialPhaveBand', () => {
 });
 
 describe('H-104 · estado de la evaluación inicial', () => {
-	it('nextStep: profile → vocab → stage1; null solo con bloque 1 completado', () => {
+	const steps = {
+		profileComplete: false,
+		vocabularyDone: false,
+		phaveDone: false,
+		stage1Done: false,
+		block1Completed: false
+	};
+
+	it('nextStep: profile → vocab → stage1 → result', () => {
+		expect(computeNextStep(steps)).toBe('profile');
+		expect(computeNextStep({ ...steps, profileComplete: true })).toBe('vocab');
 		expect(
-			computeNextStep({ profileComplete: false, vocabularyDone: false, phaveDone: false, block1Completed: false })
-		).toBe('profile');
-		expect(
-			computeNextStep({ profileComplete: true, vocabularyDone: false, phaveDone: false, block1Completed: false })
+			computeNextStep({ ...steps, profileComplete: true, vocabularyDone: true, phaveDone: false })
 		).toBe('vocab');
+		// Tras H-106, la etapa 1 sigue pendiente.
 		expect(
-			computeNextStep({ profileComplete: true, vocabularyDone: true, phaveDone: false, block1Completed: false })
-		).toBe('vocab');
-		// Tras H-106, la etapa 1 (H-107, fuera de R1) sigue pendiente: el bloque 1 no está completo.
-		expect(
-			computeNextStep({ profileComplete: true, vocabularyDone: true, phaveDone: true, block1Completed: false })
+			computeNextStep({ ...steps, profileComplete: true, vocabularyDone: true, phaveDone: true })
 		).toBe('stage1');
+		// Tras H-107 (etapa 1 hecha) el CTA es el resultado provisional.
 		expect(
-			computeNextStep({ profileComplete: true, vocabularyDone: true, phaveDone: true, block1Completed: true })
-		).toBeNull();
+			computeNextStep({
+				...steps,
+				profileComplete: true,
+				vocabularyDone: true,
+				phaveDone: true,
+				stage1Done: true
+			})
+		).toBe('result');
+		expect(
+			computeNextStep({
+				...steps,
+				profileComplete: true,
+				vocabularyDone: true,
+				phaveDone: true,
+				stage1Done: true,
+				block1Completed: true
+			})
+		).toBe('result');
 	});
 
-	it('status: not_started → in_progress → completed', () => {
+	it('status: not_started → in_progress; completed solo con los 3 bloques', () => {
 		expect(
-			computeOverallStatus({ hasSession: false, profileComplete: false, anyResult: false, block1Completed: false })
+			computeOverallStatus({ hasSession: false, profileComplete: false, anyResult: false, allBlocksCompleted: false })
 		).toBe('not_started');
 		expect(
-			computeOverallStatus({ hasSession: false, profileComplete: true, anyResult: false, block1Completed: false })
+			computeOverallStatus({ hasSession: false, profileComplete: true, anyResult: false, allBlocksCompleted: false })
 		).toBe('in_progress');
 		expect(
-			computeOverallStatus({ hasSession: true, profileComplete: true, anyResult: false, block1Completed: false })
+			computeOverallStatus({ hasSession: true, profileComplete: true, anyResult: false, allBlocksCompleted: false })
+		).toBe('in_progress');
+		// Bloque 1 completado pero bloques 2–3 pendientes: la evaluación sigue en curso.
+		expect(
+			computeOverallStatus({ hasSession: true, profileComplete: true, anyResult: true, allBlocksCompleted: false })
 		).toBe('in_progress');
 		expect(
-			computeOverallStatus({ hasSession: true, profileComplete: true, anyResult: true, block1Completed: true })
+			computeOverallStatus({ hasSession: true, profileComplete: true, anyResult: true, allBlocksCompleted: true })
 		).toBe('completed');
 	});
 
