@@ -78,7 +78,9 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      # Base aislada para integración: nunca la comparte con la app de e2e.
+      # Base aislada de integración (nunca la comparte con la app de e2e). El job
+      # aplica aquí TODAS las migraciones (0000–0005; incluye 0004_assessment y
+      # 0005_planning) e importa PHaVE; TEST_DATABASE_URL apunta a la misma base.
       DATABASE_URL: postgres://c1:c1@localhost:5432/c1_test
       TEST_DATABASE_URL: postgres://c1:c1@localhost:5432/c1_test
       AUTH_SECRET: ci-not-a-secret-0123456789abcdef0123456789abcdef
@@ -107,7 +109,7 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Aplicar migraciones
+      - name: Aplicar migraciones a c1_test (0000–0005)
         run: pnpm db:migrate
 
       - name: Importar PHaVE (H-101/H-106)
@@ -173,7 +175,7 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Aplicar migraciones
+      - name: Aplicar migraciones a c1 (0000–0005)
         run: pnpm db:migrate
 
       - name: Importar PHaVE (H-106)

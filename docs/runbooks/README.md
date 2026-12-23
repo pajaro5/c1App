@@ -16,11 +16,15 @@ El código de infraestructura está en `.github/workflows/`, `Dockerfile`,
 
 El CI ya se ejecutó en GitHub Actions real (PR #43 de R0 y PR #44 de R1, en
 success: check, tests con `c1_test` y e2e con Mailpit, incluyendo la
-importación de PHaVE). El deploy incluye migraciones + `content:import phave`
-idempotente.
+importación de PHaVE). R1.2 (H-107/H-108) está verificado en local con `src/`
+congelado: 480/480 tests Vitest (37 archivos), `pnpm check` verde (arch 129/0),
+`content:validate` 11 archivos y e2e 18 tests (17 passed + 1 skipped); su CI
+real se ejecutará al subir `feat/h107-h108` y abrir el PR. El deploy es
+**manual** (`workflow_dispatch`; un push o merge a `main` no despliega) e
+incluye migraciones 0000–0005 + `content:import phave` idempotente.
 
 > **Pendiente de credenciales:** el workflow de despliegue (`Deploy production`,
-> solo en push a `main`), el Droplet real, el HTTPS con un dominio real,
-> SMTP/Google reales, GHCR real y la subida a Spaces no se han podido ejecutar
-> todavía. Cada runbook tiene una sección "Qué está verificado y qué no" con el
-> detalle y los secretos exactos que faltan.
+> manual), el Droplet real, el HTTPS con un dominio real, SMTP/Google reales,
+> GHCR real y la subida a Spaces no se han podido ejecutar todavía. Cada
+> runbook tiene una sección "Qué está verificado y qué no" con el detalle y los
+> secretos exactos que faltan.
