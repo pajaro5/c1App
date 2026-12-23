@@ -6,6 +6,7 @@ Contenido pedagógico como datos: lo redacta Claude o el experto, lo valida Pabl
 |---|---|---|
 | `subskills/` | **C-03** Taxonomía de subdestrezas por parte del examen | **Validado** v1.0.0 (Pablo, 2026-12-21) |
 | `placement/` | **C-01** Evaluación inicial, bloque 1: autoevaluación, vocabulario sí/no, PHaVE, etapa 1 · **C-02** bloques 2 y 3: etapa 2 fácil y difícil, Listening (Part 1 y 3), consignas de Writing y Speaking | C-01 **Validado** v1.0.0 (Pablo, 2026-12-22) · C-02 **Validado** v1.0.0 (Pablo, 2026-12-22); audio TTS en `audio/` e imágenes Pexels en `images/` (ver `audio/README.md` e `images/CREDITS.md`) |
+| `phave/encounters/` | **C-08** Fichas del primer encuentro de las 288 acepciones PHaVE (bandas 1 a 6; ver `phave/encounters/README.md`) | v0.1.0 `unreviewed` (redactadas por Claude como IA, sin revisión previa por decisión de Pablo; se corrigen por reporte). Imágenes pendientes |
 | `scoring/` | Tabla de conversión a la Cambridge English Scale (`conversion-v1`, P0-19) | Borrador (puntos 142–200 oficiales; 210 y reglas de la evaluación inicial por revisar) |
 | `score-bands/` | **C-09** Catálogo de `ScoreBand` | Borrador v0.1.0 (Claude); lo valida Pablo |
 | `rubrics/` | Rúbricas de Writing y Speaking con descriptores originales (P0-18) | Borrador; lo valida Pablo |

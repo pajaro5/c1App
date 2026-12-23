@@ -1,6 +1,6 @@
 # Especificación: captura, triage, propuesta de chunk y primer encuentro (P0-28)
 
-**Tarjeta:** P0-28 (#60) · **Casos de uso:** CU-29, CU-30, CU-30a, CU-30b, CU-31, CU-45 · **Historias:** H-207 (R1), H-302 a H-304 (R2) · **Estado:** v1.0 (2026-12-22)
+**Tarjeta:** P0-28 (#60) · **Casos de uso:** CU-29, CU-30, CU-30a, CU-30b, CU-31, CU-45 · **Historias:** H-207 (R1), H-302 a H-304 (R2) · **Estado:** v1.1 (2026-12-23)
 **Relacionado:** `specs/srs.md` §5.5 (primer encuentro desde R1), `specs/ontologia.md` (LexicalItem, acepciones), `specs/llm.md` (DeepSeek, RN-69), `specs/voz.md` (TTS), propuesta §9.3 y §9A.
 
 > **[Pablo]** marca lo que decidió Pablo. **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
@@ -48,7 +48,7 @@ Las reglas se aplican en orden y gana la primera que se cumple:
 | 6 | Cualquier otro caso | `low_frequency` | *"Rare word. Keep it as a gloss?"* |
 
 - Zipf 3,5 equivale a unas 3 apariciones por millón de palabras, más o menos el vocabulario que se espera en C1.
-- Los umbrales se configuran en `triage-v1` **[Revisar]**. Cada `Capture` guarda la versión de las reglas, como el mapeo en srs.md.
+- Los umbrales se configuran en `triage-v1` **[Pablo]** (Zipf 3,5 y 2,5, confirmados el 2026-12-23). Cada `Capture` guarda la versión de las reglas, como el mapeo en srs.md.
 - El estudiante **siempre** puede cambiar el triage. `book_only` y `low_frequency` no entran al SRS (RN-15): se quedan como glosa en su lista del capítulo.
 - **RN-14** sigue igual: al superar 15 capturas `high_value` en un capítulo aparece el aviso de sobrecarga.
 
@@ -90,22 +90,23 @@ Las reglas se aplican en orden y gana la primera que se cumple:
 | `partners` | De 2 a 3 compañeros frecuentes | *a problem / an issue / the subject* + *come up* |
 | `family` | Familia de palabras solo si existe (UoE 3); puede ir vacía | — |
 | `metaphor` | **Obligatoria si `learnability = idiomatic`**; si no, opcional. Imagen mental en una frase, en inglés | *Picture a topic rising to the surface of a conversation.* |
-| `now_you` | Frase nueva con hueco para la producción mínima y respuestas aceptadas (lemas) | *A new problem ____ at work yesterday.* → `come up` |
+| `now_you` | Frase nueva con un solo hueco, `gap` y respuestas aceptadas (lemas). `gap = full`: el hueco lleva el verbo con la partícula. `gap = verb_only`: la frase ya trae la partícula separada y el hueco lleva solo el verbo | *A new problem ____ at work yesterday.* → `come up` · *Fear can ____ you back.* → `hold` |
+| `image` | `{ source, prompt, search, key, alt, status }`. `source` = `gemini` (ilustración de la metáfora o de una escena) o `pexels` (foto de una acción concreta) (§5.4) | — |
 | `audio_key` | MP3 de la forma y del ejemplo en otro registro | — |
 | `status`, `source`, `validated_by`, `validated_at` | `unreviewed`, `validated` o `reported`; `source` = `ai` o `author` | — |
 
 - Las fichas de PHaVE son **contenido versionado** en `content/phave/encounters/*.yaml` (ADR-033). Pasan por `pnpm content:validate` con Zod e importación idempotente.
 - **Audio:** pregenerado con **Azure** (`pnpm content:audio`; Edge TTS no se usa para contenido nuevo). Son unos 45 000 caracteres para las 288 acepciones: entra en el nivel gratis de Azure. Si falta el audio, la ficha funciona igual, sin el botón.
-- **Imágenes:** no hay en el MVP. La `metaphor` en texto cumple el andamiaje de D4 **[Revisar]**.
+- **Imágenes:** cada ficha lleva una ilustración generada por IA **[Pablo]** (2026-12-23, en lugar de solo la metáfora en texto). Detalle en §5.4. Si falta la imagen, la ficha funciona igual.
 
 ### 5.2 Pantalla (`FirstEncounter`, 30–60 s)
 
 1. Forma, IPA, audio y definición. Si es PHaVE, también `usage_pct`.
 2. La frase donde lo encontró: la del libro si viene de una captura; si es PHaVE, el ejemplo de la lista.
 3. Compañeros frecuentes, ejemplo en otro registro y familia de palabras, si la hay.
-4. Metáfora, si la ficha la trae (en las idiomáticas, siempre).
+4. Metáfora, si la ficha la trae (en las idiomáticas, siempre), con su imagen si ya existe (§5.4).
 5. **Now you:** completar `now_you`.
-   - Se acepta si contiene el lema con la partícula, en cualquier inflexión. Se compara en el cliente, sin LLM.
+   - Se acepta si contiene el lema aceptado en cualquier inflexión: con la partícula si `gap = full`, solo el verbo si `gap = verb_only`. Se compara en el cliente, sin LLM.
    - Hay **2 intentos**. Después aparece la respuesta y el estudiante la escribe una vez: copiarla también cuenta como producción mínima.
    - *(Opcional)* Una frase propia, que se guarda como contexto personal (RN-02). Si es el núcleo de R1, el LLM no la corrige.
 6. **Check and continue.** El ítem pasa de `captured` a `noticed` y se crea la tarjeta receptiva (srs.md §2).
@@ -120,6 +121,18 @@ El turno se registra como intento con `activity_type = 'first_encounter'`, de la
 | `directional` | Compacta: se ocultan la familia y el ejemplo en otro registro, que quedan detrás de "More" |
 | `aspectual` | Completa, más una línea con otras acepciones de la misma partícula que el estudiante ya tiene (*up* = completion: *use up, eat up*) |
 | `idiomatic` | Completa, con metáfora obligatoria |
+
+### 5.4 Imágenes (decisión de Pablo, 2026-12-23)
+
+- **Qué muestra.** Una imagen simple, sin texto ni letras. Apoya la codificación dual (palabra e imagen) y el andamiaje en inglés que pide D4. No reemplaza la definición: aparece después de ella, para que el estudiante primero entienda y luego fije.
+- **Dos fuentes** **[Pablo]**:
+  - **Nano Banana en la app de Gemini** (suscripción de Pablo, generación a mano) para las acepciones con `metaphor` o de significado abstracto: ilustra la metáfora o una escena. Todas usan el mismo prompt de estilo para que se vean como una colección. Se desactiva la marca de agua visible; SynthID queda, y la ficha ya se presenta como contenido de IA.
+  - **Pexels** (fotos libres, uso comercial sin atribución, aunque se registra igual en `CREDITS.md`) para las acciones concretas que se pueden fotografiar. Unsplash es la alternativa.
+- **Dónde.** El campo `image` de cada ficha dice `source` (`gemini` o `pexels`) y trae el `prompt` o la `search`. La lista para trabajar está en `content/phave/images/IMAGENES.md`, con 10 fichas piloto (★) para fijar el estilo antes de hacer las 288. Los archivos van a `content/phave/images/` con el nombre `PHV-xxx-n.png` o `.jpg`.
+- **Importación.** `pnpm content:images` (Dev) convierte cada archivo a WebP de 512 × 512, lo sube al almacenamiento de objetos con clave `phave/{id}.webp` y llena `image.key`. Ninguna imagen lleva datos del estudiante. No se generan imágenes en tiempo real.
+- **Accesibilidad.** Cada imagen tiene `alt` en inglés sencillo (≤ 15 palabras). Sin `alt`, la imagen no se muestra.
+- **Calidad.** `status = 'pending'` hasta tener archivo y `alt`. **Report a problem** también cubre la imagen; si se reporta, se oculta (`reported`) y la ficha sigue con la metáfora en texto.
+- **Plan.** El campo y la importación entran en la iteración 1 (H-207). Si las imágenes no están listas, R1 sale con la metáfora en texto y se suman después sin cambiar código.
 
 ## 6. Fichas generadas para capturas (R2)
 
@@ -137,7 +150,8 @@ El turno se registra como intento con `activity_type = 'first_encounter'`, de la
 
 | Qué | Cómo | Cuándo |
 |---|---|---|
-| 288 fichas (§5.1) de las acepciones PHaVE | DeepSeek (`deepseek-flash`) las redacta con un script versionado (`pnpm content:draft-encounters`). Pasan el validador automático de §6 y quedan en `unreviewed` | Iteración 1 |
+| 288 fichas (§5.1) de las acepciones PHaVE | **Hechas en v0.1.0** (2026-12-23): las redactó Claude como IA (`source: ai`), en `content/phave/encounters/band-1.yaml` a `band-6.yaml`. Pasan el validador de §6 y quedan en `unreviewed`. El script con DeepSeek (`pnpm content:draft-encounters`) queda para las fichas de captura (§6) y para regenerar | Iteración 1 |
+| Imágenes | Pablo las genera en Gemini o las busca en Pexels con `content/phave/images/IMAGENES.md`; Dev las importa con `pnpm content:images` (§5.4) | Iteración 1, empezando por las 10 piloto |
 | Revisión | **No hay revisión previa** **[Pablo]**. Se corrigen cuando un estudiante o el tutor reporta un problema (CU-41). Pablo, como primer estudiante, las ve antes que nadie | Continua |
 | Audio | Azure, con `pnpm content:audio` | Junto con la generación |
 
@@ -150,7 +164,7 @@ El turno se registra como intento con `activity_type = 'first_encounter'`, de la
 La glosa, la propuesta de chunk y las fichas de captura (H-302, H-303) son de la **iteración 3 (R2)**, pero el adaptador de LLM estaba en la 4.
 
 - Se adelanta **la conexión** del adaptador de DeepSeek (H-410, primera parte: gateway, minimización, JSON y presupuesto) a la **iteración 3**.
-- La **calibración con anclas** (H-410, segunda parte) sigue en la 4, porque solo afecta a las bandas de evaluación **[Revisar]**.
+- La **calibración con anclas** (H-410, segunda parte) sigue en la 4, porque solo afecta a las bandas de evaluación **[Pablo]** (2026-12-23). Pablo califica a ciegas los 32 textos ancla antes de que empiece esa iteración.
 - C-08 se redacta con el script en la iteración 1. No depende del adaptador de la app.
 
 ## 9. Datos
@@ -166,7 +180,10 @@ create table content.encounter_cards (
   partners jsonb not null default '[]',        -- [{ "text": "an issue", "position": "before" }]
   family jsonb not null default '[]',          -- [{ "word": "comeback", "pos": "noun" }]
   metaphor text,
-  now_you jsonb not null,                      -- { "sentence": "...____...", "accept": ["come up"] }
+  now_you jsonb not null,                      -- { "sentence": "...____...", "gap": "full", "accepted_lemmas": ["come up"] }
+  image_key text,                              -- WebP en el almacenamiento de objetos; null si aún no existe
+  image_alt text,
+  image_status text not null default 'pending' check (image_status in ('pending','generated','reported')),
   audio_key text,
   status text not null check (status in ('unreviewed','validated','reported')),
   source text not null check (source in ('author','ai')),
