@@ -109,14 +109,24 @@
 
   /* ------------------------------------------------------------------------
      Layout. Web de tutor/admin: 1280 px de referencia (--layout-max).
+     Breakpoints (CSS no permite var() en @media): 48rem = tablet, 64rem = escritorio.
+     - Móvil (<48rem): aprendiz y evaluación en columna de --auth-max.
+     - Tablet (48–63.99rem): columna de --content-max.
+     - Escritorio (≥64rem): --wide-max (hub), --form-max (perfil), --account-max
+       (Account) o --content-max (lectura de vocab).
+     SignIn y check-email se quedan en --auth-max a propósito en todos los tamaños.
      ------------------------------------------------------------------------ */
-  --layout-max: 80rem; /* 1280 px */
-  --content-max: 40rem;
-  --auth-max: 26rem; /* 416 px · columna de SignIn / check-email */
+  --layout-max: 80rem; /* 1280 px · web tutor/admin */
+  --wide-max: 72rem; /* hub /app en escritorio */
+  --account-max: 64rem; /* Account en escritorio (2 columnas) */
+  --form-max: 56rem; /* perfil en escritorio (2 columnas) */
+  --content-max: 40rem; /* columna de lectura / aprendiz */
+  --auth-max: 26rem; /* 416 px · SignIn/check-email y columna móvil */
   --sidebar-width: 16rem;
   --topbar-min-height: 3.5rem;
   --viewport-min-block: 100dvh;
   --prompt-min-block: 10rem; /* tarjeta de palabra/contexto en PlacementVocab */
+  --action-min: 12rem; /* botón de acción de formularios en escritorio */
 
   --z-overlay: 100;
 }

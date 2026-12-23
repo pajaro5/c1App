@@ -71,57 +71,65 @@
   <title>Account · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="auth">
+<!-- Aprendiz: en escritorio el contenido usa la variante learner con ancho de
+     Account (64rem); sin metas (tutor/admin) se queda en columna de 40rem. -->
+<AppShell variant="learner" wide={goals ? 'account' : 'reading'}>
   <div class="account">
     <h1>{copy.account.title}</h1>
 
     {#if email}
-      <dl class="account__details">
-        <div class="account__row">
-          <dt class="account__term">{copy.account.email}</dt>
-          <dd class="account__value">{email}</dd>
-        </div>
-        {#if roleLabel}
+      <!-- DOM: detalles → metas → sign out. En móvil/tablet se apila en ese
+           orden; en escritorio, CSS grid coloca detalles y sign out a la
+           izquierda y las metas a la derecha sin cambiar el orden del teclado. -->
+      <div
+        class={['account__layout', goals && 'account__layout--split'].filter(Boolean).join(' ')}
+      >
+        <dl class="account__details">
           <div class="account__row">
-            <dt class="account__term">{copy.account.role}</dt>
-            <dd class="account__value">{roleLabel}</dd>
+            <dt class="account__term">{copy.account.email}</dt>
+            <dd class="account__value">{email}</dd>
           </div>
-        {/if}
-      </dl>
-
-      {#if goals}
-        <section class="account__goals" aria-labelledby="goals-title">
-          <header class="account__goals-head">
-            <h2 id="goals-title">{copy.account.goals.title}</h2>
-            <p class="account__goals-intro">{copy.account.goals.intro}</p>
-          </header>
-
-          {#if data.saved && !form?.goalsError && !goalsDirty}
-            <Alert tone="success">{copy.account.goals.saved}</Alert>
+          {#if roleLabel}
+            <div class="account__row">
+              <dt class="account__term">{copy.account.role}</dt>
+              <dd class="account__value">{roleLabel}</dd>
+            </div>
           {/if}
+        </dl>
 
-          <ProfileForm
-            mode="account"
-            action="?/goals"
-            {goals}
-            interestsOptions={data.interestsOptions ?? []}
-            errorCode={form?.goalsError ?? null}
-            formValues={form?.values ?? null}
-            submitLabel={copy.account.goals.submit}
-            bind:dirty={goalsDirty}
-          />
-        </section>
-      {/if}
+        {#if goals}
+          <section class="account__goals" aria-labelledby="goals-title">
+            <header class="account__goals-head">
+              <h2 id="goals-title">{copy.account.goals.title}</h2>
+              <p class="account__goals-intro">{copy.account.goals.intro}</p>
+            </header>
 
-      {#if form?.signoutError}
-        <Alert tone="error">{copy.account.signOutError}</Alert>
-      {/if}
+            {#if data.saved && !form?.goalsError && !goalsDirty}
+              <Alert tone="success">{copy.account.goals.saved}</Alert>
+            {/if}
 
-      <form method="POST" action="?/signout" {@attach signOutForm}>
-        <Button type="submit" variant="secondary" fullWidth loading={pending}>
-          {copy.account.signOut}
-        </Button>
-      </form>
+            <ProfileForm
+              mode="account"
+              action="?/goals"
+              {goals}
+              interestsOptions={data.interestsOptions ?? []}
+              errorCode={form?.goalsError ?? null}
+              formValues={form?.values ?? null}
+              submitLabel={copy.account.goals.submit}
+              bind:dirty={goalsDirty}
+            />
+          </section>
+        {/if}
+
+        <form class="account__signout" method="POST" action="?/signout" {@attach signOutForm}>
+          {#if form?.signoutError}
+            <Alert tone="error">{copy.account.signOutError}</Alert>
+          {/if}
+          <Button type="submit" variant="secondary" fullWidth loading={pending}>
+            {copy.account.signOut}
+          </Button>
+        </form>
+      </div>
     {:else}
       <Alert tone="info">{copy.account.unavailable}</Alert>
       <div>
@@ -136,6 +144,46 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
+  }
+
+  .account__layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .account__signout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  /* Escritorio (≥64rem): cuenta + sign out a la izquierda (18rem) y metas a la
+     derecha. El grid usa el mismo orden de DOM; `auto 1fr` mantiene Sign out
+     justo debajo de los datos de cuenta aunque las metas sean más altas. */
+  @media (min-width: 64rem) {
+    .account__layout--split {
+      display: grid;
+      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        'details goals'
+        'signout goals';
+      gap: var(--space-5) var(--space-8);
+      align-items: start;
+    }
+
+    .account__layout--split .account__details {
+      grid-area: details;
+    }
+
+    .account__layout--split .account__signout {
+      grid-area: signout;
+    }
+
+    .account__layout--split .account__goals {
+      grid-area: goals;
+    }
   }
 
   .account__details {

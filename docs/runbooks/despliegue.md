@@ -329,11 +329,12 @@ Verificado en local y en GitHub Actions real (R0 + R1):
   (`pnpm check` + `content:validate`), `Tests` (PostgreSQL con base aislada
   `c1_test` + `TEST_DATABASE_URL` + import PHaVE) y `E2E` (PostgreSQL con base
   `c1` + Mailpit con healthcheck + import PHaVE + Playwright). El primer
-  arranque real de CI ya está validado; en el PR #44 el job `e2e` pasó con 13
-  tests (12 passed + 1 skipped sin `E2E_STORAGE_STATE`).
+  arranque real de CI ya está validado; en el PR #44 el job `e2e` pasó con 14
+  tests (13 passed + 1 skipped sin `E2E_STORAGE_STATE`, incluido el test
+  responsive de R1.1).
 - `pnpm check` (arch: 106 archivos / 0 infracciones), `pnpm content:validate`
   (10 archivos OK), `pnpm test` (365/365, 27 archivos, con `TEST_DATABASE_URL`
-  en `c1_test`), `pnpm test:e2e` (13 tests: 12 passed + 1 skipped) y
+  en `c1_test`), `pnpm test:e2e` (14 tests: 13 passed + 1 skipped) y
   `pnpm build` OK (verificación de qa-dev/lead con el código integrado).
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de

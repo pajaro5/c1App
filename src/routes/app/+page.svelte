@@ -62,7 +62,7 @@
   <title>Find your starting point · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="focus">
+<AppShell variant="focus" wide="wide">
   {#snippet topbarEnd()}
     <Link href={resolve('/account')} standalone>{copy.placement.start.accountLink}</Link>
   {/snippet}
@@ -130,11 +130,11 @@
 
     {#if nextStep === null}
       <Alert tone="success">{copy.placement.start.complete}</Alert>
-      <LinkButton href={resolve('/account')} fullWidth>
+      <LinkButton href={resolve('/account')} class="start__cta">
         {copy.placement.start.accountCta}
       </LinkButton>
     {:else if nextStep === 'stage1'}
-      <LinkButton href={resolve('/account')} fullWidth>
+      <LinkButton href={resolve('/account')} class="start__cta">
         {copy.placement.start.accountCta}
       </LinkButton>
     {/if}
@@ -154,6 +154,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+    max-inline-size: var(--content-max);
   }
 
   .start__welcome {
@@ -278,6 +279,8 @@
 
   .block__cta {
     display: flex;
+    /* En la fila de 3 tarjetas de escritorio, el CTA queda al pie de la tarjeta. */
+    margin-block-start: auto;
   }
 
   .start__note {
@@ -285,5 +288,31 @@
     font-size: var(--text-xs);
     line-height: var(--leading-snug);
     text-align: center;
+  }
+
+  /* CTA de cuenta bajo los bloques: ancho completo en móvil/tablet; natural en
+     escritorio para no convertir 1100 px en un botón. */
+  :global(.start__cta) {
+    inline-size: 100%;
+  }
+
+  /* Escritorio (≥64rem): los 3 bloques en una fila, con la misma altura. */
+  @media (min-width: 64rem) {
+    .blocks {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-4);
+      align-items: stretch;
+    }
+
+    .block {
+      block-size: 100%;
+    }
+
+    :global(.start__cta) {
+      inline-size: auto;
+      align-self: flex-start;
+      min-inline-size: var(--auth-max);
+    }
   }
 </style>

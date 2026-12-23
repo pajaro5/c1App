@@ -234,134 +234,149 @@
   novalidate
   {@attach formAttachment}
 >
-  <fieldset class="group" aria-describedby={examMode === 'none' ? 'exam-mode-hint' : undefined}>
-    <legend class="group__legend">{copy.placement.profile.exam.legend}</legend>
-    <div class="choices">
-      <label class="choice">
-        <input
-          type="radio"
-          name="examMode"
-          value="date"
-          checked={examMode === 'date'}
-          onchange={() => setExamMode('date')}
-          required
-        />
-        <span class="choice__text">{copy.placement.profile.exam.known}</span>
-      </label>
-      <label class="choice">
-        <input
-          type="radio"
-          name="examMode"
-          value="none"
-          checked={examMode === 'none'}
-          onchange={() => setExamMode('none')}
-          required
-        />
-        <span class="choice__text">{copy.placement.profile.exam.unknown}</span>
-      </label>
-    </div>
+  <div
+    class={[
+      'profile-form__grid',
+      showSelfAssessment && 'profile-form__grid--split'
+    ]
+      .filter(Boolean)
+      .join(' ')}
+  >
+    <div class="profile-form__column">
+      <fieldset class="group" aria-describedby={examMode === 'none' ? 'exam-mode-hint' : undefined}>
+        <legend class="group__legend">{copy.placement.profile.exam.legend}</legend>
+        <div class="choices">
+          <label class="choice">
+            <input
+              type="radio"
+              name="examMode"
+              value="date"
+              checked={examMode === 'date'}
+              onchange={() => setExamMode('date')}
+              required
+            />
+            <span class="choice__text">{copy.placement.profile.exam.known}</span>
+          </label>
+          <label class="choice">
+            <input
+              type="radio"
+              name="examMode"
+              value="none"
+              checked={examMode === 'none'}
+              onchange={() => setExamMode('none')}
+              required
+            />
+            <span class="choice__text">{copy.placement.profile.exam.unknown}</span>
+          </label>
+        </div>
 
-    {#if examMode === 'date'}
-      <TextField
-        id="exam-date"
-        name="examDate"
-        type="date"
-        label={copy.placement.profile.exam.dateLabel}
-        hint={copy.placement.profile.exam.dateHint}
-        bind:value={examDate}
-        error={examDateError}
-        oninput={markEdited}
-        required
-      />
-    {:else}
-      <p class="hint" id="exam-mode-hint">
-        {formatMessage(copy.placement.profile.exam.noneHint, {
-          months: goals.horizonMonths
-        })}
-      </p>
-    {/if}
-  </fieldset>
-
-  <fieldset class="group">
-    <legend class="group__legend">{copy.placement.profile.minutes.legend}</legend>
-    <TextField
-      id="minutes"
-      name="minutes"
-      type="number"
-      inputmode="numeric"
-      min={5}
-      max={60}
-      step={1}
-      label={copy.placement.profile.minutes.label}
-      hint={copy.placement.profile.minutes.hint}
-      bind:value={minutes}
-      error={minutesError}
-      oninput={markEdited}
-      required
-    />
-  </fieldset>
-
-  <fieldset class="group" aria-describedby="interests-hint">
-    <legend class="group__legend">{copy.placement.profile.interests.legend}</legend>
-    <p class="hint" id="interests-hint">{copy.placement.profile.interests.hint}</p>
-    <div class="chips">
-      {#each interestChoices as option (option.value)}
-        <label class="choice choice--chip">
-          <input
-            type="checkbox"
-            name="interests"
-            value={option.value}
-            checked={interests.includes(option.value)}
-            onchange={() => toggleInterest(option.value)}
+        {#if examMode === 'date'}
+          <TextField
+            id="exam-date"
+            name="examDate"
+            type="date"
+            label={copy.placement.profile.exam.dateLabel}
+            hint={copy.placement.profile.exam.dateHint}
+            bind:value={examDate}
+            error={examDateError}
+            oninput={markEdited}
+            required
           />
-          <span class="choice__text">{option.label}</span>
-        </label>
-      {/each}
+        {:else}
+          <p class="hint" id="exam-mode-hint">
+            {formatMessage(copy.placement.profile.exam.noneHint, {
+              months: goals.horizonMonths
+            })}
+          </p>
+        {/if}
+      </fieldset>
+
+      <fieldset class="group">
+        <legend class="group__legend">{copy.placement.profile.minutes.legend}</legend>
+        <TextField
+          id="minutes"
+          name="minutes"
+          type="number"
+          inputmode="numeric"
+          min={5}
+          max={60}
+          step={1}
+          label={copy.placement.profile.minutes.label}
+          hint={copy.placement.profile.minutes.hint}
+          bind:value={minutes}
+          error={minutesError}
+          oninput={markEdited}
+          required
+        />
+      </fieldset>
+
+      <fieldset class="group" aria-describedby="interests-hint">
+        <legend class="group__legend">{copy.placement.profile.interests.legend}</legend>
+        <p class="hint" id="interests-hint">{copy.placement.profile.interests.hint}</p>
+        <div class="chips">
+          {#each interestChoices as option (option.value)}
+            <label class="choice choice--chip">
+              <input
+                type="checkbox"
+                name="interests"
+                value={option.value}
+                checked={interests.includes(option.value)}
+                onchange={() => toggleInterest(option.value)}
+              />
+              <span class="choice__text">{option.label}</span>
+            </label>
+          {/each}
+        </div>
+      </fieldset>
     </div>
-  </fieldset>
 
-  {#if showSelfAssessment && selfAssessment}
-    <fieldset class="group" aria-describedby="self-assessment-hint">
-      <legend class="group__legend">{copy.placement.profile.selfAssessment.legend}</legend>
-      <p class="instructions">{selfAssessment.instructions}</p>
-      <p class="hint" id="self-assessment-hint">
-        {copy.placement.profile.selfAssessment.hint}
-      </p>
-      {#if assessmentError}
-        <p class="group__error" id="self-assessment-error">{assessmentError}</p>
-      {/if}
+    {#if showSelfAssessment && selfAssessment}
+      <div class="profile-form__column">
+        <fieldset class="group" aria-describedby="self-assessment-hint">
+          <legend class="group__legend">{copy.placement.profile.selfAssessment.legend}</legend>
+          <p class="instructions">{selfAssessment.instructions}</p>
+          <p class="hint" id="self-assessment-hint">
+            {copy.placement.profile.selfAssessment.hint}
+          </p>
+          {#if assessmentError}
+            <p class="group__error" id="self-assessment-error">{assessmentError}</p>
+          {/if}
 
-      <div class="scale-list">
-        {#each selfAssessment.descriptors as descriptor (descriptor.id)}
-          <fieldset class="scale">
-            <legend class="scale__legend">{descriptor.text}</legend>
-            <div class="scale__options">
-              {#each selfAssessment.scale as option (option.value)}
-                <label class="choice choice--scale">
-                  <input
-                    type="radio"
-                    name={descriptor.id}
-                    value={option.value}
-                    checked={answers[descriptor.id] === String(option.value)}
-                    onchange={() => setAnswer(descriptor.id, String(option.value))}
-                    aria-describedby={assessmentError ? 'self-assessment-error' : undefined}
-                    required
-                  />
-                  <span class="choice__text">{option.label}</span>
-                </label>
-              {/each}
-            </div>
-          </fieldset>
-        {/each}
+          <div class="scale-list">
+            {#each selfAssessment.descriptors as descriptor (descriptor.id)}
+              <fieldset class="scale">
+                <legend class="scale__legend">{descriptor.text}</legend>
+                <div class="scale__options">
+                  {#each selfAssessment.scale as option (option.value)}
+                    <label class="choice choice--scale">
+                      <input
+                        type="radio"
+                        name={descriptor.id}
+                        value={option.value}
+                        checked={answers[descriptor.id] === String(option.value)}
+                        onchange={() => setAnswer(descriptor.id, String(option.value))}
+                        aria-describedby={assessmentError ? 'self-assessment-error' : undefined}
+                        required
+                      />
+                      <span class="choice__text">{option.label}</span>
+                    </label>
+                  {/each}
+                </div>
+              </fieldset>
+            {/each}
+          </div>
+        </fieldset>
       </div>
-    </fieldset>
-  {/if}
+    {/if}
+  </div>
 
-  {#if errorMessage}
-    <Alert tone="error">{errorMessage}</Alert>
-  {/if}
+  <div class="profile-form__actions">
+    {#if errorMessage}
+      <Alert tone="error">{errorMessage}</Alert>
+    {/if}
 
-  <Button type="submit" fullWidth loading={pending}>{submitLabel}</Button>
+    <Button type="submit" fullWidth loading={pending}>{submitLabel}</Button>
+  </div>
 </form>
 
 <style>
@@ -369,6 +384,43 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
+  }
+
+  .profile-form__grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .profile-form__column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+
+  .profile-form__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  /* Escritorio (≥64rem): en el perfil, metas a la izquierda y autoevaluación a
+     la derecha (mismo orden de DOM, así el teclado no cambia). El botón de
+     acción deja de ocupar todo el ancho y se alinea al inicio. */
+  @media (min-width: 64rem) {
+    .profile-form__grid--split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-8);
+      align-items: start;
+    }
+
+    .profile-form__actions :global(.button.button--full) {
+      inline-size: auto;
+      align-self: flex-start;
+      min-inline-size: var(--action-min);
+    }
   }
 
   .group {

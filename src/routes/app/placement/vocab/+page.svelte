@@ -125,7 +125,9 @@
   <title>{title} · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="focus">
+<!-- Lectura: en escritorio se queda en columna de ~40rem (608 px de contenido),
+     nunca en los 416 px de móvil; la barra superior usa el mismo ancho. -->
+<AppShell variant="focus" wide="reading">
   {#snippet topbar()}
     {#if phase === 'words' || phase === 'phrases'}
       <Link href={resolve('/app')} standalone>{copy.placement.vocab.pause}</Link>

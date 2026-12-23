@@ -38,7 +38,7 @@
   <title>Your profile and goals · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="focus">
+<AppShell variant="focus" wide="form">
   {#snippet topbar()}
     <Link href={resolve('/app')} standalone>{copy.placement.profile.back}</Link>
     <span class="profile__topbar">{copy.placement.profile.topbar}</span>
@@ -86,6 +86,7 @@
   }
 
   .profile__lead {
+    max-inline-size: var(--content-max);
     color: var(--color-text);
     font-size: var(--text-md);
     line-height: var(--leading-snug);

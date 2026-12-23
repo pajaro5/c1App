@@ -1,10 +1,10 @@
-# E2E de R0 y R1 (Playwright)
+# E2E de R0, R1 y R1.1 (Playwright)
 
 Verificación de H-004 (SignIn), accesibilidad de SignIn/check-email, humo de
-despliegue (H-003) y la evaluación inicial de R1: H-104 (bienvenida y estado),
-H-105 (perfil/metas/autoevaluación y Account) y H-106 (vocabulario y PHaVE).
-Los specs se llaman `*.e2e.ts` para que Vitest (`tests/**/*.test.ts`) no los
-recoja.
+despliegue (H-003), la evaluación inicial de R1 (H-104 bienvenida y estado,
+H-105 perfil/metas/autoevaluación y Account, H-106 vocabulario y PHaVE) y el
+responsive de R1.1 en PC/móvil. Los specs se llaman `*.e2e.ts` para que Vitest
+(`tests/**/*.test.ts`) no los recoja.
 
 ## Qué cubre
 
@@ -13,6 +13,7 @@ recoja.
 | `signin.e2e.ts` | Enlace mágico con invitación → sesión → `/app` (learner) y `/` → `/app`; enlace de un solo uso; código de 6 dígitos con 1 intento fallido y luego acierto (tutor → `/account`); invitación admin → `/admin`; `/admin` con learner → 403; `/account` para metas y sign out; enlace vencido (token caducado) → aviso y pedir otro; correo sin invitación → mismo mensaje neutral y sin correo en Mailpit (RN-59); Google oculto sin credenciales (ADR-037). |
 | `accessibility.e2e.ts` | axe WCAG 2.2 AA sin violaciones en `/sign-in` y `/sign-in/check-email`; sin scroll horizontal a 320 px; `lang="en"`; objetivos táctiles ≥ 44 px; skip link (primer Tab + Enter → `main`); foco visible (outline ≥ 2 px); flujo completo solo con teclado hasta `/account` (rol tutor). |
 | `smoke.e2e.ts` (`@smoke`) | Humo de despliegue sin Mailpit ni BD de test: `/sign-in` y `/sign-in/check-email` responden, `lang="en"`, skip link, `/api/health` con DB viva, sin errores de consola ni 5xx. Autenticado opcional con `E2E_STORAGE_STATE`. |
+| `responsive.e2e.ts` | **R1.1**: geometría real a 320/390/768/1280/1920 sin scroll horizontal — `/app` con 3 bloques en fila a ≥64rem y apilados en móvil/768; `/account` 2 columnas (datos + sign out \| metas) a ≥64rem y 1 columna en móvil/768; perfil 2 columnas (perfil \| autoevaluación) a ≥64rem; vocab con columna de lectura ~40rem (nunca 416 px); contenido > 700 px a 1280/1920 y columna ~40rem a 768; SignIn sigue estrecho (~416 px) a propósito; axe a 1280 y 1920 en `/app`, Account, perfil y vocab. |
 | `placement.e2e.ts` | **H-104**: `/app` (3 bloques con duración, "There is no pass or fail", progressbar 0/3), `GET /api/v1/placement/session` (learner nuevo 200, anónimo 401, tutor 403 `forbidden_role`), Pause → `/app` → "Continue block 1" retoma el ítem pendiente, y `/app` tras H-106 con la etapa 1 anunciada. **H-105**: perfil solo con teclado (minutos 3 y 90 → "Choose between 5 and 60 minutes a day", 10 descriptores, interés, sin nivel/banda/pass/fail), y Account → Goals and preferences (minutos + fecha de examen se guardan, "Your goals are saved.", perfil prefijado). **H-106**: 80 palabras y 20 phrasal verbs leídos de `content/placement/*.yaml` en runtime; 6 pseudopalabras marcadas → "Low reliability" y rango ±30 %; 9/10 y 4/10 en PHaVE → "Band 2"; verifica en BD 13 `learner_items` `recognized` con `origin=placement` y ambas tarjetas, y `placement_sessions` en curso con el resultado; axe/320 en words, phrases y result. |
 
 Los tests de placement no copian palabras, ítems, opciones ni claves: leen el
@@ -89,7 +90,12 @@ local para que el enlace del correo abra la app en los tests.
   mientras corres los e2e, Vite puede recargar a mitad de un test (se vio un
   flake en el bucle de 80 palabras con HMR): edita con los e2e parados.
 - El flujo H-106 completo (80 palabras + 20 phrasal verbs) tarda ~45 s; el test
-  tiene timeout de 300 s. El resto de placement, ~10 s cada uno.
+  tiene timeout de 300 s. El resto de placement, ~10 s cada uno; el responsive
+  (R1.1), ~10-15 s (varias pantallas × 5 anchos).
+- El responsive R1.1 (task-14) lo cubre `responsive.e2e.ts`; ui-dev no toca
+  `tests/`. Usa `helpers/layout.ts` (cajas reales, fila/columna, sin scroll
+  horizontal a un ancho dado) y sustituye la suposición de columna estrecha a
+  1280 que había antes en `/account` y en las pantallas del aprendiz.
 - H-001 (entorno local) no tiene un test propio: `@smoke` comprueba que la app
   responde y que la BD está viva, y los e2e de SignIn/placement exigen Mailpit,
   BD y el flujo real; "ninguna credencial real" se verifica con el botón de
