@@ -8,7 +8,7 @@ Reparto de papeles (ADR-042, `docs/specs/reparto-papeles.md`): la IA juzga el in
 
 **Límite:** el contenido también lo escribió Claude, así que no es una revisión independiente. Queda pendiente una 2.ª revisión con DeepSeek, como en C-05.
 
-**Resultado:** el inglés es correcto y natural en general. Las 2 variedades son coherentes: todos los ejemplos usan ortografía británica (*travellers*, *centre*, *organised*), y eso cumple D7. Los registros asignados encajan. Cada `detect` sigue coincidiendo con su ejemplo.
+**Resultado:** el inglés es correcto y natural en general. La variedad es coherente: todos los ejemplos usan ortografía británica (*travellers*, *centre*, *organised*), y eso cumple D7. Los registros asignados encajan. Cada `detect` sigue coincidiendo con su ejemplo.
 
 | Dónde | Problema | Cambio |
 |---|---|---|
