@@ -203,6 +203,9 @@ jobs:
           echo "[$(stamp)] aplicando migraciones"
           compose --profile tools run --rm migrate
 
+          echo "[$(stamp)] importando PHaVE (idempotente, H-101/H-106)"
+          compose run --rm --no-deps app pnpm content:import phave
+
           has_env() { grep -Eq "^$1=['\"]?[^'\"[:space:]]" .env; }
           if has_env BACKUP_AGE_RECIPIENT && has_env SPACES_BUCKET && has_env SPACES_ACCESS_KEY_ID && has_env SPACES_SECRET_ACCESS_KEY; then
             echo "[$(stamp)] backups configurados: se arranca también el servicio backup"

@@ -110,6 +110,9 @@ jobs:
       - name: Aplicar migraciones
         run: pnpm db:migrate
 
+      - name: Importar PHaVE (H-101/H-106)
+        run: pnpm content:import phave
+
       - name: Tests (unit + integración)
         run: pnpm test
 
@@ -172,6 +175,9 @@ jobs:
 
       - name: Aplicar migraciones
         run: pnpm db:migrate
+
+      - name: Importar PHaVE (H-106)
+        run: pnpm content:import phave
 
       - name: Instalar Chromium de Playwright
         run: pnpm exec playwright install --with-deps chromium

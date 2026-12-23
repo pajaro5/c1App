@@ -15,9 +15,10 @@ node_modules
 build
 *.log
 
-# No hacen falta para construir ni ejecutar la app
+# No hacen falta para construir ni ejecutar la app.
+# `docs/referencias/phave/phave-list-2014.json` sí se copia a la imagen: el deploy
+# ejecuta `pnpm content:import phave` (H-101/H-106) con la fuente oficial.
 .github
-docs
 tests
 playwright-report
 test-results
