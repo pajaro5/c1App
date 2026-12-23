@@ -1,0 +1,21 @@
+# Bandas que un agente de Claude dio a ciegas a las 13 muestras de Writing de external-references.yaml (evaluacion.md §6.4).
+# Orden: content, communicative_achievement, organisation, language. Los textos no se guardan aquí.
+# Lectura del resultado: CALIFICACION-IA.md.
+grader: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
+rubric: writing-v1
+samples:
+  - {ref: "guide-2024 sample 1", pass1: [4, 4, 3, 4], pass2: [3, 4, 3, 4]}
+  - {ref: "guide-2024 sample 2", pass1: [3, 3, 3, 4], pass2: [3, 3, 3, 4]}
+  - {ref: "guide-2024 sample 3", pass1: [4, 3, 2, 2], pass2: [4, 3, 2, 2]}
+  - {ref: "guide-2024 sample 4", pass1: [4, 3, 3, 3], pass2: [4, 4, 3, 3]}
+  - {ref: "guide-2024 sample 5", pass1: [3, 2, 2, 2], pass2: [3, 2, 2, 2]}
+  - {ref: "guide-2024 sample 6", pass1: [3, 3, 2, 2], pass2: [3, 3, 2, 2]}
+  - {ref: "guide-2024 sample 7", pass1: [4, 5, 4, 4], pass2: [5, 5, 4, 4]}
+  - {ref: "handbook-2015 candidate A", pass1: [4, 3, 3, 3], pass2: [4, 3, 3, 3]}
+  - {ref: "handbook-2015 candidate B", pass1: [2, 2, 2, 2], pass2: [2, 2, 2, 3]}
+  - {ref: "handbook-2015 candidate C", pass1: [5, 3, 4, 3], pass2: [4, 3, 3, 3]}
+  - {ref: "handbook-2015 candidate D", pass1: [3, 3, 3, 3], pass2: [3, 2, 3, 3]}
+  - {ref: "handbook-2015 candidate E", pass1: [4, 4, 2, 3], pass2: [4, 4, 2, 3]}
+  - {ref: "handbook-2015 candidate F", pass1: [5, 4, 4, 4], pass2: [5, 4, 4, 4]}

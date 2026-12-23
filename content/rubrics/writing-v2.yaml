@@ -1,0 +1,39 @@
+# Rúbrica de Writing para la app (P0-18, docs/specs/evaluacion.md §2.1). Sustituye a writing-v1, que se conserva en su archivo.
+# Único cambio: Content. v1 pedía desarrollo con detalle para la banda 5; la escala publicada de Cambridge (C1 Advanced, guía de Writing 2024,
+# p. 24) pide que todo sea pertinente y que el lector quede informado. Descriptores: redacción ORIGINAL de Claude, escrita a partir de esa escala.
+# Los otros tres criterios son iguales a writing-v1 (validados por Pablo el 2026-12-23).
+# Falta comprobar Content con textos distintos a los 13 de external-check-2026-12-23.yaml.
+version: writing-v2
+status: draft
+supersedes: writing-v1
+scale: {min: 0, max: 5, described: [5, 3, 1], zero: "The text does not respond to the task or is too short to assess."}
+criteria:
+  content:
+    subskills: [W1.CONTENT, W2.CONTENT]
+    question: "Does the text include everything the task asks for, so the reader is fully informed?"
+    guidance: "Judge what is said, not how well it is written. A point needs as much development as the task verb asks for: 'say' or 'state' needs little; 'explain' or 'discuss' needs a reason or detail."
+    bands:
+      5: {descriptor: "Everything the task asks for is there and on topic; the reader has all the information they need.", next_step: null}
+      3: {descriptor: "Most of what the task asks for is there, but a point is missing, too brief for what was asked, or off topic; the reader is informed in general.", next_step: "Check the task again and complete the point that is missing or too brief."}
+      1: {descriptor: "Part of the task is misunderstood or much of the text is off topic; the reader learns little of what they need.", next_step: "Underline each thing the task asks for and answer them one by one."}
+  communicative_achievement:
+    subskills: [W1.CA, W2.CA]
+    question: "Does the text fit the genre and speak to its reader in the right tone?"
+    bands:
+      5: {descriptor: "Genre conventions are used with ease; tone stays right for the reader throughout, holding attention.", next_step: null}
+      3: {descriptor: "The genre is recognisable and the tone mostly suits the reader, with some lapses.", next_step: "Keep one register from start to finish and use the moves this genre expects."}
+      1: {descriptor: "The genre and the reader are only partly kept in mind; tone shifts or does not fit.", next_step: "Decide who will read this and choose formal or neutral language for them."}
+  organisation:
+    subskills: [W1.ORG, W2.ORG]
+    question: "Is the text a connected whole, with clear paragraphs and a variety of links?"
+    bands:
+      5: {descriptor: "Ideas flow logically; paragraphs and a wide range of linking devices are used naturally.", next_step: null}
+      3: {descriptor: "Paragraphs are clear and ideas connect, though links are often simple or repeated.", next_step: "Vary your links: use reference words and less common connectors to join ideas."}
+      1: {descriptor: "The text is hard to follow in places; paragraphing or links are weak.", next_step: "Give each paragraph one main idea and start it with a clear topic sentence."}
+  language:
+    subskills: [W1.LANG, W2.LANG]
+    question: "Is there a good range of vocabulary and grammar, used with control?"
+    bands:
+      5: {descriptor: "A wide range of vocabulary, including less common lexis, and complex grammar used precisely; slips are rare.", next_step: null}
+      3: {descriptor: "A range of everyday and some less common vocabulary and structures; errors do not block meaning.", next_step: "Try one or two C1 structures you have practised and check them before you finish."}
+      1: {descriptor: "Mostly simple vocabulary and structures; errors sometimes make meaning unclear.", next_step: "Focus on accuracy in simple sentences first, then combine them."}

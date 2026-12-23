@@ -21,18 +21,26 @@ text: |
 words: 207
 origin: synthetic
 bands:
-  content: 3
+  content: 4
   communicative_achievement: 2
   organisation: 2
   language: 2
 justification:
-  content: "Importance, reasons and alternatives are all present but thinly developed."
+  content: "All three points are there; the comment on the council's reasons is brief."
   communicative_achievement: "Letter form is there; the tone is direct and simple, with some lapses."
   organisation: "Paragraphs are clear, with basic links: \"Also\", \"Other idea is\"."
   language: "Repeated errors: \"close the library more early\", \"the council must to think again\"."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 3, communicative_achievement: 2, organisation: 2, language: 2}
   - {content: 3, communicative_achievement: 3, organisation: 3, language: 2}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 4
+    previous_rubric: writing-v1
+    previous_band: 3
+    previous_justification: "Importance, reasons and alternatives are all present but thinly developed."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23

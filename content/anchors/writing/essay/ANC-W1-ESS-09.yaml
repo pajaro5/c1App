@@ -16,18 +16,26 @@ text: |
 words: 251
 origin: synthetic
 bands:
-  content: 2
+  content: 3
   communicative_achievement: 4
   organisation: 5
   language: 5
 justification:
-  content: "Only cheaper public transport is discussed; the required second method and comparison are missing."
+  content: "All of it is relevant, but the second method and the comparison are missing."
   communicative_achievement: "Convincing formal tone, but the discursive comparison this task expects is absent."
   organisation: "Logical flow with natural links: \"In this sense\", \"Naturally\", \"For all these reasons\"."
   language: "Wide, controlled range: \"price must go hand in hand with reliability\"."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 2, communicative_achievement: 4, organisation: 5, language: 5}
   - {content: 2, communicative_achievement: 4, organisation: 5, language: 5}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 3
+    previous_rubric: writing-v1
+    previous_band: 2
+    previous_justification: "Only cheaper public transport is discussed; the required second method and comparison are missing."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23
