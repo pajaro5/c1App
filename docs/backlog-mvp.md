@@ -781,7 +781,7 @@ Escenario: Comparación entre versiones
 
 **H-601 · Vincular tutor y estudiante** · M
 Como tutor, quiero invitar a un estudiante y que él acepte el vínculo, para ver su progreso con su consentimiento.
-- CU: CU-55 · ADR-018 · Pantalla: `MyData` (aceptar o revocar el vínculo) · Dependencias: H-005
+- CU: CU-55 · ADR-018 · Spec: `docs/specs/autorizacion.md` (v0.8.27; la matriz de §6 y los tests de §9 son obligatorios) · Pantalla: `MyData` (aceptar o revocar el vínculo) · Dependencias: H-005
 ```gherkin
 Escenario: Vínculo con consentimiento
   Dado una invitación enviada por el tutor
@@ -792,6 +792,11 @@ Escenario: Revocar
   Dado un TutorLink activo
   Cuando el estudiante lo revoca
   Entonces el tutor deja de ver sus datos y sus ajustes dejan de aplicarse
+
+Escenario: Sin vínculo no se revela nada (RN-77)
+  Dado un tutor sin vínculo con el estudiante B
+  Cuando pide el progreso de B
+  Entonces recibe 404
 ```
 
 **H-602 · Panel por excepción** · M
@@ -860,7 +865,7 @@ Escenario: Sin validación en 7 días (RN-47)
 
 **H-607 · Mensaje del tutor en "Today"** · S
 Como estudiante, quiero ver qué cambió en mi plan y por qué, y poder responder, para entender las decisiones sobre mi aprendizaje.
-- CU: §9D.6, CU-53 · Pantalla: `Main` (tarjeta "Your tutor changed your plan") · Dependencias: H-605
+- CU: §9D.6, CU-53 · Spec: `docs/specs/autorizacion.md` §5 (comentarios) · Pantalla: `Main` (tarjeta "Your tutor changed your plan") · Dependencias: H-605
 
 **H-608 · Exportar y borrar mis datos** · M
 Como estudiante, quiero descargar todos mis datos y poder borrar mi cuenta, para tener control sobre ellos.

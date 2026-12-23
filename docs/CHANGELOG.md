@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.27` | 2026-12-22 | v0.8.6 | v0.8.16 | v0.4.7 | v0.2 | 20 |
 | `docs-v0.8.26` | 2026-12-22 | v0.8.6 | v0.8.15 | v0.4.6 | v0.2 | 20 |
 | `docs-v0.8.25` | 2026-12-22 | v0.8.6 | v0.8.15 | v0.4.6 | v0.2 | 20 |
 | `docs-v0.8.24` | 2026-12-22 | v0.8.6 | v0.8.14 | v0.4.5 | v0.2 | 20 |
@@ -30,6 +31,35 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.27` · P0-08 Vínculo tutor, permisos y matriz de autorización
+
+**Cambió:**
+- Nueva `docs/specs/autorizacion.md`:
+  - Ciclo del vínculo: invitar, aceptar o rechazar, caducar a los 14 días, cambiar el alcance y revocar.
+  - Efectos de cada cambio.
+  - Política por acción en `application`; grupos de rutas por rol.
+  - Códigos: 401, 403 de rol, 403 `insufficient_scope` y 404 sin vínculo.
+  - Comentarios CU-53.
+  - Matriz de autorización objeto × actor.
+  - Auditoría, incluidas las lecturas del tutor.
+  - DDL y tests dirigidos por la matriz.
+- Arquitectura v0.4.7; casos de uso v0.8.16 (RN-75 a RN-78); backlog (H-601, H-607), api-eventos, modelo-datos, README.
+
+**Qué revisar (Dev):**
+- `unique (tutor_id, learner_id)` se reemplaza por un índice parcial, para poder volver a vincular.
+- Las listas del tutor se filtran en SQL.
+- La revocación rige desde la siguiente petición.
+
+**[Revisar] (Pablo):**
+- El admin también puede crear vínculos.
+- Caducidad de 14 días.
+- Quitar `adjust` corta los ajustes vigentes.
+- Al revocar, el tutor pierde también el historial.
+- 404 sin vínculo y 403 con vínculo.
+- 15 minutos para editar un comentario.
+- Las notas internas se borran al revocar.
+- El estudiante ve cuántos días miró su tutor.
 
 ## 2026-12-22 · `docs-v0.8.26` · C-04 Textos ancla de Writing (borrador)
 

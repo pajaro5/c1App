@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.4.6
+**Estado:** Borrador v0.4.7
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.4.7 (P0-08):** vínculo tutor–estudiante, permisos y matriz de autorización en `docs/specs/autorizacion.md`: ciclo del vínculo (`pending`, `active`, `declined`, `expired`, `revoked`), invitación sin revelar si la cuenta existe, cambio de alcance con efecto inmediato, efectos de revocar, política por acción en `application`, 404 sin vínculo y 403 con alcance insuficiente, comentarios CU-53, matriz objeto × actor, auditoría de lecturas del tutor y tests dirigidos por la matriz. `identity.tutor_links` permite volver a vincular tras revocar; tablas nuevas `identity.tutor_link_scope_changes`, `tutoring.comments` y `tutoring.private_notes`.
 
 **Cambios en v0.4.6 (P0-18):** evaluación con rúbrica en `docs/specs/evaluacion.md`: rúbricas de Writing y Speaking con descriptores originales (`content/rubrics/`), esquema JSON de salida con citas verificadas contra el texto (RN-10) y sugerencias que no reescriben (ADR-016), prompts versionados con orden fijo para la caché (`content/prompts/`), dos corridas por producción, anclas del prompt separadas del set de calibración (C-04, `content/anchors/`), métricas y puerta de calibración, autoevaluación antes del feedback, "¿por qué?", impugnación con evidencia y estados de una evaluación. Tablas: `assessment.evaluations`, `tutor_reviews`, `challenges`, `calibration_runs`.
 
@@ -365,7 +367,7 @@ create table identity.tutor_links (
   scope jsonb not null default '{"view": true, "review": true, "adjust": true, "share_book_title": false}',
   accepted_at timestamptz,
   revoked_at timestamptz,
-  unique (tutor_id, learner_id),
+  unique (tutor_id, learner_id),  -- v0.4.7: se reemplaza por un índice parcial (autorizacion.md §8)
   check (tutor_id <> learner_id)  -- v0.3: nadie es tutor de su propia cuenta
 );
 -- v0.3.1 (P0-04, RN-51): como máximo un tutor activo por estudiante
@@ -710,6 +712,7 @@ flowchart LR
 
 *v0.4.2:* seguridad de la PWA, caché, sesión sin conexión y cabeceras en `docs/specs/pwa-seguridad.md` (ADR-040).
 
+- *v0.4.7:* el detalle (ciclo del vínculo, códigos de error, matriz de autorización y tests) está en `docs/specs/autorizacion.md`.
 - **Autorización en una capa de políticas** del servidor: cada caso de uso declara quién puede ejecutarlo; el acceso del tutor exige `TutorLink` activo y alcance suficiente (`view`, `review` o `adjust`, RN-52). El título del libro solo sale de la API si `share_book_title` es verdadero (RN-53). Tests de integración para cada política.
 - **Datos mínimos:** el texto del libro del estudiante es privado (ADR-010); el audio solo se guarda si el estudiante lo entrega para revisión, y se borra según una política de retención.
 - **Proveedores de IA:** configuración sin entrenamiento con los datos enviados; nunca se envían nombre ni correo, solo el texto a evaluar.

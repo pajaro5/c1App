@@ -102,7 +102,10 @@ Un cambio que rompe el payload sube `version`; durante la transición el product
 | Evento | Dueño | Consumidores | Payload | Desde |
 |---|---|---|---|---|
 | `TutorLinked` | identity | tutoring | `link_id`, `tutor_id`, `learner_id`, `scope` | R3 |
-| `TutorUnlinked` | identity | tutoring | `link_id`, `learner_id` | R3 |
+| `TutorUnlinked` | identity | tutoring, planning | `link_id`, `learner_id`, `revoked_by_role` *(P0-08)* | R3 |
+| `TutorLinkInvited` *(P0-08)* | identity | tutoring (aviso, P0-10) | `link_id`, `tutor_id`, `learner_id` | R3 |
+| `TutorLinkScopeChanged` *(P0-08)* | identity | tutoring, planning | `link_id`, `learner_id`, `scope` | R3 |
+| `CommentPosted` *(P0-08)* | tutoring | — (aviso, P0-10) | `comment_id`, `link_id`, `author_role` | R3 |
 | `AccountDisabled` | identity | todos los que guardan cachés por usuario | `user_id` | R0 |
 | `ReferenceListImported` | content | learner (siembra) | `list_code`, `version`, `senses_count` | R1 |
 | `ContentBundlePublished` | content | — (lo lee el cliente por *pull*) | `version` | R1 |
