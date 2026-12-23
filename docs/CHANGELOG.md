@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.25` | 2026-12-22 | v0.8.6 | v0.8.15 | v0.4.6 | v0.2 | 20 |
 | `docs-v0.8.24` | 2026-12-22 | v0.8.6 | v0.8.14 | v0.4.5 | v0.2 | 20 |
 | `docs-v0.8.23` | 2026-12-22 | v0.8.6 | v0.8.13 | v0.4.4 | v0.2 | 20 |
 | `docs-v0.8.22` | 2026-12-22 | v0.8.6 | v0.8.13 | v0.4.3 | v0.2 | 20 |
@@ -28,6 +29,36 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.25` · P0-18 Evaluación con rúbrica, anclas y calibración
+
+**Cambió:**
+- Nueva `docs/specs/evaluacion.md`:
+  - Rúbricas de Writing (4 criterios) y Speaking (GR, LR y DM por LLM; pronunciación por Azure; IC y logro global solo por el tutor).
+  - Esquema JSON (Zod). Cada cita se verifica contra el texto; las sugerencias no pueden copiar 6 palabras seguidas.
+  - Prompts versionados con orden fijo para la caché; el texto del estudiante va como dato.
+  - Dos corridas por producción.
+  - Anclas del prompt separadas del set de calibración.
+  - Métricas y puerta de calibración.
+  - Autoevaluación antes del feedback, "¿por qué?" e impugnación con evidencia.
+  - Estados de una evaluación y DDL.
+- Nuevo contenido (borradores):
+  - `content/rubrics/writing-v1.yaml` y `speaking-v1.yaml`.
+  - `content/prompts/writing-eval-v1.md`.
+  - `content/anchors/` (README y plantilla).
+- Arquitectura v0.4.6; casos de uso v0.8.15 (RN-72 a RN-74); modelo-datos, backlog (C-04, H-410, H-411), README.
+
+**Qué revisar (Dev):**
+- La validación de citas y sugerencias va **después** de Zod y no reintenta.
+- La puerta de calibración se guarda por combinación de versiones.
+
+**Decisiones de Pablo (2026-12-22), marcadas [Pablo]:**
+- Tabla de pronunciación de Azure a banda, con recalibración.
+- Dos corridas por producción.
+- Autoevaluación de unos 20 segundos antes del feedback.
+- Claude redacta los 32 textos ancla y Pablo los califica a ciegas.
+
+**Pendiente de Pablo:** validar las rúbricas y calificar las anclas.
 
 ## 2026-12-22 · `docs-v0.8.24` · P0-19 Puntuación, estimaciones, trayectoria y bandas
 

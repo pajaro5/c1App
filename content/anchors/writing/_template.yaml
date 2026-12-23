@@ -1,0 +1,14 @@
+id: ANC-W1-ESS-00
+genre: essay              # essay | email_letter
+part: 1
+set: calibration          # prompt | calibration
+task_ref: PW-1
+text: |
+  (texto)
+words: 0
+origin: synthetic         # synthetic | learner (con consentimiento, anonimizado)
+bands: {content: null, communicative_achievement: null, organisation: null, language: null}
+justification: {content: "", communicative_achievement: "", organisation: "", language: ""}
+graded_by: null
+graded_at: null
+status: draft

@@ -1,0 +1,35 @@
+# Rúbrica de Writing para la app (P0-18, docs/specs/evaluacion.md §2.1).
+# Criterios y escala 0-5 tomados del C1 Advanced Handbook (solo los nombres). Descriptores: redacción ORIGINAL de Claude.
+# Bandas 4 y 2: comparten rasgos de las bandas vecinas. Texto en inglés (D4). Lo valida Pablo (CU-41).
+version: writing-v1
+status: draft
+scale: {min: 0, max: 5, described: [5, 3, 1], zero: "The text does not respond to the task or is too short to assess."}
+criteria:
+  content:
+    subskills: [W1.CONTENT, W2.CONTENT]
+    question: "Does the text deal with every part of the task, so the reader is fully informed?"
+    bands:
+      5: {descriptor: "Every point in the task is covered and developed with relevant detail.", next_step: null}
+      3: {descriptor: "The main points are covered; one may be thin or slightly off the task.", next_step: "Develop each point with a reason or example the reader needs."}
+      1: {descriptor: "Some points are missing or not clearly connected to the task.", next_step: "Check the task and answer every point it asks for."}
+  communicative_achievement:
+    subskills: [W1.CA, W2.CA]
+    question: "Does the text fit the genre and speak to its reader in the right tone?"
+    bands:
+      5: {descriptor: "Genre conventions are used with ease; tone stays right for the reader throughout, holding attention.", next_step: null}
+      3: {descriptor: "The genre is recognisable and the tone mostly suits the reader, with some lapses.", next_step: "Keep one register from start to finish and use the moves this genre expects."}
+      1: {descriptor: "The genre and the reader are only partly kept in mind; tone shifts or does not fit.", next_step: "Decide who will read this and choose formal or neutral language for them."}
+  organisation:
+    subskills: [W1.ORG, W2.ORG]
+    question: "Is the text a connected whole, with clear paragraphs and a variety of links?"
+    bands:
+      5: {descriptor: "Ideas flow logically; paragraphs and a wide range of linking devices are used naturally.", next_step: null}
+      3: {descriptor: "Paragraphs are clear and ideas connect, though links are often simple or repeated.", next_step: "Vary your links: use reference words and less common connectors to join ideas."}
+      1: {descriptor: "The text is hard to follow in places; paragraphing or links are weak.", next_step: "Give each paragraph one main idea and start it with a clear topic sentence."}
+  language:
+    subskills: [W1.LANG, W2.LANG]
+    question: "Is there a good range of vocabulary and grammar, used with control?"
+    bands:
+      5: {descriptor: "A wide range of vocabulary, including less common lexis, and complex grammar used precisely; slips are rare.", next_step: null}
+      3: {descriptor: "A range of everyday and some less common vocabulary and structures; errors do not block meaning.", next_step: "Try one or two C1 structures you have practised and check them before you finish."}
+      1: {descriptor: "Mostly simple vocabulary and structures; errors sometimes make meaning unclear.", next_step: "Focus on accuracy in simple sentences first, then combine them."}
