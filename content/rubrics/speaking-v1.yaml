@@ -1,7 +1,10 @@
 # Rúbrica de Speaking para la app (P0-18, docs/specs/evaluacion.md §2.2). Nombres de criterios del Handbook; descriptores ORIGINALES.
-# IC y Global Achievement solo los evalúa el tutor. Pronunciación: Azure + tutor (evaluacion.md §2.3). Lo valida Pablo (CU-41).
+# Sin tutor humano (ADR-041): IC y Global Achievement los evalúa el LLM desde R5, con la conversación con el compañero IA;
+# antes de R5 no se evalúan. Pronunciación: solo Azure (evaluacion.md §2.3). Validada por Pablo (CU-41) el 2026-12-23.
 version: speaking-v1
-status: draft
+status: validated
+validated_by: pablo
+validated_at: 2026-12-23
 scale: {min: 0, max: 5, described: [5, 3, 1]}
 criteria:
   grammatical_resource:
@@ -28,10 +31,22 @@ criteria:
       1: {descriptor: "Short or disconnected contributions; long pauses.", next_step: "Give a reason and an example after each idea."}
   pronunciation:
     subskills: [S.PRON]
-    evaluator: azure_and_tutor
+    evaluator: azure
     from_azure: [[90, 5], [80, 4], [70, 3], [60, 2], [45, 1], [0, 0]]
   interactive_communication:
     subskills: [S.IC]
-    evaluator: tutor_only
+    evaluator: llm
+    available_from: R5
+    uses: [transcript_with_ai_partner]
+    bands:
+      5: {descriptor: "Starts, develops and responds to the discussion naturally, moving it towards an outcome.", next_step: null}
+      3: {descriptor: "Responds appropriately but rarely builds on the partner's ideas.", next_step: "React to what your partner says before giving your view."}
+      1: {descriptor: "Responds only when asked; contributions don't link to the partner's.", next_step: "Ask your partner a question, or agree or disagree with a reason."}
   global_achievement:
-    evaluator: tutor_only
+    evaluator: llm
+    available_from: R5
+    uses: [transcript_with_ai_partner]
+    bands:
+      5: {descriptor: "Handles every task fully and with ease, with extended, relevant contributions.", next_step: null}
+      3: {descriptor: "Handles the tasks; contributions are relevant but not always developed.", next_step: "Expand every answer with a reason and an example."}
+      1: {descriptor: "Deals with the tasks only partly; contributions are short or off topic.", next_step: "Answer the question directly first, then add detail."}

@@ -1,0 +1,23 @@
+id: ANC-S2-LT-06
+part: 2
+set: calibration
+task_ref: PS-2
+transcript: 'What strikes me about the operating theatre and the rice field is how differently the people relate to their surroundings. The surgeons are working in a space designed entirely around precision, so I doubt the setting itself was a choice; it simply comes with a vocation they presumably committed to years ago. At this moment they''re likely to be absorbed rather than anxious, the kind of intense focus where time seems to disappear. The farmer, meanwhile, seems to be working at his own pace, and I''d guess the appeal lies in that independence, or perhaps in carrying on a family tradition. He might be feeling a quiet sense of satisfaction, though the work is clearly back-breaking. In a way, both are doing something essential, but one is surrounded by a team and technology, whereas the other has only the land and himself.
+
+  '
+words: 142
+duration_seconds: 60
+long_pauses: 0
+words_per_minute: 142
+origin: synthetic
+bands:
+  grammatical_resource: null
+  lexical_resource: null
+  discourse_management: null
+justification:
+  grammatical_resource: ''
+  lexical_resource: ''
+  discourse_management: ''
+graded_by: null
+graded_at: null
+status: draft

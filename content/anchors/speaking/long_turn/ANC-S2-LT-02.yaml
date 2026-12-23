@@ -1,0 +1,23 @@
+id: ANC-S2-LT-02
+part: 2
+set: prompt
+task_ref: PS-2
+transcript: 'I''ll take the café and the farmer, because they''re almost opposites. The young woman in the café has probably chosen it precisely because it isn''t an office: there''s a bit of a buzz, coffee on tap, and, judging by the headphones beside her, she can shut the world out whenever she needs to concentrate. I''d imagine she''s feeling fairly at ease, if slightly self-conscious about taking up a table for hours. The farmer, by contrast, may not have chosen his workplace so much as inherited it. There''s something solitary about that field, and while some people would find the isolation draining, he might well find it restorative, being out in the open with nobody looking over his shoulder. Physically, though, it must be exhausting, so I suspect his satisfaction comes at a cost the woman in the café never has to pay.
+
+  '
+words: 142
+duration_seconds: 60
+long_pauses: 0
+words_per_minute: 142
+origin: synthetic
+bands:
+  grammatical_resource: null
+  lexical_resource: null
+  discourse_management: null
+justification:
+  grammatical_resource: ''
+  lexical_resource: ''
+  discourse_management: ''
+graded_by: null
+graded_at: null
+status: draft

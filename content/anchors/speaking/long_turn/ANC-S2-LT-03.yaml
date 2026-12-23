@@ -1,0 +1,23 @@
+id: ANC-S2-LT-03
+part: 2
+set: prompt
+task_ref: PS-2
+transcript: 'In this picture, a man in the café with computer. And this picture, a farmer, in the... in the field, rice. The man in café, he is working, I think he like the coffee. He is happy. Is good place for work because is, er, comfortable. The farmer is alone. He is working very hard, is difficult. Maybe he is tired. He is in the field because is his work, his family, maybe. I think the farmer is more tired than the man. The man is more happy. Er... and, the café is noisy, but he have the headphones. So is OK.
+
+  '
+words: 102
+duration_seconds: 60
+long_pauses: 7
+words_per_minute: 102
+origin: synthetic
+bands:
+  grammatical_resource: null
+  lexical_resource: null
+  discourse_management: null
+justification:
+  grammatical_resource: ''
+  lexical_resource: ''
+  discourse_management: ''
+graded_by: null
+graded_at: null
+status: draft

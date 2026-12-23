@@ -1,0 +1,23 @@
+id: ANC-S2-LT-08
+part: 2
+set: calibration
+task_ref: PS-2
+transcript: 'I speak about the doctors and the café. The doctors, they are, er, in the hospital. They make an operation. Is very serious work. They are nervous, I think, because is important. The... the man in café, he is with laptop. He work there because, er, he want, he want coffee. Is more relax. The doctors no relax. Er... I think the doctors choose this work because they like help the people. And the man, I don''t know, maybe he don''t have office.
+
+  '
+words: 83
+duration_seconds: 45
+long_pauses: 8
+words_per_minute: 111
+origin: synthetic
+bands:
+  grammatical_resource: null
+  lexical_resource: null
+  discourse_management: null
+justification:
+  grammatical_resource: ''
+  lexical_resource: ''
+  discourse_management: ''
+graded_by: null
+graded_at: null
+status: draft

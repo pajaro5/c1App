@@ -149,7 +149,7 @@ Cada domingo, hora local del estudiante (con el `MasterySnapshot`), el worker co
 
 ## 7. Catálogo de `ScoreBand` (§9C.1)
 
-El catálogo completo, con focos, partes del examen, actividades y códigos de C-03, está en **`content/score-bands/score-bands.yaml`** (`status: draft`). Tramos para las cinco destrezas: < 170, 170–179, 180–186, 187–192 y 193+. Es contenido: lo redactó Claude y lo valida Pablo como experto (CU-41), como el resto de los bancos. El planificador elige el foco de cada slot con la banda de la **media** (plan.md §4.4).
+El catálogo completo, con focos, partes del examen, actividades y códigos de C-03, está en **`content/score-bands/score-bands.yaml`** (`status: validated`, v1.0.0, Pablo 2026-12-23). Use of English solo usa las Parts 2 a 4. Tramos para las cinco destrezas: < 170, 170–179, 180–186, 187–192 y 193+. Es contenido: lo redactó Claude y lo valida Pablo como experto (CU-41), como el resto de los bancos. El planificador elige el foco de cada slot con la banda de la **media** (plan.md §4.4).
 
 ## 8. Métricas de éxito (cómo se calculan)
 

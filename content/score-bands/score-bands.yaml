@@ -1,8 +1,11 @@
 # C-09 · Catálogo de ScoreBand (propuesta §9C.1; P0-19, docs/specs/puntuacion.md §7).
 # Qué priorizar en cada tramo de la Cambridge English Scale. Hipótesis de diseño, a calibrar con datos.
-# Redactado por Claude; lo valida Pablo como experto (CU-41). Los códigos son de C-03 (content/subskills/subskills.yaml).
-version: 0.1.0
-status: draft
+# Redactado por Claude; validado por Pablo como experto (CU-41) el 2026-12-23.
+# Use of English solo usa las Parts 2-4: la Part 1 puntúa en Reading (conversion-v1, C-03). Los códigos son de C-03 (content/subskills/subskills.yaml).
+version: 1.0.0
+status: validated
+validated_by: pablo
+validated_at: 2026-12-23
 bands:
   # ---------- Reading ----------
   - {skill: reading, min: 142, max: 169, focus: "Read for gist and main idea before detail", parts: [5, 8], subskills: [RUE5.MAIN, RUE8.SPECIFIC], activities: ["Graded chapter questions", "Skim then scan drills"]}
@@ -11,14 +14,14 @@ bands:
   - {skill: reading, min: 187, max: 192, focus: "Text structure, cohesion and comparing writers", parts: [7, 6], subskills: [RUE7.COHESION, RUE7.STRUCT, RUE6.COMPARE], activities: ["Gapped text with reference words", "Cross-text comparison"]}
   - {skill: reading, min: 193, max: 210, focus: "Speed and precision under time", parts: [1, 5, 6, 7, 8], subskills: [RUE5.TONE, RUE7.GLOBAL], activities: ["Timed full Reading section", "Error review by part"]}
   # ---------- Use of English ----------
-  - {skill: use_of_english, min: 142, max: 169, focus: "High-frequency grammar words and core phrasal verbs", parts: [2, 1], subskills: [RUE2.AUX, RUE2.PREP, RUE1.PHRV], activities: ["SRS core PHaVE band 1", "Part 2 open cloze, short"]}
-  - {skill: use_of_english, min: 170, max: 179, focus: "Fixed phrases, linkers and common collocations", parts: [2, 1], subskills: [RUE2.LINK, RUE2.FIXED, RUE1.COLLOC], activities: ["SRS chunks", "Part 2 open cloze"]}
-  - {skill: use_of_english, min: 180, max: 186, focus: "Collocations and frequent phrasal verbs", parts: [1], subskills: [RUE1.COLLOC, RUE1.PHRV, RUE1.FIXED], activities: ["SRS, PHaVE bands 1-2", "Part 1 multiple-choice cloze"]}
-  - {skill: use_of_english, min: 187, max: 192, focus: "Word formation and key word transformations", parts: [3, 4], subskills: [RUE3.PREFIX, RUE3.SUFFIX, RUE4.GRAM, RUE4.LEX], activities: ["Word families", "Part 4 with partial-credit feedback"]}
-  - {skill: use_of_english, min: 193, max: 210, focus: "Idioms, precision and less common collocations", parts: [1, 3, 4], subskills: [RUE1.IDIOM, RUE1.PRECIS, RUE3.INTERNAL, RUE4.COLLOC], activities: ["Timed UoE section", "Idiom senses with first encounter"]}
+  - {skill: use_of_english, min: 142, max: 169, focus: "High-frequency grammar words: auxiliaries and prepositions", parts: [2], subskills: [RUE2.AUX, RUE2.PREP], activities: ["Part 2 open cloze, short", "SRS chunks with grammar words"]}
+  - {skill: use_of_english, min: 170, max: 179, focus: "Fixed phrases and linkers", parts: [2], subskills: [RUE2.LINK, RUE2.FIXED], activities: ["Part 2 open cloze", "SRS chunks"]}
+  - {skill: use_of_english, min: 180, max: 186, focus: "Word formation with prefixes and suffixes", parts: [3], subskills: [RUE3.PREFIX, RUE3.SUFFIX], activities: ["Word families", "Part 3 word formation"]}
+  - {skill: use_of_english, min: 187, max: 192, focus: "Key word transformations, grammatical and lexical", parts: [4], subskills: [RUE4.GRAM, RUE4.LEX], activities: ["Part 4 with partial-credit feedback"]}
+  - {skill: use_of_english, min: 193, max: 210, focus: "Precision under time: internal word changes and less common collocations", parts: [3, 4], subskills: [RUE3.INTERNAL, RUE4.COLLOC], activities: ["Timed UoE section (Parts 2-4)", "Error review by part"]}
   # ---------- Writing ----------
-  - {skill: writing, min: 142, max: 169, focus: "Answer every point of the task in clear paragraphs", parts: [1], subskills: [W1.CONTENT, W1.ORG], activities: ["Model texts", "Paragraph planning (CU-43)"]}
-  - {skill: writing, min: 170, max: 179, focus: "Complete the task and organise in paragraphs", parts: [1, 2], subskills: [W1.CONTENT, W1.ORG, W2.CONTENT], activities: ["Model texts", "Basic functional frames", "Scaffold step 3"]}
+  - {skill: writing, min: 142, max: 169, focus: "Answer every point of the task", parts: [1], subskills: [W1.CONTENT], activities: ["Model texts", "Task checklist"]}
+  - {skill: writing, min: 170, max: 179, focus: "Clear paragraphs and a variety of linkers", parts: [1, 2], subskills: [W1.ORG, W2.ORG], activities: ["Paragraph planning (CU-43)", "Linker variety", "Scaffold step 3"]}
   - {skill: writing, min: 180, max: 186, focus: "Organisation and register", parts: [1, 2], subskills: [W1.ORG, W1.CA, W2.CA], activities: ["Functional frames", "Register switch", "Part 2 genres"]}
   - {skill: writing, min: 187, max: 192, focus: "Grammatical range with control", parts: [1, 2], subskills: [W1.LANG, W2.LANG], activities: ["Upgrade pass (CU-44)", "Sentence combining"]}
   - {skill: writing, min: 193, max: 210, focus: "Flexibility and lexical precision", parts: [1, 2], subskills: [W1.LANG, W2.CA], activities: ["Timed text in one pass", "Less common lexis in context"]}
@@ -32,5 +35,5 @@ bands:
   - {skill: speaking, min: 142, max: 169, focus: "Answer fully, with reasons and examples", parts: [1], subskills: [S1.SOCIAL, S.DM], activities: ["Part 1 recorded answers", "Shadowing"]}
   - {skill: speaking, min: 170, max: 179, focus: "Sustain a long turn with organisation", parts: [2], subskills: [S2.COMPARE, S.DM], activities: ["Long turn 1 min with planning frame"]}
   - {skill: speaking, min: 180, max: 186, focus: "Lexical range and speculation", parts: [2, 4], subskills: [S.LR, S2.SPECULATE, S4.SPECULATE], activities: ["Speculation frames", "Part 4 recorded answers"]}
-  - {skill: speaking, min: 187, max: 192, focus: "Grammatical control and justifying opinions", parts: [4, 3], subskills: [S.GR, S4.JUSTIFY, S3.EVALUATE], activities: ["Part 4 with tutor feedback", "Upgrade of transcript"]}
-  - {skill: speaking, min: 193, max: 210, focus: "Fluency, pronunciation and interaction", parts: [3, 4], subskills: [S.PRON, S.IC, S3.NEGOTIATE], activities: ["Timed full Speaking with tutor", "Pronunciation feedback"]}
+  - {skill: speaking, min: 187, max: 192, focus: "Grammatical control and justifying opinions", parts: [4, 3], subskills: [S.GR, S4.JUSTIFY, S3.EVALUATE], activities: ["Part 4 with AI tutor feedback", "Upgrade of transcript"]}
+  - {skill: speaking, min: 193, max: 210, focus: "Fluency, pronunciation and interaction", parts: [3, 4], subskills: [S.PRON, S.IC, S3.NEGOTIATE], activities: ["Timed full Speaking with the AI partner (from R5)", "Pronunciation feedback"]}
