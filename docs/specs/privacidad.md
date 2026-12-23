@@ -27,7 +27,7 @@ Aun así, el diseño sigue estas reglas como **buena práctica**, porque protege
 | Lectura privada | título del libro, capítulos, frases de captura | Privada (ADR-010) | `content.books`, `chapters`, `learner.contexts` | Cuenta; el estudiante puede borrar un libro | Sí | Se borra |
 | Producciones | ensayos, borradores, transcripciones | Personal | `learner.drafts`, `assessment.evaluations` | Cuenta | Sí | Se borra |
 | Audio entregado | grabaciones de Speaking | Dato personal normal, sin consentimiento aparte **[Pablo]** | Spaces | 90 días **[Pablo]** (voz.md §5) | Sí, mientras exista | Se borra |
-| Relación con el tutor | vínculo, comentarios, revisiones | Personal | `identity.tutor_links`, `tutoring.*` | Cuenta | Sí (sin las notas internas del tutor) | Se borra |
+| Revisiones del tutor IA | revisión semanal, decisión, nota del estudiante, autorrevisión | Personal | `coaching.*` | Cuenta | Sí | Se borra |
 | Uso de IA | tokens, costo por llamada | Operativo | `ai.usage_ledger` | 13 meses; después solo totales sin `learner_id` | No | Se quita `learner_id` |
 | Auditoría | quién hizo qué | Seguridad | `public.audit_log` | 24 meses **[Pablo]** | No | Se conserva con identificadores sin persona (§5.3) |
 | Copias de seguridad | todo lo anterior | Todo | Spaces, cifrado | 30 días (arquitectura §10) | No | Caducan solas; lista de borrado al restaurar (§5.4) |
@@ -163,5 +163,5 @@ Escenario: Retirar el consentimiento de voz
 Escenario: Sin autorización de transferencia
   Dado un estudiante sin llm_transfer
   Cuando entrega un ensayo
-  Entonces no se llama a DeepSeek y la evaluación queda "tutor_only"
+  Entonces no se llama a DeepSeek y la evaluación queda "not_authorized"
 ```

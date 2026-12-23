@@ -1031,7 +1031,7 @@ Escenario: Tarea no vista
 
 **H-703 · Mapa de conocimiento** · L
 Como tutor, quiero ver el dominio por subdestreza de cada parte con su evidencia a un toque, para decidir con datos.
-- CU: CU-57, CU-57a · ADR-024 · Spec: `docs/specs/practica-examen.md` §4 y `puntuacion.md` §6 · Pantalla: `TutorMap` · Dependencias: H-201, C-03
+- CU: CU-57, CU-57a · ADR-024 · Spec: `docs/specs/practica-examen.md` §4 y `puntuacion.md` §6 · Pantalla: `MyMap` *(ADR-041; antes `TutorMap`)* · Dependencias: H-201, C-03
 ```gherkin
 Escenario: Celda con poca evidencia (RN-40)
   Dado 3 intentos en "UoE 3 · prefijos negativos"
@@ -1113,8 +1113,8 @@ Las pantallas que faltaban ya tienen mockup en `mockups/` (números 14 a 20 del 
 
 | # | Archivo | Pantalla | Historias |
 |---|---|---|---|
-| 14 | `TutorWeeklyReview.dc.html` | Revisión semanal: mirar, revisar, decidir, comunicar | H-605, H-606 |
-| 15 | `TutorProductionReview.dc.html` | Revisión de una producción por el tutor | H-604 |
+| 14 | ~~`TutorWeeklyReview.dc.html`~~ | Obsoleto (ADR-041): lo reemplaza `WeeklyReview` | H-611, H-612 |
+| 15 | ~~`TutorProductionReview.dc.html`~~ | Obsoleto (ADR-041): la evaluación IA es definitiva | — |
 | 16 | `PlacementVocab.dc.html` | Prueba de vocabulario sí/no | H-106 |
 | 17 | `SessionClose.dc.html` | Cierre de la sesión diaria | H-204 |
 | 18 | `WritingPlan.dc.html` | Planificar antes de escribir | H-502 |

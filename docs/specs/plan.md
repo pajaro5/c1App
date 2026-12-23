@@ -185,7 +185,7 @@ Un ajuste "Speaking = 5 %" se rechaza: *"Speaking can't go below 10 %."* Se prop
 create table planning.plan_adjustments (
   id uuid primary key,
   learner_id uuid not null,
-  tutor_id uuid not null,
+  author_kind text not null check (author_kind in ('ai_tutor','learner')),   -- ADR-041
   kind text not null check (kind in ('weight','focus','pace','exam_date','task','pin','core','pause')),
   skill text check (skill in ('reading','use_of_english','writing','listening','speaking')),
   params jsonb not null,

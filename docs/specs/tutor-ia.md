@@ -68,7 +68,7 @@
 ## 6. Aprendibilidad (reemplaza ADR-036 en quién decide)
 
 - Una regla sugiere la etiqueta cuando una acepción acumula 20 intentos productivos o más: primer acierto < 45 % y más de 4 repasos hasta *With cue* → sugerencia *idiomatic*; primer acierto > 70 % → *directional*.
-- El **curador** confirma o cambia la sugerencia en `/admin/content` (mockup `TutorLearnability`, que pasa a ser una pantalla del curador). Se conservan el autor, la fecha y el motivo, y solo afecta a las siembras futuras, como antes.
+- El **curador** confirma o cambia la sugerencia en `/admin/content` (mockup `CuratorLearnability`, antes `TutorLearnability`). Se conservan el autor, la fecha y el motivo, y solo afecta a las siembras futuras, como antes.
 
 ## 7. Roles, datos y privacidad
 

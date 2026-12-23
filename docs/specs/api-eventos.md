@@ -101,35 +101,28 @@ Un cambio que rompe el payload sube `version`; durante la transición el product
 
 | Evento | Dueño | Consumidores | Payload | Desde |
 |---|---|---|---|---|
-| `TutorLinked` | identity | tutoring | `link_id`, `tutor_id`, `learner_id`, `scope` | R3 |
-| `TutorUnlinked` | identity | tutoring, planning | `link_id`, `learner_id`, `revoked_by_role` *(P0-08)* | R3 |
-| `TutorLinkInvited` *(P0-08)* | identity | tutoring (aviso, P0-10) | `link_id`, `tutor_id`, `learner_id` | R3 |
-| `TutorLinkScopeChanged` *(P0-08)* | identity | tutoring, planning | `link_id`, `learner_id`, `scope` | R3 |
-| `CommentPosted` *(P0-08)* | tutoring | — (aviso, P0-10) | `comment_id`, `link_id`, `author_role` | R3 |
 | `AccountDisabled` | identity | todos los que guardan cachés por usuario | `user_id` | R0 |
 | `ReferenceListImported` | content | learner (siembra) | `list_code`, `version`, `senses_count` | R1 |
 | `ContentBundlePublished` | content | — (lo lee el cliente por *pull*) | `version` | R1 |
 | `CaptureCreated` | content | learner | `capture_id`, `learner_id`, `triage` | R2 |
 | `AttemptRecorded` | learner | assessment (si `needs_evaluation`), analytics | `attempt_id`, `learner_item_id?`, `exam_part`, `subskill_codes`, `family`, `graded`, `needs_evaluation` | R1 |
-| `ItemStateChanged` | learner | analytics, tutoring | `learner_item_id`, `from`, `to`, `cause` | R1 |
+| `ItemStateChanged` | learner | analytics, coaching | `learner_item_id`, `from`, `to`, `cause` | R1 |
 | `EvaluationCompleted` | assessment | learner (aplica CU-14) | `attempt_id`, `category`, `criteria?`, `prompt_version`, `model_version` | R2 |
-| `PlacementBlockCompleted` | assessment | planning, tutoring | `placement_session_id`, `learner_id`, `block` | R1 |
+| `PlacementBlockCompleted` | assessment | planning, coaching | `placement_session_id`, `learner_id`, `block` | R1 |
 | `ScoreObservationRecorded` *(P0-19)* | assessment | assessment (recalcula), analytics | `observation_id`, `learner_id`, `skill`, `source`, `scale_score`, `sd`, `supersedes?` | R1 |
-| `EstimateUpdated` | assessment | planning, analytics, tutoring | `learner_id`, `section`, `estimate`, `interval`, `sd`, `provisional`, `model_version` | R1 |
-| `TutorReviewRecorded` | **assessment** | analytics | `tutor_review_id`, `attempt_id`, `learner_id`, `bands` | R3 |
+| `EstimateUpdated` | assessment | planning, analytics, coaching | `learner_id`, `section`, `estimate`, `interval`, `sd`, `provisional`, `model_version` | R1 |
 | `PlanSnapshotPublished` | planning | activities | `learner_id`, `snapshot_id`, `valid_from`, `provisional` | R1 |
-| `WeeklyReviewCompleted` | tutoring | planning (si la decisión es `adjust`), analytics | `review_id`, `learner_id`, `decision`, `mode` | R3 |
-| `MasteryRecomputed` | analytics | tutoring | `learner_id`, `week_start` | R3 |
-| `WeeklyReviewCreated`, `WeeklyReviewOverdue`, `WeeklyReviewEscalated`, `WeeklyReviewLapsed` *(P0-10)* | tutoring | notifications | `review_id`, `learner_id`, `tutor_id`, `week_start` | R3 |
+| `WeeklyReviewCompleted` | coaching | planning (si la decisión es `adjust`), analytics | `review_id`, `learner_id`, `decision`, `mode` | R3 |
+| `MasteryRecomputed` | analytics | coaching | `learner_id`, `week_start` | R3 |
+| `WeeklyReviewReady` *(ADR-041)* | coaching | notifications (N-L11, lunes 08:00) | `review_id`, `learner_id`, `week_start`, `decision` | R3 |
 | `DataExportReady` *(P0-10)* | identity | notifications | `request_id`, `user_id` | R3 |
-| `ChallengeOpened` *(P0-10)* | assessment | notifications, tutoring | `challenge_id`, `evaluation_id`, `learner_id` | R4 |
-| `TutorLinkDeclined` *(P0-10)* | identity | notifications | `link_id`, `tutor_id` | R3 |
-| `TrajectoryStatusChanged` *(P0-19)* | planning | tutoring, UI del estudiante | `learner_id`, `skill`, `status`, `gap` | R4 |
+| `ChallengeOpened` *(P0-10)* | assessment | notifications, coaching (señal) | `challenge_id`, `evaluation_id`, `learner_id` | R4 |
+| `ChallengeEscalated` *(ADR-041)* | assessment | notifications (aviso al curador) | `challenge_id`, `evaluation_id` | R4 |
+| `TrajectoryStatusChanged` *(P0-19)* | planning | coaching, UI del estudiante | `learner_id`, `skill`, `status`, `gap` | R4 |
 
 **Correcciones a la arquitectura v0.3.8 (P0-15):**
-- `TutorReviewCompleted` desaparece: la `TutorReview` vive en **assessment**, que publica `TutorReviewRecorded`. tutoring solo publica `WeeklyReviewCompleted`.
-- **Primera `WeeklyReview`:** tutoring consume `PlacementBlockCompleted` y `TutorLinked`. La crea en modo `placement` cuando se cumplen las dos cosas: bloque 3 completo y un `TutorLink` activo, en el orden en que ocurran. Sin tutor no se crea (RN-54).
-- **Revisiones semanales siguientes:** un trabajo programado de pg-boss (`tutoring.create-weekly-reviews`) corre cada hora y crea la de la semana para cada vínculo activo cuando en la zona horaria del aprendiz es lunes a partir de las 00:00. Es idempotente por `unique (learner_id, week_start)`.
+- **ADR-041 (v1.1, 2026-12-23):** no hay tutor humano. Salen `TutorLinked`, `TutorUnlinked`, `TutorLinkInvited`, `TutorLinkScopeChanged`, `TutorLinkDeclined`, `CommentPosted` y `TutorReviewRecorded`. El módulo `tutoring` pasa a `coaching`.
+- **Revisiones semanales:** un trabajo programado de pg-boss (`coaching.create-weekly-reviews`) corre cada hora y, cuando en la zona horaria del estudiante es lunes a partir de las 00:30, crea la revisión de la semana para cada estudiante activo con la evaluación inicial terminada (tutor-ia.md §3). Es idempotente por `(learner_id, week_start)`. Publica `WeeklyReviewReady`; el aviso sale a las 08:00.
 
 ---
 
@@ -160,7 +153,7 @@ create table public.outbox (
 );
 create index outbox_pending on public.outbox (id) where dispatched_at is null;
 
--- una por esquema que consume eventos (learner, assessment, planning, tutoring, analytics)
+-- una por esquema que consume eventos (learner, assessment, planning, coaching, notifications, analytics)
 create table analytics.processed_events (
   handler text not null,
   event_id uuid not null,

@@ -1,8 +1,8 @@
 # Especificación: modelo de datos físico v1 (P0-14)
 
-> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** El esquema `tutoring` pasa a `coaching`, y salen `tutor_links`, `tutor_link_scope_changes`, `comments`, `private_notes` y `tutor_reviews` (tutor-ia.md §7). Manda `docs/specs/tutor-ia.md`.
+> **ADR-041 aplicado (v1.1, 2026-12-23):** no hay tutor humano. El esquema `tutoring` es ahora `coaching`, y ya no existen `tutor_links`, `tutor_link_scope_changes`, `comments`, `private_notes` ni `tutor_reviews` (tutor-ia.md §7). Si una spec anterior las menciona, no se construyen.
 
-**Tarjeta:** P0-14 (#46) · **Estado:** v1.0 (2026-12-22): completo para **R0 y R1**; R2–R4 con las tablas ya fijadas en sus specs y lo demás marcado como pendiente.
+**Tarjeta:** P0-14 (#46) · **Estado:** v1.1 (2026-12-23, sin tutor humano; v1.0 del 2026-12-22): completo para **R0 y R1**; R2–R4 con las tablas ya fijadas en sus specs y lo demás marcado como pendiente.
 **Manda sobre** el extracto de `arquitectura.md` §7 donde no coincida.
 
 > Este documento **no repite** el DDL que ya está en otras specs: lo enlaza. Aquí van las **convenciones**, el **inventario completo**, el **DDL que faltaba para R1**, el diagrama ER y los **tests** que cierran la tarjeta. Las migraciones Drizzle las escribe Dev a partir de esto.
@@ -13,7 +13,7 @@
 
 | Tema | Regla |
 |---|---|
-| Esquemas | Uno por módulo (ADR-026): `identity`, `content`, `learner`, `assessment`, `planning`, `tutoring`, `analytics`, `sync`, `ai`. `public` solo para `outbox` y `audit_log` |
+| Esquemas | Uno por módulo (ADR-026): `identity`, `content`, `learner`, `assessment`, `planning`, `coaching`, `notifications`, `analytics`, `sync`, `ai`. `public` solo para `outbox` y `audit_log` |
 | Claves | `uuid` **v7**. Lo que se crea sin conexión (intentos, capturas, borradores, contextos) lleva un id generado en el cliente, que sirve para deduplicar (sync.md) |
 | Nombres | `snake_case`; tablas en plural; índices `<tabla>_<propósito>` |
 | Tiempo | `timestamptz` en UTC. El "día" del estudiante se calcula con `learner.profiles.timezone`. `date` solo para días locales (`week_start`, `valid_from`) |
@@ -29,7 +29,7 @@
 
 | Esquema | Tabla | Release | Definición |
 |---|---|---|---|
-| identity | `users`, `user_roles`, `admin_capabilities`, `invitations`, `accounts`, `sessions`, `verification_tokens`, `tutor_links` | R0 | arquitectura §7 (v0.3.5) |
+| identity | `users`, `user_roles`, `admin_capabilities`, `invitations`, `accounts`, `sessions`, `verification_tokens` | R0 | arquitectura §7 (v0.3.5) |
 | identity | **`consents`** | R1 | §3.1 |
 | content | `lexical_items`, `lexical_senses`, `frame_details`, `grammar_structures`, `exam_parts`, `subskills`, `exam_items`, `exam_item_subskills`, `exam_item_targets` | R1 | arquitectura §7, ontologia.md |
 | content | **`reference_lists`**, **`content_releases`** | R1 | §3.2 |
@@ -43,14 +43,12 @@
 | assessment | `score_observations` | R1 | puntuacion.md §9 |
 | planning | `trajectories` | R4 | puntuacion.md §9 |
 | assessment | `speech_assessments` | R4 | voz.md §7 |
-| assessment | `evaluations`, `tutor_reviews`, `challenges`, `calibration_runs` | R2–R3 | evaluacion.md §10 |
+| assessment | `evaluations`, `challenges` (+ `escalated_to_curator_at`, `curator_decision`), `calibration_runs` | R2–R3 | evaluacion.md §10, tutor-ia.md §5 |
 | assessment | `mock_tests` | R6 | Pendiente (simulacros, CU-24) |
 | planning | `plan_adjustments`, `plan_snapshots` | R1 | plan.md §9 |
-| tutoring | `weekly_reviews` | R3 | arquitectura §7 |
-| tutoring | `comments`, `private_notes` | R3 | autorizacion.md §8 |
-| identity | `tutor_link_scope_changes` (+ columnas nuevas de `tutor_links`) | R3 | autorizacion.md §8 |
+| coaching | `weekly_reviews` (+ `decision` keep/adjust/assign, `decision_reason`, `student_note`, `opened_at`; estados `ready`, `done`, `skipped`; el ajuste siempre se aplica) | R3 | tutor-ia.md §7 |
 | notifications | `notifications`, `preferences`, `push_subscriptions` | R1 | notificaciones.md §7 |
-| tutoring | `self_reviews` (+ estados y fechas de `weekly_reviews`) | R3 | notificaciones.md §7 |
+| coaching | `self_reviews` (+ estados y fechas de `weekly_reviews`) | R3 | notificaciones.md §7 |
 | analytics | `processed_events` | R1 | api-eventos.md §5 |
 | analytics | `mastery_current`, `mastery_snapshots` | R4 | puntuacion.md §9 |
 | analytics | `dose_weekly` | R4 | Pendiente (analítica de dosis, propuesta §9C.4) |
@@ -70,10 +68,9 @@ create table identity.consents (
   kind text not null check (kind in (
     'privacy_notice',        -- aviso de privacidad aceptado al entrar (P0-09; 'anchor_contribution' en privacidad.md §10)
     'llm_transfer',          -- RN-69: textos procesados por DeepSeek (China)
-    'voice_recording',       -- H-403: grabar y evaluar la voz
-    'tutor_link_scope'       -- alcance aceptado de un TutorLink (subject_id = tutor_link)
+    'voice_recording'        -- H-403: grabar y evaluar la voz
   )),
-  subject_id uuid,                                  -- p. ej. el tutor_link
+  subject_id uuid,                                  -- reservado; null en el MVP
   document_version text not null,                   -- versión del texto que se aceptó
   granted_at timestamptz not null,
   revoked_at timestamptz,
@@ -113,7 +110,6 @@ create table content.books (                         -- R2; privado del estudian
   learner_id uuid not null references identity.users(id),
   title text not null,
   author text,
-  share_title boolean not null default false,        -- §9D.0: el tutor solo lo ve si es true
   created_at timestamptz not null,
   server_seq bigint not null
 );
@@ -146,7 +142,7 @@ create table learner.contexts (                      -- RN-02: toda frase de con
 );
 create index contexts_item on learner.contexts (learner_item_id);
 -- Regla (test): todo learner_item con mastery_state <> 'captured' tiene ≥ 1 context 'authentic' o 'book'.
--- Los contextos 'book' heredan la privacidad del capítulo (no se muestran al tutor).
+-- Los contextos 'book' heredan la privacidad del capítulo (ADR-010: nunca salen del espacio del estudiante).
 
 alter table learner.attempts
   add column exam_item_id uuid references content.exam_items(id),
@@ -193,7 +189,7 @@ create table assessment.estimates (                  -- historia completa; la vi
   lo numeric(5,1) not null,
   hi numeric(5,1) not null,
   provisional boolean not null,
-  source text not null check (source in ('self_assessment','placement','practice','tutor','mock')),
+  source text not null check (source in ('self_assessment','placement','practice','mock')),
   model_version text not null,                       -- 'estimate-v1' (puntuacion.md §4)
   evidence_count int not null default 0,
   computed_at timestamptz not null,
@@ -225,7 +221,6 @@ erDiagram
   USERS ||--o{ USER_ROLES : has
   USERS ||--o| PROFILES : "learner profile"
   USERS ||--o{ CONSENTS : grants
-  USERS ||--o{ TUTOR_LINKS : "learner/tutor"
   LEXICAL_ITEMS ||--|{ LEXICAL_SENSES : has
   LEXICAL_SENSES ||--o| ENCOUNTER_CARDS : "first encounter"
   REFERENCE_LISTS ||--o{ LEXICAL_SENSES : source
@@ -240,7 +235,7 @@ erDiagram
   USERS ||--o{ PLACEMENT_SESSIONS : takes
   USERS ||--o{ ESTIMATES : "per skill"
   USERS ||--o{ PLAN_SNAPSHOTS : "weekly"
-  USERS ||--o{ PLAN_ADJUSTMENTS : "by tutor"
+  USERS ||--o{ PLAN_ADJUSTMENTS : "by AI tutor or learner"
 ```
 
 ## 6. Migraciones y tests (cierre de la tarjeta)
@@ -255,7 +250,7 @@ erDiagram
 1. **Migración desde cero:** todas las migraciones aplican en una base vacía, y el esquema resultante coincide con la instantánea de Drizzle (`drizzle-kit check`).
 2. **Restricciones** (un test por regla, con inserciones que deben fallar):
    - `learner_items`: exactamente uno de `sense_id` o `structure_id`; sin FSRS receptivo fuera de `captured`;
-   - un `TutorLink` activo por estudiante; un rol por cuenta (MVP);
+   - un rol por cuenta (MVP): `learner` o `admin`;
    - un ajuste activo por tipo y destreza; `weight` sin `valid_to` falla;
    - `estimates` con `lo > mean` falla; `prosody` con `en-GB` falla;
    - un consentimiento activo por tipo.

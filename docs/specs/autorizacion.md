@@ -155,52 +155,7 @@ Se registra en `public.audit_log` (sin datos personales en `details`):
 
 ## 8. Datos
 
-```sql
--- identity.tutor_links (v0.4.7): estados nuevos y re-vinculación posible
-alter table identity.tutor_links drop constraint tutor_links_tutor_id_learner_id_key;   -- unique (tutor_id, learner_id)
-alter table identity.tutor_links drop constraint tutor_links_status_check;
-alter table identity.tutor_links
-  add constraint tutor_links_status_check check (status in ('pending','active','declined','expired','revoked')),
-  add column invited_by uuid not null references identity.users(id),
-  add column invited_at timestamptz not null,
-  add column expires_at timestamptz not null,           -- invited_at + 14 días
-  add column declined_at timestamptz,
-  add column revoked_by uuid references identity.users(id),
-  add column revoke_reason text,                         -- obligatorio si lo revoca el admin
-  add constraint adjust_needs_review check (not (scope->>'adjust')::boolean or (scope->>'review')::boolean);
-create unique index tutor_links_one_open_pair
-  on identity.tutor_links (tutor_id, learner_id) where status in ('pending','active');
-
-create table identity.tutor_link_scope_changes (
-  id uuid primary key,
-  link_id uuid not null references identity.tutor_links(id),
-  old_scope jsonb not null, new_scope jsonb not null,
-  changed_at timestamptz not null
-);
-
-create table tutoring.comments (
-  id uuid primary key,
-  link_id uuid not null,                 -- identity.tutor_links (FK permitida hacia identity)
-  learner_id uuid not null,
-  author_id uuid not null,
-  anchor_type text check (anchor_type in ('production','plan_adjustment','weekly_review')),
-  anchor_id uuid,
-  body text not null check (length(body) between 1 and 2000),
-  edited_at timestamptz,
-  deleted_at timestamptz,                -- solo dentro de los 15 minutos
-  hidden_by_learner_at timestamptz,
-  created_at timestamptz not null
-);
-create index comments_learner on tutoring.comments (learner_id, created_at);
-
-create table tutoring.private_notes (     -- notas internas del tutor
-  id uuid primary key,
-  link_id uuid not null, tutor_id uuid not null, learner_id uuid not null,
-  body text not null, created_at timestamptz not null, updated_at timestamptz
-);
-```
-
-**Eventos:** `TutorLinkInvited`, `TutorLinked` (ya existe), `TutorLinkScopeChanged`, `TutorUnlinked` (ya existe; añade `revoked_by_role`), `CommentPosted`.
+> **ADR-041 (v1.1, 2026-12-23):** sin tutor humano no hay tablas propias de autorización. `identity.tutor_links`, `tutor_link_scope_changes`, `tutoring.comments` y `tutoring.private_notes` **no se construyen**, ni sus eventos (`TutorLinkInvited`, `TutorLinked`, `TutorLinkScopeChanged`, `TutorUnlinked`, `CommentPosted`). `authorize()` solo distingue al dueño de los datos y las capacidades del admin (tutor-ia.md §7). Las tablas de roles siguen en `identity` (arquitectura §7).
 
 ## 9. Tests obligatorios
 

@@ -172,7 +172,7 @@ status: validated
 1. **Antes de ver las bandas, el estudiante se autoevalúa** **[Pablo]**: elige su banda para cada criterio en una escala con los descriptores cortos (unos 20 segundos). Después compara su banda con la de la evaluación. Es metacognición, y además da un dato para la revisión semanal (§9D.0).
 2. Primero lo logrado (`strength`), con la cita resaltada en su texto.
 3. Luego una o dos mejoras, cada una con su cita y un marco para probar.
-4. Las bandas por criterio, con la etiqueta de estado (*not reviewed* / *confirmed by your tutor*).
+4. Las bandas por criterio, con la etiqueta *AI evaluation · not an official score* (y *Low confidence* si aplica, tutor-ia.md §5).
 5. **"Why this band?"** en cada criterio: el descriptor de su banda, las citas resaltadas en el texto y el `next_step` de la banda siguiente.
 6. Botón **"I disagree"** (CU-18, §8).
 
@@ -181,20 +181,20 @@ Todo el texto de la evaluación está en inglés (D4), con frases cortas.
 ## 8. Impugnación y revisión (CU-18, CU-25a)
 
 - El estudiante impugna **un criterio** y tiene que señalar una frase de su texto que, según él, muestra la banda que pide. Eso convierte la queja en reflexión sobre la rúbrica.
-- Va al tutor si el vínculo incluye *revisar*. Si no hay tutor, va al admin con capacidad de curador (RN-54).
+- Primero se reevalúa con `challenge-v1` (tutor-ia.md §5). Si la banda no cambia, el estudiante puede pasarla a la cola del curador (RN-54, CU-25a), que responde en 7 días.
 - Resultado: `kept` o `changed`. Si cambia, la observación de puntuación se reemplaza (puntuacion.md §3) y el par va al grupo de candidatos (§6.3).
 - Como máximo, una impugnación abierta por evaluación.
 
 ## 9. Estados de una evaluación
 
 ```
-queued → running → completed (provisional) → confirmed | changed     (tutor)
+queued → running → completed → changed (impugnación aceptada, §8)
                  ↘ partial (alguna banda sin evidencia)
                  ↘ pending (esquema inválido dos veces o proveedor caído) → running (reintento)
-                 ↘ tutor_only (sin autorización de transferencia, RN-69)
+                 ↘ not_authorized (sin autorización de transferencia, RN-69: no se evalúa)
 ```
 
-En la evaluación inicial (bloque 3) siempre se muestra *"pending tutor confirmation"* (RN-46), pase o no la calibración.
+La evaluación inicial (bloque 3) sigue el mismo camino: es definitiva y se muestra *"AI evaluation · not an official score"* (tutor-ia.md §5, ADR-041).
 
 ## 10. Datos
 
@@ -205,9 +205,10 @@ create table assessment.evaluations (
   attempt_id uuid not null,                -- learner.attempts (la producción entregada)
   kind text not null check (kind in ('writing','speaking')),
   genre text,                              -- essay, email_letter…
-  status text not null check (status in ('queued','running','completed','partial','pending','tutor_only')),
+  status text not null check (status in ('queued','running','completed','changed','partial','pending','not_authorized')),
   output jsonb,                            -- EvaluationOutput validado (§3)
-  runs jsonb,                              -- las dos corridas, para la fiabilidad
+  runs jsonb,                              -- dos corridas, o tres si difieren en más de 1 banda (tutor-ia.md §5)
+  low_confidence boolean not null default false,   -- σ 15
   bands jsonb,                             -- banda final por criterio
   self_assessment jsonb,                   -- bandas que eligió el estudiante (§7)
   rubric_version text not null, prompt_version text not null,
@@ -215,25 +216,19 @@ create table assessment.evaluations (
   calibrated boolean not null,             -- ¿la combinación pasó §6.2?
   created_at timestamptz not null, completed_at timestamptz
 );
-create table assessment.tutor_reviews (
-  id uuid primary key,
-  evaluation_id uuid not null references assessment.evaluations(id),
-  tutor_id uuid not null,
-  decision text not null check (decision in ('confirmed','changed')),
-  bands jsonb not null,                    -- incluye S.IC y Global Achievement en Speaking
-  comment text,
-  created_at timestamptz not null
-);
 create table assessment.challenges (
   id uuid primary key,
   evaluation_id uuid not null references assessment.evaluations(id),
   learner_id uuid not null,
   criterion text not null, requested_band int not null, quote text not null, reason text,
-  status text not null check (status in ('open','kept','changed')),
-  resolved_by uuid, resolved_at timestamptz,
+  status text not null check (status in ('open','kept','changed','escalated','curator_kept','curator_changed')),
+  rerun_evaluation_id uuid,                -- la reevaluación con challenge-v1
+  escalated_at timestamptz,                -- el estudiante la pasó a la cola del curador
+  resolved_by uuid,                        -- null si la resolvió la reevaluación; el curador si fue él
+  resolved_at timestamptz,
   created_at timestamptz not null
 );
-create unique index one_open_challenge on assessment.challenges (evaluation_id) where status = 'open';
+create unique index one_open_challenge on assessment.challenges (evaluation_id) where status in ('open','escalated');
 create table assessment.calibration_runs (
   id uuid primary key,
   prompt_version text not null, rubric_version text not null,
