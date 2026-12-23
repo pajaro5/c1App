@@ -19,13 +19,21 @@ bands:
   organisation: 4
   language: 4
 justification:
-  content: "Both methods have reasons and drawbacks, and the choice is explained."
+  content: "Two methods are discussed and the choice is explained with reasons."
   communicative_achievement: "Suitable, consistent essay tone; standard in approach."
   organisation: "Clear structure with good but familiar links: \"Firstly\", \"Nevertheless\", \"Taking everything into account\"."
   language: "Accurate, good range: \"something useful and empowering\"; few less common structures."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 5, communicative_achievement: 4, organisation: 4, language: 4}
   - {content: 5, communicative_achievement: 4, organisation: 4, language: 4}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 5
+    previous_rubric: writing-v1
+    previous_band: 5
+    previous_justification: "Both methods have reasons and drawbacks, and the choice is explained."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23

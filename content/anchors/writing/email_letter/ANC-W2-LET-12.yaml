@@ -26,13 +26,21 @@ bands:
   organisation: 5
   language: 5
 justification:
-  content: "All points are covered; the council's reasoning is directly examined."
+  content: "Importance, comments on the council's reasons and alternatives are all given."
   communicative_achievement: "Confident voice that holds attention: \"I would suggest it is neither\"."
   organisation: "Argument is carried by meaning and reference, not by formulaic links."
   language: "Precise and varied: \"would not trim a service so much as remove it altogether\"."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 5, communicative_achievement: 5, organisation: 5, language: 5}
   - {content: 5, communicative_achievement: 5, organisation: 5, language: 5}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 5
+    previous_rubric: writing-v1
+    previous_band: 5
+    previous_justification: "All points are covered; the council's reasoning is directly examined."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23

@@ -20,7 +20,9 @@
 
 ## 2. Rúbricas (`content/rubrics/`)
 
-### 2.1 Writing (`writing-v1.yaml`)
+### 2.1 Writing (`writing-v2.yaml`)
+
+> `writing-v2` (2026-12-23) cambia solo **Content**: la banda 5 pide que esté todo lo que pide la tarea y que el lector quede informado, como la escala de Cambridge, sin exigir más desarrollo. `writing-v1` se conserva. **[Revisar]**
 
 | Criterio | Código C-03 | Qué mira |
 |---|---|---|
@@ -180,7 +182,7 @@ Las métricas de §6.1 comparan una IA con otra. La única referencia humana exp
 - **Sin trámite con Cambridge** **[Pablo]**: la app es de uso personal, así que los textos se pueden enviar al evaluador (DeepSeek) sin pedir permiso. Si la app deja de ser personal, se revisa este punto.
 - **A ciegas:** el evaluador recibe la consigna y el texto, nunca la nota ni el comentario del examinador.
 - **Meta, en total y en cada criterio:** ≥ 80 % a ± 1 banda y sesgo entre −0,5 y +0,5. Son pocos textos, así que el resultado es indicativo.
-- **Primera corrida (2026-12-23, Claude, 13 textos de Writing):** 88 % a ± 1 en total, pero Content se queda en 69 % con sesgo −1,23 (`content/anchors/CALIFICACION-IA.md`). Antes de H-410 hay que ajustar el descriptor de Content **[Revisar]**. Falta correrla con DeepSeek.
+- **Primera corrida (2026-12-23, Claude, 13 textos de Writing):** 88 % a ± 1 en total, pero Content se queda en 69 % con sesgo −1,23 (`content/anchors/CALIFICACION-IA.md`). Por eso `writing-v2` ajusta Content (§2.1). Falta comprobarla con textos distintos de esos 13, y correrla con DeepSeek.
 - **Mientras no se corra o no pase:** las bandas se muestran con *"Low confidence"* y cuentan con σ 15 (tutor-ia.md §5), aunque §6.1 pase.
 
 ## 7. Lo que ve el estudiante (CU-16 paso 5) y el "¿por qué?"

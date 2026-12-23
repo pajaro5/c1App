@@ -69,3 +69,17 @@ Un agente de Claude, que no recibió las notas, calificó con `writing-v1` las 1
 - Son muestras públicas: Claude pudo verlas en su entrenamiento, aunque el agente dijo no recordar notas.
 - Las dos pasadas las hizo el mismo agente, así que no son independientes.
 - Speaking no se comparó: las notas publicadas son de la prueba completa en video.
+
+## Content recalificado con `writing-v2` (2026-12-23)
+
+`writing-v2` cambia solo Content y se escribió a partir de la escala publicada de Cambridge, no de las notas de los 13 textos. Claude recalificó ese criterio, en una sola pasada, en los 32 textos de Writing. Las 8 transcripciones de Speaking no tienen Content. La nota anterior queda en `regrades` de cada archivo. Las tablas de "Resultado" de arriba son de `writing-v1`.
+
+| Banda de Content | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| Textos con `writing-v1` | 0 | 0 | 3 | 6 | 8 | 15 |
+| Textos con `writing-v2` | 0 | 0 | 0 | 3 | 5 | 24 |
+
+Cambió la nota de 17 de los 32 textos.
+
+- **Falta comprobarlo con textos distintos.** Quien escribió `writing-v2` ya conocía el resultado de los 13 textos, así que repetir la prueba con ellos no serviría como confirmación.
+- **Ya no hay anclas con Content de 0 a 2.** El evaluador no tendrá ejemplos de una respuesta que no cumple la tarea. Conviene escribir 2 o 3 antes de H-410.

@@ -21,18 +21,26 @@ text: |
 words: 143
 origin: synthetic
 bands:
-  content: 2
+  content: 3
   communicative_achievement: 1
   organisation: 2
   language: 1
 justification:
-  content: "Very short; points are touched on and the recommendation is unclear: \"I don't know if I recommend it\"."
+  content: "The points are touched on, but useful parts are too brief and the recommendation is unclear."
   communicative_achievement: "\"Hi Ms Harper\" and \"It was ok\" do not suit feedback to a director."
   organisation: "Note-like blocks such as \"The bad things:\" with little linking."
   language: "Limited range and basic errors: \"the teacher know a lot\", \"difficult for understand\"."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 2, communicative_achievement: 1, organisation: 2, language: 2}
   - {content: 2, communicative_achievement: 1, organisation: 2, language: 1}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 3
+    previous_rubric: writing-v1
+    previous_band: 2
+    previous_justification: "Very short; points are touched on and the recommendation is unclear: \"I don't know if I recommend it\"."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23

@@ -51,7 +51,9 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 **Cambió:** la meta de §6.4 se exige también por criterio. `evaluacion.md` §6.4 pasa de [Revisar] a [Pablo]; la comparación es un paso normal de la calibración. Los textos siguen fuera del repositorio.
 
-**Qué revisar (Dev):** `pnpm calibrate` debe poder leer esos textos de una carpeta local ignorada por git, sin enviar al evaluador la nota del examinador.
+**Rúbrica `writing-v2`** [Revisar]: cambia solo Content, según la escala publicada de Cambridge. Se recalificó ese criterio en las 32 anclas de Writing; la nota anterior queda en `regrades`. `writing-eval-v1` apunta a `writing-v2`.
+
+**Qué revisar (Dev):** `content:validate` debe aceptar `rubric` y `regrades` en las anclas, y `guidance` y `supersedes` en la rúbrica. `pnpm calibrate` debe poder leer esos textos de una carpeta local ignorada por git, sin enviar al evaluador la nota del examinador.
 
 ## 2026-12-23 · `docs-v0.8.37` · Cierre de fase cero: limpieza del tutor humano, prompts y contenido de apoyo
 
