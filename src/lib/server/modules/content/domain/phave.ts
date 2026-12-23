@@ -135,7 +135,7 @@ export function validatePhaveList(raw: unknown): PhaveValidationResult {
 	let totalSenses = 0;
 
 	for (let verbIndex = 0; verbIndex < verbsRaw.length; verbIndex += 1) {
-		const rawVerb = verbsRaw[verbIndex];
+		const rawVerb: unknown = verbsRaw[verbIndex];
 		const firstRow = row + 1;
 		if (!isRecord(rawVerb)) {
 			issues.push({
@@ -249,7 +249,7 @@ export function validatePhaveList(raw: unknown): PhaveValidationResult {
 		for (let senseIndex = 0; senseIndex < sensesRaw.length; senseIndex += 1) {
 			row += 1;
 			totalSenses += 1;
-			const rawSense = sensesRaw[senseIndex];
+			const rawSense: unknown = sensesRaw[senseIndex];
 			const expectedSense = senseIndex + 1;
 			const senseContext = { row, ...rankContext, sense: expectedSense };
 
