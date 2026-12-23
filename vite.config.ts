@@ -10,6 +10,9 @@ export default defineConfig({
 	},
 	test: {
 		include: ['tests/{unit,integration,architecture}/**/*.test.ts'],
-		exclude: ['tests/e2e/**', 'node_modules/**']
+		exclude: ['tests/e2e/**', 'node_modules/**'],
+		// Las pruebas de integración truncan tablas de su módulo; en serie evitan
+		// carreras entre archivos de content/learner/assessment (R1 en adelante).
+		fileParallelism: false
 	}
 });
