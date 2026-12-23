@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.18. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.19. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.19 (P0-22):** CU-49 (señales, gravedad y orden), CU-50 (detalle), CU-51a (tareas que ocupan un slot) y la decisión propuesta de CU-56 se especifican en `docs/specs/consola-tutor.md`, que además cierra la tabla de spec y Gherkin por caso de uso.
 
 **Cambios en v0.8.18 (P0-10):** CU-54, CU-56 y CU-60 se apoyan en `docs/specs/notificaciones.md` (canales, catálogo, ciclo semanal y estados). Nuevas RN-83 a RN-86.
 
