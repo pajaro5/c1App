@@ -16,9 +16,9 @@ volver atrás. Referencias: `docs/arquitectura.md` §10.2–§10.3, `docs/specs/
 ```
 push a main (o workflow_dispatch)
   └─ ci.yml (reutilizable)
-       ├─ static : pnpm install · pnpm check · content:validate (cuando exista)
-       ├─ test   : PostgreSQL 17 propio · BD aislada c1_test · pnpm db:migrate · pnpm test
-       └─ e2e    : PostgreSQL 17 propio (BD c1) + Mailpit · pnpm db:migrate · Playwright
+       ├─ static : pnpm install · pnpm check · pnpm content:validate
+       ├─ test   : PostgreSQL 17 propio · BD aislada c1_test · pnpm db:migrate · pnpm content:import phave · pnpm test
+       └─ e2e    : PostgreSQL 17 propio (BD c1) + Mailpit · pnpm db:migrate · pnpm content:import phave · Playwright
   └─ build   : docker build/push de ghcr.io/pajaro5/c1app:<sha> y :latest
                y ghcr.io/pajaro5/c1app-backup:<sha> y :latest
   └─ deploy  : scp de docker-compose.prod.yml y Caddyfile a DEPLOY_PATH
@@ -27,7 +27,8 @@ push a main (o workflow_dispatch)
                  docker compose pull
                  docker compose up -d postgres  (espera healthy)
                  docker compose --profile tools run --rm migrate
-                 docker compose --profile backup up -d --remove-orphans
+                 docker compose run --rm --no-deps app pnpm content:import phave
+                 docker compose [--profile backup] up -d --remove-orphans
                  espera a que app esté healthy (/api/health)
                  poda imágenes de más de 7 días
   └─ smoke   : Playwright contra PROD_URL
@@ -41,9 +42,14 @@ push a main (o workflow_dispatch)
 - El repositorio es **privado**, por eso el Droplet se autentica en GHCR con un
   PAT (`GHCR_PULL_TOKEN`) en cada despliegue; el workflow hace `docker logout` al
   terminar.
-- Si CI falla, no se construye ni se despliega. Si `migrate` falla, no se
-  recrean `app`/`worker` (el `up -d` no llega a ejecutarse).
-- `worker` queda con perfil `worker` y no se arranca en R0 (aún no hay entry);
+- Si CI falla, no se construye ni se despliega. Si `migrate` o
+  `content:import phave` fallan, no se recrean `app`/`worker` (el `up -d` no
+  llega a ejecutarse).
+- **Contenido versionado:** la imagen lleva `content/` y
+  `docs/referencias/phave/phave-list-2014.json`; el deploy importa PHaVE
+  (H-101/H-106) después de migrar, de forma idempotente (150 verbos, 288
+  acepciones, una release). No es un paso manual ni necesita secretos.
+- `worker` queda con perfil `worker` y no se arranca todavía (aún no hay entry);
   `backup` se arranca solo si el `.env` del Droplet tiene `BACKUP_AGE_RECIPIENT`
   y `SPACES_*` (ver `backups.md`).
 
@@ -186,16 +192,18 @@ Puntos que no se pueden pasar por alto:
 - **Backups**: `BACKUP_AGE_RECIPIENT` (clave pública age) y `SPACES_*`. Si
   faltan, el deploy arranca la app pero **no** el servicio `backup` y lo avisa
   en el log. Ver [`backups.md`](./backups.md).
-- `AI_MODE` no tiene efecto en R0 (no hay llamadas a IA). Los secretos de voz,
-  LLM, DeepSeek y VAPID se añadirán cuando existan sus historias (R1+); están
-  listados al final de la plantilla.
+- `AI_MODE` todavía no tiene efecto (no hay adaptadores reales de IA; llegaron
+  en iteraciones posteriores a R1). Los secretos de voz, LLM, DeepSeek y VAPID
+  se añadirán cuando existan sus historias; están listados al final de la
+  plantilla.
 
 `docker-compose.prod.yml` lee `.env` automáticamente porque el proyecto Compose
 se ejecuta desde `/opt/c1app`; el `name: c1app` fija el nombre del proyecto.
 
 ## 5. Primer despliegue
 
-1. Confirma que el commit con H-003 está en `main`.
+1. Confirma que el commit que quieres desplegar está en `main` (los pull
+   request no despliegan; solo un push a `main` o un `workflow_dispatch`).
 2. Lanza el pipeline (cualquier push a `main` lo dispara; también a mano):
 
    ```bash
@@ -217,7 +225,14 @@ se ejecuta desde `/opt/c1app`; el `name: c1app` fija el nombre del proyecto.
    ```
 
    Debe responder `{"status":"ok","db":"ok"}`; Caddy debe tener el certificado
-   (si no, `docker compose logs caddy` muestra el error de ACME).
+   (si no, `docker compose logs caddy` muestra el error de ACME). El deploy ya
+   importó PHaVE tras migrar; puedes comprobarlo sin datos personales:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml exec -T postgres \
+     psql -U c1 -d c1 -Atqc "select 'senses='||count(*) from content.lexical_senses; select 'releases='||count(*) from content.content_releases;"
+   # senses=288, releases=1
+   ```
 5. **Crear el primer admin** (H-005; solo si no existe ninguno):
 
    ```bash
@@ -235,12 +250,15 @@ se ejecuta desde `/opt/c1app`; el `name: c1app` fija el nombre del proyecto.
 
 ## 6. Verificación tras cada despliegue
 
-- El job `Deploy` solo termina bien si `/api/health` está healthy dentro del
-  Droplet y las migraciones devolvieron 0.
+- El job `Deploy` solo termina bien si las migraciones y
+  `content:import phave` devolvieron 0 (idempotente en cada deploy) y
+  `/api/health` quedó healthy dentro del Droplet.
 - El job `Smoke` ejecuta contra la URL pública:
   - `tests/e2e/smoke.e2e.ts` con `--grep "@smoke"`: `/sign-in` (h1 "Sign in",
     `lang="en"`, skip link), `/sign-in/check-email`, `/api/health` y, si hay
-    `E2E_STORAGE_STATE`, que `/` entra en la app sin redirigir a `/sign-in`.
+    `E2E_STORAGE_STATE`, que `/` entra en la app sin redirigir a `/sign-in`
+    (learner → `/app`, admin → `/admin`; el test exige h1 visible y no acabar en
+    `/sign-in`).
   - `scripts/smoke/headers.smoke.spec.ts`: HSTS, `X-Content-Type-Options`,
     `Referrer-Policy` y `Permissions-Policy` que pone Caddy.
 - La **CSP** (SvelteKit, con nonce) no forma parte de este smoke: su test de
@@ -268,7 +286,7 @@ de una cuenta real (admin o aprendiz) obtenido con un login de verdad:
    ```
 3. Vuelve a lanzar el job de smoke. El workflow escribe el secret a un archivo
    temporal del runner, exporta `E2E_STORAGE_STATE` como **ruta** y Playwright
-   abre `/` con esa sesión.
+   abre `/` con esa sesión (learner → `/app`, admin → `/admin`).
 4. Cuando la sesión caduque, el smoke fallará con un mensaje claro; repite el
    paso 1. Sin el secret, el humo público sigue ejecutándose y el job lo avisa.
 
@@ -304,34 +322,50 @@ base a una copia previa ([`restauracion.md`](./restauracion.md)).
 
 ## 9. Qué está verificado y qué no (sin credenciales)
 
-Verificado en local (ver también el informe de H-003/H-006):
+Verificado en local y en GitHub Actions real (R0 + R1):
 
-- `caddy validate` con la configuración real del `Caddyfile`.
-- `docker compose -f docker-compose.prod.yml config` con variables de ejemplo.
+- **CI en GitHub Actions real:** los PR #43 (`feat/r0`) y #44 (`feat/r1`)
+  ejecutaron `CI` con resultado **success** en sus tres jobs: `Check`
+  (`pnpm check` + `content:validate`), `Tests` (PostgreSQL con base aislada
+  `c1_test` + `TEST_DATABASE_URL` + import PHaVE) y `E2E` (PostgreSQL con base
+  `c1` + Mailpit con healthcheck + import PHaVE + Playwright). El primer
+  arranque real de CI ya está validado; en el PR #44 el job `e2e` pasó con 13
+  tests (12 passed + 1 skipped sin `E2E_STORAGE_STATE`).
+- `pnpm check` (arch: 106 archivos / 0 infracciones), `pnpm content:validate`
+  (10 archivos OK), `pnpm test` (365/365, 27 archivos, con `TEST_DATABASE_URL`
+  en `c1_test`), `pnpm test:e2e` (13 tests: 12 passed + 1 skipped) y
+  `pnpm build` OK (verificación de qa-dev/lead con el código integrado).
+- `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
+  real; `docker compose -f docker-compose.prod.yml config` con variables de
+  ejemplo.
 - `docker build` de la imagen de la app y de la de backups; la app arranca y
   `/api/health` responde 200 con PostgreSQL; el healthcheck de Docker pasa.
+- Imagen R1: `node scripts/migrate.mjs` + `pnpm content:import phave` dos veces
+  → 150 verbos, 288 acepciones y 1 release (idempotente); `content/` y
+  `docs/referencias/phave/phave-list-2014.json` están en la imagen.
 - Stack de producción completo en local con el `docker-compose.prod.yml` real
-  (`name: c1app`): `postgres` + `migrate` (`--profile tools`) + `app` + `caddy`
-  con CA interna de Caddy. Resultado: migraciones aplicadas, `app` healthy,
+  (`name: c1app`): `postgres` + `migrate` (`--profile tools`) +
+  `content:import phave` + `app` + `caddy` con CA interna de Caddy. Resultado:
+  migraciones aplicadas, PHaVE importado (288 acepciones), `app` healthy,
   `https://localhost/api/health` 200, redirección 80→443, cabeceras de
   seguridad presentes, y `pnpm admin:bootstrap` dentro de la imagen (crea la
   invitación admin y es idempotente; requiere `src/` en el runner, ya copiado).
-- `pnpm db:migrate` contra PostgreSQL 17; `pnpm check` (con `arch` resolviendo
-  `$lib`), `pnpm test` (209/209 con `TEST_DATABASE_URL` en una BD aislada),
-  `pnpm test:e2e` (9 tests: 8 passed / 1 skipped, smoke autenticado sin state) y
-  `pnpm build` (verificación de qa-dev/lead con el código integrado).
 - Aislamiento de BD en CI: el job `test` usa su propio PostgreSQL con base
-  `c1_test` (los tests de integración truncan `identity.*` y
-  `public.audit_log`); el job `e2e` usa otro contenedor PostgreSQL con base
-  `c1`. Nunca comparten instancia ni base.
+  `c1_test` (los tests de integración truncan `identity.*`, `content.*`,
+  `learner.*` y `public.audit_log` y restauran PHaVE al terminar); el job `e2e`
+  usa otro contenedor PostgreSQL con base `c1`. Nunca comparten instancia ni
+  base, y cada job tiene un solo runner por base.
 - Smoke de Playwright (qa-dev `@smoke` + cabeceras) contra la app en contenedor
   detrás de un Caddy local.
 - Ciclo completo de backup/restore con Postgres 17 en Docker (ver `backups.md`
   y `restauracion.md`).
-- `actionlint` sobre los dos workflows.
 
 **No verificado** (requiere credenciales/dominio que Pablo debe configurar):
 
+- El workflow **`Deploy production`**: solo se dispara con push a `main` (o
+  `workflow_dispatch`); los PR son drafts y no lo ejecutan. Incluye build/push
+  real a GHCR, `scp`/SSH al Droplet, migraciones + `content:import phave` en el
+  Droplet y el smoke contra la URL pública.
 - Creación del Droplet, SSH real y permisos de `deploy`.
 - Publicación y descarga reales de imágenes en GHCR (push con `GITHUB_TOKEN`,
   pull con `GHCR_PULL_TOKEN`).
@@ -339,8 +373,6 @@ Verificado en local (ver también el informe de H-003/H-006):
 - SMTP real (entrega del enlace mágico) y Google OAuth real.
 - Subida real a DigitalOcean Spaces y retención de 30 días (ver `backups.md`).
 - Humo autenticado con `E2E_STORAGE_STATE` real.
-- La primera ejecución del workflow en GitHub Actions (no se ha hecho push de
-  estos archivos todavía).
 
 ## 10. Problemas frecuentes
 
@@ -351,6 +383,7 @@ Verificado en local (ver también el informe de H-003/H-006):
 | `denied: denied` en `docker compose pull` | `GHCR_PULL_TOKEN` caducado o sin `read:packages`/`repo` | Crea otro PAT y actualiza el secret; prueba en el Droplet `printf '<pat>' \| docker login ghcr.io -u pajaro5 --password-stdin`. |
 | Caddy no obtiene certificado | DNS aún no apunta al Droplet, puertos 80/443 cerrados o límite de Let's Encrypt | `docker compose logs caddy`; `dig +short <dominio>`; revisa el firewall de DigitalOcean y `ufw`. |
 | `migrate` falla | SQL inválido, BD no healthy o `DATABASE_URL` incorrecta | `docker compose ps`; `docker compose logs postgres`; corrige y relanza el pipeline (las migraciones ya aplicadas no se repiten). |
+| `content:import phave` falla | Falta el JSON oficial en la imagen, BD no healthy o migración sin aplicar | Ejecuta a mano `docker compose -f docker-compose.prod.yml run --rm --no-deps app pnpm content:import phave` para ver el error; comprueba que la imagen lleva `content/` y `docs/referencias/phave/phave-list-2014.json`. Es idempotente: puedes repetirlo. |
 | `app` reinicia o unhealthy | Faltan variables en `.env` (`AUTH_SECRET`, `ORIGIN`, `DATABASE_URL`...) | `docker compose logs --tail=100 app`; corrige `.env` y `docker compose up -d app`. |
 | `backup` no aparece en `ps` | El deploy no detectó `BACKUP_AGE_RECIPIENT`/`SPACES_*` en `.env` | Completa el `.env` y `docker compose --profile backup up -d backup`; ver `backups.md`. |
 | El smoke falla con "Falta la variable PROD_URL" | No está definida la variable de repositorio | `gh variable set PROD_URL --body "https://<dominio>"`; reejecuta el job. |

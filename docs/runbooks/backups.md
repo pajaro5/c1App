@@ -149,8 +149,8 @@ docker compose -f docker-compose.prod.yml --profile backup exec backup /usr/loca
 - El cron escribe en el stdout del contenedor (`docker compose logs backup`).
 - **Un contenedor "running" no demuestra que la copia funcione**: el planificador
   sigue vivo aunque una ejecución falle. Revisa los logs (o los manifiestos en
-  Spaces) periódicamente. En R0 no hay alerta externa de fallo de backup; se
-  recomienda configurar en DigitalOcean una alerta de Uptime sobre
+  Spaces) periódicamente. Todavía no hay alerta externa de fallo de backup
+  (R0/R1); se recomienda configurar en DigitalOcean una alerta de Uptime sobre
   `https://<dominio>/api/health` (la app) y revisar los logs de backup al menos
   una vez por semana. Un webhook de aviso queda como mejora futura.
 - Si Spaces devuelve error de credenciales, `rclone` reintenta y el script
@@ -193,11 +193,15 @@ esta máquina: ver §7. Requiere haber construido antes la imagen
   revoca la antigua en DigitalOcean.
 - **`GHCR_PULL_TOKEN`:** revócalo y crea otro si se filtra; ver `despliegue.md`.
 
-## 6. Limitaciones conocidas (R0)
+## 6. Limitaciones conocidas (R0/R1)
 
-1. **`learner.attempts` aún no existe** (llega en R1). El manifiesto registra
-   `learner.attempts: null` y la verificación de restauración usa el recuento
-   genérico de tablas (`user_tables`) más los recuentos de `identity.users` y
+1. **`learner.attempts` aún no existe.** R1 añade las tablas
+   `learner.learner_items`, `learner.profiles` y
+   `assessment.placement_sessions` (con FK `ON DELETE CASCADE` a
+   `identity.users`), pero la tabla de intentos llega con la práctica
+   (H-201/R2). El manifiesto registra `learner.attempts: null` y la
+   verificación de restauración usa el recuento genérico de tablas
+   (`user_tables`) más los recuentos de `identity.users` e
    `identity.erasure_log`. En cuanto la tabla exista, `backup-db.sh` la contará
    y `restore-db.sh` verificará que lo restaurado es `>=` el manifiesto
    (`attempts` es append-only); la igualdad exacta se comprueba en la prueba
@@ -207,15 +211,17 @@ esta máquina: ver §7. Requiere haber construido antes la imagen
    `reapply-erasure.sql`: si la tabla no está, informa "nada que reaplicar" y
    sigue. Si existe y hay borrados, borra los usuarios de `identity` y **falla
    cerrado** si quedan filas de esos usuarios en otras tablas, para que no se
-   abra la app con datos de alguien que pidió borrarse. Hay que ampliar ese SQL
-   módulo a módulo cuando existan datos de estudiante (CU-24a).
+   abra la app con datos de alguien que pidió borrarse. Las tablas de R1 con
+   `learner_id` (`learner_items`, `profiles`, `placement_sessions`) se limpian
+   por la cascada de `identity.users`; cualquier tabla futura sin cascada hará
+   fallar el restore hasta que se amplíe ese SQL módulo a módulo (CU-24a).
    **Riesgo abierto:** la lista de borrados solo viaja dentro de cada copia. Si
    se restaura una copia anterior a un borrado, esa copia no contiene la fila de
    `erasure_log` y el borrado no se puede reaplicar solo. Cuando R3 implemente
    borrado, conviene mantener además un registro append-only externo de
    `user_id` borrados (sin datos personales, p. ej. en Spaces) que el runbook
    aplique tras restaurar copias antiguas. Lo dejo señalado para el lead.
-3. **Sin alerta externa de fallo de backup** en R0 (ver §3).
+3. **Sin alerta externa de fallo de backup** todavía (R0/R1; ver §3).
 4. **No se ha probado contra Spaces real** ni contra un Droplet real (faltan
    credenciales). `rclone` usa variables de entorno, sin archivo de
    configuración; la subida y la retención están verificadas solo en el ciclo
@@ -244,6 +250,10 @@ En esta máquina (Windows + Docker Desktop, 2026-12-23):
   (crea sus propios contenedores y los borra al terminar). Ejecutada el
   2026-12-23: `DRILL OK` en los tres casos (restauración, erasure_log y
   fail-closed), usando `--target-db` como en el Droplet.
+- **R1:** las migraciones `0002_learner` y `0003_assessment` añaden tablas de
+  `learner` y `assessment`; la copia usa `pg_dump` de toda la base, así que las
+  incluye sin cambios en los scripts. `learner.attempts` sigue sin existir
+  (H-201/R2) y `identity.erasure_log` tampoco (R3).
 - **No probado:** subida/descarga real a Spaces, retención real, `BACKUP_CRON`
   en un contenedor en marcha durante días, y claves/permisos reales de Spaces.
   El modo `BACKUP_UPLOAD=false` (solo para pruebas locales) exige
