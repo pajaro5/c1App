@@ -1,8 +1,10 @@
 # Rúbrica de Writing para la app (P0-18, docs/specs/evaluacion.md §2.1).
 # Criterios y escala 0-5 tomados del C1 Advanced Handbook (solo los nombres). Descriptores: redacción ORIGINAL de Claude.
-# Bandas 4 y 2: comparten rasgos de las bandas vecinas. Texto en inglés (D4). Lo valida Pablo (CU-41).
+# Bandas 4 y 2: comparten rasgos de las bandas vecinas. Texto en inglés (D4). Validada por Pablo (CU-41) el 2026-12-23.
 version: writing-v1
-status: draft
+status: validated
+validated_by: pablo
+validated_at: 2026-12-23
 scale: {min: 0, max: 5, described: [5, 3, 1], zero: "The text does not respond to the task or is too short to assess."}
 criteria:
   content:

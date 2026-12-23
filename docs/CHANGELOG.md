@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.35` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.34` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.33` | 2026-12-22 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.32` | 2026-12-22 | v0.8.7 | v0.8.21 | v0.4.10 | v0.2 | 25 |
@@ -39,6 +40,19 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
 
+## 2026-12-23 · `docs-v0.8.35` · C-09 y rúbricas validadas por Pablo
+
+**Decisiones de Pablo (repaso uno por uno):**
+- C-09: Reading y Listening sin cambios. Use of English solo con las Parts 2 a 4 (la Part 1 puntúa en Reading). Writing: 142–169 = Content y 170–179 = Organisation. Speaking: tutor IA en 187–192 y compañero IA (R5) en 193–210.
+- `writing-v1` sin cambios.
+- `speaking-v1`: Interactive Communication y Global Achievement los evalúa el LLM desde R5 con el compañero IA (descriptores nuevos); Pronunciation sale solo de Azure.
+
+**Cambió:** `content/score-bands/score-bands.yaml` v1.0.0 validado; `content/rubrics/*.yaml` validadas; `evaluacion.md` §2.2 y §2.3; `plan.md` (ejemplo de UoE → Part 3); `puntuacion.md` §7; `content/README.md`.
+
+**Qué revisar (Dev):**
+- Si el planificador o la práctica cruzan destreza y parte, UoE no debe proponer la Part 1.
+- Antes de R5, Speaking promedia solo los 4 criterios evaluados (`puntuacion.md` §2.3 ya lo hace).
+- `evaluator: tutor_only` ya no existe en la rúbrica.
 ## 2026-12-23 · `docs-v0.8.34` · C-08: 288 fichas PHaVE y 3 decisiones del primer encuentro
 
 **Decisiones de Pablo (primer-encuentro.md):**

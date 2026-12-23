@@ -40,9 +40,9 @@
 | Grammatical Resource (`S.GR`) | LLM | Transcripción |
 | Lexical Resource (`S.LR`) | LLM | Transcripción |
 | Discourse Management (`S.DM`) | LLM | Transcripción y duración |
-| Pronunciation (`S.PRON`) | Azure (voz.md) + tutor | Puntuación de pronunciación convertida a 0–5 (§2.3) |
-| Interactive Communication (`S.IC`) | **Solo el tutor** | No se puede evaluar sin un compañero |
-| Global Achievement | **Solo el tutor** | — |
+| Pronunciation (`S.PRON`) | Azure (voz.md) | Puntuación de pronunciación convertida a 0–5 (§2.3) **[Pablo]** 2026-12-23 |
+| Interactive Communication (`S.IC`) | LLM, **desde R5** | Conversación con el compañero IA (ADR-041). Antes de R5 no se evalúa **[Pablo]** |
+| Global Achievement | LLM, **desde R5** | Conversación con el compañero IA. Antes de R5 no se evalúa **[Pablo]** |
 
 - La transcripción de Azure "limpia" muletillas y algunas autocorrecciones. Por eso Discourse Management usa también la duración, las pausas largas y la tasa de palabras por minuto que da Azure.
 - Las bandas pasan a la escala con `puntuacion.md` §2.3 (`raw75 = 15 × media de los criterios evaluados`).
@@ -53,7 +53,7 @@
 |---|---|---|---|---|---|---|
 | Banda | 5 | 4 | 3 | 2 | 1 | 0 |
 
-Con `en-GB` no hay prosodia (RN-67): la banda sale de precisión, fluidez y completitud, y el tutor comenta la prosodia. La tabla se recalibra con las bandas del tutor, igual que el LLM (§6).
+Con `en-GB` no hay prosodia (RN-67): la banda sale de precisión, fluidez y completitud, sin comentario de prosodia. La tabla se recalibra con las anclas de Speaking del curador, igual que el LLM (§6).
 
 ## 3. Salida del evaluador (esquema JSON, Zod)
 

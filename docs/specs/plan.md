@@ -71,7 +71,7 @@ La semana tiene `n` slots de bloque (uno por sesión) más la tarea semanal de W
 
 ### 4.4 Foco dentro de cada destreza
 
-Cada slot lleva un **foco** y una **parte del examen** según la `ScoreBand` de la destreza (propuesta §9C.1). Ejemplo: UoE 180–186 → colocaciones y phrasal verbs → Part 1. El tutor puede fijar el foco (ajuste `focus`).
+Cada slot lleva un **foco** y una **parte del examen** según la `ScoreBand` de la destreza (propuesta §9C.1). Ejemplo: UoE 180–186 → formación de palabras → Part 3. Use of English solo usa las Parts 2 a 4, porque la Part 1 puntúa en Reading (C-09 v1.0.0). El tutor puede fijar el foco (ajuste `focus`).
 
 ### 4.5 Género de escritura (RN-18)
 
