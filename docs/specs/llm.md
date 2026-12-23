@@ -61,7 +61,7 @@ DeepSeek procesa y guarda los datos en la República Popular China. Su política
 
 Elegir un proveedor no exime de calibrar. Antes de mostrar bandas de LLM al estudiante:
 - se corren las anclas de C-04 con `deepseek-flash`;
-- el criterio de aceptación es que **≥ 80 % de las bandas coincidan ±1 con la nota de Pablo**;
+- el criterio de aceptación es que **≥ 80 % de las bandas coincidan ±1 con las anclas** (calificadas por IA), más la referencia externa de Cambridge (evaluacion.md §6.4);
 - el detalle es de P0-18. Si no se alcanza, las bandas se muestran como "pending tutor confirmation" hasta ajustar los prompts.
 
 ## 6. Configuración

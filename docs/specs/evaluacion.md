@@ -125,17 +125,19 @@ bands: {content: 3, communicative_achievement: 3, organisation: 4, language: 3}
 justification:
   content: "Covers both points but the second is underdeveloped."
   ...
-graded_by: Pablo
-graded_at: 2027-01-xx
-status: validated
+grading_runs: [...]     # las dos pasadas
+graded_by: claude-opus-5-6
+grader_type: ai         # ai | human_expert
+graded_at: 2026-12-23
+status: draft           # validated solo tras la referencia externa (§6.4)
 ```
 
-### 5.3 Qué tiene que hacer Pablo
+### 5.3 Quién califica las anclas **[Pablo]** 2026-12-23
 
-1. **Poner las bandas** de los 4 criterios a cada texto, con una frase de justificación por criterio: 32 textos × 4 criterios. Son unos 10 minutos por texto, unas **5–6 horas** en total, repartibles en varias sesiones.
-2. **Calificar a ciegas:** ve el texto sin ninguna banda sugerida, para no anclarse en una propuesta de la IA.
-3. Para Speaking (más adelante, con H-403): las 8 transcripciones, con GR, LR y DM.
-4. **Quién escribe los textos** **[Pablo]**: Claude redacta textos sintéticos con errores típicos de hispanohablantes para cada banda, y Pablo los califica a ciegas. Los textos reales de estudiantes del piloto se suman con consentimiento cuando existan.
+1. **Las califica una IA, no Pablo.** Pablo está aprendiendo inglés, así que no puede ser la referencia experta. Claude calificó los 32 textos y las 8 transcripciones con las rúbricas y una justificación por criterio.
+2. Cada archivo guarda `graded_by` (el modelo), `grader_type: ai` y las dos pasadas en `grading_runs`. La banda final es la media redondeada hacia abajo (§4).
+3. **Qué no demuestra:** los textos también los escribió Claude. El acuerdo entre anclas y evaluador mide consistencia, no que las notas coincidan con las de un examinador de Cambridge. Por eso las anclas siguen en `status: draft` hasta pasar la referencia externa (§6.4).
+4. Resultados y límites: `content/anchors/CALIFICACION-IA.md`.
 
 ### 5.4 Reglas
 
@@ -149,9 +151,9 @@ status: validated
 
 | Métrica | Meta para activar el LLM |
 |---|---|
-| Acuerdo adyacente (± 1 banda con Pablo) | **≥ 80 %** (llm.md §5) |
+| Acuerdo adyacente (± 1 banda con el ancla) | **≥ 80 %** (llm.md §5) |
 | Acuerdo exacto | ≥ 50 % |
-| Sesgo medio (LLM − Pablo) | entre −0,5 y +0,5 |
+| Sesgo medio (LLM − ancla) | entre −0,5 y +0,5 |
 | Kappa ponderada cuadrática | Se informa; meta orientativa ≥ 0,6 |
 | Fiabilidad entre corridas (§4) | ≥ 90 % de criterios con diferencia ≤ 1 |
 
@@ -166,6 +168,16 @@ status: validated
 - Con cualquier cambio de prompt, rúbrica, anclas o modelo (`pnpm calibrate`; el informe se guarda en `assessment.calibration_runs`).
 - Cuando el tutor cambia una banda en 1 o más puntos, el par (texto, banda del tutor) entra al **grupo de candidatos** (CU-52 paso 5). Un curador decide si pasa al set de calibración.
 - **Vigilancia de deriva:** si en 4 semanas el tutor cambia más del 30 % de las bandas, aviso al admin con capacidad de curador.
+
+### 6.4 Referencia externa: muestras calificadas por Cambridge **[Revisar]**
+
+Las métricas de §6.1 comparan una IA con otra. La única referencia humana experta disponible son las respuestas de muestra que Cambridge publica con las notas de sus examinadores: `content/anchors/external-references.yaml`.
+
+- **Se guardan solo los enlaces y las notas**, nunca los textos. Las condiciones del sitio permiten uso personal y no comercial, y prohíben armar una base de datos con su contenido.
+- **Cómo se usa:** quien calibra descarga el PDF en su equipo y corre el evaluador con cada texto desde una carpeta local que git ignora. En el repositorio queda solo el resultado (bandas y diferencias). Estos textos no entran a un prompt como anclas ni se muestran en la app.
+- **Antes de enviarlos a un LLM externo** (DeepSeek), pedir permiso a Cambridge o confirmar que el uso está cubierto.
+- **Meta:** ≥ 80 % de los criterios a ± 1 banda y sesgo entre −0,5 y +0,5. Son pocos textos, así que el resultado es indicativo.
+- **Mientras no se corra o no pase:** las bandas se muestran con *"Low confidence"* y cuentan con σ 15 (tutor-ia.md §5), aunque §6.1 pase.
 
 ## 7. Lo que ve el estudiante (CU-16 paso 5) y el "¿por qué?"
 

@@ -1,0 +1,41 @@
+# Muestras publicadas por Cambridge con notas de sus examinadores (evaluacion.md §6.4).
+# SOLO enlaces y notas. No copiar aquí los textos ni los comentarios. © Cambridge University Press & Assessment.
+# Las notas se leyeron de los PDF el 2026-12-23 con una herramienta automática: comprobarlas contra el PDF antes de calibrar.
+version: 0.1.0
+status: draft
+terms: https://www.cambridge.org/legal/website-terms-of-use
+writing:   # [content, communicative_achievement, organisation, language]
+  - source: https://www.cambridgeenglish.org/Images/600976-teacher-guide-for-writing-c1-advanced.pdf
+    samples:
+      - {ref: "sample 1, p. 34-35", genre: essay, bands: [5, 3, 4, 4]}
+      - {ref: "sample 2, p. 36-37", genre: essay, bands: [5, 3, 3, 4]}
+      - {ref: "sample 3, p. 38-39", genre: essay, bands: [5, 2, 2, 2]}
+      - {ref: "sample 4, p. 40-41", genre: report, bands: [5, 3, 3, 3]}
+      - {ref: "sample 5, p. 42-43", genre: report, bands: [5, 3, 2, 2]}
+      - {ref: "sample 6, p. 44-45", genre: review, bands: [5, 3, 3, 2]}
+      - {ref: "sample 7, p. 46-47", genre: review, bands: [5, 4, 3, 4]}
+  - source: https://www.cambridgeenglish.org/images/182406-advanced-writing-sample-answers-and-examiner-comments-2015.pdf
+    samples:
+      - {ref: "candidate A, p. 38", genre: essay, bands: [5, 3, 3, 2]}
+      - {ref: "candidate B, p. 39", genre: essay, bands: [null, 4, 4, 3], note: "Content: las lecturas del PDF dieron 3 y 5; comprobar a mano."}
+      - {ref: "candidate C, p. 40", genre: essay, bands: [5, 4, 4, 4]}
+      - {ref: "candidate D, p. 41", genre: report, bands: [4, 2, 2, 2]}
+      - {ref: "candidate E, p. 42", genre: review, bands: [5, 3, 3, 3]}
+      - {ref: "candidate F, p. 43", genre: email_letter, bands: [5, 4, 4, 4]}
+speaking:  # [grammatical_resource, lexical_resource, discourse_management]; notas de la prueba completa, no solo del long turn
+  - source: https://www.cambridgeenglish.org/Images/710740-c1-advanced-examiner-comments-teresa-and-antonio.pdf
+    samples:
+      - {ref: Teresa, bands: [3.5, 4, 4]}
+      - {ref: Antonio, bands: [4.5, 4.5, 4]}
+  - source: https://www.cambridgeenglish.org/Images/710739-c1-advanced-examiner-comments-pedro-and-isabela.pdf
+    samples:
+      - {ref: Pedro, bands: [4.5, 5, 5]}
+      - {ref: Isabela, bands: [4, 4.5, 4.5]}
+  - source: https://www.cambridgeenglish.org/Images/710737-c1-advanced-examiner-comments-marta-giovanna-and-anna.pdf
+    samples:
+      - {ref: Marta, bands: [4, 3.5, 4]}
+      - {ref: Giovanna, bands: [5, 5, 5]}
+      - {ref: Anna, bands: [2, 2, 2]}
+not_used:
+  - source: https://researchdatasets.cambridge.org/datasets/write-and-improve-corpus-2024
+    reason: "Textos reales con nivel MCER puesto por examinadores, pero la licencia prohíbe redistribuirlos y usarlos para evaluar o mejorar productos comerciales. Solo con registro y permiso."
