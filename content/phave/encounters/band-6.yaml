@@ -35,8 +35,10 @@ cards:
     accepted_lemmas:
     - take down
   image:
+    source: pexels
+    prompt: null
+    search: taking down christmas decorations
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: workers took down the Christmas decorations in January.'
     alt: null
     status: pending
   audio_key: null
@@ -68,8 +70,10 @@ cards:
     accepted_lemmas:
     - take down
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a hunter bringing a large animal to the ground.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a hunter bringing a large animal to the ground.'
     alt: null
     status: pending
   audio_key: null
@@ -100,8 +104,10 @@ cards:
     accepted_lemmas:
     - take down
   image:
+    source: pexels
+    prompt: null
+    search: family at the beach
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: we took the kids down to the coast for the weekend.'
     alt: null
     status: pending
   audio_key: null
@@ -132,8 +138,10 @@ cards:
     accepted_lemmas:
     - get on
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a train starting again after a short stop.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a train starting again after a short stop.'
     alt: null
     status: pending
   audio_key: null
@@ -164,8 +172,10 @@ cards:
     accepted_lemmas:
     - get on
   image:
+    source: pexels
+    prompt: null
+    search: passengers boarding plane
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: passengers can''t get on the plane until boarding opens.'
     alt: null
     status: pending
   audio_key: null
@@ -196,8 +206,10 @@ cards:
     accepted_lemmas:
     - give back
   image:
+    source: pexels
+    prompt: null
+    search: museum statue
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: the museum agreed to give back the stolen statues.'
     alt: null
     status: pending
   audio_key: null
@@ -229,8 +241,10 @@ cards:
     accepted_lemmas:
     - hand over
   image:
+    source: pexels
+    prompt: null
+    search: handing over keys
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: the guard handed over the keys to the new owner.'
     alt: null
     status: pending
   audio_key: null
@@ -262,8 +276,10 @@ cards:
     accepted_lemmas:
     - hand over
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: passing a heavy bag of responsibilities to the next person.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: passing a heavy bag of responsibilities to the next person.'
     alt: null
     status: pending
   audio_key: null
@@ -295,8 +311,10 @@ cards:
     accepted_lemmas:
     - sum up
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: packing a big story into a tiny box.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: packing a big story into a tiny box.'
     alt: null
     status: pending
   audio_key: null
@@ -327,8 +345,10 @@ cards:
     accepted_lemmas:
     - move out
   image:
+    source: pexels
+    prompt: null
+    search: moving boxes empty apartment
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: the tenants moved out without paying the rent.'
     alt: null
     status: pending
   audio_key: null
@@ -359,8 +379,10 @@ cards:
     accepted_lemmas:
     - come off
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a piece falling away from the whole.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a piece falling away from the whole.'
     alt: null
     status: pending
   audio_key: null
@@ -391,8 +413,10 @@ cards:
     accepted_lemmas:
     - come off
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: the image other people see in a mirror.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: the image other people see in a mirror.'
     alt: null
     status: pending
   audio_key: null
@@ -423,8 +447,10 @@ cards:
     accepted_lemmas:
     - come off
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a smiling person putting a box of pills away on a high shelf.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: the patient has just come off the medication.'
     alt: null
     status: pending
   audio_key: null
@@ -455,8 +481,10 @@ cards:
     accepted_lemmas:
     - pass on
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: handing a note to the next person in line.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: handing a note to the next person in line.'
     alt: null
     status: pending
   audio_key: null
@@ -487,8 +515,10 @@ cards:
     accepted_lemmas:
     - pass on
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a torch handed from one generation to the next.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a torch handed from one generation to the next.'
     alt: null
     status: pending
   audio_key: null
@@ -519,8 +549,10 @@ cards:
     accepted_lemmas:
     - pass on
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a single lit candle and a white flower on a quiet table.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: sadly, her husband passed on last spring.'
     alt: null
     status: pending
   audio_key: null
@@ -552,8 +584,10 @@ cards:
     accepted_lemmas:
     - take in
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: opening your door and welcoming someone inside.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: opening your door and welcoming someone inside.'
     alt: null
     status: pending
   audio_key: null
@@ -584,8 +618,10 @@ cards:
     accepted_lemmas:
     - take in
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a sponge slowly absorbing water.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a sponge slowly absorbing water.'
     alt: null
     status: pending
   audio_key: null
@@ -616,8 +652,10 @@ cards:
     accepted_lemmas:
     - take in
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: someone walking into a trap that looks like a gift.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: someone walking into a trap that looks like a gift.'
     alt: null
     status: pending
   audio_key: null
@@ -648,8 +686,10 @@ cards:
     accepted_lemmas:
     - set down
   image:
+    source: pexels
+    prompt: null
+    search: woman with bags at front door
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: she set down her bags and rang the bell.'
     alt: null
     status: pending
   audio_key: null
@@ -680,8 +720,10 @@ cards:
     accepted_lemmas:
     - sort out
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: untangling a knot of strings, one by one.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: untangling a knot of strings, one by one.'
     alt: null
     status: pending
   audio_key: null
@@ -712,8 +754,10 @@ cards:
     accepted_lemmas:
     - sort out
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: separating mixed coins into neat piles.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: separating mixed coins into neat piles.'
     alt: null
     status: pending
   audio_key: null
@@ -745,8 +789,10 @@ cards:
     accepted_lemmas:
     - follow up
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a second step that strengthens the first one.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a second step that strengthens the first one.'
     alt: null
     status: pending
   audio_key: null
@@ -778,8 +824,10 @@ cards:
     accepted_lemmas:
     - follow up
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a detective following footprints to learn more.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a detective following footprints to learn more.'
     alt: null
     status: pending
   audio_key: null
@@ -810,8 +858,10 @@ cards:
     accepted_lemmas:
     - come through
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: light shining through thin paper.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: light shining through thin paper.'
     alt: null
     status: pending
   audio_key: null
@@ -842,8 +892,10 @@ cards:
     accepted_lemmas:
     - come through
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: someone crossing a storm and arriving safe.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: someone crossing a storm and arriving safe.'
     alt: null
     status: pending
   audio_key: null
@@ -874,8 +926,10 @@ cards:
     accepted_lemmas:
     - come through
   image:
+    source: pexels
+    prompt: null
+    search: train passing station
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: the 9:15 train came through without stopping.'
     alt: null
     status: pending
   audio_key: null
@@ -906,8 +960,10 @@ cards:
     accepted_lemmas:
     - settle down
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a bird finally landing on a branch after a long flight.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a bird finally landing on a branch after a long flight.'
     alt: null
     status: pending
   audio_key: null
@@ -938,8 +994,10 @@ cards:
     accepted_lemmas:
     - settle down
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: dust slowly falling after a storm.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: dust slowly falling after a storm.'
     alt: null
     status: pending
   audio_key: null
@@ -970,8 +1028,10 @@ cards:
     accepted_lemmas:
     - settle down
   image:
+    source: pexels
+    prompt: null
+    search: reading on sofa
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: she settled down on the sofa with a good book.'
     alt: null
     status: pending
   audio_key: null
@@ -1002,8 +1062,10 @@ cards:
     accepted_lemmas:
     - come around
   image:
+    source: pexels
+    prompt: null
+    search: collecting donations door
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a man came around asking for donations.'
     alt: null
     status: pending
   audio_key: null
@@ -1034,8 +1096,10 @@ cards:
     accepted_lemmas:
     - come around
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: someone slowly turning to face the same direction as you.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: someone slowly turning to face the same direction as you.'
     alt: null
     status: pending
   audio_key: null
@@ -1066,8 +1130,10 @@ cards:
     accepted_lemmas:
     - come around
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: the hands of a clock returning to the same number.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: the hands of a clock returning to the same number.'
     alt: null
     status: pending
   audio_key: null
@@ -1099,8 +1165,10 @@ cards:
     accepted_lemmas:
     - fill in
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: someone stepping into an empty space in a team photo.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: someone stepping into an empty space in a team photo.'
     alt: null
     status: pending
   audio_key: null
@@ -1131,8 +1199,10 @@ cards:
     accepted_lemmas:
     - fill
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: filling the empty parts of a story map.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: filling the empty parts of a story map.'
     alt: null
     status: pending
   audio_key: null
@@ -1163,8 +1233,10 @@ cards:
     accepted_lemmas:
     - fill in
   image:
+    source: pexels
+    prompt: null
+    search: road repair
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: workers filled in the hole in the road.'
     alt: null
     status: pending
   audio_key: null
@@ -1195,8 +1267,10 @@ cards:
     accepted_lemmas:
     - give out
   image:
+    source: pexels
+    prompt: null
+    search: volunteers giving water to runners
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: volunteers gave out free water to the runners.'
     alt: null
     status: pending
   audio_key: null
@@ -1227,8 +1301,10 @@ cards:
     accepted_lemmas:
     - give out
   image:
+    source: pexels
+    prompt: null
+    search: press conference
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: the hospital did not give out any details about her condition.'
     alt: null
     status: pending
   audio_key: null
@@ -1259,8 +1335,10 @@ cards:
     accepted_lemmas:
     - give out
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: an old machine stopping with a last cough.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: an old machine stopping with a last cough.'
     alt: null
     status: pending
   audio_key: null
@@ -1291,8 +1369,10 @@ cards:
     accepted_lemmas:
     - give in
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a wall slowly bending under heavy wind.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a wall slowly bending under heavy wind.'
     alt: null
     status: pending
   audio_key: null
@@ -1323,8 +1403,10 @@ cards:
     accepted_lemmas:
     - go along
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a person learning to ride a bicycle, getting better while moving along a path.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: you''ll learn the rules as you go along.'
     alt: null
     status: pending
   audio_key: null
@@ -1355,8 +1437,10 @@ cards:
     accepted_lemmas:
     - go along
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: walking beside someone, in step, without arguing.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: walking beside someone, in step, without arguing.'
     alt: null
     status: pending
   audio_key: null
@@ -1387,8 +1471,10 @@ cards:
     accepted_lemmas:
     - go along
   image:
+    source: pexels
+    prompt: null
+    search: people at concert
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: i wasn''t invited, but I went along anyway.'
     alt: null
     status: pending
   audio_key: null
@@ -1419,8 +1505,10 @@ cards:
     accepted_lemmas:
     - break off
   image:
+    source: pexels
+    prompt: null
+    search: glacier calving
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a large piece of ice broke off the glacier.'
     alt: null
     status: pending
   audio_key: null
@@ -1451,8 +1539,10 @@ cards:
     accepted_lemmas:
     - break off
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a line of speech snapping in half.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a line of speech snapping in half.'
     alt: null
     status: pending
   audio_key: null
@@ -1483,8 +1573,10 @@ cards:
     accepted_lemmas:
     - break off
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: cutting the thread that connects two people.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: cutting the thread that connects two people.'
     alt: null
     status: pending
   audio_key: null
@@ -1515,8 +1607,10 @@ cards:
     accepted_lemmas:
     - put off
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: pushing a task further along a calendar.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: pushing a task further along a calendar.'
     alt: null
     status: pending
   audio_key: null
@@ -1548,8 +1642,10 @@ cards:
     accepted_lemmas:
     - put
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: a bad smell that makes you step away.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: a bad smell that makes you step away.'
     alt: null
     status: pending
   audio_key: null
@@ -1580,8 +1676,10 @@ cards:
     accepted_lemmas:
     - come about
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: something appearing from around a corner.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: something appearing from around a corner.'
     alt: null
     status: pending
   audio_key: null
@@ -1613,8 +1711,10 @@ cards:
     accepted_lemmas:
     - close down
   image:
+    source: pexels
+    prompt: null
+    search: closed shop window
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: the local bakery closed down after forty years.'
     alt: null
     status: pending
   audio_key: null
@@ -1646,8 +1746,10 @@ cards:
     accepted_lemmas:
     - put in
   image:
+    source: pexels
+    prompt: null
+    search: adding salt cooking
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: did you put in enough salt?.'
     alt: null
     status: pending
   audio_key: null
@@ -1678,8 +1780,10 @@ cards:
     accepted_lemmas:
     - put in
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: putting coins into a machine to make it work.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: putting coins into a machine to make it work.'
     alt: null
     status: pending
   audio_key: null
@@ -1710,8 +1814,10 @@ cards:
     accepted_lemmas:
     - set about
   image:
+    source: gemini
+    prompt: 'Flat vector illustration, soft warm colours, plain light background, one clear scene, friendly simple people, no text, no letters, no numbers, square 1:1. Scene: rolling up your sleeves before starting work.'
+    search: null
     key: null
-    prompt: 'Simple flat illustration, no text, no letters: rolling up your sleeves before starting work.'
     alt: null
     status: pending
   audio_key: null

@@ -53,9 +53,9 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - `content/README.md`: fila de C-08.
 
 **Qué revisar (Dev):**
-- `content:validate` debe aceptar `image` y `now_you.gap`.
+- `content:validate` debe aceptar `image` (`source`, `prompt`, `search`, `key`, `alt`, `status`) y `now_you.gap`.
 - La comparación de "Now you" con `gap: verb_only` acepta solo el verbo.
-- Proveedor de imágenes **[Revisar]**: se recomienda Azure OpenAI; DeepSeek no genera imágenes.
+- `pnpm content:images` importa archivos que deja Pablo en `content/phave/images/` (WebP 512 × 512, llena `image.key`). No hay generación por API.
 
 ## 2026-12-22 · `docs-v0.8.33` · ADR-041: el tutor es la IA, sin tutor humano
 
