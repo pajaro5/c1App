@@ -14,7 +14,7 @@ Una ficha por cada una de las 288 acepciones de la PHaVE List (Garnier y Schmitt
 ## Cómo se hicieron (v0.1.0, 2026-12-23)
 
 - Las redactó **Claude como IA** (`source: ai`), no el script con DeepSeek que preveía la spec. El script queda para las fichas de captura (R2) y para regenerar.
-- `definition_list` y `example_context` son los de la lista, sin cambios. `definition`, `example_other_register`, `partners`, `family`, `metaphor`, `now_you` e `image.prompt` son originales.
+- `definition_list` y `example_context` son los de la lista, sin cambios. `definition`, `example_other_register`, `partners`, `family`, `metaphor`, `now_you`, `image.prompt` e `image.search` son originales.
 - **Sin revisión previa** (decisión de Pablo): todas quedan en `status: unreviewed` y se corrigen cuando alguien las reporta (CU-41).
 - `learnability` no va aquí: la infiere el curador (ADR-036). Por eso la metáfora aparece donde el significado no es literal, no solo en las idiomáticas.
 
@@ -28,5 +28,5 @@ Una ficha por cada una de las 288 acepciones de la PHaVE List (Garnier y Schmitt
 
 ## Pendiente
 
-- `image.key` y `image.alt`: se llenan al generar las imágenes (`pnpm content:images`, §5.4).
+- Imágenes: 163 con Nano Banana (Gemini) y 125 de Pexels, según `image.source`. Lista de trabajo en `../images/IMAGENES.md`. `image.key` y `image.alt` se llenan al importarlas (`pnpm content:images`, §5.4).
 - `audio_key`: se llena al generar el audio con Azure (`pnpm content:audio`).

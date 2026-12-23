@@ -91,7 +91,7 @@ Las reglas se aplican en orden y gana la primera que se cumple:
 | `family` | Familia de palabras solo si existe (UoE 3); puede ir vacía | — |
 | `metaphor` | **Obligatoria si `learnability = idiomatic`**; si no, opcional. Imagen mental en una frase, en inglés | *Picture a topic rising to the surface of a conversation.* |
 | `now_you` | Frase nueva con un solo hueco, `gap` y respuestas aceptadas (lemas). `gap = full`: el hueco lleva el verbo con la partícula. `gap = verb_only`: la frase ya trae la partícula separada y el hueco lleva solo el verbo | *A new problem ____ at work yesterday.* → `come up` · *Fear can ____ you back.* → `hold` |
-| `image` | `{ key, prompt, alt, status }`. Ilustración generada por IA de la metáfora o, si no hay, del ejemplo en otro registro (§5.4) | — |
+| `image` | `{ source, prompt, search, key, alt, status }`. `source` = `gemini` (ilustración de la metáfora o de una escena) o `pexels` (foto de una acción concreta) (§5.4) | — |
 | `audio_key` | MP3 de la forma y del ejemplo en otro registro | — |
 | `status`, `source`, `validated_by`, `validated_at` | `unreviewed`, `validated` o `reported`; `source` = `ai` o `author` | — |
 
@@ -124,12 +124,15 @@ El turno se registra como intento con `activity_type = 'first_encounter'`, de la
 
 ### 5.4 Imágenes (decisión de Pablo, 2026-12-23)
 
-- **Qué muestra.** Una ilustración simple, sin texto ni letras, de la `metaphor` o, si la ficha no la tiene, del `example_other_register`. Apoya la codificación dual (palabra e imagen) y el andamiaje en inglés que pide D4. No reemplaza la definición: aparece después de ella, para que el estudiante primero entienda y luego fije.
-- **Cómo se genera.** Un script versionado (`pnpm content:images`) lee `image.prompt` de cada ficha y genera un WebP de 512 × 512 que va al almacenamiento de objetos con clave `phave/{id}.webp`. Es contenido pregenerado, no se genera en tiempo real. Ninguna imagen lleva datos del estudiante.
-- **Proveedor.** DeepSeek no genera imágenes, así que se usa un proveedor de imágenes aparte **[Revisar]**. Se recomienda Azure OpenAI, porque ya está la cuenta de Azure para la voz (ADR-034). Precio y modelo se confirman al implementar; 288 imágenes son un costo de una sola vez.
+- **Qué muestra.** Una imagen simple, sin texto ni letras. Apoya la codificación dual (palabra e imagen) y el andamiaje en inglés que pide D4. No reemplaza la definición: aparece después de ella, para que el estudiante primero entienda y luego fije.
+- **Dos fuentes** **[Pablo]**:
+  - **Nano Banana en la app de Gemini** (suscripción de Pablo, generación a mano) para las acepciones con `metaphor` o de significado abstracto: ilustra la metáfora o una escena. Todas usan el mismo prompt de estilo para que se vean como una colección. Se desactiva la marca de agua visible; SynthID queda, y la ficha ya se presenta como contenido de IA.
+  - **Pexels** (fotos libres, uso comercial sin atribución, aunque se registra igual en `CREDITS.md`) para las acciones concretas que se pueden fotografiar. Unsplash es la alternativa.
+- **Dónde.** El campo `image` de cada ficha dice `source` (`gemini` o `pexels`) y trae el `prompt` o la `search`. La lista para trabajar está en `content/phave/images/IMAGENES.md`, con 10 fichas piloto (★) para fijar el estilo antes de hacer las 288. Los archivos van a `content/phave/images/` con el nombre `PHV-xxx-n.png` o `.jpg`.
+- **Importación.** `pnpm content:images` (Dev) convierte cada archivo a WebP de 512 × 512, lo sube al almacenamiento de objetos con clave `phave/{id}.webp` y llena `image.key`. Ninguna imagen lleva datos del estudiante. No se generan imágenes en tiempo real.
 - **Accesibilidad.** Cada imagen tiene `alt` en inglés sencillo (≤ 15 palabras). Sin `alt`, la imagen no se muestra.
-- **Calidad.** Igual que el texto: `status = 'pending'` hasta generarse y sin revisión previa. **Report a problem** también cubre la imagen; si se reporta, se oculta (`reported`) y la ficha sigue con la metáfora en texto.
-- **Plan.** El script y el campo entran en la iteración 1 (H-207). Esto alarga un poco la iteración, como se advirtió al decidir. Si las imágenes no están listas, R1 sale con la metáfora en texto y las imágenes se suman después sin cambiar código.
+- **Calidad.** `status = 'pending'` hasta tener archivo y `alt`. **Report a problem** también cubre la imagen; si se reporta, se oculta (`reported`) y la ficha sigue con la metáfora en texto.
+- **Plan.** El campo y la importación entran en la iteración 1 (H-207). Si las imágenes no están listas, R1 sale con la metáfora en texto y se suman después sin cambiar código.
 
 ## 6. Fichas generadas para capturas (R2)
 
@@ -148,7 +151,7 @@ El turno se registra como intento con `activity_type = 'first_encounter'`, de la
 | Qué | Cómo | Cuándo |
 |---|---|---|
 | 288 fichas (§5.1) de las acepciones PHaVE | **Hechas en v0.1.0** (2026-12-23): las redactó Claude como IA (`source: ai`), en `content/phave/encounters/band-1.yaml` a `band-6.yaml`. Pasan el validador de §6 y quedan en `unreviewed`. El script con DeepSeek (`pnpm content:draft-encounters`) queda para las fichas de captura (§6) y para regenerar | Iteración 1 |
-| Imágenes | `pnpm content:images` (§5.4) | Iteración 1 |
+| Imágenes | Pablo las genera en Gemini o las busca en Pexels con `content/phave/images/IMAGENES.md`; Dev las importa con `pnpm content:images` (§5.4) | Iteración 1, empezando por las 10 piloto |
 | Revisión | **No hay revisión previa** **[Pablo]**. Se corrigen cuando un estudiante o el tutor reporta un problema (CU-41). Pablo, como primer estudiante, las ve antes que nadie | Continua |
 | Audio | Azure, con `pnpm content:audio` | Junto con la generación |
 
