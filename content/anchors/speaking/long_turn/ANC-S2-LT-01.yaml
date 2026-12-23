@@ -11,13 +11,17 @@ long_pauses: 3
 words_per_minute: 144
 origin: synthetic
 bands:
-  grammatical_resource: null
-  lexical_resource: null
-  discourse_management: null
+  grammatical_resource: 3
+  lexical_resource: 3
+  discourse_management: 3
 justification:
-  grammatical_resource: ''
-  lexical_resource: ''
-  discourse_management: ''
-graded_by: null
-graded_at: null
+  grammatical_resource: "Simple forms are controlled and because-clauses attempted; \"he don't like\" is a slip."
+  lexical_resource: "Enough for the topic, with \"under pressure\"; \"how to say, more alive\" shows a gap."
+  discourse_management: "Relevant and coherent comparison with some hesitation (3 long pauses)."
+grading_runs:
+  - {grammatical_resource: 3, lexical_resource: 3, discourse_management: 3}
+  - {grammatical_resource: 3, lexical_resource: 3, discourse_management: 3}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

@@ -14,15 +14,19 @@ text: |
 words: 249
 origin: synthetic
 bands:
-  content: null
-  communicative_achievement: null
-  organisation: null
-  language: null
+  content: 5
+  communicative_achievement: 4
+  organisation: 4
+  language: 4
 justification:
-  content: ''
-  communicative_achievement: ''
-  organisation: ''
-  language: ''
-graded_by: null
-graded_at: null
+  content: "Two methods weighed and a clear choice: \"On balance, I believe cheaper public transport would be more effective\"."
+  communicative_achievement: "Consistent essay tone with a clear thesis, but conventional rather than engaging."
+  organisation: "Clear paragraphs with \"on the other hand\" and \"Ideally, though\"; linking is sound but not wide."
+  language: "Accurate and flexible, e.g. \"a measure that is seen as fair\"; little less common lexis."
+grading_runs:
+  - {content: 5, communicative_achievement: 4, organisation: 4, language: 4}
+  - {content: 5, communicative_achievement: 4, organisation: 4, language: 4}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

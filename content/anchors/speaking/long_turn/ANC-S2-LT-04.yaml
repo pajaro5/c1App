@@ -11,13 +11,17 @@ long_pauses: 1
 words_per_minute: 138
 origin: synthetic
 bands:
-  grammatical_resource: null
-  lexical_resource: null
-  discourse_management: null
+  grammatical_resource: 4
+  lexical_resource: 4
+  discourse_management: 4
 justification:
-  grammatical_resource: ''
-  lexical_resource: ''
-  discourse_management: ''
-graded_by: null
-graded_at: null
+  grammatical_resource: "Good control of complex forms: \"even if it's extremely demanding\"; less flexible than band 5."
+  lexical_resource: "Good range: \"leaves no room for mistakes\"; mostly not idiomatic."
+  discourse_management: "Clear, extended comparison with a summary and one long pause."
+grading_runs:
+  - {grammatical_resource: 4, lexical_resource: 4, discourse_management: 4}
+  - {grammatical_resource: 4, lexical_resource: 4, discourse_management: 5}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

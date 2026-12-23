@@ -21,15 +21,19 @@ text: |
 words: 228
 origin: synthetic
 bands:
-  content: null
-  communicative_achievement: null
-  organisation: null
-  language: null
+  content: 4
+  communicative_achievement: 3
+  organisation: 3
+  language: 3
 justification:
-  content: ''
-  communicative_achievement: ''
-  organisation: ''
-  language: ''
-graded_by: null
-graded_at: null
+  content: "Useful parts, improvements and recommendation are all covered with some detail."
+  communicative_achievement: "Polite and suitable for the director; \"a bit boring\" is a small lapse in tone."
+  organisation: "Clear paragraphs with simple links: \"First\", \"Second\", \"Also\"."
+  language: "Everyday range, mostly accurate; \"more confident to change\" is a slip."
+grading_runs:
+  - {content: 4, communicative_achievement: 3, organisation: 3, language: 3}
+  - {content: 5, communicative_achievement: 4, organisation: 3, language: 3}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft
