@@ -4,7 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
-| `docs-v0.8.36` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 21 |
+| `docs-v0.8.37` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 21 |
 | `docs-v0.8.35` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.34` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.33` | 2026-12-22 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
@@ -41,7 +41,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
 
-## 2026-12-23 · `docs-v0.8.36` · Cierre de fase cero: limpieza del tutor humano, prompts y contenido de apoyo
+## 2026-12-23 · `docs-v0.8.37` · Cierre de fase cero: limpieza del tutor humano, prompts y contenido de apoyo
 
 **Cambió (sin decisiones nuevas de Pablo):**
 - **Sin tutor humano en datos y eventos (ADR-041):** `modelo-datos.md` v1.1, `autorizacion.md` §8, `evaluacion.md` §8–§10 (sin `tutor_reviews`; estados `changed` y `not_authorized`; impugnación con reevaluación y cola del curador), `plan.md` (`author_kind`), `notificaciones.md` (`coaching.weekly_reviews` nuevo; sin preferencias del tutor), `puntuacion.md`, `api-eventos.md` (salen 7 eventos del tutor; entran `WeeklyReviewReady` y `ChallengeEscalated`), `arquitectura.md` §5 y §7, `privacidad.md`.
