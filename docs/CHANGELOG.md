@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.22` | 2026-12-22 | v0.8.6 | v0.8.13 | v0.4.3 | v0.2 | 20 |
 | `docs-v0.8.21` | 2026-12-22 | v0.8.6 | v0.8.12 | v0.4.2 | v0.2 | 20 |
 | `docs-v0.8.20` | 2026-12-22 | v0.8.6 | v0.8.11 | v0.4.1 | v0.2 | 20 |
 | `docs-v0.8.19` | 2026-12-22 | v0.8.6 | v0.8.10 | v0.4.0 | v0.2 | 20 |
@@ -25,6 +26,32 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.22` · P0-20 Plan en capas, reparto y guardas
+
+**Cambió:**
+- Nueva `docs/specs/plan.md`. Función pura y versionada `plan-v1`, con estas reglas:
+  - Reparto entre las **5 destrezas**, no entre los 4 papers.
+  - Tiempo asignable = bloques del día + la tarea semanal de Writing. El SRS y el cierre no se reparten.
+  - Pesos por brecha con la incertidumbre incluida y piso de 10 %.
+  - Slots por mayor resto.
+  - Foco por `ScoreBand` y rotación de géneros con ensayo 1 de cada 3 semanas.
+- Capas: el tutor fija la proporción y las demás se reescalan. Un ajuste por tipo. Vigencias de 8 semanas como máximo para peso y pausa. Al vencer, vuelve al automático y se avisa al tutor.
+- Guardas G1 a G6 de la propuesta y dos nuevas: **G7**, presencia semanal (o cada 2 semanas con menos de 4 sesiones), y **G8**, ninguna pausa deja una destreza a 0 más de 2 semanas.
+- **Tareas guiadas fuera de la app** para las destrezas que todavía no tienen actividad en la release; cuentan minutos, no cambian estimaciones.
+- 4 ejemplos numéricos que son tests. Esquema `planning` completo y preferencias en `learner.profiles`.
+- Arquitectura v0.4.3, casos de uso v0.8.13, backlog H-108.
+
+**Decisiones de Pablo (2026-12-22), marcadas [Pablo] en la spec:**
+- 5 destrezas como unidad.
+- Factor 0,25 de incertidumbre.
+- Presencia cada 2 semanas con menos de 4 sesiones.
+- Tareas guiadas fuera de la app.
+- Máximo de 8 semanas para peso y pausa.
+- 10 nuevos con sesiones de 15 min o más; 6 con menos.
+
+**Qué revisar:** `docs/specs/plan.md`, en especial §2, §4.6 y §8.
+**Tarjetas afectadas:** P0-20 (#52), H-108, H-404, CU-51 (H-6xx), P0-19 (las estimaciones son la entrada).
 
 ## 2026-12-22 · `docs-v0.8.21` · P0-11 Seguridad de la PWA (ADR-040)
 

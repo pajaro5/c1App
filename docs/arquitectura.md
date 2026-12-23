@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.4.2
+**Estado:** Borrador v0.4.3
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.4.3 (P0-20):** el esquema `planning` se completa: `plan_adjustments` con tipo, destreza, estado, reemplazo y vigencias validadas, más un índice de un ajuste activo por tipo; `plan_snapshots` versionados, con entradas, slots, explicaciones y algoritmo `plan-v1`; preferencias en `learner.profiles`. Algoritmo y guardas en `docs/specs/plan.md`.
 
 **Cambios en v0.4.2 (P0-11):** nuevo **ADR-040** de seguridad de la PWA: la caché del service worker solo guarda código y recursos públicos, nunca datos de un usuario; sesión offline con marcador de 7 días; la revocación remota borra los datos locales; cerrar sesión borra la base local; CSP estricta y cabeceras (§11). Especificación en `docs/specs/pwa-seguridad.md`.
 
@@ -510,27 +512,7 @@ create table learner.attempts (
 create index on learner.attempts (learner_id, occurred_at);
 
 -- planning
-create table planning.plan_adjustments (
-  id uuid primary key,
-  learner_id uuid not null,
-  tutor_id uuid not null,
-  kind text not null,            -- weight|focus|pace|task|pin|core|pause
-  params jsonb not null,
-  reason text not null,
-  valid_from date not null,
-  valid_to date,
-  created_at timestamptz not null default now()
-);
-create table planning.plan_snapshots (
-  id uuid primary key,
-  learner_id uuid not null,
-  week_start date not null,
-  status text not null check (status in ('provisional','validated')),
-  allocation jsonb not null,     -- % por paper
-  tasks jsonb not null,
-  guards_applied jsonb not null,
-  unique (learner_id, week_start)
-);
+-- v0.4.3 (P0-20): definición completa en docs/specs/plan.md §9 (plan_adjustments, plan_snapshots y preferencias en learner.profiles)
 
 -- tutoring
 create table tutoring.weekly_reviews (
