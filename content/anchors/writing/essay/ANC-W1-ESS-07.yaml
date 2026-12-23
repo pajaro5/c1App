@@ -14,15 +14,19 @@ text: |
 words: 250
 origin: synthetic
 bands:
-  content: null
-  communicative_achievement: null
-  organisation: null
-  language: null
+  content: 5
+  communicative_achievement: 5
+  organisation: 5
+  language: 5
 justification:
-  content: ''
-  communicative_achievement: ''
-  organisation: ''
-  language: ''
-graded_by: null
-graded_at: null
+  content: "Both methods are analysed and the choice is conditional and reasoned."
+  communicative_achievement: "Holds the reader with a clear contrast: \"one invites, the other deters\"."
+  organisation: "Seamless progression; \"works the other way round\" links the paragraphs by meaning."
+  language: "Wide and precise: \"will be resented rather than respected\"; no visible slips."
+grading_runs:
+  - {content: 5, communicative_achievement: 5, organisation: 5, language: 5}
+  - {content: 5, communicative_achievement: 5, organisation: 5, language: 5}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

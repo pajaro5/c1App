@@ -14,15 +14,19 @@ text: |
 words: 246
 origin: synthetic
 bands:
-  content: null
-  communicative_achievement: null
-  organisation: null
-  language: null
+  content: 5
+  communicative_achievement: 4
+  organisation: 4
+  language: 4
 justification:
-  content: ''
-  communicative_achievement: ''
-  organisation: ''
-  language: ''
-graded_by: null
-graded_at: null
+  content: "Both methods get benefits and drawbacks, and the choice is argued against the alternative."
+  communicative_achievement: "Appropriate, balanced essay tone throughout; competent rather than striking."
+  organisation: "Good paragraphs and varied links: \"Furthermore\", \"meanwhile\", \"All things considered\"."
+  language: "Good control and range, e.g. \"end up associating exercise with something negative\"; few less common items."
+grading_runs:
+  - {content: 5, communicative_achievement: 4, organisation: 4, language: 4}
+  - {content: 5, communicative_achievement: 5, organisation: 4, language: 4}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

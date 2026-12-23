@@ -11,7 +11,7 @@ Contenido pedagógico como datos: lo redacta Claude o el experto, lo valida Pabl
 | `score-bands/` | **C-09** Catálogo de `ScoreBand` | **Validado** v1.0.0 (Pablo, 2026-12-23) |
 | `rubrics/` | Rúbricas de Writing y Speaking con descriptores originales (P0-18) | **Validadas** (Pablo, 2026-12-23) |
 | `prompts/` | Prompts versionados del evaluador (P0-18) | Borrador |
-| `anchors/` | **C-04** Muestras ancla: 32 de Writing y 8 de Speaking (ver `anchors/README.md`) | 32 textos de Writing redactados (v0.1.0); faltan las bandas de Pablo. Speaking pendiente |
+| `anchors/` | **C-04** Muestras ancla: 32 de Writing y 8 de Speaking (ver `anchors/README.md`) | 40 muestras calificadas por IA (2026-12-23), `draft` hasta pasar la referencia externa (`evaluacion.md` §6.4) |
 | `uoe-practice/` | C-05 Banco de práctica UoE 1–4 | Pendiente |
 | `strategies/` | C-06 Estrategia por parte | Pendiente |
 | `functions/` | C-07 Funciones y estructuras C1 | Pendiente |

@@ -21,15 +21,19 @@ text: |
 words: 220
 origin: synthetic
 bands:
-  content: null
-  communicative_achievement: null
-  organisation: null
-  language: null
+  content: 4
+  communicative_achievement: 3
+  organisation: 3
+  language: 3
 justification:
-  content: ''
-  communicative_achievement: ''
-  organisation: ''
-  language: ''
-graded_by: null
-graded_at: null
+  content: "All points are covered; the answer to the council's reasons is brief."
+  communicative_achievement: "Suitable letter with a mostly neutral tone; not especially persuasive."
+  organisation: "Clear paragraphs; links are simple: \"For this reason\", \"For example\", \"Another possibility\"."
+  language: "Everyday range with few errors; \"economic problems\" is a mild transfer."
+grading_runs:
+  - {content: 4, communicative_achievement: 3, organisation: 3, language: 3}
+  - {content: 4, communicative_achievement: 3, organisation: 3, language: 3}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

@@ -14,15 +14,19 @@ text: |
 words: 246
 origin: synthetic
 bands:
-  content: null
-  communicative_achievement: null
-  organisation: null
-  language: null
+  content: 5
+  communicative_achievement: 4
+  organisation: 4
+  language: 4
 justification:
-  content: ''
-  communicative_achievement: ''
-  organisation: ''
-  language: ''
-graded_by: null
-graded_at: null
+  content: "Both methods have reasons and drawbacks, and the choice is explained."
+  communicative_achievement: "Suitable, consistent essay tone; standard in approach."
+  organisation: "Clear structure with good but familiar links: \"Firstly\", \"Nevertheless\", \"Taking everything into account\"."
+  language: "Accurate, good range: \"something useful and empowering\"; few less common structures."
+grading_runs:
+  - {content: 5, communicative_achievement: 4, organisation: 4, language: 4}
+  - {content: 5, communicative_achievement: 4, organisation: 4, language: 4}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

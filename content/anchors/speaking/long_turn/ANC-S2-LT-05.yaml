@@ -11,13 +11,17 @@ long_pauses: 4
 words_per_minute: 130
 origin: synthetic
 bands:
-  grammatical_resource: null
-  lexical_resource: null
-  discourse_management: null
+  grammatical_resource: 3
+  lexical_resource: 3
+  discourse_management: 3
 justification:
-  grammatical_resource: ''
-  lexical_resource: ''
-  discourse_management: ''
-graded_by: null
-graded_at: null
+  grammatical_resource: "Simple forms are controlled; \"when he stop\" and \"a very physical work\" are slips."
+  lexical_resource: "Enough for the topic; \"very concentrated\" and \"the nature\" are transfers."
+  discourse_management: "Relevant and mostly coherent, with 4 long pauses."
+grading_runs:
+  - {grammatical_resource: 3, lexical_resource: 3, discourse_management: 3}
+  - {grammatical_resource: 3, lexical_resource: 3, discourse_management: 3}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft

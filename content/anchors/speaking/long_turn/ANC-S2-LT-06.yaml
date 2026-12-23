@@ -11,13 +11,17 @@ long_pauses: 0
 words_per_minute: 142
 origin: synthetic
 bands:
-  grammatical_resource: null
-  lexical_resource: null
-  discourse_management: null
+  grammatical_resource: 5
+  lexical_resource: 5
+  discourse_management: 5
 justification:
-  grammatical_resource: ''
-  lexical_resource: ''
-  discourse_management: ''
-graded_by: null
-graded_at: null
+  grammatical_resource: "Complex forms used with ease: \"What strikes me about the operating theatre\"."
+  lexical_resource: "Wide and precise: \"absorbed rather than anxious\", \"back-breaking\"."
+  discourse_management: "Sustained, well-shaped comparison with no long pauses."
+grading_runs:
+  - {grammatical_resource: 5, lexical_resource: 5, discourse_management: 5}
+  - {grammatical_resource: 5, lexical_resource: 5, discourse_management: 5}
+graded_by: claude-opus-5-6
+grader_type: ai
+graded_at: 2026-12-23
 status: draft
