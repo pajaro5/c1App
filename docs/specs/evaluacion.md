@@ -179,7 +179,8 @@ Las métricas de §6.1 comparan una IA con otra. La única referencia humana exp
 - **Cómo se usa:** quien calibra descarga el PDF en su equipo y corre el evaluador con cada texto desde una carpeta local que git ignora. En el repositorio queda solo el resultado (bandas y diferencias). Estos textos no entran a un prompt como anclas ni se muestran en la app.
 - **Sin trámite con Cambridge** **[Pablo]**: la app es de uso personal, así que los textos se pueden enviar al evaluador (DeepSeek) sin pedir permiso. Si la app deja de ser personal, se revisa este punto.
 - **A ciegas:** el evaluador recibe la consigna y el texto, nunca la nota ni el comentario del examinador.
-- **Meta:** ≥ 80 % de los criterios a ± 1 banda y sesgo entre −0,5 y +0,5. Son pocos textos, así que el resultado es indicativo.
+- **Meta, en total y en cada criterio:** ≥ 80 % a ± 1 banda y sesgo entre −0,5 y +0,5. Son pocos textos, así que el resultado es indicativo.
+- **Primera corrida (2026-12-23, Claude, 13 textos de Writing):** 88 % a ± 1 en total, pero Content se queda en 69 % con sesgo −1,23 (`content/anchors/CALIFICACION-IA.md`). Antes de H-410 hay que ajustar el descriptor de Content **[Revisar]**. Falta correrla con DeepSeek.
 - **Mientras no se corra o no pase:** las bandas se muestran con *"Low confidence"* y cuentan con σ 15 (tutor-ia.md §5), aunque §6.1 pase.
 
 ## 7. Lo que ve el estudiante (CU-16 paso 5) y el "¿por qué?"

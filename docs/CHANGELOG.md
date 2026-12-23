@@ -43,11 +43,13 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
 
-## 2026-12-23 · `docs-v0.8.38` · Referencia externa de Cambridge sin trámite previo
+## 2026-12-23 · `docs-v0.8.38` · Referencia externa de Cambridge: sin trámite previo y primera comparación
 
 **Decisión de Pablo:** la app es personal, así que no hay que pedir permiso a Cambridge para usar sus muestras calificadas.
 
-**Cambió:** `evaluacion.md` §6.4 pasa de [Revisar] a [Pablo]; la comparación es un paso normal de la calibración. Los textos siguen fuera del repositorio.
+**Primera comparación:** un agente de Claude calificó a ciegas 13 textos de Writing de Cambridge. 88 % a ± 1 banda, pero es más duro que los examinadores en Content (−1,23). Detalle en `content/anchors/CALIFICACION-IA.md`.
+
+**Cambió:** la meta de §6.4 se exige también por criterio. `evaluacion.md` §6.4 pasa de [Revisar] a [Pablo]; la comparación es un paso normal de la calibración. Los textos siguen fuera del repositorio.
 
 **Qué revisar (Dev):** `pnpm calibrate` debe poder leer esos textos de una carpeta local ignorada por git, sin enviar al evaluador la nota del examinador.
 
