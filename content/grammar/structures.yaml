@@ -15,6 +15,13 @@ version: 0.2.0
 status: draft
 source: ai
 license: CC BY 4.0 (proyecto)
+review:
+  first:
+    by: ai:claude-opus-5-5
+    at: '2026-12-23'
+    scope: English of frames, examples and notes; register; variety (D7)
+    result: 2 changes; see content/functions/REVISION-IA.md
+  pending: 'ai:deepseek with item-review-v1 (mode review): independent model, as with C-05 (reparto-papeles.md §3)'
 seed_order:
 - GS.COH.REF
 - GS.COH.SUBST
@@ -108,7 +115,7 @@ structures:
   - RUE2
   - S
   examples:
-  - The museum had promised a new café, but it never opened one, and nobody expected it to.
+  - The north of the country voted for the plan, but the south did not.
   - Some members wanted to meet weekly; others, once a month.
 - code: GS.PASS.REPORT
   name: Passive reporting structures
@@ -326,7 +333,7 @@ structures:
   examples:
   - It was the cost, not the distance, that worried the families.
   - It is in winter that the village is most beautiful.
-  common_error: 'Using it for adjectives: ''It is important that…'' is not a cleft.'
+  common_error: Confusing it with 'It is + adjective + that…' ('It is important that…'), which is not a cleft.
 - code: GS.CONC.MUCH_AS
   name: Concession with 'much as' / 'although' + fronting
   group: 3

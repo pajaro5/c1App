@@ -15,6 +15,13 @@ version: 0.2.0
 status: draft
 source: ai
 license: CC BY 4.0 (proyecto)
+review:
+  first:
+    by: ai:claude-opus-5-5
+    at: '2026-12-23'
+    scope: English of frames, examples and notes; register; variety (D7)
+    result: 3 changes; see content/functions/REVISION-IA.md
+  pending: 'ai:deepseek with item-review-v1 (mode review): independent model, as with C-05 (reparto-papeles.md §3)'
 seed_order:
 - concession
 - contrast
@@ -57,7 +64,7 @@ functions:
     - because of
   result:
     upgrades_from:
-    - so
+    - ', so'
     - and so
   example:
     upgrades_from:
@@ -185,7 +192,7 @@ frames:
   note: Use 'On the other hand' for a contrasting point, not to add a similar one.
   detect: \bon the other hand\b
 - id: fr-contrast-unlike
-  frame: Unlike …, … .
+  frame: Unlike …, …
   function: contrast
   wave: 2
   register:
@@ -657,7 +664,7 @@ frames:
     subskills:
     - W2.CA
   example: I would recommend that the café (should) open an hour earlier.
-  note: After 'recommend that', use the base form or 'should' + base form.
+  note: After 'recommend that', use the base form (more common in American English) or 'should' + base form (common in British English).
   detect: \brecommend(?:s|ed)? that\b
 - id: fr-rec-it-would-be-advisable
   frame: It would be advisable to …
@@ -747,7 +754,7 @@ frames:
   example: All things considered, the trip was a success.
   detect: \ball things considered\b
 - id: fr-summary-to-sum-up
-  frame: To sum up, … and …, so …
+  frame: To sum up, …
   function: summary
   wave: 1
   register:
