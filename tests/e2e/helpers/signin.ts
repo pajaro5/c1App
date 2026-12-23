@@ -59,15 +59,20 @@ export async function expectNeutralCheckEmail(page: Page, email: string): Promis
  * Abre el enlace mágico del correo (camino de éxito). El callback de Auth.js
  * encadena redirects (callback → /auth/complete → landing) y Chromium puede
  * marcar la navegación inicial como abortada (ERR_ABORTED) cuando la siguiente
- * ya está en curso; si seguimos en /auth/*, se espera a la landing final.
+ * ya está en curso; `page.url()` puede estar en cualquier punto de la cadena
+ * (incluso ya en la landing). Se ignora ese abort y se espera a salir de
+ * `/auth/*`; cualquier otro error se propaga.
  */
 export async function openMagicLink(page: Page, link: string): Promise<void> {
   try {
     await page.goto(link);
   } catch (error) {
     const aborted = error instanceof Error && /ERR_ABORTED/.test(error.message);
-    if (!aborted || !/\/auth\//.test(page.url())) throw error;
+    if (!aborted) throw error;
   }
+  await expect
+    .poll(() => new URL(page.url()).pathname, { timeout: 15_000 })
+    .not.toMatch(/^\/auth\//);
   await expect(page).not.toHaveURL(/\/sign-in(?:\?|$)/);
 }
 

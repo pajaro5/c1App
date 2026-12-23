@@ -41,8 +41,8 @@ export interface ProfilePageData {
   interestsOptions?: InterestOption[] | null;
 }
 
-/** `/app` (H-104): load de placement-dev. */
-export type PlacementNextStep = 'profile' | 'vocab' | 'stage1' | null;
+/** `/app` (H-104): load de placement-dev. `result` = H-107 hecho y plan listo. */
+export type PlacementNextStep = 'profile' | 'vocab' | 'stage1' | 'result' | null;
 
 export interface PlacementStartData {
   displayName?: string | null;
@@ -109,4 +109,109 @@ export interface VocabPageData {
   progress?: VocabProgress | null;
   item?: VocabWordItem | VocabPhrasalItem | null;
   result?: VocabResult | null;
+}
+
+/* --------------------------------------------------------------------------
+   H-107 · Etapa 1 de Use of English y Reading (12 preguntas de enrutamiento)
+   -------------------------------------------------------------------------- */
+
+export type SkillKey = 'reading' | 'use_of_english' | 'writing' | 'listening' | 'speaking';
+
+export interface Stage1Item {
+  id: string;
+  part: 1 | 2 | 3 | 4 | 5;
+  kind: 'choice' | 'open';
+  prompt: string;
+  /** Reading Part 5: pasaje que se muestra encima de la pregunta. */
+  passage?: string | null;
+  /** choice: 4 opciones en orden fijo; nunca incluye cuál es la correcta. */
+  options?: string[] | null;
+  /** Instrucción de la parte si el servidor la manda (p. ej. Part 4). */
+  instructions?: string | null;
+}
+
+export interface Stage1Data {
+  progress?: VocabProgress | null;
+  item?: Stage1Item | null;
+}
+
+/* --------------------------------------------------------------------------
+   H-108 · PlacementResult provisional y plan de 2 semanas
+   -------------------------------------------------------------------------- */
+
+export interface ResultEstimate {
+  skill: string;
+  lo: number;
+  hi: number;
+  provisional?: boolean;
+  basis?: string;
+}
+
+export interface ResultSlot {
+  slotKey?: string;
+  weekStart: string;
+  day: number | null;
+  skill: string;
+  kind: string;
+  examPart?: number | null;
+  examLabel?: string | null;
+  focus?: string;
+  minutes?: number;
+  guidedTask?: {
+    title?: string;
+    instructions?: string;
+    reflectionPrompt?: string;
+  } | null;
+}
+
+export interface ResultPlan {
+  status?: string;
+  weekStarts?: string[];
+  allocation?: Record<string, number>;
+  slots?: ResultSlot[];
+  writingGenre?: string;
+  explanations?: string[];
+  newItemsPerDay?: number;
+  phaveBand?: number;
+  sessionTargetMinutes?: number;
+  sessionsPerWeek?: number;
+}
+
+export interface ResultData {
+  plan?: ResultPlan | null;
+  estimates?: ResultEstimate[] | null;
+  vocabulary?: { range: { min: number; max: number }; reliable?: boolean } | null;
+  phaveBand?: number | null;
+  goal?: { target?: number; examDate?: string | null; horizonMonths?: number } | null;
+}
+
+/* --------------------------------------------------------------------------
+   H-108 · Today mínimo con tareas guiadas `self_reported`
+   -------------------------------------------------------------------------- */
+
+export interface GuidedTask {
+  id: string;
+  skill: string;
+  title: string;
+  instructions: string;
+  reflectionPrompt: string;
+  minutes?: number | null;
+  examLabel?: string | null;
+  done?: boolean;
+  reflection?: string | null;
+}
+
+export interface TodayData {
+  displayName?: string | null;
+  localDate?: string | null;
+  weekStart?: string | null;
+  tasks?: GuidedTask[] | null;
+  goal?: { target?: number | null } | null;
+  saved?: boolean;
+}
+
+export interface TodayActionData {
+  error?: string;
+  taskId?: string;
+  values?: { taskId?: string; reflection?: string } | null;
 }

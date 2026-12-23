@@ -48,7 +48,7 @@ interface PlacementSessionBody {
       startedAt: string | null;
       completedAt: string | null;
     }>;
-    steps: { profile: string; vocabulary: string; phave: string };
+    steps: { profile: string; vocabulary: string; phave: string; stage1?: string };
   };
 }
 
@@ -87,6 +87,7 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
       profile: 'pending',
       vocabulary: 'pending',
       phave: 'pending',
+      stage1: 'pending',
     });
     expect(
       body.placement.blocks.map((block) => ({
@@ -471,21 +472,25 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
     await expect(accountCta).toHaveAttribute('href', '/account');
     await expect(backCta).toHaveAttribute('href', '/app');
 
-    // H-104 tras H-106: hub con el siguiente paso anunciado (etapa 1, H-107) y
-    // el bloque 1 en curso; no hay CTA de continuar bloque 1.
+    // H-104/H-107 tras H-106: hub con el bloque 1 en curso y CTA para seguir
+    // con la etapa 1 (ya no se anuncia "stage 1 (coming next)" ni hay CTA de
+    // cuenta como botón principal; el enlace Account del topbar sigue).
     await backCta.click();
     await expect(page).toHaveURL(/\/app$/);
     await expect(
       page.getByText('Next: Use of English and Reading stage 1 (coming next).', { exact: true }),
-    ).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Go to your account', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Continue block 1', exact: true })).toHaveCount(0);
+    ).toHaveCount(0);
+    const continueBlock = page.getByRole('link', { name: 'Continue block 1', exact: true });
+    await expect(continueBlock).toBeVisible();
+    await expect(continueBlock).toHaveAttribute('href', '/app/placement/stage1');
+    await expect(page.getByRole('link', { name: 'Go to your account', exact: true })).toHaveCount(0);
     await expect(
       page.getByRole('progressbar', { name: 'Assessment progress', exact: true }),
     ).toHaveAttribute('aria-valuenow', '0');
+    await expect(page.getByRole('link', { name: 'Account', exact: true })).toBeVisible();
 
-    // CTA de cuenta: /account sigue siendo la entrada de cuenta del learner.
-    await page.getByRole('link', { name: 'Go to your account', exact: true }).click();
+    // La cuenta sigue accesible desde el enlace Account del topbar.
+    await page.getByRole('link', { name: 'Account', exact: true }).click();
     await expect(page).toHaveURL(/\/account$/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Account', exact: true }),

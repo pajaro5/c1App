@@ -16,7 +16,8 @@ ADR-038, RN-27/RN-55/RN-65/RN-66.
 | `infrastructure/phave.ts` | Lectura/validación del JSON y escritura transaccional idempotente (`importPhaveFromFile`). |
 | `infrastructure/releases.ts` | Repositorio Drizzle de releases, conteos y lectura de acepciones PHaVE. |
 | `infrastructure/release-ref.ts` | Resolución determinista de la release local (git tag / env / constantes). |
-| `infrastructure/validate.ts` | Validación Zod de `content/` (alcance R1 abajo). |
+| `domain/answers.ts` | `normalizeAnswerForComparison`: normalización canónica de respuestas abiertas (H-107). |
+| `infrastructure/validate.ts` | Validación Zod de `content/` (alcance R1 abajo), incluidos H-107 y las tareas guiadas de H-108. |
 | `infrastructure/composition.ts` | `createContentFor(db)` para scripts y tests. |
 | `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `ContentRepository`. |
 | `src/lib/server/content.ts` | Composition root de la app: `getContent()`, `closeContent()` (análogo a `auth/identity.ts`). |
@@ -85,20 +86,34 @@ Decisiones:
 
 ## `pnpm content:validate [--content-dir <dir>]`
 
-Alcance R1 (C-01, C-02 placement y C-03), 10 archivos por defecto:
+Alcance R1 (C-01, C-02 placement, C-03 y tareas guiadas de H-108), 11 archivos
+por defecto:
 
 - `content/exam-parts.yaml` → deriva las partes `RUE1…RUE8`, `W1`, `W2`,
   `L1…L4`, `S1…S4` y `S` (criterios transversales). Comprueba secciones,
   partes esperadas, `score_section` de RUE (1 y 5–8 reading; 2–4 use of
-  english) y `validated_by`/`validated_at` cuando `status: validated`.
+  english), `marks_per_item` obligatorio en las partes de Reading/UoE (1 o 2;
+  H-108 lo lee para puntuar la etapa 1: Reading = P1×1 + P5×2, UoE = P2×1 +
+  P3×1 + P4×2) y `validated_by`/`validated_at` cuando `status: validated`.
 - `content/subskills/subskills.yaml` (C-03): código con forma `PREFIJO.SUFIJO`,
   único, prefijo = parte existente, `paper`/`part`/`score_section` coherentes
   con la parte, `source` handbook|expert, `status` draft|validated|retired.
 - `content/placement/*.yaml`:
-  - `routing-stage1.yaml` (12 ítems) y `stage2-easy/hard.yaml` (12–16 ítems):
-    cada ítem con `part` 1–8, una subdestreza `validated` de esa parte
-    (`RUE{part}`), `difficulty` 1–3, `prompt`, respuesta (`options`+`answer` o
-    `answer_text`), `explanation`, `status`, ids únicos.
+  - `routing-stage1.yaml` (12 ítems, `routing_threshold` 1–12 — 8 en el banco
+    actual) y `stage2-easy/hard.yaml` (12–16 ítems; `stage: easy|hard`): cada
+    ítem con `part` 1–5 (UoE 1–4 y Reading 5; debe haber al menos uno de cada
+    parte), una subdestreza `validated` de esa parte (`RUE{part}`),
+    `difficulty` 1–3, `prompt`, `explanation`, `status: validated`, ids únicos
+    y `part4_instructions` no vacío. Reglas de respuesta para que H-107 califique
+    sin ambigüedad:
+    - Part 1 y 5: opción múltiple con exactamente 4 `options` (textos únicos) y
+      `answer` = índice entero 0-based en rango; sin `answer_text`.
+    - Part 2, 3 y 4: abiertas con `answer_text` (lista no vacía de aceptadas);
+      sin `options` ni `answer`. Part 4 exige ≥2 aceptadas (variantes).
+    - Aceptadas únicas tras `normalizeAnswerForComparison` (NFKC, apóstrofos
+      tipográficos → `'`, espacios colapsados, trim, minúsculas).
+    - Part 5 exige `passage` que referencia un id de `passages` (cada pasaje con
+      `id`/`title`/`text`; ids únicos).
   - `phave-recognition.yaml`: 20 ítems (10 banda 1 y 10 banda 2), `band =
     ceil(rank/25)`, `sense` 1–4, opciones/respuesta en rango. La `subskill` es
     **de archivo** y la heredan todos los ítems; si falta, se reporta por ítem.
@@ -114,6 +129,17 @@ Alcance R1 (C-01, C-02 placement y C-03), 10 archivos por defecto:
     válidos, `scoring.rule`.
   - `vocab-yes-no.yaml`: 60 palabras reales y 20 pseudopalabras, sin duplicados
     ni solapamiento, bandas con `id`/`size`/`words`, `scoring`.
+- `content/guided-tasks/guided-tasks.yaml` (H-108, plan.md §4.6): `version`,
+  `status`, `source` y `license` no vacíos; `tasks` con forma exacta
+  `{ id, skill, examPart, subskills, minutes, title, instruction,
+  reflectionQuestion }`. `skill` ∈ reading|use_of_english|writing|listening|
+  speaking; `examPart` en el rango de la destreza (reading 5–8; listening y
+  speaking 1–4; writing 1–2; UoE 1–4); `subskills` `validated` de la parte
+  (`S.*` transversal en Speaking); ids únicos; `reflectionQuestion` de una línea
+  y terminada en `?`; título de una línea; al menos una tarea de cada destreza
+  `self_reported` en R1 (reading, listening, speaking). No es tarea guiada:
+  Writing (`weekly_writing`, la genera planning desde el género) ni Use of
+  English (`in_app`, SRS/PHaVE).
 - Reglas de ExamTarget (ontología §2): exactamente una parte y ≥1 subdestreza;
   la subdestreza debe existir, estar `validated` (RN-66) y pertenecer a la
   parte. En Speaking se admiten las transversales `S.*`.
@@ -130,6 +156,43 @@ Alcance R1 (C-01, C-02 placement y C-03), 10 archivos por defecto:
 - Los conteos C-01/C-02 (12 routing, 12–16 stage2, 20 PHaVE 10+10, 60+20
   vocab, 10 descriptores) están fijados por el backlog y se validan.
 - Códigos de salida: 0 válido · 1 errores de contenido · 2 uso/IO.
+
+### Contrato con H-107 (assessment)
+
+- El loader de H-107 en assessment lee `routing-stage1.yaml` y `stage2-*.yaml`
+  (con Zod propio) y `exam-parts.yaml` (`score_section`, `marks_per_item`).
+- Normalización que debe aplicar a la respuesta del aprendiz y a las aceptadas:
+  la misma de `domain/answers.ts` (`normalizeAnswerForComparison`: NFKC,
+  apóstrofos tipográficos → `'`, colapsar espacios, trim, minúsculas). Sin
+  quitar puntuación ni corrección parcial: la respuesta normalizada debe
+  coincidir con una aceptada normalizada.
+- Filtra por `status: validated`; el validador exige que todos los ítems de
+  `routing-stage1` y `stage2-*` estén validados (los loaders no filtran).
+- `routing_threshold` (8 en el banco actual) se lee del YAML; la ruta sigue por
+  ítems: aciertos ≥ umbral → etapa 2 difícil, si no fácil. Las marcas de
+  `exam-parts.yaml` no cambian la ruta (H-108 las usa para estimar).
+
+## Tareas guiadas fuera de la app (H-108)
+
+`content/guided-tasks/guided-tasks.yaml` (plan.md §4.6, [Pablo]). En R1,
+Reading, Listening y Speaking son `self_reported`: Today muestra la tarea
+(`title`, `instruction`, `minutes`), un `ExamTag` con `examLabel` derivado de
+`skill`+`examPart`, el botón "Done" y una pregunta de reflexión de una línea;
+cuenta minutos pero no cambia estimaciones. Writing va como `weekly_writing`
+(generada por planning desde el género) y Use of English es `in_app` (SRS/PHaVE):
+no tienen tarea guiada en este YAML.
+
+- **Consumo**: planning (auth-dev) lee el YAML con `import.meta.glob` + Zod y
+  usa sus variantes por destreza; si el archivo falta o no valida, cae a sus
+  textos de respaldo de plan.md §4.6. No se expone `getContent().guidedTasks`
+  (útil para H-204 si hiciera falta).
+- **Estado**: `status: draft` y `source: plan.md §4.6`, sin `validated_by`: los
+  prompts de Listening/Speaking se basan en la especificación, pero no se
+  atribuye una revisión humana no realizada. `content:validate` lo admite
+  (draft); cuando se revise, cambiar a `validated` + `validated_by`/`validated_at`.
+- El validador comprueba que cada tarea tiene ExamTarget válido (misma regla
+  `subskill <code> does not belong to <PART>`), ids únicos, reflexión de una
+  línea con `?` y cobertura de reading/listening/speaking.
 
 ## Releases de contenido (H-104/H-106)
 
@@ -165,10 +228,14 @@ lo consumen lo cablean en su propio composition root (p. ej.
 
 - `tests/integration/content/**` (este módulo): H-101 import/errores/
   idempotencia/learnability/resolveSenses, H-103 Task/ExamTarget +
-  `content:validate` + `assert_item_has_subskill`, releases. Usan solo
-  `TEST_DATABASE_URL` y el advisory lock `c1app-r1-integration` (mismo que QA);
-  truncan únicamente tablas `content` (con CASCADE; `vitest` corre con
-  `fileParallelism: false`).
+  `content:validate` + `assert_item_has_subskill`, releases, H-107 banco
+  C-01/C-02 y reglas de calificación/normalización, H-108 tareas guiadas
+  (`h107-routing-content.test.ts`, `h108-guided-tasks.test.ts`; sin BD). Los
+  que tocan BD usan solo `TEST_DATABASE_URL` y el advisory lock
+  `c1app-r1-integration` (mismo que QA); truncan únicamente tablas `content`
+  (con CASCADE; `vitest` corre con `fileParallelism: false`).
+- Al copiar `content/` a un temporal para fixtures de `content:validate`,
+  incluye también `guided-tasks/guided-tasks.yaml` (el validador lo exige).
 - `tests/integration/r1/**` (qa-dev): comandos reales y Gherkin desde fuera.
 - Comandos: `pnpm content:validate`, `pnpm content:import phave`,
   `pnpm exec vitest run tests/integration/content`.

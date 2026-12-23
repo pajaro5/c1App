@@ -1,10 +1,11 @@
-# E2E de R0, R1 y R1.1 (Playwright)
+# E2E de R0, R1, R1.1 y R1.2 (Playwright)
 
 Verificación de H-004 (SignIn), accesibilidad de SignIn/check-email, humo de
 despliegue (H-003), la evaluación inicial de R1 (H-104 bienvenida y estado,
-H-105 perfil/metas/autoevaluación y Account, H-106 vocabulario y PHaVE) y el
-responsive de R1.1 en PC/móvil. Los specs se llaman `*.e2e.ts` para que Vitest
-(`tests/**/*.test.ts`) no los recoja.
+H-105 perfil/metas/autoevaluación y Account, H-106 vocabulario y PHaVE), el
+responsive de R1.1 en PC/móvil y R1.2 (H-107 etapa 1 de Use of English y
+Reading; H-108 PlacementResult provisional y Today con tarea guiada). Los specs
+se llaman `*.e2e.ts` para que Vitest (`tests/**/*.test.ts`) no los recoja.
 
 ## Qué cubre
 
@@ -14,10 +15,14 @@ responsive de R1.1 en PC/móvil. Los specs se llaman `*.e2e.ts` para que Vitest
 | `accessibility.e2e.ts` | axe WCAG 2.2 AA sin violaciones en `/sign-in` y `/sign-in/check-email`; sin scroll horizontal a 320 px; `lang="en"`; objetivos táctiles ≥ 44 px; skip link (primer Tab + Enter → `main`); foco visible (outline ≥ 2 px); flujo completo solo con teclado hasta `/account` (rol tutor). |
 | `smoke.e2e.ts` (`@smoke`) | Humo de despliegue sin Mailpit ni BD de test: `/sign-in` y `/sign-in/check-email` responden, `lang="en"`, skip link, `/api/health` con DB viva, sin errores de consola ni 5xx. Autenticado opcional con `E2E_STORAGE_STATE`. |
 | `responsive.e2e.ts` | **R1.1**: geometría real a 320/390/768/1280/1920 sin scroll horizontal — `/app` con 3 bloques en fila a ≥64rem y apilados en móvil/768; `/account` 2 columnas (datos + sign out \| metas) a ≥64rem y 1 columna en móvil/768; perfil 2 columnas (perfil \| autoevaluación) a ≥64rem; vocab con columna de lectura ~40rem (nunca 416 px); contenido > 700 px a 1280/1920 y columna ~40rem a 768; SignIn sigue estrecho (~416 px) a propósito; axe a 1280 y 1920 en `/app`, Account, perfil y vocab. |
-| `placement.e2e.ts` | **H-104**: `/app` (3 bloques con duración, "There is no pass or fail", progressbar 0/3), `GET /api/v1/placement/session` (learner nuevo 200, anónimo 401, tutor 403 `forbidden_role`), Pause → `/app` → "Continue block 1" retoma el ítem pendiente, y `/app` tras H-106 con la etapa 1 anunciada. **H-105**: perfil solo con teclado (minutos 3 y 90 → "Choose between 5 and 60 minutes a day", 10 descriptores, interés, sin nivel/banda/pass/fail), y Account → Goals and preferences (minutos + fecha de examen se guardan, "Your goals are saved.", perfil prefijado). **H-106**: 80 palabras y 20 phrasal verbs leídos de `content/placement/*.yaml` en runtime; 6 pseudopalabras marcadas → "Low reliability" y rango ±30 %; 9/10 y 4/10 en PHaVE → "Band 2"; verifica en BD 13 `learner_items` `recognized` con `origin=placement` y ambas tarjetas, y `placement_sessions` en curso con el resultado; axe/320 en words, phrases y result. |
+| `placement.e2e.ts` | **H-104**: `/app` (3 bloques con duración, "There is no pass or fail", progressbar 0/3), `GET /api/v1/placement/session` (learner nuevo 200, anónimo 401, tutor 403 `forbidden_role`), Pause → `/app` → "Continue block 1" retoma el ítem pendiente, y `/app` tras H-106 con bloque 1 en curso y CTA "Continue block 1" → `/app/placement/stage1` (sin "stage 1 (coming next)"). **H-105**: perfil solo con teclado (minutos 3 y 90 → "Choose between 5 and 60 minutes a day", 10 descriptores, interés, sin nivel/banda/pass/fail), y Account → Goals and preferences (minutos + fecha de examen se guardan, "Your goals are saved.", perfil prefijado). **H-106**: 80 palabras y 20 phrasal verbs leídos de `content/placement/*.yaml` en runtime; 6 pseudopalabras marcadas → "Low reliability" y rango ±30 %; 9/10 y 4/10 en PHaVE → "Band 2"; verifica en BD 13 `learner_items` `recognized` con `origin=placement` y ambas tarjetas, y `placement_sessions` en curso con el resultado; axe/320 en words, phrases y result. |
+| `stage1.e2e.ts` | **H-107** (CU-02d, RN-44): 12 preguntas de enrutamiento; 8/12 → etapa 2 `hard` y 7/12 → `easy` (persistido en `placement_sessions.stage2_route` y `result.stage1`; API `nextStep:'result'`, `steps.stage1:'done'`, `blocks[0].stage2Route`); retoma en la pregunta 7 con las 6 respuestas anteriores guardadas tras Pause → `/app` → "Continue block 1" y tras recargar; respuesta abierta de Part 4 aceptada con mayúsculas y doble espacio, fuera de lista/parcial incorrecta (sin corrección parcial); secciones por marcas (Reading 9, UoE 8 → 8/12 = R 9/9 y UoE 3/8; 7/12 = R 9/9 y UoE 1/8); primera pregunta solo con teclado (radios con flechas + Tab + Enter); sin `acceptedAnswers`/`answer_text`/`answerIndex`/`explanation` ni aceptadas visibles en el DOM; axe y reflow 320/390/768/1280/1920 (main 640). |
+| `placement-result.e2e.ts` | **H-108** (CU-59): flujo real perfil (20 min, "Quite well") → vocabulario/PHaVE (6 pseudo, PHaVE 9/10 y 4/10) → etapa 1 (8/12, R 9/9, UoE 3/8) → `/app/placement/result` → `/app` (bloque 1 Done, "Block 1 is complete…", CTA "View your starting point", progressbar 1/3) → `/app/today`. Comprueba rangos por destreza (enteros hacia fuera, en dash) frente a `assessment.estimates` (5 filas, todas `provisional`, L/W/S `self_assessment` con σ15 y rango más ancho, R/UoE `placement` σ11), 5 etiquetas "Provisional", 5 observaciones de autoevaluación + 2 de etapa 1 (`score_observations`), plan de 2 semanas (2 snapshots `provisional`, `plan-v1`, allocation ≥10 % y suma 100, PHaVE band 2, nuevos/día 10 con T=20, ensayo, guardas G1/G3/G5/G7, slots con `examPart`, R/L/S `self_reported`, UoE `in_app`, Writing `weekly_writing`, títulos/reflexión), UI del reparto (`role="img"` aria + leyenda), tiles de vocabulario/PHaVE, CTAs, ausencia de `pass|fail|aprobado|reprobado` en result y Today (el `/app` welcome y el resultado H-106 conservan "There is no pass or fail" de H-104); `GET /api/v1/plan/current` (learner 200 `{plan}` tras bloque 1 / `{plan:null}` sin él, anónimo 401, tutor y admin 403 `forbidden_role`); Today: tarea guiada de Listening `self_reported` con Done + reflexión (vacío → error de cliente; guarda en `planning.slot_completions`; estimaciones y observaciones sin cambios; 2 snapshots sin cambios); responsive 320/390/768/1280/1920 (result 2 columnas `.result__main` \| `.result__aside` a ≥64rem, main 896; Today 640) y axe a 1280/1920. |
 
-Los tests de placement no copian palabras, ítems, opciones ni claves: leen el
-banco en runtime (`tests/e2e/helpers/placement-content.ts`).
+Los tests de placement, H-107 y H-108 no copian palabras, ítems, opciones ni
+claves: leen el banco en runtime (`tests/e2e/helpers/placement-content.ts` y
+`tests/e2e/helpers/routing-content.ts`). El flujo completo de H-106 (80+20) se
+reutiliza con `helpers/block1.ts`.
 
 ## Requisitos en local
 
@@ -25,11 +30,15 @@ banco en runtime (`tests/e2e/helpers/placement-content.ts`).
 2. `pnpm install` (instala Playwright; si falta el navegador:
    `pnpm exec playwright install chromium`).
 3. `pnpm db:migrate` con `DATABASE_URL` en `.env` (el `.env` local de Pablo usa
-   el puerto 5433; `.env.example` documenta 5432).
+   el puerto 5433; `.env.example` documenta 5432). Incluye `0004_assessment`
+   (estimates/observaciones) y `0005_planning` (plan_snapshots, ajustes,
+   slot_completions); sin ellas H-107/H-108 fallan.
 4. `pnpm content:import phave` (H-101): H-106 siembra `LearnerItem` recognized y
    necesita las 288 acepciones PHaVE en la BD. En CI se ejecuta tras migrar; el
    helper `ensurePhaveImported()` lo importa solo si faltan (nunca contra
-   `E2E_BASE_URL`).
+   `E2E_BASE_URL`). Los bancos de enrutamiento y las tareas guiadas
+   (`content/placement/routing-stage1.yaml`, `content/guided-tasks/guided-tasks.yaml`)
+   se leen del repo; no hay que importarlos a la BD.
 5. Mailpit en `localhost:1025` (SMTP) y `localhost:8025` (API/UI).
 6. `pnpm seed` no es imprescindible: los tests crean sus propias invitaciones.
 
@@ -39,11 +48,16 @@ servidor en 5173; si hay uno levantado, lo reutiliza (salvo `CI=true`).
 ## Comandos
 
 ```bash
-pnpm test:e2e                              # todo (SignIn + a11y + placement + @smoke local)
+pnpm test:e2e                              # todo (SignIn + a11y + placement + responsive + H-107/H-108 + @smoke local)
 pnpm exec playwright test --grep "@smoke"  # solo humo (citar @ en PowerShell)
 pnpm exec playwright test tests/e2e/placement.e2e.ts
+pnpm exec playwright test tests/e2e/stage1.e2e.ts tests/e2e/placement-result.e2e.ts
 pnpm exec playwright test --list
 ```
+
+Total local: **18 tests en 7 archivos → 17 passed + 1 skipped** (el skipped es
+`@smoke` autenticado sin `E2E_STORAGE_STATE`). En CI el job `e2e` corre lo mismo
+tras `pnpm db:migrate` + `pnpm content:import phave`.
 
 Humo contra producción (no arranca servidor ni necesita Mailpit/BD de test):
 
@@ -57,7 +71,7 @@ Variables:
 | Variable | Uso |
 |---|---|
 | `E2E_BASE_URL` / `PROD_URL` | URL externa; si está definida, no se lanza `webServer`. |
-| `DATABASE_URL` | BD de la app (local/CI, p. ej. `c1`): invitaciones de test, tokens vencidos, PHaVE y comprobaciones de H-106. |
+| `DATABASE_URL` | BD de la app (local/CI, p. ej. `c1`): invitaciones de test, tokens vencidos, PHaVE y comprobaciones de H-106, H-107 (`placement_sessions.stage2_route`/`result.stage1`) y H-108 (`estimates`, `score_observations`, `plan_snapshots`, `slot_completions`). |
 | `MAILPIT_URL` | API de Mailpit (por defecto `http://localhost:8025`). |
 | `E2E_STORAGE_STATE` | Ruta a un `storageState` de un login real (por Mailpit) para el `@smoke` autenticado. Sin ella, ese test se salta. |
 
@@ -75,8 +89,11 @@ local para que el enlace del correo abra la app en los tests.
 - El test de "enlace vencido" pone `expires` en el pasado en
   `identity.verification_tokens` para simular > 15 minutos.
 - `afterAll` borra las invitaciones y usuarios creados (`e2e-…@example.test`);
-  `learner.*` cae por `on delete cascade`. Los tests de placement leen además la
-  BD (`learner.learner_items`, `assessment.placement_sessions`) antes de limpiar.
+  `learner.*`, `assessment.*` y `planning.*` caen por `on delete cascade`.
+  Los tests de placement/H-107/H-108 leen además la BD
+  (`learner.learner_items`, `assessment.placement_sessions`,
+  `assessment.estimates`, `assessment.score_observations`,
+  `planning.plan_snapshots`, `planning.slot_completions`) antes de limpiar.
 - **No apuntes `DATABASE_URL` a una base de datos real/producción**: estos
   tests insertan y borran filas de identidad y de la evaluación.
 - Los tests de integración usan `TEST_DATABASE_URL` (otra base, p. ej.
@@ -89,13 +106,36 @@ local para que el enlace del correo abra la app en los tests.
   `networkidle` + dos frames antes de teclear o pulsar. Si editas código
   mientras corres los e2e, Vite puede recargar a mitad de un test (se vio un
   flake en el bucle de 80 palabras con HMR): edita con los e2e parados.
-- El flujo H-106 completo (80 palabras + 20 phrasal verbs) tarda ~45 s; el test
-  tiene timeout de 300 s. El resto de placement, ~10 s cada uno; el responsive
-  (R1.1), ~10-15 s (varias pantallas × 5 anchos).
+- El flujo H-106 completo (80 palabras + 20 phrasal verbs) tarda ~25-45 s; el
+  test tiene timeout de 300 s. El resto de placement, ~10 s cada uno; el
+  responsive (R1.1), ~10-15 s (varias pantallas × 5 anchos). H-107/H-108
+  reutilizan el flujo completo: `stage1.e2e.ts` ~25 s por test y
+  `placement-result.e2e.ts` ~30 s (timeouts de 300-360 s); la suite completa
+  tarda ~3-4 min con un worker.
 - El responsive R1.1 (task-14) lo cubre `responsive.e2e.ts`; ui-dev no toca
   `tests/`. Usa `helpers/layout.ts` (cajas reales, fila/columna, sin scroll
   horizontal a un ancho dado) y sustituye la suposición de columna estrecha a
-  1280 que había antes en `/account` y en las pantallas del aprendiz.
+  1280 que había antes en `/account` y en las pantallas del aprendiz. El
+  responsive/axe de las pantallas de R1.2 (etapa 1, result y Today) está en
+  `stage1.e2e.ts` y `placement-result.e2e.ts` para no repetir el flujo completo
+  (bloque 1) una tercera vez.
+- H-107: la etapa 1 exige perfil + H-106 completos (si no, redirige a profile o
+  vocab) y al terminar redirige a `/app/placement/result`. La respuesta se
+  guarda por ítem (`result.stage1.answers`); mientras está en curso no hay
+  `correct`/`route` totales. `stage2_route`/`result.stage1.route` se fijan al
+  completar. El primer intento con teclado marca el radio con Space y se mueve
+  con flechas (Tab solo enfoca). El e2e no asserta texto de explicaciones de
+  H-106/H-108 (los planes nuevos ya salen con 1 decimal; snapshots antiguos de
+  pruebas manuales pueden conservar floats).
+- H-108: la UI de result redondea el rango **hacia fuera** a enteros
+  (`floor(lo)`–`ceil(hi)`, p. ej. 175.8–198.6 → 175–199); el e2e compara contra
+  `assessment.estimates` con `floor`/`ceil`, no contra el decimal crudo. Las 5
+  destrezas son `provisional` en R1; L/W/S usan el prior de autoevaluación
+  (σ15) con rango más ancho. `pass|fail|aprobado|reprobado` se verifica ausente
+  en result y Today; `/app` welcome y el resultado H-106 mantienen la frase
+  "There is no pass or fail" exigida por H-104. Hoy no se implementan (y no se
+  asertan): recálculo a mitad de semana/versiones, historial de géneros
+  persistido, SRS/PHaVE en Today (H-204), deshacer Done ni minutos acumulados.
 - H-001 (entorno local) no tiene un test propio: `@smoke` comprueba que la app
   responde y que la BD está viva, y los e2e de SignIn/placement exigen Mailpit,
   BD y el flujo real; "ninguna credencial real" se verifica con el botón de

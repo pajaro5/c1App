@@ -24,6 +24,50 @@ export interface StoredPhaveResult {
 	recognizedItemIds: string[];
 }
 
+/** Respuesta y target de un ítem de la etapa 1 (H-107). */
+export interface Stage1AnswerRecord {
+	/** Respuesta cruda enviada por el aprendiz (índice 0..3 o texto). */
+	answer: string;
+	correct: boolean;
+	/** ExamTarget del ítem (ontología, RN-65): parte + subdestreza. */
+	examPart: string;
+	subskill: string;
+}
+
+export interface StoredStage1Section {
+	correctItems: number;
+	totalItems: number;
+	marksEarned: number;
+	marksPossible: number;
+}
+
+/** Etapa 1 en curso: respuestas guardadas por ítem (retoma en el pendiente). */
+export interface StoredStage1Progress {
+	answers: Record<string, Stage1AnswerRecord>;
+}
+
+/** Etapa 1 completada (H-107) guardada para H-108 y la ruta etapa 2. */
+export interface StoredStage1Result extends StoredStage1Progress {
+	/** Ítems correctos / total (ruta etapa 2, RN-44). */
+	correct: number;
+	total: number;
+	route: 'easy' | 'hard';
+	/** Por sección: ítems y marcas (C-03) para la conversión `150+40p`. */
+	sections: {
+		reading: StoredStage1Section;
+		use_of_english: StoredStage1Section;
+	};
+	/** Fin de la etapa 1 (occurred_at de la observación de estimación). */
+	completedAt: string;
+}
+
+/** true si la etapa 1 ya está completada (tiene ruta y resumen). */
+export function isStage1Complete(
+	stage1: StoredStage1Progress | StoredStage1Result | undefined | null
+): stage1 is StoredStage1Result {
+	return Boolean(stage1 && 'route' in stage1 && 'sections' in stage1 && 'completedAt' in stage1);
+}
+
 /**
  * `assessment.placement_sessions.result` (columna extra documentada, JSONB).
  *
@@ -32,6 +76,8 @@ export interface StoredPhaveResult {
  * - `phaveAnswers`: id de ítem → opción elegida (0–3) (los 20 ítems).
  * - `vocabulary`: puntuación completa cuando están las 80 respuestas.
  * - `phave`: resumen cuando están las 20 respuestas (y se sembraron las reconocidas).
+ * - H-107: `stage1.answers` se rellena por respuesta; al completar la etapa 1 se
+ *   añaden `correct`, `total`, `route`, `sections` y `completedAt`.
  *
  * `version`/`scoringVersion` permiten recalcular o migrar sin reescribir filas
  * viejas (modelo-datos §4). Las respuestas crudas son del propio aprendiz y no
@@ -44,6 +90,7 @@ export interface StoredPlacementResult {
 	phaveAnswers: Record<string, number>;
 	vocabulary?: VocabularyScore;
 	phave?: StoredPhaveResult;
+	stage1?: StoredStage1Result | StoredStage1Progress;
 }
 
 /** `result` vacío al crear la fila de bloque 1 (antes de la primera respuesta). */
@@ -65,14 +112,19 @@ export const PLACEMENT_BLOCKS = [
 export type PlacementBlockNumber = 1 | 2 | 3;
 export type PlacementBlockStatus = 'not_started' | 'in_progress' | 'completed' | 'skipped';
 export type PlacementOverallStatus = 'not_started' | 'in_progress' | 'completed';
-export type PlacementStepKey = 'profile' | 'vocabulary' | 'phave';
-/** Destino del CTA de `/app` (contrato con UI): 'vocab' agrupa vocabulario + PHaVE. */
-export type PlacementNextStep = 'profile' | 'vocab' | 'stage1' | null;
+export type PlacementStepKey = 'profile' | 'vocabulary' | 'phave' | 'stage1';
+/**
+ * Destino del CTA de `/app` (contrato con UI):
+ * 'vocab' agrupa vocabulario + PHaVE; tras H-106 → 'stage1'; tras H-107 (bloque
+ * 1 completo) → 'result' (PlacementResult provisional, H-108).
+ */
+export type PlacementNextStep = 'profile' | 'vocab' | 'stage1' | 'result' | null;
 
 export interface PlacementSteps {
 	profile: 'pending' | 'done';
 	vocabulary: 'pending' | 'done';
 	phave: 'pending' | 'done';
+	stage1: 'pending' | 'done';
 }
 
 export interface PlacementBlockState {
@@ -81,6 +133,8 @@ export interface PlacementBlockState {
 	durationMinutes: number;
 	startedAt: string | null;
 	completedAt: string | null;
+	/** Ruta asignada a la etapa 2 (RN-44) al completar el bloque; null si no aplica. */
+	stage2Route: 'easy' | 'hard' | null;
 }
 
 export interface PlacementState {
@@ -93,29 +147,33 @@ export interface PlacementState {
 }
 
 /**
- * Siguiente paso de R1 en el hub. Tras H-106 queda `stage1` (H-107 no está en
- * este hito): el bloque 1 NO se da por completado hasta que exista la etapa 1.
+ * Siguiente paso en el hub: perfil → vocabulario/PHaVE → etapa 1 → resultado.
+ * Tras completar la etapa 1 (bloque 1 `completed`) el CTA es 'result'.
  */
 export function computeNextStep(input: {
 	profileComplete: boolean;
 	vocabularyDone: boolean;
 	phaveDone: boolean;
+	stage1Done: boolean;
 	block1Completed: boolean;
 }): PlacementNextStep {
-	if (input.block1Completed) return null;
+	if (input.block1Completed || input.stage1Done) return 'result';
 	if (!input.profileComplete) return 'profile';
 	if (!input.vocabularyDone || !input.phaveDone) return 'vocab';
 	return 'stage1';
 }
 
-/** Estado global de la evaluación inicial (solo con lo que conoce R1). */
+/**
+ * Estado global de la evaluación inicial (bloques 1–3). Solo es `completed`
+ * cuando los tres bloques están completados; tras el bloque 1 sigue en curso.
+ */
 export function computeOverallStatus(input: {
 	hasSession: boolean;
 	profileComplete: boolean;
 	anyResult: boolean;
-	block1Completed: boolean;
+	allBlocksCompleted: boolean;
 }): PlacementOverallStatus {
-	if (input.block1Completed) return 'completed';
+	if (input.allBlocksCompleted) return 'completed';
 	if (input.profileComplete || input.hasSession || input.anyResult) return 'in_progress';
 	return 'not_started';
 }

@@ -4,7 +4,8 @@
     "skipToContent": "Skip to main content",
     "progress": {
       "of": "{value} of {total}"
-    }
+    },
+    "minutes": "{minutes} min"
   },
   "auth": {
     "signIn": {
@@ -83,7 +84,7 @@
       "blocks": {
         "block1": {
           "title": "Block 1 · about 20 min",
-          "description": "Your goals, self-assessment, vocabulary and phrasal verbs. It sets your starting point and your plan."
+          "description": "Your goals, self-assessment, vocabulary, phrasal verbs and Use of English and Reading stage 1. It sets your starting point and your plan."
         },
         "block2": {
           "title": "Block 2 · about 20 min",
@@ -95,7 +96,7 @@
         }
       },
       "tags": {
-        "block1": ["UoE Part 1"],
+        "block1": ["UoE Parts 1–4", "Reading Part 5"],
         "block2": ["UoE Parts 1–4", "Reading Parts 5, 7", "Listening Parts 1, 3"],
         "block3": ["Writing Part 1", "Speaking Parts 2, 4"]
       },
@@ -105,8 +106,9 @@
       "statusLater": "Later",
       "startBlock1": "Start block 1",
       "continueBlock1": "Continue block 1",
-      "stage1Note": "Next: Use of English and Reading stage 1 (coming next).",
+      "blockComplete": "Block 1 is complete. Your starting point and plan are ready.",
       "complete": "Block 1 is complete. Your starting point is saved.",
+      "viewResult": "View your starting point",
       "accountCta": "Go to your account",
       "accountLink": "Account",
       "pauseNote": "You can stop anytime and continue where you left off."
@@ -196,6 +198,114 @@
         "accountCta": "Go to your account",
         "backCta": "Back to your starting point"
       }
+    },
+    "stage1": {
+      "pause": "Pause",
+      "blockCount": "Question {current} of {total}",
+      "progressLabel": "Stage 1 progress",
+      "examTags": {
+        "1": "Use of English · Part 1 · multiple-choice cloze",
+        "2": "Use of English · Part 2 · open cloze",
+        "3": "Use of English · Part 3 · word formation",
+        "4": "Use of English · Part 4 · key word transformation",
+        "5": "Reading · Part 5 · multiple choice"
+      },
+      "instructions": {
+        "1": "Choose the word that best fits the gap.",
+        "2": "Write ONE word that fits the gap.",
+        "3": "Use the word in capitals to form a word that fits the gap.",
+        "4": "Complete the second sentence so that it has a similar meaning to the first, using the word given. Do not change the word given.",
+        "5": "Read the passage and choose the best answer."
+      },
+      "passageLabel": "Passage",
+      "optionsLabel": "Answer options",
+      "answerLabel": "Your answer",
+      "answerHint": "Write your answer for the gap.",
+      "next": "Next",
+      "finish": "Finish",
+      "errors": {
+        "choose": "Choose an answer before you continue.",
+        "write": "Write your answer before you continue.",
+        "invalid": "Choose or write an answer before you continue.",
+        "stale": "This question has moved on. Here is the current one.",
+        "generic": "We couldn't save your answer. Please try again."
+      },
+      "footer": "You can stop anytime and continue where you left off."
+    },
+    "result": {
+      "title": "Your starting point",
+      "topbar": "Block 1 · Your starting point",
+      "back": "Back",
+      "subtitle": "Estimates, not official scores.",
+      "goal": "Goal: {target} in each skill",
+      "goalWithDate": "Goal: {target} in each skill by {date}",
+      "provisionalTitle": "Provisional",
+      "provisionalText": "These are starting estimates, not official scores. They will get narrower as you practise.",
+      "skillsTitle": "Your skills",
+      "skills": {
+        "reading": "Reading",
+        "use_of_english": "Use of English",
+        "writing": "Writing",
+        "listening": "Listening",
+        "speaking": "Speaking"
+      },
+      "provisionalTag": "Provisional",
+      "rangeAria": "Estimated range from {lo} to {hi}",
+      "wideRangesNote": "Wide ranges are normal at the start; they narrow as you practise.",
+      "selfAssessmentNote": "Listening, Writing and Speaking start from your self-assessment, so their ranges are wider.",
+      "goalMarkerNote": "The mark on each bar is your goal: {target}.",
+      "vocabLabel": "Vocabulary size",
+      "vocabRange": "Between {min} and {max} words",
+      "vocabCaption": "A starting estimate, not an exam score.",
+      "vocabLowReliability": "Some answers suggested guessing, so treat this as a rough starting point.",
+      "phrasalLabel": "Phrasal verbs",
+      "phrasalBand": "Band {band}",
+      "phrasalNote": "We'll start your phrasal verbs at band {band}.",
+      "planTitle": "Your plan for the next 2 weeks",
+      "allocationTitle": "Time share by skill",
+      "allocationLabel": "Time share by skill: {items}",
+      "planGenre": "First writing genre: {genre}",
+      "planTime": "Time: {minutes} minutes a day, {days} days a week",
+      "planNewItems": "New items a day: {count}",
+      "planPhrasal": "Phrasal verbs: band {band}",
+      "weekLabel": "Week {number} · from {date}",
+      "weekTotal": "{minutes} min",
+      "slotGuided": "Guided task",
+      "slotWeeklyWriting": "Weekly writing",
+      "slotThisWeek": "This week",
+      "days": {
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat",
+        "7": "Sun"
+      },
+      "startCta": "Start my plan",
+      "accountCta": "Go to your account",
+      "errors": {
+        "generic": "We couldn't load your starting point. Please try again.",
+        "back": "Back to your starting point"
+      }
+    }
+  },
+  "today": {
+    "title": "Today",
+    "accountLink": "Account",
+    "startingPointLink": "View your starting point",
+    "goal": "Goal: {target} in each skill",
+    "doneButton": "Done",
+    "doneBadge": "Done",
+    "reflectionLabel": "Your reflection",
+    "reflectionHint": "One line is enough.",
+    "saved": "Done. Your reflection is saved.",
+    "empty": "Nothing due today. Read a chapter or practise a part.",
+    "errors": {
+      "reflectionRequired": "Write one line for your reflection before you mark it done.",
+      "reflectionTooLong": "Keep your reflection to one line (280 characters or fewer).",
+      "invalidTask": "This task is no longer available. Reload the page.",
+      "generic": "We couldn't save your reflection. Please try again."
     }
   }
 }

@@ -92,6 +92,44 @@ export function vocabErrorText(code: string | null | undefined): string | undefi
   }
 }
 
+/** Errores estables de la etapa 1 de UoE y Reading (H-107). */
+export type Stage1ErrorCode = 'invalid_answer' | 'stale_item' | 'unknown';
+
+/** Traduce un código de error de la etapa 1 al texto en inglés de la UI. */
+export function stage1ErrorText(code: string | null | undefined): string | undefined {
+  if (!code) return undefined;
+  switch (code) {
+    case 'invalid_answer':
+      return copy.placement.stage1.errors.invalid;
+    case 'stale_item':
+      return copy.placement.stage1.errors.stale;
+    default:
+      return copy.placement.stage1.errors.generic;
+  }
+}
+
+/** Errores estables de las tareas guiadas de Today (H-108). */
+export type TodayErrorCode =
+  | 'reflection_required'
+  | 'reflection_too_long'
+  | 'invalid_task'
+  | 'unknown';
+
+/** Traduce un código de error de Today al texto en inglés de la UI. */
+export function todayErrorText(code: string | null | undefined): string | undefined {
+  if (!code) return undefined;
+  switch (code) {
+    case 'reflection_required':
+      return copy.today.errors.reflectionRequired;
+    case 'reflection_too_long':
+      return copy.today.errors.reflectionTooLong;
+    case 'invalid_task':
+      return copy.today.errors.invalidTask;
+    default:
+      return copy.today.errors.generic;
+  }
+}
+
 /**
  * Temas de interés (H-105, opcionales). El servidor manda su propia lista en
  * `interestsOptions`; esta es la de respaldo, con los mismos values.

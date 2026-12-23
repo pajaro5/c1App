@@ -21,22 +21,45 @@ import {
 	computeOverallStatus,
 	createEmptyPlacementResult,
 	currentBlockOf,
+	isStage1Complete,
 	seededShuffle,
 	type PlacementBlockState,
 	type PlacementState,
+	type Stage1AnswerRecord,
 	type StoredPhaveResult,
-	type StoredPlacementResult
+	type StoredPlacementResult,
+	type StoredStage1Result
 } from '../domain/placement';
 import { scorePhave, scoreVocabulary, type PhaveScoringItem } from '../domain/scoring';
+import {
+	ESTIMATE_CONVERSION_VERSION,
+	ESTIMATE_SKILLS,
+	PLACEMENT_STAGE1_SIGMA,
+	computePlacementEstimates,
+	stage1ScaleScore,
+	type EstimateSkill,
+	type PlacementEstimateResult
+} from '../domain/estimates';
+import {
+	gradeStage1,
+	isStage1AnswerCorrect,
+	isValidStage1AnswerFormat,
+	type Stage1Part
+} from '../domain/stage1';
 import type {
 	Clock,
+	EstimateRecord,
 	IdGenerator,
+	NewEstimate,
+	NewScoreObservation,
 	PlacementContentDirectory,
 	PlacementContentGateway,
 	PlacementLearnerGateway,
 	PlacementPhaveContent,
 	PlacementSessionRecord,
 	PlacementSessionRepository,
+	PlacementStage1Content,
+	PlacementStage1Item,
 	PlacementVocabularyContent
 } from '../../../ports/assessment';
 
@@ -88,6 +111,42 @@ export type SubmitAnswerOutcome =
 	| { status: 'profile_incomplete' }
 	| { status: 'error'; error: 'invalid_answer' | 'stale_item' | 'unknown' };
 
+/** H-107 · ítem que la UI de etapa 1 puede pintar (sin claves ni explicación). */
+export interface Stage1ItemView {
+	id: string;
+	part: Stage1Part;
+	kind: 'choice' | 'open';
+	prompt: string;
+	/** Part 5: título + texto del pasaje; resto: null. */
+	passage: string | null;
+	/** Opción múltiple: 4 opciones en orden fijo; abiertas: null. */
+	options: string[] | null;
+	/** Part 4: `part4_instructions` del banco; resto: null. */
+	instructions: string | null;
+}
+
+export interface Stage1View {
+	progress: { current: number; total: number };
+	item: Stage1ItemView;
+}
+
+export type Stage1ViewOutcome =
+	| { status: 'profile_incomplete' }
+	| { status: 'prerequisites_incomplete' }
+	| { status: 'completed' }
+	| { status: 'ok'; view: Stage1View };
+
+export type SubmitStage1Outcome =
+	| { status: 'profile_incomplete' }
+	| { status: 'prerequisites_incomplete' }
+	| { status: 'already_completed' }
+	| { status: 'ok'; completed: boolean }
+	| { status: 'error'; error: 'invalid_answer' | 'stale_item' | 'unknown' };
+
+/** Estimación que consume planning / PlacementResult (H-108). */
+export type PlanningEstimate = PlacementEstimateResult & { computedAt: string };
+export type PlanningEstimates = Record<EstimateSkill, PlanningEstimate>;
+
 export interface AssessmentServiceDeps {
 	repository: PlacementSessionRepository;
 	content: PlacementContentGateway;
@@ -108,6 +167,15 @@ export interface AssessmentService {
 	submitAnswer(learnerId: string, input: { itemId: string; answer: string }): Promise<SubmitAnswerOutcome>;
 	/** Resultado guardado del bloque 1 (lo leerá H-108: banda inicial PHaVE, rango de vocabulario). */
 	getPlacementResult(learnerId: string): Promise<StoredPlacementResult | null>;
+	/** H-107: vista de la etapa 1 (ítem pendiente) o estado que redirige. */
+	getStage1View(learnerId: string): Promise<Stage1ViewOutcome>;
+	/** H-107: registra una respuesta; la última completa el bloque 1 y calcula estimaciones. */
+	submitStage1Answer(
+		learnerId: string,
+		input: { itemId: string; answer: string }
+	): Promise<SubmitStage1Outcome>;
+	/** H-108: estimaciones vigentes para planning y PlacementResult (null si bloque 1 incompleto). */
+	getPlanningEstimates(learnerId: string): Promise<PlanningEstimates | null>;
 }
 
 const BLOCK_ONE = 1 as const;
@@ -157,6 +225,36 @@ function vocabularyFromAnswers(
 		.filter(([, known]) => known === true)
 		.map(([word]) => word);
 	return scoreVocabulary(vocab.test, knownWords);
+}
+
+/** Respuestas de etapa 1 guardadas (vacío si aún no hay ninguna). */
+function stage1AnswersOf(result: StoredPlacementResult): Record<string, Stage1AnswerRecord> {
+	return result.stage1?.answers ? { ...result.stage1.answers } : {};
+}
+
+function stage1PassageText(content: PlacementStage1Content, item: PlacementStage1Item): string | null {
+	if (!item.passageId) return null;
+	const passage = content.passages[item.passageId];
+	if (!passage) return null;
+	return passage.title ? `${passage.title}\n\n${passage.text}` : passage.text;
+}
+
+/** Vista de un ítem de etapa 1: nunca incluye answer/answer_text/explanation. */
+function toStage1ItemView(content: PlacementStage1Content, item: PlacementStage1Item): Stage1ItemView {
+	const isChoice = Array.isArray(item.options);
+	return {
+		id: item.id,
+		part: item.part,
+		kind: isChoice ? 'choice' : 'open',
+		prompt: item.prompt,
+		passage: stage1PassageText(content, item),
+		options: isChoice ? [...item.options!] : null,
+		instructions: item.part === 4 ? content.part4Instructions : null
+	};
+}
+
+function hasStage1Prerequisites(result: StoredPlacementResult): boolean {
+	return Boolean(result.vocabulary && result.phave);
 }
 
 export function createAssessmentService(deps: AssessmentServiceDeps): AssessmentService {
@@ -278,7 +376,8 @@ export function createAssessmentService(deps: AssessmentServiceDeps): Assessment
 		const vocabularyDone = Boolean(result1?.vocabulary);
 		const phaveDone = Boolean(result1?.phave);
 		const block1Completed = block1?.status === 'completed';
-		const anyResult = vocabularyDone || phaveDone;
+		const stage1Done = block1Completed || isStage1Complete(result1?.stage1);
+		const anyResult = vocabularyDone || phaveDone || stage1Done;
 
 		const blocks: PlacementBlockState[] = PLACEMENT_BLOCKS.map(({ block, durationMinutes }) => {
 			const session = byBlock.get(block);
@@ -292,16 +391,18 @@ export function createAssessmentService(deps: AssessmentServiceDeps): Assessment
 				status,
 				durationMinutes,
 				startedAt: session ? session.startedAt.toISOString() : null,
-				completedAt: session?.completedAt ? session.completedAt.toISOString() : null
+				completedAt: session?.completedAt ? session.completedAt.toISOString() : null,
+				stage2Route: session?.stage2Route ?? null
 			};
 		});
+		const allBlocksCompleted = blocks.every((block) => block.status === 'completed');
 
 		return {
 			status: computeOverallStatus({
 				hasSession: sessions.length > 0,
 				profileComplete,
 				anyResult,
-				block1Completed
+				allBlocksCompleted
 			}),
 			currentBlock: currentBlockOf(blocks),
 			completedBlocks: blocks.filter((block) => block.status === 'completed').length,
@@ -309,13 +410,15 @@ export function createAssessmentService(deps: AssessmentServiceDeps): Assessment
 				profileComplete,
 				vocabularyDone,
 				phaveDone,
+				stage1Done,
 				block1Completed
 			}),
 			blocks,
 			steps: {
 				profile: profileComplete ? 'done' : 'pending',
 				vocabulary: vocabularyDone ? 'done' : 'pending',
-				phave: phaveDone ? 'done' : 'pending'
+				phave: phaveDone ? 'done' : 'pending',
+				stage1: stage1Done ? 'done' : 'pending'
 			}
 		};
 	}
@@ -465,10 +568,246 @@ export function createAssessmentService(deps: AssessmentServiceDeps): Assessment
 		}
 	}
 
+	async function loadStage1Context(learnerId: string): Promise<{
+		profileComplete: boolean;
+		session: PlacementSessionRecord | null;
+		content: PlacementStage1Content;
+		result: StoredPlacementResult;
+	}> {
+		const [profileComplete, session, stage1Content] = await Promise.all([
+			learner.isProfileComplete(learnerId),
+			repository.findBlock(learnerId, BLOCK_ONE),
+			content.loadStage1()
+		]);
+		return {
+			profileComplete,
+			session,
+			content: stage1Content,
+			result: readStoredResult(session?.result ?? null)
+		};
+	}
+
+	async function getStage1View(learnerId: string): Promise<Stage1ViewOutcome> {
+		const ctx = await loadStage1Context(learnerId);
+		if (!ctx.profileComplete) return { status: 'profile_incomplete' };
+		if (!ctx.session || !hasStage1Prerequisites(ctx.result)) {
+			return { status: 'prerequisites_incomplete' };
+		}
+		if (ctx.session.status === 'completed' || isStage1Complete(ctx.result.stage1)) {
+			return { status: 'completed' };
+		}
+
+		const answers = stage1AnswersOf(ctx.result);
+		const answered = ctx.content.items.filter((item) => hasOwn(answers, item.id)).length;
+		const pending = ctx.content.items.find((item) => !hasOwn(answers, item.id));
+		if (!pending) return { status: 'completed' };
+
+		return {
+			status: 'ok',
+			view: {
+				progress: { current: answered + 1, total: ctx.content.items.length },
+				item: toStage1ItemView(ctx.content, pending)
+			}
+		};
+	}
+
+	async function submitStage1Answer(
+		learnerId: string,
+		input: { itemId: string; answer: string }
+	): Promise<SubmitStage1Outcome> {
+		try {
+			const ctx = await loadStage1Context(learnerId);
+			if (!ctx.profileComplete) return { status: 'profile_incomplete' };
+			if (!ctx.session || !hasStage1Prerequisites(ctx.result)) {
+				return { status: 'prerequisites_incomplete' };
+			}
+			if (ctx.session.status === 'completed' || isStage1Complete(ctx.result.stage1)) {
+				return { status: 'already_completed' };
+			}
+
+			const answers = stage1AnswersOf(ctx.result);
+			const pending = ctx.content.items.find((item) => !hasOwn(answers, item.id));
+			if (!pending) return { status: 'error', error: 'unknown' };
+			if (input.itemId !== pending.id) return { status: 'error', error: 'stale_item' };
+			if (!isValidStage1AnswerFormat(pending, input.answer)) {
+				return { status: 'error', error: 'invalid_answer' };
+			}
+
+			const now = clock.now();
+			const nextAnswers: Record<string, Stage1AnswerRecord> = {
+				...answers,
+				[pending.id]: {
+					// Se guarda la respuesta cruda; la calificación usa la normalización.
+					answer: input.answer,
+					correct: isStage1AnswerCorrect(pending, input.answer),
+					examPart: pending.examPart,
+					subskill: pending.subskill
+				}
+			};
+			const next = cloneResult(ctx.result);
+			next.stage1 = { answers: nextAnswers };
+
+			const isLast = ctx.content.items.every((item) => hasOwn(nextAnswers, item.id));
+			if (!isLast) {
+				const updated = await repository.updateResult({
+					learnerId,
+					block: BLOCK_ONE,
+					expected: ctx.session.result,
+					next
+				});
+				return updated
+					? { status: 'ok', completed: false }
+					: { status: 'error', error: 'stale_item' };
+			}
+
+			// Última respuesta: calificar etapa 1 y completar bloque 1 + estimaciones
+			// (placement_sessions, score_observations y estimates en una transacción).
+			const rawAnswers: Record<string, string> = {};
+			for (const item of ctx.content.items) {
+				rawAnswers[item.id] = nextAnswers[item.id]?.answer ?? '';
+			}
+			const grade = gradeStage1(ctx.content.items, rawAnswers, ctx.content.routingThreshold);
+			if (!grade.completed || grade.route === null) {
+				return { status: 'error', error: 'unknown' };
+			}
+			const selfAssessment = await learner.getSelfAssessment(learnerId);
+			if (!selfAssessment) return { status: 'error', error: 'unknown' };
+
+			const stage1Stored: StoredStage1Result = {
+				answers: nextAnswers,
+				correct: grade.correct,
+				total: grade.total,
+				route: grade.route,
+				sections: {
+					reading: { ...grade.sections.reading },
+					use_of_english: { ...grade.sections.use_of_english }
+				},
+				completedAt: now.toISOString()
+			};
+			next.stage1 = stage1Stored;
+
+			const estimates = computePlacementEstimates({
+				priors: selfAssessment.priors,
+				stage1Sections: grade.sections,
+				stage1CompletedAt: now
+			});
+
+			const observations: NewScoreObservation[] = [];
+			for (const skill of ESTIMATE_SKILLS) {
+				const prior = selfAssessment.priors[skill];
+				observations.push({
+					id: ids.next(),
+					learnerId,
+					skill,
+					// Se guarda como historia; el filtro parte del prior y no la vuelve a aplicar.
+					source: 'self_assessment',
+					refId: null,
+					raw: null,
+					rawMax: null,
+					scaleScore: prior.score,
+					belowScale: false,
+					sd: prior.sigma,
+					conversionVersion: ESTIMATE_CONVERSION_VERSION,
+					supersededBy: null,
+					occurredAt: selfAssessment.completedAt,
+					recordedAt: now
+				});
+			}
+			for (const skill of ['reading', 'use_of_english'] as const) {
+				const section = grade.sections[skill];
+				observations.push({
+					id: ids.next(),
+					learnerId,
+					skill,
+					source: 'placement',
+					refId: ctx.session.id,
+					raw: section.marksEarned,
+					rawMax: section.marksPossible,
+					scaleScore: stage1ScaleScore(section),
+					belowScale: false,
+					sd: PLACEMENT_STAGE1_SIGMA,
+					conversionVersion: ESTIMATE_CONVERSION_VERSION,
+					supersededBy: null,
+					occurredAt: now,
+					recordedAt: now
+				});
+			}
+
+			const estimateRows: NewEstimate[] = ESTIMATE_SKILLS.map((skill) => ({
+				id: ids.next(),
+				learnerId,
+				skill,
+				mean: estimates[skill].mean,
+				lo: estimates[skill].lo,
+				hi: estimates[skill].hi,
+				sd: estimates[skill].sd,
+				provisional: estimates[skill].provisional,
+				source: estimates[skill].source,
+				modelVersion: estimates[skill].modelVersion,
+				evidenceCount: estimates[skill].evidenceCount,
+				computedAt: now,
+				conversionVersion: estimates[skill].conversionVersion
+			}));
+
+			const updated = await repository.completeBlockWithEstimates({
+				learnerId,
+				block: BLOCK_ONE,
+				expected: ctx.session.result,
+				next,
+				stage2Route: grade.route,
+				completedAt: now,
+				observations,
+				estimates: estimateRows
+			});
+			return updated
+				? { status: 'ok', completed: true }
+				: { status: 'error', error: 'stale_item' };
+		} catch {
+			log('[assessment] no se pudo registrar la respuesta de la etapa 1');
+			return { status: 'error', error: 'unknown' };
+		}
+	}
+
+	async function getPlanningEstimates(learnerId: string): Promise<PlanningEstimates | null> {
+		const session = await repository.findBlock(learnerId, BLOCK_ONE);
+		if (!session || session.status !== 'completed') return null;
+		const rows = await repository.findLatestEstimates(learnerId);
+		const bySkill = new Map<EstimateSkill, EstimateRecord>();
+		for (const row of rows) {
+			if (!bySkill.has(row.skill)) bySkill.set(row.skill, row);
+		}
+		const result = {} as PlanningEstimates;
+		for (const skill of ESTIMATE_SKILLS) {
+			const row = bySkill.get(skill);
+			if (!row) return null;
+			result[skill] = {
+				mean: row.mean,
+				lo: row.lo,
+				hi: row.hi,
+				sd: row.sd,
+				provisional: row.provisional,
+				source: row.source,
+				modelVersion: row.modelVersion,
+				conversionVersion: row.conversionVersion,
+				evidenceCount: row.evidenceCount,
+				computedAt: row.computedAt.toISOString()
+			};
+		}
+		return result;
+	}
+
 	async function getPlacementResult(learnerId: string): Promise<StoredPlacementResult | null> {
 		const session = await repository.findBlock(learnerId, BLOCK_ONE);
 		return session?.result ?? null;
 	}
 
-	return { getPlacementState, getVocabView, submitAnswer, getPlacementResult };
+	return {
+		getPlacementState,
+		getVocabView,
+		submitAnswer,
+		getPlacementResult,
+		getStage1View,
+		submitStage1Answer,
+		getPlanningEstimates
+	};
 }

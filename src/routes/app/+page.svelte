@@ -11,8 +11,8 @@
 
   // Contrato con src/routes/app/+page.server.ts (placement-dev):
   // load → { displayName, completedBlocks, nextStep }. `/app` es el hub de la
-  // evaluación (H-104); no redirige. En R1 el bloque 1 nunca queda completo:
-  // tras H-106 llega `nextStep: 'stage1'` y se anuncia el siguiente paso.
+  // evaluación (H-104); no redirige. `nextStep`: 'profile' → 'vocab' → 'stage1'
+  // (H-107) → 'result' (H-108, bloque 1 completo); `null` si no queda nada.
   let { data }: { data: PlacementStartData } = $props();
 
   type BlockStatus = 'done' | 'current' | 'later';
@@ -23,7 +23,16 @@
   const nextStep = $derived<PlacementNextStep>(
     data.nextStep === undefined ? 'profile' : data.nextStep
   );
-  const hasPlacementCta = $derived(nextStep === 'profile' || nextStep === 'vocab');
+  const hasPlacementCta = $derived(
+    nextStep === 'profile' || nextStep === 'vocab' || nextStep === 'stage1'
+  );
+  const nextHref = $derived(
+    nextStep === 'profile'
+      ? resolve('/app/placement/profile')
+      : nextStep === 'vocab'
+        ? resolve('/app/placement/vocab')
+        : resolve('/app/placement/stage1')
+  );
 
   const blocks = $derived([
     {
@@ -104,20 +113,12 @@
                   <ExamTag label={tag} />
                 {/each}
               </div>
-              {#if block.number === 1 && nextStep === 'stage1'}
-                <p class="block__next">{copy.placement.start.stage1Note}</p>
-              {/if}
             </div>
           </div>
 
           {#if block.number === 1 && hasPlacementCta}
             <div class="block__cta">
-              <LinkButton
-                href={nextStep === 'profile'
-                  ? resolve('/app/placement/profile')
-                  : resolve('/app/placement/vocab')}
-                fullWidth
-              >
+              <LinkButton href={nextHref} fullWidth>
                 {nextStep === 'profile'
                   ? copy.placement.start.startBlock1
                   : copy.placement.start.continueBlock1}
@@ -128,18 +129,21 @@
       {/each}
     </ol>
 
-    {#if nextStep === null}
-      <Alert tone="success">{copy.placement.start.complete}</Alert>
-      <LinkButton href={resolve('/account')} class="start__cta">
-        {copy.placement.start.accountCta}
+    {#if nextStep === 'result'}
+      <Alert tone="success">{copy.placement.start.blockComplete}</Alert>
+      <LinkButton href={resolve('/app/placement/result')} class="start__cta">
+        {copy.placement.start.viewResult}
       </LinkButton>
-    {:else if nextStep === 'stage1'}
+    {:else if nextStep === null}
+      <Alert tone="success">{copy.placement.start.complete}</Alert>
       <LinkButton href={resolve('/account')} class="start__cta">
         {copy.placement.start.accountCta}
       </LinkButton>
     {/if}
 
-    <p class="start__note">{copy.placement.start.pauseNote}</p>
+    {#if hasPlacementCta}
+      <p class="start__note">{copy.placement.start.pauseNote}</p>
+    {/if}
   </div>
 </AppShell>
 
@@ -268,13 +272,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
-  }
-
-  .block__next {
-    color: var(--color-text);
-    font-size: var(--text-sm);
-    font-weight: var(--font-weight-medium);
-    line-height: var(--leading-snug);
   }
 
   .block__cta {

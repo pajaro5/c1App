@@ -327,7 +327,7 @@ base a una copia previa ([`restauracion.md`](./restauracion.md)).
 
 ## 9. Qué está verificado y qué no (sin credenciales)
 
-Verificado en local y en GitHub Actions real (R0 + R1):
+Verificado en local y en GitHub Actions real (R0 + R1 + R1.2):
 
 - **CI en GitHub Actions real:** los PR #43 (`feat/r0`) y #44 (`feat/r1`)
   ejecutaron `CI` con resultado **success** en sus tres jobs: `Check`
@@ -337,10 +337,14 @@ Verificado en local y en GitHub Actions real (R0 + R1):
   arranque real de CI ya está validado; en el PR #44 el job `e2e` pasó con 14
   tests (13 passed + 1 skipped sin `E2E_STORAGE_STATE`, incluido el test
   responsive de R1.1).
-- `pnpm check` (arch: 106 archivos / 0 infracciones), `pnpm content:validate`
-  (10 archivos OK), `pnpm test` (365/365, 27 archivos, con `TEST_DATABASE_URL`
-  en `c1_test`), `pnpm test:e2e` (14 tests: 13 passed + 1 skipped) y
-  `pnpm build` OK (verificación de qa-dev/lead con el código integrado).
+- **R1.2 (H-107/H-108)** verificado en local con `src/` congelado: `pnpm check`
+  (arch: 129 archivos / 0 infracciones), `pnpm content:validate` (11 archivos
+  OK), `pnpm test` (480/480, 37 archivos, con `TEST_DATABASE_URL` en `c1_test`),
+  `pnpm test:e2e` (18 tests: 17 passed + 1 skipped, 7 archivos) y
+  `pnpm build` OK. Migraciones nuevas `0004_assessment` (estimates,
+  score_observations) y `0005_planning` (plan_snapshots, plan_adjustments,
+  slot_completions), aplicadas en `c1` y `c1_test`; CI en el PR de la rama
+  `feat/h107-h108`.
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de
   ejemplo.

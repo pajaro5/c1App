@@ -16,6 +16,8 @@ import type {
 	PhaveScoringItem,
 	VocabularyTestDefinition
 } from '../modules/assessment/domain/scoring';
+import type { EstimateSkill } from '../modules/assessment/domain/estimates';
+import type { Stage1Part, Stage1ScoreSection } from '../modules/assessment/domain/stage1';
 
 /** Fila de `assessment.placement_sessions` tal como la usa la aplicación. */
 export interface PlacementSessionRecord {
@@ -59,6 +61,68 @@ export interface PlacementSessionRepository {
 		expected: StoredPlacementResult | null;
 		next: StoredPlacementResult;
 	}): Promise<PlacementSessionRecord | null>;
+
+	/**
+	 * H-107/H-108: completa el bloque 1 y guarda, en la misma transacción,
+	 * `result.stage1`, `status='completed'`, `stage2_route`, `completed_at`,
+	 * las observaciones (`assessment.score_observations`) y las estimaciones
+	 * (`assessment.estimates`). Compare-and-swap sobre `result`: si otra
+	 * petición cambió la fila, no escribe nada y devuelve null.
+	 */
+	completeBlockWithEstimates(input: {
+		learnerId: string;
+		block: PlacementBlockNumber;
+		expected: StoredPlacementResult | null;
+		next: StoredPlacementResult;
+		stage2Route: 'easy' | 'hard';
+		completedAt: Date;
+		observations: readonly NewScoreObservation[];
+		estimates: readonly NewEstimate[];
+	}): Promise<PlacementSessionRecord | null>;
+
+	/** Estimaciones vigentes (la última por destreza y `computed_at`; desempate por id). */
+	findLatestEstimates(learnerId: string): Promise<EstimateRecord[]>;
+}
+
+export interface NewEstimate {
+	id: string;
+	learnerId: string;
+	skill: EstimateSkill;
+	mean: number;
+	lo: number;
+	hi: number;
+	sd: number;
+	provisional: boolean;
+	source: 'self_assessment' | 'placement' | 'practice' | 'mock';
+	modelVersion: string;
+	evidenceCount: number;
+	computedAt: Date;
+	conversionVersion: string;
+}
+
+export type EstimateRecord = NewEstimate;
+
+export interface NewScoreObservation {
+	id: string;
+	learnerId: string;
+	skill: EstimateSkill;
+	source:
+		| 'self_assessment'
+		| 'placement'
+		| 'part_practice'
+		| 'production_llm'
+		| 'section_mock'
+		| 'full_mock';
+	refId: string | null;
+	raw: number | null;
+	rawMax: number | null;
+	scaleScore: number;
+	belowScale: boolean;
+	sd: number;
+	conversionVersion: string;
+	supersededBy: string | null;
+	occurredAt: Date;
+	recordedAt: Date;
 }
 
 /** Banco de vocabulario tal como lo necesita el scoring (YAML de placement). */
@@ -90,10 +154,42 @@ export interface PlacementPhaveContent {
 	items: readonly PlacementPhaveContentItem[];
 }
 
-/** Loading de los YAML de content/placement (lo lee assessment en runtime; decisión del lead). */
+/** Ítem de la etapa 1 (H-107) tal como lo consume el dominio `stage1.ts`. */
+export interface PlacementStage1Item {
+	id: string;
+	part: Stage1Part;
+	subskill: string;
+	examPart: string;
+	difficulty: number;
+	prompt: string;
+	scoreSection: Stage1ScoreSection;
+	marks: number;
+	options?: readonly string[];
+	answerIndex?: number;
+	acceptedAnswers?: readonly string[];
+	passageId?: string | null;
+}
+
+export interface PlacementStage1Passage {
+	id: string;
+	title: string | null;
+	text: string;
+}
+
+export interface PlacementStage1Content {
+	version: string;
+	/** Umbral de RN-44 leído de `routing_threshold` (8 en el banco actual). */
+	routingThreshold: number;
+	part4Instructions: string;
+	items: readonly PlacementStage1Item[];
+	passages: Readonly<Record<string, PlacementStage1Passage>>;
+}
+
+/** Loading de los YAML de content (lo lee assessment en runtime; decisión del lead). */
 export interface PlacementContentGateway {
 	loadVocabulary(): Promise<PlacementVocabularyContent>;
 	loadPhave(): Promise<PlacementPhaveContent>;
+	loadStage1(): Promise<PlacementStage1Content>;
 }
 
 /**
@@ -110,10 +206,23 @@ export interface PlacementContentDirectory {
 	): Promise<(string | null)[]>;
 }
 
+/** Prior de autoevaluación por destreza tal como lo expone learner (C-01). */
+export interface PlacementSelfAssessmentPrior {
+	score: number;
+	sigma: number;
+}
+
+export interface PlacementSelfAssessment {
+	priors: Record<EstimateSkill, PlacementSelfAssessmentPrior>;
+	/** Momento en que se completó la autoevaluación (occurred_at de sus observaciones). */
+	completedAt: Date;
+}
+
 /**
  * Acceso a learner vía su API de application (nunca a sus tablas):
  * - H-105: si el perfil + autoevaluación están completos.
  * - H-106: siembra de `LearnerItem` `recognized` con `origin='placement'`.
+ * - H-108: priors de autoevaluación (162/172/182, σ15) para `estimate-v1`.
  */
 export interface PlacementLearnerGateway {
 	isProfileComplete(learnerId: string): Promise<boolean>;
@@ -122,6 +231,8 @@ export interface PlacementLearnerGateway {
 		senseIds: readonly string[],
 		now: Date
 	): Promise<{ createdIds: string[]; skippedSenseIds: string[] }>;
+	/** null si no hay autoevaluación completa (no debería ocurrir con perfil completo). */
+	getSelfAssessment(learnerId: string): Promise<PlacementSelfAssessment | null>;
 }
 
 export interface Clock {
