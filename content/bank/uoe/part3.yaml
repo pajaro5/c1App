@@ -1,0 +1,326 @@
+# C-05 · Banco de práctica de Use of English, Part 3. ADR-042: lo valida la IA; PABLO NO ABRE ESTE ARCHIVO
+# (es estudiante: ver los ítems o las claves arruinaría su práctica). Dev lo carga sin enseñarlo.
+# Ítems ORIGINALES redactados por Claude (2026-12-23). Formato de content/exam-parts.yaml; no reproduce material de Cambridge.
+# Estado draft: falta la revisión independiente con item-review-v1 (DeepSeek), docs/specs/reparto-papeles.md §3.
+# answer_text: lista completa de respuestas aceptadas (en minúsculas; la app compara sin mayúsculas).
+version: 0.1.0
+status: draft
+source: ai
+license: CC BY 4.0 (proyecto)
+part: 3
+tasks:
+- id: UOE3-T1
+  title: Citizen science
+  exam_target:
+    part: RUE3
+  text: 'Not long ago, scientific research was (1) ___ seen as the work of professionals in laboratories. Today, thanks to the internet, ordinary people are making a real (2) ___ to it. Volunteers count birds, classify galaxies and record the (3) ___ of insects in their gardens. The projects depend on the (4) ___ of thousands of people to give up their free time for nothing. Some scientists were (5) ___ sceptical, doubting whether amateurs could collect data accurately. However, studies have shown that, with clear instructions, volunteers are far from (6) ___. For the participants, the rewards are mostly personal: a sense of (7) ___ in their work and a deeper understanding of the natural world. Many describe the experience as (8) ___ addictive.'
+  items:
+  - id: UOE3-T1-1
+    gap: 1
+    stem: GENERAL
+    subskill: RUE3.SUFFIX
+    difficulty: 1
+    answer_text:
+    - generally
+    explanation: 'Adverb before the participle ''seen'': general → generally.'
+    status: draft
+  - id: UOE3-T1-2
+    gap: 2
+    stem: CONTRIBUTE
+    subskill: RUE3.SUFFIX
+    difficulty: 1
+    answer_text:
+    - contribution
+    explanation: 'Noun after ''a real'': ''make a contribution to''.'
+    status: draft
+  - id: UOE3-T1-3
+    gap: 3
+    stem: APPEAR
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - appearance
+    explanation: 'Noun after ''the'': ''the appearance of'' (when they are seen).'
+    status: draft
+  - id: UOE3-T1-4
+    gap: 4
+    stem: WILLING
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - willingness
+    explanation: 'Noun after ''the'': willing → willingness (''the willingness to do'').'
+    status: draft
+  - id: UOE3-T1-5
+    gap: 5
+    stem: INITIAL
+    subskill: RUE3.SUFFIX
+    difficulty: 1
+    answer_text:
+    - initially
+    explanation: 'Adverb modifying ''sceptical'': initial → initially.'
+    status: draft
+  - id: UOE3-T1-6
+    gap: 6
+    stem: RELY
+    subskill: RUE3.PREFIX
+    difficulty: 3
+    answer_text:
+    - unreliable
+    explanation: '''Far from'' + negative meaning: rely → reliable → unreliable. The sentence says volunteers are good.'
+    status: draft
+  - id: UOE3-T1-7
+    gap: 7
+    stem: PROUD
+    subskill: RUE3.INTERNAL
+    difficulty: 2
+    answer_text:
+    - pride
+    explanation: 'Noun with internal change: proud → pride (''a sense of pride in'').'
+    status: draft
+  - id: UOE3-T1-8
+    gap: 8
+    stem: SURPRISE
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - surprisingly
+    explanation: 'Adverb modifying ''addictive'': surprise → surprising → surprisingly.'
+    status: draft
+- id: UOE3-T2
+  title: Open-plan offices
+  exam_target:
+    part: RUE3
+  text: When open-plan offices first became popular, they were promoted as a way to (1) ___ communication between colleagues. Walls were removed in the belief that closer (2) ___ would lead to better ideas. Research, however, has produced some (3) ___ results. One study found that the (4) ___ of face-to-face conversations fell by a third after a company moved to an open plan, as staff put on headphones to avoid (5) ___. Noise is now the most common (6) ___ among office workers. Many employees say they find it (7) ___ hard to concentrate, and some companies are creating quiet rooms to restore a degree of (8) ___.
+  items:
+  - id: UOE3-T2-1
+    gap: 1
+    stem: STRONG
+    subskill: RUE3.INTERNAL
+    difficulty: 2
+    answer_text:
+    - strengthen
+    explanation: 'Verb after ''to'': strong → strength → strengthen.'
+    status: draft
+  - id: UOE3-T2-2
+    gap: 2
+    stem: COLLABORATE
+    subskill: RUE3.SUFFIX
+    difficulty: 1
+    answer_text:
+    - collaboration
+    explanation: 'Noun after the adjective ''closer'': collaborate → collaboration.'
+    status: draft
+  - id: UOE3-T2-3
+    gap: 3
+    stem: EXPECT
+    subskill: RUE3.PREFIX
+    difficulty: 2
+    answer_text:
+    - unexpected
+    explanation: 'Adjective with negative prefix: the results contradicted the idea (''however'').'
+    status: draft
+  - id: UOE3-T2-4
+    gap: 4
+    stem: FREQUENT
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - frequency
+    explanation: 'Noun after ''the'': frequent → frequency.'
+    status: draft
+  - id: UOE3-T2-5
+    gap: 5
+    stem: DISTRACT
+    subskill: RUE3.FORM
+    difficulty: 2
+    answer_text:
+    - distractions
+    - distraction
+    explanation: 'Noun after ''avoid'': distract → distraction(s).'
+    status: draft
+  - id: UOE3-T2-6
+    gap: 6
+    stem: COMPLAIN
+    subskill: RUE3.INTERNAL
+    difficulty: 2
+    answer_text:
+    - complaint
+    explanation: 'Noun with internal change: complain → complaint.'
+    status: draft
+  - id: UOE3-T2-7
+    gap: 7
+    stem: INCREASE
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - increasingly
+    explanation: 'Adverb before an adjective: increase → increasing → increasingly.'
+    status: draft
+  - id: UOE3-T2-8
+    gap: 8
+    stem: PRIVATE
+    subskill: RUE3.INTERNAL
+    difficulty: 2
+    answer_text:
+    - privacy
+    explanation: 'Noun: private → privacy (the ''te'' changes to ''cy'').'
+    status: draft
+- id: UOE3-T3
+  title: Food waste
+  exam_target:
+    part: RUE3
+  text: Around a third of the food produced in the world is never eaten, a figure that many people find (1) ___. The causes are varied, ranging from poor (2) ___ facilities in developing countries to the habit of buying more than we need in (3) ___ ones. Supermarkets have been (4) ___ criticised for rejecting fruit and vegetables that look imperfect. In response, some chains now sell 'ugly' produce at a (5) ___ price. Households, too, can make a (6) ___ difference by planning meals and understanding that a 'best before' date is a guide to quality, not a matter of (7) ___. Campaigners believe that, with enough (8) ___, food waste could be halved within a decade.
+  items:
+  - id: UOE3-T3-1
+    gap: 1
+    stem: BELIEVE
+    subskill: RUE3.PREFIX
+    difficulty: 2
+    answer_text:
+    - unbelievable
+    explanation: 'Adjective after ''find'': believe → believable → unbelievable (the figure is shocking).'
+    status: draft
+  - id: UOE3-T3-2
+    gap: 2
+    stem: STORE
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - storage
+    explanation: 'Noun used before ''facilities'': store → storage.'
+    status: draft
+  - id: UOE3-T3-3
+    gap: 3
+    stem: WEALTH
+    subskill: RUE3.FORM
+    difficulty: 3
+    answer_text:
+    - wealthier
+    explanation: 'Comparative adjective contrasting with ''developing countries'': wealth → wealthy → wealthier.'
+    status: draft
+  - id: UOE3-T3-4
+    gap: 4
+    stem: HEAVY
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - heavily
+    explanation: Collocation 'heavily criticised'.
+    status: draft
+  - id: UOE3-T3-5
+    gap: 5
+    stem: REDUCE
+    subskill: RUE3.FORM
+    difficulty: 1
+    answer_text:
+    - reduced
+    explanation: 'Participle adjective: ''at a reduced price''.'
+    status: draft
+  - id: UOE3-T3-6
+    gap: 6
+    stem: SIGNIFY
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - significant
+    explanation: 'Adjective before ''difference'': signify → significant.'
+    status: draft
+  - id: UOE3-T3-7
+    gap: 7
+    stem: SAFE
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - safety
+    explanation: 'Noun after ''a matter of'': safe → safety.'
+    status: draft
+  - id: UOE3-T3-8
+    gap: 8
+    stem: DETERMINE
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - determination
+    explanation: 'Noun after ''enough'': determine → determination.'
+    status: draft
+- id: UOE3-T4
+  title: Bilingual brains
+  exam_target:
+    part: RUE3
+  text: For much of the last century, raising children with two languages was thought to be (1) ___. Parents were warned that it would cause (2) ___ and slow down the child's development. Modern research has largely (3) ___ these fears. It is true that a bilingual child's (4) ___ of words in each language may be smaller at first. However, such children tend to show greater (5) ___ when switching between tasks. Some scientists even suggest that speaking two languages may delay the (6) ___ of memory problems in old age, although this claim remains (7) ___. What is clear is that a second language is a (8) ___ gift for a child.
+  items:
+  - id: UOE3-T4-1
+    gap: 1
+    stem: ADVISE
+    subskill: RUE3.PREFIX
+    difficulty: 3
+    answer_text:
+    - inadvisable
+    - unadvisable
+    explanation: 'Prefix and suffix: advise → advisable → inadvisable (it was considered a bad idea).'
+    status: draft
+  - id: UOE3-T4-2
+    gap: 2
+    stem: CONFUSE
+    subskill: RUE3.SUFFIX
+    difficulty: 1
+    answer_text:
+    - confusion
+    explanation: 'Noun after ''cause'': confuse → confusion.'
+    status: draft
+  - id: UOE3-T4-3
+    gap: 3
+    stem: PROVE
+    subskill: RUE3.PREFIX
+    difficulty: 2
+    answer_text:
+    - disproved
+    - disproven
+    explanation: 'Negative prefix ''dis-'': research showed the fears were wrong.'
+    status: draft
+  - id: UOE3-T4-4
+    gap: 4
+    stem: KNOW
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - knowledge
+    explanation: 'Noun after the possessive: know → knowledge.'
+    status: draft
+  - id: UOE3-T4-5
+    gap: 5
+    stem: FLEXIBLE
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - flexibility
+    explanation: 'Noun after ''greater'': flexible → flexibility.'
+    status: draft
+  - id: UOE3-T4-6
+    gap: 6
+    stem: SET
+    subskill: RUE3.COMPOUND
+    difficulty: 3
+    answer_text:
+    - onset
+    explanation: Compound noun 'onset' = the beginning of something unpleasant.
+    status: draft
+  - id: UOE3-T4-7
+    gap: 7
+    stem: CONTROVERSY
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    answer_text:
+    - controversial
+    explanation: 'Adjective after ''remains'': controversy → controversial.'
+    status: draft
+  - id: UOE3-T4-8
+    gap: 8
+    stem: PRICE
+    subskill: RUE3.SUFFIX
+    difficulty: 3
+    answer_text:
+    - priceless
+    explanation: Suffix '-less' here means 'too valuable to have a price'.
+    status: draft

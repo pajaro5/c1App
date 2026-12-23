@@ -1,0 +1,318 @@
+# C-05 · Banco de práctica de Use of English, Part 4. ADR-042: lo valida la IA; PABLO NO ABRE ESTE ARCHIVO
+# (es estudiante: ver los ítems o las claves arruinaría su práctica). Dev lo carga sin enseñarlo.
+# Ítems ORIGINALES redactados por Claude (2026-12-23). Formato de content/exam-parts.yaml; no reproduce material de Cambridge.
+# Estado draft: falta la revisión independiente con item-review-v1 (DeepSeek), docs/specs/reparto-papeles.md §3.
+# answer_text: lista completa de respuestas aceptadas (en minúsculas; la app compara sin mayúsculas).
+version: 0.1.0
+status: draft
+source: ai
+license: CC BY 4.0 (proyecto)
+part: 4
+tasks:
+- id: UOE4-T1
+  title: Key word transformations 1
+  exam_target:
+    part: RUE4
+  instructions: Complete the second sentence so that it means the same as the first. Use between three and six words, including the word given. Do not change the word given.
+  items:
+  - id: UOE4-T1-1
+    first: I'm sure she didn't take the keys deliberately.
+    key: CAN'T
+    second: She ___ on purpose.
+    answer_halves:
+    - - can't have taken
+    - - the keys
+    subskill: RUE4.GRAM
+    difficulty: 2
+    explanation: Past deduction with 'can't have' + past participle; 'deliberately' = 'on purpose'.
+    status: draft
+  - id: UOE4-T1-2
+    first: The concert was cancelled because the singer was ill.
+    key: DUE
+    second: The concert was cancelled ___ illness.
+    answer_halves:
+    - - due to
+    - - the singer's
+    subskill: RUE4.LEX
+    difficulty: 2
+    explanation: '''Due to'' + noun phrase; ''was ill'' becomes the noun ''illness''.'
+    status: draft
+  - id: UOE4-T1-3
+    first: It was only when I got home that I noticed the phone was missing.
+    key: UNTIL
+    second: I ___ home that the phone was missing.
+    answer_halves:
+    - - didn't notice
+      - did not notice
+      - didn't realise
+      - did not realise
+      - didn't realize
+      - did not realize
+    - - until I got
+    subskill: RUE4.GRAM
+    difficulty: 2
+    explanation: '''Not … until'' expresses ''only when''.'
+    status: draft
+  - id: UOE4-T1-4
+    first: People believe the bridge was built by the Romans.
+    key: BELIEVED
+    second: The bridge ___ by the Romans.
+    answer_halves:
+    - - is believed
+    - - to have been built
+    subskill: RUE4.GRAM
+    difficulty: 3
+    explanation: 'Personal passive with a past event: ''is believed to have been'' + past participle.'
+    status: draft
+  - id: UOE4-T1-5
+    first: I regret not applying for that job.
+    key: WISH
+    second: I ___ for that job.
+    answer_halves:
+    - - wish I
+      - wish that I
+    - - had applied
+    subskill: RUE4.GRAM
+    difficulty: 2
+    explanation: 'Regret about the past: ''wish'' + past perfect.'
+    status: draft
+  - id: UOE4-T1-6
+    first: The film was so boring that we left early.
+    key: SUCH
+    second: It was ___ that we left early.
+    answer_halves:
+    - - such a
+    - - boring film
+    subskill: RUE4.GRAM
+    difficulty: 1
+    explanation: '''Such a'' + adjective + noun replaces ''so'' + adjective.'
+    status: draft
+- id: UOE4-T2
+  title: Key word transformations 2
+  exam_target:
+    part: RUE4
+  instructions: Complete the second sentence so that it means the same as the first. Use between three and six words, including the word given. Do not change the word given.
+  items:
+  - id: UOE4-T2-1
+    first: You should book early, otherwise there won't be any seats.
+    key: UNLESS
+    second: There won't be any seats ___ early.
+    answer_halves:
+    - - unless
+    - - you book
+    subskill: RUE4.GRAM
+    difficulty: 1
+    explanation: '''Unless'' = ''if … not''; it replaces ''otherwise''.'
+    status: draft
+  - id: UOE4-T2-2
+    first: She didn't mind working late.
+    key: OBJECTION
+    second: She ___ late.
+    answer_halves:
+    - - had no objection
+    - - to working
+    subskill: RUE4.COLLOC
+    difficulty: 2
+    explanation: '''Have no objection to'' + -ing; ''to'' is a preposition here.'
+    status: draft
+  - id: UOE4-T2-3
+    first: I haven't seen my cousin for ten years.
+    key: SINCE
+    second: It is ten years ___ my cousin.
+    answer_halves:
+    - - since I
+    - - last saw
+      - saw
+    subskill: RUE4.GRAM
+    difficulty: 2
+    explanation: '''It is + time + since'' + past simple: ''for ten years'' (present perfect) becomes ''ten years since I last saw''.'
+    status: draft
+  - id: UOE4-T2-4
+    first: Tom said it was my fault that we missed the train.
+    key: BLAMED
+    second: Tom ___ the train.
+    answer_halves:
+    - - blamed me
+    - - for missing
+      - for us missing
+      - for our missing
+    subskill: RUE4.COLLOC
+    difficulty: 2
+    explanation: '''Blame someone for'' + -ing.'
+    status: draft
+  - id: UOE4-T2-5
+    first: Not many people came to the meeting.
+    key: TURNED
+    second: Very ___ the meeting.
+    answer_halves:
+    - - few people
+    - - turned up for
+      - turned up at
+      - turned out for
+    subskill: RUE4.PHRV
+    difficulty: 2
+    explanation: '''Very few'' = ''not many''; ''turn up'' = ''come, arrive''.'
+    status: draft
+  - id: UOE4-T2-6
+    first: We couldn't have finished without your help.
+    key: IF
+    second: We couldn't have finished ___ helped us.
+    answer_halves:
+    - - if
+    - - you hadn't
+      - you had not
+    subskill: RUE4.GRAM
+    difficulty: 1
+    explanation: 'Third conditional: ''without your help'' = ''if you hadn''t helped us''.'
+    status: draft
+- id: UOE4-T3
+  title: Key word transformations 3
+  exam_target:
+    part: RUE4
+  instructions: Complete the second sentence so that it means the same as the first. Use between three and six words, including the word given. Do not change the word given.
+  items:
+  - id: UOE4-T3-1
+    first: He started the job as soon as he arrived.
+    key: SOONER
+    second: No ___ he started the job.
+    answer_halves:
+    - - sooner had he arrived
+    - - than
+    subskill: RUE4.GRAM
+    difficulty: 3
+    explanation: '''No sooner had + subject + past participle … than'': inversion after a negative adverbial.'
+    status: draft
+  - id: UOE4-T3-2
+    first: It's possible that they missed the bus.
+    key: MAY
+    second: They ___ the bus.
+    answer_halves:
+    - - may have
+    - - missed
+    subskill: RUE4.GRAM
+    difficulty: 1
+    explanation: 'Past possibility: ''may have'' + past participle.'
+    status: draft
+  - id: UOE4-T3-3
+    first: Although it was raining, the match went ahead.
+    key: DESPITE
+    second: The match went ahead ___ raining.
+    answer_halves:
+    - - despite the fact
+    - - that it was
+      - it was
+    subskill: RUE4.LEX
+    difficulty: 2
+    explanation: '''Despite the fact (that)'' + clause; ''despite'' alone takes a noun or -ing.'
+    status: draft
+  - id: UOE4-T3-4
+    first: I didn't realise how difficult the task would be.
+    key: UNDERESTIMATED
+    second: I ___ the task.
+    answer_halves:
+    - - underestimated
+    - - the difficulty of
+    subskill: RUE4.LEX
+    difficulty: 3
+    explanation: '''Underestimate'' = think something is easier or smaller than it is; ''difficult'' becomes the noun ''difficulty''.'
+    status: draft
+  - id: UOE4-T3-5
+    first: The manager made us work at the weekend.
+    key: MADE
+    second: We ___ at the weekend by the manager.
+    answer_halves:
+    - - were made
+    - - to work
+    subskill: RUE4.GRAM
+    difficulty: 2
+    explanation: In the passive, 'make' is followed by 'to' + infinitive.
+    status: draft
+  - id: UOE4-T3-6
+    first: Please don't hesitate to call me if you need anything.
+    key: SHOULD
+    second: ___ anything, please don't hesitate to call me.
+    answer_halves:
+    - - Should you
+    - - need
+    subskill: RUE4.GRAM
+    difficulty: 2
+    explanation: 'Inverted conditional: ''Should you'' = ''If you''.'
+    status: draft
+- id: UOE4-T4
+  title: Key word transformations 4
+  exam_target:
+    part: RUE4
+  instructions: Complete the second sentence so that it means the same as the first. Use between three and six words, including the word given. Do not change the word given.
+  items:
+  - id: UOE4-T4-1
+    first: It was wrong of you to leave without saying goodbye.
+    key: SHOULDN'T
+    second: You ___ without saying goodbye.
+    answer_halves:
+    - - shouldn't have
+    - - left
+    subskill: RUE4.GRAM
+    difficulty: 1
+    explanation: 'Criticism of a past action: ''shouldn''t have'' + past participle.'
+    status: draft
+  - id: UOE4-T4-2
+    first: The new rules will affect everyone.
+    key: EFFECT
+    second: The new rules ___ everyone.
+    answer_halves:
+    - - will have an effect
+    - - 'on'
+    subskill: RUE4.COLLOC
+    difficulty: 2
+    explanation: '''Affect'' (verb) = ''have an effect on'' (noun).'
+    status: draft
+  - id: UOE4-T4-3
+    first: She is proud of her achievements.
+    key: PRIDE
+    second: She ___ her achievements.
+    answer_halves:
+    - - takes pride
+    - - in
+    subskill: RUE4.COLLOC
+    difficulty: 2
+    explanation: '''Take pride in'' = ''be proud of''.'
+    status: draft
+  - id: UOE4-T4-4
+    first: I'd prefer you not to smoke in the car.
+    key: RATHER
+    second: I'd ___ smoke in the car.
+    answer_halves:
+    - - rather you
+    - - didn't
+      - did not
+    subskill: RUE4.GRAM
+    difficulty: 3
+    explanation: '''I''d rather'' + subject + past simple for a present preference about someone else.'
+    status: draft
+  - id: UOE4-T4-5
+    first: They postponed the meeting until next week.
+    key: PUT
+    second: The meeting ___ until next week.
+    answer_halves:
+    - - was
+      - has been
+      - had been
+      - will be
+    - - put off
+    subskill: RUE4.PHRV
+    difficulty: 1
+    explanation: '''Put off'' = ''postpone'', here in the passive.'
+    status: draft
+  - id: UOE4-T4-6
+    first: It's not worth arguing with him.
+    key: POINT
+    second: There ___ with him.
+    answer_halves:
+    - - is no point
+      - '''s no point'
+    - - arguing
+      - in arguing
+    subskill: RUE4.LEX
+    difficulty: 2
+    explanation: '''There is no point (in)'' + -ing = ''it''s not worth'' + -ing.'
+    status: draft

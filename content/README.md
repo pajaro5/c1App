@@ -17,7 +17,7 @@ Contenido pedagógico como datos: lo redacta Claude; el inglés lo juzga la IA y
 | `grammar/patterns.yaml` | 13 estructuras C1 con patrón de detección para la pasada de mejora | Borrador v0.1.0 |
 | `bank/CHECKLIST.md` | Lista de comprobación del banco tipo examen | Borrador |
 | `notifications/weekly-review.yaml` | Plantillas del mensaje semanal sin LLM | Borrador v0.1.0 |
-| `bank/uoe/` | **C-05** Banco de práctica UoE Parts 2–4 | Pendiente. **Pablo no lo abre** (ADR-042): lo valida la IA |
+| `bank/uoe/` | **C-05** Banco de práctica UoE Parts 2–4: 12 tareas, 88 ítems (ver `bank/uoe/README.md`, sin ítems) | `draft` v0.1.0 (Claude, 2026-12-23), falta `item-review-v1`. **Pablo no abre los YAML** (ADR-042) |
 | `strategies/` | **C-06** Estrategia por parte: 18 tarjetas (8 de Reading y UoE, 2 de Writing, 4 de Listening, 4 de Speaking) | Borrador v0.1.0 (Claude, 2026-12-23) |
 | `functions/frames.yaml` · `grammar/structures.yaml` | **C-07** 40 marcos funcionales (10 funciones × 4) y 16 estructuras C1 enlazadas con `patterns.yaml` | Borrador v0.1.0 (Claude, 2026-12-23). Pablo revisa lo pedagógico; la IA, el inglés |
 
