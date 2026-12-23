@@ -10,11 +10,16 @@ volver atrás. Referencias: `docs/arquitectura.md` §10.2–§10.3, `docs/specs/
 > credenciales. **No se ha desplegado nunca contra DigitalOcean, GHCR, un dominio
 > real, SMTP real ni Spaces** porque Pablo aún no ha configurado esos secretos.
 > Lo que falta por verificar está listado en §9.
+>
+> **Disparo manual:** el workflow `Deploy production` solo se ejecuta con
+> `workflow_dispatch` (`gh workflow run "Deploy production" --repo pajaro5/c1App --ref main`).
+> Un merge o push a `main` **no despliega**; producción se lanza al final, cuando
+> estén configurados los secretos.
 
 ## 1. Qué automatiza el pipeline
 
 ```
-push a main (o workflow_dispatch)
+workflow_dispatch (manual; un push a main no despliega)
   └─ ci.yml (reutilizable)
        ├─ static : pnpm install · pnpm check · content:validate (cuando exista)
        ├─ test   : PostgreSQL 17 propio · BD aislada c1_test · pnpm db:migrate · pnpm test
