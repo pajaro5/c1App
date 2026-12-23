@@ -1,0 +1,368 @@
+/**
+ * Esquema `content` (docs/specs/ontologia.md, docs/arquitectura.md §7,
+ * docs/specs/modelo-datos.md §3.2). Dueño: módulo content.
+ *
+ * Notas de implementación:
+ * - H-002 prohíbe que un módulo importe el `schema.ts` de otro, así que la FK
+ *   `lexical_senses.learnability_set_by -> identity.users(id)` no se declara
+ *   aquí con `.references`: vive solo en la migración `drizzle/0001_content.sql`
+ *   (documento: modelo-datos §2 admite FK entre esquemas solo hacia
+ *   `identity.users` y `content`).
+ * - `frame_details` sigue `docs/specs/ontologia.md` §1.2 (C-07, RN-93/RN-95):
+ *   `use` y `wave` obligatorios; sustituyen al `genres` del extracto antiguo
+ *   de arquitectura §7.
+ * - `exam_items.pool` y `content_releases` vienen de modelo-datos §3.2.
+ * - El importador de PHaVE vive en `infrastructure/phave.ts`; la release se
+ *   registra con `infrastructure/releases.ts`.
+ */
+import { sql } from 'drizzle-orm';
+import {
+	check,
+	index,
+	integer,
+	jsonb,
+	numeric,
+	pgSchema,
+	primaryKey,
+	text,
+	timestamp,
+	uniqueIndex,
+	uuid
+} from 'drizzle-orm/pg-core';
+
+export const contentSchema = pgSchema('content');
+
+/** Listas de referencia importadas (p. ej. PHaVE). `citation`/`version` cumplen RN-27. */
+export const referenceLists = contentSchema.table('reference_lists', {
+	id: text('id').primaryKey(),
+	title: text('title').notNull(),
+	citation: text('citation').notNull(),
+	version: text('version').notNull(),
+	importedAt: timestamp('imported_at', { withTimezone: true }).notNull()
+});
+
+export const LEXICAL_KINDS = ['word', 'chunk', 'phrasal_verb', 'frame'] as const;
+export const LEARNABILITIES = ['directional', 'aspectual', 'idiomatic'] as const;
+
+/** Forma de la que cuelgan las acepciones (ADR-014). Único por `(lemma, kind)`. */
+export const lexicalItems = contentSchema.table(
+	'lexical_items',
+	{
+		id: uuid('id').primaryKey(),
+		lemma: text('lemma').notNull(),
+		kind: text('kind').notNull(),
+		pos: text('pos')
+	},
+	(t) => [
+		uniqueIndex('lexical_items_lemma_kind_unique').on(t.lemma, t.kind),
+		check(
+			'lexical_items_kind_check',
+			sql`${t.kind} in ('word','chunk','phrasal_verb','frame')`
+		)
+	]
+);
+
+/**
+ * Acepción: lo que programa el SRS. `learnability` entra nula al importar y la
+ * infiere el tutor (RN-55); `learnability_set_by` es nulo si y solo si
+ * `learnability` es nulo. La FK de `learnability_set_by` a `identity.users`
+ * está en la migración (ver nota de cabecera).
+ */
+export const lexicalSenses = contentSchema.table(
+	'lexical_senses',
+	{
+		id: uuid('id').primaryKey(),
+		lexicalItemId: uuid('lexical_item_id')
+			.notNull()
+			.references(() => lexicalItems.id),
+		definition: text('definition').notNull(),
+		example: text('example'),
+		usagePct: numeric('usage_pct', { precision: 5, scale: 2 }),
+		learnability: text('learnability'),
+		learnabilitySetBy: uuid('learnability_set_by'),
+		learnabilitySetAt: timestamp('learnability_set_at', { withTimezone: true }),
+		learnabilityReason: text('learnability_reason'),
+		formalEquivalent: text('formal_equivalent'),
+		sourceListId: text('source_list_id').references(() => referenceLists.id),
+		sourceRank: integer('source_rank'),
+		sourceSenseNo: integer('source_sense_no')
+	},
+	(t) => [
+		// Idempotencia de la importación: una fila por (lista, rank, acepción).
+		uniqueIndex('lexical_senses_source_unique')
+			.on(t.sourceListId, t.sourceRank, t.sourceSenseNo)
+			.where(sql`${t.sourceListId} is not null`),
+		index('lexical_senses_item').on(t.lexicalItemId),
+		check(
+			'lexical_senses_learnability_check',
+			sql`${t.learnability} in ('directional','aspectual','idiomatic')`
+		),
+		check(
+			'lexical_senses_learnability_author_check',
+			sql`(${t.learnability} is null) = (${t.learnabilitySetBy} is null)`
+		),
+		check(
+			'lexical_senses_source_sense_no_check',
+			sql`${t.sourceSenseNo} is null or ${t.sourceSenseNo} between 1 and 4`
+		),
+		check(
+			'lexical_senses_source_rank_check',
+			sql`${t.sourceRank} is null or ${t.sourceRank} >= 1`
+		)
+	]
+);
+
+/** Qué versión de `content/` está cargada (ADR-033; modelo-datos §3.2). */
+export const contentReleases = contentSchema.table(
+	'content_releases',
+	{
+		id: text('id').primaryKey(),
+		commitSha: text('commit_sha').notNull(),
+		importedAt: timestamp('imported_at', { withTimezone: true }).notNull(),
+		summary: jsonb('summary').notNull().default(sql`'{}'::jsonb`)
+	},
+	(t) => [index('content_releases_imported_at').on(t.importedAt)]
+);
+
+export const FRAME_FUNCTIONS = [
+	'concession',
+	'contrast',
+	'addition',
+	'cause',
+	'result',
+	'example',
+	'emphasis',
+	'hedging',
+	'recommendation',
+	'summary'
+] as const;
+export const FRAME_USES = [
+	'essay',
+	'report_proposal',
+	'review',
+	'email_letter',
+	'speaking'
+] as const;
+
+/**
+ * Detalle de un marco funcional: es la acepción de un `LexicalItem` de tipo
+ * `frame` (ontología §1.2). `use` y `wave` son obligatorios (RN-95, RN-93).
+ */
+export const frameDetails = contentSchema.table(
+	'frame_details',
+	{
+		senseId: uuid('sense_id')
+			.primaryKey()
+			.references(() => lexicalSenses.id),
+		function: text('function').notNull(),
+		use: text('use').array().notNull(),
+		wave: integer('wave').notNull(),
+		register: text('register').notNull()
+	},
+	(t) => [
+		check(
+			'frame_details_function_check',
+			sql`${t.function} in ('concession','contrast','addition','cause','result','example','emphasis','hedging','recommendation','summary')`
+		),
+		check(
+			'frame_details_use_check',
+			sql`cardinality(${t.use}) >= 1 and ${t.use} <@ array['essay','report_proposal','review','email_letter','speaking']::text[]`
+		),
+		check('frame_details_wave_check', sql`${t.wave} in (1,2)`),
+		check(
+			'frame_details_register_check',
+			sql`${t.register} in ('formal','neutral','informal')`
+		)
+	]
+);
+
+export const GRAMMAR_STATUSES = ['draft', 'validated', 'retired'] as const;
+
+/** Estructura gramatical C1 (ontología §1.3). El SRS la programa por `code`. */
+export const grammarStructures = contentSchema.table(
+	'grammar_structures',
+	{
+		id: uuid('id').primaryKey(),
+		code: text('code').notNull().unique(),
+		name: text('name').notNull(),
+		pattern: text('pattern').notNull(),
+		cefrLevel: text('cefr_level'),
+		egpRef: text('egp_ref'),
+		examples: jsonb('examples').notNull().default(sql`'[]'::jsonb`),
+		status: text('status').notNull().default('draft')
+	},
+	(t) => [
+		check(
+			'grammar_structures_status_check',
+			sql`${t.status} in ('draft','validated','retired')`
+		)
+	]
+);
+
+export const EXAM_PAPERS = [
+	'reading_use_of_english',
+	'writing',
+	'listening',
+	'speaking'
+] as const;
+export const SCORE_SECTIONS = [
+	'reading',
+	'use_of_english',
+	'writing',
+	'listening',
+	'speaking'
+] as const;
+
+/** Parte del examen con código estable (`RUE1`…`RUE8`, `W1`, `W2`, `L1`…`L4`, `S1`…`S4`, `S`). */
+export const examParts = contentSchema.table(
+	'exam_parts',
+	{
+		code: text('code').primaryKey(),
+		paper: text('paper').notNull(),
+		part: integer('part'),
+		scoreSection: text('score_section').notNull(),
+		label: text('label').notNull()
+	},
+	(t) => [
+		check(
+			'exam_parts_paper_check',
+			sql`${t.paper} in ('reading_use_of_english','writing','listening','speaking')`
+		),
+		check(
+			'exam_parts_score_section_check',
+			sql`${t.scoreSection} in ('reading','use_of_english','writing','listening','speaking')`
+		),
+		check('exam_parts_part_check', sql`${t.part} is null or ${t.part} between 1 and 8`)
+	]
+);
+
+/** Subdestreza de C-03. `part_code` es el prefijo estable del código (`RUE3.NEG` → `RUE3`). */
+export const subskills = contentSchema.table(
+	'subskills',
+	{
+		id: uuid('id').primaryKey(),
+		// `unique` como constraint (no índice) porque `exam_item_subskills.subskill_code`
+		// la referencia con FK. El CHECK de status/source queda abajo.
+		code: text('code').notNull().unique(),
+		paper: text('paper').notNull(),
+		part: integer('part'),
+		scoreSection: text('score_section').notNull(),
+		taskType: text('task_type').notNull(),
+		name: text('name').notNull(),
+		source: text('source').notNull(),
+		status: text('status').notNull().default('draft'),
+		partCode: text('part_code')
+			.notNull()
+			.references(() => examParts.code)
+	},
+	(t) => [
+		index('subskills_part_code').on(t.partCode),
+		check(
+			'subskills_paper_check',
+			sql`${t.paper} in ('reading_use_of_english','writing','listening','speaking')`
+		),
+		check(
+			'subskills_score_section_check',
+			sql`${t.scoreSection} in ('reading','use_of_english','writing','listening','speaking')`
+		),
+		check('subskills_source_check', sql`${t.source} in ('handbook','expert')`),
+		check(
+			'subskills_status_check',
+			sql`${t.status} in ('draft','validated','retired')`
+		)
+	]
+);
+
+export const EXAM_ITEM_POOLS = ['placement', 'practice', 'mock'] as const;
+export const EXAM_ITEM_STATUSES = ['draft', 'validated', 'retired'] as const;
+
+/**
+ * Ítem de banco tipo examen. `id` interno UUID; el `id` del YAML (`R1-01`) se
+ * conserva en `source_id` junto al archivo y la versión de origen (ontología §3).
+ * `pool` distingue la evaluación inicial de la práctica (modelo-datos §3.2).
+ */
+export const examItems = contentSchema.table(
+	'exam_items',
+	{
+		id: uuid('id').primaryKey(),
+		sourceFile: text('source_file').notNull(),
+		sourceId: text('source_id').notNull(),
+		sourceVersion: text('source_version').notNull(),
+		examPart: text('exam_part')
+			.notNull()
+			.references(() => examParts.code),
+		format: text('format').notNull(),
+		difficulty: integer('difficulty'),
+		body: jsonb('body').notNull(),
+		status: text('status').notNull(),
+		pool: text('pool').notNull().default('practice')
+	},
+	(t) => [
+		uniqueIndex('exam_items_source_unique').on(t.sourceFile, t.sourceId),
+		index('exam_items_part').on(t.examPart),
+		index('exam_items_pool').on(t.pool),
+		check(
+			'exam_items_difficulty_check',
+			sql`${t.difficulty} is null or ${t.difficulty} between 1 and 3`
+		),
+		check(
+			'exam_items_status_check',
+			sql`${t.status} in ('draft','validated','retired')`
+		),
+		check('exam_items_pool_check', sql`${t.pool} in ('placement','practice','mock')`)
+	]
+);
+
+/**
+ * Subdestrezas de un ítem (RN-65: al menos una). "Al menos una" no se puede
+ * expresar con un CHECK; se comprueba con `content.assert_item_has_subskill(id)`
+ * al final de la transacción de importación (ontología §2.3) y con tests.
+ */
+export const examItemSubskills = contentSchema.table(
+	'exam_item_subskills',
+	{
+		examItemId: uuid('exam_item_id')
+			.notNull()
+			.references(() => examItems.id),
+		subskillCode: text('subskill_code')
+			.notNull()
+			.references(() => subskills.code)
+	},
+	(t) => [
+		primaryKey({ columns: [t.examItemId, t.subskillCode] }),
+		index('exam_item_subskills_subskill').on(t.subskillCode)
+	]
+);
+
+/** Acepciones o estructuras que practica un ítem (exactamente una de las dos). */
+export const examItemTargets = contentSchema.table(
+	'exam_item_targets',
+	{
+		examItemId: uuid('exam_item_id')
+			.notNull()
+			.references(() => examItems.id),
+		senseId: uuid('sense_id').references(() => lexicalSenses.id),
+		structureId: uuid('structure_id').references(() => grammarStructures.id)
+	},
+	(t) => [
+		index('exam_item_targets_item').on(t.examItemId),
+		index('exam_item_targets_sense').on(t.senseId),
+		index('exam_item_targets_structure').on(t.structureId),
+		check(
+			'exam_item_targets_one_target_check',
+			sql`(${t.senseId} is null) <> (${t.structureId} is null)`
+		)
+	]
+);
+
+export type ReferenceListRow = typeof referenceLists.$inferSelect;
+export type LexicalItemRow = typeof lexicalItems.$inferSelect;
+export type LexicalSenseRow = typeof lexicalSenses.$inferSelect;
+export type ContentReleaseRow = typeof contentReleases.$inferSelect;
+export type FrameDetailRow = typeof frameDetails.$inferSelect;
+export type GrammarStructureRow = typeof grammarStructures.$inferSelect;
+export type ExamPartRow = typeof examParts.$inferSelect;
+export type SubskillRow = typeof subskills.$inferSelect;
+export type ExamItemRow = typeof examItems.$inferSelect;
+export type ExamItemSubskillRow = typeof examItemSubskills.$inferSelect;
+export type ExamItemTargetRow = typeof examItemTargets.$inferSelect;

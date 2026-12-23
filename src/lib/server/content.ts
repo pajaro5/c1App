@@ -1,0 +1,60 @@
+/**
+ * Composition root de contenido para la app (rutas y composition roots de otros
+ * módulos, p. ej. assessment en H-104/H-106). Los scripts y tests usan
+ * `createContentFor` (infrastructure/composition). Análogo a `auth/identity.ts`.
+ *
+ * Ningún módulo importa `modules/content/infrastructure` (H-002): para obtener
+ * releases o resolver acepciones PHaVE se usa `getContent()`.
+ */
+import 'dotenv/config';
+import pg from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import * as schema from './modules/content/infrastructure/schema';
+import type { ContentDb } from './modules/content/infrastructure/db';
+import type { ContentService } from './modules/content/application/content-service';
+import { createContentFor } from './modules/content/infrastructure/composition';
+
+let pool: pg.Pool | null = null;
+let database: ContentDb | null = null;
+let service: ContentService | null = null;
+
+/** Pool propio de content (se crea al primer uso; los builds no leen el entorno). */
+function getContentDb(): ContentDb {
+	if (!database) {
+		const databaseUrl = process.env.DATABASE_URL?.trim();
+		if (!databaseUrl) {
+			throw new Error('DATABASE_URL no está definido. Copia .env.example a .env.');
+		}
+		pool = new pg.Pool({ connectionString: databaseUrl });
+		database = drizzle(pool, { schema });
+	}
+	return database;
+}
+
+export function getContent(): ContentService {
+	if (!service) service = createContentFor(getContentDb());
+	return service;
+}
+
+/** Cierra el pool (tests y apagado ordenado). */
+export async function closeContent(): Promise<void> {
+	const currentPool = pool;
+	pool = null;
+	database = null;
+	service = null;
+	if (currentPool) await currentPool.end();
+}
+
+export { createContentFor } from './modules/content/infrastructure/composition';
+export type { ContentService } from './modules/content/application/content-service';
+export type {
+	ContentRelease,
+	ContentReleaseInput,
+	ContentSummary
+} from './modules/content/domain/content-release';
+export type {
+	ContentReleaseDirectory,
+	PhaveSenseDirectory,
+	PhaveSenseRef,
+	ResolvedPhaveSense
+} from './ports/content';

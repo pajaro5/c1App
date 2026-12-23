@@ -1,6 +1,6 @@
 # Runbooks de operación
 
-Documentos para operar la app C1 Advanced en producción (R0). Referencias:
+Documentos para operar la app C1 Advanced en producción (R0/R1). Referencias:
 `docs/arquitectura.md` §10, `docs/backlog-mvp.md` H-003 y H-006.
 
 | Documento | Cuándo usarlo |
@@ -14,7 +14,13 @@ El código de infraestructura está en `.github/workflows/`, `Dockerfile`,
 `docker-compose.prod.yml`, `Caddyfile`, `scripts/backup-db.sh`,
 `scripts/restore-db.sh`, `scripts/backup/`, `scripts/restore/` y `scripts/smoke/`.
 
-> **Pendiente de credenciales:** el despliegue real al Droplet, el HTTPS con un
-> dominio real, SMTP/Google reales, GHCR real y la subida a Spaces no se han
-> podido ejecutar todavía. Cada runbook tiene una sección "Qué está verificado y
-> qué no" con el detalle y los secretos exactos que faltan.
+El CI ya se ejecutó en GitHub Actions real (PR #43 de R0 y PR #44 de R1, en
+success: check, tests con `c1_test` y e2e con Mailpit, incluyendo la
+importación de PHaVE). El deploy incluye migraciones + `content:import phave`
+idempotente.
+
+> **Pendiente de credenciales:** el workflow de despliegue (`Deploy production`,
+> solo en push a `main`), el Droplet real, el HTTPS con un dominio real,
+> SMTP/Google reales, GHCR real y la subida a Spaces no se han podido ejecutar
+> todavía. Cada runbook tiene una sección "Qué está verificado y qué no" con el
+> detalle y los secretos exactos que faltan.

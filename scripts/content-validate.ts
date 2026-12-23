@@ -1,0 +1,96 @@
+/**
+ * `pnpm content:validate [--content-dir <dir>]` · H-103 / C-01 / C-03 (ADR-033).
+ *
+ * Valida con Zod los archivos de content/ en alcance de R1:
+ * - `content/exam-parts.yaml`
+ * - `content/subskills/subskills.yaml` (C-03)
+ * - los 8 `content/placement/*.yaml` (C-01/C-02)
+ *
+ * Comprueba, entre otras cosas, que todo ítem/tarea tiene parte y al menos una
+ * subdestreza `validated` de esa parte (RN-65/RN-66). Si una subdestreza es de
+ * otra parte, el error es exactamente `subskill <code> does not belong to <PART>`
+ * y siempre incluye archivo e id: `content/...yaml · R1-01 · <mensaje>`.
+ *
+ * `--content-dir` permite validar una copia temporal (fixtures de tests).
+ * NO valida content/bank/, anchors/, rubrics/, prompts/, strategies/, etc.
+ *
+ * Salida: 0 válido · 1 errores de contenido · 2 uso o IO.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
+import {
+	formatContentValidationError,
+	validateContentDir
+} from '../src/lib/server/modules/content/infrastructure/validate';
+
+function printUsage(): void {
+	console.error('Uso: pnpm content:validate [--content-dir <dir>]');
+}
+
+function parseArgs(argv: string[]): { contentDir: string | null } | { error: string } {
+	let contentDir: string | null = null;
+	for (let index = 0; index < argv.length; index += 1) {
+		const arg = argv[index] ?? '';
+		if (arg === '--content-dir') {
+			const value = argv[index + 1];
+			if (!value || value.startsWith('--')) return { error: '--content-dir necesita una ruta' };
+			contentDir = value;
+			index += 1;
+		} else if (arg.startsWith('--content-dir=')) {
+			const value = arg.slice('--content-dir='.length);
+			if (!value) return { error: '--content-dir necesita una ruta' };
+			contentDir = value;
+		} else if (arg.startsWith('--')) {
+			return { error: `opción desconocida: ${arg}` };
+		} else {
+			return { error: `argumento inesperado: ${arg}` };
+		}
+	}
+	return { contentDir };
+}
+
+async function main(argv: string[]): Promise<number> {
+	if (argv.includes('--help') || argv.includes('-h')) {
+		printUsage();
+		return 0;
+	}
+	const parsed = parseArgs(argv);
+	if ('error' in parsed) {
+		console.error(`content:validate · ${parsed.error}`);
+		printUsage();
+		return 2;
+	}
+	const contentDir = path.resolve(process.cwd(), parsed.contentDir ?? 'content');
+	if (!fs.existsSync(contentDir) || !fs.statSync(contentDir).isDirectory()) {
+		console.error(`content:validate · no existe el directorio ${contentDir}`);
+		return 2;
+	}
+
+	const result = validateContentDir(contentDir);
+	if (result.errors.length > 0) {
+		console.error(
+			`content:validate · ${result.errors.length} error(es) en ${result.filesChecked.length} archivo(s):`
+		);
+		for (const error of result.errors) {
+			console.error(`  ${formatContentValidationError(error)}`);
+		}
+		return 1;
+	}
+	console.log(
+		`content:validate · OK: ${result.filesChecked.length} archivo(s) validado(s): ` +
+			result.filesChecked.join(', ')
+	);
+	return 0;
+}
+
+main(process.argv.slice(2))
+	.then((code) => {
+		process.exitCode = code;
+	})
+	.catch((error: unknown) => {
+		console.error(
+			`content:validate · error inesperado: ${error instanceof Error ? error.message : String(error)}`
+		);
+		process.exitCode = 2;
+	});

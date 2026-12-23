@@ -63,6 +63,10 @@ COPY --from=build --chown=node:node /app/drizzle ./drizzle
 #   pnpm seed             (solo para entornos de prueba; nunca en producción)
 COPY --from=build --chown=node:node /app/scripts ./scripts
 COPY --from=build --chown=node:node /app/src ./src
+# Bancos de contenido versionados (H-101/H-106): la app los lee en runtime.
+COPY --from=build --chown=node:node /app/content ./content
+# Fuente oficial de PHaVE para `pnpm content:import phave` en el deploy.
+COPY --from=build --chown=node:node /app/docs/referencias/phave/phave-list-2014.json ./docs/referencias/phave/phave-list-2014.json
 COPY --from=build --chown=node:node /app/package.json ./package.json
 COPY --from=build --chown=node:node /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
 # La imagen solo tiene deps de producción. En pnpm 12 la configuración vive en

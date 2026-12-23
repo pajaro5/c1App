@@ -6,10 +6,18 @@
   interface Props {
     /**
      * `auth`: pantallas públicas de acceso (fondo surface-alt, columna estrecha).
-     * `learner`: aprendiz móvil (sin barra lateral; barra inferior si se pasa `bottomNav`).
+     * `focus`: actividades de evaluación o práctica (barra superior compacta,
+     *   sin barra inferior para dar foco, design-system §4.1).
+     * `learner`: aprendiz (sin barra lateral; barra inferior si se pasa `bottomNav`).
      * `tutor` / `admin`: web (barra lateral si se pasa `sidebar`).
      */
-    variant?: 'auth' | 'learner' | 'tutor' | 'admin';
+    variant?: 'auth' | 'focus' | 'learner' | 'tutor' | 'admin';
+    /**
+     * Ancho de la columna en escritorio (≥64rem) para `focus` y `learner`:
+     * `wide` = hub, `form` = perfil, `reading` = lectura, `account` = Account.
+     * En móvil/tablet `focus` sigue en columna estrecha y `learner` en 40rem.
+     */
+    wide?: 'wide' | 'form' | 'reading' | 'account';
     children: Snippet;
     /**
      * Si se pasa, la marca es un enlace interno ya resuelto con `resolve()`
@@ -18,6 +26,11 @@
     brandHref?: ResolvedPathname;
     /** Contenido opcional a la derecha de la barra superior (p. ej. botón de cuenta). */
     topbarEnd?: Snippet;
+    /**
+     * Sustituye todo el contenido de la barra superior. Para actividades:
+     * Back/Pause a la izquierda y el progreso a la derecha.
+     */
+    topbar?: Snippet;
     /** Barra inferior del aprendiz (5 destinos: Today · Read · Practice · Write · Progress, R1). */
     bottomNav?: Snippet;
     /** Barra lateral de tutor/admin (R1). */
@@ -26,9 +39,11 @@
 
   let {
     variant = 'auth',
+    wide = 'wide',
     children,
     brandHref,
     topbarEnd,
+    topbar,
     bottomNav,
     sidebar
   }: Props = $props();
@@ -39,20 +54,24 @@
 
 <a class="skip-link" href="#main-content">{copy.app.skipToContent}</a>
 
-<div class="shell shell--{variant}">
+<div class="shell shell--{variant} shell--wide-{wide}">
   {#if hasSidebar}
     <aside class="shell__sidebar">{@render sidebar?.()}</aside>
   {/if}
 
   <div class="shell__column">
     <header class="shell__topbar">
-      {#if brandHref}
-        <a class="shell__brand shell__brand--link" href={brandHref}>{copy.app.name}</a>
+      {#if topbar}
+        {@render topbar()}
       {:else}
-        <span class="shell__brand">{copy.app.name}</span>
-      {/if}
-      {#if topbarEnd}
-        <div class="shell__topbar-end">{@render topbarEnd()}</div>
+        {#if brandHref}
+          <a class="shell__brand shell__brand--link" href={brandHref}>{copy.app.name}</a>
+        {:else}
+          <span class="shell__brand">{copy.app.name}</span>
+        {/if}
+        {#if topbarEnd}
+          <div class="shell__topbar-end">{@render topbarEnd()}</div>
+        {/if}
       {/if}
     </header>
 
@@ -75,8 +94,49 @@
     color: var(--color-text);
   }
 
-  .shell--auth {
+  .shell--auth,
+  .shell--focus {
     background: var(--color-surface-alt);
+  }
+
+  /* Ancho de la columna según variante y breakpoint. `--shell-max` incluye el
+     padding lateral; la barra superior y el contenido comparten el mismo eje. */
+  .shell--auth {
+    --shell-max: var(--auth-max);
+  }
+
+  .shell--focus {
+    --shell-max: var(--auth-max);
+  }
+
+  .shell--learner {
+    --shell-max: var(--content-max);
+  }
+
+  /* Tablet (48–63.99rem): las actividades ganan algo de aire (40rem). */
+  @media (min-width: 48rem) {
+    .shell--focus {
+      --shell-max: var(--content-max);
+    }
+  }
+
+  /* Escritorio (≥64rem): cada página elige su ancho cómodo. */
+  @media (min-width: 64rem) {
+    .shell--focus.shell--wide-wide {
+      --shell-max: var(--wide-max);
+    }
+
+    .shell--focus.shell--wide-form {
+      --shell-max: var(--form-max);
+    }
+
+    .shell--focus.shell--wide-reading {
+      --shell-max: var(--content-max);
+    }
+
+    .shell--learner.shell--wide-account {
+      --shell-max: var(--account-max);
+    }
   }
 
   .shell__column {
@@ -137,36 +197,67 @@
     min-inline-size: 0;
   }
 
-  /* --- Público (SignIn, check-email, Account/Admin mínimos) --------------- */
+  /* --- Columnas centradas: auth (siempre 26rem), focus y learner ----------- */
+
+  .shell--auth .shell__topbar,
+  .shell--auth .shell__main,
+  .shell--focus .shell__topbar,
+  .shell--focus .shell__main,
+  .shell--learner .shell__topbar,
+  .shell--learner .shell__main {
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: var(--shell-max);
+    margin-inline: auto;
+  }
+
+  /* --- Público (SignIn, check-email) --------------------------------------- */
 
   .shell--auth .shell__topbar {
-    inline-size: 100%;
-    max-inline-size: var(--auth-max);
     min-block-size: 0;
-    margin-inline: auto;
     padding-block-start: var(--space-8);
     padding-block-end: 0;
     padding-inline: var(--space-4);
   }
 
   .shell--auth .shell__main {
-    box-sizing: border-box;
-    inline-size: 100%;
-    max-inline-size: var(--auth-max);
-    margin-inline: auto;
     padding-block: var(--space-5) var(--space-8);
+    padding-inline: var(--space-4);
+  }
+
+  /* --- Actividades (evaluación): barra compacta ---------------------------- */
+
+  .shell--focus .shell__topbar {
+    min-block-size: 0;
+    padding-block-start: var(--space-5);
+    padding-block-end: 0;
+    padding-inline: var(--space-4);
+  }
+
+  .shell--focus .shell__main {
+    padding-block: var(--space-4) var(--space-8);
     padding-inline: var(--space-4);
   }
 
   /* --- Aprendiz / web ----------------------------------------------------- */
 
   .shell--learner .shell__main {
-    box-sizing: border-box;
-    inline-size: 100%;
-    max-inline-size: var(--content-max);
-    margin-inline: auto;
     padding-block: var(--space-2) var(--space-6);
     padding-inline: var(--space-4);
+  }
+
+  @media (min-width: 64rem) {
+    .shell--focus .shell__topbar {
+      padding-block-start: var(--space-6);
+    }
+
+    .shell--focus .shell__main {
+      padding-block-start: var(--space-5);
+    }
+
+    .shell--learner .shell__main {
+      padding-block-start: var(--space-4);
+    }
   }
 
   .shell--tutor .shell__main,

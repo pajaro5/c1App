@@ -22,7 +22,9 @@
                     "db:test:setup":  "node scripts/db-test-setup.mjs",
                     "db:studio":  "drizzle-kit studio",
                     "seed":  "tsx scripts/seed.ts",
-                    "admin:bootstrap":  "tsx scripts/admin-bootstrap.ts"
+                    "admin:bootstrap":  "tsx scripts/admin-bootstrap.ts",
+                    "content:import":  "tsx scripts/content-import.ts",
+                    "content:validate":  "tsx scripts/content-validate.ts"
                 },
     "dependencies":  {
                          "@auth/drizzle-adapter":  "^1.11.3",
@@ -34,6 +36,8 @@
                          "nodemailer":  "^8.0.11",
                          "pg":  "^8.23.1",
                          "zod":  "^4.6.7",
+                         "yaml":  "^2.9.1",
+                         "ts-fsrs":  "^6.0.1",
                          "tsx":  "^4.23.16"
                      },
     "devDependencies":  {

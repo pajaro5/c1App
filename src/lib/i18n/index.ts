@@ -48,6 +48,58 @@ export function invalidCodeText(attemptsLeft?: number): string {
   return formatMessage(copy.auth.errors.invalidCode, { count: attemptsLeft });
 }
 
+/** Códigos estables de los errores de perfil/metas (H-105, CU-03). */
+export type PlacementErrorCode =
+  | 'minutes_out_of_range'
+  | 'missing_assessment'
+  | 'invalid_exam_date'
+  | 'exam_date_in_past'
+  | 'invalid_interests'
+  | 'unknown';
+
+/** Traduce un código de error de perfil/metas al texto en inglés de la UI. */
+export function placementErrorText(code: string | null | undefined): string | undefined {
+  if (!code) return undefined;
+  switch (code) {
+    case 'minutes_out_of_range':
+      return copy.placement.errors.minutes;
+    case 'missing_assessment':
+      return copy.placement.errors.missingAssessment;
+    case 'invalid_exam_date':
+      return copy.placement.errors.examDate;
+    case 'exam_date_in_past':
+      return copy.placement.errors.examDatePast;
+    case 'invalid_interests':
+      return copy.placement.errors.interests;
+    default:
+      return copy.placement.errors.generic;
+  }
+}
+
+/** Errores estables de la prueba de vocabulario/PHaVE (H-106). */
+export type VocabErrorCode = 'invalid_answer' | 'stale_item' | 'unknown';
+
+/** Traduce un código de error de la prueba de vocabulario/PHaVE. */
+export function vocabErrorText(code: string | null | undefined): string | undefined {
+  if (!code) return undefined;
+  switch (code) {
+    case 'invalid_answer':
+      return copy.placement.errors.answer;
+    case 'stale_item':
+      return copy.placement.errors.stale;
+    default:
+      return copy.placement.errors.generic;
+  }
+}
+
+/**
+ * Temas de interés (H-105, opcionales). El servidor manda su propia lista en
+ * `interestsOptions`; esta es la de respaldo, con los mismos values.
+ */
+export const INTEREST_OPTIONS: { value: string; label: string }[] = Object.entries(
+  copy.placement.profile.interests.options
+).map(([value, label]) => ({ value, label }));
+
 /** Traduce un código de error de autenticación al texto en inglés de la UI. */
 export function authErrorText(
   code: string | null | undefined,

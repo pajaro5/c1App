@@ -1,0 +1,89 @@
+import { expect, type Page } from '@playwright/test';
+import {
+  extractMagicLink,
+  getMessage,
+  knownMessageIds,
+  waitForNewMessageTo,
+} from './mailpit';
+import { loadSelfAssessmentDescriptors } from './placement-content';
+import {
+  expectNeutralCheckEmail,
+  gotoSignIn,
+  openMagicLink,
+  settleUi,
+  submitEmailForLink,
+} from './signin';
+
+/**
+ * Entra con un enlace mágico real leído de Mailpit (sin atajos de sesión) y
+ * espera a que la app esté hidratada. El llamador comprueba la landing de su
+ * rol: learner → `/app`, tutor → `/account`, admin → `/admin`.
+ */
+export async function signInWithMagicLink(page: Page, email: string): Promise<void> {
+  const known = await knownMessageIds(email);
+  await gotoSignIn(page);
+  await submitEmailForLink(page, email);
+  await expectNeutralCheckEmail(page, email);
+  const summary = await waitForNewMessageTo(email, known);
+  const link = extractMagicLink(await getMessage(summary.ID), new URL(page.url()).origin);
+  await openMagicLink(page, link);
+  await page.waitForLoadState('networkidle');
+  await settleUi(page);
+}
+
+/** Learner nuevo: tras el login entra por `/app` (H-104). */
+export async function signInFreshLearner(page: Page, email: string): Promise<void> {
+  await signInWithMagicLink(page, email);
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Find your starting point', exact: true }),
+  ).toBeVisible();
+  await settleUi(page);
+}
+
+/**
+ * Rellena el perfil H-105 como lo haría un aprendiz con ratón/teclado normal:
+ * "I don't have a date yet", minutos, "Quite well" (3) en los 10 descriptores y
+ * Continue → `/app/placement/vocab`. Los ids de descriptor se leen del YAML.
+ */
+export async function fillProfileAndContinue(
+  page: Page,
+  options: { minutes?: number } = {},
+): Promise<void> {
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Your profile and goals', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('radio', { name: "I don't have a date yet", exact: true }).check();
+  await page.getByLabel('Minutes a day', { exact: true }).fill(String(options.minutes ?? 20));
+  for (const descriptor of loadSelfAssessmentDescriptors()) {
+    await page.locator(`input[name="${descriptor.id}"][value="3"]`).check();
+  }
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/placement\/vocab$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Do you know this word?', exact: true }),
+  ).toBeVisible();
+  await settleUi(page);
+}
+
+/** Id del ítem pendiente actual (palabra o PV-xx) desde el campo oculto del formulario. */
+export async function currentItemId(page: Page): Promise<string> {
+  const input = page.locator('input[name="itemId"]');
+  await expect(input).toHaveValue(/\S/);
+  return input.inputValue();
+}
+
+/**
+ * Responde la palabra/pregunta actual y espera a que el servidor sirva la
+ * siguiente (el campo oculto `itemId` cambia). No vale para el último ítem de
+ * una fase: allí el llamador espera el heading de la fase siguiente.
+ */
+export async function answerAndWaitForNext(
+  page: Page,
+  answer: string,
+  previousItemId: string,
+): Promise<void> {
+  await page.locator(`button[name="answer"][value="${answer}"]`).click();
+  await expect(page.locator('input[name="itemId"]')).not.toHaveValue(previousItemId);
+  await settleUi(page);
+}

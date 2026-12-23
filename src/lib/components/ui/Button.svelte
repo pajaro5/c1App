@@ -8,6 +8,10 @@
     /** true conserva el texto del botón y añade aria-busy (design-system §3). */
     loading?: boolean;
     fullWidth?: boolean;
+    /** `lg` = 56 px de alto para las respuestas grandes de la evaluación. */
+    size?: 'md' | 'lg';
+    /** `start` alinea el texto a la izquierda (opciones largas de PHaVE). */
+    align?: 'center' | 'start';
     class?: string;
     children: Snippet;
   }
@@ -16,6 +20,8 @@
     variant = 'primary',
     loading = false,
     fullWidth = false,
+    size = 'md',
+    align = 'center',
     type = 'button',
     disabled = false,
     class: className = '',
@@ -24,7 +30,14 @@
   }: Props = $props();
 
   const classes = $derived(
-    ['button', `button--${variant}`, fullWidth && 'button--full', className]
+    [
+      'button',
+      `button--${variant}`,
+      fullWidth && 'button--full',
+      size === 'lg' && 'button--lg',
+      align === 'start' && 'button--start',
+      className
+    ]
       .filter(Boolean)
       .join(' ')
   );
@@ -74,6 +87,16 @@
 
   .button--full {
     inline-size: 100%;
+  }
+
+  .button--lg {
+    min-block-size: var(--target-large);
+    font-size: var(--text-lg);
+  }
+
+  .button--start {
+    justify-content: flex-start;
+    text-align: start;
   }
 
   .button--primary {

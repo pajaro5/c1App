@@ -354,9 +354,9 @@ describe('H-005 · actor desde la sesión del servidor', () => {
 		expect(actorFromSession({ user: { id: 'u', role: 'learner' } })).toBeNull();
 	});
 
-	it('entrada del rol (R0, ADR-041): admin /admin; learner y tutor /account', () => {
+	it('entrada del rol (R1, ADR-041): admin /admin; learner /app; tutor /account', () => {
 		expect(landingForRole('admin')).toBe('/admin');
-		expect(landingForRole('learner')).toBe('/account');
+		expect(landingForRole('learner')).toBe('/app');
 		expect(landingForRole('tutor')).toBe('/account');
 	});
 });

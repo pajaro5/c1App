@@ -1,0 +1,318 @@
+<script lang="ts">
+  import { resolve } from '$app/paths';
+  import Alert from '$lib/components/ui/Alert.svelte';
+  import AppShell from '$lib/components/ui/AppShell.svelte';
+  import ExamTag from '$lib/components/ui/ExamTag.svelte';
+  import Link from '$lib/components/ui/Link.svelte';
+  import LinkButton from '$lib/components/ui/LinkButton.svelte';
+  import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
+  import { copy, formatMessage } from '$lib/i18n';
+  import type { PlacementNextStep, PlacementStartData } from '$lib/components/placement/types';
+
+  // Contrato con src/routes/app/+page.server.ts (placement-dev):
+  // load → { displayName, completedBlocks, nextStep }. `/app` es el hub de la
+  // evaluación (H-104); no redirige. En R1 el bloque 1 nunca queda completo:
+  // tras H-106 llega `nextStep: 'stage1'` y se anuncia el siguiente paso.
+  let { data }: { data: PlacementStartData } = $props();
+
+  type BlockStatus = 'done' | 'current' | 'later';
+
+  const displayName = $derived(data.displayName ?? null);
+  const completedBlocks = $derived(Math.max(0, data.completedBlocks ?? 0));
+  // Sin load (desarrollo) se comporta como primera entrada.
+  const nextStep = $derived<PlacementNextStep>(
+    data.nextStep === undefined ? 'profile' : data.nextStep
+  );
+  const hasPlacementCta = $derived(nextStep === 'profile' || nextStep === 'vocab');
+
+  const blocks = $derived([
+    {
+      number: 1,
+      title: copy.placement.start.blocks.block1.title,
+      description: copy.placement.start.blocks.block1.description,
+      tags: copy.placement.start.tags.block1,
+      status: (completedBlocks >= 1 ? 'done' : 'current') as BlockStatus
+    },
+    {
+      number: 2,
+      title: copy.placement.start.blocks.block2.title,
+      description: copy.placement.start.blocks.block2.description,
+      tags: copy.placement.start.tags.block2,
+      status: 'later' as BlockStatus
+    },
+    {
+      number: 3,
+      title: copy.placement.start.blocks.block3.title,
+      description: copy.placement.start.blocks.block3.description,
+      tags: copy.placement.start.tags.block3,
+      status: 'later' as BlockStatus
+    }
+  ]);
+
+  function statusText(status: BlockStatus): string {
+    if (status === 'done') return copy.placement.start.statusDone;
+    if (status === 'later') return copy.placement.start.statusLater;
+    return nextStep === 'stage1'
+      ? copy.placement.start.statusInProgress
+      : copy.placement.start.statusNow;
+  }
+</script>
+
+<svelte:head>
+  <title>Find your starting point · C1 Advanced</title>
+</svelte:head>
+
+<AppShell variant="focus" wide="wide">
+  {#snippet topbarEnd()}
+    <Link href={resolve('/account')} standalone>{copy.placement.start.accountLink}</Link>
+  {/snippet}
+
+  <div class="start">
+    <header class="start__intro">
+      <p class="start__welcome">
+        {displayName
+          ? formatMessage(copy.placement.start.welcomeName, { name: displayName })
+          : copy.placement.start.welcome}
+      </p>
+      <h1>{copy.placement.start.title}</h1>
+      <p class="start__lead">{copy.placement.start.intro}</p>
+    </header>
+
+    <ProgressBar
+      label={copy.placement.start.progressLabel}
+      value={completedBlocks}
+      max={3}
+      segments={3}
+      current={hasPlacementCta ? completedBlocks + 1 : null}
+    />
+
+    <ol class="blocks">
+      {#each blocks as block (block.number)}
+        <li class={['block', `block--${block.status}`].join(' ')}>
+          <div class="block__head">
+            <span class="block__marker" aria-hidden="true">
+              {block.status === 'done' ? '✓' : block.number}
+            </span>
+            <div class="block__body">
+              <div class="block__heading">
+                <h2 class="block__title">{block.title}</h2>
+                <span class="block__status">{statusText(block.status)}</span>
+              </div>
+              <p class="block__description">{block.description}</p>
+              <div class="block__tags">
+                {#each block.tags as tag (tag)}
+                  <ExamTag label={tag} />
+                {/each}
+              </div>
+              {#if block.number === 1 && nextStep === 'stage1'}
+                <p class="block__next">{copy.placement.start.stage1Note}</p>
+              {/if}
+            </div>
+          </div>
+
+          {#if block.number === 1 && hasPlacementCta}
+            <div class="block__cta">
+              <LinkButton
+                href={nextStep === 'profile'
+                  ? resolve('/app/placement/profile')
+                  : resolve('/app/placement/vocab')}
+                fullWidth
+              >
+                {nextStep === 'profile'
+                  ? copy.placement.start.startBlock1
+                  : copy.placement.start.continueBlock1}
+              </LinkButton>
+            </div>
+          {/if}
+        </li>
+      {/each}
+    </ol>
+
+    {#if nextStep === null}
+      <Alert tone="success">{copy.placement.start.complete}</Alert>
+      <LinkButton href={resolve('/account')} class="start__cta">
+        {copy.placement.start.accountCta}
+      </LinkButton>
+    {:else if nextStep === 'stage1'}
+      <LinkButton href={resolve('/account')} class="start__cta">
+        {copy.placement.start.accountCta}
+      </LinkButton>
+    {/if}
+
+    <p class="start__note">{copy.placement.start.pauseNote}</p>
+  </div>
+</AppShell>
+
+<style>
+  .start {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .start__intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-inline-size: var(--content-max);
+  }
+
+  .start__welcome {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .start__lead {
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-snug);
+  }
+
+  .blocks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+  }
+
+  .block--current {
+    border-color: var(--color-primary);
+    border-width: var(--border-width-strong);
+  }
+
+  .block__head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .block__marker {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--space-7);
+    block-size: var(--space-7);
+    border-radius: var(--radius-round);
+    background: var(--color-surface-alt);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-bold);
+    line-height: 1;
+  }
+
+  .block--current .block__marker {
+    background: var(--color-primary);
+    color: var(--color-bg);
+  }
+
+  .block--done .block__marker {
+    background: var(--color-primary-soft);
+    color: var(--color-primary-strong);
+  }
+
+  .block__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .block__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .block__title {
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .block__status {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .block--current .block__status,
+  .block--done .block__status {
+    color: var(--color-primary-strong);
+  }
+
+  .block__description {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .block__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .block__next {
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-snug);
+  }
+
+  .block__cta {
+    display: flex;
+    /* En la fila de 3 tarjetas de escritorio, el CTA queda al pie de la tarjeta. */
+    margin-block-start: auto;
+  }
+
+  .start__note {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    text-align: center;
+  }
+
+  /* CTA de cuenta bajo los bloques: ancho completo en móvil/tablet; natural en
+     escritorio para no convertir 1100 px en un botón. */
+  :global(.start__cta) {
+    inline-size: 100%;
+  }
+
+  /* Escritorio (≥64rem): los 3 bloques en una fila, con la misma altura. */
+  @media (min-width: 64rem) {
+    .blocks {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-4);
+      align-items: stretch;
+    }
+
+    .block {
+      block-size: 100%;
+    }
+
+    :global(.start__cta) {
+      inline-size: auto;
+      align-self: flex-start;
+      min-inline-size: var(--auth-max);
+    }
+  }
+</style>

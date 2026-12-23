@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { expectNoAxeViolations, expectNoHorizontalScrollAt320 } from './helpers/a11y';
 import { cleanupE2eAccounts, createInvitedAccount } from './helpers/accounts';
 import { extractCode, getMessage, knownMessageIds, waitForNewMessageTo } from './helpers/mailpit';
 import {
@@ -8,35 +8,6 @@ import {
   settleUi,
   tabUntilFocused,
 } from './helpers/signin';
-
-/** Criterios WCAG 2.2 AA de design-system §5 (axe). */
-const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
-async function expectNoAxeViolations(page: Page, screen: string): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  const detail = results.violations
-    .map(
-      (violation) =>
-        `- ${violation.id} (${violation.impact ?? 'sin impacto'}): ${violation.help}\n    ${violation.nodes
-          .map((node) => node.target.join(' '))
-          .join('\n    ')}`,
-    )
-    .join('\n');
-  expect(results.violations, `axe en ${screen}:\n${detail}`).toEqual([]);
-}
-
-async function expectNoHorizontalScrollAt320(page: Page, screen: string): Promise<void> {
-  await page.setViewportSize({ width: 320, height: 720 });
-  const metrics = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
-  expect(
-    metrics.scrollWidth,
-    `scroll horizontal a 320 px en ${screen} (scrollWidth=${metrics.scrollWidth}, innerWidth=${metrics.innerWidth})`,
-  ).toBeLessThanOrEqual(metrics.innerWidth);
-  await page.setViewportSize({ width: 1280, height: 720 });
-}
 
 /**
  * H-004 · SignIn accesible (docs/ux/design-system.md §5): axe sin violaciones,
@@ -90,7 +61,9 @@ test.describe('H-004 · accesibilidad de SignIn y check-email', () => {
     page,
   }) => {
     test.setTimeout(120_000);
-    const email = await createInvitedAccount('learner', 'teclado');
+    // Tutor: su entrada tras el login es `/account` también en R1 (el learner
+    // entra por `/app`); el flujo de teclado de SignIn/check-email es el mismo.
+    const email = await createInvitedAccount('tutor', 'teclado');
     const known = await knownMessageIds(email);
 
     await page.emulateMedia({ reducedMotion: 'reduce' });

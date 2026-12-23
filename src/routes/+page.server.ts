@@ -3,8 +3,8 @@ import type { PageServerLoad } from './$types';
 import { getActor, landingForRole } from '$lib/server/auth/actor';
 
 /**
- * `/` (design-system §4.3, decisión R0): sin sesión → `/sign-in`; con sesión →
- * destino del rol: admin `/admin`, learner/tutor `/account`.
+ * `/` (R1): sin sesión → `/sign-in`; con sesión → destino del rol:
+ * admin `/admin`, learner `/app` (evaluación inicial / Today), tutor `/account`.
  */
 export const load: PageServerLoad = async (event) => {
 	const actor = await getActor(event);
