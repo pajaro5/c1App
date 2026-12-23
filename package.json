@@ -19,6 +19,7 @@
                     "test:e2e":  "playwright test",
                     "db:generate":  "drizzle-kit generate",
                     "db:migrate":  "node scripts/migrate.mjs",
+                    "db:test:setup":  "node scripts/db-test-setup.mjs",
                     "db:studio":  "drizzle-kit studio",
                     "seed":  "tsx scripts/seed.ts",
                     "admin:bootstrap":  "tsx scripts/admin-bootstrap.ts"

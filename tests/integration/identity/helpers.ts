@@ -1,10 +1,10 @@
 /**
  * Helpers de integración de identity (H-004/H-005).
  *
- * Usa `DATABASE_URL` (o `TEST_DATABASE_URL` si está definida, para no tocar la
- * base de desarrollo). Trunca SOLO las tablas de identity y `public.audit_log`
- * entre tests. Un advisory lock de Postgres serializa los archivos de test que
- * comparten base.
+ * Usa `TEST_DATABASE_URL` (base exclusiva de tests, para no tocar la base de
+ * desarrollo). Nunca cae a `DATABASE_URL`: si falta, falla antes de truncar.
+ * Trunca SOLO las tablas de identity y `public.audit_log` entre tests. Un
+ * advisory lock de Postgres serializa los archivos de test que comparten base.
  */
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
@@ -22,14 +22,17 @@ import type {
 	Role
 } from '../../../src/lib/server/modules/identity/domain/identity';
 
-// TEST_DATABASE_URL opcional: base exclusiva de tests; si no, la de DATABASE_URL.
-if (process.env.TEST_DATABASE_URL) process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+// Base exclusiva de tests: nunca se trunca DATABASE_URL (la de desarrollo).
+const databaseUrl = process.env.TEST_DATABASE_URL;
+if (!databaseUrl) {
+	throw new Error(
+		'TEST_DATABASE_URL es obligatorio para los tests de identity. ' +
+			'Copia .env.example y ejecuta `pnpm db:test:setup`.'
+	);
+}
+process.env.DATABASE_URL = databaseUrl;
 const FALLBACK_SECRET = 'test-auth-secret-not-for-production-0123456789';
 if (!process.env.AUTH_SECRET) process.env.AUTH_SECRET = FALLBACK_SECRET;
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-	throw new Error('DATABASE_URL (o TEST_DATABASE_URL) es obligatorio para los tests de identity.');
-}
 export const testAuthSecret: string = process.env.AUTH_SECRET ?? FALLBACK_SECRET;
 
 export const pool = new pg.Pool({ connectionString: databaseUrl });
