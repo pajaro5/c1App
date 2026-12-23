@@ -55,7 +55,7 @@ Por defecto `AI_MODE=fake`: los adaptadores de LLM y ASR son falsos y determinis
 - Salidas del LLM: valida con Zod; un reintento; si falla, deja la evaluación pendiente.
 - Nada de datos personales en logs.
 - Interfaz: una decisión por pantalla; botones reales (`<button>`, `<a>`); objetivos táctiles ≥ 44 px; WCAG 2.2 AA; textos del aprendiz en inglés. Tokens, componentes y navegación: `docs/ux/design-system.md` (no escribir colores ni medidas sueltas).
-- Contenido (bancos de ítems, muestras ancla, subdestrezas) va en `content/` como datos versionados y se valida con `pnpm content:validate` (ADR-033). No lo escribas tú: lo aporta un experto; usa el banco falso de `pnpm seed` mientras tanto.
+- Contenido (bancos de ítems, muestras ancla, subdestrezas) va en `content/` como datos versionados y se valida con `pnpm content:validate` (ADR-033). No lo escribas tú: lo redacta Claude en la pista de contenido y lo valida según `docs/specs/reparto-papeles.md` (ADR-042: la IA juzga el inglés, Pablo lo pedagógico); usa el banco falso de `pnpm seed` mientras tanto. **No muestres ítems ni claves del banco** en PR, Kanban ni mensajes: Pablo es estudiante.
 - Commits pequeños con mensaje en español que cite la historia y el caso de uso: `H-201 (CU-14): registrar intento en la pista productiva`.
 
 ## Definición de "terminado"

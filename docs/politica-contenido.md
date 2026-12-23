@@ -8,7 +8,7 @@
 
 ## 1. Principio
 
-Todo lo que la app **muestra a varios estudiantes** es original, tiene licencia libre o lo validó un experto. Lo que el estudiante **trae** es suyo, se queda en su cuenta y la app no lo redistribuye.
+Todo lo que la app **muestra a varios estudiantes** es original, tiene licencia libre o pasó la validación (ADR-042). Lo que el estudiante **trae** es suyo, se queda en su cuenta y la app no lo redistribuye.
 
 ## 2. Material de Cambridge y de editoriales
 
@@ -20,7 +20,7 @@ Todo lo que la app **muestra a varios estudiantes** es original, tiene licencia 
 
 ## 3. Ítems y textos generados con LLM
 
-- Un ítem o texto generado por el LLM **entra siempre como `draft`**, con `source: llm` y la versión del prompt. Llega al estudiante solo después de la validación de un experto (CU-41, RN-21).
+- Un ítem o texto generado por el LLM **entra siempre como `draft`**, con `source: llm` y la versión del prompt. Llega al estudiante solo después de la validación: la IA juzga el inglés y, en lo pedagógico, decide Pablo (CU-41, RN-21, ADR-042).
 - El prompt pide contenido original y prohíbe imitar textos o ítems publicados. El validador rechaza un ítem que copie 8 palabras seguidas o más de una fuente conocida del repositorio (`docs/referencias/`).
 - Las anclas de Writing (C-04) siguen la misma regla. Son sintéticas y se marcan así.
 - Las preguntas sobre el libro del estudiante (CU-32) **no** son contenido del banco: se generan al vuelo, solo las ve él y nunca pasan al banco (ADR-010).

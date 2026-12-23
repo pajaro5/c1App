@@ -83,7 +83,7 @@
 | Actor | Tipo | Descripción | Objetivo principal |
 |---|---|---|---|
 | **Aprendiz** | Primario, humano | Adulto B2 que quiere producir inglés C1 con precisión y fluidez. | Ampliar su repertorio *productivo*, no solo el receptivo. |
-| **Administrador/Curador** | Primario, humano | Mantiene el banco léxico y calibra el evaluador. En n = 1 es Pablo. | Que la evaluación sea confiable y el contenido tenga nivel C1. |
+| **Administrador/Curador** | Primario, humano | Decide lo pedagógico y aprueba la calibración con las métricas. **No** juzga el inglés: eso lo hace la IA (ADR-042). En n = 1 es Pablo. | Que la evaluación sea confiable y el contenido tenga nivel C1. |
 | **Reloj del sistema** | Primario, temporal | Dispara la cola diaria, los recordatorios y la tarea semanal. | Que la práctica espaciada ocurra a tiempo. |
 | **Evaluador LLM** | Secundario, sistema externo | Evalúa producción abierta con rúbrica y muestras ancla. | — |
 | **Servicio de voz (ASR)** | Secundario, sistema externo | Transcribe con marcas de tiempo por palabra y evalúa pronunciación; prosodia solo en inglés americano. Azure AI Speech, con Google de respaldo solo para transcribir (ADR-034). | — |

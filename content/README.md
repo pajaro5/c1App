@@ -1,6 +1,6 @@
 # content/ — bancos de contenido versionados (ADR-033)
 
-Contenido pedagógico como datos: lo redacta Claude o el experto, lo valida Pablo (CU-41) y la app lo importa con un script idempotente. Nada llega a producción sin `ExamTarget` ni estado de validación.
+Contenido pedagógico como datos: lo redacta Claude; el inglés lo juzga la IA y lo pedagógico lo decide Pablo (ADR-042, `docs/specs/reparto-papeles.md`; CU-41) y la app lo importa con un script idempotente. Nada llega a producción sin `ExamTarget` ni estado de validación.
 
 | Carpeta | Banco | Estado |
 |---|---|---|
@@ -17,13 +17,13 @@ Contenido pedagógico como datos: lo redacta Claude o el experto, lo valida Pabl
 | `grammar/patterns.yaml` | 13 estructuras C1 con patrón de detección para la pasada de mejora | Borrador v0.1.0 |
 | `bank/CHECKLIST.md` | Lista de comprobación del banco tipo examen | Borrador |
 | `notifications/weekly-review.yaml` | Plantillas del mensaje semanal sin LLM | Borrador v0.1.0 |
-| `uoe-practice/` | C-05 Banco de práctica UoE 1–4 | Pendiente |
+| `bank/uoe/` | **C-05** Banco de práctica UoE Parts 2–4 | Pendiente. **Pablo no lo abre** (ADR-042): lo valida la IA |
 | `strategies/` | **C-06** Estrategia por parte: 18 tarjetas (8 de Reading y UoE, 2 de Writing, 4 de Listening, 4 de Speaking) | Borrador v0.1.0 (Claude, 2026-12-23) |
-| `functions/` | C-07 Funciones y estructuras C1 | Pendiente |
+| `functions/frames.yaml` · `grammar/structures.yaml` | **C-07** 40 marcos funcionales (10 funciones × 4) y 16 estructuras C1 enlazadas con `patterns.yaml` | Borrador v0.1.0 (Claude, 2026-12-23). Pablo revisa lo pedagógico; la IA, el inglés |
 
 ## Estados de validación
 
-`draft` (redactado, sin revisar) → `validated` (Pablo lo aprobó como experto) → `retired`. Solo `validated` se importa a producción.
+`draft` (redactado, sin revisar) → `validated` (lo aprobó Pablo como decisión pedagógica, o la revisión IA con `validated_by: ai:<prompt>` en los bancos con clave) → `retired`. Solo `validated` se importa a producción.
 
 ## Política de fuentes y derechos (ADR-010, D8)
 

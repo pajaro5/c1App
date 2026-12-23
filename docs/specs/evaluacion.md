@@ -168,8 +168,8 @@ status: draft           # validated solo tras la referencia externa (§6.4)
 ### 6.3 Recalibrar
 
 - Con cualquier cambio de prompt, rúbrica, anclas o modelo (`pnpm calibrate`; el informe se guarda en `assessment.calibration_runs`).
-- Cuando el tutor cambia una banda en 1 o más puntos, el par (texto, banda del tutor) entra al **grupo de candidatos** (CU-52 paso 5). Un curador decide si pasa al set de calibración.
-- **Vigilancia de deriva:** si en 4 semanas el tutor cambia más del 30 % de las bandas, aviso al admin con capacidad de curador.
+- *(ADR-042)* Cuando el panel IA cambia una banda y sus 3 corridas coinciden, el par (texto, banda del panel) entra al **grupo de candidatos**. Pasa al set de calibración en la siguiente corrida automática.
+- **Vigilancia de deriva:** si en 4 semanas el panel IA cambia más del 30 % de las bandas impugnadas, aviso al admin y la combinación pasa a *"Low confidence"* hasta recalibrar.
 
 ### 6.4 Referencia externa: muestras calificadas por Cambridge **[Pablo]** 2026-12-23
 
@@ -199,7 +199,7 @@ Todo el texto de la evaluación está en inglés (D4), con frases cortas.
 ## 8. Impugnación y revisión (CU-18, CU-25a)
 
 - El estudiante impugna **un criterio** y tiene que señalar una frase de su texto que, según él, muestra la banda que pide. Eso convierte la queja en reflexión sobre la rúbrica.
-- Primero se reevalúa con `challenge-v1` (tutor-ia.md §5). Si la banda no cambia, el estudiante puede pasarla a la cola del curador (RN-54, CU-25a), que responde en 7 días.
+- Primero se reevalúa con `challenge-v1` (tutor-ia.md §5). Si la banda no cambia, el estudiante puede pasarla al panel IA (RN-54, CU-25a, ADR-042): 3 corridas con anclas y la mediana es la final (`reparto-papeles.md` §4).
 - Resultado: `kept` o `changed`. Si cambia, la observación de puntuación se reemplaza (puntuacion.md §3) y el par va al grupo de candidatos (§6.3).
 - Como máximo, una impugnación abierta por evaluación.
 
@@ -239,10 +239,10 @@ create table assessment.challenges (
   evaluation_id uuid not null references assessment.evaluations(id),
   learner_id uuid not null,
   criterion text not null, requested_band int not null, quote text not null, reason text,
-  status text not null check (status in ('open','kept','changed','escalated','curator_kept','curator_changed')),
+  status text not null check (status in ('open','kept','changed','escalated','panel_kept','panel_changed')),
   rerun_evaluation_id uuid,                -- la reevaluación con challenge-v1
-  escalated_at timestamptz,                -- el estudiante la pasó a la cola del curador
-  resolved_by uuid,                        -- null si la resolvió la reevaluación; el curador si fue él
+  escalated_at timestamptz,                -- el estudiante la pasó al panel IA (ADR-042)
+  resolved_by uuid,                        -- null: la resuelve la IA (reevaluación o panel)
   resolved_at timestamptz,
   created_at timestamptz not null
 );

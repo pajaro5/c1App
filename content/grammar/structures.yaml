@@ -1,0 +1,230 @@
+# C-07 (segunda parte): lista de estructuras C1 (GrammarStructure, ontologia.md §1.3).
+# Se practican con frases propias del estudiante, con la misma escalera de estados y FSRS que las acepciones (ADR-015).
+# pattern: la forma, en notación breve. examples: SIEMPRE de otro tema y contenido neutro (ADR-016).
+# detect: id del patrón en content/grammar/patterns.yaml que la detecta en la pasada de mejora; null si no hay detector.
+# frames: marcos de content/functions/frames.yaml que usan la estructura.
+# exam_target: una parte principal (RN-65) y al menos una subdestreza de C-03; also_in: otras partes.
+# cefr_level: nivel en que se espera dominarla. egp_ref: referencia del English Grammar Profile; null hasta
+#   comprobarla (la IA la completa en la revisión, no se inventa).
+# seed_order: orden pedagógico de siembra (lo decide Pablo, ADR-042). Primero lo que más rinde en Writing.
+# Reparto (ADR-042): Claude redacta y la IA revisa el inglés; Pablo decide lo pedagógico.
+# Redacción original de Claude (2026-12-23); borrador.
+version: 0.1.0
+status: draft
+source: ai
+license: CC BY 4.0 (proyecto)
+seed_order: [GS.CLEFT.IT, GS.CLEFT.WH, GS.PART.CLAUSE, GS.INV.NOT_ONLY, GS.PASS.REPORT, GS.REL.PREP, GS.NOMINAL, GS.CONC.MUCH_AS, GS.MODAL.PAST, GS.COND.MIXED, GS.INV.NEG_ADV, GS.COND.INVERTED, GS.COMP.CORREL, GS.WISH.PAST, GS.SUBJ.MANDATIVE, GS.FRONT.ADVERBIAL]
+structures:
+  - code: GS.CLEFT.IT
+    name: "It-cleft for emphasis"
+    pattern: "It is/was + focus + that/who + rest"
+    cefr_level: C1
+    egp_ref: null
+    register: [formal, neutral, informal]
+    detect: it_cleft
+    frames: [fr-emphasis-it-cleft]
+    exam_target: {part: W1, subskills: [W1.LANG]}
+    also_in: [W2, RUE4, S]
+    examples:
+      - "It was the cost, not the distance, that worried the families."
+      - "It is in winter that the village is most beautiful."
+    common_error: "Using it for adjectives: 'It is important that…' is not a cleft."
+  - code: GS.CLEFT.WH
+    name: "What-cleft for emphasis"
+    pattern: "What + clause + is/was + focus"
+    cefr_level: C1
+    egp_ref: null
+    register: [neutral, informal]
+    detect: wh_cleft
+    frames: [fr-emphasis-what-cleft]
+    exam_target: {part: W1, subskills: [W1.LANG]}
+    also_in: [W2, RUE4, S]
+    examples:
+      - "What the museum needs is a clearer map."
+      - "What surprised the visitors was the silence."
+  - code: GS.PART.CLAUSE
+    name: "Participle clause"
+    pattern: "Having + past participle / -ing / past participle …, + main clause (same subject)"
+    cefr_level: C1
+    egp_ref: null
+    register: [formal, neutral]
+    detect: participle_clause
+    frames: []
+    exam_target: {part: W1, subskills: [W1.LANG]}
+    also_in: [W2, RUE5]
+    examples:
+      - "Having checked the forecast, the hikers changed their route."
+      - "Built in 1890, the station is the oldest in the region."
+    common_error: "A different subject in each clause (dangling participle): 'Walking home, the rain started.'"
+  - code: GS.INV.NOT_ONLY
+    name: "Not only … but also (with inversion)"
+    pattern: "Not only + auxiliary + subject + verb …, but + subject + also …"
+    cefr_level: C1
+    egp_ref: null
+    register: [formal, neutral]
+    detect: not_only_but_also
+    frames: [fr-addition-not-only]
+    exam_target: {part: W1, subskills: [W1.LANG]}
+    also_in: [W2, RUE4]
+    examples:
+      - "Not only does the bridge shorten the journey, but it also reduces traffic."
+      - "Not only was the hall full, but people were also queuing outside."
+  - code: GS.PASS.REPORT
+    name: "Passive reporting structures"
+    pattern: "It is said/believed/thought that … · Subject + is said/believed + to (have) + verb"
+    cefr_level: C1
+    egp_ref: null
+    register: [formal]
+    detect: passive_reporting
+    frames: []
+    exam_target: {part: RUE4, subskills: [RUE4.GRAM]}
+    also_in: [W1, W2]
+    examples:
+      - "The castle is believed to have been built in the twelfth century."
+      - "It is thought that the bridge will reopen in May."
+  - code: GS.REL.PREP
+    name: "Relative clause with preposition"
+    pattern: "noun + preposition + which/whom + clause"
+    cefr_level: C1
+    egp_ref: null
+    register: [formal]
+    detect: relative_with_preposition
+    frames: []
+    exam_target: {part: W2, subskills: [W2.LANG]}
+    also_in: [W1, RUE2]
+    examples:
+      - "The committee, to which the plan was sent, has not replied."
+      - "This is the colleague with whom I shared the project."
+  - code: GS.NOMINAL
+    name: "Nominalisation"
+    pattern: "verb/adjective → noun phrase (e.g. 'reduce' → 'the reduction of')"
+    cefr_level: C1
+    egp_ref: null
+    register: [formal]
+    detect: nominalisation
+    frames: [fr-cause-due-to, fr-cause-stems-from]
+    exam_target: {part: W2, subskills: [W2.LANG]}
+    also_in: [W1, RUE3]
+    examples:
+      - "The closure of the factory led to a fall in local spending."
+      - "There has been a significant improvement in attendance."
+  - code: GS.CONC.MUCH_AS
+    name: "Concession with 'much as' / 'although' + fronting"
+    pattern: "Much as + subject + verb, … · Adjective + as/though + subject + be, …"
+    cefr_level: C1
+    egp_ref: null
+    register: [formal, neutral]
+    detect: concession_much_as
+    frames: [fr-concession-much-as]
+    exam_target: {part: W2, subskills: [W2.LANG]}
+    also_in: [W1, RUE4]
+    examples:
+      - "Much as I enjoyed the first season, I found the second one slow."
+      - "Tired as they were, the volunteers kept working."
+  - code: GS.MODAL.PAST
+    name: "Past modals of deduction"
+    pattern: "must/might/could/can't + have + past participle"
+    cefr_level: B2
+    egp_ref: null
+    register: [neutral, informal]
+    detect: past_modal_deduction
+    frames: []
+    exam_target: {part: RUE4, subskills: [RUE4.GRAM]}
+    also_in: [S, S2]
+    examples:
+      - "The road is wet, so it must have rained during the night."
+      - "She can't have left already; her coat is still here."
+    note: "B2 in form, but C1 candidates are expected to use it accurately and spontaneously."
+  - code: GS.COND.MIXED
+    name: "Mixed conditional"
+    pattern: "If + past perfect, would + verb (now) · If + past simple, would have + past participle"
+    cefr_level: C1
+    egp_ref: null
+    register: [neutral]
+    detect: mixed_conditional
+    frames: []
+    exam_target: {part: RUE4, subskills: [RUE4.GRAM]}
+    also_in: [W1, S4]
+    examples:
+      - "If the town had built the ring road, the centre would be quieter now."
+      - "If he were more organised, he would have finished on time."
+  - code: GS.INV.NEG_ADV
+    name: "Inversion after a negative adverbial"
+    pattern: "Never/Rarely/Seldom/Hardly/No sooner/Under no circumstances + auxiliary + subject + verb"
+    cefr_level: C1
+    egp_ref: null
+    register: [formal]
+    detect: inversion_negative_adverbial
+    frames: []
+    exam_target: {part: RUE4, subskills: [RUE4.GRAM]}
+    also_in: [W1, W2]
+    examples:
+      - "Rarely have trains in the region been so punctual."
+      - "No sooner had the meeting started than the lights went out."
+    common_error: "Overuse: one inversion per text is enough; more sounds forced."
+  - code: GS.COND.INVERTED
+    name: "Inverted conditional"
+    pattern: "Had + subject + past participle / Should + subject + verb / Were + subject + to …, …"
+    cefr_level: C1
+    egp_ref: null
+    register: [formal]
+    detect: inverted_conditional
+    frames: []
+    exam_target: {part: RUE4, subskills: [RUE4.GRAM]}
+    also_in: [W2]
+    examples:
+      - "Had we known about the strike, we would have taken the car."
+      - "Should you need more information, please contact the office."
+  - code: GS.COMP.CORREL
+    name: "Comparative correlative"
+    pattern: "The + comparative …, the + comparative …"
+    cefr_level: C1
+    egp_ref: null
+    register: [neutral, informal]
+    detect: comparative_correlative
+    frames: []
+    exam_target: {part: RUE4, subskills: [RUE4.GRAM]}
+    also_in: [W1, S3]
+    examples:
+      - "The earlier you book, the cheaper the tickets are."
+      - "The longer the queue, the more impatient people become."
+  - code: GS.WISH.PAST
+    name: "Wish / If only (regret and present wishes)"
+    pattern: "wish/if only + past simple (now) · + past perfect (past) · + would (annoyance)"
+    cefr_level: B2
+    egp_ref: null
+    register: [neutral, informal]
+    detect: null
+    frames: []
+    exam_target: {part: RUE4, subskills: [RUE4.GRAM]}
+    also_in: [W2, S]
+    examples:
+      - "I wish the library opened on Sundays."
+      - "If only we had brought an umbrella."
+  - code: GS.SUBJ.MANDATIVE
+    name: "Mandative subjunctive"
+    pattern: "recommend/suggest/insist/it is essential + that + subject + base form"
+    cefr_level: C1
+    egp_ref: null
+    register: [formal]
+    detect: null
+    frames: [fr-rec-recommend-that]
+    exam_target: {part: W2, subskills: [W2.LANG]}
+    also_in: [RUE4]
+    examples:
+      - "The report recommends that the park be closed at night."
+      - "It is essential that every member receive the minutes."
+    note: "British English also accepts 'should + base form'. Both varieties are valid (D7)."
+  - code: GS.FRONT.ADVERBIAL
+    name: "Fronting of adverbials for cohesion"
+    pattern: "Adverbial of place/time/manner + clause (sometimes with inversion: 'In the corner stood…')"
+    cefr_level: C1
+    egp_ref: null
+    register: [formal, neutral]
+    detect: null
+    frames: []
+    exam_target: {part: W2, subskills: [W2.ORG]}
+    also_in: [W1, RUE7]
+    examples:
+      - "In the main hall, visitors can see the original maps."
+      - "At the end of the corridor stood a small fountain."

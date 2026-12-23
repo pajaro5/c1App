@@ -152,19 +152,19 @@ El turno se registra como intento con `activity_type = 'first_encounter'`, de la
 |---|---|---|
 | 288 fichas (§5.1) de las acepciones PHaVE | **Hechas en v0.1.0** (2026-12-23): las redactó Claude como IA (`source: ai`), en `content/phave/encounters/band-1.yaml` a `band-6.yaml`. Pasan el validador de §6 y quedan en `unreviewed`. El script con DeepSeek (`pnpm content:draft-encounters`) queda para las fichas de captura (§6) y para regenerar | Iteración 1 |
 | Imágenes | Pablo las genera en Gemini o las busca en Pexels con `content/phave/images/IMAGENES.md`; Dev las importa con `pnpm content:images` (§5.4) | Iteración 1, empezando por las 10 piloto |
-| Revisión | **No hay revisión previa** **[Pablo]**. Se corrigen cuando un estudiante o el tutor reporta un problema (CU-41). Pablo, como primer estudiante, las ve antes que nadie | Continua |
+| Revisión | **No hay revisión previa** **[Pablo]**. Se corrigen cuando un estudiante reporta un problema (CU-41): la IA propone la corrección y el validador de §6 la comprueba, sin cola humana (ADR-042). Pablo, como primer estudiante, las ve antes que nadie | Continua |
 | Audio | Azure, con `pnpm content:audio` | Junto con la generación |
 
 **Regla de siembra:** el generador de cola (srs.md §5) siembra acepciones del núcleo con ficha `unreviewed` o `validated`, **nunca** `reported`. Si la siguiente está reportada, se salta y se avisa al admin.
 
-**Riesgo aceptado:** una ficha con un error (por ejemplo, un compañero poco natural) puede fijarse en la memoria antes de que alguien la reporte. Se mitiga con tres cosas: el validador automático, el botón de reporte en cada ficha y una revisión opcional por muestreo. El admin ve 10 fichas al azar por semana en `/admin` **[Revisar]**.
+**Riesgo aceptado:** una ficha con un error (por ejemplo, un compañero poco natural) puede fijarse en la memoria antes de que alguien la reporte. Se mitiga con tres cosas: el validador automático, el botón de reporte en cada ficha y una revisión opcional por muestreo. La IA revisa 10 fichas al azar por semana con el validador y `item-review-v1` en modo `review` (ADR-042).
 
 ## 8. Cambio en el plan: el LLM se conecta en la iteración 3
 
 La glosa, la propuesta de chunk y las fichas de captura (H-302, H-303) son de la **iteración 3 (R2)**, pero el adaptador de LLM estaba en la 4.
 
 - Se adelanta **la conexión** del adaptador de DeepSeek (H-410, primera parte: gateway, minimización, JSON y presupuesto) a la **iteración 3**.
-- La **calibración con anclas** (H-410, segunda parte) sigue en la 4, porque solo afecta a las bandas de evaluación **[Pablo]** (2026-12-23). Pablo califica a ciegas los 32 textos ancla antes de que empiece esa iteración.
+- La **calibración con anclas** (H-410, segunda parte) sigue en la 4, porque solo afecta a las bandas de evaluación **[Pablo]** (2026-12-23). Las anclas ya las calificó la IA (docs-v0.8.36); Pablo no califica anclas (ADR-042).
 - C-08 se redacta con el script en la iteración 1. No depende del adaptador de la app.
 
 ## 9. Datos

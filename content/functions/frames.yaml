@@ -1,0 +1,337 @@
+# C-07 (primera parte): banco de marcos funcionales (FunctionFrame, ontologia.md §1.2).
+# Cada marco es un LexicalItem kind=frame con una acepción y su FrameDetail (function, genres, register).
+# frame: el marco con huecos "…" que completa el estudiante. Se aprende con la escalera de siempre (srs.md).
+# example: SIEMPRE de otro tema y con contenido neutro, para no escribir por el estudiante (ADR-016).
+# genres: ids de content/writing/genres.yaml (essay, email_letter, proposal, report, review).
+# exam_target: una parte principal (RN-65) y al menos una subdestreza de C-03; also_in: otras partes donde sirve.
+# Reparto (ADR-042): Claude redacta y la IA revisa el inglés; Pablo decide lo pedagógico (qué funciones,
+#   cuántos marcos, en qué orden se siembran). No trae claves de examen, así que Pablo puede revisarlo entero.
+# Redacción original de Claude (2026-12-23); borrador.
+version: 0.1.0
+status: draft
+source: ai
+license: CC BY 4.0 (proyecto)
+seed_order: [concession, contrast, addition, emphasis, hedging, cause, result, example, recommendation, summary]
+frames:
+  # --- concession: reconocer la otra postura antes de dar la propia (W1.CA: argumentar) ---
+  - id: fr-concession-while
+    frame: "While it is true that …, …"
+    function: concession
+    register: [formal, neutral]
+    genres: [essay, proposal, report]
+    exam_target: {part: W1, subskills: [W1.CA]}
+    also_in: [W2, S4]
+    example: "While it is true that night trains are slower, they save travellers the cost of a hotel."
+    note: "The second clause carries your real point."
+  - id: fr-concession-admittedly
+    frame: "Admittedly, …. However, …"
+    function: concession
+    register: [formal, neutral]
+    genres: [essay, review]
+    exam_target: {part: W1, subskills: [W1.CA]}
+    also_in: [W2]
+    example: "Admittedly, the new library is far from the centre. However, its opening hours are much longer."
+  - id: fr-concession-much-as
+    frame: "Much as I …, I …"
+    function: concession
+    register: [formal, neutral]
+    genres: [essay, email_letter, review]
+    exam_target: {part: W2, subskills: [W2.LANG]}
+    also_in: [W1, RUE4]
+    example: "Much as I enjoyed the first season, I found the second one rather slow."
+    structure: GS.CONC.MUCH_AS
+  - id: fr-concession-granted
+    frame: "Granted, …, but this does not mean that …"
+    function: concession
+    register: [neutral]
+    genres: [essay, review]
+    exam_target: {part: W1, subskills: [W1.CA]}
+    example: "Granted, the course is expensive, but this does not mean that it is poor value."
+  # --- contrast ---
+  - id: fr-contrast-whereas
+    frame: "…, whereas …"
+    function: contrast
+    register: [formal, neutral]
+    genres: [essay, report, proposal]
+    exam_target: {part: W1, subskills: [W1.ORG]}
+    also_in: [W2, S3]
+    example: "Younger visitors preferred the interactive rooms, whereas older visitors spent longer in the gallery."
+  - id: fr-contrast-on-the-other-hand
+    frame: "On the one hand, …. On the other hand, …"
+    function: contrast
+    register: [neutral]
+    genres: [essay, report]
+    exam_target: {part: W1, subskills: [W1.ORG]}
+    also_in: [S3]
+    example: "On the one hand, the app is free. On the other hand, it shows a lot of adverts."
+    note: "Use 'On the other hand' for a contrasting point, not to add a similar one."
+  - id: fr-contrast-unlike
+    frame: "Unlike …, … ."
+    function: contrast
+    register: [formal, neutral]
+    genres: [review, report]
+    exam_target: {part: W2, subskills: [W2.LANG]}
+    example: "Unlike the earlier model, this camera works well in low light."
+  - id: fr-contrast-by-contrast
+    frame: "…. By contrast, …"
+    function: contrast
+    register: [formal]
+    genres: [report, essay]
+    exam_target: {part: W2, subskills: [W2.ORG]}
+    also_in: [W1]
+    example: "Attendance rose in the spring. By contrast, the autumn sessions were half empty."
+  # --- addition ---
+  - id: fr-addition-not-only
+    frame: "Not only does …, but it also …"
+    function: addition
+    register: [formal, neutral]
+    genres: [essay, proposal, review]
+    exam_target: {part: W1, subskills: [W1.LANG]}
+    also_in: [W2, RUE4]
+    example: "Not only does the bridge shorten the journey, but it also reduces traffic in the old town."
+    structure: GS.INV.NOT_ONLY
+  - id: fr-addition-furthermore
+    frame: "…. Furthermore, …"
+    function: addition
+    register: [formal]
+    genres: [essay, report, proposal]
+    exam_target: {part: W1, subskills: [W1.ORG]}
+    also_in: [W2]
+    example: "The scheme is cheap to run. Furthermore, volunteers can join at any time."
+  - id: fr-addition-what-is-more
+    frame: "…, and what is more, …"
+    function: addition
+    register: [neutral, informal]
+    genres: [email_letter, review]
+    exam_target: {part: W2, subskills: [W2.ORG]}
+    also_in: [S3]
+    example: "The staff were friendly, and what is more, the prices were reasonable."
+  - id: fr-addition-as-well-as
+    frame: "As well as …ing, …"
+    function: addition
+    register: [neutral]
+    genres: [proposal, report, email_letter]
+    exam_target: {part: W2, subskills: [W2.LANG]}
+    example: "As well as cleaning the park, the group planted forty trees."
+  # --- emphasis ---
+  - id: fr-emphasis-it-cleft
+    frame: "It is … that …"
+    function: emphasis
+    register: [formal, neutral, informal]
+    genres: [essay, review, email_letter]
+    exam_target: {part: W1, subskills: [W1.LANG]}
+    also_in: [W2, RUE4, S4]
+    example: "It is the lack of parking, not the price, that keeps people away."
+    structure: GS.CLEFT.IT
+  - id: fr-emphasis-what-cleft
+    frame: "What … is …"
+    function: emphasis
+    register: [neutral, informal]
+    genres: [essay, review, proposal]
+    exam_target: {part: W1, subskills: [W1.LANG]}
+    also_in: [W2, S3]
+    example: "What the town needs is a reliable bus service."
+    structure: GS.CLEFT.WH
+  - id: fr-emphasis-above-all
+    frame: "…, but above all, …"
+    function: emphasis
+    register: [neutral]
+    genres: [essay, review, proposal]
+    exam_target: {part: W1, subskills: [W1.CA]}
+    example: "The hotel is quiet and clean, but above all, it is close to the station."
+  - id: fr-emphasis-by-no-means
+    frame: "… is by no means …"
+    function: emphasis
+    register: [formal]
+    genres: [essay, report]
+    exam_target: {part: W1, subskills: [W1.LANG]}
+    also_in: [RUE2]
+    example: "The result is by no means certain."
+  # --- hedging: matizar, no afirmar más de lo que se sabe ---
+  - id: fr-hedging-tend-to
+    frame: "… tend to …"
+    function: hedging
+    register: [formal, neutral]
+    genres: [essay, report]
+    exam_target: {part: W1, subskills: [W1.CA]}
+    also_in: [W2, S3]
+    example: "Smaller classes tend to produce more discussion."
+  - id: fr-hedging-it-could-be-argued
+    frame: "It could be argued that …"
+    function: hedging
+    register: [formal]
+    genres: [essay]
+    exam_target: {part: W1, subskills: [W1.CA]}
+    example: "It could be argued that the festival brings more noise than income."
+  - id: fr-hedging-to-some-extent
+    frame: "To some extent, …, although …"
+    function: hedging
+    register: [formal, neutral]
+    genres: [essay, report, review]
+    exam_target: {part: W1, subskills: [W1.CA]}
+    also_in: [S4]
+    example: "To some extent, the change has worked, although some users still complain."
+  - id: fr-hedging-appears
+    frame: "There appears to be …"
+    function: hedging
+    register: [formal]
+    genres: [report, proposal]
+    exam_target: {part: W2, subskills: [W2.LANG]}
+    example: "There appears to be little interest in evening classes."
+  # --- cause ---
+  - id: fr-cause-due-to
+    frame: "… is largely due to …"
+    function: cause
+    register: [formal, neutral]
+    genres: [essay, report]
+    exam_target: {part: W1, subskills: [W1.LANG]}
+    also_in: [W2]
+    example: "The delay was largely due to a shortage of drivers."
+  - id: fr-cause-given-that
+    frame: "Given that …, …"
+    function: cause
+    register: [formal, neutral]
+    genres: [essay, proposal, report]
+    exam_target: {part: W1, subskills: [W1.CA]}
+    also_in: [W2, S4]
+    example: "Given that most members work during the day, the meetings should be held in the evening."
+  - id: fr-cause-stems-from
+    frame: "The problem stems from …"
+    function: cause
+    register: [formal]
+    genres: [report, proposal, essay]
+    exam_target: {part: W2, subskills: [W2.LANG]}
+    also_in: [W1]
+    example: "The problem stems from a lack of clear signs."
+  - id: fr-cause-owing-to
+    frame: "Owing to …, …"
+    function: cause
+    register: [formal]
+    genres: [report, email_letter]
+    exam_target: {part: W2, subskills: [W2.LANG]}
+    example: "Owing to heavy rain, the match was postponed."
+  # --- result ---
+  - id: fr-result-as-a-result
+    frame: "…. As a result, …"
+    function: result
+    register: [neutral]
+    genres: [essay, report, proposal]
+    exam_target: {part: W1, subskills: [W1.ORG]}
+    also_in: [W2, S3]
+    example: "The centre opened at weekends. As a result, visitor numbers doubled."
+  - id: fr-result-which-means
+    frame: "…, which means that …"
+    function: result
+    register: [neutral, informal]
+    genres: [email_letter, review, proposal]
+    exam_target: {part: W2, subskills: [W2.ORG]}
+    also_in: [S3]
+    example: "The shop closes at six, which means that many workers cannot use it."
+  - id: fr-result-consequently
+    frame: "…; consequently, …"
+    function: result
+    register: [formal]
+    genres: [report, essay]
+    exam_target: {part: W1, subskills: [W1.ORG]}
+    example: "Few people knew about the survey; consequently, the response rate was low."
+  - id: fr-result-lead-to
+    frame: "… is likely to lead to …"
+    function: result
+    register: [formal, neutral]
+    genres: [essay, proposal]
+    exam_target: {part: W1, subskills: [W1.CA]}
+    also_in: [S4]
+    example: "A shorter lunch break is likely to lead to more mistakes in the afternoon."
+  # --- example ---
+  - id: fr-example-take
+    frame: "Take …, for instance: …"
+    function: example
+    register: [neutral]
+    genres: [essay, review]
+    exam_target: {part: W1, subskills: [W1.CONTENT]}
+    also_in: [S4]
+    example: "Take cycling, for instance: it is cheap, healthy and quiet."
+  - id: fr-example-such-as
+    frame: "…, such as … and …, …"
+    function: example
+    register: [neutral]
+    genres: [essay, report, proposal]
+    exam_target: {part: W1, subskills: [W1.CONTENT]}
+    also_in: [W2]
+    example: "Simple measures, such as better lighting and wider pavements, would help."
+  - id: fr-example-a-case-in-point
+    frame: "A case in point is …"
+    function: example
+    register: [formal]
+    genres: [essay, report]
+    exam_target: {part: W1, subskills: [W1.CONTENT]}
+    example: "Some local markets have become tourist attractions. A case in point is the fish market by the harbour."
+  - id: fr-example-illustrates
+    frame: "This is illustrated by …"
+    function: example
+    register: [formal]
+    genres: [report, essay]
+    exam_target: {part: W2, subskills: [W2.CONTENT]}
+    example: "The demand for courses is illustrated by the long waiting list."
+  # --- recommendation ---
+  - id: fr-rec-recommend-that
+    frame: "I would recommend that … (should) …"
+    function: recommendation
+    register: [formal]
+    genres: [report, proposal]
+    exam_target: {part: W2, subskills: [W2.CA]}
+    example: "I would recommend that the café (should) open an hour earlier."
+    note: "After 'recommend that', use the base form or 'should' + base form."
+  - id: fr-rec-it-would-be-advisable
+    frame: "It would be advisable to …"
+    function: recommendation
+    register: [formal]
+    genres: [report, proposal, email_letter]
+    exam_target: {part: W2, subskills: [W2.CA]}
+    example: "It would be advisable to book the room a month in advance."
+  - id: fr-rec-well-worth
+    frame: "… is well worth …ing"
+    function: recommendation
+    register: [neutral, informal]
+    genres: [review, email_letter]
+    exam_target: {part: W2, subskills: [W2.LANG]}
+    example: "The guided tour is well worth taking."
+  - id: fr-rec-the-best-way
+    frame: "The most effective way to … would be to …"
+    function: recommendation
+    register: [formal, neutral]
+    genres: [proposal, essay]
+    exam_target: {part: W2, subskills: [W2.CA]}
+    also_in: [W1, S4]
+    example: "The most effective way to reduce waste would be to offer refillable bottles."
+  # --- summary ---
+  - id: fr-summary-on-balance
+    frame: "On balance, I believe that …"
+    function: summary
+    register: [formal, neutral]
+    genres: [essay]
+    exam_target: {part: W1, subskills: [W1.CA]}
+    also_in: [S4]
+    example: "On balance, I believe that the benefits of the new timetable outweigh its drawbacks."
+  - id: fr-summary-all-things-considered
+    frame: "All things considered, …"
+    function: summary
+    register: [neutral]
+    genres: [review, essay, email_letter]
+    exam_target: {part: W2, subskills: [W2.ORG]}
+    also_in: [W1]
+    example: "All things considered, the trip was a success."
+  - id: fr-summary-to-sum-up
+    frame: "To sum up, … and …, so …"
+    function: summary
+    register: [neutral]
+    genres: [report, proposal]
+    exam_target: {part: W2, subskills: [W2.ORG]}
+    example: "To sum up, the space is cheap and central, so it is the best option."
+  - id: fr-summary-outweigh
+    frame: "… far outweigh …"
+    function: summary
+    register: [formal]
+    genres: [essay, proposal]
+    exam_target: {part: W1, subskills: [W1.CA]}
+    example: "The advantages of a shared garden far outweigh the extra work."
