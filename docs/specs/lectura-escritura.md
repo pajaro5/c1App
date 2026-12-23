@@ -71,9 +71,9 @@ Usa el mismo flujo que §4.2, pero con una consigna del banco (`exam_items` de W
 
 ### 4.4 Pasada de mejora (CU-44, H-504)
 
-1. **Selección de 3 frases:** el LLM propone hasta 6 candidatas con un rasgo cada una. Un filtro determinista se queda con 3 y les da prioridad en este orden: rasgos del plan, chunks `produced_cued`, rasgos no sugeridos en los últimos 3 textos. Se descarta cualquier rasgo que no encaje en el registro (RN-25) o que el estudiante haya descartado 3 veces en ese género (2a).
+1. **Selección de 3 frases:** el LLM propone hasta 6 candidatas con un rasgo cada una. Un filtro determinista se queda con 3 y les da prioridad en este orden: rasgos del plan, marcos cuya función aparece en su forma B2 simple (`upgrades_from`, RN-94), chunks `produced_cued`, rasgos no sugeridos en los últimos 3 textos. Solo marcos desbloqueados (RN-93) y con el género en su `use` (RN-95). Se descarta cualquier rasgo que no encaje en el registro (RN-25) o que el estudiante haya descartado 3 veces en ese género (2a).
 2. **Ejemplo con otro contenido:** el ejemplo no puede compartir con la frase del estudiante ningún sustantivo, verbo ni adjetivo (comparación de lemas). Si comparte alguno, se regenera.
-3. **Verificación del rasgo:** se usa un patrón por rasgo cuando existe (`content/grammar/patterns.yaml`; por ejemplo, la inversión empieza con un adverbio negativo seguido de un auxiliar). Si no hay patrón, se usa el LLM. Hay 2 pistas como máximo.
+3. **Verificación del rasgo:** se usa un patrón por rasgo cuando existe (`content/grammar/patterns.yaml`; por ejemplo, la inversión empieza con un adverbio negativo seguido de un auxiliar). Si no hay patrón, se usa el LLM, como en la cohesión invisible (`GS.COH.*`, RN-96). Hay 2 pistas como máximo.
 4. **Comparación v1 → v2:** cuenta los rasgos objetivo distintos de cada versión, las métricas de complejidad y la banda de cada criterio (evaluacion.md).
 
 ## 5. Reglas de negocio nuevas

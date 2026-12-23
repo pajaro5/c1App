@@ -147,6 +147,7 @@ La cola del día se genera **en el cliente** al abrir la app por primera vez en 
    - Máximo `RN-01` (10 por defecto).
    - Núcleo PHaVE: máximo `min(ritmo, mitad de los nuevos)` (ritmo por defecto 4; H-202), de la banda activa, en orden de rango y número de acepción.
    - **RN-64 (nueva). Dos acepciones nuevas del mismo phrasal verb no entran el mismo día** (interferencia). Pasa a la siguiente del orden.
+   - **Marcos y estructuras (C-07):** primero los activados por noticing (RN-94), luego el `seed_order`; un marco de ola 2 solo si su función ya desbloqueó la ola (RN-93). Detalle en `funciones-estructuras.md`.
    - Si los vencidos superan el presupuesto de repaso, ese día no entran nuevos **[Pablo]**: evita la bola de nieve.
 5. **Actividad de cada turno:** pista que vence (§3.3) → actividades válidas para el estado y la pista → la **usada hace más tiempo** con ese ítem → si el planificador marca una brecha, la que lleva la etiqueta de esa parte del examen.
 6. **Intercalado:** nunca dos turnos seguidos de la misma actividad ni dos acepciones del mismo verbo seguidas. Si no se puede, se acepta el mejor orden posible.
