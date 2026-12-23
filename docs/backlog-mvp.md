@@ -27,7 +27,7 @@
 | S-DEV | El desarrollo empieza en enero de 2027, con iteraciones de 2 semanas. | Las fechas de §7 son indicativas. Si el desarrollo es a medio tiempo, cada iteración dura el doble. | Se sepa quién programa y con qué dedicación. |
 | S-ROL | Durante el MVP Pablo es el primer estudiante y también su propio tutor. | La consola del tutor se prueba con datos reales desde el principio, aunque sea un solo usuario. | Entre el primer estudiante externo. |
 | S-LIC | Las listas léxicas (PHaVE y otras) son de uso libre (confirmado por Pablo, D8). | Se importa PHaVE sin bloqueo; la app sigue citando la fuente (RN-27). | — |
-| S-AI | El proveedor de LLM y de ASR no está elegido. | Todo se construye contra los puertos con `AI_MODE=fake`. Elegir proveedor es una tarea de la iteración 4 (H-410). | — |
+| S-AI | Decididos el 2026-12-22: voz con Azure AI Speech y Google de respaldo (ADR-034); LLM con DeepSeek (ADR-039). | Todo se construye contra los puertos con `AI_MODE=fake`. Los adaptadores reales y la calibración son de la iteración 4 (H-410, H-412). | Antes de pasar a `AI_MODE=real`: pedir la exclusión del entrenamiento a DeepSeek (P0-32). |
 
 ## 2. Hilo mínimo
 
@@ -53,7 +53,7 @@ La arquitectura v0.1 construía la consola del tutor **antes** del ciclo de lect
 
 | Iteración | Orden recomendado (este backlog) | Orden alternativo |
 |---|---|---|
-| 3 | Lectura y captura (H-301 a H-304) | Evaluación con rúbrica y bloques 2 y 3 (H-410, H-411, H-401 a H-404) |
+| 3 | Lectura y captura (H-301 a H-304) | Evaluación con rúbrica y bloques 2 y 3 (H-410, H-411, H-412, H-401 a H-404) |
 | 4 | Evaluación con rúbrica y bloques 2 y 3 | Tutor y privacidad (H-601 a H-608) → **R3 en la semana 10** |
 | 5 | Comprensión y escritura (H-501 a H-504) → **R2 en la semana 12** | Lectura y captura |
 | 6 | Tutor y privacidad → **R3 en la semana 14** | Comprensión y escritura → **R2 en la semana 14** |
@@ -592,9 +592,45 @@ Escenario: Límite diario (RN-01)
 
 ### Iteración 4 · Motor de evaluación y evaluación inicial completa (camino a R2)
 
-**H-410 · Elegir proveedor de LLM y ASR** · S
-Como responsable del producto, quiero comparar 2 proveedores en costo, calidad y política de datos (sin entrenamiento con nuestros datos), para conectar el adaptador real.
-- Dependencias: — · Entregable: un ADR nuevo en la arquitectura.
+**H-410 · Adaptador de LLM (DeepSeek) y calibración** · M *(v0.8.19: el proveedor ya está elegido en ADR-039)*
+Como responsable del producto, quiero conectar DeepSeek con datos minimizados y calibrarlo con las anclas, para confiar en sus bandas.
+- Spec: `docs/specs/llm.md` · Dependencias: C-04, P0-18
+```gherkin
+Escenario: Minimización
+  Dado un ensayo que incluye el correo del estudiante
+  Cuando se envía a evaluar
+  Entonces el texto enviado contiene "[redacted]" en lugar del correo
+
+Escenario: Sin autorización de transferencia (RN-69)
+  Dado un estudiante que no autorizó el procesamiento en China
+  Cuando entrega un ensayo
+  Entonces no se llama al LLM y la producción va al tutor
+
+Escenario: Calibración
+  Dado el set de anclas de C-04
+  Cuando se evalúa con deepseek-flash
+  Entonces al menos el 80 % de las bandas coincide ±1 con la nota de Pablo
+```
+
+**H-412 · Adaptadores de voz y gateway de IA** · M *(v0.8.19, P0-27)*
+Como estudiante, quiero que mi grabación se evalúe aunque el servicio principal falle, sin que el costo se dispare, para confiar en el feedback de Speaking.
+- Spec: `docs/specs/voz.md` · ADR-034 · Dependencias: — · Lo usan H-403, CU-13 y CU-43
+```gherkin
+Escenario: Prosodia solo en inglés americano
+  Dado un estudiante con speech_locale "en-GB"
+  Cuando entrega un long turn
+  Entonces la evaluación no tiene prosodia y dice que la comentará el tutor
+
+Escenario: Sin fallback para evaluar
+  Dado que Azure no responde
+  Cuando se evalúa una grabación
+  Entonces queda "pending", el job se reintenta y la grabación no se pierde
+
+Escenario: Tope de voz
+  Dado que un estudiante llegó al tope del mes
+  Cuando abre shadowing
+  Entonces se ofrece sin evaluación, pero su Speaking evaluado sigue funcionando
+```
 
 **H-411 · Evaluar producción con rúbrica (asíncrono)** · L
 Como estudiante, quiero bandas por criterio con evidencia citada de mi texto, para saber qué hice bien y qué mejorar.
@@ -640,7 +676,7 @@ Escenario: Bandas provisionales (RN-46)
 
 **H-403 · Bloque 3: Speaking grabado** · M
 Como estudiante, quiero grabar un long turn de 1 minuto y 2 respuestas de Part 4, para que la app estime mi Speaking.
-- CU: CU-02g, CU-24b · `ExamTarget`: Speaking 2 y 4 · Dependencias: H-410
+- CU: CU-02g, CU-24b · `ExamTarget`: Speaking 2 y 4 · Dependencias: H-410 (bandas con rúbrica), H-412 (voz)
 ```gherkin
 Escenario: Consentimiento de voz
   Dado que el estudiante no ha dado consentimiento de voz

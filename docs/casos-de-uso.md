@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.9. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.10. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.10 (P0-27):** nuevas **RN-67** (prosodia solo en `en-US`), **RN-68** (la evaluación de pronunciación no tiene sustituto: si falla, queda pendiente) y **RN-69** (sin autorización de transferencia internacional no se usa el LLM). El evaluador LLM es DeepSeek (ADR-039). Actores de voz precisados con ADR-034 (`docs/specs/voz.md`).
 
 **Cambios en v0.8.9 (P0-16):** CU-22 y CU-22a especificados en `docs/specs/sync.md` (CU-22a: solo los borradores editados en dos dispositivos llegan al aprendiz; todo lo demás se resuelve solo).
 
@@ -53,7 +55,7 @@
 | **Administrador/Curador** | Primario, humano | Mantiene el banco léxico y calibra el evaluador. En n = 1 es Pablo. | Que la evaluación sea confiable y el contenido tenga nivel C1. |
 | **Reloj del sistema** | Primario, temporal | Dispara la cola diaria, los recordatorios y la tarea semanal. | Que la práctica espaciada ocurra a tiempo. |
 | **Evaluador LLM** | Secundario, sistema externo | Evalúa producción abierta con rúbrica y muestras ancla. | — |
-| **Servicio de voz (ASR)** | Secundario, sistema externo | Transcribe con marcas de tiempo por palabra y aporta datos de prosodia. | — |
+| **Servicio de voz (ASR)** | Secundario, sistema externo | Transcribe con marcas de tiempo por palabra y evalúa pronunciación; prosodia solo en inglés americano. Azure AI Speech, con Google de respaldo solo para transcribir (ADR-034). | — |
 | **Banco léxico de referencia** | Secundario, sistema externo | EVP, Academic Collocation List, PHRASE List (uso libre, D8 cerrada; cita obligatoria). | — |
 | **Tutor** *(v0.4)* | Primario, humano | Ve el progreso de sus estudiantes vinculados, ajusta el plan de cada uno dentro de las guardas y revisa producciones. | Que cada estudiante llegue a su meta con el menor tiempo de tutor posible. |
 
@@ -1113,6 +1115,9 @@ Escenario: Reconocer no basta para subir de estado
 - **RN-62 (v0.8.7).** Fallo repetido = 2 `again` seguidos en la misma pista; baja exactamente un nivel, nunca por debajo de `noticed`.
 - **RN-63 (v0.8.7).** `transferred` no es terminal: sigue en mantenimiento productivo y un fallo repetido lo devuelve a `produced_free`.
 - **RN-64 (v0.8.7).** Dos acepciones nuevas del mismo phrasal verb no entran a la cola el mismo día.
+- **RN-67 (v0.8.10).** La prosodia se puntúa automáticamente solo si el estudiante habla en inglés americano (`speech_locale = en-US`). En inglés británico se puntúan precisión, fluidez y completitud, y la prosodia la comenta el tutor (D3, D7; `docs/specs/voz.md` §2).
+- **RN-68 (v0.8.10).** Si el servicio de voz no puede evaluar una grabación, la evaluación queda pendiente y se reintenta; nunca se sustituye por una puntuación de otro proveedor ni por una estimación.
+- **RN-69 (v0.8.10).** Si el estudiante no autoriza que sus textos se procesen en el servicio de LLM (DeepSeek, en China), el LLM no evalúa sus producciones: van directo a la revisión del tutor, y sin tutor quedan con autoevaluación guiada (`docs/specs/llm.md` §3).
 - **Especificación ejecutable:** `docs/specs/srs.md` (tabla estado × evento, parámetros FSRS, mapeo `map-v1`, generador de cola y Gherkin).
 
 **Por qué es crítico:** es la pieza que une pedagogía y motor. Es lo primero que conviene validar en el prototipo Mago de Oz con Anki.

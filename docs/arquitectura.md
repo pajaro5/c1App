@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.3.9
+**Estado:** Borrador v0.4.0
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.4.0 (P0-27, voz y LLM):** ADR-034 decidido para voz: Azure AI Speech principal (TTS, ASR y evaluación de pronunciación), Google Cloud de respaldo, ElevenLabs solo para generar audio de contenido. Nuevo puerto `SpeechSynthesizer`, gateway de IA con presupuesto y fallback, esquema `ai`, `assessment.speech_assessments`, `learner.profiles.speech_locale`, variables de voz (§10). Especificación completa en `docs/specs/voz.md`. El LLM queda en **ADR-039**: DeepSeek, decisión de Pablo (`docs/specs/llm.md`).
 
 **Cambios en v0.3.9 (P0-15):** convenciones de la API, catálogo de endpoints de R0–R1 y de mutaciones de sync, catálogo de eventos, outbox con reintentos y cola de errores en `docs/specs/api-eventos.md`. Correcciones: `TutorReviewCompleted` pasa a `TutorReviewRecorded` de assessment; la primera `WeeklyReview` se crea con bloque 3 completo y tutor activo, en cualquier orden (§5, §6.4).
 
@@ -150,14 +152,17 @@ Cada módulo es dueño de su esquema en PostgreSQL. **Ningún módulo lee las ta
 
 | Puerto | Uso | Adaptador inicial | Notas |
 |---|---|---|---|
-| `LlmEvaluator` | Rúbricas, preguntas del capítulo, pasada de mejora, validación de ítems | Proveedor LLM elegido | Salida en JSON validada con esquema; temperatura baja; versión de prompt registrada |
-| `SpeechRecognizer` | Speaking, shadowing | Servicio ASR con marcas de tiempo por palabra | Audio solo si el estudiante lo entrega |
+| `LlmEvaluator` | Rúbricas, preguntas del capítulo, pasada de mejora, validación de ítems | DeepSeek (ADR-039, `docs/specs/llm.md`) | Salida en JSON validada con esquema; temperatura baja; versión de prompt registrada |
+| `SpeechRecognizer` | Speaking, shadowing: transcripción y evaluación de pronunciación | Azure AI Speech; Google solo transcribe (ADR-034) | Audio solo si el estudiante lo entrega; prosodia solo en `en-US` (`docs/specs/voz.md`) |
+| `SpeechSynthesizer` *(v0.4.0)* | Audio del banco (pregenerado) y frases dinámicas con caché | Azure; Google de respaldo; ElevenLabs solo en scripts de contenido | `docs/specs/voz.md` §3–4 |
 | `TextRecognizer` | OCR de la página del libro | Tesseract en el navegador (MVP) | La foto no sale del dispositivo en el MVP |
 | `Mailer` | Enlaces mágicos, alertas | Proveedor SMTP transaccional | — |
 | `IdentityProvider` | Inicio de sesión | Google OIDC + enlace mágico | — |
 | `LmsLaunch` *(futuro)* | Entrar desde Moodle/Canvas | LTI 1.3 | Fuera del MVP |
 
 Todos los puertos tienen un **adaptador falso** para tests y desarrollo sin conexión a servicios pagos.
+
+*v0.4.0:* los puertos de IA (`LlmEvaluator`, `SpeechRecognizer`, `SpeechSynthesizer`) pasan por un **gateway de IA** (esquema `ai`) que aplica el presupuesto por estudiante, reintentos, fallback y el registro de gasto (`docs/specs/voz.md` §6).
 
 ---
 
@@ -444,7 +449,8 @@ create table learner.profiles (
   timezone text not null default 'America/Bogota',  -- IANA; define el "día" del aprendiz (RN-61)
   session_target_minutes int not null default 18 check (session_target_minutes between 5 and 60),
   new_items_per_day int not null default 10,        -- RN-01
-  core_pace_per_day int not null default 4          -- H-202
+  core_pace_per_day int not null default 4,         -- H-202
+  speech_locale text not null default 'en-US' check (speech_locale in ('en-US','en-GB'))  -- v0.4.0: prosodia solo en en-US (docs/specs/voz.md)
 );
 -- v0.3.6 (P0-12, P0-17): ver docs/specs/srs.md
 create table learner.learner_items (
@@ -666,7 +672,9 @@ En local se trabaja **sin ninguna credencial real**. Las de Google, SMTP y Digit
 | `EMAIL_SERVER_USER` / `EMAIL_SERVER_PASSWORD` | Vacías | Secreto del servidor |
 | `EMAIL_FROM` | `C1 App <no-reply@c1app.test>` | Remitente del dominio real |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Vacías: botón oculto | Secreto del servidor |
-| `AI_MODE` | `fake` (ADR-031) | `real` cuando se elija proveedor (ADR-034) |
+| `AI_MODE` | `fake` (ADR-031) | `real` |
+| Voz: `SPEECH_PRIMARY`, `SPEECH_FALLBACK`, `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `GOOGLE_APPLICATION_CREDENTIALS`, `AI_VOICE_BUDGET_USD_PER_LEARNER`, `TTS_CACHE_BUCKET` | `fake` y vacías | Ver `docs/specs/voz.md` §8 (ADR-034) |
+| LLM: `LLM_PROVIDER`, `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `LLM_MODEL`, `AI_LLM_BUDGET_USD_PER_LEARNER` | `fake` y vacías | Ver `docs/specs/llm.md` §6 (ADR-039) |
 | `BOOTSTRAP_ADMIN_EMAIL` | `admin@example.test` | Correo del admin real |
 
 **Dónde viven los secretos de producción:** en los *secrets* de GitHub Actions y en el `.env` del Droplet, configurados por Pablo. **Nunca** en el repositorio ni en el Kanban. El runbook de dominio, SMTP y OAuth se escribe con el despliegue (P0-32, H-003).
@@ -741,6 +749,7 @@ flowchart LR
 - **Caché** de resultados deterministas (por ejemplo, validación de ítems del banco).
 - **Asíncrono** para textos largos; síncrono solo para respuestas cortas.
 - Con 20 estudiantes, una producción larga por semana y unas decenas de respuestas abiertas cortas por estudiante, el gasto es bajo; el panel de administración muestra el gasto real por semana.
+- *v0.4.0:* **voz** estimada en ~USD 2 por estudiante y mes, con tope de USD 3: al llegar al tope se pausan el shadowing y el TTS dinámico, nunca el Speaking evaluado. Cada llamada queda en `ai.usage_ledger` (`docs/specs/voz.md` §6–7).
 
 ---
 
@@ -757,7 +766,8 @@ flowchart LR
 | **031** | **Adaptadores falsos** para todos los servicios externos, por defecto en desarrollo y tests | Usar servicios reales siempre | Desarrollo sin costo; tests deterministas |
 | **032** | **OCR en el navegador** para el MVP | OCR en el servidor | Sin costo; la foto del libro no sale del dispositivo |
 | **033** *(v0.2)* | **Contenido como datos versionados en el repositorio** (`content/`, YAML o JSON) validado con Zod en CI (`pnpm content:validate`) e importado con un script idempotente | Editor de contenido en la app; hoja de cálculo externa | El experto trabaja en paralelo al código; cada cambio tiene historia y revisión; ningún ítem sin `ExamTarget` ni estado de validación llega a producción. Un editor en la app se reconsidera con más de un autor de contenido |
-| **034** *(v0.2)* | **Proveedor de LLM y ASR: pendiente** (historia H-410, iteración 4). Criterios: calidad con la rúbrica y las muestras ancla, salida JSON fiable, costo por estudiante y mes, sin entrenamiento con los datos enviados, ubicación de los datos | — | Hasta entonces todo funciona con los adaptadores falsos (ADR-031) |
+| **034** *(v0.4.0)* | **Voz:** Azure AI Speech como principal (TTS, ASR y evaluación de pronunciación, con prosodia solo en `en-US`); Google Cloud TTS y STT de respaldo, sin evaluación; ElevenLabs solo TTS fuera de línea para contenido; Edge TTS no es proveedor de producción (`docs/specs/voz.md`) | ElevenLabs principal; Google principal; solo Edge TTS | Único proveedor con evaluación de pronunciación y prosodia además de TTS y ASR; un solo DPA para lo que toca la voz del estudiante; en tiempo real no guarda audio. Decisión de Pablo, 2026-12-22 (P0-27, tarjetas #59 y #119) |
+| **039** *(v0.4.0)* | **LLM: DeepSeek** por la API oficial, **solo `deepseek-flash`** para todos los usos. Datos minimizados y sin identificadores; exclusión del entrenamiento pedida por escrito; autorización de transferencia internacional del estudiante; sin fallback de LLM (queda pendiente); calibración con las anclas antes de mostrar bandas (`docs/specs/llm.md`) | Claude (Sonnet + Haiku); Gemini Flash; OpenAI | Costo más bajo (< USD 0,10 por estudiante y mes) y continuidad con el uso previo de Pablo. Riesgo aceptado: datos procesados en China con una política que permite entrenar. Mitigado con minimización, exclusión, autorización y la puerta de salida del puerto. Decisión de Pablo, 2026-12-22 (P0-27) |
 | **035** *(v0.3)* | **Identidad y roles:** persona y rol separados (`user_roles` N:M); en el MVP una cuenta = un rol; admin con capacidades `platform` y `curator`; registro cerrado por invitación; primer admin por comando de arranque (§11.1) | Columna única `users.role`; una cuenta con selector de rol | Separa claramente quién aprende y quién revisa; evita la autotutoría dentro de una cuenta; el multirol futuro no exige migración. Decisión de Pablo, 2026-12-21 (P0-03) |
 | **036** *(v0.3.2)* | **Aprendibilidad inferida por el tutor:** `lexical_senses.learnability` llega nula de la importación; la asigna un tutor con la evidencia de sus estudiantes, con autor, fecha y motivo; solo afecta siembras futuras. Fuente de PHaVE: la lista oficial (ADR-013 de la propuesta) | Etiquetas externas (PHaVE 2.0, PHaVE Dictionary); calcularla solo con FSRS | La lista oficial no trae la etiqueta; la transparencia depende del aprendiz; el tutor decide con datos reales. Decisión de Pablo, 2026-12-21 (P0-37, tarjeta #75) |
 | **037** *(v0.3.4)* | **Desarrollo local sin credenciales reales:** enlace mágico contra Mailpit; Google solo si hay variables; ningún atajo de inicio de sesión; secretos solo en el servidor (§10.1.1) | Usuario de desarrollo que salta la autenticación; usar SMTP y Google reales en local | Se prueba el flujo real de punta a punta sin gasto ni secretos en los PC; un atajo de login es una puerta trasera que acaba en producción. Pablo decidió que las credenciales reales son solo para el servidor (2026-12-22, P0-07); el diseño local es del arquitecto |
@@ -790,7 +800,7 @@ Sigue `backlog-mvp.md`, que tiene las historias (H-xxx) con sus criterios de ace
 | 1 | Importación PHaVE, modelo de ítems con dos pistas, `ExamTarget` obligatorio, bloque 1 de la evaluación, plan provisional | CU-47, CU-02 (bloque 1), CU-03, CU-59 | content, learner, assessment, planning | — |
 | 2 | Intento y FSRS, cola diaria con siembra PHaVE, 3 actividades tipo H5P, sesión diaria, sin conexión y sincronización, repertorio | CU-14, CU-09, CU-45, CU-31 (primer encuentro del núcleo), CU-11, CU-10, CU-22, CU-19 | learner, activities | **R1 · Práctica diaria** (sem. 8) |
 | 3 | Libro y pasaje privado, lector con captura, triage y chunk, primer encuentro | CU-36, CU-05, CU-29, CU-30, CU-31 | content, learner | — |
-| 4 | Proveedor de LLM y ASR (ADR-034), evaluación con rúbrica asíncrona, bloques 2 y 3, resultado de la evaluación | CU-16, CU-02 (bloques 2 y 3), CU-59 | assessment, planning | — |
+| 4 | Adaptadores de LLM (ADR-039) y de voz (ADR-034) con calibración, evaluación con rúbrica asíncrona, bloques 2 y 3, resultado de la evaluación | CU-16, CU-02 (bloques 2 y 3), CU-59 | assessment, planning | — |
 | 5 | Preguntas del capítulo, planificar antes de escribir, producción creativa, pasada de mejora | CU-32, CU-15b, CU-33, CU-44 | activities, assessment | **R2 · Ciclo del capítulo** (sem. 12) |
 | 6 | Vínculo tutor–estudiante, panel, detalle, revisión de producción, revisión semanal, validación del plan inicial, exportar y borrar | CU-55, CU-49, CU-50, CU-52, CU-56, CU-60, CU-24 | identity, tutoring, assessment | **R3 · Listo para otros estudiantes** (sem. 14) |
 | 7 | Ajustes con guardas, práctica UoE 1–4, mapa de conocimiento, progreso y trayectoria | CU-51, CU-51c, CU-37, CU-57, CU-48 | planning, analytics | **R4 · MVP completo** (sem. 16) |
