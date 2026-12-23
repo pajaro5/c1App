@@ -1,0 +1,28 @@
+id: ANC-W1-ESS-07
+genre: essay
+part: 1
+set: calibration
+task_ref: PW-1
+text: |
+  Few urban problems generate as much frustration as traffic. Congestion wastes time, pollutes the air and makes streets less pleasant for everyone, yet persuading drivers to give up their cars has proved remarkably difficult. Of the measures discussed by the panel, safer cycle lanes and higher parking charges represent two very different philosophies: one invites, the other deters.
+
+  Investing in protected cycle lanes addresses what is arguably the main reason people avoid cycling. As one panellist put it, nobody will cycle if it feels dangerous, and a painted line next to fast-moving traffic offers little reassurance. Where cities have built physically separated routes, cycling has often grown rapidly. The limitation, of course, is that cycling suits short journeys by reasonably fit people; it does little for the elderly, for parents with several children or for those commuting long distances.
+
+  Raising parking charges works the other way round. It makes driving less convenient and generates revenue that can be reinvested in alternatives. Its weakness lies in fairness rather than effectiveness: those who depend on their cars for work or because public transport does not reach them simply end up paying more.
+
+  On balance, I believe higher parking charges would have the greater impact, provided the income is visibly spent on alternatives such as cycle lanes and better buses. A price signal changes behaviour quickly, whereas infrastructure takes years to build. What matters most, however, is that drivers are offered a genuine alternative, or the measure will be resented rather than respected.
+words: 250
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

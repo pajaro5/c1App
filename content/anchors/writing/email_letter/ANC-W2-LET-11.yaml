@@ -1,0 +1,35 @@
+id: ANC-W2-LET-11
+genre: email_letter
+part: 2
+set: prompt
+task_ref: AT-L1
+text: |
+  Dear Ms Harper,
+
+  I am writing to give you some feedback about the photography course that I did at the Arts Centre last weekend.
+
+  First of all, I would like to say that I really enjoyed the course. The most useful part was the practical session in the park, because we could try the techniques that the teacher explained in the morning. I learned how to use the manual mode and how to take better photos when there is not much light. The teacher was very patient and he answered all our questions.
+
+  On the other hand, there are some things that could be better. The group was too big, so it was difficult to get personal attention. In addition, the Sunday session had too much theory and it was quite tiring. I think it would be better to have more practical activities and shorter explanations. It would also be useful to have some written notes to review at home.
+
+  In spite of these problems, I would recommend this course to other people, especially to beginners like me. The teacher is excellent and you can learn a lot in only two days.
+
+  I hope my comments will help you to improve the course in the future.
+
+  Yours sincerely,
+  Marta Gil
+words: 210
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

@@ -1,0 +1,35 @@
+id: ANC-W2-LET-05
+genre: email_letter
+part: 2
+set: calibration
+task_ref: AT-L1
+text: |
+  Dear Ms Harper,
+
+  Thank you for inviting feedback on the weekend photography course I attended earlier this month. I thoroughly enjoyed it, and I hope the following comments will be of use as you plan future sessions.
+
+  Without question, the highlight was the outdoor workshop on Saturday afternoon. Daniel's decision to take us to the riverside at golden hour, rather than simply describing how light changes, made the principles of exposure click for me in a way no textbook ever has. His habit of reviewing each participant's shots on the spot was equally valuable: hearing precisely why one image worked and another did not was far more instructive than general advice.
+
+  That said, a couple of changes would, I think, make a good course even better. The Sunday theory session tried to cover a great deal of ground in a short time, and by midday many of us were visibly flagging. Breaking it into shorter blocks, interspersed with brief practical tasks, might help the material sink in. In addition, with nearly twenty participants, Daniel was stretched rather thin; capping the group at twelve, or bringing in an assistant, would allow everyone the individual attention that proved so beneficial on Saturday.
+
+  Would I recommend the course? Wholeheartedly, and I already have, to two colleagues. It is ideal for anyone who owns a decent camera but has never ventured beyond automatic mode, and it represents excellent value for money.
+
+  Many thanks again to you and your team.
+
+  Kind regards,
+  Elena Ruiz
+words: 249
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

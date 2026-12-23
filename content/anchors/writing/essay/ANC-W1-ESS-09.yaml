@@ -1,0 +1,30 @@
+id: ANC-W1-ESS-09
+genre: essay
+part: 1
+set: calibration
+task_ref: PW-1
+text: |
+  Reducing the number of cars on city streets has become one of the defining challenges for local governments. Among the proposals raised by the panel, cheaper public transport stands out as the most promising, and it deserves to be examined in some depth.
+
+  Lowering fares tackles the decision that every commuter makes each morning: which option is cheaper and more convenient? When a monthly pass costs significantly less than fuel and parking, the car loses much of its appeal. Several European cities that have experimented with free or heavily discounted transport have reported a noticeable rise in passenger numbers, although the effect on car use has sometimes been more modest than expected. This suggests that price must go hand in hand with reliability: frequent, punctual services are what ultimately convince people that they can do without a car.
+
+  There is also a question of fairness. Unlike measures that penalise drivers, cheaper fares benefit those on lower incomes, who are often the most dependent on buses in the first place. In this sense, the policy reduces traffic while simultaneously making the city more accessible to everyone.
+
+  Naturally, the cost to the public budget is considerable, and it would need to be funded through other sources, perhaps a congestion charge or contributions from employers.
+
+  For all these reasons, I am convinced that making public transport cheaper is the most effective way to persuade people to use their cars less, provided it is accompanied by a genuine improvement in the quality of the service.
+words: 251
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

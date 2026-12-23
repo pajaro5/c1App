@@ -1,0 +1,35 @@
+id: ANC-W2-LET-16
+genre: email_letter
+part: 2
+set: calibration
+task_ref: AT-L2
+text: |
+  Dear Editor,
+
+  Your report on the council's proposal to reduce the library's opening hours makes depressing reading, not least because the argument offered in its favour seems to rest on a misunderstanding of what a public library is for.
+
+  Councillors speak of the library as though it were a shop whose evening trade no longer justifies the cost of the lights. Yet its value cannot be measured in loans alone. It is where children who have no books at home discover reading, where newcomers to the town learn the language and find their feet, and where students whose homes offer neither quiet nor space can work in peace. These are not marginal benefits; they are precisely what a community library exists to provide, and they cannot simply be rescheduled to suit the council's budget.
+
+  I do not dispute that money is short. Nonetheless, the claim that evening visitors are few deserves closer scrutiny. Evening hours were already reduced two years ago and have barely been publicised since, so it is hardly surprising that usage has fallen. To cut the service further on that basis would be to create a self-fulfilling prophecy.
+
+  There are, moreover, alternatives that would spare the library without straining the budget. Co-locating other council services in the building would share its running costs; partnerships with the local college could bring in both funding and volunteers; and a modest fee for hiring rooms after hours would generate income while keeping the doors open.
+
+  I would urge the council to treat the library not as a cost to be trimmed but as an investment to be protected.
+
+  Yours faithfully,
+  Helen Price
+words: 272
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft

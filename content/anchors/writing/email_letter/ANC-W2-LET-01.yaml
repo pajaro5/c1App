@@ -1,0 +1,35 @@
+id: ANC-W2-LET-01
+genre: email_letter
+part: 2
+set: calibration
+task_ref: AT-L1
+text: |
+  Dear Ms Harper,
+
+  I am writing to give you my feedback about the weekend photography course that I attended last month at the Arts Centre.
+
+  In general, I enjoyed the course very much. The most useful part for me was the practical session on Saturday afternoon, when we went to the park and took photos with natural light. The teacher, Daniel, explained clearly how to use the aperture and the shutter speed, and he gave us individual advice. Before the course I always used the automatic mode, but now I feel more confident to change the settings myself.
+
+  However, I think some things could be improved. First, the group was quite big, almost twenty people, so sometimes we had to wait a long time to ask questions. Second, the theory session on Sunday morning was too long and a bit boring, because there were a lot of slides and not many examples. It would be better to have more practice and less theory. Also, it would be nice to receive the materials by email after the course.
+
+  Despite these problems, I would recommend the course to other people, especially beginners who want to learn the basics of photography in a short time. The price is reasonable and the teacher is very professional.
+
+  Thank you for organising this course. I hope my comments are useful.
+
+  Yours sincerely,
+  Laura Méndez
+words: 228
+origin: synthetic
+bands:
+  content: null
+  communicative_achievement: null
+  organisation: null
+  language: null
+justification:
+  content: ''
+  communicative_achievement: ''
+  organisation: ''
+  language: ''
+graded_by: null
+graded_at: null
+status: draft
