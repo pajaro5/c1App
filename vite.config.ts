@@ -5,7 +5,17 @@ export default defineConfig({
 	plugins: [sveltekit()],
 	server: {
 		watch: {
-			ignored: ['**/..ui-check*', '**/.ui-check*', '**/*.tmpdir/**', '**/test-results/**', '**/playwright-report/**']
+			ignored: [
+				'**/..ui-check*',
+				'**/.ui-check*',
+				'**/*.tmpdir/**',
+				// Los helpers de tests crean directorios ocultos `.foo.tmpdir` dentro de tests/;
+				// Vite no los excluía y un EBUSY tumbaba el servidor de desarrollo.
+				'**/.*.tmpdir/**',
+				'**/*tmpdir*/**',
+				'**/test-results/**',
+				'**/playwright-report/**'
+			]
 		}
 	},
 	test: {
