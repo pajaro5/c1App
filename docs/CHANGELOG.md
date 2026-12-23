@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.21` | 2026-12-22 | v0.8.6 | v0.8.12 | v0.4.2 | v0.2 | 20 |
 | `docs-v0.8.20` | 2026-12-22 | v0.8.6 | v0.8.11 | v0.4.1 | v0.2 | 20 |
 | `docs-v0.8.19` | 2026-12-22 | v0.8.6 | v0.8.10 | v0.4.0 | v0.2 | 20 |
 | `docs-v0.8.18` | 2026-12-22 | v0.8.6 | v0.8.9 | v0.3.9 | v0.2 | 20 |
@@ -24,6 +25,25 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.21` · P0-11 Seguridad de la PWA (ADR-040)
+
+**Cambió:**
+- Nueva `docs/specs/pwa-seguridad.md`, con seis amenazas: dispositivo compartido, dispositivo perdido, fuga de caché entre roles, XSS, CSRF y cliente viejo.
+- Service worker: solo el app shell y los recursos públicos van a caché; `/api` y `/tutor` y `/admin` nunca se guardan; `Cache-Control: no-store` en todo lo autenticado.
+- Sesión sin conexión con marcador de 7 días. `session_expired` conserva la cola; `session_revoked` la borra sin subirla.
+- Cerrar sesión borra la base local; sin red, el estudiante decide (borrar exige escribir `DELETE`). Nuevo CU-01 \*b: cerrar sesión en todos los dispositivos.
+- Sin cifrado local propio (razonado en §4.3). Aviso de instalación en iOS por el borrado de Safari a los 7 días.
+- CSP con nonce y sin terceros, HSTS, `Permissions-Policy`, CSRF y XSS (prohibido `{@html}` con texto de usuario o de IA).
+- Actualización controlada de la PWA. 7 tests de seguridad en Playwright.
+- Arquitectura v0.4.2 (ADR-040, §11), casos de uso v0.8.12, sync.md §3.2 y §7, backlog H-205.
+
+**Decisiones de Pablo (2026-12-22), marcadas [Pablo] en la spec:**
+- Borrar sin subir cuando la sesión se revoca.
+- Sin cifrado local en el MVP.
+
+**Qué revisar:** `docs/specs/pwa-seguridad.md`.
+**Tarjetas afectadas:** P0-11 (#43), H-001, H-004, H-205, P0-32 (cabeceras en Caddy).
 
 ## 2026-12-22 · `docs-v0.8.20` · P0-28 Captura, triage y primer encuentro
 

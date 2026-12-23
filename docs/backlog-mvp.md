@@ -465,6 +465,7 @@ Escenario: Cierre
 **H-205 · Sin conexión y sincronización** · L
 Como estudiante, quiero practicar en el bus sin señal y que todo se suba después, para no depender de la conexión.
 - CU: CU-10 (4e), CU-22, CU-22a · ADR-002, ADR-028 · Spec: `docs/specs/sync.md` · Dependencias: H-204
+- Seguridad sin conexión: `docs/specs/pwa-seguridad.md` (ADR-040); sus 7 escenarios de §7 entran en la definición de terminado de H-205 y H-004.
 ```gherkin
 Escenario: Sesión offline con producción abierta
   Dado que el estudiante no tiene conexión
