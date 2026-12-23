@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.42` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.41` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.40` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.39` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
@@ -45,6 +46,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-23 · `docs-v0.8.42` · C-07: primera revisión del inglés por IA
+
+**Cambió:** Claude revisó el inglés de los 40 marcos y las 19 estructuras (ADR-042). Hizo 6 cambios menores, detallados en `content/functions/REVISION-IA.md`. Cada archivo lleva un bloque `review` con la 1.ª revisión y la 2.ª pendiente (DeepSeek, `item-review-v1`). Siguen en `draft`.
+
+**Qué revisar (Dev):** `content:validate` debe aceptar el bloque `review` (`first`, `pending`) en `frames.yaml` y `structures.yaml`. `upgrades_from` de `result` pasa a `", so"` y `"and so"`.
 
 ## 2026-12-23 · `docs-v0.8.41` · C-07: funciones aprobadas por Pablo con 4 ajustes
 
