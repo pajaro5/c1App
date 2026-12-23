@@ -710,7 +710,7 @@ El planificador (CU-40) consulta la banda de cada destreza para elegir el bloque
 ### 9C.2 "Preparado para aprender"
 - Cada ítem del banco tipo examen tiene una **dificultad** (`difficulty`); cada aprendiz, una **habilidad estimada** por destreza.
 - El selector elige ítems con probabilidad de acierto esperada de **≈ 70–85 %**: ni triviales ni frustrantes (dificultad deseable, P6).
-- **Fase 1 (MVP):** dificultad asignada por experto en 3 niveles. **Fase 2:** calibración con un modelo de Rasch cuando haya suficientes respuestas (ADR-019).
+- **Fase 1 (MVP):** dificultad asignada en 3 niveles por la revisión IA (ADR-042). **Fase 2:** calibración con un modelo de Rasch cuando haya suficientes respuestas (ADR-019).
 
 ### 9C.3 Trayectoria hacia la meta
 - Línea desde la estimación actual de cada destreza hasta la meta (193) en la fecha del examen (D6).
@@ -1073,7 +1073,7 @@ El orden detallado, con historias y criterios de aceptación, está en `backlog-
 
 Este orden aplica **D12, cerrada en v0.8.5: lectura primero**.
 
-**Pista de contenido:** los bancos de la evaluación inicial, las muestras ancla, la taxonomía de subdestrezas y el banco de UoE 1–4 los prepara un experto en paralelo al código (backlog §4). Bloquean historias concretas.
+**Pista de contenido:** los bancos de la evaluación inicial, las muestras ancla, la taxonomía de subdestrezas y el banco de UoE los redacta Claude y los valida la IA, con Pablo a cargo de lo pedagógico (ADR-042), en paralelo al código (backlog §4). Bloquean historias concretas.
 
 ### 14.2 Fases de preparación con un horizonte de un año
 

@@ -100,7 +100,7 @@ Si vencen las dos pistas el mismo día, se practica **solo la productiva** cuand
 
 ### 4.2 Aprendibilidad (ADR-036)
 
-Si el tutor ya asignó la aprendibilidad a la acepción, después de la **primera** revisión de cada tarjeta se ajusta su dificultad: `directional` sin cambio, `aspectual` +0,5, `idiomatic` +1,0, con tope 10 **[Pablo]**. Si es nula, no se toca. Solo afecta siembras futuras.
+Si la regla automática ya asignó la aprendibilidad a la acepción (ADR-042), después de la **primera** revisión de cada tarjeta se ajusta su dificultad: `directional` sin cambio, `aspectual` +0,5, `idiomatic` +1,0, con tope 10 **[Pablo]**. Si es nula, no se toca. Solo afecta siembras futuras.
 
 ### 4.3 Mapeo intento → nota (versión `map-v1`, RN-08)
 

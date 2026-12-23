@@ -1,7 +1,7 @@
 # Partes del examen C1 Advanced: formato y duración recomendada para la práctica con tiempo (practica-examen.md §3).
 # Número de preguntas y extensión: formato público del examen (Handbook). Las duraciones por parte son una RECOMENDACIÓN
 # de la app para repartir el tiempo total de cada sección; no son oficiales. Al llegar al límite se avisa, no se corta.
-# Redactado por Claude (2026-12-23). Borrador: lo revisa quien valide el contenido (ver propuesta pendiente sobre el rol de experto).
+# Redactado por Claude (2026-12-23). Borrador: el formato lo revisa la IA contra el Handbook (ADR-042, reparto-papeles.md).
 version: 0.1.0
 status: draft
 sections:

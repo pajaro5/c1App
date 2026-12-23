@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.39` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.37` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 21 |
 | `docs-v0.8.36` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.35` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
@@ -41,6 +42,25 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-23 · `docs-v0.8.39` · ADR-042: la IA juzga el inglés, Pablo lo pedagógico · C-07
+
+**Decisión de Pablo:** *"Si la IA juzga el inglés, yo con lo pedagógico"*. Pablo es el primer estudiante, así que no puede ser la referencia del inglés ni ver las claves de su práctica. Nueva `docs/specs/reparto-papeles.md` (ADR-042, `arquitectura.md` v0.4.12).
+
+**Cambió:**
+- **Bancos con clave (C-05 y siguientes):** los valida la IA sin Pablo. Claude redacta; DeepSeek con `item-review-v1` resuelve sin la clave y revisa los 5 puntos; todo `ok` → `validated_by: ai:item-review-v1`; 2 ciclos sin pasar → `retired`. `practica-examen.md` §1–§2, `bank/CHECKLIST.md`, `item-review-v1`.
+- **Impugnaciones:** la cola del curador pasa a un **panel IA** de 3 corridas con anclas; la mediana es la final. Estados `panel_kept` y `panel_changed` en lugar de `curator_kept` y `curator_changed` (`evaluacion.md` §6.3, §8 y DDL; `tutor-ia.md` §5; `challenge-v1` modo `panel`; H-613).
+- **Calibración automática:** Pablo aprueba la puerta con las métricas, sin leer textos. `evaluacion.md` §6.4 no cambia (lo trata el PR #38).
+- **Aprendibilidad:** la regla la asigna (autor `system`); el admin puede cambiarla. **Fichas PHaVE reportadas:** las corrige la IA. **Plantillas semanales:** la IA revisa el inglés y Pablo el tono.
+- **Evaluación inicial de Pablo:** provisional, porque vio las claves de C-01 y C-02; cuenta la reevaluación de la semana 3 con ítems nuevos.
+- Texto ajustado en `casos-de-uso.md` (actor admin), `backlog-mvp.md` §4, `propuesta.md` §9C y §14, `politica-contenido.md`, `srs.md`, `primer-encuentro.md` §7–§8, `content/README.md`, `exam-parts.yaml` y `CLAUDE.md`.
+- **C-07 (borrador v0.1.0):** `content/functions/frames.yaml` (40 marcos: 4 por cada una de las 10 funciones de `FrameDetail`, con género, registro, `ExamTarget` y ejemplo de otro tema) y `content/grammar/structures.yaml` (16 `GrammarStructure`, cada una enlazada con su detector de `patterns.yaml` cuando existe y con un orden de siembra).
+
+**Qué revisar (Dev):**
+- `content:validate` acepta `validated_by` con forma `ai:<prompt>`.
+- `assessment.challenges.status`: `panel_kept` y `panel_changed`; `resolved_by` queda null.
+- Nada de la consola de administración muestra ítems ni claves del banco: solo conteos.
+- C-07: `frames.yaml` y `structures.yaml` se importan como `LexicalItem kind=frame` y `GrammarStructure` (`ontologia.md` §1.2–§1.3). `egp_ref` llega nulo.
 
 ## 2026-12-23 · `docs-v0.8.37` · Cierre de fase cero: limpieza del tutor humano, prompts y contenido de apoyo
 

@@ -13,7 +13,7 @@
 - Qué ajustar, qué tarea asignar y cuándo alertar lo deciden funciones puras con tests: son explicables, baratas y reproducibles.
 - El LLM escribe el mensaje semanal y evalúa producciones con rúbrica y anclas (evaluacion.md).
 - **El estudiante siempre ve el porqué de cada cambio de plan, y los cambios se aplican siempre [Pablo].** Las guardas G1–G8 y la transparencia son el contrapeso; el estudiante puede dejar una nota que la siguiente revisión tiene en cuenta.
-- La referencia humana de calidad pasa del tutor al **curador** (admin con capacidad `curator`, hoy Pablo), que valida rúbricas, anclas y banco, pero **no** revisa producciones una por una.
+- La referencia de calidad del inglés es la **IA**, no una persona (ADR-042, `reparto-papeles.md`): Pablo es estudiante. El admin con capacidad `curator` (Pablo) decide lo pedagógico y aprueba la calibración con los números, pero **no** califica textos ni valida claves.
 
 ## 2. Qué hacía el tutor humano y quién lo hace ahora
 
@@ -25,10 +25,10 @@
 | Ajustar el plan y asignar tareas (CU-51, CU-51a) | **Tutor IA**, dentro de las guardas G1–G8, con motivo y vigencia; se aplica siempre [Pablo] | §4 |
 | Validar el plan inicial (CU-60) | El estudiante ve el plan explicado y lo acepta o ajusta sus preferencias | §4 |
 | Revisar producción y confirmar bandas (CU-52) | **Nadie, una por una.** La evaluación IA es la definitiva, con calibración del curador | §5 |
-| Resolver impugnaciones (CU-18) | Reevaluación IA con la evidencia del estudiante; si sigue en desacuerdo, cola del curador (CU-25a) | §5 |
+| Resolver impugnaciones (CU-18) | Reevaluación IA con la evidencia del estudiante; si sigue en desacuerdo, panel IA de 3 corridas (CU-25a, ADR-042) | §5 |
 | Comentar y mensajes (CU-53) | Mensaje semanal del tutor IA; el estudiante responde con una nota que la siguiente revisión tiene en cuenta | §3 |
 | Mapa de conocimiento (CU-57, CU-58) | Lo ve el estudiante (`MyMap`). CU-58 (mapa del grupo) desaparece | practica-examen.md §4 |
-| Inferir la aprendibilidad (ADR-036) | **Curador**, con una sugerencia automática basada en la evidencia agregada | §6 |
+| Inferir la aprendibilidad (ADR-036) | **Regla automática** con la evidencia agregada; el admin puede cambiarla (ADR-042) | §6 |
 | Alertas de días 7 y 10 (CU-54) | **No existen.** La revisión del tutor IA nunca se atrasa | — |
 
 ## 3. Revisión semanal del tutor IA (CU-56 v2)
@@ -62,13 +62,13 @@
 - **Calibración no aprobada** (evaluacion.md §7): las bandas se muestran con *"Low confidence"* y cuentan con σ 15. Antes no contaban hasta que el tutor confirmara **[Pablo]**.
 - **Evaluación inicial, bloque 3 (RN-46):** igual que cualquier otra producción. Ya no espera al tutor.
 - **Criterios de Speaking que solo podía juzgar el tutor** (Interactive Communication y Global Achievement): **desde R5, un compañero IA** conversa con el estudiante como en las Parts 3 y 4 del examen, y con esa conversación se evalúan los 5 criterios **[Pablo]**. R5 se alarga para incluirlo (backlog, R5).
-- **Impugnación (CU-18):** el estudiante señala el criterio y la evidencia. Se corre una reevaluación con `challenge-v1`, que recibe el argumento del estudiante y debe citar su texto. Si la banda sube, se reemplaza. Si no, el estudiante puede pasarla a la **cola del curador** (CU-25a), que responde en 7 días. Lo que decide el curador entra al grupo de candidatos de calibración.
-- **Referencia humana:** el curador mantiene las rúbricas, las anclas (C-04, calificadas por IA; evaluacion.md §5.3) y la puerta de calibración, que incluye la referencia externa de Cambridge (§6.4). Corre la calibración cuando cambia el prompt o el modelo, y una vez al mes con anclas nuevas **[Pablo]**. La vigilancia de deriva usa las impugnaciones aceptadas en lugar de los cambios del tutor.
+- **Impugnación (CU-18):** el estudiante señala el criterio y la evidencia. Se corre una reevaluación con `challenge-v1`, que recibe el argumento del estudiante y debe citar su texto. Si la banda sube, se reemplaza. Si no, el estudiante puede pasarla al **panel IA** (CU-25a, ADR-042): 3 corridas con las anclas de las dos bandas como ejemplos, y la mediana es la banda final (`reparto-papeles.md` §4). Un texto entra al grupo de candidatos de calibración solo si las 3 corridas coinciden.
+- **Calibración automática (ADR-042):** las anclas (C-04) las calificó la IA (evaluacion.md §5.3). `pnpm calibrate` corre solo cuando cambia el prompt o el modelo, y una vez al mes **[Pablo]**, e incluye la referencia externa de Cambridge (evaluacion.md §6.4). Pablo aprueba la puerta con las métricas a la vista, sin leer textos. La vigilancia de deriva usa las bandas que cambia el panel IA.
 
 ## 6. Aprendibilidad (reemplaza ADR-036 en quién decide)
 
 - Una regla sugiere la etiqueta cuando una acepción acumula 20 intentos productivos o más: primer acierto < 45 % y más de 4 repasos hasta *With cue* → sugerencia *idiomatic*; primer acierto > 70 % → *directional*.
-- El **curador** confirma o cambia la sugerencia en `/admin/content` (mockup `CuratorLearnability`, antes `TutorLearnability`). Se conservan el autor, la fecha y el motivo, y solo afecta a las siembras futuras, como antes.
+- La regla **asigna** la etiqueta (autor `system`), sin esperar confirmación (ADR-042). El admin puede cambiarla en `/admin/content` (mockup `CuratorLearnability`, antes `TutorLearnability`). Se conservan el autor, la fecha y el motivo, y solo afecta a las siembras futuras, como antes.
 
 ## 7. Roles, datos y privacidad
 
@@ -100,7 +100,7 @@
 **Historias nuevas de la iteración 6 (R3: tutor IA y privacidad):**
 - **H-611 · Revisión semanal del tutor IA** (L): §3, pasos 1 a 5.
 - **H-612 · Revisión semanal del estudiante** (M): ver el cambio y su motivo, autorrevisión, meta y nota.
-- **H-613 · Impugnar y cola del curador** (M): §5.
+- **H-613 · Impugnar y panel IA** (M): §5 y `reparto-papeles.md` §4.
 - **H-614 · Aprendibilidad sugerida y confirmada** (S): §6.
 - **H-608 · Exportar y borrar mis datos**: sin cambios.
 
@@ -108,9 +108,9 @@
 
 | Riesgo | Mitigación |
 |---|---|
-| Evaluaciones mal calibradas sin que nadie revise | Puerta de calibración con anclas; tercera corrida; impugnación con cola del curador; deriva medida con impugnaciones aceptadas |
+| Evaluaciones mal calibradas sin que nadie revise | Puerta de calibración con anclas; tercera corrida; impugnación con panel IA; deriva medida con las bandas que cambia el panel |
 | El tutor IA sube la carga cuando el estudiante está cansado | Regla de adherencia baja → *keep* (consola-tutor.md §5, confirmada por Pablo); guardas; nota del estudiante |
-| Mensajes genéricos que no motivan | El mensaje cita datos de la semana y la nota del estudiante; plantillas revisadas por el curador |
+| Mensajes genéricos que no motivan | El mensaje cita datos de la semana y la nota del estudiante; plantillas con el inglés revisado por la IA y el tono por Pablo (ADR-042) |
 | Dependencia del LLM | Las decisiones no dependen del LLM; sin LLM, el mensaje sale de plantillas |
 
 ## 10. Criterios de aceptación
@@ -136,8 +136,9 @@ Escenario: Sin revisión humana
   Entonces el estudiante ve "AI evaluation · not an official score"
   Y la banda cuenta para su estimación con σ 10
 
-Escenario: Impugnación que llega al curador
+Escenario: Impugnación que llega al panel IA
   Dado que la reevaluación mantuvo la banda
-  Cuando el estudiante la pasa al curador
-  Entonces aparece en la cola del curador con el texto, la banda y el argumento
+  Cuando el estudiante la pasa al panel
+  Entonces se hacen 3 corridas con las anclas de la banda dada y de la pedida
+  Y la mediana es la banda final
 ```

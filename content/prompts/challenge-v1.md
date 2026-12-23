@@ -3,12 +3,14 @@ version: challenge-v1
 rubric: "{{rubric_version}}"
 output_schema: challenge-v1
 temperature: 0.2
-runs: 1
+runs: 1   # mode panel: 3 corridas independientes, mediana (ADR-042)
 status: draft
-spec: docs/specs/tutor-ia.md §5 (impugnación), evaluacion.md §8, CU-18
+spec: docs/specs/tutor-ia.md §5 (impugnación), evaluacion.md §8, reparto-papeles.md §4, CU-18
 ---
 <!-- Reevaluación de UN criterio después de "I disagree". Mismo orden fijo que writing-eval-v1 para la caché.
-     Si la banda no sube, el estudiante puede pasar el caso a la cola del curador (CU-25a). -->
+     mode = "rerun": 1 corrida. Si la banda no sube, el estudiante puede pasar el caso al panel IA (CU-25a).
+     mode = "panel": 3 corridas independientes con {{anchors}} = anclas de la banda dada y de la pedida;
+     la mediana es la banda final (panel_kept / panel_changed). El prompt es el mismo en los dos modos. -->
 ## Role and rules
 You are a second, independent examiner. A learner disagrees with the band given for one criterion and has pointed to a sentence in their own text as evidence.
 - Re-assess only the criterion named in <challenge>, from 0 to 5, with the rubric and the anchors. Do not look at the first band as a starting point: it is shown only so you can explain any difference.

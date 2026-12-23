@@ -1,6 +1,6 @@
 # Lista de comprobación del banco tipo examen (CU-41, `docs/specs/practica-examen.md` §2)
 
-Cada ítem del banco pasa por esta lista antes de quedar `validated`. Se guarda quién lo validó y cuándo (`validated_by`, `validated_at`); `pnpm content:validate` rechaza un ítem `validated` sin esos datos (ADR-033). Quién hace cada revisión lo define `practica-examen.md` §2; el prompt de la revisión IA es `content/prompts/item-review-v1.md`.
+Cada ítem del banco pasa por esta lista antes de quedar `validated`. Se guarda quién lo validó y cuándo (`validated_by`, `validated_at`); `pnpm content:validate` rechaza un ítem `validated` sin esos datos (ADR-033). La revisión la hace la IA, sin Pablo (ADR-042, `docs/specs/reparto-papeles.md` §3): Pablo es estudiante y no ve ítems ni claves. El prompt es `content/prompts/item-review-v1.md`.
 
 ## Los 5 puntos
 
@@ -30,5 +30,8 @@ En el YAML del ítem:
 ```yaml
 review:
   ai: {prompt: item-review-v1, at: 2027-01-05, checks: [ok, ok, ok, problem, ok], note: "Explanation of gap 3 gives away gap 4."}
-  decision: {by: "<quien valida>", at: 2027-01-05, action: fixed_and_validated}
+  decision: {by: "ai:item-review-v1", at: 2027-01-05, action: fixed_and_validated, cycle: 2}
+```
+
+`action`: `validated`, `fixed_and_validated` o `retired` (tras 2 ciclos sin pasar).
 ```

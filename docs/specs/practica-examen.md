@@ -9,28 +9,28 @@
 
 ## 1. Principio
 
-**Solo se practica con lo que un experto revisó, y solo se afirma lo que la evidencia sostiene.** El banco pasa por validación antes de llegar al estudiante. El mapa dice "evidencia insuficiente" antes que inventar un nivel.
+**Solo se practica con lo que pasó la revisión, y solo se afirma lo que la evidencia sostiene.** El banco pasa por validación antes de llegar al estudiante. La valida la IA, nunca Pablo, que es estudiante (ADR-042, `reparto-papeles.md`). El mapa dice "evidencia insuficiente" antes que inventar un nivel.
 
 ## 2. Validar el banco (CU-41)
 
 **Estados:** `draft` → `validated` → `retired`. Un ítem `validated` no se edita: cualquier cambio crea un `source_version` nuevo en `draft`, y el anterior pasa a `retired` cuando el nuevo se valida. Así un intento antiguo siempre apunta al texto que vio el estudiante.
 
-**Lista de comprobación del experto** (en `content/bank/CHECKLIST.md`; cada ítem guarda quién lo validó y cuándo):
+**Lista de comprobación de la revisión** (en `content/bank/CHECKLIST.md`; cada ítem guarda quién lo validó y cuándo):
 1. Tiene una sola respuesta correcta, o la lista completa de respuestas aceptadas (Part 2, 3 y 4).
 2. Sigue el formato real de la parte: número de huecos, palabras por respuesta y palabra clave en Part 4.
 3. Tiene la subdestreza correcta de C-03, y al menos una (RN-65).
 4. Trae una explicación de 1–2 frases que no da pistas de otros huecos.
 5. Es original: no reproduce material de Cambridge ni de editoriales.
 
-**Quién valida:** Pablo, como experto. Si Pablo es el autor, **el otro experto es la IA [Pablo]**: el LLM revisa el ítem con la lista de comprobación (prompt `item-review-v1`, sin la clave a la vista para el punto 1) y deja sus observaciones; Pablo las atiende y aprueba, sin esperar.
+**Quién valida (ADR-042) [Pablo]:** la IA. Claude redacta y DeepSeek revisa con `item-review-v1`: primero resuelve sin la clave y luego revisa los 5 puntos. Si todo sale `ok`, el ítem queda `validated` con `validated_by: ai:item-review-v1`. Si no, se corrige y se repite; tras 2 ciclos sin pasar, se retira. **Pablo no ve ítems ni claves**, porque es estudiante y eso arruinaría su práctica (`reparto-papeles.md` §3).
 
 **Revisión con datos:** después de 20 intentos, un ítem se marca `flagged` (es una marca, no un estado) si cumple alguna de estas condiciones:
 - acierto < 20 % o > 95 %;
 - los estudiantes con mejor estimación de la destreza fallan más que los demás (discriminación negativa).
 
-El experto lo revisa en la consola de administración y decide si lo mantiene, crea una versión nueva o lo retira.
+Vuelve a `item-review-v1` con sus estadísticas, que decide si se mantiene, sale una versión nueva o se retira (`reparto-papeles.md` §3). La consola de administración muestra solo el conteo, no el ítem.
 
-**CI:** `pnpm content:validate` rechaza un ítem `validated` sin `validated_by` y `validated_at` (ADR-033).
+**CI:** `pnpm content:validate` rechaza un ítem `validated` sin `validated_by` y `validated_at` (ADR-033). `validated_by` puede ser un usuario o `ai:<prompt>`.
 
 ## 3. Practicar una parte (CU-37, H-702)
 
@@ -105,7 +105,7 @@ Escenario: Tarea con un hueco en borrador
   Entonces esa tarea no se ofrece
 
 Escenario: Editar un ítem validado
-  Cuando el experto cambia la explicación de un ítem validado
+  Cuando la revisión IA cambia la explicación de un ítem validado
   Entonces se crea una versión nueva en borrador
   Y los intentos anteriores siguen apuntando a la versión original
 

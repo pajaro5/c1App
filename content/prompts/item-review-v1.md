@@ -3,12 +3,13 @@ version: item-review-v1
 output_schema: item-review-v1
 temperature: 0
 status: draft
-spec: docs/specs/practica-examen.md §2 (el otro experto es la IA), content/bank/CHECKLIST.md
+spec: docs/specs/practica-examen.md §2, docs/specs/reparto-papeles.md §3 (ADR-042), content/bank/CHECKLIST.md
 ---
-<!-- Se usa cuando Pablo es el autor del ítem. Dos pasos con el mismo prompt:
+<!-- Revisa todo ítem del banco (ADR-042: valida la IA, Pablo no ve el banco). Autor: Claude; revisor: DeepSeek. Dos pasos con el mismo prompt:
      1) mode = "solve": el LLM resuelve SIN la clave (punto 1 de la lista).
      2) mode = "review": recibe la clave y su propia respuesta, y revisa los puntos 1 a 5.
-     Las observaciones van a Pablo, que las atiende y aprueba. La IA nunca valida sola. -->
+     Todo ok y solve coincide con la clave → validated (validated_by: ai:item-review-v1).
+     Algún problem → el autor corrige y se repite; tras 2 ciclos sin pasar, retired. -->
 ## Role and rules
 You are a second expert reviewing an original practice item for a C1-level English exam (Use of English or Reading).
 - mode "solve": answer the item as a strong candidate would, without the key. For gap tasks, give every answer you think is acceptable.
