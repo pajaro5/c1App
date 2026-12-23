@@ -37,14 +37,17 @@
 | learner | `profiles` (+ preferencias del plan y `speech_locale`), `learner_items`, `review_logs`, `attempts` | R1 | arquitectura §7, srs.md §6, plan.md §9, voz.md §7 |
 | learner | **`contexts`** | R1 | §3.3 |
 | learner | **`drafts`** | R2 | §3.3 y sync.md §8 |
-| assessment | **`placement_sessions`**, **`estimates`** | R1 | §3.4 |
+| assessment | **`placement_sessions`**, **`estimates`** | R1 | §3.4 (columnas `sd` y `conversion_version`: puntuacion.md §9) |
+| assessment | `score_observations` | R1 | puntuacion.md §9 |
+| planning | `trajectories` | R4 | puntuacion.md §9 |
 | assessment | `speech_assessments` | R4 | voz.md §7 |
 | assessment | `evaluations`, `tutor_reviews`, `mock_tests` | R4–R6 | Pendiente: P0-18 y P0-19 fijan sus columnas; §4 fija ya el versionado |
 | planning | `plan_adjustments`, `plan_snapshots` | R1 | plan.md §9 |
 | tutoring | `weekly_reviews` | R3 | arquitectura §7 |
 | tutoring | `comments`, `alerts` | R3 | Pendiente: P0-10 (notificaciones) |
 | analytics | `processed_events` | R1 | api-eventos.md §5 |
-| analytics | `mastery_current`, `mastery_snapshots`, `dose_weekly` | R4 | Pendiente: P0-19 |
+| analytics | `mastery_current`, `mastery_snapshots` | R4 | puntuacion.md §9 |
+| analytics | `dose_weekly` | R4 | Pendiente (analítica de dosis, propuesta §9C.4) |
 | sync | `server_seq` (secuencia), `processed_mutations` | R1 | sync.md §8 |
 | ai | `usage_ledger` | R1 (LLM de contenido) / R2 | voz.md §7 |
 | public | `outbox`, `audit_log` | R0 | api-eventos.md §5, arquitectura §7 |
@@ -184,7 +187,7 @@ create table assessment.estimates (                  -- historia completa; la vi
   hi numeric(5,1) not null,
   provisional boolean not null,
   source text not null check (source in ('self_assessment','placement','practice','tutor','mock')),
-  model_version text not null,                       -- 'estimate-v1' (P0-19)
+  model_version text not null,                       -- 'estimate-v1' (puntuacion.md §4)
   evidence_count int not null default 0,
   computed_at timestamptz not null,
   check (lo <= mean and mean <= hi)
