@@ -1,0 +1,26 @@
+# C1 Advanced — qué NO entra en el contexto de build de Docker.
+# Los secretos viven en el .env del Droplet y en GitHub Secrets, nunca en la imagen.
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Control de versiones y artefactos locales
+.git
+.gitignore
+.dockerignore
+node_modules
+.svelte-kit
+build
+*.log
+
+# No hacen falta para construir ni ejecutar la app
+.github
+docs
+tests
+playwright-report
+test-results
+coverage
+README.md
+CLAUDE.md

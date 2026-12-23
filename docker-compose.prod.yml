@@ -1,0 +1,175 @@
+# C1 Advanced — producción en un Droplet de DigitalOcean (arquitectura §10.2, ADR-030).
+#
+# Servicios:
+#   caddy     :80/:443, HTTPS automático y cabeceras de endurecimiento (Caddyfile)
+#   app       : SvelteKit adapter-node en :3000 (no se publica al host)
+#   postgres  : PostgreSQL 17 con volumen persistente (no se publica al host)
+#   backup    : pg_dump cifrado (age) diario a Spaces; perfil `backup` (H-006)
+#   worker    : mismo código, otro punto de entrada; perfil `worker` (R0 aún sin entry)
+#   migrate   : one-off para aplicar migraciones antes de arrancar; perfil `tools`
+#
+# Uso en el Droplet (desde DEPLOY_PATH, con .env y Caddyfile en la misma carpeta):
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml up -d postgres
+#   docker compose -f docker-compose.prod.yml --profile tools run --rm migrate
+#   docker compose -f docker-compose.prod.yml --profile backup up -d --remove-orphans
+#   docker compose -f docker-compose.prod.yml ps
+#
+# Las imágenes se construyen y publican en CI (GHCR); el Droplet solo hace pull.
+# Secretos y variables: docs/runbooks/produccion.env.example y docs/runbooks/despliegue.md.
+# Nunca se guardan secretos en este archivo ni en el repositorio.
+
+name: c1app
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    image: ${APP_IMAGE:-ghcr.io/pajaro5/c1app:latest}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOST: 0.0.0.0
+    expose:
+      - "3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    stop_grace_period: 30s
+    logging: *default-logging
+    networks:
+      - c1net
+
+  # R0: no hay worker operativo. Se queda definido pero desactivado (perfil
+  # `worker`). Cuando exista el entry, se arranca en el deploy con
+  # `--profile worker` y se fija el comando real en WORKER_COMMAND.
+  worker:
+    image: ${APP_IMAGE:-ghcr.io/pajaro5/c1app:latest}
+    profiles: ["worker"]
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+    command: ["sh", "-c", "exec ${WORKER_COMMAND:-pnpm worker}"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    stop_grace_period: 30s
+    logging: *default-logging
+    networks:
+      - c1net
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER es obligatorio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD es obligatorio}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB es obligatorio}
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # Sin `ports`: solo accesible desde la red interna de Compose.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    logging: *default-logging
+    networks:
+      - c1net
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN es obligatorio (dominio público, sin https://)}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL es obligatorio (correo para Let's Encrypt)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    logging: *default-logging
+    networks:
+      - c1net
+
+  # One-off: aplica las migraciones de drizzle/ con el mismo código que la app.
+  # El deploy lo ejecuta antes de recrear app/worker. No arranca con `up -d`.
+  migrate:
+    image: ${APP_IMAGE:-ghcr.io/pajaro5/c1app:latest}
+    profiles: ["tools"]
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+    command: ["node", "scripts/migrate.mjs"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *default-logging
+    networks:
+      - c1net
+
+  # Copia diaria: pg_dump -> age -> Spaces (rclone), retención de 30 días.
+  # Se activa con `--profile backup` cuando el .env tiene BACKUP_AGE_RECIPIENT
+  # y SPACES_* configurados (el deploy lo hace solo en ese caso).
+  backup:
+    image: ${BACKUP_IMAGE:-ghcr.io/pajaro5/c1app-backup:latest}
+    profiles: ["backup"]
+    restart: unless-stopped
+    environment:
+      TZ: UTC
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL es obligatorio}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_PREFIX: ${BACKUP_PREFIX:-postgres}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      BACKUP_CRON: ${BACKUP_CRON:-15 3 * * *}
+      BACKUP_RUN_ON_START: ${BACKUP_RUN_ON_START:-true}
+      SPACES_BUCKET: ${SPACES_BUCKET:-}
+      SPACES_REGION: ${SPACES_REGION:-nyc3}
+      SPACES_ENDPOINT: ${SPACES_ENDPOINT:-}
+      SPACES_ACCESS_KEY_ID: ${SPACES_ACCESS_KEY_ID:-}
+      SPACES_SECRET_ACCESS_KEY: ${SPACES_SECRET_ACCESS_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *default-logging
+    networks:
+      - c1net
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  c1net:
+    driver: bridge

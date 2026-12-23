@@ -1,0 +1,191 @@
+# C1 Advanced — CI (H-003, arquitectura §10.3).
+#
+# Se ejecuta en cada pull request y también como workflow reutilizable desde
+# deploy.yml (un push a main solo despliega si antes pasa todo esto).
+#   static : pnpm check (tipos + lint + test de arquitectura) y content:validate si existe
+#   test   : migraciones + pnpm test contra PostgreSQL 17, en una base AISLADA c1_test
+#            (los tests de integración truncan identity.* y public.audit_log)
+#   e2e    : Playwright contra la app (tests/e2e/*.e2e.ts) con su propio PostgreSQL
+#            (base c1) y Mailpit; los specs crean y borran sus propios datos e2e-*
+# Los jobs test y e2e usan contenedores PostgreSQL distintos: no comparten BD.
+#
+# No usa secretos reales: los valores de entorno son de prueba y solo viven en CI.
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  static:
+    name: Check (tipos, lint, arquitectura)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: pnpm check (svelte-check + eslint + test de arquitectura)
+        run: pnpm check
+
+      - name: content:validate (cuando exista el script)
+        run: |
+          if node -e "const s=require('./package.json').scripts||{}; process.exit(s['content:validate']?0:1)"; then
+            pnpm content:validate
+          else
+            echo "::notice::El script content:validate aún no existe (R0); se omite."
+          fi
+
+  test:
+    name: Tests (unidad + integración con PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: c1
+          POSTGRES_PASSWORD: c1
+          # Base propia de este job (el de e2e usa c1 en otro contenedor).
+          POSTGRES_DB: c1_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U c1 -d c1_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Base aislada para integración: nunca la comparte con la app de e2e.
+      DATABASE_URL: postgres://c1:c1@localhost:5432/c1_test
+      TEST_DATABASE_URL: postgres://c1:c1@localhost:5432/c1_test
+      AUTH_SECRET: ci-not-a-secret-0123456789abcdef0123456789abcdef
+      AUTH_URL: http://localhost:5173
+      ORIGIN: http://localhost:5173
+      AUTH_TRUST_HOST: 'true'
+      EMAIL_SERVER_HOST: localhost
+      EMAIL_SERVER_PORT: '1025'
+      EMAIL_SERVER_USER: ''
+      EMAIL_SERVER_PASSWORD: ''
+      EMAIL_FROM: 'C1 Advanced <no-reply@c1app.test>'
+      AI_MODE: fake
+      BOOTSTRAP_ADMIN_EMAIL: admin@example.test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Aplicar migraciones
+        run: pnpm db:migrate
+
+      - name: Tests (unit + integración)
+        run: pnpm test
+
+  e2e:
+    name: E2E (Playwright + PostgreSQL + Mailpit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: c1
+          POSTGRES_PASSWORD: c1
+          POSTGRES_DB: c1
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U c1 -d c1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.31.2
+        ports:
+          - 1025:1025
+          - 8025:8025
+        options: >-
+          --health-cmd "wget -qO- http://localhost:8025/api/v1/info || exit 1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://c1:c1@localhost:5432/c1
+      AUTH_SECRET: ci-not-a-secret-0123456789abcdef0123456789abcdef
+      AUTH_URL: http://localhost:5173
+      ORIGIN: http://localhost:5173
+      AUTH_TRUST_HOST: 'true'
+      EMAIL_SERVER_HOST: localhost
+      EMAIL_SERVER_PORT: '1025'
+      EMAIL_SERVER_USER: ''
+      EMAIL_SERVER_PASSWORD: ''
+      EMAIL_FROM: 'C1 Advanced <no-reply@c1app.test>'
+      AI_MODE: fake
+      BOOTSTRAP_ADMIN_EMAIL: admin@example.test
+      MAILPIT_URL: http://localhost:8025
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Aplicar migraciones
+        run: pnpm db:migrate
+
+      - name: Instalar Chromium de Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Ejecutar e2e (Playwright)
+        run: pnpm test:e2e
+
+      - name: Guardar artefactos de Playwright si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7

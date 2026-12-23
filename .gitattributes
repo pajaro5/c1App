@@ -1,0 +1,6 @@
+# C1 Advanced — finales de línea para archivos que se ejecutan en contenedores Linux.
+# Sin esto, un clon en Windows con core.autocrlf=true podría dejar CRLF en los
+# scripts y romper la imagen de backups (entrypoint.sh / backup-db.sh).
+*.sh text eol=lf
+Dockerfile text eol=lf
+Caddyfile text eol=lf

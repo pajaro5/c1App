@@ -1,0 +1,313 @@
+# C1 Advanced — despliegue a producción (H-003, arquitectura §10.3).
+#
+# En cada push a main:
+#   1. CI completo (reutiliza ci.yml: check, tests, e2e si hay specs).
+#   2. Construye y publica en GHCR la imagen de la app y la del servicio de backups.
+#   3. Copia docker-compose.prod.yml y Caddyfile al Droplet por scp y, por SSH:
+#      docker login GHCR, pull, migraciones (`migrate`), `up -d`, espera a que
+#      app esté healthy y poda imágenes viejas. El Droplet NO construye imágenes.
+#   4. Smoke de Playwright contra la URL pública real (scripts/smoke).
+#
+# Secretos y variables que Pablo debe configurar: docs/runbooks/despliegue.md
+# (secretos de Actions y .env del Droplet). Este archivo no contiene secretos.
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '24'
+  APP_IMAGE: ghcr.io/pajaro5/c1app
+  BACKUP_IMAGE: ghcr.io/pajaro5/c1app-backup
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  build:
+    name: Construir y publicar imágenes
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login en GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir y publicar app (Dockerfile)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            ${{ env.APP_IMAGE }}:${{ github.sha }}
+            ${{ env.APP_IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,mode=max,scope=app
+
+      - name: Construir y publicar backup (scripts/backup/Dockerfile)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./scripts/backup/Dockerfile
+          push: true
+          tags: |
+            ${{ env.BACKUP_IMAGE }}:${{ github.sha }}
+            ${{ env.BACKUP_IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=backup
+          cache-to: type=gha,mode=max,scope=backup
+
+  deploy:
+    name: Desplegar en el Droplet
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.PROD_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar secretos y formato
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          GHCR_USER: ${{ secrets.GHCR_USER }}
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+        run: |
+          set -eu
+          missing=0
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS GHCR_USER GHCR_PULL_TOKEN; do
+            eval "value=\${$name:-}"
+            if [ -z "$value" ]; then
+              echo "::error::Falta el secret $name (ver docs/runbooks/despliegue.md)"
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
+          DEPLOY_PORT="${DEPLOY_PORT:-22}"
+          case "$DEPLOY_HOST" in *[!A-Za-z0-9.-]*) echo "::error::DEPLOY_HOST tiene caracteres no válidos"; exit 1 ;; esac
+          case "$DEPLOY_USER" in *[!A-Za-z0-9_.-]*) echo "::error::DEPLOY_USER tiene caracteres no válidos"; exit 1 ;; esac
+          case "$DEPLOY_PATH" in /*) ;; *) echo "::error::DEPLOY_PATH debe ser una ruta absoluta"; exit 1 ;; esac
+          case "$DEPLOY_PATH" in *[!A-Za-z0-9._/-]*) echo "::error::DEPLOY_PATH tiene caracteres no válidos"; exit 1 ;; esac
+          case "$DEPLOY_PORT" in *[!0-9]*) echo "::error::DEPLOY_PORT debe ser un número"; exit 1 ;; esac
+          case "$GHCR_USER" in *[!A-Za-z0-9-]*) echo "::error::GHCR_USER tiene caracteres no válidos"; exit 1 ;; esac
+          echo "Secretos de despliegue presentes y con formato válido."
+
+      - name: Preparar clave SSH y known_hosts
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Copiar docker-compose.prod.yml y Caddyfile al Droplet
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          set -eu
+          DEPLOY_PORT="${DEPLOY_PORT:-22}"
+          SSH_OPTS=(-i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ConnectTimeout=20)
+          # DEPLOY_PATH viene validado en el paso anterior (ruta absoluta segura).
+          ssh "${SSH_OPTS[@]}" -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
+          scp "${SSH_OPTS[@]}" -P "$DEPLOY_PORT" docker-compose.prod.yml Caddyfile "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+          echo "docker-compose.prod.yml y Caddyfile copiados a $DEPLOY_PATH"
+
+      - name: Migrar y arrancar en el Droplet
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          GHCR_USER: ${{ secrets.GHCR_USER }}
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+        run: |
+          set -eu
+          DEPLOY_PORT="${DEPLOY_PORT:-22}"
+          SSH_OPTS=(-i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ConnectTimeout=20 -o ServerAliveInterval=30)
+          # Las variables viajan en el entorno del comando remoto (valores ya validados).
+          ssh "${SSH_OPTS[@]}" -p "$DEPLOY_PORT" \
+            "APP_IMAGE='$APP_IMAGE:$GITHUB_SHA' BACKUP_IMAGE='$BACKUP_IMAGE:$GITHUB_SHA' GHCR_USER='$GHCR_USER' GHCR_PULL_TOKEN='$GHCR_PULL_TOKEN' DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          stamp() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+          cd "$DEPLOY_PATH"
+          if [ ! -f .env ]; then
+            echo "ERROR: falta $DEPLOY_PATH/.env; configúralo según docs/runbooks/produccion.env.example"
+            exit 1
+          fi
+
+          compose() { docker compose -f docker-compose.prod.yml "$@"; }
+
+          echo "[$(stamp)] login en GHCR"
+          printf '%s' "$GHCR_PULL_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+          export APP_IMAGE BACKUP_IMAGE
+
+          echo "[$(stamp)] descargando imágenes ($APP_IMAGE, $BACKUP_IMAGE)"
+          compose --profile backup --profile tools pull
+
+          echo "[$(stamp)] arrancando PostgreSQL"
+          compose up -d postgres
+          pg_healthy=false
+          for _ in $(seq 1 30); do
+            pg_status="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$(compose ps -q postgres)" 2>/dev/null || true)"
+            if [ "$pg_status" = healthy ]; then pg_healthy=true; break; fi
+            sleep 2
+          done
+          if [ "$pg_healthy" != true ]; then
+            echo "ERROR: PostgreSQL no quedó healthy (estado: ${pg_status:-desconocido})"
+            compose logs --tail=60 postgres || true
+            exit 1
+          fi
+
+          echo "[$(stamp)] aplicando migraciones"
+          compose --profile tools run --rm migrate
+
+          has_env() { grep -Eq "^$1=['\"]?[^'\"[:space:]]" .env; }
+          if has_env BACKUP_AGE_RECIPIENT && has_env SPACES_BUCKET && has_env SPACES_ACCESS_KEY_ID && has_env SPACES_SECRET_ACCESS_KEY; then
+            echo "[$(stamp)] backups configurados: se arranca también el servicio backup"
+            compose --profile backup up -d --remove-orphans
+          else
+            echo "AVISO: copias no configuradas en .env (BACKUP_AGE_RECIPIENT / SPACES_*); se arranca sin el servicio backup (H-006 pendiente de secretos)"
+            compose up -d --remove-orphans
+            compose --profile backup rm -sf backup >/dev/null 2>&1 || true
+          fi
+
+          echo "[$(stamp)] esperando a que app esté healthy"
+          app_container="$(compose ps -q app)"
+          app_healthy=false
+          app_status="desconocido"
+          for _ in $(seq 1 45); do
+            app_status="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$app_container" 2>/dev/null || echo desconocido)"
+            if [ "$app_status" = healthy ]; then app_healthy=true; break; fi
+            if [ "$app_status" = unhealthy ] || [ "$app_status" = exited ] || [ "$app_status" = dead ]; then break; fi
+            sleep 2
+          done
+          if [ "$app_healthy" != true ]; then
+            echo "ERROR: app no quedó healthy (estado: $app_status)"
+            compose logs --tail=80 app || true
+            exit 1
+          fi
+
+          echo "[$(stamp)] estado de los servicios"
+          compose --profile backup ps
+
+          # Conserva las imágenes en uso y las últimas 7 días para rollback.
+          docker image prune -af --filter "until=168h" >/dev/null 2>&1 || true
+          docker logout ghcr.io >/dev/null 2>&1 || true
+          echo "[$(stamp)] despliegue terminado: $APP_IMAGE"
+          REMOTE
+
+  smoke:
+    name: Smoke Playwright contra producción
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.PROD_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Instalar Chromium de Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Preparar smoke (URL y sesión opcional)
+        env:
+          PROD_URL: ${{ vars.PROD_URL }}
+          E2E_STORAGE_STATE: ${{ secrets.E2E_STORAGE_STATE }}
+        run: |
+          set -eu
+          if [ -z "${PROD_URL:-}" ]; then
+            echo "::error::Falta la variable de repositorio PROD_URL (Settings → Secrets and variables → Actions → Variables). Ver docs/runbooks/despliegue.md"
+            exit 1
+          fi
+          if [ -n "${E2E_STORAGE_STATE:-}" ]; then
+            # El secret contiene el JSON de storageState de Playwright; se pasa
+            # como ruta a tests/e2e/smoke.e2e.ts (misma variable que usa qa-dev).
+            printf '%s' "$E2E_STORAGE_STATE" > "$RUNNER_TEMP/e2e-storage-state.json"
+            echo "E2E_STORAGE_STATE=$RUNNER_TEMP/e2e-storage-state.json" >> "$GITHUB_ENV"
+            echo "Humo autenticado activado con el secret E2E_STORAGE_STATE."
+          else
+            echo "::notice::El secret E2E_STORAGE_STATE no está configurado: se ejecuta solo el humo público (/sign-in, check-email, /api/health y cabeceras). El humo autenticado se omite."
+          fi
+          # Espera breve a que ACME/Caddy sirva HTTPS tras el despliegue.
+          for _ in $(seq 1 12); do
+            if curl -fsS -o /dev/null "$PROD_URL/api/health"; then break; fi
+            sleep 5
+          done
+
+      - name: Smoke Playwright (humo @smoke + cabeceras de Caddy)
+        env:
+          PROD_URL: ${{ vars.PROD_URL }}
+        run: |
+          set -eu
+          # 1) Humo funcional reutilizable (tests/e2e/smoke.e2e.ts): sin sesión
+          #    comprueba /sign-in, check-email y /api/health; si el secret
+          #    E2E_STORAGE_STATE está configurado, comprueba además que `/` entra en la app.
+          E2E_BASE_URL="$PROD_URL" pnpm exec playwright test --grep "@smoke"
+          # 2) Cabeceras que garantiza Caddy (scripts/smoke/headers.smoke.spec.ts).
+          PROD_URL="$PROD_URL" pnpm exec playwright test -c scripts/smoke/playwright.smoke.config.ts
+
+      - name: Guardar artefactos del smoke si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-report
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
