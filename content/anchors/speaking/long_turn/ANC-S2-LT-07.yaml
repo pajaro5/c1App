@@ -1,0 +1,23 @@
+id: ANC-S2-LT-07
+part: 2
+set: calibration
+task_ref: PS-2
+transcript: 'I''d like to talk about the farmer and the person in the café. The farmer is working on his own in a rice field, which is probably something he grew up with, so the choice might be more about tradition than preference. It looks hard, physically, and he could be feeling tired, but maybe also calm, because there''s no one around. The person in the café has a completely different situation. They''ve probably chosen it because they can work flexibly, and maybe because they get bored at home. They seem fairly relaxed, although with all the people around, I''m not sure how productive they really are. So, overall, the farmer has a more demanding job in physical terms, while the person in the café has more freedom but perhaps more distractions.
+
+  '
+words: 131
+duration_seconds: 60
+long_pauses: 2
+words_per_minute: 131
+origin: synthetic
+bands:
+  grammatical_resource: null
+  lexical_resource: null
+  discourse_management: null
+justification:
+  grammatical_resource: ''
+  lexical_resource: ''
+  discourse_management: ''
+graded_by: null
+graded_at: null
+status: draft

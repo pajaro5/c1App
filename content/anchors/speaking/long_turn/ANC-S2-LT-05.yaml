@@ -1,0 +1,23 @@
+id: ANC-S2-LT-05
+part: 2
+set: calibration
+task_ref: PS-2
+transcript: 'OK, I choose the farmer and the doctors. The farmer is working in a rice field, and he''s alone, so I think he chose this place because he likes the nature, or maybe it''s the family business. He must be tired, because it''s a very physical work and the sun is very strong. The doctors are inside, in the hospital, and they are doing an operation. They chose this job because they want to help people, I suppose. They look very concentrated and maybe stressed. The difference is that the farmer has more freedom, he can decide when he stop, but the doctors can''t stop in the middle of an operation. Both jobs are important for society, I think.
+
+  '
+words: 119
+duration_seconds: 55
+long_pauses: 4
+words_per_minute: 130
+origin: synthetic
+bands:
+  grammatical_resource: null
+  lexical_resource: null
+  discourse_management: null
+justification:
+  grammatical_resource: ''
+  lexical_resource: ''
+  discourse_management: ''
+graded_by: null
+graded_at: null
+status: draft

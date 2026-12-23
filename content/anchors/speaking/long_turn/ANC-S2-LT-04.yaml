@@ -1,0 +1,23 @@
+id: ANC-S2-LT-04
+part: 2
+set: prompt
+task_ref: PS-2
+transcript: 'Both the café and the operating theatre show people concentrating, but in very different conditions. The person in the café has presumably chosen it for the atmosphere; some people find it easier to focus with a bit of background noise, and it also breaks the routine of working from home. They look reasonably comfortable, although I imagine it can get distracting when the place fills up. The surgeons, on the other hand, are in a highly controlled environment where every detail matters. They probably chose medicine because they wanted a meaningful career, even if it''s extremely demanding. Right now they must be feeling a lot of pressure, but also completely focused, almost in their own world. So I''d say the main difference is that one setting is flexible and informal, while the other leaves no room for mistakes.
+
+  '
+words: 138
+duration_seconds: 60
+long_pauses: 1
+words_per_minute: 138
+origin: synthetic
+bands:
+  grammatical_resource: null
+  lexical_resource: null
+  discourse_management: null
+justification:
+  grammatical_resource: ''
+  lexical_resource: ''
+  discourse_management: ''
+graded_by: null
+graded_at: null
+status: draft

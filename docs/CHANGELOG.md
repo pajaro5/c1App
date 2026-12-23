@@ -49,6 +49,8 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 **Cambió:** `content/score-bands/score-bands.yaml` v1.0.0 validado; `content/rubrics/*.yaml` validadas; `evaluacion.md` §2.2 y §2.3; `plan.md` (ejemplo de UoE → Part 3); `puntuacion.md` §7; `content/README.md`.
 
+**También:** 8 transcripciones ancla de Speaking (long turn PS-2) en `content/anchors/speaking/long_turn/`, sin bandas, para que Pablo las califique a ciegas (C-04, tarjeta #138).
+
 **Qué revisar (Dev):**
 - Si el planificador o la práctica cruzan destreza y parte, UoE no debe proponer la Part 1.
 - Antes de R5, Speaking promedia solo los 4 criterios evaluados (`puntuacion.md` §2.3 ya lo hace).

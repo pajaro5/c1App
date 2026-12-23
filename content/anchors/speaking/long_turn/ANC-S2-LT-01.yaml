@@ -1,0 +1,23 @@
+id: ANC-S2-LT-01
+part: 2
+set: prompt
+task_ref: PS-2
+transcript: 'I''m going to compare the café and the operation. In the first picture there is a man working with his laptop in a café, and it looks quite noisy, there are many people around him. Maybe he chose this place because he don''t like to work alone at home, and the café is more, how to say, more alive. He seems relaxed but maybe a bit distracted. In the other picture the doctors are in an operation, and the situation is completely different, it''s very serious. They didn''t choose the place really, it is their job. I think they are feeling under pressure, because a mistake can be very dangerous for the patient. But also maybe they feel proud, because they are helping people. So the man in the café is more free, and the doctors have more responsibility.
+
+  '
+words: 139
+duration_seconds: 58
+long_pauses: 3
+words_per_minute: 144
+origin: synthetic
+bands:
+  grammatical_resource: null
+  lexical_resource: null
+  discourse_management: null
+justification:
+  grammatical_resource: ''
+  lexical_resource: ''
+  discourse_management: ''
+graded_by: null
+graded_at: null
+status: draft
