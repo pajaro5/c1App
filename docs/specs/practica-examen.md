@@ -22,7 +22,7 @@
 4. Trae una explicación de 1–2 frases que no da pistas de otros huecos.
 5. Es original: no reproduce material de Cambridge ni de editoriales.
 
-**Quién valida:** Pablo, como experto. Si Pablo es el autor, otro experto valida el ítem, o Pablo lo revisa con al menos 7 días de distancia **[Revisar]**: con un equipo de una sola persona, la distancia en el tiempo hace el papel de un segundo par de ojos.
+**Quién valida:** Pablo, como experto. Si Pablo es el autor, **el otro experto es la IA [Pablo]**: el LLM revisa el ítem con la lista de comprobación (prompt `item-review-v1`, sin la clave a la vista para el punto 1) y deja sus observaciones; Pablo las atiende y aprueba, sin esperar.
 
 **Revisión con datos:** después de 20 intentos, un ítem se marca `flagged` (es una marca, no un estado) si cumple alguna de estas condiciones:
 - acierto < 20 % o > 95 %;
@@ -51,7 +51,7 @@ El experto lo revisa en la consola de administración y decide si lo mantiene, c
 - **Con tiempo:** la duración recomendada por parte está en `content/exam-parts.yaml`. Al llegar al límite no se corta la tarea, solo se avisa.
 - **Sin tiempo.**
 
-El modo se guarda en el intento. En la estimación pesan igual **[Revisar]**: con pocos intentos todavía no hay datos para separarlos.
+El modo se guarda en el intento. **Solo la práctica con tiempo mueve la estimación [Pablo]**; la práctica sin tiempo sirve para aprender y mueve el dominio por subdestreza (`mastery-v1`), no la estimación. Lo mismo vale para las preguntas del libro (lectura-escritura.md §3).
 
 **Feedback por pregunta:** respuesta, explicación y subdestreza. Los ítems léxicos que también están en el repertorio del estudiante se registran en el SRS (CU-14).
 

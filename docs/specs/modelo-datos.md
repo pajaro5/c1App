@@ -1,5 +1,7 @@
 # Especificación: modelo de datos físico v1 (P0-14)
 
+> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** El esquema `tutoring` pasa a `coaching`, y salen `tutor_links`, `tutor_link_scope_changes`, `comments`, `private_notes` y `tutor_reviews` (tutor-ia.md §7). Manda `docs/specs/tutor-ia.md`.
+
 **Tarjeta:** P0-14 (#46) · **Estado:** v1.0 (2026-12-22): completo para **R0 y R1**; R2–R4 con las tablas ya fijadas en sus specs y lo demás marcado como pendiente.
 **Manda sobre** el extracto de `arquitectura.md` §7 donde no coincida.
 

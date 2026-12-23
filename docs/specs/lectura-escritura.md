@@ -13,7 +13,7 @@
 
 ## 2. Libro, capítulo y pasaje (CU-36, H-301)
 
-- **Libro:** título, autor y estado (`reading`, `finished`, `abandoned`). Un solo libro `reading` a la vez **[Revisar]**: así el ciclo semanal tiene un único contexto.
+- **Libro:** título, autor y estado (`reading`, `finished`, `abandoned`). **Varios libros `reading` a la vez [Pablo].** Cada semana el estudiante elige de qué libro salen las preguntas y la producción creativa; por defecto, el del último capítulo que marcó como leído.
 - **Capítulo:** número, título opcional y el **pasaje** que el estudiante pega o resume, de 150 a 3000 palabras. Si pega más, se le pide elegir un fragmento: así las preguntas salen de algo que puede releer en una sesión.
 - El pasaje vive en `content.chapters` con `owner_id`. Ninguna consulta del banco, del tutor ni de analítica lo lee. Sin el alcance `review`, el tutor solo ve el título del libro.
 - El pasaje viaja al LLM solo con el consentimiento `llm_transfer` (llm.md). Sin ese consentimiento no hay preguntas generadas (§3). El estudiante puede escribir sus propias preguntas o pasar al banco tipo examen (CU-37).
@@ -39,7 +39,7 @@ Si se descartan preguntas, se regenera **una vez** solo lo que falta. Si aún fa
 - Literales: el LLM compara con la clave y responde `correct`, `partial` o `incorrect`, con la evidencia.
 - Crítica: no se puntúa. El estudiante recibe una pregunta de seguimiento y un contraargumento. Cuenta como práctica de Speaking/Writing, no de Reading.
 
-Cada respuesta es un `Attempt` con `ExamTarget`. Las de inferencia alimentan la estimación de Reading con el σ de "parte" (puntuacion.md §3), porque el formato es el de Part 5, aunque el texto no sea del banco.
+Cada respuesta es un `Attempt` con `ExamTarget`. Las de inferencia **no** mueven la estimación de Reading, porque no son práctica con tiempo (practica-examen.md §3, decisión de Pablo); sí mueven el dominio por subdestreza.
 
 **"Why?" (CU-42):** muestra la evidencia resaltada en el pasaje y una explicación de 1–2 frases.
 
@@ -53,7 +53,7 @@ Antes de escribir, el estudiante prepara un plan corto (3–5 minutos):
 - **1 estructura C1** (por ejemplo, inversión o *cleft sentence*), de las que encajan en el registro (RN-25).
 
 El plan se guarda en `drafts.plan` (jsonb) y la pasada de mejora (§4.4) lo usa.
-- El estudiante puede **saltarse** el plan con un toque **[Revisar]**. Se registra, y si lo salta 3 veces seguidas se le muestra en la revisión semanal. Obligarlo cansaría; ver el patrón le ayuda más.
+- El estudiante puede **saltarse** el plan con un toque **[Pablo]**. Se registra, y si lo salta 3 veces seguidas se le muestra en la revisión semanal. Obligarlo cansaría; ver el patrón le ayuda más.
 
 ### 4.2 Producción creativa semanal (CU-33, H-503)
 

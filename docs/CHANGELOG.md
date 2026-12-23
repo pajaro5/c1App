@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.33` | 2026-12-22 | v0.8.8 | v0.8.22 | v0.4.11 | v0.2 | 26 |
 | `docs-v0.8.32` | 2026-12-22 | v0.8.7 | v0.8.21 | v0.4.10 | v0.2 | 25 |
 | `docs-v0.8.31` | 2026-12-22 | v0.8.6 | v0.8.20 | v0.4.9 | v0.2 | 20 |
 | `docs-v0.8.30` | 2026-12-22 | v0.8.6 | v0.8.19 | v0.4.9 | v0.2 | 20 |
@@ -36,6 +37,50 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-22 · `docs-v0.8.33` · ADR-041: el tutor es la IA, sin tutor humano
+
+**Decisión de Pablo:** *"El tutor es la IA"*. Eligió **solo IA, sin tutor humano**.
+
+**Cambió:**
+- Nueva `docs/specs/tutor-ia.md`, que manda sobre cualquier texto que suponga un tutor humano:
+  - Revisión semanal automática los lunes, con reglas deterministas. El LLM solo redacta el mensaje, sin textos del estudiante.
+  - El estudiante acepta o rechaza cada ajuste.
+  - La evaluación IA es la definitiva: tercera corrida, baja confianza, e impugnación que puede llegar a la cola del curador.
+  - El curador confirma la aprendibilidad.
+  - Roles `learner` y `admin`. Módulo `coaching`.
+- ADR-041 en arquitectura v0.4.11. Sale el rol tutor de §11.1.
+- Propuesta v0.8.8: §9D, D10 y §9A.3 quedan reemplazadas.
+- Casos de uso v0.8.22: sale el actor Tutor y el paquete K se reasigna.
+- Backlog: H-601 a H-607 salen; entran H-611 a H-614. H-701 pasa al tutor IA.
+- Avisos en autorizacion, consola-tutor, evaluacion, puntuacion, notificaciones, plan, modelo-datos, privacidad y estados-y-copy.
+- Mockup nuevo `WeeklyReview`. Los `Tutor*` quedan obsoletos, salvo `TutorLearnability`, que pasa al curador.
+
+**Qué revisar (Dev):**
+- No construir la consola `/tutor`, `TutorLink` ni sus tablas.
+- La iteración 6 cambia de alcance (más pequeña).
+- `proposeWeeklyDecision` y las guardas siguen siendo el núcleo.
+
+**Revisión de Pablo, una por una (2026-12-22): las 18 recomendaciones pendientes de los PR #27 a #33 quedan decididas y se aplican aquí como [Pablo]:**
+- **Privacidad (PR #28):**
+  - Gracia de 7 días al borrar la cuenta.
+  - **Cuenta inactiva: se borra a los 3 meses, automáticamente y sin aviso** (antes: 12 meses con aviso).
+  - **Audio: dato personal normal, 90 días**, sin consentimiento aparte.
+  - Aceptados: consentimientos 5 años, auditoría 24 meses, aviso legal en PDF y Web Push desde R1.
+  - Las 8 recomendaciones de autorizacion.md y "una revisión abierta" quedan obsoletas por ADR-041.
+- **PR #30:** con adherencia baja, mantener el plan y animar.
+- **PR #31:**
+  - **Varios libros a la vez**: el estudiante elige cada semana de cuál salen las preguntas y la escritura.
+  - El plan antes de escribir se puede saltar.
+  - **Ítem escrito por Pablo: el otro experto es la IA**, que revisa con la lista de comprobación; después Pablo aprueba, sin esperar.
+  - **Solo la práctica con tiempo mueve la estimación.** La práctica sin tiempo y las preguntas del libro mueven el dominio, no la estimación.
+- **PR #32:** libro demo con licencia CC BY 4.0; mezclar variedades se avisa sin bajar la nota; cadenas en `en.json`; turno largo de 1 minuto.
+- **PR #33:**
+  - **Los cambios del tutor IA se aplican siempre**, con su motivo; el estudiante no los rechaza. El mockup `WeeklyReview` se actualiza.
+  - Tercera corrida con mediana.
+  - σ 15 si la calibración no pasa.
+  - **Compañero IA desde R5** para evaluar los 5 criterios de Speaking (R5 se alarga una iteración).
+  - Calibración mensual.
 
 ## 2026-12-22 · `docs-v0.8.32` · Cierre de la documentación: P0-26, P0-30, P0-31, P0-33 y P0-34
 

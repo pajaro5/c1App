@@ -1,5 +1,7 @@
 # Estados de pantalla, glosario de la interfaz y copy (P0-30 y P0-31)
 
+> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** Los mockups `Tutor*` quedan obsoletos, salvo `TutorLearnability`, que pasa a ser una pantalla del curador. Nuevo mockup `WeeklyReview` (revisión semanal del estudiante). Manda `docs/specs/tutor-ia.md`.
+
 **Tarjetas:** P0-30 (#62), P0-31 (#63) · **Estado:** v1.0 (2026-12-22) · **Manda junto con:** `design-system.md` (tokens, componentes, accesibilidad). Los mockups son ilustraciones; si no coinciden con este documento, manda este documento.
 
 > **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
@@ -71,7 +73,7 @@ Estados: **Vacío**, **Carga**, **Error**, **Sin conexión**, **Permiso** (sin a
 2. Primero lo logrado y después lo que falta (RN-34). Sin rachas, culpa ni urgencia falsa (RN-84).
 3. Verbos en los botones (*Save*, *Start review*), no *OK*.
 4. Las cifras van con su base (*"Based on your last 20 attempts"*).
-5. Las cadenas viven en `src/lib/i18n/en.json` aunque haya un solo idioma, para que se puedan revisar juntas **[Revisar]**.
+5. Las cadenas viven en `src/lib/i18n/en.json` aunque haya un solo idioma, para que se puedan revisar juntas **[Pablo]**.
 
 **Datos de demo coherentes:**
 - El estudiante de los mockups es *Pablo R.*, el primer estudiante real, que también es su propio tutor en el MVP. La tutora de los mockups es *Ana M.* y la otra estudiante, *María J.* Lee *The Salt Road*, capítulo 3, tiene 14 repasos para hoy y su meta es 193.

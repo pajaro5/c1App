@@ -1,9 +1,11 @@
 # Especificación: vínculo tutor–estudiante, permisos y matriz de autorización (P0-08)
 
+> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** De este documento siguen vigentes solo la política `authorize()` para el dueño de los datos y las capacidades del admin, y la auditoría de cambios. Los vínculos, los alcances, los comentarios, las notas internas y la matriz del tutor salen del MVP (tutor-ia.md §7). Manda `docs/specs/tutor-ia.md`.
+
 **Tarjeta:** P0-08 (#40) · **Casos de uso:** CU-55, CU-53, CU-49–CU-52, CU-56, CU-57, CU-60, y todos los del admin · **Historias:** H-601, H-607 y todas las de `/tutor` y `/admin` · **Estado:** v1.0 (2026-12-22)
 **Relacionado:** propuesta §9D.0, §9D.6, §9D.7; casos de uso RN-50 a RN-54; arquitectura §11 y §11.1 (ADR-018, ADR-035); `specs/api-eventos.md` (errores); `specs/plan.md` §5 (capas); P0-09 (privacidad) y P0-10 (avisos).
 
-> **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
+> *(obsoleto, ADR-041)* marca recomendaciones del arquitecto, fáciles de cambiar.
 
 ---
 
@@ -35,10 +37,10 @@
 
 ### 2.1 Invitar
 
-- **Quién:** el tutor, desde `/tutor/students` → "Invite a student", escribiendo el correo de una cuenta de estudiante. También el admin de plataforma, desde `/admin/links`, cuando crea las cuentas del piloto **[Revisar]**.
+- **Quién:** el tutor, desde `/tutor/students` → "Invite a student", escribiendo el correo de una cuenta de estudiante. También el admin de plataforma, desde `/admin/links`, cuando crea las cuentas del piloto *(obsoleto, ADR-041)*.
 - El tutor no puede crear cuentas (registro cerrado, RN-56). Si el correo no es de una cuenta de estudiante activa, la respuesta es la misma: *"If this student has an account, they will see your invitation."* No se revela si la cuenta existe.
 - Límites: como máximo 20 vínculos `pending` o `active` por tutor (propuesta §9D.9), y 10 invitaciones por hora y por tutor.
-- La invitación caduca a los **14 días** **[Revisar]**. Caducada, el tutor puede invitar de nuevo.
+- La invitación caduca a los **14 días** *(obsoleto, ADR-041)*. Caducada, el tutor puede invitar de nuevo.
 - El estudiante recibe un aviso dentro de la app y un correo (P0-10). Ninguno de los dos incluye datos de aprendizaje.
 
 ### 2.2 Aceptar o rechazar
@@ -55,7 +57,7 @@
 ### 2.3 Cambiar el alcance
 
 - Solo el estudiante, en cualquier momento, desde `MyData`. El cambio rige desde la siguiente petición del tutor.
-- **Quitar `adjust`:** los ajustes vigentes del tutor dejan de aplicarse en el siguiente cálculo del plan, igual que al revocar (plan.md §5) **[Revisar]**.
+- **Quitar `adjust`:** los ajustes vigentes del tutor dejan de aplicarse en el siguiente cálculo del plan, igual que al revocar (plan.md §5) *(obsoleto, ADR-041)*.
 - **Quitar `review`:** las producciones que esperaban revisión siguen su curso sin tutor (bandas "sin revisión humana", RN-54), y las impugnaciones abiertas pasan al curador (CU-25a). También se quita `adjust`.
 - Cada cambio deja una fila en `identity.tutor_link_scope_changes` y emite `TutorLinkScopeChanged`.
 
@@ -63,7 +65,7 @@
 
 - **Quién:** el estudiante (MyData, sin dar motivo), el tutor (*"End tutoring"*, con motivo opcional que el estudiante ve) o el admin de plataforma (con motivo obligatorio, auditado).
 - **Efectos inmediatos:**
-  - El tutor pierde **todo** el acceso a ese estudiante, incluido el historial; su panel ya no lo muestra **[Revisar]**.
+  - El tutor pierde **todo** el acceso a ese estudiante, incluido el historial; su panel ya no lo muestra *(obsoleto, ADR-041)*.
   - Los ajustes dejan de aplicarse en el siguiente cálculo del plan (plan.md §5).
   - Las revisiones pendientes y las impugnaciones abiertas pasan al curador; la revisión semanal en curso se cancela.
   - Los comentarios quedan para el estudiante (§5); el tutor ya no los ve.
@@ -101,13 +103,13 @@ Sin sesión: 401 (`session_expired`, pwa-seguridad.md §3).
 | Admin sin la capacidad que pide la ruta | 403 | `missing_capability` |
 | Un estudiante pide el recurso de otro estudiante | **404** | `not_found` |
 
-**Por qué 404 y no 403 en los casos sin vínculo:** un 403 confirmaría que el estudiante o el recurso existen. Con vínculo, el tutor ya sabe que el estudiante existe, así que un 403 claro le dice qué alcance falta **[Revisar]**.
+**Por qué 404 y no 403 en los casos sin vínculo:** un 403 confirmaría que el estudiante o el recurso existen. Con vínculo, el tutor ya sabe que el estudiante existe, así que un 403 claro le dice qué alcance falta *(obsoleto, ADR-041)*.
 
 ## 5. Comentarios entre tutor y estudiante (CU-53, §9D.6)
 
 - Un hilo por vínculo, con mensajes que pueden ir anclados a un objeto: una producción (exige `review`), un ajuste del plan (exige `adjust`) o la revisión semanal.
 - Escriben el tutor (con `view` o más) y el estudiante. Nadie más los lee: tampoco el admin.
-- El autor puede editar o borrar su mensaje durante **15 minutos**; después queda fijo **[Revisar]**. Así la conversación es fiable y sigue siendo humana.
+- El autor puede editar o borrar su mensaje durante **15 minutos**; después queda fijo *(obsoleto, ADR-041)*. Así la conversación es fiable y sigue siendo humana.
 - El estudiante puede **ocultar** un mensaje para sí mismo. No lo borra para el tutor.
 - Al revocar, el estudiante conserva el hilo (solo lectura) y el tutor deja de verlo.
 - Los mensajes no se envían al LLM.
@@ -130,7 +132,7 @@ Abreviaturas: **L** estudiante (sus propios datos) · **T·v / T·r / T·a** tut
 | Plan y snapshots | L; T·v | Sistema | — |
 | Ajustes del plan (CU-51) | L; T·v | T·a | El estudiante ve siempre el motivo (§9D.6) |
 | Revisión semanal (CU-56) | L (lo que el tutor publica); T·r | T·r | Sin tutor: autorrevisión del estudiante |
-| Notas internas del tutor | Solo ese tutor | Ese tutor | Se borran al revocar el vínculo **[Revisar]** |
+| Notas internas del tutor | Solo ese tutor | Ese tutor | Se borran al revocar el vínculo *(obsoleto, ADR-041)* |
 | Comentarios (§5) | L; T·v | L; T·v | — |
 | Libro: título y capítulo | L; T·v solo si `share_book_title` | L | Texto del libro: **solo L, siempre** |
 | Consentimientos | L | L | A·p ve solo si existe o no (para soporte) |
@@ -147,7 +149,7 @@ Abreviaturas: **L** estudiante (sus propios datos) · **T·v / T·r / T·a** tut
 
 Se registra en `public.audit_log` (sin datos personales en `details`):
 - invitar, aceptar, rechazar, caducar, cambiar alcance y revocar un vínculo (con quién lo hizo);
-- cada **lectura** de un tutor sobre un estudiante, agregada por día y por tipo de objeto (`tutor.viewed`, `{learner_id, object_type, count}`): así el estudiante puede ver en `MyData` *"Your tutor viewed your progress on 3 days this week"* **[Revisar]**;
+- cada **lectura** de un tutor sobre un estudiante, agregada por día y por tipo de objeto (`tutor.viewed`, `{learner_id, object_type, count}`): así el estudiante puede ver en `MyData` *"Your tutor viewed your progress on 3 days this week"* *(obsoleto, ADR-041)*;
 - cada ajuste, revisión, impugnación resuelta y comentario borrado;
 - cada denegación `403` o `404` de un usuario autenticado sobre datos de otro estudiante (señal de error o de abuso; aviso al admin si hay más de 20 en una hora).
 
