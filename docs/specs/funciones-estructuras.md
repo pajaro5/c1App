@@ -45,10 +45,23 @@ Los conectores no bastan para la banda 5 de Organisation: hace falta cohesión q
 | `GS.COH.ELLIPSIS` | Elipsis | *Some wanted to meet weekly; others, once a month.* |
 
 - **RN-96.** No hay regex fiable para estas tres: `check: llm`. En la pasada de mejora, el LLM señala repeticiones que se podrían resolver con referencia o sustitución y verifica la versión 2. Cuenta como una de las 2 pistas.
-- Siembra: `GS.COH.REF` y `GS.COH.SUBST` van en el quinto y sexto lugar de `seed_order`; la elipsis, al final.
+- Las tres van al principio de la siembra (grupo 1, §6): son mecanismos básicos de cohesión, versátiles al escribir y al hablar.
 - También alimentan Use of English Part 2 (`RUE2.PRON`, `RUE2.AUX`).
 
-## 6. Criterios de aceptación
+## 6. Orden de siembra de las estructuras [Pablo]
+
+Criterio: **versatilidad** en los géneros del examen y en Speaking, no rareza. Campo `group` en cada estructura.
+
+| Grupo | Estructuras |
+|---|---|
+| **1 · Cohesión y estilo formal** | referencia, sustitución, elipsis, pasiva de reporte, nominalización, oración de participio, relativo con preposición |
+| **2 · Gramática B2 con precisión** | modales de deducción en pasado, *wish / if only*, comparativo correlativo, condicional mixto (al final: automatizarlo al hablar es más exigente) |
+| **3 · Énfasis versátil** | cleft con *what* y con *it*, *much as*, *Not only …* |
+| **4 · Formas restringidas o de registro muy alto** | inversión tras adverbio negativo, condicional invertido, subjuntivo (*recommend that he be*), anteposición de adverbiales (*In the corner stood…*) |
+
+La regla de olas de los marcos (RN-93) sigue aplicando: un marco que usa una estructura del grupo 3 o 4 está en la ola 2.
+
+## 7. Criterios de aceptación
 
 ```gherkin
 Escenario: La ola 2 espera a la ola 1

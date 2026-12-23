@@ -55,6 +55,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 - **Noticing (RN-94):** un marco se activa antes del orden por defecto si su `detect` aparece en el pasaje del estudiante o si el estudiante usa la forma B2 de `functions.<f>.upgrades_from` en la pasada de mejora.
 - **`use` obligatorio (RN-95):** `essay`, `report_proposal`, `review`, `email_letter`, `speaking`. Reemplaza `genres` en `FrameDetail` (`ontologia.md` §1.2).
 - **Cohesión invisible (RN-96):** `GS.COH.REF`, `GS.COH.SUBST` y `GS.COH.ELLIPSIS` en `structures.yaml` (19 en total), verificadas por LLM.
+- **Orden de las 19 estructuras** [Pablo], por versatilidad en 4 grupos (`group`; spec §6): la cohesión, con la elipsis, va primero; *Not only* en el grupo 3; anteposición de adverbiales y subjuntivo en el 4; el condicional mixto al final del grupo 2.
 - `frames.yaml` y `structures.yaml` pasan a v0.2.0. Ajustes en `srs.md` §5.3, `lectura-escritura.md` §4.4, backlog y `content/README.md`.
 
 **Qué revisar (Dev):**
