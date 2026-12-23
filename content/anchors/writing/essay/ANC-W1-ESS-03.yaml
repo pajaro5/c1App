@@ -14,18 +14,26 @@ text: |
 words: 241
 origin: synthetic
 bands:
-  content: 4
+  content: 5
   communicative_achievement: 3
   organisation: 3
   language: 3
 justification:
-  content: "Both methods have a benefit and a drawback, and the choice is justified; some points are brief."
+  content: "Two methods are discussed and the choice is explained with reasons."
   communicative_achievement: "Essay conventions are present; tone is mostly neutral and rather plain."
   organisation: "Clear paragraphs, but textbook links: \"To begin with\", \"Secondly\", \"To sum up\"."
   language: "Everyday range with some complex forms; slips such as \"In the last years\" do not block meaning."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 4, communicative_achievement: 3, organisation: 3, language: 3}
   - {content: 4, communicative_achievement: 3, organisation: 3, language: 3}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 5
+    previous_rubric: writing-v1
+    previous_band: 4
+    previous_justification: "Both methods have a benefit and a drawback, and the choice is justified; some points are brief."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23

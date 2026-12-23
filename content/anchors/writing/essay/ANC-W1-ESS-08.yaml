@@ -14,18 +14,26 @@ text: |
 words: 231
 origin: synthetic
 bands:
-  content: 4
+  content: 5
   communicative_achievement: 3
   organisation: 3
   language: 3
 justification:
-  content: "Both methods and a justified choice are present; development is moderate."
+  content: "Two methods are discussed and the choice is explained with reasons."
   communicative_achievement: "Clear essay form with a mostly neutral tone, slightly conversational in places."
   organisation: "Clear paragraphs; \"On the one hand\" and \"On the other hand\" are used for two topics, not a contrast."
   language: "Everyday range, mostly accurate; \"like someone said\" and \"decide a time\" are slips."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 4, communicative_achievement: 3, organisation: 3, language: 3}
   - {content: 4, communicative_achievement: 3, organisation: 3, language: 3}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 5
+    previous_rubric: writing-v1
+    previous_band: 4
+    previous_justification: "Both methods and a justified choice are present; development is moderate."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23

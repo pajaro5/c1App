@@ -26,13 +26,21 @@ bands:
   organisation: 5
   language: 5
 justification:
-  content: "Importance, the council's reasons and alternatives are all developed with detail."
+  content: "Importance, comments on the council's reasons and alternatives are all given."
   communicative_achievement: "Persuasive letter to an editor with a well-judged tone: \"I would urge councillors to reconsider\"."
   organisation: "Flows through reference and contrast: \"Yet these figures were collected\"."
   language: "Wide and precise: \"hardly seems prudent\", \"thereby splitting the running costs\"."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 5, communicative_achievement: 5, organisation: 5, language: 5}
   - {content: 5, communicative_achievement: 5, organisation: 5, language: 5}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 5
+    previous_rubric: writing-v1
+    previous_band: 5
+    previous_justification: "Importance, the council's reasons and alternatives are all developed with detail."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23

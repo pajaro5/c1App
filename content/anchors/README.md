@@ -17,6 +17,7 @@
 - `bands`: banda final, la media de las dos pasadas redondeada hacia abajo.
 - `grading_runs`: las dos pasadas, en orden.
 - `justification`: una frase por criterio, casi siempre con una cita literal.
+- `rubric` y `regrades`: rúbrica vigente y, si se recalificó un criterio, la nota anterior.
 - `graded_by` y `grader_type` (`ai` o `human_expert`).
 - `status`: `draft` hasta pasar la referencia externa (`evaluacion.md` §6.4).
 

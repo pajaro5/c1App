@@ -19,13 +19,21 @@ bands:
   organisation: 5
   language: 5
 justification:
-  content: "Both methods are weighed closely and the choice comes with a workable condition."
+  content: "Two methods are discussed and the choice is explained with reasons."
   communicative_achievement: "Formal, authoritative and engaging throughout."
   organisation: "Tightly connected through \"Nevertheless\", \"Moreover\", \"meanwhile\" and \"On reflection\"."
   language: "Inversion and precise lexis: \"Rarely has the health of young people attracted as much concern\"."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 5, communicative_achievement: 5, organisation: 5, language: 5}
   - {content: 5, communicative_achievement: 5, organisation: 5, language: 5}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 5
+    previous_rubric: writing-v1
+    previous_band: 5
+    previous_justification: "Both methods are weighed closely and the choice comes with a workable condition."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23

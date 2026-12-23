@@ -19,13 +19,21 @@ bands:
   organisation: 5
   language: 5
 justification:
-  content: "Both methods are analysed and the choice is conditional and reasoned."
+  content: "Two methods are discussed and the choice is explained with reasons."
   communicative_achievement: "Holds the reader with a clear contrast: \"one invites, the other deters\"."
   organisation: "Seamless progression; \"works the other way round\" links the paragraphs by meaning."
   language: "Wide and precise: \"will be resented rather than respected\"; no visible slips."
-grading_runs:
+grading_runs:            # las dos pasadas con writing-v1
   - {content: 5, communicative_achievement: 5, organisation: 5, language: 5}
   - {content: 5, communicative_achievement: 5, organisation: 5, language: 5}
+regrades:
+  - criterion: content
+    rubric: writing-v2
+    band: 5
+    previous_rubric: writing-v1
+    previous_band: 5
+    previous_justification: "Both methods are analysed and the choice is conditional and reasoned."
+rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai
 graded_at: 2026-12-23
