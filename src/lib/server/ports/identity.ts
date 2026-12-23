@@ -93,6 +93,8 @@ export interface RevokeSessionsInput {
 }
 
 export interface IdentityRepository {
+	/** Sonda operativa: comprueba que la conexión a la base responde. */
+	ping(): Promise<void>;
 	findUserByEmail(email: string): Promise<UserRecord | null>;
 	findUserById(id: string): Promise<UserRecord | null>;
 	/** Invitación pendiente y vigente (pending y expires_at > now). */

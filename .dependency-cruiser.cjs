@@ -85,11 +85,9 @@ module.exports = {
     {
       name: 'h002-routes-only-application',
       comment:
-        'las rutas solo llaman a application (y a auth/shared); no importan infrastructure, domain, adapters, db ni ports. Excepción: /api/health es una sonda operativa que comprueba la conexión a la BD (no toca tablas de dominio).',
+        'las rutas solo llaman a application (y a auth/shared); no importan infrastructure, domain, adapters, db ni ports.',
       severity: 'error',
-      // /api/health es la única ruta que puede hablar con el pool de BD para
-      // comprobar que la base de datos responde; no es una ruta de caso de uso.
-      from: { path: '^src/routes/', pathNot: '^src/routes/api/health(?:/|$)' },
+      from: { path: '^src/routes/' },
       to: {
         path: '^src/lib/server/(?:modules/[^/]+/(?:infrastructure|domain)/|adapters/|db/|ports/)',
       },

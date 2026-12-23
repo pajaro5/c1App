@@ -588,7 +588,13 @@ export function createIdentityService(deps: IdentityServiceDeps) {
 		return displayNameFromEmail(email);
 	}
 
+	/** Sonda operativa para `/api/health` (no es un caso de uso de dominio). */
+	async function ping(): Promise<void> {
+		await repository.ping();
+	}
+
 	return {
+		ping,
 		prepareSignInLink,
 		isSignInAllowed,
 		verifyCode,

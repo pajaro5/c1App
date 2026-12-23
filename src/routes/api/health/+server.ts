@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
-import { pool } from '$lib/server/db/client';
+import { getIdentity } from '$lib/server/auth/identity';
 
 export async function GET() {
 	try {
-		await pool.query('select 1');
+		await getIdentity().ping();
 		return json({ status: 'ok', db: 'ok' });
 	} catch {
 		return json({ status: 'degraded', db: 'error' }, { status: 503 });

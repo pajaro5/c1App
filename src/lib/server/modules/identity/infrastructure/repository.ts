@@ -479,8 +479,13 @@ async function deleteVerificationToken(
 		);
 }
 
+async function ping(db: IdentityDb): Promise<void> {
+	await db.execute(sql`select 1`);
+}
+
 export function createDrizzleIdentityRepository(db: IdentityDb): IdentityRepository {
 	return {
+		ping: () => ping(db),
 		findUserByEmail: (email) => findUserByEmail(db, email),
 		findUserById: (id) => findUserById(db, id),
 		findPendingInvitation: (email, now) => findPendingInvitation(db, email, now),
