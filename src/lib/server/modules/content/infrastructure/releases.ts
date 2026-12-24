@@ -3,7 +3,7 @@
  * Implementa `ContentRepository` (ports/content.ts). Solo este módulo toca sus
  * tablas; otros módulos usan `getContent().releases` / `.phave`.
  */
-import { and, count, desc, eq, isNotNull } from 'drizzle-orm';
+import { and, count, desc, eq, isNotNull, ne } from 'drizzle-orm';
 import type {
 	ContentRepository,
 	EncounterCardRow,
@@ -231,6 +231,25 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 				.set({ status: 'reported', imageStatus: 'reported' })
 				.where(eq(encounterCards.senseId, senseId));
 			return { found: true, alreadyReported };
+		},
+
+		// H-207 bis · fija la clave de la imagen subida. La condición de guarda
+		// (no reportada, con alt) se repite en SQL para no revivir una ficha o
+		// imagen reportada ni siquiera en una carrera.
+		async setEncounterImage(input): Promise<{ updated: boolean }> {
+			const rows = await db
+				.update(encounterCards)
+				.set({ imageKey: input.imageKey, imageStatus: 'generated' })
+				.where(
+					and(
+						eq(encounterCards.senseId, input.senseId),
+						ne(encounterCards.status, 'reported'),
+						ne(encounterCards.imageStatus, 'reported'),
+						isNotNull(encounterCards.imageAlt)
+					)
+				)
+				.returning({ senseId: encounterCards.senseId });
+			return { updated: rows.length > 0 };
 		}
 	};
 }

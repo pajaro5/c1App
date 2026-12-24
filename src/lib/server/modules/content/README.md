@@ -357,6 +357,13 @@ const cards = await getContent().encounters.list();          // 288, orden rank/
 const statuses = await getContent().encounters.listStatuses(); // { senseId, cardId, rank, sense, status }[]
 const card = await getContent().encounters.getBySenseId(senseId); // EncounterCard | null
 await getContent().encounters.report(senseId, { actorId });  // → { status: 'reported' | 'not_found' }
+// H-207 bis · /admin: solo resúmenes seguros de las fichas reportadas
+const reported = await getContent().encounters.listReportedSummaries();
+// → { cardId, senseId, form, band, definition, status:'reported' }[]
+//   (NUNCA nowYou, acceptedLemmas, respuestas ni el resto de la ficha)
+// H-207 bis · content:images: fija la imagen subida (idempotente; no revive reported)
+await getContent().encounters.setImage(cardId, { key: 'phave/PHV-xxx-y.webp' });
+// → 'updated' | 'unchanged' | 'reported' | 'missing_alt' | 'not_found'
 // card = { senseId, cardId, rank, sense, band, form, ipa, definition, definitionList,
 //          usagePct, exampleContext, exampleOtherRegister, partners, family, metaphor,
 //          learnability, nowYou:{ sentence, gap:'full'|'verb_only', acceptedLemmas },
@@ -381,11 +388,29 @@ await getContent().encounters.report(senseId, { actorId });  // → { status: 'r
   estado de BD que fija el reporte (el YAML no cambia). `ipa`/`audio_key`/
   `image_key`/`image_alt` null en R1; `learnability` = `lexical_senses.learnability`
   (null en baseline); `image.status='pending'`.
-- **`pnpm content:images`** (`scripts/content-images.ts`): sin imágenes o sin
-  bucket no falla y **no sube nada**; valida archivos `PHV-xxx-y.*` (necesitan
-  `image.alt`), no revive imágenes reportadas y no toca las fichas. Sin
-  archivos: `0 imágenes locales`, exit 0. La subida a Spaces (WebP 512×512 y
-  `image.key`) queda para cuando exista bucket/SDK.
+- **`pnpm content:images`** (`scripts/content-images.ts`, H-207 bis): sin
+  archivos termina con **exit 0** y no toca nada (`0 imágenes locales`); las
+  fichas siguen sin imagen (`image.status='pending'`). Con archivos
+  `PHV-xxx-y.(png|jpg|jpeg|webp)` **con `image.alt`** en la ficha importada:
+  convierte a **WebP 512×512** con `sharp` (recorte central, calidad 82), lo
+  guarda por el puerto `ImageStorage` con el **adaptador local** de dev
+  (`content/infrastructure/image-storage.ts`; clave `phave/{id}.webp`; raíz
+  `.data/content-images/`, ignorada por git) y fija `image.key` +
+  `image_status='generated'` vía `encounters.setImage`. `content:images` usa la
+  ficha importada (BD `DATABASE_URL`/`TEST_DATABASE_URL`; `--images-dir`,
+  `--content-dir` y `--storage-dir`); es **idempotente** (2.º pase:
+  `unchanged`, no reescribe) y **nunca revive** ficha o imagen `reported`
+  (`skippedReported`). Sin alt se salta (`skippedNoAlt`); archivo sin ficha
+  (`skippedNoCard`). Fallos de conversión/almacenamiento: `failed>0`, exit 1.
+  **Spaces/objetos y la URL pública quedan para H-003/H-207**: el adaptador
+  local devuelve `url: null` y los bytes quedan en
+  `.data/content-images/phave/{id}.webp`; H-207 deberá servirlos (p. ej.
+  `/media/phave/{id}.webp`) y mapear `image.url` en la vista. El modo sin BD
+  (`runContentImages` sin `content`/`useDatabase`) solo valida el YAML (tests
+  de contenido) y no sube ni escribe.
+- **`/admin` (H-207 bis)**: `listReportedSummaries` alimenta la sección
+  "Reported cards" de la consola admin (solo admin con `admin.console.access`);
+  la ruta no consulta tablas de content. Vacío = "No reported cards.".
 
 El composition root de la app es `src/lib/server/content.ts`; los módulos que
 lo consumen lo cablean en su propio composition root (p. ej.
@@ -404,8 +429,13 @@ lo consumen lo cablean en su propio composition root (p. ej.
   de práctica/C-08 + reglas de `content:validate` para
   `practice/phave-practice.yaml` (`h203-practice-content.test.ts`; sin BD).
   H-207: `h207-encounters-content.test.ts` (C-08 actual + fixtures del
-  validador + `content:images`; sin BD) y `h207-encounters-import.test.ts`
-  (import idempotente, reported, API, release; BD). Los
+  validador + `content:images` en modo sin BD; sin BD) y
+  `h207-encounters-import.test.ts` (import idempotente, reported, API,
+  release; BD). H-207 bis: `h207-followup-reported.test.ts` (resúmenes
+  seguros para `/admin`, vacío, reimport no quita `reported`; BD) y
+  `h207-followup-images.test.ts` (WebP 512×512, almacenamiento local, clave
+  `phave/{id}.webp`, `image.key`, idempotencia, no revive reportadas, sin alt,
+  fixture temporal y limpieza; BD). Los
   que tocan BD usan solo `TEST_DATABASE_URL` y el advisory lock
   `c1app-r1-integration` (mismo que QA); truncan únicamente tablas `content`
   (con CASCADE; `vitest` corre con `fileParallelism: false`). `h202`, `h207` y

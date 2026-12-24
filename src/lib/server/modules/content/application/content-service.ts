@@ -9,7 +9,9 @@ import type {
 	EncounterCard,
 	EncounterCardRow,
 	EncounterDirectory,
+	EncounterImageSetResult,
 	EncounterReportResult,
+	EncounterReportedSummary,
 	EncounterStatusRecord,
 	PhaveSenseDirectory,
 	PhaveSenseRecord,
@@ -239,6 +241,61 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			void options;
 			const result = await repository.reportEncounterCard(senseId);
 			return { status: result.found ? 'reported' : 'not_found' };
+		},
+
+		// H-207 bis · `/admin`: solo identificación/contexto seguros; nunca
+		// `nowYou`, `acceptedLemmas`, respuestas ni el resto de la ficha.
+		listReportedSummaries: async (): Promise<EncounterReportedSummary[]> => {
+			const { rows, sensesById } = await loadEncounterContext();
+			return rows
+				.flatMap((row) => {
+					if (row.status !== 'reported') return [];
+					const sense = sensesById.get(row.senseId);
+					if (!sense) return [];
+					const summary: EncounterReportedSummary = {
+						cardId: encounterCardId(sense.rank, sense.sense),
+						senseId: row.senseId,
+						form: row.form,
+						band: phaveBand(sense.rank),
+						definition: row.definition,
+						status: 'reported'
+					};
+					return [summary];
+				})
+				.sort((a, b) => a.band - b.band || a.cardId.localeCompare(b.cardId));
+		},
+
+		// H-207 bis · `content:images`: fija la imagen ya convertida/subida por
+		// el almacenamiento; nunca revive ficha/imagen `reported` y exige alt.
+		setImage: async (cardId, input): Promise<EncounterImageSetResult> => {
+			const { rows, sensesById } = await loadEncounterContext();
+			const row = rows.find((candidate) => {
+				const sense = sensesById.get(candidate.senseId);
+				return sense !== undefined && encounterCardId(sense.rank, sense.sense) === cardId;
+			});
+			if (!row) return 'not_found';
+			if (row.status === 'reported' || row.imageStatus === 'reported') return 'reported';
+			if (!row.imageAlt) return 'missing_alt';
+			if (row.imageKey === input.key && row.imageStatus === 'generated') return 'unchanged';
+			const result = await repository.setEncounterImage({
+				senseId: row.senseId,
+				imageKey: input.key
+			});
+			if (result.updated) return 'updated';
+			// Carrera con un reporte: se conserva el estado seguro.
+			const { rows: freshRows } = await loadEncounterContext();
+			const fresh = freshRows.find((candidate) => candidate.senseId === row.senseId);
+			if (
+				!fresh ||
+				fresh.status === 'reported' ||
+				fresh.imageStatus === 'reported'
+			) {
+				return 'reported';
+			}
+			if (!fresh.imageAlt) return 'missing_alt';
+			return fresh.imageKey === input.key && fresh.imageStatus === 'generated'
+				? 'unchanged'
+				: 'updated';
 		}
 	};
 

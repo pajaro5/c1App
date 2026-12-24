@@ -224,6 +224,61 @@ export interface EncounterReportResult {
 }
 
 /**
+ * H-207 bis · Resumen SEGURO de una ficha reportada para `/admin`.
+ *
+ * Solo datos de identificación y contexto; NUNCA `nowYou`, `acceptedLemmas`,
+ * respuestas, ejemplo, metáfora ni el resto de campos de la ficha. La consola
+ * admin no necesita el contenido completo para listar lo reportado.
+ */
+export interface EncounterReportedSummary {
+	cardId: string;
+	senseId: string;
+	form: string;
+	band: number;
+	definition: string;
+	status: 'reported';
+}
+
+/**
+ * H-207 bis · Resultado de fijar la imagen de una ficha (`content:images`).
+ * - `updated`: se llenó `image.key` y `image_status='generated'`.
+ * - `unchanged`: ya tenía esa misma clave generada (idempotente).
+ * - `reported`: ficha o imagen reportada; no se revive.
+ * - `missing_alt`: la ficha no tiene `image.alt`; la imagen no se mostraría.
+ * - `not_found`: no existe ficha para ese `cardId`.
+ */
+export type EncounterImageSetResult =
+	| 'updated'
+	| 'unchanged'
+	| 'reported'
+	| 'missing_alt'
+	| 'not_found';
+
+/**
+ * H-207 bis · Puerto de almacenamiento de imágenes (dev: adaptador local;
+ * Spaces queda para H-003). `key` es la clave lógica (`phave/{id}.webp`).
+ * El adaptador local no conoce URL pública: devuelve `url: null`; H-207 deberá
+ * servir el archivo (p. ej. `/media/{key}`) cuando conecte la UI de imagen.
+ */
+export interface ImageStoragePutInput {
+	key: string;
+	body: Uint8Array;
+	contentType: string;
+}
+
+export interface ImageStoragePutResult {
+	key: string;
+	/** URL pública si el backend la conoce; el almacenamiento local devuelve null. */
+	url: string | null;
+	/** true si el objeto ya existía con el mismo contenido (no se reescribió). */
+	skipped: boolean;
+}
+
+export interface ImageStorage {
+	put(input: ImageStoragePutInput): Promise<ImageStoragePutResult>;
+}
+
+/**
  * Fichas del primer encuentro (H-207). `report` NO escribe auditoría: la
  * escribe la ruta de practice (identity) con `action = 'content.encounter_reported'`;
  * content solo conserva la ficha marcada para el admin y para que no se siembre.
@@ -244,6 +299,18 @@ export interface EncounterDirectory {
 		senseId: string,
 		options?: { actorId?: string | null }
 	): Promise<EncounterReportResult>;
+	/**
+	 * H-207 bis · Resúmenes seguros de las fichas `reported`, ordenados por
+	 * rank/sense. Sin `nowYou`, `acceptedLemmas` ni respuestas: es lo que lee
+	 * `/admin`. No expone el resto de campos de la ficha.
+	 */
+	listReportedSummaries(): Promise<EncounterReportedSummary[]>;
+	/**
+	 * H-207 bis · Fija la imagen subida (`key` lógica `phave/{id}.webp`) en una
+	 * ficha. Idempotente; nunca revive ficha/imagen `reported`; exige `image.alt`.
+	 * La conversión y subida las hace `content:images` con `ImageStorage`.
+	 */
+	setImage(cardId: string, input: { key: string }): Promise<EncounterImageSetResult>;
 }
 
 /** Fila de `content.encounter_cards` tal cual (la usa el servicio, no otros módulos). */
@@ -277,4 +344,13 @@ export interface ContentRepository {
 	listEncounterCards(): Promise<EncounterCardRow[]>;
 	/** Marca `reported` (e imagen `reported`); `alreadyReported` = ya lo estaba. */
 	reportEncounterCard(senseId: string): Promise<{ found: boolean; alreadyReported: boolean }>;
+	/**
+	 * H-207 bis · Guarda `image_key` y `image_status='generated'` solo si la
+	 * ficha y la imagen no están `reported` y hay `image_alt`; devuelve si
+	 * actualizó la fila. No toca `status` de la ficha ni revive `reported`.
+	 */
+	setEncounterImage(input: {
+		senseId: string;
+		imageKey: string;
+	}): Promise<{ updated: boolean }>;
 }

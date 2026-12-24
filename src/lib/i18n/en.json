@@ -87,7 +87,14 @@
     "title": "Admin",
     "signedInAs": "Signed in as {email}",
     "intro": "You're signed in as an admin. Admin tools will appear here in a later update.",
-    "accountLink": "Go to your account"
+    "accountLink": "Go to your account",
+    "reported": {
+      "title": "Reported cards",
+      "intro": "Cards learners have reported. They stay out of first encounters until a curator fixes them.",
+      "empty": "No reported cards.",
+      "band": "Band {band}",
+      "status": "Reported"
+    }
   },
   "placement": {
     "start": {
