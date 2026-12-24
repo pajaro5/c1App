@@ -226,6 +226,13 @@ export interface TodaySession {
   blockLabel?: string | null;
 }
 
+/** H-208: aviso in-app N-L1 (recordatorio diario) no leído de hoy. */
+export interface ReminderNotice {
+  id?: string | null;
+  title?: string | null;
+  body?: string | null;
+}
+
 export interface TodayData {
   displayName?: string | null;
   localDate?: string | null;
@@ -236,10 +243,15 @@ export interface TodayData {
   /** Bloques aún no disponibles (hoy: block2, block3) → aviso de plan provisional. */
   blocksPending?: string[] | null;
   session?: TodaySession | null;
+  /** H-208: recordatorio in-app (title/body de la plantilla N-L1); null si no hay. */
+  reminderNotice?: ReminderNotice | null;
 }
 
 export interface TodayActionData {
   error?: string;
   taskId?: string;
   values?: { taskId?: string; reflection?: string } | null;
+  /** H-208: fallo de `?/reminderRead`. */
+  reminderError?: string;
+  noticeId?: string;
 }

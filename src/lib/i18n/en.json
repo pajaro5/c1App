@@ -81,6 +81,37 @@
         "unavailable": "Resetting test progress isn't available right now.",
         "generic": "We couldn't reset your progress. Please try again."
       }
+    },
+    "reminder": {
+      "title": "Reminder",
+      "intro": "A short daily nudge at the time you choose. It only arrives if you haven't finished your session yet.",
+      "timeLabel": "Reminder time",
+      "quietFromLabel": "Quiet hours start",
+      "quietToLabel": "Quiet hours end",
+      "timeHint": "Times are in your local time.",
+      "timeHintZone": "Times are in your local time ({zone}).",
+      "save": "Save reminder",
+      "saved": "Reminder settings saved.",
+      "pushTitle": "Push reminders",
+      "pushIntro": "Get a notification at your reminder time if you haven't finished your session yet. You can turn this off at any time.",
+      "statusOff": "Reminders are off.",
+      "statusOn": "Reminders are on.",
+      "enable": "Remind me",
+      "disable": "Turn off reminders",
+      "ios": "On iPhone and iPad, reminders need the app installed on your Home Screen. In Safari, tap Share, then Add to Home Screen, and open the app from there.",
+      "unsupported": "This browser doesn't support reminders. You can still set your reminder time; the in-app reminder will show in Today.",
+      "unavailable": "Push reminders aren't set up right now. You can still set your reminder time; the in-app reminder will show in Today.",
+      "blocked": "Notifications are blocked in this browser. To get reminders, allow notifications for this site in your browser settings.",
+      "errors": {
+        "invalidTime": "Choose a valid time for your reminder.",
+        "invalidQuiet": "Quiet hours need different start and end times.",
+        "forbidden": "You can't change reminders for this account.",
+        "saveGeneric": "We couldn't save your reminder. Please try again.",
+        "permission": "Reminders weren't turned on. Allow notifications in your browser to get them.",
+        "turnOn": "We couldn't turn on reminders. Please try again.",
+        "turnOff": "We couldn't turn off reminders. Please try again.",
+        "updateGeneric": "We couldn't update reminders. Please try again."
+      }
     }
   },
   "admin": {
@@ -334,6 +365,11 @@
       "start": "Start today's session",
       "continue": "Continue today's session",
       "done": "Today's session is complete."
+    },
+    "reminder": {
+      "region": "Reminder",
+      "read": "Mark as read",
+      "readError": "We couldn't mark the reminder as read. Please try again."
     },
     "errors": {
       "reflectionRequired": "Write one line for your reflection before you mark it done.",

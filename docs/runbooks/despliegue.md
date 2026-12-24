@@ -29,13 +29,14 @@ workflow_dispatch (manual; un push a main no despliega)
   └─ deploy  : scp de docker-compose.prod.yml y Caddyfile a DEPLOY_PATH
                SSH al Droplet:
                  docker login ghcr.io (GHCR_PULL_TOKEN)
-                 docker compose pull
+                 docker compose --profile backup --profile tools --profile worker pull
                  docker compose up -d postgres  (espera healthy)
                  docker compose --profile tools run --rm migrate
                  docker compose run --rm --no-deps app pnpm content:import phave
                  docker compose run --rm --no-deps app pnpm content:import encounters
-                 docker compose [--profile backup] up -d --remove-orphans
+                 docker compose --profile worker [--profile backup] up -d --remove-orphans
                  espera a que app esté healthy (/api/health)
+                 comprueba que worker está running (si no: logs y error)
                  poda imágenes de más de 7 días
   └─ smoke   : Playwright contra PROD_URL
                  tests/e2e/smoke.e2e.ts --grep "@smoke"  (qa-dev)
@@ -58,6 +59,15 @@ workflow_dispatch (manual; un push a main no despliega)
   `content:import encounters` (288 fichas; requiere PHaVE importada y
   `0008_content_encounters`; los 6 YAML de bandas viajan en
   `content/phave/encounters/`). No es un paso manual ni necesita secretos.
+- **Worker y recordatorio (H-208):** `worker` es la misma imagen que `app` con
+  el entry `src/worker.ts` (pg-boss). El deploy lo arranca con
+  `--profile worker`, espera a que `app` esté healthy y comprueba que `worker`
+  queda `running` (si no, muestra sus logs y falla). La cola
+  `notifications.reminder` corre cada 15 min; N-L1 crea el aviso in-app y, si
+  hay VAPID y suscripción, envía Web Push. El worker **no migra**: `migrate`
+  aplica `0009_notifications` y pg-boss crea su propio esquema `pgboss`. Si
+  faltan `VAPID_*`, el deploy avisa y el recordatorio sigue solo in-app. No se
+  arranca worker en CI. Detalle en [`worker.md`](./worker.md).
 - `worker` queda con perfil `worker` y no se arranca todavía (aún no hay entry);
   `backup` se arranca solo si el `.env` del Droplet tiene `BACKUP_AGE_RECIPIENT`
   y `SPACES_*` (ver `backups.md`).
@@ -206,9 +216,17 @@ Puntos que no se pueden pasar por alto:
   `pnpm learner:reset` y el botón *Reset test progress* de `/account` (#190);
   activo solo en el `.env` local de dev y en el del ensayo local. Si apareciera
   en producción, quítalo y reinicia `app`; ver [`operacion.md`](./operacion.md).
+- **`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` (H-208):**
+  claves del recordatorio diario (Web Push). Se generan **una vez** con
+  `npx web-push generate-vapid-keys` y se guardan **solo** en el `.env` del
+  Droplet (y en el `.env` local si pruebas push); **nunca** en el repo, un PR,
+  la imagen o CI (el job `e2e` usa un par de test fijo no secreto). Si faltan,
+  el deploy avisa y el recordatorio funciona solo in-app. Cambiar el par
+  invalida las suscripciones: hay que reiniciar `worker` y `app` y que el
+  aprendiz vuelva a pulsar **Remind me**. Ver [`worker.md`](./worker.md).
 - `AI_MODE` todavía no tiene efecto (no hay adaptadores reales de IA; llegaron
-  en iteraciones posteriores a R1). Los secretos de voz, LLM, DeepSeek y VAPID
-  se añadirán cuando existan sus historias; están listados al final de la
+  en iteraciones posteriores a R1). Los secretos de voz, LLM y DeepSeek se
+  añadirán cuando existan sus historias; están listados al final de la
   plantilla.
 
 `docker-compose.prod.yml` lee `.env` automáticamente porque el proyecto Compose
@@ -266,8 +284,11 @@ se ejecuta desde `/opt/c1app`; el `name: c1app` fija el nombre del proyecto.
 
 - El job `Deploy` solo termina bien si las migraciones,
   `content:import phave` y `content:import encounters` devolvieron 0
-  (idempotentes en cada deploy) y `/api/health` quedó healthy dentro del
-  Droplet.
+  (idempotentes en cada deploy), `/api/health` quedó healthy dentro del
+  Droplet y el `worker` quedó `running` (el deploy lo comprueba; si no, muestra
+  sus logs y falla). Un aviso de `VAPID_*` ausente en el log no rompe el
+  deploy: el recordatorio funciona solo in-app hasta configurar las claves. Ver
+  [`worker.md`](./worker.md).
 - El job `Smoke` ejecuta contra la URL pública:
   - `tests/e2e/smoke.e2e.ts` con `--grep "@smoke"`: `/sign-in` (h1 "Sign in",
     `lang="en"`, skip link), `/sign-in/check-email`, `/api/health` y, si hay
@@ -400,6 +421,22 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
   `session.e2e.ts` incluidos). CI real en el PR #51 (run 51507231318, **success**
   en Check, Tests y E2E; E2E 22 passed + 1 skipped en 4,4 min).
   `c1` queda con 288 fichas C-08 `unreviewed` (sin `reported`).
+- **H-208 (recordatorio diario y worker, rama `feat/h208-reminder`), corrida
+  final de QA en solitario, todo verde:** `0009_notifications`
+  (`notifications.notifications`, `notifications.preferences`,
+  `notifications.push_subscriptions`) y worker pg-boss (cola
+  `notifications.reminder`, cron `*/15 * * * *`, esquema `pgboss` propio).
+  `src/worker.ts` + `scripts/reminder-scan.ts`; el deploy arranca `worker` con
+  `--profile worker`, avisa si faltan `VAPID_*` y comprueba que queda `running`;
+  el CI `e2e` lleva un par VAPID de test (el job `test` sin VAPID; sin worker en
+  CI). Verificado por infra-dev en BD temporal: 10 migraciones (0000–0009),
+  worker real (arranque, cola/schedule, job N-L1 → in-app, SIGTERM exit 0 con
+  node directo), `--once`/`reminder:scan` (hora local, ventana, silencio,
+  dedupe), sin duplicar migraciones y `src/worker.ts` fuera del bundle de la
+  app. `pnpm check` (arch **170/0**), `content:validate` **20 archivos**,
+  `pnpm test` **728/728** (64 archivos) y `pnpm test:e2e` **26 tests en 12
+  archivos → 25 passed + 1 skipped** (~6,5 min; `reminder.e2e.ts` 3/3). CI real
+  en el PR de la rama. Detalle en [`worker.md`](./worker.md).
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de
   ejemplo.
@@ -454,6 +491,8 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
 | `content:import phave` falla | Falta el JSON oficial en la imagen, BD no healthy o migración sin aplicar | Ejecuta a mano `docker compose -f docker-compose.prod.yml run --rm --no-deps app pnpm content:import phave` para ver el error; comprueba que la imagen lleva `content/` y `docs/referencias/phave/phave-list-2014.json`. Es idempotente: puedes repetirlo. |
 | `content:import encounters` falla | PHaVE sin importar (resuelve `sense_id`), faltan los YAML de `content/phave/encounters` en la imagen o `0008_content_encounters` sin aplicar | Ejecuta `content:import phave` y después `docker compose -f docker-compose.prod.yml run --rm --no-deps app pnpm content:import encounters`; comprueba que la imagen lleva `content/phave/encounters/` (6 bandas). Es idempotente y no pisa fichas `reported`. |
 | `app` reinicia o unhealthy | Faltan variables en `.env` (`AUTH_SECRET`, `ORIGIN`, `DATABASE_URL`...) | `docker compose logs --tail=100 app`; corrige `.env` y `docker compose up -d app`. |
+| El deploy falla con "worker no está running" | `DATABASE_URL` incorrecta, `0009_notifications` sin aplicar, error de pg-boss o de la plantilla N-L1 | `docker compose --profile worker logs --tail=100 worker`; corrige y relanza; el worker **no** migra (lanza `compose --profile tools run --rm migrate`). Ver [`worker.md`](./worker.md) §5. |
+| Worker running pero no hay recordatorios | Ventana/hora local, silencio, sesión terminada, dedupe o nadie pendiente | `docker compose --profile worker exec -T worker pnpm reminder:scan --once --now <ISO>` y compara el resumen; ver [`worker.md`](./worker.md). |
 | `backup` no aparece en `ps` | El deploy no detectó `BACKUP_AGE_RECIPIENT`/`SPACES_*` en `.env` | Completa el `.env` y `docker compose --profile backup up -d backup`; ver `backups.md`. |
 | El smoke falla con "Falta la variable PROD_URL" | No está definida la variable de repositorio | `gh variable set PROD_URL --body "https://<dominio>"`; reejecuta el job. |
 | El smoke autenticado falla con "sesión caducada" | El `storageState` está caducado o es de otra cuenta | Regenera `E2E_STORAGE_STATE` (§7). |

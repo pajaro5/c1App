@@ -97,10 +97,11 @@ export async function waitForStage1Advance(
         return value === '' || value === previousItemId ? 'pending' : 'next';
       },
       // El submit final de etapa 1 encadena acción + carga del resultado/plan;
-      // con el servidor de desarrollo bajo la suite completa puede pasar de
-      // 15 s de forma esporádica (la página de resultado llega justo después).
-      // 30 s evita el falso negativo sin ocultar un cuelgue real.
-      { timeout: 30_000 },
+      // con el servidor de desarrollo bajo la suite completa (o si otro proceso
+      // ejecuta check/sync a la vez) puede pasar de 15 s de forma esporádica
+      // (la página de resultado llega justo después). 45 s evita el falso
+      // negativo sin ocultar un cuelgue real.
+      { timeout: 45_000 },
     )
     .not.toBe('pending');
   const resultHeading = page.getByRole('heading', {

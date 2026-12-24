@@ -48,6 +48,8 @@ import * as learnerSchema from './modules/learner/infrastructure/schema';
 import { createPlanningService } from './modules/planning/application/service';
 import { createDrizzlePlanningRepository } from './modules/planning/infrastructure/repository';
 import * as planningSchema from './modules/planning/infrastructure/schema';
+import { createDrizzleNotificationsRepository } from './modules/notifications/infrastructure/repository';
+import * as notificationsSchema from './modules/notifications/infrastructure/schema';
 import type {
 	PlacementContentDirectory,
 	PlacementContentGateway,
@@ -80,6 +82,14 @@ export interface LearnerResetCountsByTable {
 	review_logs?: number;
 	/** H-204: sesiones de práctica; solo se lista si se borraron filas (>0). */
 	practice_sessions?: number;
+	/**
+	 * H-208: avisos, preferencias y suscripciones push del aprendiz; solo se
+	 * listan si se borraron filas (>0). Sin ellas, el contrato de #190 sigue
+	 * siendo las 8 claves de arriba.
+	 */
+	notifications?: number;
+	notification_preferences?: number;
+	push_subscriptions?: number;
 }
 
 export interface LearnerResetResult {
@@ -172,6 +182,14 @@ export interface LearnerResetDeps {
 			practiceSessions: number;
 		}>;
 	};
+	/** H-208: borra notificaciones, preferencias y suscripciones push (por aplicación). */
+	notifications?: {
+		deleteAllForUser(userId: string): Promise<{
+			notifications: number;
+			preferences: number;
+			pushSubscriptions: number;
+		}>;
+	};
 	identity: LearnerResetIdentityGateway;
 	isAllowed?: () => boolean;
 }
@@ -194,6 +212,9 @@ export function createLearnerResetService(deps: LearnerResetDeps): LearnerResetS
 		const assessment = await deps.assessment.deleteLearnerData(learnerId);
 		const learning = await deps.learner.deleteLearnerData(learnerId);
 		const planning = await deps.planning.deleteLearnerData(learnerId);
+		const notif = deps.notifications
+			? await deps.notifications.deleteAllForUser(learnerId)
+			: { notifications: 0, preferences: 0, pushSubscriptions: 0 };
 
 		const deleted: LearnerResetCountsByTable = {
 			placement_sessions: assessment.placementSessions,
@@ -209,6 +230,10 @@ export function createLearnerResetService(deps: LearnerResetDeps): LearnerResetS
 		if (learning.attempts > 0) deleted.attempts = learning.attempts;
 		if (learning.reviewLogs > 0) deleted.review_logs = learning.reviewLogs;
 		if (planning.practiceSessions > 0) deleted.practice_sessions = planning.practiceSessions;
+		// H-208: avisos/preferencias/suscripciones solo si se borraron filas.
+		if (notif.notifications > 0) deleted.notifications = notif.notifications;
+		if (notif.preferences > 0) deleted.notification_preferences = notif.preferences;
+		if (notif.pushSubscriptions > 0) deleted.push_subscriptions = notif.pushSubscriptions;
 		const total =
 			deleted.placement_sessions +
 			deleted.estimates +
@@ -220,7 +245,10 @@ export function createLearnerResetService(deps: LearnerResetDeps): LearnerResetS
 			deleted.slot_completions +
 			(deleted.attempts ?? 0) +
 			(deleted.review_logs ?? 0) +
-			(deleted.practice_sessions ?? 0);
+			(deleted.practice_sessions ?? 0) +
+			(deleted.notifications ?? 0) +
+			(deleted.notification_preferences ?? 0) +
+			(deleted.push_subscriptions ?? 0);
 		await deps.identity.recordLearnerProgressReset({
 			learnerId,
 			actorId,
@@ -316,11 +344,17 @@ export function createLearnerResetFor(
 		drizzle(pool, { schema: identitySchema }),
 		authSecret
 	);
+	const notificationsRepository = createDrizzleNotificationsRepository(
+		drizzle(pool, { schema: notificationsSchema })
+	);
 
 	return createLearnerResetService({
 		assessment: { deleteLearnerData: (learnerId) => assessmentService.deleteLearnerData(learnerId) },
 		learner: { deleteLearnerData: (learnerId) => learnerService.deleteLearnerData(learnerId) },
 		planning: { deleteLearnerData: (learnerId) => planningService.deleteLearnerData(learnerId) },
+		notifications: {
+			deleteAllForUser: (userId) => notificationsRepository.deleteAllForUser(userId)
+		},
 		identity: {
 			findAccountByEmail: (rawEmail) => identityService.findAccountByEmail(rawEmail),
 			recordLearnerProgressReset: (input) => identityService.recordLearnerProgressReset(input)

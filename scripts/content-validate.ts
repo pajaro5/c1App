@@ -7,6 +7,7 @@
  * - `content/guided-tasks/guided-tasks.yaml` (H-108, plan.md §4.6)
  * - `content/practice/phave-practice.yaml` (H-203, C-20: contextos con hueco)
  * - `content/phave/encounters/band-*.yaml` (H-207, C-08: 288 fichas; 6 bandas)
+ * - `content/notifications/*.yaml` (H-208: N-L1 y plantilla de mensaje)
  * - los 8 `content/placement/*.yaml` (C-01/C-02)
  *
  * Comprueba, entre otras cosas, que todo ítem/tarea tiene parte y al menos una
@@ -26,6 +27,10 @@
  * §5.1 estricto (sin campos de clave), definición ≤ 15 palabras, `now_you` con un
  * hueco y lemas/gap coherentes, `partners` 2–3, metáfora en idiomáticas, imagen
  * opcional coherente y coherencia con la PHaVE List; si no hay bandas, se omite.
+ * Para `notifications/*.yaml` (H-208) exige que ninguna plantilla del estudiante
+ * contenga "streak"/"missed"/"lost" (claves y valores), variables tipadas,
+ * placeholders declarados y, en N-L1, canales app/push, título ≤ 60, cuerpo ≤ 180,
+ * acción interna `/app/…` y sin contenido de aprendizaje; si no hay archivos, se omite.
  *
  * `--content-dir` permite validar una copia temporal (fixtures de tests).
  * NO valida content/bank/, anchors/, rubrics/, prompts/, strategies/, etc.

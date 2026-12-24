@@ -7,8 +7,10 @@
 #   3. Copia docker-compose.prod.yml y Caddyfile al Droplet por scp y, por SSH:
 #      docker login GHCR, pull, migraciones (`migrate`), import de PHaVE y de
 #      las fichas C-08 (`content:import phave` y `content:import encounters`,
-#      idempotentes; H-101/H-106/H-207), `up -d`, espera a que app esté
-#      healthy y poda imágenes viejas. El Droplet NO construye imágenes.
+#      idempotentes; H-101/H-106/H-207), `up -d` con app y worker
+#      (`--profile worker`; H-208), espera a que app esté healthy, comprueba
+#      que el worker está `running` y poda imágenes viejas. El Droplet NO
+#      construye imágenes.
 #   4. Smoke de Playwright contra la URL pública real: `@smoke` de qa-dev
 #      (tests/e2e/smoke.e2e.ts) + cabeceras de Caddy (scripts/smoke/).
 #
@@ -186,7 +188,7 @@ jobs:
           export APP_IMAGE BACKUP_IMAGE
 
           echo "[$(stamp)] descargando imágenes ($APP_IMAGE, $BACKUP_IMAGE)"
-          compose --profile backup --profile tools pull
+          compose --profile backup --profile tools --profile worker pull
 
           echo "[$(stamp)] arrancando PostgreSQL"
           compose up -d postgres
@@ -212,12 +214,17 @@ jobs:
           compose run --rm --no-deps app pnpm content:import encounters
 
           has_env() { grep -Eq "^$1=['\"]?[^'\"[:space:]]" .env; }
+          if has_env VAPID_PUBLIC_KEY && has_env VAPID_PRIVATE_KEY && has_env VAPID_SUBJECT; then
+            echo "[$(stamp)] Web Push configurado (VAPID presente): el recordatorio puede enviar push"
+          else
+            echo "AVISO: VAPID_* no está en .env; el recordatorio in-app funciona pero no se enviará push (H-208)"
+          fi
           if has_env BACKUP_AGE_RECIPIENT && has_env SPACES_BUCKET && has_env SPACES_ACCESS_KEY_ID && has_env SPACES_SECRET_ACCESS_KEY; then
             echo "[$(stamp)] backups configurados: se arranca también el servicio backup"
-            compose --profile backup up -d --remove-orphans
+            compose --profile backup --profile worker up -d --remove-orphans
           else
             echo "AVISO: copias no configuradas en .env (BACKUP_AGE_RECIPIENT / SPACES_*); se arranca sin el servicio backup (H-006 pendiente de secretos)"
-            compose up -d --remove-orphans
+            compose --profile worker up -d --remove-orphans
             compose --profile backup rm -sf backup >/dev/null 2>&1 || true
           fi
 
@@ -237,8 +244,19 @@ jobs:
             exit 1
           fi
 
+          echo "[$(stamp)] comprobando worker (pg-boss, H-208)"
+          sleep 2
+          worker_container="$(compose --profile worker ps -q worker)"
+          worker_status="$(docker inspect --format '{{.State.Status}}' "$worker_container" 2>/dev/null || echo desconocido)"
+          if [ -z "$worker_container" ] || [ "$worker_status" != running ]; then
+            echo "ERROR: worker no está running (estado: ${worker_status:-sin contenedor})"
+            compose --profile worker logs --tail=80 worker || true
+            exit 1
+          fi
+          echo "[$(stamp)] worker running: $worker_container"
+
           echo "[$(stamp)] estado de los servicios"
-          compose --profile backup ps
+          compose --profile backup --profile worker ps
 
           # Conserva las imágenes en uso y las últimas 7 días para rollback.
           docker image prune -af --filter "until=168h" >/dev/null 2>&1 || true

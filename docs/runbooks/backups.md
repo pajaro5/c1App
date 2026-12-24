@@ -274,6 +274,16 @@ En esta máquina (Windows + Docker Desktop, 2026-12-23):
   datos de aprendices: entra en el `pg_dump` completo sin cambios en los
   scripts; una copia restaurada conserva las fichas y el deploy las reimporta
   de forma idempotente.
+- **H-208 (notificaciones y worker):** `0009_notifications` añade
+  `notifications.notifications`, `notifications.preferences` y
+  `notifications.push_subscriptions`; el worker (pg-boss) crea además su propio
+  esquema `pgboss` (cola `notifications.reminder` y su schedule). Todo entra en
+  el `pg_dump` completo. Tras restaurar, el worker se recrea con el deploy
+  (`--profile worker`): pg-boss reanuda su cola/schedule y los avisos in-app,
+  preferencias y suscripciones quedan como en la copia. Los trabajos completados
+  de pg-boss se retienen 7 días por defecto; las suscripciones push son datos
+  personales (endpoint/keys) y van cifradas en la copia como el resto de la BD.
+  VAPID no está en la BD: se restaura/configura en el `.env` del Droplet.
 - **No probado:** subida/descarga real a Spaces, retención real, `BACKUP_CRON`
   en un contenedor en marcha durante días, y claves/permisos reales de Spaces.
   El modo `BACKUP_UPLOAD=false` (solo para pruebas locales) exige

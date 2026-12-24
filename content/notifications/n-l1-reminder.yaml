@@ -1,0 +1,17 @@
+# Plantilla N-L1 · Recordatorio diario (H-208; notificaciones.md §2, §3.1, §5, §6; CU-23).
+# Inglés (D4). Tono que invita y no regaña: sin rachas ni culpa (notificaciones.md §1 y §8).
+# Solo textos de plantilla: sin datos del aprendiz ni contenido de aprendizaje. La hora local,
+# las horas de silencio y el "solo si no terminó la sesión del día" los decide notifications.
+# In-app y push usan el mismo título/cuerpo/acción; el push lleva { title, body, url } con
+# url = action.href. Redactado por Claude (IA); status draft hasta la revisión de inglés/pedagogía.
+template: N-L1
+version: 1.0.0
+status: draft
+source: ai
+channels: [app, push]
+variables: {}
+title: "Time for a short practice session"
+body: "A few minutes of English is enough to keep going. Your session is ready when you are."
+action:
+  label: "Open Today"
+  href: "/app/today"

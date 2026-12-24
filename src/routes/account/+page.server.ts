@@ -21,6 +21,7 @@ import {
 	LearnerRuleError,
 	readProfileForm
 } from '$lib/server/learner';
+import { getNotifications, NotificationsRuleError } from '$lib/server/notifications';
 
 async function requireActor(event: Parameters<PageServerLoad>[0]): Promise<Actor> {
 	const actor = await getActor(event);
@@ -48,26 +49,35 @@ export const load: PageServerLoad = async (event) => {
 	await authorizeOrDeny(actor, 'account.read');
 	const saved = event.url.searchParams.get('saved') === '1';
 	const resetDone = event.url.searchParams.get('reset') === '1';
+	const reminderSaved = event.url.searchParams.get('reminder') === '1';
+	const pushParam = event.url.searchParams.get('push');
+	const pushSaved: 'on' | 'off' | null =
+		pushParam === 'on' || pushParam === 'off' ? pushParam : null;
 	const base = {
 		user: { email: actor.email, role: actor.role, displayName: actor.displayName },
 		saved,
 		// #190: el reset de progreso solo existe para el propio learner y con
 		// ALLOW_LEARNER_RESET=true; admin/tutor y flag off no lo ven.
 		resetAvailable: actor.role === 'learner' && isLearnerResetAllowed(),
-		resetDone
+		resetDone,
+		// H-208: avisos de guardado de recordatorio/push (PRG).
+		reminderSaved,
+		pushSaved
 	};
 	// Metas y preferencias (CU-03): solo el aprendiz las tiene; admin/tutor no
-	// ven datos de aprendizaje (autorizacion.md §6).
+	// ven datos de aprendizaje (autorizacion.md §6). El recordatorio (H-208)
+	// tampoco: solo learner con perfil.
 	if (actor.role !== 'learner') {
-		return { ...base, goals: null, interestsOptions: null };
+		return { ...base, goals: null, interestsOptions: null, reminder: null };
 	}
 	const learner = getLearner();
 	const profile = await learner.getProfile(actor);
 	// Sin fila de perfil (aprendiz nuevo o tras el reset #190) no hay metas que
 	// editar: la UI no pinta la sección y el CTA correcto está en /app.
 	if (!profile.exists) {
-		return { ...base, goals: null, interestsOptions: null };
+		return { ...base, goals: null, interestsOptions: null, reminder: null };
 	}
+	const reminder = await getNotifications().getReminderSettings(actor);
 	return {
 		...base,
 		goals: {
@@ -76,7 +86,16 @@ export const load: PageServerLoad = async (event) => {
 			minutes: profile.sessionTargetMinutes,
 			interests: profile.interests
 		},
-		interestsOptions: learner.getInterestOptions()
+		interestsOptions: learner.getInterestOptions(),
+		reminder: {
+			pushEnabled: reminder.preferences.pushEnabled,
+			reminderLocalTime: reminder.preferences.reminderLocalTime,
+			quietFrom: reminder.preferences.quietFrom,
+			quietTo: reminder.preferences.quietTo,
+			weeklyReviewEmail: reminder.preferences.weeklyReviewEmail,
+			vapidPublicKey: reminder.vapidPublicKey,
+			timezone: reminder.timezone
+		}
 	};
 };
 
@@ -142,6 +161,100 @@ export const actions: Actions = {
 			throw caught;
 		}
 		throw redirect(303, '/account?saved=1');
+	},
+
+	/**
+	 * H-208 `?/reminder`: guarda hora del recordatorio y horas de silencio
+	 * (solo learner con perfil). Éxito → 303 `/account?reminder=1`; fallo 400
+	 * `{ reminderError: 'invalid_time'|'invalid_quiet'|'forbidden'|'unknown',
+	 * values }`. `weeklyReviewEmail` es opcional (si no llega, no se toca).
+	 */
+	reminder: async (event) => {
+		const actor = await getActor(event);
+		if (!actor) throw redirect(303, '/sign-in');
+		const form = await event.request.formData();
+		const field = (name: string): string => {
+			const value = form.get(name);
+			return typeof value === 'string' ? value : '';
+		};
+		const values = {
+			reminderLocalTime: field('reminderLocalTime').trim(),
+			quietFrom: field('quietFrom').trim(),
+			quietTo: field('quietTo').trim()
+		};
+		const emailRaw = field('weeklyReviewEmail').trim();
+		const weeklyReviewEmail =
+			emailRaw === '' ? undefined : emailRaw === '1' || emailRaw === 'true';
+		if (actor.role !== 'learner' || !(await getLearner().getProfile(actor)).exists) {
+			return fail(400, { reminderError: 'forbidden' as const, values });
+		}
+		try {
+			await getNotifications().updateReminder(actor, {
+				reminderLocalTime: values.reminderLocalTime,
+				quietFrom: values.quietFrom,
+				quietTo: values.quietTo,
+				...(weeklyReviewEmail === undefined ? {} : { weeklyReviewEmail })
+			});
+		} catch (caught) {
+			if (caught instanceof NotificationsRuleError) {
+				const code =
+					caught.code === 'invalid_time' || caught.code === 'invalid_quiet'
+						? caught.code
+						: 'unknown';
+				return fail(400, { reminderError: code, values });
+			}
+			if (caught instanceof AuthorizationError) {
+				await auditDenial(actor, 'learner.data.write', caught.decision);
+				return fail(400, { reminderError: 'forbidden' as const, values });
+			}
+			throw caught;
+		}
+		throw redirect(303, '/account?reminder=1');
+	},
+
+	/**
+	 * H-208 `?/push`: activa/desactiva el push del recordatorio. Al activar
+	 * exige `endpoint`/`p256dh`/`auth` válidos y guarda la suscripción; al
+	 * desactivar borra la suscripción de ese endpoint (o todas si no llega).
+	 * Éxito → 303 `/account?push=on|off`; fallo 400
+	 * `{ pushError: 'invalid_subscription'|'forbidden'|'unknown' }`.
+	 */
+	push: async (event) => {
+		const actor = await getActor(event);
+		if (!actor) throw redirect(303, '/sign-in');
+		const form = await event.request.formData();
+		const field = (name: string): string => {
+			const value = form.get(name);
+			return typeof value === 'string' ? value : '';
+		};
+		const enabledRaw = field('enabled').trim();
+		const enabled = enabledRaw === '1' || enabledRaw === 'true';
+		const endpoint = field('endpoint').trim();
+		const p256dh = field('p256dh').trim();
+		const auth = field('auth').trim();
+		if (actor.role !== 'learner' || !(await getLearner().getProfile(actor)).exists) {
+			return fail(400, { pushError: 'forbidden' as const });
+		}
+		try {
+			await getNotifications().updatePush(actor, {
+				enabled,
+				endpoint: endpoint.length > 0 ? endpoint : null,
+				p256dh: p256dh.length > 0 ? p256dh : null,
+				auth: auth.length > 0 ? auth : null
+			});
+		} catch (caught) {
+			if (caught instanceof NotificationsRuleError) {
+				return fail(400, {
+					pushError: caught.code === 'invalid_subscription' ? 'invalid_subscription' : 'unknown'
+				});
+			}
+			if (caught instanceof AuthorizationError) {
+				await auditDenial(actor, 'learner.data.write', caught.decision);
+				return fail(400, { pushError: 'forbidden' as const });
+			}
+			throw caught;
+		}
+		throw redirect(303, enabled ? '/account?push=on' : '/account?push=off');
 	},
 
 	/**

@@ -29,6 +29,7 @@ import {
 	PlanningRuleError,
 	type TodayView
 } from '$lib/server/planning';
+import { getNotifications, NotificationsRuleError } from '$lib/server/notifications';
 
 function denyPage(decision: DenialDecision): never {
 	throw error(
@@ -69,12 +70,21 @@ export const load: PageServerLoad = async (event) => {
 		throw caught;
 	}
 	if (!view) throw redirect(303, '/app');
+	// H-208: aviso in-app N-L1 no leído de hoy (null si la sesión del día está
+	// terminada/cerrada o no hay aviso). No marca leído; lo hace `?/reminderRead`.
+	let reminderNotice: Awaited<ReturnType<ReturnType<typeof getNotifications>['getTodayReminder']>>;
+	try {
+		reminderNotice = await getNotifications().getTodayReminder(actor);
+	} catch {
+		reminderNotice = null;
+	}
 	// H-204: `session`/`blocksPending` vienen de planning (getTodayView) y se
 	// exponen explícitamente; el resto de campos de H-108 queda intacto.
 	return {
 		...view,
 		blocksPending: view.blocksPending,
 		session: view.session,
+		reminderNotice,
 		saved: event.url.searchParams.get('saved') === '1'
 	};
 };
@@ -107,5 +117,36 @@ export const actions: Actions = {
 			throw caught;
 		}
 		throw redirect(303, '/app/today?saved=1');
+	},
+
+	/**
+	 * H-208 `?/reminderRead`: marca leído el aviso in-app N-L1 (`noticeId`).
+	 * Idempotente y solo dueño: siempre 303 `/app/today` (también si ya estaba
+	 * leído o no existe); no learner → 400 `{ reminderError: 'forbidden' }`.
+	 */
+	reminderRead: async (event) => {
+		const actor = await getActor(event);
+		if (!actor) throw redirect(303, '/sign-in');
+		if (actor.role !== 'learner') {
+			return fail(400, { reminderError: 'forbidden' as const });
+		}
+		const form = await event.request.formData();
+		const raw = form.get('noticeId');
+		const noticeId = typeof raw === 'string' ? raw.trim() : '';
+		if (noticeId.length > 0) {
+			try {
+				await getNotifications().markRead(actor, { ids: [noticeId] });
+			} catch (caught) {
+				if (caught instanceof NotificationsRuleError) {
+					return fail(400, { reminderError: 'unknown' as const });
+				}
+				if (caught instanceof AuthorizationError) {
+					await auditDenial(actor, 'learner.data.write', caught.decision);
+					return fail(400, { reminderError: 'forbidden' as const });
+				}
+				throw caught;
+			}
+		}
+		throw redirect(303, '/app/today');
 	}
 };

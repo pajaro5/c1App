@@ -18,7 +18,7 @@ Contenido pedagógico como datos: lo redacta Claude; el inglés lo juzga la IA y
 | `writing/genres.yaml` | Plantillas de los 5 géneros de Writing (párrafos y función) | Borrador v0.1.0 |
 | `grammar/patterns.yaml` | 13 estructuras C1 con patrón de detección para la pasada de mejora | Borrador v0.1.0 |
 | `bank/CHECKLIST.md` | Lista de comprobación del banco tipo examen | Borrador |
-| `notifications/weekly-review.yaml` | Plantillas del mensaje semanal sin LLM | Borrador v0.1.0 |
+| `notifications/` | **N-L1** (H-208) Recordatorio diario: plantilla de aviso `n-l1-reminder.yaml` (in-app y push; ver `notifications/README.md`) · `weekly-review.yaml`: plantilla del mensaje semanal sin LLM | N-L1 v1.0.0 `draft` (redactado por Claude; validado por `content:validate`: 20 archivos con las plantillas de mensaje); sin rachas ni culpa. `weekly-review.yaml` sigue Borrador v0.1.0 |
 | `bank/uoe/` | **C-05** Banco de práctica UoE Parts 2–4: 12 tareas, 88 ítems (ver `bank/uoe/README.md`, sin ítems) | `draft` v0.1.0 (Claude, 2026-12-23), falta `item-review-v1`. **Pablo no abre los YAML** (ADR-042) |
 | `strategies/` | **C-06** Estrategia por parte: 18 tarjetas (8 de Reading y UoE, 2 de Writing, 4 de Listening, 4 de Speaking) | Borrador v0.1.0 (Claude, 2026-12-23) |
 | `functions/frames.yaml` · `grammar/structures.yaml` | **C-07** 40 marcos funcionales (10 funciones × 4, en 2 olas) y 19 estructuras C1 (3 de cohesión) | v0.2.0: funciones, estructuras y orden aprobados por Pablo (2026-12-23); la IA revisa el inglés |

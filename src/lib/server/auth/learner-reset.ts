@@ -19,16 +19,19 @@ import {
 let servicePromise: Promise<LearnerResetService> | null = null;
 
 async function buildAppService(): Promise<LearnerResetService> {
-	const [assessmentModule, learnerModule, planningModule, identityModule] = await Promise.all([
-		import('./assessment'),
-		import('../learner'),
-		import('./planning'),
-		import('./identity')
-	]);
+	const [assessmentModule, learnerModule, planningModule, identityModule, notificationsModule] =
+		await Promise.all([
+			import('./assessment'),
+			import('../learner'),
+			import('./planning'),
+			import('./identity'),
+			import('../notifications')
+		]);
 	const { getAssessment } = assessmentModule;
 	const { getLearner } = learnerModule;
 	const { getPlanning } = planningModule;
 	const { getIdentity } = identityModule;
+	const { getNotifications } = notificationsModule;
 	return createLearnerResetService({
 		assessment: {
 			deleteLearnerData: (learnerId) => getAssessment().deleteLearnerData(learnerId)
@@ -38,6 +41,9 @@ async function buildAppService(): Promise<LearnerResetService> {
 		},
 		planning: {
 			deleteLearnerData: (learnerId) => getPlanning().deleteLearnerData(learnerId)
+		},
+		notifications: {
+			deleteAllForUser: (userId) => getNotifications().deleteAllForUser(userId)
 		},
 		identity: {
 			findAccountByEmail: (rawEmail) => getIdentity().findAccountByEmail(rawEmail),
