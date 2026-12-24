@@ -54,7 +54,7 @@ La arquitectura v0.1 construía la consola del tutor **antes** del ciclo de lect
 | Iteración | Orden recomendado (este backlog) | Orden alternativo |
 |---|---|---|
 | 3 | Lectura y captura (H-301 a H-304) | Evaluación con rúbrica y bloques 2 y 3 (H-410, H-411, H-412, H-401 a H-404) |
-| 4 | Evaluación con rúbrica y bloques 2 y 3 | Tutor y privacidad (H-601 a H-608) → **R3 en la semana 10** |
+| 4 | Evaluación con rúbrica y bloques 2 y 3 | Tutor IA y privacidad (H-608, H-611 a H-614) → **R3 en la semana 10** |
 | 5 | Comprensión y escritura (H-501 a H-504) → **R2 en la semana 12** | Lectura y captura |
 | 6 | Tutor y privacidad → **R3 en la semana 14** | Comprensión y escritura → **R2 en la semana 14** |
 | 7 | Igual en ambos | Igual en ambos |
@@ -92,6 +92,7 @@ Estas tareas bloquean historias de código. **Reparto (ADR-042, `docs/specs/repa
 | **C-07** | Banco de funciones (conceder, matizar, enfatizar…) y lista de estructuras C1 (`GrammarStructure`) con marco y ejemplo de otro tema. *(docs-v0.8.41: v0.2.0, funciones y orden aprobados por Pablo con 4 ajustes: olas 2 + 2, `use` obligatorio, noticing y 3 estructuras de cohesión; orden de las 19 estructuras en 4 grupos aprobado; `docs/specs/funciones-estructuras.md`.)* | H-503, H-504 | Iteración 5 |
 | **C-08** *(v0.8.20)* | Fichas del primer encuentro de las 288 acepciones PHaVE: definición, compañeros, ejemplo en otro registro, familia, metáfora (obligatoria en las idiomáticas), frase "Now you" y audio de Azure. **No se revisan antes**; se corrigen por reporte (decisión de Pablo, `docs/specs/primer-encuentro.md` §7). *(docs-v0.8.34)* Texto hecho: v0.1.0 en `content/phave/encounters/`, redactado por Claude. Cada ficha lleva además una **imagen generada por IA** (decisión de Pablo, §5.4), pendiente de generar con `pnpm content:images`. | H-207 | Iteración 1 |
 | **C-09** *(v0.8.24)* | Catálogo de `ScoreBand`: foco, partes, subdestrezas y actividades por tramo para las 5 destrezas (`content/score-bands/score-bands.yaml`, borrador de Claude). Lo valida Pablo (CU-41). | H-108 (foco del slot), H-7xx | Iteración 2 |
+| **C-10** *(v0.8.43)* | Ítems nuevos para la reevaluación de la semana 3 (equivalentes a C-01 y C-02), validados como el banco (`reparto-papeles.md` §3 y §7); Pablo no los ve. | H-405 | Antes de cerrar la iteración 4 |
 
 ---
 
@@ -107,7 +108,12 @@ Estas tareas bloquean historias de código. **Reparto (ADR-042, `docs/specs/repa
 | H-101 a H-108 | Hechas |
 | H-201 a H-204 | Hechas. Deuda H-204 bis: `progress.total` puede crecer durante la sesión (se deja así) y no se garantiza que no salga el mismo verbo dos veces seguidas |
 | H-207 | **Siguiente.** Sin ella, las acepciones sembradas en `captured` no se practican |
-| H-208, H-206, H-205 | Después de H-207, en ese orden |
+| H-208, H-206, H-205 | Después de H-207, en ese orden (H-206 puede ir en paralelo) |
+| H-209, H-210 | Nuevas en v0.8.43: seguridad (antes del despliegue) y audio de las fichas (tras H-207) |
+
+Desde v0.8.43 una historia no está lista si no cita cada sección de spec que implementa y sus criterios cubren las decisiones **[Pablo]** de esas secciones (`docs/trazabilidad.md`).
+
+CU-06 «Extraer y resaltar chunks C1» entra en H-302 (decisión de Pablo): resalta lo que está en PHaVE y en los marcos de C-07.
 
 Fuera de las historias: reinicio de pruebas, verificación de phrasal verbs (PHaVE v1.1.0, con `display_verb` para los verbos de tres palabras) y verbo completo en pantalla (PR #46).
 
@@ -551,6 +557,36 @@ Escenario: Conteo por estado
   Entonces ve "3 Noticed" y "2 Recognized"
 ```
 
+**H-209 · Seguridad pendiente de H-004** · S *(v0.8.43)*
+Como estudiante, quiero que la app proteja mi sesión antes de estar en internet, para usarla con tranquilidad.
+- CU: CU-01 *b, RN-58 · Spec: `docs/specs/pwa-seguridad.md` §3.5, §5 y §7 (ADR-040) · Pantalla: `/account` · Dependencias: H-004 · **Antes del despliegue (H-003)**
+```gherkin
+Escenario: CSP
+  Cuando se carga cualquier página
+  Entonces la respuesta trae Content-Security-Policy con frame-ancestors 'none'
+  Y un script inyectado en un texto del estudiante no se ejecuta
+
+Escenario: Cerrar sesión en todos los dispositivos
+  Dado una sesión abierta en el celular y otra en el PC
+  Cuando pulsa "Sign out everywhere" en Account
+  Entonces las dos dejan de valer y queda en la auditoría
+```
+
+**H-210 · Audio de las fichas** · S *(v0.8.43)*
+Como estudiante, quiero oír la forma y el ejemplo de cada ficha, para aprender cómo suena.
+- Spec: `docs/specs/primer-encuentro.md` §5.1, §5.2 y §7 · `docs/specs/voz.md` §4 y §8 · Pantalla: `FirstEncounter` · Dependencias: H-207 · Necesita la clave de Azure Speech de Pablo (en `.env`, nunca en el repo)
+```gherkin
+Escenario: Generar el audio
+  Dado AZURE_SPEECH_KEY y AZURE_SPEECH_REGION configuradas
+  Cuando corro "pnpm content:audio"
+  Entonces cada ficha tiene MP3 de la forma y del ejemplo en otro registro, y audio_key
+  Y una segunda corrida no regenera lo que no cambió
+
+Escenario: Sin clave o sin audio
+  Dado que no hay clave
+  Entonces el comando lo dice y la ficha funciona igual, sin botón de audio
+```
+
 > **Fin de R1.** Pablo puede usar la app a diario para PHaVE. Recomendación: desde aquí, dejar el mazo de Anki del prototipo y migrar a la app.
 
 ---
@@ -574,7 +610,7 @@ Escenario: Pasaje demasiado largo (v0.8.31, RN-87)
 
 **H-302 · Lector con captura** · L
 Como estudiante, quiero tocar una palabra mientras leo y guardarla en menos de 5 segundos con una glosa breve, para no cortar la lectura.
-- CU: CU-29, CU-07 · Pantalla: `Reader` · `ExamTarget`: indirecto (UoE 1–4) · Dependencias: H-301
+- CU: CU-06, CU-29, CU-07, CU-07a · Pantalla: `Reader` · `ExamTarget`: indirecto (UoE 1–4) · Dependencias: H-301
 - Spec: `docs/specs/primer-encuentro.md` §3–4 (v0.8.20)
 ```gherkin
 Escenario: Captura rápida (RN-13)
@@ -588,6 +624,18 @@ Escenario: Captura sin conexión
   Cuando captura una palabra
   Entonces se guarda sin glosa ni triage
   Y ambos se completan al sincronizar
+
+Escenario: Captura a mano (CU-07a, v0.8.43)
+  Dado que leyó en papel
+  Cuando escribe la palabra y, si quiere, la frase
+  Entonces queda capturada igual que desde el lector
+
+Escenario: Chunks resaltados en el pasaje (CU-06, v0.8.43, decisión de Pablo)
+  Dado un pasaje con expresiones de PHaVE o de los marcos funcionales
+  Cuando lo abre en el lector
+  Entonces aparecen resaltadas y puede capturarlas tocándolas
+  Y el resaltado se calcula en el servidor sin LLM: el texto no sale de su cuenta (ADR-010)
+  Y puede ocultar el resaltado
 ```
 
 **H-303 · Triage y propuesta de chunk** · M
@@ -616,7 +664,7 @@ Escenario: Aviso de sobrecarga (RN-14)
 
 **H-304 · Primer encuentro** · L
 Como estudiante, quiero ver forma, significado, uso, compañeros frecuentes y familia de palabras del chunk, y usarlo una vez, antes de que entre al repaso.
-- CU: CU-31 · Pantalla: `FirstEncounter` (componente de H-207, v0.8.12) · `ExamTarget`: UoE 3, UoE 1 · Dependencias: H-303, H-207
+- CU: CU-31 · Pantalla: `FirstEncounter` (componente de H-207, v0.8.12) · `ExamTarget`: UoE 3, UoE 1 · Dependencias: H-303, H-207, H-410 · Spec: `docs/specs/primer-encuentro.md` §5 y §6
 ```gherkin
 Escenario: Del primer encuentro al SRS
   Dado un chunk capturado como "High value"
@@ -628,15 +676,62 @@ Escenario: Límite diario (RN-01)
   Dado que ya entraron 10 ítems nuevos hoy
   Cuando completa otro primer encuentro
   Entonces el ítem queda en "pending" para mañana y se le avisa sin bloquearlo
+
+Escenario: Ficha de una captura sin ficha (primer-encuentro.md §6, v0.8.43)
+  Dado una acepción capturada que no tiene ficha
+  Cuando el proceso en segundo plano la genera
+  Entonces el LLM recibe solo el chunk, la definición y la categoría, nunca la frase del libro
+  Y la ficha pasa el validador y se muestra como "AI-generated card"
+  Y sin consentimiento o si falla dos veces se muestra la ficha mínima
 ```
 
 ---
+
+**H-305 · Marcos y estructuras entran al repaso** · L *(v0.8.43, decisiones de Pablo)*
+Como estudiante, quiero que los marcos funcionales y las estructuras C1 entren a mi repaso en orden y cuando me los encuentre, para usarlos al escribir.
+- CU: CU-45 · RN-93, RN-94, RN-95 · Spec: `docs/specs/funciones-estructuras.md` §2–6 · Dependencias: H-202, H-207, H-301, C-07 (revisado) · La activación al producir se cierra en H-504
+```gherkin
+Escenario: La ola 2 espera a la ola 1
+  Dado que los marcos de ola 1 de una función están en "produced_cued"
+  Cuando se arma la cola
+  Entonces no se siembra ningún marco de ola 2 de esa función
+
+Escenario: Noticing al leer
+  Dado un pasaje con un marco desbloqueado y sin sembrar
+  Cuando el estudiante termina el capítulo
+  Entonces el marco pasa a "noticed" y entra como nuevo al día siguiente, dentro de RN-01
+  Y el texto del pasaje no va al LLM
+
+Escenario: Orden por defecto
+  Dado que nada se activó en 7 días
+  Entonces se siembra el siguiente del orden de la spec
+```
+
+**H-306 · Aviso de privacidad y consentimientos** · M *(v0.8.43)*
+Como estudiante, quiero saber qué se hace con mis datos y decidir si mis textos van al evaluador, para consentir informado.
+- CU: CU-01, CU-24 · RN-69 · Spec: `docs/specs/privacidad.md` §3 · `modelo-datos.md` §3.1 (`identity.consents`) · Dependencias: H-004 · **Antes de H-410**
+```gherkin
+Escenario: Aviso obligatorio
+  Dado una invitación nueva o una cuenta sin aviso aceptado
+  Cuando entra
+  Entonces acepta el aviso, en inglés sencillo y con la versión legal en español, antes de seguir
+  Y queda la versión aceptada
+
+Escenario: Transferencia al LLM
+  Dado que es la primera vez que un texto se evaluaría con IA
+  Entonces se pide el consentimiento llm_transfer
+  Y sin él no se llama al LLM
+
+Escenario: Revocar
+  Cuando revoca un consentimiento
+  Entonces se anota revoked_at y la fila anterior no se edita
+```
 
 ### Iteración 4 · Motor de evaluación y evaluación inicial completa (camino a R2)
 
 **H-410 · Adaptador de LLM (DeepSeek) y calibración** · M *(v0.8.19: el proveedor ya está elegido en ADR-039)*
 Como responsable del producto, quiero conectar DeepSeek con datos minimizados y calibrarlo con las anclas, para confiar en sus bandas.
-- Spec: `docs/specs/llm.md` y `docs/specs/evaluacion.md` §6 · Dependencias: C-04
+- Spec: `docs/specs/llm.md` y `docs/specs/evaluacion.md` §6 · `reparto-papeles.md` §5 · Dependencias: C-04, H-306
 ```gherkin
 Escenario: Minimización
   Dado un ensayo que incluye el correo del estudiante
@@ -646,12 +741,18 @@ Escenario: Minimización
 Escenario: Sin autorización de transferencia (RN-69)
   Dado un estudiante que no autorizó el procesamiento en China
   Cuando entrega un ensayo
-  Entonces no se llama al LLM y la producción va al tutor
+  Entonces no se llama al LLM y la producción queda sin banda
 
 Escenario: Calibración
   Dado el set de anclas de C-04
   Cuando se evalúa con deepseek-flash
   Entonces al menos el 80 % de las bandas coincide ±1 con la banda del ancla
+
+Escenario: Calibración automática (v0.8.43)
+  Dado que cambió el prompt, la rúbrica, las anclas o el modelo, o pasó un mes
+  Cuando corre "pnpm calibrate"
+  Entonces /admin muestra solo las métricas y Pablo aprueba o rechaza la puerta
+  Y si no pasa, las bandas se muestran como "Low confidence"
 ```
 
 **H-412 · Adaptadores de voz y gateway de IA** · M *(v0.8.19, P0-27)*
@@ -661,7 +762,11 @@ Como estudiante, quiero que mi grabación se evalúe aunque el servicio principa
 Escenario: Prosodia solo en inglés americano
   Dado un estudiante con speech_locale "en-GB"
   Cuando entrega un long turn
-  Entonces la evaluación no tiene prosodia y dice que la comentará el tutor
+  Entonces la evaluación no tiene prosodia y lo dice
+
+Escenario: Elegir acento (v0.8.43)
+  Cuando el estudiante elige en su perfil "en-US" o "en-GB"
+  Entonces las siguientes evaluaciones y audios usan esa variedad
 
 Escenario: Sin fallback para evaluar
   Dado que Azure no responde
@@ -695,6 +800,12 @@ Escenario: Trazabilidad (RN-11)
 Escenario: Máximo dos mejoras (RN-12)
   Cuando se muestra el feedback
   Entonces primero aparece lo logrado y después como máximo 2 mejoras
+
+Escenario: Autoevaluarse antes de ver (evaluacion.md §7, v0.8.43)
+  Dado una evaluación lista
+  Cuando el estudiante la abre
+  Entonces elige su banda por criterio antes de ver las de la IA
+  Y después ve las dos al lado
 ```
 
 **H-401 · Bloque 2: etapa 2 y Listening** · M
@@ -712,7 +823,7 @@ Como estudiante, quiero escribir un ensayo corto (150–180 palabras, 25 minutos
 ```gherkin
 Escenario: Bandas provisionales (RN-46)
   Cuando entrega el ensayo
-  Entonces recibe bandas marcadas "pending tutor confirmation"
+  Entonces recibe bandas marcadas "AI evaluation · not an official score"
   Y se detectan las estructuras C1 que usó y las que evitó
 ```
 
@@ -729,7 +840,7 @@ Escenario: Sin micrófono (5a)
   Dado que no puede grabar
   Cuando salta el bloque
   Entonces Speaking usa solo la autoevaluación con un intervalo muy amplio
-  Y queda una señal para el tutor
+  Y la señal entra a su revisión semanal
 ```
 
 **H-404 · Resultado de la evaluación inicial** · M
@@ -739,11 +850,25 @@ Como estudiante, quiero ver mi punto de partida por destreza con su rango, mi me
 Escenario: Punto de partida
   Cuando termina el bloque 3
   Entonces ve una estimación por destreza con su intervalo
-  Y el texto "Provisional · your tutor will confirm your writing and speaking results this week"
+  Y el texto "Provisional · we will check your level again in week 3"
   Y se crea la primera revisión semanal en modo "evaluación inicial"
 ```
 
 ---
+
+**H-405 · Reevaluación de la semana 3** · M *(v0.8.43)*
+Como estudiante, quiero repetir la evaluación con preguntas que no he visto, para que mi punto de partida deje de ser provisional.
+- CU: CU-02a (versión de la semana 3) · Spec: `docs/specs/reparto-papeles.md` §7 · `puntuacion.md` §4 · `tutor-ia.md` §4 · Dependencias: H-404, C-10
+```gherkin
+Escenario: Ítems nuevos
+  Dado que pasaron 3 semanas desde la evaluación inicial
+  Cuando hace la reevaluación
+  Entonces no ve ningún ítem que ya haya visto
+
+Escenario: Deja de ser provisional
+  Cuando la termina
+  Entonces las estimaciones con evidencia suficiente dejan de ser provisionales y el plan se recalcula
+```
 
 ### Iteración 5 · Comprensión y escritura semanal (R2 · Ciclo del capítulo)
 
@@ -786,7 +911,7 @@ Escenario: Estructura según el registro (RN-25)
 
 Escenario: Saltar el plan
   Dado que saltó el plan 3 veces seguidas
-  Cuando el tutor abre la revisión semanal
+  Cuando abre su revisión semanal
   Entonces ve "Skipped planning 3 times"
 ```
 
@@ -831,134 +956,65 @@ Escenario: Comparación entre versiones
 
 ---
 
-### Iteración 6 · Tutor y privacidad (R3 · Listo para otros estudiantes)
+### Iteración 6 · Tutor IA y privacidad (R3 · Listo para otros estudiantes)
 
-> **⚠ v0.8.33 (ADR-041): no hay tutor humano.** Las historias H-601 a H-607 salen del MVP y se conservan solo como historia del diseño. Las reemplazan:
-> - **H-611 · Revisión semanal del tutor IA** (L): señales, decisión con guardas, ajuste aplicado y mensaje redactado sin textos del estudiante (tutor-ia.md §3).
-> - **H-612 · Revisión semanal del estudiante** (M): ve el cambio y su motivo, autorrevisión, meta y nota (§3).
-> - **H-613 · Impugnar y panel IA** (M): reevaluación con `challenge-v1` y, si sigue el desacuerdo, panel IA de 3 corridas (§5; `reparto-papeles.md` §4, ADR-042).
-> - **H-614 · Aprendibilidad sugerida y confirmada** (S): sugerencia automática que confirma el curador (§6).
->
-> H-608 sigue igual. Los criterios de aceptación están en tutor-ia.md §10.
+> ADR-041: no hay tutor humano. Las antiguas H-601 a H-607 se retiraron en v0.8.43 (están en el historial de git).
 
-**H-601 · Vincular tutor y estudiante** · M
-Como tutor, quiero invitar a un estudiante y que él acepte el vínculo, para ver su progreso con su consentimiento.
-- CU: CU-55 · ADR-018 · Spec: `docs/specs/autorizacion.md` (v0.8.27; la matriz de §6 y los tests de §9 son obligatorios) · Pantalla: `MyData` (aceptar o revocar el vínculo) · Dependencias: H-005
+**H-611 · Revisión semanal del tutor IA** · L
+Como estudiante, quiero que cada lunes mi plan se revise solo y se me explique, para no depender de nadie.
+- CU: CU-56 · Spec: `docs/specs/tutor-ia.md` §3 y §4 · `consola-tutor.md` §2 y §5 · `notificaciones.md` §4 · Dependencias: H-208, H-404
 ```gherkin
-Escenario: Vínculo con consentimiento
-  Dado una invitación enviada por el tutor
-  Cuando el estudiante la acepta
-  Entonces hay un TutorLink activo y una entrada en la auditoría
+Escenario: Revisión automática del lunes
+  Dado Listening fuera de trayectoria sin ajuste vigente
+  Cuando llega el lunes a las 00:30 locales
+  Entonces se aplica "Listening +10 for 3 weeks" con su motivo, dentro de las guardas
+  Y a las 08:00 recibe "Your weekly review is ready"
 
-Escenario: Revocar
-  Dado un TutorLink activo
-  Cuando el estudiante lo revoca
-  Entonces el tutor deja de ver sus datos y sus ajustes dejan de aplicarse
-
-Escenario: Sin vínculo no se revela nada (RN-77)
-  Dado un tutor sin vínculo con el estudiante B
-  Cuando pide el progreso de B
-  Entonces recibe 404
+Escenario: El LLM no recibe textos
+  Cuando se redacta el mensaje
+  Entonces la llamada contiene solo cifras agregadas y nombres de destrezas
+  Y sin consentimiento llm_transfer sale de plantillas
 ```
 
-**H-602 · Panel por excepción** · M
-Como tutor, quiero ver primero a los estudiantes que me necesitan y por qué, para decidir en menos de 2 minutos.
-- CU: CU-49 · Spec: `docs/specs/consola-tutor.md` §2 (señales, gravedad y orden) · Pantalla: `TutorRoster` · Dependencias: H-601
+**H-612 · Revisión semanal del estudiante** · M
+Como estudiante, quiero ver qué cambió y por qué, y dejar una nota, para entender mi semana.
+- CU: CU-56, CU-60 · Spec: `docs/specs/tutor-ia.md` §3 y §4 · Pantalla: `WeeklyReview` · Dependencias: H-611
 ```gherkin
-Escenario: Gravedad de las señales (v0.8.30)
-  Dado un estudiante con una impugnación abierta y otro inactivo 6 días
-  Cuando el tutor abre el panel
-  Entonces aparece primero el de la impugnación
+Escenario: El ajuste se aplica y se explica
+  Dado un ajuste esta semana
+  Cuando abre su revisión
+  Entonces ve el cambio y el motivo, sin opción de rechazarlo
+  Y puede elegir una meta y escribir una nota de hasta 280 caracteres
 
-Escenario: Orden por excepción
-  Dado un estudiante inactivo 6 días y otro al día
-  Cuando el tutor abre el panel
-  Entonces el inactivo aparece primero con la etiqueta "Inactive 5+ days"
-
-Escenario: Nada privado (RN-29)
-  Cuando se muestran las señales
-  Entonces ninguna contiene texto del libro ni voz no entregada
+Escenario: Semana sin abrir
+  Entonces la revisión queda "skipped" y el ajuste se aplica igual
 ```
 
-**H-603 · Detalle del estudiante** · M
-Como tutor, quiero ver la trayectoria, la dosis por paper y el plan por capas de un estudiante, para entender su semana.
-- CU: CU-50 · Spec: `docs/specs/consola-tutor.md` §3 · Pantalla: `TutorStudent` · Dependencias: H-602
+**H-613 · Impugnar y panel IA** · M
+Como estudiante, quiero discutir una banda con una cita de mi texto, para confiar en la evaluación.
+- CU: CU-18, CU-25a · RN-74 · Spec: `docs/specs/tutor-ia.md` §5 · `reparto-papeles.md` §4 · `evaluacion.md` §8 · Dependencias: H-411
 ```gherkin
-Escenario: Plan por capas (v0.8.30)
-  Dado un ajuste vigente del tutor en Listening
-  Cuando el tutor abre el detalle del estudiante
-  Entonces ve qué parte del plan viene del automático, cuál de su ajuste y cuál de las preferencias del estudiante
+Escenario: Reevaluación
+  Cuando impugna un criterio citando una frase
+  Entonces se reevalúa con challenge-v1 y, si la banda sube, se reemplaza
 
-Escenario: Producciones solo con "review"
-  Dado un vínculo con alcance "view"
-  Cuando el tutor abre el detalle
-  Entonces no ve la lista de producciones
+Escenario: Panel IA
+  Dado que la reevaluación mantuvo la banda
+  Cuando la pasa al panel
+  Entonces se hacen 3 corridas con anclas y la mediana es la banda final
 ```
 
-**H-604 · Revisar producción y confirmar bandas** · M
-Como tutor, quiero confirmar o cambiar las bandas del LLM con su evidencia, para que la nota humana mande.
-- CU: CU-52 · ADR-020 · Pantalla: `TutorProductionReview` · `ExamTarget`: Writing, Speaking · Dependencias: H-411, H-603
+**H-614 · Aprendibilidad automática** · S
+Como estudiante, quiero que lo que me cuesta se programe distinto, para repasarlo más.
+- Spec: `docs/specs/tutor-ia.md` §6 · `reparto-papeles.md` §6 · `srs.md` §4.2 · Pantalla: `CuratorLearnability` en `/admin/content` · Dependencias: H-201
 ```gherkin
-Escenario: La nota del tutor prevalece (RN-33)
-  Dado que el LLM dio 3 en Organisation
-  Cuando el tutor pone 4
-  Entonces la estimación de Writing usa 4
-  Y el par entra al conjunto de calibración
-```
+Escenario: La regla asigna
+  Dado una acepción con 20 intentos productivos o más, primer acierto < 45 % y más de 4 repasos hasta With cue
+  Entonces queda "idiomatic" con autor system, fecha y motivo
 
-**H-605 · Revisión semanal** · L
-Como tutor, quiero un ritual guiado de unos 10 minutos (mirar, revisar, decidir, comunicar), para tomar al menos una decisión por semana por estudiante.
-- CU: CU-56 · ADR-023 · Spec: `docs/specs/notificaciones.md` §4 (ciclo, estados, días 7 y 10) · Pantalla: `TutorWeeklyReview` · Dependencias: H-604
-```gherkin
-Escenario: Mantener el plan es una decisión registrada
-  Dado una revisión semanal pendiente
-  Cuando el tutor revisa una producción, elige "mantener" con el motivo "va en trayectoria" y envía un mensaje
-  Entonces la WeeklyReview queda "hecha" con decisión "mantener"
-  Y las bandas de la producción revisada pasan de provisionales a definitivas
-
-Escenario: Revisión vencida no bloquea al estudiante
-  Dado que pasaron 8 días sin revisión
-  Cuando el estudiante abre "Today"
-  Entonces ve su sesión normal
-  Y el tutor tiene una alerta de revisión vencida
-
-Escenario: Decisión propuesta (RN-38)
-  Cuando se abre la revisión
-  Entonces la app propone una decisión con su justificación
-  Y no la aplica hasta que el tutor la confirme
-
-Escenario: Propuesta por trayectoria (v0.8.30, consola-tutor.md §5)
-  Dado Listening fuera de trayectoria y sin ajuste vigente
-  Entonces la propuesta es "Adjust: Listening +10 for 3 weeks"
-```
-
-**H-606 · Validar el plan inicial** · M
-Como tutor, quiero que la primera revisión de cada estudiante muestre su evaluación inicial, para confirmar bandas, ajustar el plan y darle la bienvenida.
-- CU: CU-60 · Pantalla: `TutorWeeklyReview` en modo "evaluación inicial" · Dependencias: H-605, H-404
-```gherkin
-Escenario: Validación
-  Cuando el tutor confirma las bandas y escribe el mensaje de bienvenida
-  Entonces el plan pasa de "provisional" a "validated"
-  Y el estudiante ve el mensaje en "Today"
-
-Escenario: Sin validación en 7 días (RN-47)
-  Entonces el plan provisional sigue funcionando y el tutor recibe una alerta
-```
-
-**H-607 · Mensaje del tutor en "Today"** · S
-Como estudiante, quiero ver qué cambió en mi plan y por qué, y poder responder, para entender las decisiones sobre mi aprendizaje.
-- CU: §9D.6, CU-53 · Spec: `docs/specs/autorizacion.md` §5 (comentarios) · Pantalla: `Main` (tarjeta "Your tutor changed your plan") · Dependencias: H-605
-```gherkin
-Escenario: Ver el motivo y responder (v0.8.30)
-  Dado que el tutor subió Listening con el motivo "recover your path"
-  Cuando el estudiante abre "Today"
-  Entonces ve la tarjeta con el cambio y el motivo
-  Y puede responder con un comentario, pero no anular el ajuste (§9D.6)
-
-Escenario: Editar dentro de 15 minutos
-  Dado un comentario enviado hace 20 minutos
-  Cuando su autor intenta editarlo
-  Entonces no puede
+Escenario: El admin la cambia
+  Cuando el admin elige otra etiqueta con un motivo
+  Entonces solo afecta a las siembras futuras
 ```
 
 **H-608 · Exportar y borrar mis datos** · M
@@ -983,6 +1039,11 @@ Escenario: Restaurar una copia (RN-81)
   Dado un estudiante borrado ayer
   Cuando se restaura la copia de hace 5 días
   Entonces el borrado se vuelve a aplicar antes de abrir la app
+
+Escenario: Cuenta inactiva (privacidad.md §7, v0.8.43)
+  Dado una cuenta sin entrar durante 3 meses
+  Cuando corre el trabajo diario
+  Entonces se borra sin aviso ni periodo de gracia, como dice el aviso de privacidad
 ```
 
 > **Fin de R3.** Puede entrar el primer estudiante externo. Antes de abrir a terceros: revisión legal de la ley de protección de datos aplicable (propuesta §9D.7).
@@ -991,32 +1052,27 @@ Escenario: Restaurar una copia (RN-81)
 
 ### Iteración 7 · Ajustes, práctica de examen y mapa (R4 · MVP completo)
 
-**H-701 · Ajustar el plan con guardas** · L
-> **⚠ v0.8.33 (ADR-041):** los ajustes y tareas los aplica el tutor IA en la revisión semanal (H-611), con las mismas guardas; se aplican siempre y el estudiante ve el motivo. No hay pantalla de tutor.
-Como tutor, quiero cambiar el peso de un paper, el ritmo o asignar una tarea, con motivo y vigencia, para cerrar una brecha sin rehacer el plan.
-- CU: CU-51, CU-51a, CU-51c · ADR-021 · Spec: `docs/specs/plan.md` §5–6 y `docs/specs/consola-tutor.md` §4 (tareas) · Pantalla: `TutorStudent` · Dependencias: H-603
+**H-701 · Ajustes del tutor IA y tareas con guardas** · L
+Como estudiante, quiero que el tutor IA cambie pesos, ritmo o tareas con motivo y vigencia, para cerrar una brecha sin rehacer el plan.
+- CU: CU-51, CU-51a, CU-51c · ADR-021, ADR-041 · Spec: `docs/specs/plan.md` §5–6 y `consola-tutor.md` §4 (tareas) · Dependencias: H-611
 ```gherkin
 Escenario: Ajuste válido de peso
-  Dado un estudiante con Listening 4 puntos por debajo de su trayectoria
-  Cuando el tutor sube Listening de 20 % a 30 % durante 3 semanas con el motivo "recuperar la trayectoria"
-  Entonces se crea un PlanAdjustment con fecha de fin
-  Y el plan de la semana muestra Listening en 30 %
-  Y el estudiante ve el motivo en "Today"
+  Dado Listening 4 puntos por debajo de su trayectoria
+  Cuando el tutor IA sube Listening de 20 % a 30 % durante 3 semanas con un motivo
+  Entonces se crea un PlanAdjustment con fecha de fin y el estudiante ve el motivo
 
 Escenario: Ajuste que viola una guarda
   Dado que Speaking está en 12 %
-  Cuando el tutor intenta bajarlo a 5 %
-  Entonces el ajuste se rechaza en el servidor
-  Y se explica que ninguna destreza puede bajar de 10 %
-  Y se propone 10 %
+  Cuando un ajuste intenta bajarlo a 5 %
+  Entonces se rechaza en el servidor y queda en 10 %
 
-Escenario: La tarea ocupa un slot (CU-51a, v0.8.30)
-  Dado un plan con 2 slots de Writing esta semana
-  Cuando el tutor asigna una tarea de escritura de 25 minutos
-  Entonces uno de los 2 slots es la tarea y el tiempo total de la semana no cambia
+Escenario: La tarea ocupa un slot
+  Dado 2 slots de Writing esta semana
+  Cuando se asigna una tarea de 25 minutos
+  Entonces uno de los slots es la tarea y el tiempo total no cambia
 
 Escenario: Tarea sin ExamTarget (G3)
-  Cuando el tutor asigna una tarea sin parte ni subdestreza
+  Cuando se asigna una tarea sin parte ni subdestreza
   Entonces se rechaza
 ```
 
@@ -1044,12 +1100,12 @@ Escenario: Tarea no vista
 ```
 
 **H-703 · Mapa de conocimiento** · L
-Como tutor, quiero ver el dominio por subdestreza de cada parte con su evidencia a un toque, para decidir con datos.
+Como estudiante, quiero ver el dominio por subdestreza de cada parte con su evidencia a un toque, para saber qué practicar.
 - CU: CU-57, CU-57a · ADR-024 · Spec: `docs/specs/practica-examen.md` §4 y `puntuacion.md` §6 · Pantalla: `MyMap` *(ADR-041; antes `TutorMap`)* · Dependencias: H-201, C-03
 ```gherkin
 Escenario: Celda con poca evidencia (RN-40)
   Dado 3 intentos en "UoE 3 · prefijos negativos"
-  Cuando el tutor abre el mapa
+  Cuando abre el mapa
   Entonces la celda dice "Not enough evidence" y no muestra un nivel
 
 Escenario: Accesible (RN-41)
@@ -1058,7 +1114,7 @@ Escenario: Accesible (RN-41)
 
 Escenario: Evidencia sin el pasaje privado (v0.8.31, ADR-010)
   Dado un intento de inferencia sobre el pasaje del libro del estudiante
-  Cuando el tutor abre la evidencia de la celda
+  Cuando abre la evidencia de la celda
   Entonces ve la pregunta y la respuesta, pero no el pasaje
 ```
 
@@ -1070,7 +1126,7 @@ Escenario: Fuera de trayectoria
   Dado que Listening lleva 2 semanas más de 3 puntos por debajo de lo esperado
   Cuando abre "Progress"
   Entonces ve "Off trajectory" con la destreza y el foco sugerido
-  Y el tutor ve la misma señal en su panel
+  Y la señal entra a su revisión semanal
 
 Escenario: Aviso de no oficial
   Cuando ve cualquier estimación
@@ -1087,7 +1143,7 @@ Escenario: Aviso de no oficial
 |---|---|---|---|
 | **R5 · Listening y Speaking** (it. 8–9) | Audio auténtico con preguntas de actitud y opinión; dictogloss; club de lectura con IA; shadowing si el costo de ASR lo permite | CU-43, CU-12, CU-34, CU-13 | El MVP solo estima UoE, Reading y Writing. Listening y Speaking valen 40 % de la nota y necesitan al menos 6 meses de práctica antes del examen. |
 | **R6 · Simulacros** (it. 10–11) | Simulacro cronometrado de un paper; reevaluación con versión paralela; estimación por paper; planificador semanal por brechas | CU-38, CU-02a, CU-39, CU-40 | El primer simulacro debe llegar hacia junio de 2027 para tener al menos 5 antes de decidir la inscripción (§7.3). |
-| R7 · Comodidad | OCR de la página; importar desde Kindle; recordatorios; impugnar una evaluación; reflexión semanal | CU-29a, CU-29b, CU-23, CU-18, CU-21 | Reducen fricción, pero el ciclo funciona sin ellos. |
+| R7 · Comodidad | OCR de la página; importar desde Kindle; recordatorios; reflexión semanal | CU-29a, CU-29b, CU-23, CU-21 | Reducen fricción, pero el ciclo funciona sin ellos. |
 | R8 · Escala | Vista de grupo del mapa; calibración del evaluador; diagnóstico adaptativo | CU-58, CU-25, §9C.5 | Necesitan más estudiantes y más datos. |
 
 ## 7. Ritmo con un horizonte de un año (supuesto S-D6)
@@ -1133,7 +1189,7 @@ Las pantallas que faltaban ya tienen mockup en `mockups/` (números 14 a 20 del 
 | 17 | `SessionClose.dc.html` | Cierre de la sesión diaria | H-204 |
 | 18 | `WritingPlan.dc.html` | Planificar antes de escribir | H-502 |
 | 19 | `SignIn.dc.html` | Inicio de sesión | H-004 |
-| 20 | `MyData.dc.html` | Mis datos: tutor, exportar y borrar | H-601, H-608 |
+| 20 | `MyData.dc.html` | Mis datos: tutor, exportar y borrar | H-608 |
 
 ## 9. Riesgos del plan
 

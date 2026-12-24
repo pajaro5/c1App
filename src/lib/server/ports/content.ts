@@ -333,6 +333,41 @@ export interface EncounterCardRow {
 	contentVersion: string;
 }
 
+/** --- H-208 · plantillas de aviso (`content/notifications/*.yaml`) --- */
+
+export type NotificationChannel = 'app' | 'push' | 'email';
+
+/**
+ * Plantilla de aviso lista para notifications (H-208): N-L1. `title`/`body`/
+ * `action` se usan tal cual en in-app y en el push (`{ title, body, url:
+ * action.href }`); N-L1 no tiene variables (solo textos de plantilla, sin
+ * datos del aprendiz ni contenido de aprendizaje). Las plantillas de mensaje
+ * (`weekly-review.yaml`) no son avisos y no salen por esta API.
+ */
+export interface NotificationTemplate {
+	template: string;
+	version: string;
+	status: 'draft' | 'validated';
+	source: 'ai' | 'author';
+	channels: NotificationChannel[];
+	variables: Record<string, string>;
+	title: string;
+	body: string;
+	action: { label: string; href: string };
+}
+
+/** Fuente de plantillas (infrastructure/notification-templates.ts). */
+export interface NotificationTemplateSource {
+	listTemplates(): Promise<NotificationTemplate[]>;
+}
+
+export interface NotificationTemplateDirectory {
+	/** Plantilla de aviso por id (`N-L1`), o null si no existe. */
+	get(template: string): Promise<NotificationTemplate | null>;
+	/** Plantillas de aviso disponibles (ordenadas por id). */
+	list(): Promise<NotificationTemplate[]>;
+}
+
 /** Persistencia que implementa el módulo content (infrastructure/releases.ts). */
 export interface ContentRepository {
 	currentRelease(): Promise<ContentRelease | null>;

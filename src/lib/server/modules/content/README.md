@@ -11,18 +11,20 @@ ADR-038, RN-27/RN-55/RN-65/RN-66.
 |---|---|
 | `domain/phave.ts` | Dominio puro: `phaveBand(rank) = ceil(rank/25)`, validación completa de la PHaVE List (`validatePhaveList`) y `formatPhaveIssue`. No importa nada externo (H-002). |
 | `domain/content-release.ts` | Tipos de `ContentRelease`/`ContentSummary` y constantes de la release local (`docs-v0.8.41`). |
-| `application/content-service.ts` | Servicio de aplicación: `releases` (`current`/`get`/`ensure`), `phave.resolveSenses`, `phave.list`, `phave.listPracticeCards` y `phave.findCardBySenseId`. Recibe repositorio y fuente de fichas por puerto (no importa infrastructure). |
+| `application/content-service.ts` | Servicio de aplicación: `releases` (`current`/`get`/`ensure`), `phave` (`resolveSenses`/`list`/`listPracticeCards`/`findCardBySenseId`), `encounters` (H-207) y `notifications` (H-208: `get`/`list`). Recibe repositorio y fuentes por puerto (no importa infrastructure). |
 | `infrastructure/schema.ts` | Esquema Drizzle `content` (11 tablas). |
 | `infrastructure/phave.ts` | Lectura/validación del JSON y escritura transaccional idempotente (`importPhaveFromFile`). |
 | `infrastructure/releases.ts` | Repositorio Drizzle de releases, conteos y lectura de acepciones PHaVE. |
 | `infrastructure/release-ref.ts` | Resolución determinista de la release local (git tag / env / constantes). |
 | `domain/answers.ts` | `normalizeAnswerForComparison`: normalización canónica de respuestas abiertas (H-107). |
-| `infrastructure/validate.ts` | Validación Zod de `content/` (alcance R1 abajo), incluidos H-107, las tareas guiadas de H-108 y los contextos de práctica de H-203. |
+| `infrastructure/validate.ts` | Validación Zod de `content/` (alcance R1 abajo), incluidos H-107, tareas guiadas H-108, práctica H-203, C-08 H-207 y avisos H-208. |
 | `infrastructure/practice-cards.ts` | Lee en runtime `content/phave/encounters/band-*.yaml` (C-08) y `content/practice/phave-practice.yaml`; deriva `acceptedVerbs` y `practice` (H-203). Errores sin volcar fichas. |
 | `infrastructure/encounter-schema.ts` | Forma Zod estricta de C-08 (§5.1): cabecera, ficha, `now_you`, `image` (H-207). |
 | `infrastructure/encounters.ts` | `importEncountersFromDir`: valida C-08, resuelve `sense_id` y hace upsert idempotente en `content.encounter_cards`; conserva `reported` y la imagen reportada (H-207). |
+| `infrastructure/notification-schema.ts` | Forma Zod de `content/notifications/*.yaml`: aviso N-L1 (estricto) y plantilla de mensaje; variables tipadas (H-208). |
+| `infrastructure/notification-templates.ts` | Lee en runtime `content/notifications` y expone la plantilla N-L1 a notifications (`get('N-L1')`/`list()`); errores sin volcar texto (H-208). |
 | `infrastructure/composition.ts` | `createContentFor(db)` para scripts y tests. |
-| `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `ContentRepository`. |
+| `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `EncounterDirectory`, `NotificationTemplateDirectory`, `ContentRepository`. |
 | `src/lib/server/content.ts` | Composition root de la app: `getContent()`, `closeContent()` (análogo a `auth/identity.ts`). |
 | `scripts/content-import.ts` | CLI `pnpm content:import phave [--file <ruta>]`. |
 | `scripts/content-validate.ts` | CLI `pnpm content:validate [--content-dir <dir>]`. |
@@ -90,7 +92,8 @@ Decisiones:
 ## `pnpm content:validate [--content-dir <dir>]`
 
 Alcance R1 (C-01, C-02 placement, C-03, tareas guiadas de H-108, práctica de
-H-203 y C-08 de H-207), 18 archivos por defecto (12 + 6 bandas C-08):
+H-203, C-08 de H-207 y avisos de H-208), 20 archivos por defecto (12 + 6 bandas
+C-08 + 2 de notifications):
 
 - `content/exam-parts.yaml` → deriva las partes `RUE1…RUE8`, `W1`, `W2`,
   `L1…L4`, `S1…S4` y `S` (criterios transversales). Comprueba secciones,
@@ -132,6 +135,19 @@ H-203 y C-08 de H-207), 18 archivos por defecto (12 + 6 bandas C-08):
   `validated` si C-03 está en el content dir. **Si el content dir no tiene
   `phave/encounters/band-*.yaml`, C-08 se omite** (así las copias de fixtures
   sin C-08 siguen validando 12 archivos); con C-08 presente exige las 6 bandas.
+- `content/notifications/*.yaml` (H-208): **tono** — ninguna plantilla del
+  estudiante puede contener `streak`/`streaks`, `missed` ni `lost`, sin
+  distinguir mayúsculas, en claves ni valores parseados (el error nombra campo
+  y palabra); `weekly-review.yaml`: `version`/`status`, `variables` tipadas
+  (`int|number|string|bool|time|date|skill_name|genre_name`, con `|null`),
+  placeholders `{{var}}` declarados y condiciones `when` con variables
+  declaradas; `n-l1-reminder.yaml`: esquema estricto con `template: N-L1`,
+  `channels` ∈ app|push (app obligatorio, sin email, sin duplicados),
+  `variables` solo de tipos seguros y sin nombres de contenido de aprendizaje,
+  `title` ≤ 60 / `body` ≤ 180 / `action.label` ≤ 24 (una línea), `action.href`
+  interno `/app/…`, placeholders declarados, `status`/`validated_by`/`validated_at`
+  coherentes. Si `notifications/` no existe o está vacío, se omite (las copias
+  de fixtures sin plantillas siguen validando 18 archivos con C-08).
 - `content/placement/*.yaml`:
   - `routing-stage1.yaml` (12 ítems, `routing_threshold` 1–12 — 8 en el banco
     actual) y `stage2-easy/hard.yaml` (12–16 ítems; `stage: easy|hard`): cada
@@ -412,6 +428,28 @@ await getContent().encounters.setImage(cardId, { key: 'phave/PHV-xxx-y.webp' });
   "Reported cards" de la consola admin (solo admin con `admin.console.access`);
   la ruta no consulta tablas de content. Vacío = "No reported cards.".
 
+### H-208 · plantillas de aviso N-L1 (`content/notifications`)
+
+```ts
+const tpl = await getContent().notifications.get('N-L1'); // NotificationTemplate | null
+const all = await getContent().notifications.list();      // [N-L1]; weekly-review no es aviso
+// tpl = { template:'N-L1', version, status, source, channels:['app','push'],
+//         variables:{}, title, body, action:{ label, href:'/app/today' } }
+```
+- `title`/`body`/`action` salen listos para in-app y para el push
+  (`{ title, body, url: action.href }`); N-L1 no tiene variables (ni nombre ni
+  hora ni datos del aprendiz; solo textos de plantilla). `version` es la que
+  notifications guarda en `template_version`; `status` de la plantilla es `draft`
+  (pendiente de revisión de inglés/pedagogía). `get` no distingue
+  mayúsculas/minúsculas y devuelve `null` si no existe; `getContent()` lee
+  `content/notifications` en runtime (`content/` va en la imagen).
+- El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
+  push-safe y el resto de reglas están en `content/notifications/README.md`;
+  `content:validate` valida N-L1 y `weekly-review.yaml` (20 archivos con C-08).
+- Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
+  `title` + `body` del backend y su propio botón de leído; la copy de
+  preferencias ("Remind me", iOS, silencio) va en i18n.
+
 El composition root de la app es `src/lib/server/content.ts`; los módulos que
 lo consumen lo cablean en su propio composition root (p. ej.
 `src/lib/server/auth/assessment.ts`) o en rutas.
@@ -435,16 +473,21 @@ lo consumen lo cablean en su propio composition root (p. ej.
   seguros para `/admin`, vacío, reimport no quita `reported`; BD) y
   `h207-followup-images.test.ts` (WebP 512×512, almacenamiento local, clave
   `phave/{id}.webp`, `image.key`, idempotencia, no revive reportadas, sin alt,
-  fixture temporal y limpieza; BD). Los
+  fixture temporal y limpieza; BD). H-208:
+  `h208-notifications-template.test.ts` (N-L1 actual, tono, variables
+  tipadas, longitudes/acción/canales, weekly-review, fuente de plantillas;
+  sin BD) y `h208-notifications-api.test.ts` (`getContent().notifications`;
+  sin consultas a BD). Los
   que tocan BD usan solo `TEST_DATABASE_URL` y el advisory lock
   `c1app-r1-integration` (mismo que QA); truncan únicamente tablas `content`
   (con CASCADE; `vitest` corre con `fileParallelism: false`). `h202`, `h207` y
   `releases.test.ts` restauran al final el baseline PHaVE + release (sin fichas
   C-08) para no depender del orden.
 - Al copiar `content/` a un temporal para fixtures de `content:validate`,
-  incluye `guided-tasks/guided-tasks.yaml`, `practice/phave-practice.yaml` y
-  `phave/encounters/band-*.yaml` si quieres validar C-08 (el validador exige los
-  dos primeros; C-08 se omite si no hay bandas).
+  incluye `guided-tasks/guided-tasks.yaml`, `practice/phave-practice.yaml`,
+  `phave/encounters/band-*.yaml` y `notifications/*.yaml` si quieres validar
+  C-08/notifications (el validador exige los dos primeros; C-08 y notifications
+  se omiten si no hay archivos).
 - `tests/integration/r1/**` (qa-dev): comandos reales y Gherkin desde fuera.
 - Comandos: `pnpm content:validate`, `pnpm content:import phave`,
   `pnpm content:import encounters`, `pnpm content:images`,

@@ -2,6 +2,8 @@
   import { resolve } from '$app/paths';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick } from 'svelte';
+  import ReminderSettings from '$lib/components/account/ReminderSettings.svelte';
+  import type { ReminderData, ReminderValues } from '$lib/components/account/types';
   import ProfileForm from '$lib/components/placement/ProfileForm.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
@@ -34,13 +36,19 @@
     saved?: boolean;
     resetAvailable?: boolean;
     resetDone?: boolean;
+    /** H-208: preferencias del recordatorio (solo learner con perfil). */
+    reminder?: ReminderData | null;
+    reminderSaved?: boolean;
   }
 
   interface AccountForm {
     goalsError?: string;
-    values?: PlacementFormValues;
+    /** Valores de metas o de la hora/silencio del recordatorio segÃºn el error. */
+    values?: PlacementFormValues | ReminderValues | null;
     signoutError?: string;
     resetError?: string;
+    reminderError?: string;
+    pushError?: string;
   }
 
   let { data, form }: { data: AccountData; form: AccountForm | null } = $props();
@@ -58,6 +66,14 @@
     role ? ((copy.account.roles as Record<string, string>)[role] ?? role) : ''
   );
   const goals = $derived(data.goals ?? null);
+  const reminder = $derived(data.reminder ?? null);
+  /** Valores de metas solo si el fallo es de metas (evita mezclar con recordatorio). */
+  const goalsValues = $derived(
+    form?.goalsError ? ((form.values ?? null) as PlacementFormValues | null) : null
+  );
+  const reminderValues = $derived(
+    form?.reminderError ? ((form.values ?? null) as ReminderValues | null) : null
+  );
   /** Solo learner y solo si el servidor expone el flag; con flag off no se pinta. */
   const canReset = $derived(data.resetAvailable === true && role === 'learner');
   const resetError = $derived(resetPending ? null : resetErrorText(form?.resetError));
@@ -161,6 +177,7 @@
         class={[
           'account__layout',
           goals && 'account__layout--split',
+          reminder && 'account__layout--reminder',
           canReset && 'account__layout--reset'
         ]
           .filter(Boolean)
@@ -196,7 +213,7 @@
               {goals}
               interestsOptions={data.interestsOptions ?? []}
               errorCode={form?.goalsError ?? null}
-              formValues={form?.values ?? null}
+              formValues={goalsValues}
               submitLabel={copy.account.goals.submit}
               bind:dirty={goalsDirty}
             />
@@ -211,6 +228,20 @@
             {copy.account.signOut}
           </Button>
         </form>
+
+        <!-- H-208 · Recordatorio: solo learner con perfil (tras el reset #190
+             el servidor devuelve reminder: null y la sección desaparece). -->
+        {#if reminder}
+          <div class="account__reminder-slot">
+            <ReminderSettings
+              {reminder}
+              saved={data.reminderSaved === true}
+              reminderError={form?.reminderError ?? null}
+              pushError={form?.pushError ?? null}
+              values={reminderValues}
+            />
+          </div>
+        {/if}
 
         <!-- #190 · Reset de progreso de prueba: solo si el load expone
              resetAvailable y el rol es learner. Confirmación en dos pasos
@@ -306,6 +337,12 @@
     gap: var(--space-3);
   }
 
+  .account__reminder-slot {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
   .account__reset-next {
     margin: 0;
   }
@@ -338,12 +375,34 @@
       grid-area: goals;
     }
 
+    /* H-208: recordatorio a todo el ancho, entre Sign out y el reset. */
+    .account__layout--split.account__layout--reminder {
+      grid-template-rows: auto 1fr auto;
+      grid-template-areas:
+        'details goals'
+        'signout goals'
+        'reminder reminder';
+    }
+
     .account__layout--split.account__layout--reset {
       grid-template-rows: auto 1fr auto;
       grid-template-areas:
         'details goals'
         'signout goals'
         'reset reset';
+    }
+
+    .account__layout--split.account__layout--reminder.account__layout--reset {
+      grid-template-rows: auto 1fr auto auto;
+      grid-template-areas:
+        'details goals'
+        'signout goals'
+        'reminder reminder'
+        'reset reset';
+    }
+
+    .account__layout--split .account__reminder-slot {
+      grid-area: reminder;
     }
 
     .account__layout--split .account__reset {

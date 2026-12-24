@@ -9,7 +9,17 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	{ ignores: ['docs/**', 'scripts/**/*.mjs', '*.cjs', 'eslint.config.js', 'svelte.config.js'] },
+	{
+		// `static/**`: assets y service worker (JS de navegador fuera del proyecto TS).
+		ignores: [
+			'docs/**',
+			'scripts/**/*.mjs',
+			'static/**',
+			'*.cjs',
+			'eslint.config.js',
+			'svelte.config.js'
+		]
+	},
 	js.configs.recommended,
 	ts.configs.recommendedTypeChecked,
 	svelte.configs.recommended,

@@ -1,7 +1,16 @@
 <script lang="ts">
   import type { HTMLInputAttributes } from 'svelte/elements';
 
-  type InputType = 'text' | 'email' | 'password' | 'tel' | 'search' | 'url' | 'number' | 'date';
+  type InputType =
+    | 'text'
+    | 'email'
+    | 'password'
+    | 'tel'
+    | 'search'
+    | 'url'
+    | 'number'
+    | 'date'
+    | 'time';
 
   interface Props
     extends Omit<HTMLInputAttributes, 'children' | 'class' | 'id' | 'type' | 'value'> {

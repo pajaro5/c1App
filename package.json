@@ -26,7 +26,9 @@
         "content:import": "tsx scripts/content-import.ts",
         "content:validate": "tsx scripts/content-validate.ts",
         "content:images": "tsx scripts/content-images.ts",
-        "learner:reset": "tsx scripts/learner-reset.ts"
+        "learner:reset": "tsx scripts/learner-reset.ts",
+        "worker": "tsx src/worker.ts",
+        "reminder:scan": "tsx scripts/reminder-scan.ts"
     },
     "dependencies": {
         "@auth/drizzle-adapter": "^1.11.3",
@@ -37,9 +39,11 @@
         "drizzle-orm": "^0.45.4",
         "nodemailer": "^8.0.11",
         "pg": "^8.23.1",
+        "pg-boss": "^12.43.0",
         "sharp": "^0.35.6",
         "ts-fsrs": "^6.0.1",
         "tsx": "^4.23.16",
+        "web-push": "^4.0.0",
         "yaml": "^2.9.1",
         "zod": "^4.6.7"
     },

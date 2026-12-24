@@ -57,9 +57,15 @@ services:
     networks:
       - c1net
 
-  # R0: no hay worker operativo. Se queda definido pero desactivado (perfil
-  # `worker`). Cuando exista el entry, se arranca en el deploy con
-  # `--profile worker` y se fija el comando real en WORKER_COMMAND.
+  # Worker de trabajos en segundo plano (pg-boss; H-208): recordatorio diario
+  # N-L1 cada 15 min. Mismo código/imagen que app; se arranca con
+  # `--profile worker` (el deploy lo incluye y comprueba que queda `running`).
+  # No expone HTTP ni tiene healthcheck; el comando real se puede fijar en
+  # WORKER_COMMAND. VAPID_* y DATABASE_URL se leen del `.env`; pg-boss crea su
+  # propio esquema (no lo gestiona drizzle). Se ejecuta `node --import tsx
+  # src/worker.ts` directamente (sin envoltorio de pnpm) para que SIGTERM llegue
+  # al handler y la parada sea limpia (exit 0); `pnpm worker` es el equivalente
+  # en local.
   worker:
     image: ${APP_IMAGE:-ghcr.io/pajaro5/c1app:latest}
     profiles: ["worker"]
@@ -68,7 +74,7 @@ services:
       - .env
     environment:
       NODE_ENV: production
-    command: ["sh", "-c", "exec ${WORKER_COMMAND:-pnpm worker}"]
+    command: ["sh", "-c", "exec ${WORKER_COMMAND:-node --import tsx src/worker.ts}"]
     depends_on:
       postgres:
         condition: service_healthy

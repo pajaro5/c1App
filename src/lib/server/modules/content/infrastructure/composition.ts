@@ -5,6 +5,7 @@
 import type { ContentService, ContentReleaseRef } from '../application/content-service';
 import { createContentService } from '../application/content-service';
 import type { ContentDb } from './db';
+import { createNotificationTemplateSource } from './notification-templates';
 import { createPracticeCardSource } from './practice-cards';
 import { createDrizzleContentRepository } from './releases';
 import { resolveContentReleaseRef } from './release-ref';
@@ -17,6 +18,8 @@ export interface CreateContentOptions {
 	encountersDir?: string;
 	/** YAML de contextos con hueco (por defecto `content/practice/phave-practice.yaml`). */
 	practiceFile?: string;
+	/** Directorio de plantillas de aviso (por defecto `content/notifications`). */
+	notificationsDir?: string;
 }
 
 export function createContentFor(db: ContentDb, options: CreateContentOptions = {}): ContentService {
@@ -25,6 +28,9 @@ export function createContentFor(db: ContentDb, options: CreateContentOptions = 
 		cardSource: createPracticeCardSource({
 			encountersDir: options.encountersDir,
 			practiceFile: options.practiceFile
+		}),
+		notificationSource: createNotificationTemplateSource({
+			notificationsDir: options.notificationsDir
 		}),
 		releaseRef: options.releaseRef ?? resolveContentReleaseRef(),
 		clock: options.clock ?? { now: () => new Date() }

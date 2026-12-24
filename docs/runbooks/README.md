@@ -9,11 +9,13 @@ Documentos para operar la app C1 Advanced en producción (R0/R1/R2). Referencias
 | [`backups.md`](./backups.md) | Configurar Spaces y la clave de age, operar las copias diarias y entender retención y limitaciones. |
 | [`restauracion.md`](./restauracion.md) | Restaurar una copia en una base vacía, reaplicar borrados, verificar y cambiar la app. Prueba mensual obligatoria. |
 | [`operacion.md`](./operacion.md) | Reset de progreso de un aprendiz de prueba (#190): CLI `pnpm learner:reset`, flag `ALLOW_LEARNER_RESET` (solo dev/ensayo local), códigos de salida y prueba en local. **Nunca en producción real.** |
+| [`worker.md`](./worker.md) | Worker de pg-boss y recordatorio diario N-L1 (H-208): `pnpm worker`, `pnpm reminder:scan --once`, cola/cron, VAPID (generar/rotar, nunca en el repo), worker en Compose/deploy y problemas frecuentes. |
 | [`produccion.env.example`](./produccion.env.example) | Plantilla del `.env` del Droplet (sin secretos reales). |
 
 El código de infraestructura está en `.github/workflows/`, `Dockerfile`,
-`docker-compose.prod.yml`, `Caddyfile`, `scripts/backup-db.sh`,
-`scripts/restore-db.sh`, `scripts/backup/`, `scripts/restore/` y `scripts/smoke/`.
+`docker-compose.prod.yml`, `Caddyfile`, `src/worker.ts`, `scripts/reminder-scan.ts`,
+`scripts/backup-db.sh`, `scripts/restore-db.sh`, `scripts/backup/`,
+`scripts/restore/` y `scripts/smoke/`.
 
 El CI ya se ejecutó en GitHub Actions real (PR #43 de R0 y PR #44 de R1, en
 success: check, tests con `c1_test` y e2e con Mailpit, incluyendo la
@@ -35,9 +37,22 @@ encuentro, rama `feat/h207-first-encounter`) añade `0008_content_encounters` y
 el import de fichas C-08 (`content:import encounters`) en CI (`e2e`) y deploy;
 verificada en la corrida final de QA en solitario: `pnpm check` (arch 151/0),
 `content:validate` 18 archivos, `pnpm test` **686/686** (60 archivos) y
-`pnpm test:e2e` **23 tests en 11 archivos → 22 passed + 1 skipped**; CI real en
-el PR #51. El deploy es **manual** (`workflow_dispatch`; un push o merge a
-`main` no despliega) e incluye migraciones 0000–0008 + `content:import phave` y
+`pnpm test:e2e` **23 tests en 11 archivos → 22 passed + 1 skipped**; su CI real
+se ejecutó en el PR #51 (run 51507231318, **success** en Check, Tests y E2E).
+La rama H-208 (`feat/h208-reminder`, recordatorio diario y worker) añade
+`0009_notifications` y el worker pg-boss (`notifications.reminder` cada 15 min;
+ver [`worker.md`](./worker.md)); `content:validate` valida 20 archivos; el
+deploy arranca `worker` con `--profile worker` y comprueba que queda `running`;
+el CI `e2e` lleva un par VAPID de test (el job `test` no lo necesita y no se
+arranca worker en CI). Verificado por infra-dev en BD temporal: 10 migraciones
+(0000–0009), worker real (arranque, cola/schedule, N-L1 in-app, SIGTERM exit
+0), `--once`/`reminder:scan` con hora local/ventana/silencio/dedupe, sin
+duplicar migraciones y `src/worker.ts` fuera del bundle de la app. Corrida final
+de QA en solitario: `pnpm check` (arch 170/0), `content:validate` 20 archivos,
+`pnpm test` **728/728** (64 archivos) y `pnpm test:e2e` **26 tests en 12
+archivos → 25 passed + 1 skipped** (`reminder.e2e.ts` 3/3). CI real en el PR de
+H-208. El deploy es **manual** (`workflow_dispatch`; un push o merge a `main` no
+despliega) e incluye migraciones 0000–0009 + `content:import phave` y
 `content:import encounters` idempotentes.
 
 > **Pendiente de credenciales:** el workflow de despliegue (`Deploy production`,
