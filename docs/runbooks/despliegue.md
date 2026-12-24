@@ -358,7 +358,7 @@ base a una copia previa ([`restauracion.md`](./restauracion.md)).
 
 ## 9. Qué está verificado y qué no (sin credenciales)
 
-Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–H-204):
+Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–H-204 + H-207 + H-208):
 
 - **CI en GitHub Actions real:** los PR #43 (`feat/r0`) y #44 (`feat/r1`)
   ejecutaron `CI` con resultado **success** en sus tres jobs: `Check`
@@ -433,10 +433,15 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
   worker real (arranque, cola/schedule, job N-L1 → in-app, SIGTERM exit 0 con
   node directo), `--once`/`reminder:scan` (hora local, ventana, silencio,
   dedupe), sin duplicar migraciones y `src/worker.ts` fuera del bundle de la
-  app. `pnpm check` (arch **170/0**), `content:validate` **20 archivos**,
-  `pnpm test` **728/728** (64 archivos) y `pnpm test:e2e` **26 tests en 12
-  archivos → 25 passed + 1 skipped** (~6,5 min; `reminder.e2e.ts` 3/3). CI real
-  en el PR de la rama. Detalle en [`worker.md`](./worker.md).
+  app. `pnpm check` (svelte-check 0/0, eslint 0, arch **170/0**),
+  `content:validate` **20 archivos**, `pnpm test` **728/728** (64 archivos, 0
+  skipped; `r1/h208-reminder` 8/8, `h207-encounters-cli` actualizado a 20) y
+  `pnpm test:e2e` **26 tests en 12 archivos → 25 passed + 1 skipped** (~6,5 min;
+  `reminder.e2e.ts` 3/3; el skip es `@smoke` sin `E2E_STORAGE_STATE`; el poll de
+  `stage1.ts` subió a 45 s, solo test, por un flake). `c1` quedó con 288 fichas
+  C-08 `unreviewed` y las filas `notifications.*` de los learners e2e borradas
+  por cascada. CI real en el PR #52 (run 51612550709, **success** en Check,
+  Tests y E2E). Detalle en [`worker.md`](./worker.md).
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de
   ejemplo.

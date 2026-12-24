@@ -181,12 +181,20 @@ Verificado en local el 2026-12-24 por infra-dev sobre una **BD temporal**
 - **Bundle**: `src/worker.ts` **no** entra en `build/` (sin `worker arrancado`,
   `--once` ni `pg-boss`/`PgBoss`); `reminder-job.ts` sí se comparte con la app
   (la usa `getNotifications()`), sin pg-boss.
-- La lógica N-L1 (ventana, silencio, sesión terminada, dedupe, push, 410,
-  reintentos) y la UI de preferencias/SW las verifican auth/ui/qa con sus tests
-  y e2e; el CI real de la rama se verá en su PR (job `e2e` con el par VAPID de
-  test; job `test` sin VAPID; sin worker en CI).
+- **Corrida final de QA en solitario (H-208):** `pnpm check` (svelte-check 0/0,
+  eslint 0, arch **170/0**), `content:validate` **20 archivos**, `pnpm test`
+  **728/728** (64 archivos, 0 skipped; `r1/h208-reminder` 8/8,
+  `h207-encounters-cli` actualizado a 20) y `pnpm test:e2e` **26 tests en 12
+  archivos → 25 passed + 1 skipped** (`reminder.e2e.ts` 3/3; el poll de
+  `stage1.ts` subió a 45 s, solo test, por un flake; el skip es `@smoke` sin
+  `E2E_STORAGE_STATE`). **CI real en el PR #52 (run 51612550709, success en
+  Check, Tests y E2E)**: job `e2e` con el par VAPID de test, job `test` sin
+  VAPID y sin worker/pg-boss en CI. `c1` quedó con 288 fichas C-08 `unreviewed`
+  y las filas `notifications.*` de los learners e2e borradas por cascada (quedan
+  auditorías de prueba sin PII, append-only).
 
 - **No verificado** (requiere credenciales/entorno real): envío Web Push real
   contra FCM/Apple/Mozilla desde el worker, entrega en iOS PWA instalada, y el
   despliegue real al Droplet con el worker (sin credenciales todavía). El CI
-  real de la rama se verá en su PR.
+  real de la rama ya quedó en **success** en el PR #52 (run 51612550709); el
+  envío push real y el Droplet siguen pendientes de credenciales.

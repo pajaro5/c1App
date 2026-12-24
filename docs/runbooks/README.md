@@ -48,12 +48,18 @@ arranca worker en CI). Verificado por infra-dev en BD temporal: 10 migraciones
 (0000–0009), worker real (arranque, cola/schedule, N-L1 in-app, SIGTERM exit
 0), `--once`/`reminder:scan` con hora local/ventana/silencio/dedupe, sin
 duplicar migraciones y `src/worker.ts` fuera del bundle de la app. Corrida final
-de QA en solitario: `pnpm check` (arch 170/0), `content:validate` 20 archivos,
-`pnpm test` **728/728** (64 archivos) y `pnpm test:e2e` **26 tests en 12
-archivos → 25 passed + 1 skipped** (`reminder.e2e.ts` 3/3). CI real en el PR de
-H-208. El deploy es **manual** (`workflow_dispatch`; un push o merge a `main` no
-despliega) e incluye migraciones 0000–0009 + `content:import phave` y
-`content:import encounters` idempotentes.
+de QA en solitario: `pnpm check` (svelte-check 0/0, eslint 0, arch **170/0**),
+`content:validate` 20 archivos, `pnpm test` **728/728** (64 archivos, 0 skipped;
+incluye `r1/h208-reminder` 8/8 y `h207-encounters-cli` actualizado a 20) y
+`pnpm test:e2e` **26 tests en 12 archivos → 25 passed + 1 skipped** (~6,5 min;
+`reminder.e2e.ts` 3/3; el skip es `@smoke` sin `E2E_STORAGE_STATE`). El poll de
+`tests/e2e/helpers/stage1.ts` subió a 45 s (solo test) por un flake bajo la
+suite. `c1` quedó con 288 fichas C-08 `unreviewed` y las filas
+`notifications.*` de los learners e2e borradas por cascada (quedan auditorías de
+prueba sin PII, append-only). CI real en el PR #52 (run 51612550709, **success**
+en Check, Tests y E2E). El deploy es **manual** (`workflow_dispatch`; un push o
+merge a `main` no despliega) e incluye migraciones 0000–0009 +
+`content:import phave` y `content:import encounters` idempotentes.
 
 > **Pendiente de credenciales:** el workflow de despliegue (`Deploy production`,
 > manual), el Droplet real, el HTTPS con un dominio real, SMTP/Google reales,
