@@ -397,7 +397,8 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
   **151/0**), `content:validate` **18 archivos** (12 + 6 bandas C-08),
   `pnpm test` **686/686** (60 archivos, ~174 s) y `pnpm test:e2e` **23 tests en
   11 archivos → 22 passed + 1 skipped** (~5,7 min; `first-encounter.e2e.ts` y
-  `session.e2e.ts` incluidos). CI real en el PR #51.
+  `session.e2e.ts` incluidos). CI real en el PR #51 (run 51507231318, **success**
+  en Check, Tests y E2E; E2E 22 passed + 1 skipped en 4,4 min).
   `c1` queda con 288 fichas C-08 `unreviewed` (sin `reported`).
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de

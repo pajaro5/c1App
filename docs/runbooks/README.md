@@ -35,9 +35,10 @@ encuentro, rama `feat/h207-first-encounter`) añade `0008_content_encounters` y
 el import de fichas C-08 (`content:import encounters`) en CI (`e2e`) y deploy;
 verificada en la corrida final de QA en solitario: `pnpm check` (arch 151/0),
 `content:validate` 18 archivos, `pnpm test` **686/686** (60 archivos) y
-`pnpm test:e2e` **23 tests en 11 archivos → 22 passed + 1 skipped**; CI real en
-el PR #51. El deploy es **manual** (`workflow_dispatch`; un push o merge a
-`main` no despliega) e incluye migraciones 0000–0008 + `content:import phave` y
+`pnpm test:e2e` **23 tests en 11 archivos → 22 passed + 1 skipped**; su CI real
+se ejecutó en el PR #51 (run 51507231318, **success** en Check, Tests y E2E).
+El deploy es **manual** (`workflow_dispatch`; un push o merge a `main` no
+despliega) e incluye migraciones 0000–0008 + `content:import phave` y
 `content:import encounters` idempotentes.
 
 > **Pendiente de credenciales:** el workflow de despliegue (`Deploy production`,
