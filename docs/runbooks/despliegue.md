@@ -71,6 +71,15 @@ workflow_dispatch (manual; un push a main no despliega)
   está en el repo, así que la llamada real a Azure no se ha verificado; el
   bucket de Spaces y la URL pública de audio quedan para H-003 (hoy el
   almacenamiento es local y `.data/` no viaja en la imagen).
+- **Lectura privada (H-301):** la migración `0011_reading_books` crea
+  `content.books`/`content.chapters` y la aplica el `migrate` del deploy; no
+  hay seed ni importación (los libros los crea cada learner) ni variables de
+  entorno nuevas. El pasaje es privado de su dueño (ADR-010): no viaja en la
+  imagen, no lo leen banco/tutor/admin/analitica/`content:validate` y no se
+  registra; `/app` (solo con bloque 1 completo) muestra los libros del learner y
+  los formularios `?/addBook`/`?/addChapter` usan la API `reading` de content.
+  `sync` pull de books/chapters y el reset #190 / borrado de cuenta (H-604)
+  quedan para R2; H-301 solo deja el esquema con `server_seq` + trigger.
 - **Worker y recordatorio (H-208):** `worker` es la misma imagen que `app` con
   el entry `src/worker.ts` (pg-boss). El deploy lo arranca con
   `--profile worker`, espera a que `app` esté healthy y comprueba que `worker`

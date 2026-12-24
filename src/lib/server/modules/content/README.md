@@ -11,8 +11,8 @@ ADR-038, RN-27/RN-55/RN-65/RN-66.
 |---|---|
 | `domain/phave.ts` | Dominio puro: `phaveBand(rank) = ceil(rank/25)`, validación completa de la PHaVE List (`validatePhaveList`) y `formatPhaveIssue`. No importa nada externo (H-002). |
 | `domain/content-release.ts` | Tipos de `ContentRelease`/`ContentSummary` y constantes de la release local (`docs-v0.8.41`). |
-| `application/content-service.ts` | Servicio de aplicación: `releases` (`current`/`get`/`ensure`), `phave` (`resolveSenses`/`list`/`listPracticeCards`/`findCardBySenseId`), `encounters` (H-207) y `notifications` (H-208: `get`/`list`). Recibe repositorio y fuentes por puerto (no importa infrastructure). |
-| `infrastructure/schema.ts` | Esquema Drizzle `content` (11 tablas). |
+| `application/content-service.ts` | Servicio de aplicación: `releases` (`current`/`get`/`ensure`), `phave` (`resolveSenses`/`list`/`listPracticeCards`/`findCardBySenseId`), `encounters` (H-207), `notifications` (H-208: `get`/`list`) y `reading` (H-301: libros/capítulos privados del learner). Recibe repositorio y fuentes por puerto (no importa infrastructure). |
+| `infrastructure/schema.ts` | Esquema Drizzle `content` (14 tablas, incl. `books`/`chapters` de H-301). |
 | `infrastructure/phave.ts` | Lectura/validación del JSON y escritura transaccional idempotente (`importPhaveFromFile`). |
 | `infrastructure/releases.ts` | Repositorio Drizzle de releases, conteos y lectura de acepciones PHaVE. |
 | `infrastructure/release-ref.ts` | Resolución determinista de la release local (git tag / env / constantes). |
@@ -27,8 +27,11 @@ ADR-038, RN-27/RN-55/RN-65/RN-66.
 | `infrastructure/audio-storage.ts` | Adaptador local del puerto `AudioStorage` (`.data/content-audio/phave/{id}.mp3`, idempotente en bytes, `has`); raíz por `CONTENT_AUDIO_STORAGE_DIR`. |
 | `infrastructure/azure-tts.ts` | H-210: Azure Speech TTS REST (SSML, MP3 24 kHz/48 kbps), `resolveContentAudioConfig` (exige `AI_MODE=real` + `AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION`; `AZURE_SPEECH_ENDPOINT` para HTTP falso), errores sin clave. |
 | `src/lib/server/content-audio.ts` | Lectura del MP3 local para `GET /media/[...key]` (solo `phave/PHV-*.mp3`, sin path traversal). |
+| `domain/reading.ts` | H-301: dominio puro de lectura privada: límites (200/120/200, pasaje 150–3000, number int4 ≥1), validación de libro/capítulo/pasaje y códigos de error; nunca devuelve el texto. |
+| `infrastructure/reading.ts` | H-301: repositorio Drizzle de `content.books`/`chapters` (filtra `learner_id`; listados sin `passage`; dueño del libro en transacción; 23505→duplicado, 23503→not_found; no escribe `server_seq`: lo asigna el trigger); se mezcla en `releases.ts`. |
+| `src/lib/shared/reading.ts` | H-301: `READING_LIMITS`, `countPassageWords`, `takePassageFragment`, `parseChapterNumber` (cliente/servidor; espejo de `domain/reading.ts`). |
 | `infrastructure/composition.ts` | `createContentFor(db)` para scripts y tests. |
-| `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `EncounterDirectory`, `NotificationTemplateDirectory`, `AudioStorage`/`ContentAudioSynthesizer`, `ContentRepository`. |
+| `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `EncounterDirectory`, `NotificationTemplateDirectory`, `ReadingDirectory`, `AudioStorage`/`ContentAudioSynthesizer`, `ContentRepository`. |
 | `src/lib/server/content.ts` | Composition root de la app: `getContent()`, `closeContent()` (análogo a `auth/identity.ts`). |
 | `scripts/content-import.ts` | CLI `pnpm content:import phave [--file <ruta>]`. |
 | `scripts/content-validate.ts` | CLI `pnpm content:validate [--content-dir <dir>]`. |
@@ -64,6 +67,23 @@ Decisiones:
   `(source_file, source_id)`.
 - Un `id` UUID por fila (no v7): solo los intentos se generan en el cliente
   (ADR-028); el contenido usa `randomUUID()`. La FK es lo que importa.
+- **Lectura privada (H-301, migración `0011_reading_books`)**: `content.books`
+  y `content.chapters` (modelo-datos §3.2) con `learner_id`;
+  `books.learner_id -> identity.users(id)` sin cascade (FK entre esquemas a
+  mano, H-002), `chapters.book_id -> content.books(id) ON DELETE CASCADE`,
+  `UNIQUE (book_id, number)`, índices `(learner_id, server_seq)` en ambas
+  (sync.md §8) y `server_seq` asignado por los triggers
+  `books_set_server_seq`/`chapters_set_server_seq` con `sync.set_server_seq()`
+  (secuencia global; la app no lo escribe). `chapters.learner_id` no lleva FK
+  (según modelo-datos). `passage` es nullable en BD (modelo-datos) pero la API
+  exige 150–3000 palabras al crear/actualizar. **No hay `status`**
+  (reading/finished/abandoned está en la spec §2 pero no en modelo-datos):
+  pregunta abierta en #205; si se decide, será una columna nueva en `books`
+  (migración posterior), sin cambiar estas tablas. **No** se añaden a
+  `content:validate` (no son YAML). Reset #190 y borrado de cuenta (H-604) no
+  los tocan en H-301: deberán entrar en el reset/borrado de R2; mientras, QA
+  limpia por truncado. El pull de sync de books/chapters queda para R2 (H-301
+  solo deja `server_seq` + trigger).
 
 ## `pnpm content:import phave [--file <ruta>]`
 
@@ -510,6 +530,68 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `title` + `body` del backend y su propio botón de leído; la copy de
   preferencias ("Remind me", iOS, silencio) va en i18n.
 
+### H-301 · lectura privada (`content.books`/`chapters`, pasaje 150–3000)
+
+`lectura-escritura.md` §2 (CU-36/CU-05), RN-87, ADR-010; migración
+`0011_reading_books`; `status` pendiente de #205 (no se implementa).
+
+```ts
+const r = getContent().reading;
+const books = await r.listBooks(learnerId);            // libros del learner, capítulos SIN passage
+const book = await r.getBook(learnerId, bookId);       // propio, sin passage; null si ajeno/inexistente
+await r.createBook(learnerId, { title, author });      // → { ok:true, book } | { ok:false, error }
+await r.updateBook(learnerId, bookId, { title, author }); // book_not_found si ajeno/inexistente
+await r.createChapter(learnerId, { bookId, number, title, passage }); // capítulo CON passage (dueño)
+const chapter = await r.getChapter(learnerId, chapterId); // propio CON passage; null si ajeno/inexistente
+await r.updateChapterPassage(learnerId, chapterId, { passage });
+// errores: { code, field?, words?, min?, max? } — NUNCA el pasaje.
+```
+
+- **Contrato**: `ReadingBook = { id, title, author, createdAt (ISO), serverSeq,
+  chapters: [{ id, bookId, number, title, createdAt, serverSeq }] }`; `listBooks`
+  ordena libros `createdAt DESC, id ASC` y capítulos `number ASC`; ids UUID
+  generados en servidor; `ReadingChapterDetail` añade `passage` solo al dueño.
+  `listBooks`/`getBook` **no seleccionan `passage` en SQL**; `getChapter`/
+  `createChapter`/`updateChapterPassage` sí, del dueño. Ajeno e inexistente se
+  comportan igual (`null`/`*_not_found`; sin `forbidden`): todas las consultas
+  filtran `learner_id`; `createChapter` verifica el dueño del libro en
+  transacción; 23505 → `chapter_number_duplicate`, 23503 → `book_not_found`.
+- **Validación** (`domain/reading.ts`; espejo de límites/conteo en
+  `src/lib/shared/reading.ts`): book `title` obligatorio (trim 1–200), `author`
+  opcional (trim ≤120, vacío→null); chapter `number` entero 1..2147483647,
+  `title` opcional (trim ≤200, vacío→null), `passage` 150–3000 palabras
+  (`trim().split(/\s+/).filter(Boolean)`; se guarda `trim()`), >3000 →
+  `passage_too_long` con `words`/`max:3000` (sin campo `fragment`: el cliente
+  elige fragmento ≤3000 y reenvía; el servidor también rechaza >3000), <150 →
+  `passage_too_short` con `words`/`min:150`; códigos: `book_title_required`,
+  `book_title_too_long`, `book_author_too_long`, `chapter_number_invalid`,
+  `chapter_number_duplicate`, `chapter_title_too_long`, `passage_too_short`,
+  `passage_too_long`, `invalid_passage`, `book_not_found`, `chapter_not_found`.
+- **`/app` (H-301)**: `load` añade `reading: { books } | null`, solo con
+  `completedBlocks >= 1` (sin `passage`); acciones `?/addBook` (`title`,
+  `author`) y `?/addChapter` (`bookId`, `number`, `title`, `passage`). Éxito
+  `{ success:true, added:'book'|'chapter', ... }` sin redirigir (el load se
+  re-ejecuta); fallo `fail(400, { success:false, errorCode, values?, words? })`
+  con `values` **sin `passage`** (`addBook`: `{title,author}`; `addChapter`:
+  `{bookId, number (crudo), title}`), `words` solo en errores de pasaje;
+  `chapter_book_required` si falta `bookId`, `book_not_found` si es ajeno/
+  inexistente, `chapter_number_invalid` si `^\d+$`/1..2147483647 falla. Sin
+  `/api/v1/reading`; nada de la UI muestra/registra el pasaje en URL/logs.
+- **Privacidad/alcance**: solo `content` (`domain/reading.ts`,
+  `infrastructure/reading.ts`, schema, `content-service`, ports), `/app` y
+  `shared/reading`; ni banco, ni tutor, ni `/admin`, ni analítica, ni
+  `content:validate`, ni sync pull (books/chapters: R2) leen estas tablas; sin
+  `audit_log` del pasaje; errores sin texto. `reset` #190 y borrado de cuenta
+  (H-604) **no** los tocan en H-301 (pendiente R2; QA limpia por truncado).
+  `books.learner_id -> identity.users` sin cascade (borrar libros/capítulos
+  antes que users).
+- Tests: `h301-reading.test.ts` (BD: crear/leer/actualizar, límites
+  149/150/3000/3001/4500, título/autor/number, duplicado, varios libros/orden,
+  A/B, listados sin `passage`, errores sin texto, columnas/triggers/FK/cascade
+  de 0011, `server_seq`/`sync.server_seq`) y `h301-reading-validation.test.ts`
+  (sin BD: shared=dominio, validación, fragmento, parseo). `resetContentTables`
+  de `content/helpers.ts` trunca también `chapters`/`books`.
+
 El composition root de la app es `src/lib/server/content.ts`; los módulos que
 lo consumen lo cablean en su propio composition root (p. ej.
 `src/lib/server/auth/assessment.ts`) o en rutas.
@@ -544,12 +626,17 @@ lo consumen lo cablean en su propio composition root (p. ej.
   revive, error sin efectos, `setAudio`, reimport preserva `audio_key`,
   `audioUrl` y lectura local) y `h210-content-audio-unit.test.ts` (sin BD;
   config/SSML/REST con `fetch` falso 4xx/5xx/red/vacío, helpers, almacenamiento
-  y path traversal, validación de `audio_key`). Los
+  y path traversal, validación de `audio_key`). H-301:
+  `h301-reading.test.ts` (BD: libros/capítulos del learner, límites
+  149/150/3000/3001/4500, duplicado, varios libros/orden, A/B, listados sin
+  `passage`, getChapter/update, errores sin texto, columnas/triggers/FK/cascade
+  de 0011, `server_seq`) y `h301-reading-validation.test.ts` (sin BD:
+  shared=dominio, límites, fragmento, parseo, título/autor/number). Los
   que tocan BD usan solo `TEST_DATABASE_URL` y el advisory lock
   `c1app-r1-integration` (mismo que QA); truncan únicamente tablas `content`
-  (con CASCADE; `vitest` corre con `fileParallelism: false`). `h202`, `h207` y
-  `releases.test.ts` restauran al final el baseline PHaVE + release (sin fichas
-  C-08) para no depender del orden.
+  (con CASCADE; `vitest` corre con `fileParallelism: false`). `h202`, `h207`,
+  `h210`, `h301` y `releases.test.ts` restauran al final el baseline PHaVE +
+  release (sin fichas C-08 ni lectura) para no depender del orden.
 - Al copiar `content/` a un temporal para fixtures de `content:validate`,
   incluye `guided-tasks/guided-tasks.yaml`, `practice/phave-practice.yaml`,
   `phave/encounters/band-*.yaml` y `notifications/*.yaml` si quieres validar

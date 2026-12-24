@@ -3,6 +3,7 @@
  * práctica (H-202/H-203). No importa infrastructure (H-002): recibe el
  * repositorio y la fuente de fichas por inyección.
  */
+import { randomUUID } from 'node:crypto';
 import type {
 	ContentReleaseDirectory,
 	ContentRepository,
@@ -19,11 +20,27 @@ import type {
 	PhaveSenseDirectory,
 	PhaveSenseRecord,
 	PracticeCard,
-	PracticeCardSource
+	PracticeCardSource,
+	ReadingBook,
+	ReadingBookInput,
+	ReadingBookResult,
+	ReadingBookRow,
+	ReadingChapterDetail,
+	ReadingChapterDetailRow,
+	ReadingChapterInput,
+	ReadingChapterResult,
+	ReadingChapterSummary,
+	ReadingChapterSummaryRow,
+	ReadingDirectory
 } from '../../../ports/content';
 import { normalizeContentReleaseInput } from '../domain/content-release';
 import { encounterAudioKey, encounterAudioPublicUrl } from '../domain/encounter-audio';
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
+import {
+	validateBookValues,
+	validateChapterValues,
+	validatePassageValue
+} from '../domain/reading';
 
 export interface ContentReleaseRef {
 	id: string;
@@ -48,6 +65,8 @@ export interface ContentService {
 	encounters: EncounterDirectory;
 	/** H-208: plantillas de aviso (`content/notifications`, N-L1). */
 	notifications: NotificationTemplateDirectory;
+	/** H-301: lectura privada del estudiante (`content.books`/`chapters`; ADR-010). */
+	reading: ReadingDirectory;
 }
 
 /** `PHV-<rank3>-<sense>` (clave estable de la ficha C-08). */
@@ -346,5 +365,135 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		list: () => notificationSource.listTemplates()
 	};
 
-	return { releases, phave, encounters, notifications };
+	// H-301: lectura privada del estudiante (lectura-escritura.md §2; ADR-010;
+	// RN-87). Todas las operaciones se filtran por `learnerId`; los listados
+	// (`listBooks`/`getBook`) nunca devuelven `passage`; el texto solo sale en
+	// `getChapter`, `createChapter` y `updateChapterPassage` del dueño. Los
+	// errores no incluyen el texto; ajeno e inexistente → null/*_not_found.
+	const mapChapterSummary = (row: ReadingChapterSummaryRow): ReadingChapterSummary => ({
+		id: row.id,
+		bookId: row.bookId,
+		number: row.number,
+		title: row.title,
+		createdAt: row.createdAt.toISOString(),
+		serverSeq: row.serverSeq
+	});
+	const mapChapterDetail = (row: ReadingChapterDetailRow): ReadingChapterDetail => ({
+		...mapChapterSummary(row),
+		passage: row.passage ?? ''
+	});
+	const sortChapters = (list: ReadingChapterSummary[]): ReadingChapterSummary[] =>
+		[...list].sort((a, b) => a.number - b.number || a.id.localeCompare(b.id));
+	const mapBook = (row: ReadingBookRow, chapters: ReadingChapterSummary[]): ReadingBook => ({
+		id: row.id,
+		title: row.title,
+		author: row.author,
+		createdAt: row.createdAt.toISOString(),
+		serverSeq: row.serverSeq,
+		chapters: sortChapters(chapters)
+	});
+
+	const reading: ReadingDirectory = {
+		listBooks: async (learnerId) => {
+			const [bookRows, chapterRows] = await Promise.all([
+				repository.listReadingBooks(learnerId),
+				repository.listReadingChapters(learnerId)
+			]);
+			const byBook = new Map<string, ReadingChapterSummary[]>();
+			for (const row of chapterRows) {
+				const list = byBook.get(row.bookId) ?? [];
+				list.push(mapChapterSummary(row));
+				byBook.set(row.bookId, list);
+			}
+			return bookRows.map((row) => mapBook(row, byBook.get(row.id) ?? []));
+		},
+
+		getBook: async (learnerId, bookId) => {
+			const row = await repository.getReadingBook(learnerId, bookId);
+			if (!row) return null;
+			const chapters = await repository.listReadingChaptersForBook(learnerId, bookId);
+			return mapBook(row, chapters.map(mapChapterSummary));
+		},
+
+		createBook: async (learnerId, input: ReadingBookInput): Promise<ReadingBookResult> => {
+			const validated = validateBookValues(input);
+			if (!validated.ok) return { ok: false, error: validated.error };
+			const row = await repository.createReadingBook({
+				id: randomUUID(),
+				learnerId,
+				title: validated.value.title,
+				author: validated.value.author,
+				createdAt: clock.now()
+			});
+			return { ok: true, book: mapBook(row, []) };
+		},
+
+		updateBook: async (
+			learnerId,
+			bookId,
+			input: ReadingBookInput
+		): Promise<ReadingBookResult> => {
+			const validated = validateBookValues(input);
+			if (!validated.ok) return { ok: false, error: validated.error };
+			const row = await repository.updateReadingBook(learnerId, bookId, {
+				title: validated.value.title,
+				author: validated.value.author
+			});
+			if (!row) return { ok: false, error: { code: 'book_not_found', field: 'bookId' } };
+			const chapters = await repository.listReadingChaptersForBook(learnerId, bookId);
+			return { ok: true, book: mapBook(row, chapters.map(mapChapterSummary)) };
+		},
+
+		createChapter: async (
+			learnerId,
+			input: ReadingChapterInput
+		): Promise<ReadingChapterResult> => {
+			const validated = validateChapterValues(input);
+			if (!validated.ok) return { ok: false, error: validated.error };
+			const bookId = typeof input.bookId === 'string' ? input.bookId.trim() : '';
+			if (!bookId) return { ok: false, error: { code: 'book_not_found', field: 'bookId' } };
+			const result = await repository.createReadingChapter({
+				id: randomUUID(),
+				bookId,
+				learnerId,
+				number: validated.value.number,
+				title: validated.value.title,
+				passage: validated.value.passage,
+				createdAt: clock.now()
+			});
+			if (result.kind === 'duplicate') {
+				return { ok: false, error: { code: 'chapter_number_duplicate', field: 'number' } };
+			}
+			if (result.kind === 'not_found') {
+				return { ok: false, error: { code: 'book_not_found', field: 'bookId' } };
+			}
+			return {
+				ok: true,
+				chapter: mapChapterDetail({ ...result.chapter, passage: validated.value.passage })
+			};
+		},
+
+		getChapter: async (learnerId, chapterId) => {
+			const row = await repository.getReadingChapter(learnerId, chapterId);
+			return row ? mapChapterDetail(row) : null;
+		},
+
+		updateChapterPassage: async (
+			learnerId,
+			chapterId,
+			input: { passage: string }
+		): Promise<ReadingChapterResult> => {
+			const validated = validatePassageValue(input?.passage);
+			if (!validated.ok) return { ok: false, error: validated.error };
+			const row = await repository.updateReadingChapterPassage(
+				learnerId,
+				chapterId,
+				validated.value
+			);
+			if (!row) return { ok: false, error: { code: 'chapter_not_found' } };
+			return { ok: true, chapter: mapChapterDetail(row) };
+		}
+	};
+
+	return { releases, phave, encounters, notifications, reading };
 }

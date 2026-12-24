@@ -1,4 +1,4 @@
-# E2E de R0, R1, R1.1, R1.2, Phase 2, H-201–H-204, H-205, H-206, H-207, H-207 bis, H-208, H-209 y H-210 (Playwright)
+# E2E de R0, R1, R1.1, R1.2, Phase 2, H-201–H-204, H-205, H-206, H-207, H-207 bis, H-208, H-209, H-210 y H-301 (Playwright)
 
 Verificación de H-004 (SignIn), accesibilidad de SignIn/check-email, humo de
 despliegue (H-003), la evaluación inicial de R1 (H-104 bienvenida y estado,
@@ -21,7 +21,10 @@ por usuario, 401 `expired`/`revoked`) y la sesión offline H-205 **PR3**
 (`h205-offline.e2e.ts`: Today/práctica/progreso/Account locales desde Dexie,
 pending evaluation, cierre con `session.completed`, 7/3 días, cierre offline con
 `pendingRevoke`/BroadcastChannel; **build-only**, contra `pnpm build` +
-servidor 4173). Los specs se llaman `*.e2e.ts` para que Vitest
+servidor 4173) y la lectura privada R2 **H-301** (`h301-reading.e2e.ts`:
+libros/capítulos en Main "Reading now", pasaje 150–3000, 4500→fragmento,
+duplicado, privacidad A/B/admin/tutor y acciones directas sin volcar el texto).
+Los specs se llaman `*.e2e.ts` para que Vitest
 (`tests/**/*.test.ts`) no los recoja.
 
 ## Qué cubre
@@ -46,6 +49,7 @@ servidor 4173). Los specs se llaman `*.e2e.ts` para que Vitest
 | `h205-sync-client.e2e.ts` | **H-205 PR2 · cliente** (Dexie/outbox/sync): importa los módulos cliente reales en dev (`/src/lib/client/db.ts`, `/src/lib/client/sync.ts`; Vite sirve TS) y usa `enqueueSyncMutation`/`requestSync`/`syncStatus` con IndexedDB y API reales. **Dexie por usuario**: A (`c1app-<A>`) encola y sincroniza (el intento llega al servidor, outbox vacía, `#account-sync[data-sync-state="synced"]`, `Everything is synced.`); offline el pendiente queda en la outbox y al volver la red se sube; B (otra cuenta) no ve outbox/rechazados/ítems de A y su base `c1app-<B>` convive con la de A; A vuelve, conserva su caché y sube lo suyo sin mezclar lo de B. **401**: `session_expired` (interceptando el push con `application/problem+json`) conserva la cola y la caché, `data-sync-state="expired"` y su copy; al quitar el 401 se sube; `session_revoked` borra `c1app-<id>`, anota `lost` en `c1app-meta`, redirige a `/sign-in` sin subir la pendiente y, al re-entrar, `#sync-lost` ("Some answers weren't sent", "1 answer couldn't be sent.") con `#sync-lost-dismiss` "Got it" que lo descarta y persiste la ausencia tras recargar. **Rechazado**: un `first_encounter.completed` sobre un ítem no `captured` sale de la outbox, no crea intento, queda en Dexie y en `#sync-rejected` ("Answers not sent") con tipo legible, fecha, texto del estudiante y motivo legible sin códigos internos; persiste al recargar; offline/online en `#sync-status`; axe 390/1280/1920 y sin scroll 320–1920 en Account con `#sync-lost`/`#sync-rejected`. |
 | `h205-offline.e2e.ts` | **H-205 PR3 · offline real (build-only; se salta sin `E2E_OFFLINE_BUILD=1`)** (`pwa-seguridad` §3–§4/§7, `sync.md` §5–§7, `srs.md` §4.4): `helpers/offline-browser.ts` inspecciona IndexedDB/CacheStorage **sin importar módulos** (build no sirve `/src`): base `c1app-<id>` (outbox, `learnerItems`, `rejected`, …) y `c1app-meta` (`user:<id>` con `lastValidatedAt`/`offlineUntil`, `lastUser`, `pendingRevoke:<id>`, `lost:<id>`); `helpers/offline-db.ts` prepara la BD (`makeOnlyReviewsDue`, `makePendingProductionItem`). **Seed**: login real → `/app/today` online (espera `html[data-offline-bundle]` y la respuesta de `/api/v1/sync/offline-session`) → reload hasta `navigator.serviceWorker.controller` → `context.setOffline(true)`. **Test 1 (sync offline→online)**: Today local (`#offline-today`, `#offline-session-card[data-session-state]`, `#offline-start-session`), práctica offline (`#offline-practice`): Drag determinista con el helper de H-204 (`#practice-answer`/`.activity__options`/`#practice-feedback`) + `write_definition` **pending** ("Saved for checking", "This answer is saved on this device. It will be checked when you're back online.", `attempt.recorded.result=null`, **FSRS local intacto**) + 1 FirstEncounter (`first_encounter.completed`; sin `#encounter-report`); cierre (`#session-close-title`, `.session-close__pending` "One answer is still being checked…", Finish → `/app/today`, `data-session-state="done"`, `#offline-pending` "1 answer is waiting to be checked."); outbox incluye `session.completed` con `started_at`/`ended_at`; al volver online: `POST /api/v1/sync/push` sin rechazos + `pull` → pending evaluada fake (`pendingEvaluation:false`, `good`, `correct:true`, `evaluation.evaluator='fake'`), mismo id de intento, `review_logs` 3 (2 `cued_recall` D1/D2 + production), `producedAfter.masteryState='produced_cued'`, `advance_days` incluye hoy (día Bogotá), `planning.practice_sessions` de hoy creada/cerrada (`closed_at`/`review_finished_at`), 4+FE intentos, outbox/rejected vacíos, Dexie = servidor (estado y FSRS `stability/difficulty/reps/lapses`). **Test 2 (7/3 días)**: mutando `c1app-meta` (offline): `lastValidatedAt=now-4d`/`offlineUntil=now+3d` → `#offline-backup-notice` "Connect to back up your progress."; `offlineUntil=now-1d` → `#offline-expired` "Connect to keep practising.", `data-session-state="expired"`, **sin CTA**; `/app/practice` → `#offline-practice-blocked` y sin actividades; Progress (`#offline-progress`, filas `data-state`/`data-count`) y Account (`#offline-account`, `#account-sync`) siguen locales; `/offline-shell` directo y `/admin` → shell genérico `#offline-shell` ("This area needs a connection."); `/app` offline con sesión expirada no sirve HTML del servidor; axe 390/1280 y sin scroll 320–1920. **Test 3 (cierre offline con 1 pendiente)**: producción pending Check → "Saved for checking" → Pause → Today `#offline-pending` "1 answer is waiting to be checked."; Account: `#offline-signout-open` → `#offline-signout-dialog` "Sign out?", `#offline-stay` enfocado, "You have 1 unsynced answer on this device." / "Sign out and delete 1 unsynced answer" (texto exacto); **Stay** cierra y conserva base/outbox; **Cancel** del paso DELETE vuelve atrás; DELETE exacto (minúsculas → disabled; mayúsculas → enabled); confirmar → `pendingRevoke:<id>` en `c1app-meta`, `c1app-<id>`/`user:`/`lastUser`/`lost:` borrados, sin claves de caché con el userId, `BroadcastChannel('c1app-auth')` → **2.ª pestaña** en `/account` va a `/sign-in` (shell genérico offline), online: `/sign-in` procesa `pendingRevoke` (`POST /account?/signout`), `pendingRevoke` limpio, 0 sesiones, **cookie vieja** `/api/v1/me` → 401 `session_revoked`. **No hay audio offline** (el SW solo cachea `/content/**` visitado; no se precachea audio) y **FE offline solo de `captured` existentes** (abrir Practice online antes; el bundle es **read-only**: no crea sesión ni siembra). |
 | `h210-audio.e2e.ts` | **H-210** (audio C-08; `content`/`practice`): `helpers/audio-cli.ts` levanta un **TTS HTTP falso** local (`AZURE_SPEECH_ENDPOINT`, claves fake, `AI_MODE=real`; sin Azure real ni claves de Pablo) y ejecuta el **CLI real** `pnpm content:audio --only <cardId> --force` de forma asíncrona (el TTS falso vive en el proceso del test); el MP3 cae en `.data/content-audio/phave/{cardId}.mp3` del worktree, que es lo que lee la app. Fixture H-207 (1 ficha con metáfora `captured`, repasos no vencidos): **sin audio** `#encounter-audio` no existe y `GET /media/phave/{id}.mp3` → 404; tras el CLI (`audio_key=phave/{id}.mp3`, MP3 con cabecera `ID3`, manifest) y recargar práctica, `article.first-encounter[data-card-id]` muestra `#encounter-audio` (`aria-label` "Play pronunciation"), al pulsarlo pide `/media/phave/{id}.mp3` → 200 `audio/mpeg`; `GET /media/...` directo 200 `audio/mpeg`, `cache-control: public, max-age=86400`, bytes del MP3; bloqueados 404/400 `/media/other/…`, `PHV-999-99`, extensión `.webp`, traversal `..%2F..%2Fpackage.json`, `/media/package.json`; axe 390/1280/1920 y sin scroll 320–1920 con el botón; al quitar `audio_key` y el archivo, el botón desaparece y `/media` vuelve a 404. Limpieza: `audio_key` a null, `.data/content-audio` se borra si no existía, cuentas e2e; `c1` queda con 288 fichas sin audio ni reportes. El CLI sin clave/`AI_MODE=fake`, idempotencia, `--force`, `reported` y reimport se cubren además en `tests/integration/r1/h210-audio-cli.test.ts` (CLI real sobre `c1_test`, storage temporal, TTS falso). |
+| `h301-reading.e2e.ts` | **H-301 · R2** (registrar libro y capítulo, importar el pasaje; `lectura-escritura` §2, RN-87, ADR-010; Main "Reading now"; `helpers/reading-db.ts` lee `content.books`/`chapters` y genera pasajes sintéticos `makePassage`; `helpers/accounts.ts` borra capítulos/libros e2e antes de users porque `books.learner_id` no tiene cascade). La sección `#reading-now` solo se pinta con `completedBlocks >= 1` (en `/app`; `completeBlock1ToToday` termina en `/app/today` → hay que ir a `/app`). **Test 1 (A)**: estado vacío (`#reading-empty`, solo `#reading-add-book`) y teclado (focus + Enter → `#reading-book-form` con foco en `#reading-book-title`); título de libro vacío → "Enter the book title." sin guardar; libro con autor y libro sin autor (varios), orden sin asumir (content: más reciente primero), capítulos por número; `#reading-add-chapter` solo con libros y foco en `#reading-chapter-book`; 150 palabras con título, 3000 sin título (opcional → `null`), contador `#reading-word-count` ("N words"/"1 word"; se compara el número), 149 → "Add at least 150 words. You have 149." sin guardar; duplicado del servidor → "Chapter 1 is already in this book. Choose another number." con **number/title/passage conservados** y foco en `#reading-chapter-number`; 3001 → `#reading-fragment-step` ("Choose a fragment", intro con las palabras, `#reading-fragment-passage` precargada con las primeras 3000, contador `#reading-fragment-count`, foco); fragmento >3000 ("The fragment has N words. Keep it to 3,000 or fewer.") y <150 ("The fragment needs at least 150 words. It has N.") → error visible y `#reading-fragment-use` **disabled**; 2999 → se guarda **solo el fragmento** (el original de 3001 no está en BD); 4500 → `#reading-fragment-back` conserva el original exacto en `#reading-chapter-passage` (contador 4500) y al guardar se almacenan las primeras 3000; recarga: lista completa sin ningún pasaje en `#reading-books`/HTML/`/app/__data.json` (sin `"passage":`); axe 390/1280/1920 y sin overflow 320–1920 en lista, formulario de libro, formulario de capítulo y paso fragmento; cancelar no guarda. **Test 2 (A/B/admin/tutor)**: A registra libro+capítulo+pasaje con marcador único (`qasecret…`, 160 palabras) y ve su libro pero nunca su pasaje en HTML ni `/app/__data.json`; B (bloque 1) ve `#reading-empty` y nada de A en HTML/`__data.json`; A no ve el libro de B; **acciones directas** (`POST /app?/addBook` y `/app?/addChapter` con `x-sveltekit-action: true` + `accept: application/json`; SvelteKit responde **HTTP 200** con `{type:'failure', status:400, data}` y `data` serializado con **devalue**) para título vacío, 149, 3001, 4500, duplicado, libro ajeno/inexistente y número inválido → `type:'failure'`, `status:400`, `success:false`, `errorCode`, `words` (149/3001/4500), respuesta y `values` **sin pasaje** (`"passage":` ausente; `values` sin el marcador) y sin guardar filas; URL sin marcador; `/admin` (admin) y `/account`, `/tutor` (404), `/app` (403) sin datos de A; APIs de admin/tutor (`/api/v1/sync/pull` y `/plan/current` → 403) y de B (`/me`, `/plan/current`, `/notifications`, `/sync/pull?cursor=0`) sin tokens de A ni `"passage":`; el pull de A en H-301 tampoco lleva books/chapters/pasaje (H-305); BD solo con filas propias y `audit_log` sin el pasaje. |
 | `placement-result.e2e.ts` | **H-108** (CU-59): flujo real perfil (20 min, "Quite well") → vocabulario/PHaVE (6 pseudo, PHaVE 9/10 y 4/10) → etapa 1 (8/12, R 9/9, UoE 3/8) → `/app/placement/result` → `/app` (bloque 1 Done, "Block 1 is complete…", CTA "View your starting point", progressbar 1/3) → `/app/today`. Comprueba rangos por destreza (enteros hacia fuera, en dash) frente a `assessment.estimates` (5 filas, todas `provisional`, L/W/S `self_assessment` con σ15 y rango más ancho, R/UoE `placement` σ11), 5 etiquetas "Provisional", 5 observaciones de autoevaluación + 2 de etapa 1 (`score_observations`), plan de 2 semanas (2 snapshots `provisional`, `plan-v1`, allocation ≥10 % y suma 100, PHaVE band 2, nuevos/día 10 con T=20, ensayo, guardas G1/G3/G5/G7, slots con `examPart`, R/L/S `self_reported`, UoE `in_app`, Writing `weekly_writing`, títulos/reflexión), UI del reparto (`role="img"` aria + leyenda), tiles de vocabulario/PHaVE, CTAs, ausencia de `pass|fail|aprobado|reprobado` en result y Today (el `/app` welcome y el resultado H-106 conservan "There is no pass or fail" de H-104); `GET /api/v1/plan/current` (learner 200 `{plan}` tras bloque 1 / `{plan:null}` sin él, anónimo 401, tutor y admin 403 `forbidden_role`); Today: tarea guiada de Listening `self_reported` con Done + reflexión (vacío → error de cliente; guarda en `planning.slot_completions`; estimaciones y observaciones sin cambios; 2 snapshots sin cambios); responsive 320/390/768/1280/1920 (result 2 columnas `.result__main` \| `.result__aside` a ≥64rem, main 896; Today 640) y axe a 1280/1920. |
 
 Los tests de placement, H-107, H-108, Phase 2 y H-203/H-204 no copian palabras,
@@ -130,6 +134,7 @@ pnpm exec playwright test tests/e2e/h209-security.e2e.ts
 pnpm exec playwright test tests/e2e/h205-sync-api.e2e.ts
 pnpm exec playwright test tests/e2e/h205-sync-client.e2e.ts
 pnpm exec playwright test tests/e2e/h210-audio.e2e.ts
+pnpm exec playwright test tests/e2e/h301-reading.e2e.ts
 pnpm exec playwright test --list
 
 # H-205 PR3 · offline real (build-only; sin E2E_OFFLINE_BUILD=1 el spec se salta)
@@ -140,8 +145,8 @@ E2E_BASE_URL=http://localhost:4173 E2E_OFFLINE_BUILD=1 \
   pnpm exec playwright test tests/e2e/h205-offline.e2e.ts
 ```
 
-Total local: **48 tests en 19 archivos → 44 passed + 4 skipped** (1 `@smoke` sin `E2E_STORAGE_STATE` + los 3 de `h205-offline.e2e.ts` build-only). Con `pnpm build` + servidor 4173 y `E2E_OFFLINE_BUILD=1`, `h205-offline.e2e.ts` da **3 passed**. En CI el job `e2e` (dev) corre lo mismo
-tras `pnpm db:migrate` (0000–0010) + `pnpm content:import phave` +
+Total local: **50 tests en 20 archivos → 46 passed + 4 skipped** (1 `@smoke` sin `E2E_STORAGE_STATE` + los 3 de `h205-offline.e2e.ts` build-only). Con `pnpm build` + servidor 4173 y `E2E_OFFLINE_BUILD=1`, `h205-offline.e2e.ts` da **3 passed**. En CI el job `e2e` (dev) corre lo mismo
+tras `pnpm db:migrate` (0000–0011) + `pnpm content:import phave` +
 `pnpm content:import encounters`; su `env` exporta `ALLOW_LEARNER_RESET: 'true'`
 (solo e2e/CI; producción real nunca lo lleva) para que `phase2.e2e.ts` vea el
 botón de reset y un **par VAPID de test no secreto** para `reminder.e2e.ts` (el
@@ -324,6 +329,49 @@ local para que el enlace del correo abra la app en los tests.
   `scripts/smoke/headers.smoke.spec.ts`). El fixture `/content/qa-cache-probe.txt`
   existe solo durante el spec. `scripts/smoke/headers.smoke.spec.ts` no es
   Vitest/Playwright de este directorio.
+- H-301: `h301-reading.e2e.ts` (2 tests, ~2,5 min en dev; sin flags ni build)
+  añade la sección `#reading-now` de `/app` (solo `completedBlocks >= 1`; orden
+  hero → progreso → bloques → CTA → Reading now) con `ReadingNow.svelte`
+  (`src/lib/components/reading/`): libros `li.reading-book[data-book-id]` con
+  capítulos `li.reading-chapter[data-chapter-id][data-chapter-number]` (sin
+  pasaje; no hay Reader en H-301), formularios inline `#reading-book-form`
+  (`?/addBook`) y `#reading-chapter-form` (`?/addChapter`), contadores
+  `#reading-word-count`/`#reading-fragment-count`, paso `#reading-fragment-step`
+  para >3000 (`takePassageFragment` precarga las primeras 3000; Back restaura el
+  texto original; solo se envía el fragmento), avisos `#reading-notice`
+  (`role=status`: "Book added."/"Chapter added.", no persisten al recargar) y
+  errores `#reading-book-error`/`#reading-chapter-error`/`#reading-fragment-error`
+  (`role=alert`; copia en `copy.reading.errors`). Los pasajes de los tests son
+  **sintéticos** (`helpers/reading-db.ts` `makePassage`: `qah301…`/`qaread…`); no
+  se copian a mensajes/errores. `helpers/accounts.ts` borra `content.chapters`/
+  `content.books` de los correos e2e antes de `identity.users` (`books.learner_id`
+  es FK sin cascade; se comprueba `to_regclass` para worktrees sin 0011); el
+  `afterAll` de `h301-reading.e2e` además limpia con `cleanupReadingForEmail`.
+  **Acciones directas** en el e2e (149/3001/4500/duplicado/título vacío/libro
+  ajeno/número inválido): SvelteKit responde **HTTP 200** con
+  `{type:'failure', status:400, data}` y `data` es un string **devalue**
+  (`[{...},false,"error",...]`); el spec lo decodifica (`actionData`) y comprueba
+  `success:false`, `errorCode`, `words` y que ni la respuesta ni `values` ni la
+  URL lleven el pasaje (`values` de `addChapter` solo `bookId`/`number`/`title`).
+  La integración equivalente está en `tests/integration/r2/h301-reading.test.ts`
+  (servicio `contentService().reading` + SQL: límites/valores, A/B y listados
+  sin `passage`, `audit_log` sin texto, migración 0011 con columnas/unique/FKs/
+  índices/`server_seq` por trigger/cascade, y fuente: `content.books`/`chapters`
+  solo en el módulo content y `passage` ausente de sync/planning/learner/
+  identity/notifications/activities/admin/account/scripts y de `console.*`;
+  `assessment` se exceptúa solo por el "passage" del banco C-01 de H-107).
+  `c1` queda sin libros/capítulos ni cuentas e2e; `c1_test` sin filas de lectura
+  (los tests borran sus usuarios/libros). En la corrida local completa de H-301
+  (50 tests, 27 min con la máquina cargada) el resultado fue **41 passed +
+  4 skipped + 5 failed**, y los 5 son **flakes de latencia del dev server**, no
+  de H-301: 4 tests con `completeBlock1ToToday` agotaron `waitForStage1Advance`
+  90 s en el submit final de etapa 1 (`h205-sync-api` 12 intentos, `phase2`,
+  `placement-result`, `pwa` Today; los 4 pasan en targeted, 38,5 s–1,3 min) y
+  `reminder.e2e.ts` pulsó "Turn off reminders" antes de que `/account` hidratara
+  tras el reload (la URL se quedaba en `?push=on`); `waitPushReady` ahora espera
+  `networkidle` + `settleUi` + 150 ms antes de comprobar `data-push-state`, y el
+  test pasa (14,1 s). En CI Linux (más rápido) el job `e2e` debe dar 46 passed +
+  4 skipped.
 - H-209: `h209-security.e2e.ts` usa `helpers/security-db.ts`
   (`setStudentDisplayName`, `sessionCountForEmail`, `securityAuditForEmail`) y
   la BD de la app (c1); las cuentas e2e se limpian en `afterAll`. El

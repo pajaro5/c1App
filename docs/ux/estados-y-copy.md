@@ -48,6 +48,15 @@ Estados: **Vacío**, **Carga**, **Error**, **Sin conexión**, **Permiso** (sin a
 - **Sesión expirada:** se guarda lo escrito en el dispositivo, se lleva a `SignIn` y luego se vuelve a la misma pantalla.
 - **404 por vínculo inexistente (tutor):** *"This page isn't available."* No se distingue entre "no existe" y "no tienes acceso" (autorizacion.md §4).
 
+### 2.1 `Main` · "Reading now" (H-301, CU-36)
+
+- **Visibilidad:** solo para aprendices con el **bloque 1 completo** (`completedBlocks >= 1`). Durante la evaluación inicial, `/app` queda intacto: sin sección "Reading now" ni contador de palabras. La sección va al final de Main, después de los bloques y del CTA de evaluación, sin cambiarlos.
+- **Contenido:** todos los libros del aprendiz (varios a la vez); el más reciente primero; cada libro con título, autor opcional y sus capítulos por número ascendente (número + título opcional). El estado `reading`/`finished`/`abandoned`, el estado "leído" y el lector (`Reader`) no entran en H-301 (H-302).
+- **Copy:** título *"Reading now"*; vacío *"No books yet. Add the book you're reading to begin."*; botones *"Add a book"* / *"Add a chapter"*; formularios *"Book title"*, *"Author (optional)"*, *"Book"*, *"Chapter number"*, *"Chapter title (optional)"*, *"Passage"* con contador *"N words"* / *"1 word"*; acciones *"Save book"* / *"Save chapter"*; avisos *"Book added."* / *"Chapter added."*.
+- **Límites:** libro con título obligatorio (≤200 caracteres), autor opcional (≤120); capítulo con número entero ≥1, título opcional (≤200) y pasaje de **150 a 3000 palabras** (RN-87). Un capítulo repetido en el mismo libro muestra *"Chapter {number} is already in this book. Choose another number."*.
+- **Pasaje >3000 palabras:** al guardar no se envía; aparece *"Choose a fragment"* con las primeras 3000 palabras precargadas y editables. Solo se guarda el fragmento (≤3000 y ≥150). *"Back to full text"* devuelve el texto original íntegro sin perderlo. Errores: *"Add at least 150 words. You have {count}."*, *"The fragment needs at least 150 words. It has {count}."*, *"The fragment has {count} words. Keep it to 3,000 or fewer."*.
+- **Privacidad (ADR-010):** el pasaje no se pinta en la lista de libros/capítulos, no viaja en URLs ni en `__data.json` ni se registra en logs; solo lo ve su dueño. Los listados nunca incluyen `passage`.
+
 ## 3. Glosario: del dominio a la interfaz
 
 | Dominio (código) | Interfaz (inglés) | Nota |
