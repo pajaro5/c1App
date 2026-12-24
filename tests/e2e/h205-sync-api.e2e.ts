@@ -207,9 +207,22 @@ function byId(rows: Array<Record<string, unknown>>, id: string): Record<string, 
   return rows.find((row) => row.id === id);
 }
 
-/** Día local (America/Bogota) de un `advance_days` de BD (timestamp/date). */
+/**
+ * Día de calendario de un `advance_days` de BD. La columna es `date[]` (un día
+ * local, no un instante): node-postgres la entrega como `Date` a medianoche
+ * local del proceso o como string `YYYY-MM-DD`, según el driver. Convertirla a
+ * America/Bogota desplazaba el día en CI (UTC) y no en local. Se leen los
+ * componentes locales del Date / el string tal cual.
+ */
 function bogotaDay(value: unknown): string {
-  const date = value instanceof Date ? value : new Date(String(value));
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, '0');
+    const day = String(value.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  const date = new Date(String(value));
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(date);
 }
 
