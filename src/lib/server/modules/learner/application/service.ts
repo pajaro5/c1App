@@ -23,6 +23,7 @@ import {
 	type ItemOrigin,
 	type MasteryState,
 	type ProgressionState,
+	type RepertoireCounts,
 	type Track
 } from '../domain/learner';
 import {
@@ -884,6 +885,16 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		return item ? toItemView(item) : null;
 	}
 
+	/**
+	 * H-206 · Repertoire: número de `LearnerItem` del aprendiz por `mastery_state`.
+	 * Los seis estados vienen siempre (0 si no hay ítems). Solo lee la tabla
+	 * propia `learner.learner_items`; el dueño se decide por el actor en la ruta.
+	 */
+	async function getRepertoireCounts(learnerId: string): Promise<RepertoireCounts> {
+		const learner = assertLearnerId(learnerId);
+		return repository.countItemsByState(learner);
+	}
+
 	function toAttemptOutcome(
 		recorded: {
 			status: 'recorded' | 'duplicate';
@@ -1211,6 +1222,8 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		seedRecognizedFromPlacement,
 		listLearnerItems,
 		getLearnerItem,
+		// H-206 · Repertoire (conteo por estado)
+		getRepertoireCounts,
 		// H-201
 		getItemSchedule,
 		recordAttempt,

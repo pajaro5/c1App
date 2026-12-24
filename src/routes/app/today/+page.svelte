@@ -127,6 +127,7 @@
     {/if}
 
     <div class="today__links">
+      <Link href={resolve('/app/progress')} standalone>{copy.today.progressLink}</Link>
       <Link href={resolve('/app/placement/result')} standalone>
         {copy.today.startingPointLink}
       </Link>
