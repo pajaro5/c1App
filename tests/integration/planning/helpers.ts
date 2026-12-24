@@ -17,8 +17,11 @@ import type {
 	PlanningAssessmentGateway,
 	PlanningEstimateRecord,
 	PlanningLearnerGateway,
+	PlanningLearnerItem,
+	PlanningPhaveSense,
 	PlanningPlacementInfo,
-	PlanningProfileRecord
+	PlanningProfileRecord,
+	PlanningReviewLogEntry
 } from '../../../src/lib/server/ports/planning';
 import type { Skill } from '../../../src/lib/server/modules/planning/domain/plan';
 import type { Actor } from '../../../src/lib/server/modules/identity/application/authorization';
@@ -62,7 +65,7 @@ export async function closeAll(): Promise<void> {
 /** Deja planning vacío y borra los usuarios de prueba de planning. */
 export async function resetPlanningTables(): Promise<void> {
 	await pool.query(
-		'TRUNCATE TABLE planning.slot_completions, planning.plan_adjustments, planning.plan_snapshots RESTART IDENTITY CASCADE'
+		'TRUNCATE TABLE planning.practice_sessions, planning.slot_completions, planning.plan_adjustments, planning.plan_snapshots RESTART IDENTITY CASCADE'
 	);
 	await pool.query("DELETE FROM identity.users WHERE email LIKE 'pltest-%@example.test'");
 }
@@ -120,6 +123,8 @@ export function exampleProfile(overrides: Partial<PlanningProfileRecord> = {}): 
 		timezone: 'America/Bogota',
 		examDate: null,
 		horizonMonths: 12,
+		newItemsPerDay: 10,
+		corePacePerDay: 4,
 		...overrides
 	};
 }
@@ -132,6 +137,11 @@ export interface HarnessState {
 	estimateReads: number;
 	placementReads: number;
 	blockReads: number;
+	/** H-202: estado del aprendiz simulado (ítems, pendientes, catálogo PHaVE, logs). */
+	learnerItems: PlanningLearnerItem[];
+	pendingEvaluationItemIds: string[];
+	phaveCatalog: PlanningPhaveSense[];
+	reviewLogs: PlanningReviewLogEntry[];
 }
 
 export interface Harness {
@@ -147,6 +157,10 @@ export function createHarness(options: {
 	estimates?: Record<Skill, PlanningEstimateRecord> | null;
 	placement?: PlanningPlacementInfo | null;
 	profile?: Partial<PlanningProfileRecord>;
+	learnerItems?: PlanningLearnerItem[];
+	pendingEvaluationItemIds?: string[];
+	phaveCatalog?: PlanningPhaveSense[];
+	reviewLogs?: PlanningReviewLogEntry[];
 } = {}): Harness {
 	const state: HarnessState = {
 		blockOneComplete: options.blockOneComplete ?? true,
@@ -155,7 +169,11 @@ export function createHarness(options: {
 		profile: exampleProfile(options.profile),
 		estimateReads: 0,
 		placementReads: 0,
-		blockReads: 0
+		blockReads: 0,
+		learnerItems: [...(options.learnerItems ?? [])],
+		pendingEvaluationItemIds: [...(options.pendingEvaluationItemIds ?? [])],
+		phaveCatalog: [...(options.phaveCatalog ?? [])],
+		reviewLogs: [...(options.reviewLogs ?? [])]
 	};
 	const assessment: PlanningAssessmentGateway = {
 		async getEstimates() {
@@ -177,11 +195,51 @@ export function createHarness(options: {
 	const learner: PlanningLearnerGateway = {
 		async getProfile() {
 			return state.profile;
+		},
+		async listLearnerItems() {
+			return state.learnerItems;
+		},
+		async listPendingEvaluationItemIds() {
+			return state.pendingEvaluationItemIds;
+		},
+		async seedCapturedItem(_learnerId, input) {
+			const existing = state.learnerItems.find(
+				(item) => item.senseId === input.senseId && item.origin === input.origin
+			);
+			if (existing) return { id: existing.id, created: false };
+			const id = randomUUID();
+			state.learnerItems.push({
+				id,
+				senseId: input.senseId,
+				structureId: null,
+				masteryState: 'captured',
+				receptiveFsrs: null,
+				productiveFsrs: null,
+				advanceDays: [],
+				origin: input.origin,
+				createdAt: (options.now ?? NOW).toISOString()
+			});
+			return { id, created: true };
+		},
+		async listReviewLogs(_learnerId, filter) {
+			return state.reviewLogs.filter((log) => {
+				const at = new Date(log.reviewedAt).getTime();
+				return at >= filter.from.getTime() && at <= filter.to.getTime();
+			});
 		}
 	};
 	const service = createPlanningFor(db, {
 		assessment,
 		learner,
+		...(state.phaveCatalog.length > 0
+			? {
+					phave: {
+						async loadCatalog() {
+							return state.phaveCatalog;
+						}
+					}
+				}
+			: {}),
 		clock: { now: () => options.now ?? NOW },
 		ids: { next: () => randomUUID() }
 	});

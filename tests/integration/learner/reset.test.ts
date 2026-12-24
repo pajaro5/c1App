@@ -164,6 +164,11 @@ async function seedProgress(learnerId: string): Promise<void> {
 	);
 }
 
+async function countRows(sqlText: string, params: unknown[] = []): Promise<number> {
+	const result = await pool.query<{ n: string }>(sqlText, params);
+	return Number(result.rows[0]?.n ?? 0);
+}
+
 async function auditRows(learnerId: string) {
 	const result = await pool.query<{
 		actor_id: string | null;
@@ -445,5 +450,56 @@ describe('#190 · resetByEmail (camino del CLI)', () => {
 		await seedProgress(admin.id);
 		expect(await service.resetByEmail(admin.email)).toEqual({ status: 'not_learner' });
 		expect(await countsFor(admin.id)).toEqual(ONE_EACH);
+	});
+});
+
+describe('#190 · reset con intentos y review logs (H-201)', () => {
+	it('borra attempts y review_logs y los lista (>0) en deleted/auditoría; sin intentos no añade claves', async () => {
+		const target = await createAccount('attempts');
+		await seedProgress(target.id);
+		const itemRows = await pool.query<{ id: string }>(
+			'select id from learner.learner_items where learner_id = $1 limit 1',
+			[target.id]
+		);
+		const itemId = itemRows.rows[0]!.id;
+		const attemptId = randomUUID();
+		await pool.query(
+			`insert into learner.attempts
+				(id, learner_id, learner_item_id, activity_type, family, track, exam_part, subskill_codes, verb, response, result, occurred_at)
+			 values ($1, $2, $3, 'cued_recall', 'cued_recall', 'productive', 'RUE1', '{RUE1.PHRV}', 'answered',
+			         '{}'::jsonb, '{"correct":true,"grade":"good","pendingEvaluation":false}'::jsonb, now())`,
+			[attemptId, target.id, itemId]
+		);
+		await pool.query(
+			`insert into learner.review_logs
+				(id, attempt_id, learner_item_id, track, grade, state_before, state_after, fsrs_before, fsrs_after,
+				 mapping_version, params_version, fsrs_lib_version, reviewed_at)
+			 values ($1, $2, $3, 'productive', 'good', 'recognized', 'produced_cued', '{}'::jsonb, '{}'::jsonb,
+			         'map-v1', 'fsrs-params-v1', '6.0.1', now())`,
+			[randomUUID(), attemptId, itemId]
+		);
+
+		const result = await service.resetForActor(target.actor);
+		expect(result.deleted).toEqual({ ...ONE_EACH_FLAT, attempts: 1, review_logs: 1 });
+		expect(result.deletedByTable).toEqual({ ...ONE_EACH_FLAT, attempts: 1, review_logs: 1 });
+		expect(result.total).toBe(10);
+		expect(await countsFor(target.id)).toEqual(ZERO_EACH);
+		expect(await countRows('select count(*) as n from learner.attempts where learner_id = $1', [target.id])).toBe(0);
+		expect(
+			await countRows(
+				'select count(*) as n from learner.review_logs rl join learner.attempts a on a.id = rl.attempt_id where a.learner_id = $1',
+				[target.id]
+			)
+		).toBe(0);
+		const audit = await auditRows(target.id);
+		expect(audit).toHaveLength(1);
+		expect(audit[0]?.details.counts).toEqual({ ...ONE_EACH_FLAT, attempts: 1, review_logs: 1 });
+		expect(audit[0]?.details.total).toBe(10);
+
+		// Idempotente: la segunda pasada no tiene filas → 8 claves (sin attempts/review_logs) y total 0.
+		const again = await service.resetForActor(target.actor);
+		expect(again.deleted).toEqual(ZERO_FLAT);
+		expect(again.deletedByTable).toEqual(ZERO_FLAT);
+		expect(again.total).toBe(0);
 	});
 });

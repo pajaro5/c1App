@@ -8,16 +8,33 @@ import type {
 	PlanSnapshotRecord,
 	PlanningLearnerDeletion,
 	PlanningRepository,
+	PracticeSessionPatch,
+	PracticeSessionRecord,
 	SlotCompletionRecord,
 	UpsertCompletionInput
 } from '../../../ports/planning';
 import type { PlanInputsSnapshot, PlanSlot, GuardApplication, Skill, WritingGenre } from '../domain/plan';
 import type { PlanningDb } from './db';
-import { planAdjustments, planSnapshots, slotCompletions } from './schema';
+import { planAdjustments, planSnapshots, practiceSessions, slotCompletions } from './schema';
 
 type SnapshotRow = typeof planSnapshots.$inferSelect;
 type AdjustmentRow = typeof planAdjustments.$inferSelect;
 type CompletionRow = typeof slotCompletions.$inferSelect;
+type PracticeSessionRow = typeof practiceSessions.$inferSelect;
+
+function mapPracticeSession(row: PracticeSessionRow): PracticeSessionRecord {
+	return {
+		id: row.id,
+		learnerId: row.learnerId,
+		localDay: row.localDay,
+		startedAt: row.startedAt.toISOString(),
+		lastActiveAt: row.lastActiveAt.toISOString(),
+		reviewFinishedAt: row.reviewFinishedAt ? row.reviewFinishedAt.toISOString() : null,
+		closedAt: row.closedAt ? row.closedAt.toISOString() : null,
+		oneChunkItemId: row.oneChunkItemId,
+		createdAt: row.createdAt.toISOString()
+	};
+}
 
 function mapSnapshot(row: SnapshotRow): PlanSnapshotRecord {
 	return {
@@ -176,6 +193,10 @@ export function createDrizzlePlanningRepository(db: PlanningDb): PlanningReposit
 		 */
 		async deleteAllForLearner(learnerId: string): Promise<PlanningLearnerDeletion> {
 			return db.transaction(async (tx) => {
+				const sessions = await tx
+					.delete(practiceSessions)
+					.where(eq(practiceSessions.learnerId, learnerId))
+					.returning({ id: practiceSessions.id });
 				const completions = await tx
 					.delete(slotCompletions)
 					.where(eq(slotCompletions.learnerId, learnerId))
@@ -191,9 +212,69 @@ export function createDrizzlePlanningRepository(db: PlanningDb): PlanningReposit
 				return {
 					planSnapshots: snapshots.length,
 					planAdjustments: adjustments.length,
-					slotCompletions: completions.length
+					slotCompletions: completions.length,
+					practiceSessions: sessions.length
 				};
 			});
+		},
+
+		async findPracticeSession(learnerId: string, localDay: string) {
+			const rows = await db
+				.select()
+				.from(practiceSessions)
+				.where(
+					and(eq(practiceSessions.learnerId, learnerId), eq(practiceSessions.localDay, localDay))
+				)
+				.limit(1);
+			return rows[0] ? mapPracticeSession(rows[0]) : null;
+		},
+
+		async createPracticeSessionIfAbsent(input) {
+			const inserted = await db
+				.insert(practiceSessions)
+				.values({
+					id: input.id,
+					learnerId: input.learnerId,
+					localDay: input.localDay,
+					startedAt: new Date(input.startedAt),
+					lastActiveAt: new Date(input.startedAt),
+					createdAt: new Date(input.createdAt)
+				})
+				.onConflictDoNothing({
+					target: [practiceSessions.learnerId, practiceSessions.localDay]
+				})
+				.returning();
+			if (inserted[0]) return mapPracticeSession(inserted[0]);
+			const existing = await this.findPracticeSession(input.learnerId, input.localDay);
+			if (!existing) throw new Error('planning: no se pudo crear la sesión de práctica');
+			return existing;
+		},
+
+		async updatePracticeSession(learnerId: string, localDay: string, patch: PracticeSessionPatch) {
+			const values: Partial<typeof practiceSessions.$inferInsert> = {};
+			if (patch.reviewFinishedAt !== undefined) {
+				values.reviewFinishedAt = patch.reviewFinishedAt ? new Date(patch.reviewFinishedAt) : null;
+			}
+			if (patch.closedAt !== undefined) {
+				values.closedAt = patch.closedAt ? new Date(patch.closedAt) : null;
+			}
+			if (patch.oneChunkItemId !== undefined) {
+				values.oneChunkItemId = patch.oneChunkItemId;
+			}
+			if (patch.lastActiveAt !== undefined) {
+				values.lastActiveAt = new Date(patch.lastActiveAt);
+			}
+			if (Object.keys(values).length === 0) {
+				return this.findPracticeSession(learnerId, localDay);
+			}
+			const rows = await db
+				.update(practiceSessions)
+				.set(values)
+				.where(
+					and(eq(practiceSessions.learnerId, learnerId), eq(practiceSessions.localDay, localDay))
+				)
+				.returning();
+			return rows[0] ? mapPracticeSession(rows[0]) : null;
 		}
 	};
 }

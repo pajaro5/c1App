@@ -1,0 +1,2905 @@
+# H-203 · Contextos de práctica con hueco para Drag the Words y Fill in the Blanks (content/practice)
+# Una entrada por acepción PHaVE (288), ordenadas por rank y sense.
+# - source: phave_example (271): el `example` oficial de la PHaVE List con la forma verbal superficial
+#   (verbo flexionado + partícula base) sustituida por `____`; `answer` es esa forma superficial y
+#   `gap: full`. Si la acepción lleva partícula marcada "(+ X)" (13; 14 definiciones llevan
+#   marcador si se cuenta "(+ well/badly)"), X queda visible tras el hueco.
+# - source: now_you (17): acepciones cuyo ejemplo tiene el verbo separable; se usa la frase `now_you`
+#   de la ficha C-08 (content/phave/encounters) ya con hueco. `answer` es la forma superficial que
+#   cabe en el hueco: con partícula (`gap: full`) o solo el verbo (`gap: verb_only`; la partícula
+#   está en la frase). Excepción documentada: take in#1 usa `gap: verb_only` (la partícula "in"
+#   está en la frase) aunque la ficha C-08 marca full.
+# - `lemmas`: lema base aceptado (en verb_only, el verbo). La pista de Fill in the Blanks se deriva
+#   de `answer` (primeras letras y longitud), no de `lemmas`: la frase puede exigir forma flexionada.
+# - Multiple Choice y Write it from the definition usan la ficha C-08 / la API de content
+#   (`example_context`, `definition`, `form`, `acceptedVerbs`).
+# Fuente: PHaVE List oficial (Garnier y Schmitt, 2014; uso libre con cita, D8) y C-08 (now_you, propio).
+# Sin ítems de examen ni claves: son contextos de práctica de la lista PHaVE.
+version: 1.0.0
+status: validated
+validated_by: ai:phave-practice-v1
+validated_at: 2026-12-23
+source_list: phave-list-2014
+citation: "Garnier, M., & Schmitt, N. (2014). The PHaVE List. Language Teaching Research, 19(6), 645-666."
+license: "PHaVE List: uso libre con cita (Garnier & Schmitt, 2014); C-08 now_you: CC BY 4.0 (proyecto)"
+items:
+  - verb: go on
+    sense: 1
+    rank: 1
+    band: 1
+    context: There is a debate ____ right now between the two parties.
+    answer: going on
+    gap: full
+    lemmas:
+      - go on
+    source: phave_example
+  - verb: go on
+    sense: 2
+    rank: 1
+    band: 1
+    context: Does anyone have any questions before I ____ to the next chapter?
+    answer: go on
+    gap: full
+    lemmas:
+      - go on
+    source: phave_example
+  - verb: pick up
+    sense: 1
+    rank: 2
+    band: 1
+    context: Can you ____ some food on the way home from work please?
+    answer: pick up
+    gap: full
+    lemmas:
+      - pick up
+    source: phave_example
+  - verb: come back
+    sense: 1
+    rank: 3
+    band: 1
+    context: She ____ to the kitchen with a bottle of fancy wine.
+    answer: came back
+    gap: full
+    lemmas:
+      - come back
+    source: phave_example
+  - verb: come up
+    sense: 1
+    rank: 4
+    band: 1
+    context: She instantly ____ with a solution to the problem.
+    answer: came up
+    gap: full
+    lemmas:
+      - come up
+    source: phave_example
+  - verb: come up
+    sense: 2
+    rank: 4
+    band: 1
+    context: ____ after the news, our cooking program will feature cheese.
+    answer: Coming up
+    gap: full
+    lemmas:
+      - come up
+    source: phave_example
+  - verb: go back
+    sense: 1
+    rank: 5
+    band: 1
+    context: He washed the dishes and ____ to his room.
+    answer: went back
+    gap: full
+    lemmas:
+      - go back
+    source: phave_example
+  - verb: find out
+    sense: 1
+    rank: 6
+    band: 1
+    context: We need to ____ who did this to her.
+    answer: find out
+    gap: full
+    lemmas:
+      - find out
+    source: phave_example
+  - verb: come out
+    sense: 1
+    rank: 7
+    band: 1
+    context: She went into the bank and ____ with some money.
+    answer: came out
+    gap: full
+    lemmas:
+      - come out
+    source: phave_example
+  - verb: come out
+    sense: 2
+    rank: 7
+    band: 1
+    context: The news ____ that he was leaving the team.
+    answer: came out
+    gap: full
+    lemmas:
+      - come out
+    source: phave_example
+  - verb: come out
+    sense: 3
+    rank: 7
+    band: 1
+    context: People need to ____ and say what they think about it.
+    answer: come out
+    gap: full
+    lemmas:
+      - come out
+    source: phave_example
+  - verb: come out
+    sense: 4
+    rank: 7
+    band: 1
+    context: Their new album is ____ next month.
+    answer: coming out
+    gap: full
+    lemmas:
+      - come out
+    source: phave_example
+  - verb: go out
+    sense: 1
+    rank: 8
+    band: 1
+    context: We should ____ for dinner sometime.
+    answer: go out
+    gap: full
+    lemmas:
+      - go out
+    source: phave_example
+  - verb: go out
+    sense: 2
+    rank: 8
+    band: 1
+    context: Do you think he’ll ____ and buy the whole company?
+    answer: go out
+    gap: full
+    lemmas:
+      - go out
+    source: phave_example
+  - verb: point out
+    sense: 1
+    rank: 9
+    band: 1
+    context: Experts have ____ that eating too much sugar is extremely unhealthy.
+    answer: pointed out
+    gap: full
+    lemmas:
+      - point out
+    source: phave_example
+  - verb: grow up
+    sense: 1
+    rank: 10
+    band: 1
+    context: Seeing my kids ____ is such a lovely thing.
+    answer: growing up
+    gap: full
+    lemmas:
+      - grow up
+    source: phave_example
+  - verb: set up
+    sense: 1
+    rank: 11
+    band: 1
+    context: An advisory committee is being ____.
+    answer: set up
+    gap: full
+    lemmas:
+      - set up
+    source: phave_example
+  - verb: set up
+    sense: 2
+    rank: 11
+    band: 1
+    context: We need to ____ a few more chairs so everyone can sit down.
+    answer: set up
+    gap: full
+    lemmas:
+      - set up
+    source: phave_example
+  - verb: turn out
+    sense: 1
+    rank: 12
+    band: 1
+    context: Her suspicion ____ to be justified.
+    answer: turned out
+    gap: full
+    lemmas:
+      - turn out
+    source: phave_example
+  - verb: get out
+    sense: 1
+    rank: 13
+    band: 1
+    context: These prisoners have no hope of ever ____ of jail.
+    answer: getting out
+    gap: full
+    lemmas:
+      - get out
+    source: phave_example
+  - verb: come in
+    sense: 1
+    rank: 14
+    band: 1
+    context: She opened the door and he ____.
+    answer: came in
+    gap: full
+    lemmas:
+      - come in
+    source: phave_example
+  - verb: come in
+    sense: 2
+    rank: 14
+    band: 1
+    context: We need experts to ____ and give us advice.
+    answer: come in
+    gap: full
+    lemmas:
+      - come in
+    source: phave_example
+  - verb: take on
+    sense: 1
+    rank: 15
+    band: 1
+    context: Nobody was willing to ____ such an awful job.
+    answer: take on
+    gap: full
+    lemmas:
+      - take on
+    source: phave_example
+  - verb: take on
+    sense: 2
+    rank: 15
+    band: 1
+    context: The story ____ a whole new meaning when you read it again.
+    answer: takes on
+    gap: full
+    lemmas:
+      - take on
+    source: phave_example
+  - verb: give up
+    sense: 1
+    rank: 16
+    band: 1
+    context: She had to ____ smoking when she got pregnant.
+    answer: give up
+    gap: full
+    lemmas:
+      - give up
+    source: phave_example
+  - verb: make up
+    sense: 1
+    rank: 17
+    band: 1
+    context: Hispanics ____ more than 15% of the U.S. population.
+    answer: make up
+    gap: full
+    lemmas:
+      - make up
+    source: phave_example
+  - verb: make up
+    sense: 2
+    rank: 17
+    band: 1
+    context: Some solution has to be found to ____ for such losses.
+    answer: make up
+    gap: full
+    lemmas:
+      - make up
+    source: phave_example
+  - verb: make up
+    sense: 3
+    rank: 17
+    band: 1
+    context: You should ____ your mind about who you will vote for.
+    answer: make up
+    gap: full
+    lemmas:
+      - make up
+    source: phave_example
+  - verb: end up
+    sense: 1
+    rank: 18
+    band: 1
+    context: She ____ having to sell her car after her accident.
+    answer: ended up
+    gap: full
+    lemmas:
+      - end up
+    source: phave_example
+  - verb: get back
+    sense: 1
+    rank: 19
+    band: 1
+    context: She ____ to London last Monday.
+    answer: got back
+    gap: full
+    lemmas:
+      - get back
+    source: phave_example
+  - verb: look up
+    sense: 1
+    rank: 20
+    band: 1
+    context: He ____ from his book and shook his head.
+    answer: looked up
+    gap: full
+    lemmas:
+      - look up
+    source: phave_example
+  - verb: figure out
+    sense: 1
+    rank: 21
+    band: 1
+    context: Despite her efforts, she couldn’t ____ what had happened.
+    answer: figure out
+    gap: full
+    lemmas:
+      - figure out
+    source: phave_example
+  - verb: sit down
+    sense: 1
+    rank: 22
+    band: 1
+    context: Please ____ and have a drink.
+    answer: sit down
+    gap: full
+    lemmas:
+      - sit down
+    source: phave_example
+  - verb: get up
+    sense: 1
+    rank: 23
+    band: 1
+    context: She ____ out of her chair and put on her shoes.
+    answer: got up
+    gap: full
+    lemmas:
+      - get up
+    source: phave_example
+  - verb: take out
+    sense: 1
+    rank: 24
+    band: 1
+    context: He tore open the envelope and ____ a few bills.
+    answer: took out
+    gap: full
+    lemmas:
+      - take out
+    source: phave_example
+  - verb: take out
+    sense: 2
+    rank: 24
+    band: 1
+    context: For his birthday, I'm going to ____ my father to a nice restaurant.
+    answer: take out
+    gap: full
+    lemmas:
+      - take out
+    source: now_you
+  - verb: take out
+    sense: 3
+    rank: 24
+    band: 1
+    context: I had to ____ a loan to cover all my expenses.
+    answer: take out
+    gap: full
+    lemmas:
+      - take out
+    source: phave_example
+  - verb: come on
+    sense: 1
+    rank: 25
+    band: 1
+    context: ____, don’t be shy and tell us your story.
+    answer: Come on
+    gap: full
+    lemmas:
+      - come on
+    source: phave_example
+  - verb: come on
+    sense: 2
+    rank: 25
+    band: 1
+    context: Oh ____, you're just lying to me!
+    answer: come on
+    gap: full
+    lemmas:
+      - come on
+    source: phave_example
+  - verb: go down
+    sense: 1
+    rank: 26
+    band: 2
+    context: After hitting the iceberg, the ship began to ____.
+    answer: go down
+    gap: full
+    lemmas:
+      - go down
+    source: phave_example
+  - verb: go down
+    sense: 2
+    rank: 26
+    band: 2
+    context: I don’t think prices will ____.
+    answer: go down
+    gap: full
+    lemmas:
+      - go down
+    source: phave_example
+  - verb: go down
+    sense: 3
+    rank: 26
+    band: 2
+    context: We ____ to Australia last year.
+    answer: went down
+    gap: full
+    lemmas:
+      - go down
+    source: phave_example
+  - verb: show up
+    sense: 1
+    rank: 27
+    band: 2
+    context: She didn’t ____ at the meeting.
+    answer: show up
+    gap: full
+    lemmas:
+      - show up
+    source: phave_example
+  - verb: take off
+    sense: 1
+    rank: 28
+    band: 2
+    context: I ____ my shirt and went to bed.
+    answer: took off
+    gap: full
+    lemmas:
+      - take off
+    source: phave_example
+  - verb: take off
+    sense: 2
+    rank: 28
+    band: 2
+    context: They jumped into the car and ____.
+    answer: took off
+    gap: full
+    lemmas:
+      - take off
+    source: phave_example
+  - verb: take off
+    sense: 3
+    rank: 28
+    band: 2
+    context: The plane ____ at 7am.
+    answer: took off
+    gap: full
+    lemmas:
+      - take off
+    source: phave_example
+  - verb: work out
+    sense: 1
+    rank: 29
+    band: 2
+    context: We still need to ____ the details of the procedure.
+    answer: work out
+    gap: full
+    lemmas:
+      - work out
+    source: phave_example
+  - verb: work out
+    sense: 2
+    rank: 29
+    band: 2
+    context: He ____ at the gym five times a week.
+    answer: works out
+    gap: full
+    lemmas:
+      - work out
+    source: phave_example
+  - verb: work out
+    sense: 3
+    rank: 29
+    band: 2
+    context: Everything ____ well in the end.
+    answer: worked out
+    gap: full
+    lemmas:
+      - work out
+    source: phave_example
+  - verb: work out
+    sense: 4
+    rank: 29
+    band: 2
+    context: Despite our efforts, it just didn’t ____.
+    answer: work out
+    gap: full
+    lemmas:
+      - work out
+    source: phave_example
+  - verb: stand up
+    sense: 1
+    rank: 30
+    band: 2
+    context: He pushed away from the table and ____.
+    answer: stood up
+    gap: full
+    lemmas:
+      - stand up
+    source: phave_example
+  - verb: stand up
+    sense: 2
+    rank: 30
+    band: 2
+    context: Somebody’s got to ____ and say what’s wrong with this country.
+    answer: stand up
+    gap: full
+    lemmas:
+      - stand up
+    source: phave_example
+  - verb: come down
+    sense: 1
+    rank: 31
+    band: 2
+    context: ____ from the roof or you will hurt yourself.
+    answer: Come down
+    gap: full
+    lemmas:
+      - come down
+    source: phave_example
+  - verb: come down
+    sense: 2
+    rank: 31
+    band: 2
+    context: What it all ____ to is that the rules have not been respected.
+    answer: comes down
+    gap: full
+    lemmas:
+      - come down
+    source: phave_example
+  - verb: come down
+    sense: 3
+    rank: 31
+    band: 2
+    context: Interest rates are currently ____.
+    answer: coming down
+    gap: full
+    lemmas:
+      - come down
+    source: phave_example
+  - verb: go ahead
+    sense: 1
+    rank: 32
+    band: 2
+    context: ____ and ask me your question!
+    answer: Go ahead
+    gap: full
+    lemmas:
+      - go ahead
+    source: phave_example
+  - verb: go up
+    sense: 1
+    rank: 33
+    band: 2
+    context: Oil prices have ____ last year.
+    answer: gone up
+    gap: full
+    lemmas:
+      - go up
+    source: phave_example
+  - verb: go up
+    sense: 2
+    rank: 33
+    band: 2
+    context: He could see a few hands ____ in the audience.
+    answer: go up
+    gap: full
+    lemmas:
+      - go up
+    source: phave_example
+  - verb: look back
+    sense: 1
+    rank: 34
+    band: 2
+    context: ____ on those days, we had a very happy life.
+    answer: Looking back
+    gap: full
+    lemmas:
+      - look back
+    source: phave_example
+  - verb: look back
+    sense: 2
+    rank: 34
+    band: 2
+    context: He closed the dictionary and ____ to his notes.
+    answer: looked back
+    gap: full
+    lemmas:
+      - look back
+    source: phave_example
+  - verb: wake up
+    sense: 1
+    rank: 35
+    band: 2
+    context: I was so tired that I ____ at 10 this morning.
+    answer: woke up
+    gap: full
+    lemmas:
+      - wake up
+    source: phave_example
+  - verb: carry out
+    sense: 1
+    rank: 36
+    band: 2
+    context: The experiment was ____ by a well-known academic.
+    answer: carried out
+    gap: full
+    lemmas:
+      - carry out
+    source: phave_example
+  - verb: carry out
+    sense: 2
+    rank: 36
+    band: 2
+    context: Economic reform will soon be ____.
+    answer: carried out
+    gap: full
+    lemmas:
+      - carry out
+    source: phave_example
+  - verb: take over
+    sense: 1
+    rank: 37
+    band: 2
+    context: After her father died, she ____ the company.
+    answer: took over
+    gap: full
+    lemmas:
+      - take over
+    source: phave_example
+  - verb: hold up
+    sense: 1
+    rank: 38
+    band: 2
+    context: The professor ____ the picture so everyone could see it.
+    answer: held up
+    gap: full
+    lemmas:
+      - hold up
+    source: phave_example
+  - verb: hold up
+    sense: 2
+    rank: 38
+    band: 2
+    context: These are really old shoes but they’re ____ quite well.
+    answer: holding up
+    gap: full
+    lemmas:
+      - hold up
+    source: phave_example
+  - verb: hold up
+    sense: 3
+    rank: 38
+    band: 2
+    context: We were ____ by heavy traffic.
+    answer: held up
+    gap: full
+    lemmas:
+      - hold up
+    source: phave_example
+  - verb: pull out
+    sense: 1
+    rank: 39
+    band: 2
+    context: He reached in his pocket and ____ a gun.
+    answer: pulled out
+    gap: full
+    lemmas:
+      - pull out
+    source: phave_example
+  - verb: turn around
+    sense: 1
+    rank: 40
+    band: 2
+    context: She ____ and walked out the door.
+    answer: turned around
+    gap: full
+    lemmas:
+      - turn around
+    source: phave_example
+  - verb: turn around
+    sense: 2
+    rank: 40
+    band: 2
+    context: People have stopped believing the President could ____ the economy.
+    answer: turn around
+    gap: full
+    lemmas:
+      - turn around
+    source: phave_example
+  - verb: take up
+    sense: 1
+    rank: 41
+    band: 2
+    context: The rewriting of the document ____ a whole afternoon.
+    answer: took up
+    gap: full
+    lemmas:
+      - take up
+    source: phave_example
+  - verb: take up
+    sense: 2
+    rank: 41
+    band: 2
+    context: The Senate will ____ the issue tomorrow.
+    answer: take up
+    gap: full
+    lemmas:
+      - take up
+    source: phave_example
+  - verb: take up
+    sense: 3
+    rank: 41
+    band: 2
+    context: He ____ gardening last year.
+    answer: took up
+    gap: full
+    lemmas:
+      - take up
+    source: phave_example
+  - verb: take up
+    sense: 4
+    rank: 41
+    band: 2
+    context: I have to ____ the carpet before I start hoovering.
+    answer: take up
+    gap: full
+    lemmas:
+      - take up
+    source: phave_example
+  - verb: look down
+    sense: 1
+    rank: 42
+    band: 2
+    context: She ____ at the ground to see what she stepped on.
+    answer: looked down
+    gap: full
+    lemmas:
+      - look down
+    source: phave_example
+  - verb: put up
+    sense: 1
+    rank: 43
+    band: 2
+    context: They ____ a few posters on the wall.
+    answer: put up
+    gap: full
+    lemmas:
+      - put up
+    source: phave_example
+  - verb: put up
+    sense: 2
+    rank: 43
+    band: 2
+    context: I won’t ____ with your bad behaviour for much longer.
+    answer: put up
+    gap: full
+    lemmas:
+      - put up
+    source: phave_example
+  - verb: put up
+    sense: 3
+    rank: 43
+    band: 2
+    context: They’re ____ a new fence after the previous one fell apart.
+    answer: putting up
+    gap: full
+    lemmas:
+      - put up
+    source: phave_example
+  - verb: bring back
+    sense: 1
+    rank: 44
+    band: 2
+    context: This will ____ war into the country.
+    answer: bring back
+    gap: full
+    lemmas:
+      - bring back
+    source: phave_example
+  - verb: bring back
+    sense: 2
+    rank: 44
+    band: 2
+    context: This is the hat he ____ from South America.
+    answer: brought back
+    gap: full
+    lemmas:
+      - bring back
+    source: phave_example
+  - verb: bring up
+    sense: 1
+    rank: 45
+    band: 2
+    context: I didn’t think he would ____ the subject.
+    answer: bring up
+    gap: full
+    lemmas:
+      - bring up
+    source: phave_example
+  - verb: bring up
+    sense: 2
+    rank: 45
+    band: 2
+    context: She ____ her children under very difficult circumstances.
+    answer: brought up
+    gap: full
+    lemmas:
+      - bring up
+    source: phave_example
+  - verb: look out
+    sense: 1
+    rank: 46
+    band: 2
+    context: She liked to go by the window and ____ at the garden.
+    answer: look out
+    gap: full
+    lemmas:
+      - look out
+    source: phave_example
+  - verb: look out
+    sense: 2
+    rank: 46
+    band: 2
+    context: We ____ for each other as if we were family.
+    answer: look out
+    gap: full
+    lemmas:
+      - look out
+    source: phave_example
+  - verb: bring in
+    sense: 1
+    rank: 47
+    band: 2
+    context: I ____ my laptop computer today because my office computer is broken.
+    answer: brought in
+    gap: full
+    lemmas:
+      - bring in
+    source: phave_example
+  - verb: bring in
+    sense: 2
+    rank: 47
+    band: 2
+    context: He had been ____ to save the company.
+    answer: brought in
+    gap: full
+    lemmas:
+      - bring in
+    source: phave_example
+  - verb: open up
+    sense: 1
+    rank: 48
+    band: 2
+    context: This ____ opportunities he would never have imagined.
+    answer: opened up
+    gap: full
+    lemmas:
+      - open up
+    source: phave_example
+  - verb: open up
+    sense: 2
+    rank: 48
+    band: 2
+    context: She ____ the bag and grabbed some documents.
+    answer: opened up
+    gap: full
+    lemmas:
+      - open up
+    source: phave_example
+  - verb: check out
+    sense: 1
+    rank: 49
+    band: 2
+    context: ____ our website for more information.
+    answer: Check out
+    gap: full
+    lemmas:
+      - check out
+    source: phave_example
+  - verb: move on
+    sense: 1
+    rank: 50
+    band: 2
+    context: Let’s ____ to our next topic.
+    answer: move on
+    gap: full
+    lemmas:
+      - move on
+    source: phave_example
+  - verb: move on
+    sense: 2
+    rank: 50
+    band: 2
+    context: She lived in New York, then London, and finally ____ to Rome.
+    answer: moved on
+    gap: full
+    lemmas:
+      - move on
+    source: phave_example
+  - verb: move on
+    sense: 3
+    rank: 50
+    band: 2
+    context: He’s had a difficult year but he’s now ready to ____.
+    answer: move on
+    gap: full
+    lemmas:
+      - move on
+    source: phave_example
+  - verb: put out
+    sense: 1
+    rank: 51
+    band: 3
+    context: Police have ____ a warning about thieves in the area.
+    answer: put out
+    gap: full
+    lemmas:
+      - put out
+    source: phave_example
+  - verb: put out
+    sense: 2
+    rank: 51
+    band: 3
+    context: The fire has finally been ____.
+    answer: put out
+    gap: full
+    lemmas:
+      - put out
+    source: phave_example
+  - verb: put out
+    sense: 3
+    rank: 51
+    band: 3
+    context: I’ve ____ some glasses and a bottle of wine.
+    answer: put out
+    gap: full
+    lemmas:
+      - put out
+    source: phave_example
+  - verb: look around
+    sense: 1
+    rank: 52
+    band: 3
+    context: They entered the shop and ____ but nobody was there.
+    answer: looked around
+    gap: full
+    lemmas:
+      - look around
+    source: phave_example
+  - verb: catch up
+    sense: 1
+    rank: 53
+    band: 3
+    context: He is very busy and always ____ in his work.
+    answer: caught up
+    gap: full
+    lemmas:
+      - catch up
+    source: phave_example
+  - verb: catch up
+    sense: 2
+    rank: 53
+    band: 3
+    context: She was running so fast that it was impossible to ____ with her.
+    answer: catch up
+    gap: full
+    lemmas:
+      - catch up
+    source: phave_example
+  - verb: catch up
+    sense: 3
+    rank: 53
+    band: 3
+    context: They made considerable improvements, which makes it hard for us to ____.
+    answer: catch up
+    gap: full
+    lemmas:
+      - catch up
+    source: phave_example
+  - verb: go in
+    sense: 1
+    rank: 54
+    band: 3
+    context: This restaurant looks really nice; let’s ____ and have lunch.
+    answer: go in
+    gap: full
+    lemmas:
+      - go in
+    source: phave_example
+  - verb: break down
+    sense: 1
+    rank: 55
+    band: 3
+    context: Our car ____ yesterday.
+    answer: broke down
+    gap: full
+    lemmas:
+      - break down
+    source: phave_example
+  - verb: break down
+    sense: 2
+    rank: 55
+    band: 3
+    context: Let’s ____ the task into three easy steps.
+    answer: break down
+    gap: full
+    lemmas:
+      - break down
+    source: phave_example
+  - verb: break down
+    sense: 3
+    rank: 55
+    band: 3
+    context: He ____ at his son’s funeral.
+    answer: broke down
+    gap: full
+    lemmas:
+      - break down
+    source: phave_example
+  - verb: break down
+    sense: 4
+    rank: 55
+    band: 3
+    context: Digestion ____ food into small molecules.
+    answer: breaks down
+    gap: full
+    lemmas:
+      - break down
+    source: phave_example
+  - verb: get off
+    sense: 1
+    rank: 56
+    band: 3
+    context: You need to take the bus and ____ at the third stop.
+    answer: get off
+    gap: full
+    lemmas:
+      - get off
+    source: phave_example
+  - verb: get off
+    sense: 2
+    rank: 56
+    band: 3
+    context: The team has ____ to a good start this season.
+    answer: got off
+    gap: full
+    lemmas:
+      - get off
+    source: phave_example
+  - verb: get off
+    sense: 3
+    rank: 56
+    band: 3
+    context: It’s not right that he could commit such a crime and ____ so easily.
+    answer: get off
+    gap: full
+    lemmas:
+      - get off
+    source: phave_example
+  - verb: keep up
+    sense: 1
+    rank: 57
+    band: 3
+    context: Workers’ income has not ____ with inflation.
+    answer: kept up
+    gap: full
+    lemmas:
+      - keep up
+    source: phave_example
+  - verb: keep up
+    sense: 2
+    rank: 57
+    band: 3
+    context: This is amazing; ____ the good work!
+    answer: keep up
+    gap: full
+    lemmas:
+      - keep up
+    source: phave_example
+  - verb: put down
+    sense: 1
+    rank: 58
+    band: 3
+    context: She ____ her glass and left the bar.
+    answer: put down
+    gap: full
+    lemmas:
+      - put down
+    source: phave_example
+  - verb: reach out
+    sense: 1
+    rank: 59
+    band: 3
+    context: She ____ for the empty jar on the table.
+    answer: reached out
+    gap: full
+    lemmas:
+      - reach out
+    source: phave_example
+  - verb: reach out
+    sense: 2
+    rank: 59
+    band: 3
+    context: The government’s efforts to ____ to right-wing voters have paid off.
+    answer: reach out
+    gap: full
+    lemmas:
+      - reach out
+    source: phave_example
+  - verb: go off
+    sense: 1
+    rank: 60
+    band: 3
+    context: He decided to ____ to college.
+    answer: go off
+    gap: full
+    lemmas:
+      - go off
+    source: phave_example
+  - verb: go off
+    sense: 2
+    rank: 60
+    band: 3
+    context: Let’s hope the alarm doesn’t ____.
+    answer: go off
+    gap: full
+    lemmas:
+      - go off
+    source: phave_example
+  - verb: go off
+    sense: 3
+    rank: 60
+    band: 3
+    context: They could hear bombs ____ at a distance.
+    answer: going off
+    gap: full
+    lemmas:
+      - go off
+    source: phave_example
+  - verb: cut off
+    sense: 1
+    rank: 61
+    band: 3
+    context: She ____ a piece of cheese for the child.
+    answer: cut off
+    gap: full
+    lemmas:
+      - cut off
+    source: now_you
+  - verb: cut off
+    sense: 2
+    rank: 61
+    band: 3
+    context: The teacher ____ the student in the middle of her sentence.
+    answer: cut off
+    gap: full
+    lemmas:
+      - cut off
+    source: phave_example
+  - verb: cut off
+    sense: 3
+    rank: 61
+    band: 3
+    context: The government decided to ____ food supplies.
+    answer: cut off
+    gap: full
+    lemmas:
+      - cut off
+    source: phave_example
+  - verb: turn back
+    sense: 1
+    rank: 62
+    band: 3
+    context: Before leaving through the door, he ____ to kiss her goodbye.
+    answer: turned back
+    gap: full
+    lemmas:
+      - turn back
+    source: phave_example
+  - verb: turn back
+    sense: 2
+    rank: 62
+    band: 3
+    context: When the storm hit, we had to ____.
+    answer: turn back
+    gap: full
+    lemmas:
+      - turn back
+    source: phave_example
+  - verb: pull up
+    sense: 1
+    rank: 63
+    band: 3
+    context: A van ____ in front of them.
+    answer: pulled up
+    gap: full
+    lemmas:
+      - pull up
+    source: phave_example
+  - verb: pull up
+    sense: 2
+    rank: 63
+    band: 3
+    context: She ____ her scarf to cover her cold face.
+    answer: pulled up
+    gap: full
+    lemmas:
+      - pull up
+    source: phave_example
+  - verb: set out
+    sense: 1
+    rank: 64
+    band: 3
+    context: I ____ to discover the truth behind the story.
+    answer: set out
+    gap: full
+    lemmas:
+      - set out
+    source: phave_example
+  - verb: set out
+    sense: 2
+    rank: 64
+    band: 3
+    context: We ____ for San Francisco on the following day.
+    answer: set out
+    gap: full
+    lemmas:
+      - set out
+    source: phave_example
+  - verb: set out
+    sense: 3
+    rank: 64
+    band: 3
+    context: The official recommendations were ____ in the document.
+    answer: set out
+    gap: full
+    lemmas:
+      - set out
+    source: phave_example
+  - verb: clean up
+    sense: 1
+    rank: 65
+    band: 3
+    context: Make sure you ____ your mess because I won’t do it for you.
+    answer: clean up
+    gap: full
+    lemmas:
+      - clean up
+    source: phave_example
+  - verb: clean up
+    sense: 2
+    rank: 65
+    band: 3
+    context: He was asked to ____ his bad language during his interview.
+    answer: clean up
+    gap: full
+    lemmas:
+      - clean up
+    source: phave_example
+  - verb: shut down
+    sense: 1
+    rank: 66
+    band: 3
+    context: You should ____ your computer at night to save electricity.
+    answer: shut down
+    gap: full
+    lemmas:
+      - shut down
+    source: phave_example
+  - verb: turn over
+    sense: 1
+    rank: 67
+    band: 3
+    context: The policeman ____ the criminal to the jail guard.
+    answer: turned over
+    gap: full
+    lemmas:
+      - turn over
+    source: phave_example
+  - verb: turn over
+    sense: 2
+    rank: 67
+    band: 3
+    context: ____ the paper and answer the questions on the back.
+    answer: Turn over
+    gap: full
+    lemmas:
+      - turn over
+    source: now_you
+  - verb: slow down
+    sense: 1
+    rank: 68
+    band: 3
+    context: Economic growth has dramatically ____.
+    answer: slowed down
+    gap: full
+    lemmas:
+      - slow down
+    source: phave_example
+  - verb: wind up
+    sense: 1
+    rank: 69
+    band: 3
+    context: They ____ having to pay off his debts.
+    answer: wound up
+    gap: full
+    lemmas:
+      - wind up
+    source: phave_example
+  - verb: turn up
+    sense: 1
+    rank: 70
+    band: 3
+    context: The search ____ solid evidence against him.
+    answer: turned up
+    gap: full
+    lemmas:
+      - turn up
+    source: phave_example
+  - verb: turn up
+    sense: 2
+    rank: 70
+    band: 3
+    context: I really like this song; could you ____ the radio?
+    answer: turn up
+    gap: full
+    lemmas:
+      - turn up
+    source: phave_example
+  - verb: turn up
+    sense: 3
+    rank: 70
+    band: 3
+    context: He ____ to the meeting half an hour late.
+    answer: turned up
+    gap: full
+    lemmas:
+      - turn up
+    source: phave_example
+  - verb: line up
+    sense: 1
+    rank: 71
+    band: 3
+    context: Dozens of taxis were ____ at the entrance.
+    answer: lined up
+    gap: full
+    lemmas:
+      - line up
+    source: phave_example
+  - verb: take back
+    sense: 1
+    rank: 72
+    band: 3
+    context: Whenever I hear that song, I feel ____ to our summer in Spain.
+    answer: taken back
+    gap: full
+    lemmas:
+      - take back
+    source: now_you
+  - verb: take back
+    sense: 2
+    rank: 72
+    band: 3
+    context: The politician’s ultimate goal is to ____ the Senate.
+    answer: take back
+    gap: full
+    lemmas:
+      - take back
+    source: phave_example
+  - verb: lay out
+    sense: 1
+    rank: 73
+    band: 3
+    context: The whole strategy was ____ in detail in a twenty-page document.
+    answer: laid out
+    gap: full
+    lemmas:
+      - lay out
+    source: phave_example
+  - verb: lay out
+    sense: 2
+    rank: 73
+    band: 3
+    context: He ____ the plates on the table.
+    answer: laid out
+    gap: full
+    lemmas:
+      - lay out
+    source: phave_example
+  - verb: go over
+    sense: 1
+    rank: 74
+    band: 3
+    context: She ____ to the window so she could watch the scene.
+    answer: went over
+    gap: full
+    lemmas:
+      - go over
+    source: phave_example
+  - verb: go over
+    sense: 2
+    rank: 74
+    band: 3
+    context: We need to ____ the list once again.
+    answer: go over
+    gap: full
+    lemmas:
+      - go over
+    source: phave_example
+  - verb: hang up
+    sense: 1
+    rank: 75
+    band: 3
+    context: He ____ the phone without letting her answer his question.
+    answer: hung up
+    gap: full
+    lemmas:
+      - hang up
+    source: phave_example
+  - verb: go through
+    sense: 1
+    rank: 76
+    band: 4
+    context: You have to understand the tough situation she ____ before judging her.
+    answer: went through
+    gap: full
+    lemmas:
+      - go through
+    source: phave_example
+  - verb: go through
+    sense: 2
+    rank: 76
+    band: 4
+    context: I hope the tax cut ____ next year.
+    answer: goes through
+    gap: full
+    lemmas:
+      - go through
+    source: phave_example
+  - verb: hold on
+    sense: 1
+    rank: 77
+    band: 4
+    context: He ____ to his job until the very last day.
+    answer: held on
+    gap: full
+    lemmas:
+      - hold on
+    source: phave_example
+  - verb: hold on
+    sense: 2
+    rank: 77
+    band: 4
+    context: I’ll be quick, please ____ for one minute.
+    answer: hold on
+    gap: full
+    lemmas:
+      - hold on
+    source: phave_example
+  - verb: pay off
+    sense: 1
+    rank: 78
+    band: 4
+    context: It will take a dozen years for him to ____ his debts.
+    answer: pay off
+    gap: full
+    lemmas:
+      - pay off
+    source: phave_example
+  - verb: pay off
+    sense: 2
+    rank: 78
+    band: 4
+    context: All the hard work will ____ in the end.
+    answer: pay off
+    gap: full
+    lemmas:
+      - pay off
+    source: phave_example
+  - verb: hold out
+    sense: 1
+    rank: 79
+    band: 4
+    context: He ____ his hand and helped me up.
+    answer: held out
+    gap: full
+    lemmas:
+      - hold out
+    source: now_you
+  - verb: hold out
+    sense: 2
+    rank: 79
+    band: 4
+    context: We don’t ____ much hope of finding the murderer.
+    answer: hold out
+    gap: full
+    lemmas:
+      - hold out
+    source: phave_example
+  - verb: break up
+    sense: 1
+    rank: 80
+    band: 4
+    context: Their marriage ____ in 2007.
+    answer: broke up
+    gap: full
+    lemmas:
+      - break up
+    source: phave_example
+  - verb: break up
+    sense: 2
+    rank: 80
+    band: 4
+    context: The USSR ____ into more than 10 countries.
+    answer: broke up
+    gap: full
+    lemmas:
+      - break up
+    source: phave_example
+  - verb: bring out
+    sense: 1
+    rank: 81
+    band: 4
+    context: This haircut ____ the natural curl in your hair.
+    answer: brings out
+    gap: full
+    lemmas:
+      - bring out
+    source: phave_example
+  - verb: bring out
+    sense: 2
+    rank: 81
+    band: 4
+    context: The band was about to ____ their new album.
+    answer: bring out
+    gap: full
+    lemmas:
+      - bring out
+    source: phave_example
+  - verb: bring out
+    sense: 3
+    rank: 81
+    band: 4
+    context: They ____ another plate from the kitchen.
+    answer: brought out
+    gap: full
+    lemmas:
+      - bring out
+    source: phave_example
+  - verb: pull back
+    sense: 1
+    rank: 82
+    band: 4
+    context: She ____ the hair from her face.
+    answer: pulled back
+    gap: full
+    lemmas:
+      - pull back
+    source: phave_example
+  - verb: pull back
+    sense: 2
+    rank: 82
+    band: 4
+    context: The army was forced to ____ due to bad weather.
+    answer: pull back
+    gap: full
+    lemmas:
+      - pull back
+    source: phave_example
+  - verb: hang on
+    sense: 1
+    rank: 83
+    band: 4
+    context: Please ____ for a minute, I’ll be quick.
+    answer: hang on
+    gap: full
+    lemmas:
+      - hang on
+    source: phave_example
+  - verb: hang on
+    sense: 2
+    rank: 83
+    band: 4
+    context: He ____ to his job until the very last day.
+    answer: hung on
+    gap: full
+    lemmas:
+      - hang on
+    source: phave_example
+  - verb: build up
+    sense: 1
+    rank: 84
+    band: 4
+    context: Tension was ____ among competitors.
+    answer: building up
+    gap: full
+    lemmas:
+      - build up
+    source: phave_example
+  - verb: throw out
+    sense: 1
+    rank: 85
+    band: 4
+    context: The president attempted to have the death penalty ____.
+    answer: thrown out
+    gap: full
+    lemmas:
+      - throw out
+    source: phave_example
+  - verb: throw out
+    sense: 2
+    rank: 85
+    band: 4
+    context: He ____ a dozen empty boxes that were piled up in the room.
+    answer: threw out
+    gap: full
+    lemmas:
+      - throw out
+    source: phave_example
+  - verb: throw out
+    sense: 3
+    rank: 85
+    band: 4
+    context: Several students were caught cheating and subsequently ____ of school.
+    answer: thrown out
+    gap: full
+    lemmas:
+      - throw out
+    source: phave_example
+  - verb: hang out
+    sense: 1
+    rank: 86
+    band: 4
+    context: I don't like to ____ with people I work with.
+    answer: hang out
+    gap: full
+    lemmas:
+      - hang out
+    source: phave_example
+  - verb: put on
+    sense: 1
+    rank: 87
+    band: 4
+    context: You should ____ your gloves, it’s really cold outside.
+    answer: put on
+    gap: full
+    lemmas:
+      - put on
+    source: phave_example
+  - verb: put on
+    sense: 2
+    rank: 87
+    band: 4
+    context: They ____ such an incredible show last night!
+    answer: put on
+    gap: full
+    lemmas:
+      - put on
+    source: phave_example
+  - verb: get down
+    sense: 1
+    rank: 88
+    band: 4
+    context: We should ____ to discussing those issues as soon as possible.
+    answer: get down
+    gap: full
+    lemmas:
+      - get down
+    source: phave_example
+  - verb: get down
+    sense: 2
+    rank: 88
+    band: 4
+    context: ____ on your knees so you can get a better view.
+    answer: Get down
+    gap: full
+    lemmas:
+      - get down
+    source: phave_example
+  - verb: get down
+    sense: 3
+    rank: 88
+    band: 4
+    context: He loves climbing trees but finds it hard to ____.
+    answer: get down
+    gap: full
+    lemmas:
+      - get down
+    source: phave_example
+  - verb: come over
+    sense: 1
+    rank: 89
+    band: 4
+    context: Could you ____ and give me a hand with this?
+    answer: come over
+    gap: full
+    lemmas:
+      - come over
+    source: phave_example
+  - verb: move in
+    sense: 1
+    rank: 90
+    band: 4
+    context: He liked the house so much that he decided to ____ immediately.
+    answer: move in
+    gap: full
+    lemmas:
+      - move in
+    source: phave_example
+  - verb: move in
+    sense: 2
+    rank: 90
+    band: 4
+    context: The assault was led by Lieutenant Jones, ____ from behind the hill.
+    answer: moving in
+    gap: full
+    lemmas:
+      - move in
+    source: phave_example
+  - verb: start out
+    sense: 1
+    rank: 91
+    band: 4
+    context: She ____ as a shop assistant and gradually climbed the employment ladder.
+    answer: started out
+    gap: full
+    lemmas:
+      - start out
+    source: phave_example
+  - verb: call out
+    sense: 1
+    rank: 92
+    band: 4
+    context: He could hear a voice ____ his name.
+    answer: call out
+    gap: full
+    lemmas:
+      - call out
+    source: phave_example
+  - verb: sit up
+    sense: 1
+    rank: 93
+    band: 4
+    context: The sudden noise made her ____ in her bed and listen.
+    answer: sit up
+    gap: full
+    lemmas:
+      - sit up
+    source: phave_example
+  - verb: turn down
+    sense: 1
+    rank: 94
+    band: 4
+    context: This is an opportunity you would be foolish to ____.
+    answer: turn down
+    gap: full
+    lemmas:
+      - turn down
+    source: phave_example
+  - verb: back up
+    sense: 1
+    rank: 95
+    band: 4
+    context: He got into his car and ____ out of the alley.
+    answer: backed up
+    gap: full
+    lemmas:
+      - back up
+    source: phave_example
+  - verb: back up
+    sense: 2
+    rank: 95
+    band: 4
+    context: Politicians often fail to ____ their words with actions.
+    answer: back up
+    gap: full
+    lemmas:
+      - back up
+    source: phave_example
+  - verb: back up
+    sense: 3
+    rank: 95
+    band: 4
+    context: You have to ____ your accusations with solid evidence.
+    answer: back up
+    gap: full
+    lemmas:
+      - back up
+    source: phave_example
+  - verb: put back
+    sense: 1
+    rank: 96
+    band: 4
+    context: When you finish, ____ the scissors in the drawer.
+    answer: put back
+    gap: full
+    lemmas:
+      - put back
+    source: now_you
+  - verb: send out
+    sense: 1
+    rank: 97
+    band: 4
+    context: Hundreds of copies were ____ to the local population.
+    answer: sent out
+    gap: full
+    lemmas:
+      - send out
+    source: phave_example
+  - verb: send out
+    sense: 2
+    rank: 97
+    band: 4
+    context: Military troops were ____ to secure the region.
+    answer: sent out
+    gap: full
+    lemmas:
+      - send out
+    source: phave_example
+  - verb: get in
+    sense: 1
+    rank: 98
+    band: 4
+    context: The new security lock prevents thieves from ____.
+    answer: getting in
+    gap: full
+    lemmas:
+      - get in
+    source: phave_example
+  - verb: get in
+    sense: 2
+    rank: 98
+    band: 4
+    context: You should ____ on the act!
+    answer: get in
+    gap: full
+    lemmas:
+      - get in
+    source: phave_example
+  - verb: blow up
+    sense: 1
+    rank: 99
+    band: 4
+    context: Several attempts were made at ____ official buildings.
+    answer: blowing up
+    gap: full
+    lemmas:
+      - blow up
+    source: phave_example
+  - verb: carry on
+    sense: 1
+    rank: 100
+    band: 4
+    context: I would like to ____ working after I retire.
+    answer: carry on
+    gap: full
+    lemmas:
+      - carry on
+    source: phave_example
+  - verb: carry on
+    sense: 2
+    rank: 100
+    band: 4
+    context: His illness makes it difficult for him to ____ conversations.
+    answer: carry on
+    gap: full
+    lemmas:
+      - carry on
+    source: phave_example
+  - verb: set off
+    sense: 1
+    rank: 101
+    band: 5
+    context: We will finish packing and ____ in the morning.
+    answer: set off
+    gap: full
+    lemmas:
+      - set off
+    source: phave_example
+  - verb: set off
+    sense: 2
+    rank: 101
+    band: 5
+    context: He accidentally ____ my car alarm.
+    answer: set off
+    gap: full
+    lemmas:
+      - set off
+    source: phave_example
+  - verb: set off
+    sense: 3
+    rank: 101
+    band: 5
+    context: Employees started to protest, ____ a dispute over workers’ rights.
+    answer: setting off
+    gap: full
+    lemmas:
+      - set off
+    source: phave_example
+  - verb: keep on
+    sense: 1
+    rank: 102
+    band: 5
+    context: She wiped tears off her cheeks but ____ crying.
+    answer: kept on
+    gap: full
+    lemmas:
+      - keep on
+    source: phave_example
+  - verb: run out
+    sense: 1
+    rank: 103
+    band: 5
+    context: We’ve ____ of biscuits.
+    answer: run out
+    gap: full
+    lemmas:
+      - run out
+    source: phave_example
+  - verb: run out
+    sense: 2
+    rank: 103
+    band: 5
+    context: After the argument, she ____ into the garden and screamed.
+    answer: ran out
+    gap: full
+    lemmas:
+      - run out
+    source: phave_example
+  - verb: make out
+    sense: 1
+    rank: 104
+    band: 5
+    context: I could barely ____ his face in the dark.
+    answer: make out
+    gap: full
+    lemmas:
+      - make out
+    source: phave_example
+  - verb: make out
+    sense: 2
+    rank: 104
+    band: 5
+    context: The newspapers ____ that he was a dangerous criminal.
+    answer: made out
+    gap: full
+    lemmas:
+      - make out
+    source: now_you
+  - verb: make out
+    sense: 3
+    rank: 104
+    band: 5
+    context: The fire spread fast, but everyone ____ it out safely.
+    answer: made
+    gap: verb_only
+    lemmas:
+      - make
+    source: now_you
+  - verb: shut up
+    sense: 1
+    rank: 105
+    band: 5
+    context: Just sit down and ____!
+    answer: shut up
+    gap: full
+    lemmas:
+      - shut up
+    source: phave_example
+  - verb: turn off
+    sense: 1
+    rank: 106
+    band: 5
+    context: People were asked to ____ their phones.
+    answer: turn off
+    gap: full
+    lemmas:
+      - turn off
+    source: phave_example
+  - verb: turn off
+    sense: 2
+    rank: 106
+    band: 5
+    context: His speech ____ left-wing voters.
+    answer: turned off
+    gap: full
+    lemmas:
+      - turn off
+    source: phave_example
+  - verb: bring about
+    sense: 1
+    rank: 107
+    band: 5
+    context: This decision will ____ change in the political sphere.
+    answer: bring about
+    gap: full
+    lemmas:
+      - bring about
+    source: phave_example
+  - verb: step back
+    sense: 1
+    rank: 108
+    band: 5
+    context: He ____ when the big man threatened him.
+    answer: stepped back
+    gap: full
+    lemmas:
+      - step back
+    source: phave_example
+  - verb: step back
+    sense: 2
+    rank: 108
+    band: 5
+    context: We need to ____ and take a broader perspective on the past events.
+    answer: step back
+    gap: full
+    lemmas:
+      - step back
+    source: phave_example
+  - verb: lay down
+    sense: 1
+    rank: 109
+    band: 5
+    context: I ____ my book and stood up.
+    answer: laid down
+    gap: full
+    lemmas:
+      - lay down
+    source: phave_example
+  - verb: lay down
+    sense: 2
+    rank: 109
+    band: 5
+    context: The nurse gently ____ the patient down on the bed.
+    answer: laid
+    gap: verb_only
+    lemmas:
+      - lay
+    source: now_you
+  - verb: lay down
+    sense: 3
+    rank: 109
+    band: 5
+    context: The principles of good conduct were ____ decades ago.
+    answer: laid down
+    gap: full
+    lemmas:
+      - lay down
+    source: phave_example
+  - verb: bring down
+    sense: 1
+    rank: 110
+    band: 5
+    context: The rocket attack ____ the airliner.
+    answer: brought down
+    gap: full
+    lemmas:
+      - bring down
+    source: phave_example
+  - verb: bring down
+    sense: 2
+    rank: 110
+    band: 5
+    context: The company’s expenses need to be ____.
+    answer: brought down
+    gap: full
+    lemmas:
+      - bring down
+    source: phave_example
+  - verb: bring down
+    sense: 3
+    rank: 110
+    band: 5
+    context: They helped ____ one of the most corrupt dictatorships in history.
+    answer: bring down
+    gap: full
+    lemmas:
+      - bring down
+    source: phave_example
+  - verb: stand out
+    sense: 1
+    rank: 111
+    band: 5
+    context: Excellent product quality is what made the brand ____ from its competitors.
+    answer: stand out
+    gap: full
+    lemmas:
+      - stand out
+    source: phave_example
+  - verb: stand out
+    sense: 2
+    rank: 111
+    band: 5
+    context: Flashing lights make planes ____ at night.
+    answer: stand out
+    gap: full
+    lemmas:
+      - stand out
+    source: phave_example
+  - verb: come along
+    sense: 1
+    rank: 112
+    band: 5
+    context: Such an opportunity ____ only once in a lifetime.
+    answer: comes along
+    gap: full
+    lemmas:
+      - come along
+    source: phave_example
+  - verb: come along
+    sense: 2
+    rank: 112
+    band: 5
+    context: We’re going to the cinema tonight; you should ____ with us!
+    answer: come along
+    gap: full
+    lemmas:
+      - come along
+    source: phave_example
+  - verb: play out
+    sense: 1
+    rank: 113
+    band: 5
+    context: The way these negotiations ____ will have important consequences.
+    answer: play out
+    gap: full
+    lemmas:
+      - play out
+    source: phave_example
+  - verb: break out
+    sense: 1
+    rank: 114
+    band: 5
+    context: Riots ____ that night.
+    answer: broke out
+    gap: full
+    lemmas:
+      - break out
+    source: phave_example
+  - verb: go around
+    sense: 1
+    rank: 115
+    band: 5
+    context: There is a rumour ____ that she is pregnant.
+    answer: going around
+    gap: full
+    lemmas:
+      - go around
+    source: phave_example
+  - verb: walk out
+    sense: 1
+    rank: 116
+    band: 5
+    context: She ____ of the meeting feeling irritated by her colleagues.
+    answer: walked out
+    gap: full
+    lemmas:
+      - walk out
+    source: phave_example
+  - verb: get through
+    sense: 1
+    rank: 117
+    band: 5
+    context: The food supplies never ____ to the local population.
+    answer: got through
+    gap: full
+    lemmas:
+      - get through
+    source: phave_example
+  - verb: get through
+    sense: 2
+    rank: 117
+    band: 5
+    context: He needed to speak slowly and clearly so his message would ____ to the audience.
+    answer: get through
+    gap: full
+    lemmas:
+      - get through
+    source: phave_example
+  - verb: get through
+    sense: 3
+    rank: 117
+    band: 5
+    context: I cannot seem to ____ to the customer service department.
+    answer: get through
+    gap: full
+    lemmas:
+      - get through
+    source: phave_example
+  - verb: get through
+    sense: 4
+    rank: 117
+    band: 5
+    context: He gave me useful advice, which helped me ____ this difficult situation.
+    answer: get through
+    gap: full
+    lemmas:
+      - get through
+    source: phave_example
+  - verb: hold back
+    sense: 1
+    rank: 118
+    band: 5
+    context: They should not ____ from joining us if they want to.
+    answer: hold back
+    gap: full
+    lemmas:
+      - hold back
+    source: phave_example
+  - verb: hold back
+    sense: 2
+    rank: 118
+    band: 5
+    context: You cannot let a few unmotivated pupils ____ the rest of the group.
+    answer: hold back
+    gap: full
+    lemmas:
+      - hold back
+    source: phave_example
+  - verb: hold back
+    sense: 3
+    rank: 118
+    band: 5
+    context: Security guards tried to ____ the crowd.
+    answer: hold back
+    gap: full
+    lemmas:
+      - hold back
+    source: phave_example
+  - verb: hold back
+    sense: 4
+    rank: 118
+    band: 5
+    context: She was ____ the laughter with great effort.
+    answer: holding back
+    gap: full
+    lemmas:
+      - hold back
+    source: phave_example
+  - verb: write down
+    sense: 1
+    rank: 119
+    band: 5
+    context: You should ____ his contact details in case you want to get in touch.
+    answer: write down
+    gap: full
+    lemmas:
+      - write down
+    source: phave_example
+  - verb: move back
+    sense: 1
+    rank: 120
+    band: 5
+    context: We ____ to New York last year.
+    answer: moved back
+    gap: full
+    lemmas:
+      - move back
+    source: phave_example
+  - verb: fill out
+    sense: 1
+    rank: 121
+    band: 5
+    context: We had to ____ a dozen forms in total.
+    answer: fill out
+    gap: full
+    lemmas:
+      - fill out
+    source: phave_example
+  - verb: sit back
+    sense: 1
+    rank: 122
+    band: 5
+    context: She ____ in her chair and turned on the TV.
+    answer: sat back
+    gap: full
+    lemmas:
+      - sit back
+    source: phave_example
+  - verb: sit back
+    sense: 2
+    rank: 122
+    band: 5
+    context: We won’t just ____ and watch the situation getting worse and worse.
+    answer: sit back
+    gap: full
+    lemmas:
+      - sit back
+    source: phave_example
+  - verb: rule out
+    sense: 1
+    rank: 123
+    band: 5
+    context: They ____ the possibility of a mass murder.
+    answer: ruled out
+    gap: full
+    lemmas:
+      - rule out
+    source: phave_example
+  - verb: move up
+    sense: 1
+    rank: 124
+    band: 5
+    context: She ____ from secretary to senior manager in just a few years.
+    answer: moved up
+    gap: full
+    lemmas:
+      - move up
+    source: phave_example
+  - verb: move up
+    sense: 2
+    rank: 124
+    band: 5
+    context: Can you ____ the picture a bit? It's too low.
+    answer: move up
+    gap: full
+    lemmas:
+      - move up
+    source: now_you
+  - verb: pick out
+    sense: 1
+    rank: 125
+    band: 5
+    context: She ____ the best-looking dress she could find.
+    answer: picked out
+    gap: full
+    lemmas:
+      - pick out
+    source: phave_example
+  - verb: pick out
+    sense: 2
+    rank: 125
+    band: 5
+    context: My mum could easily be ____ in the picture.
+    answer: picked out
+    gap: full
+    lemmas:
+      - pick out
+    source: phave_example
+  - verb: take down
+    sense: 1
+    rank: 126
+    band: 6
+    context: After the party, we ____ all the balloons.
+    answer: took down
+    gap: full
+    lemmas:
+      - take down
+    source: now_you
+  - verb: take down
+    sense: 2
+    rank: 126
+    band: 6
+    context: The terrorists tried to ____ the President's plane.
+    answer: take down
+    gap: full
+    lemmas:
+      - take down
+    source: phave_example
+  - verb: take down
+    sense: 3
+    rank: 126
+    band: 6
+    context: Could you ____ these boxes to the basement?
+    answer: take down
+    gap: full
+    lemmas:
+      - take down
+    source: now_you
+  - verb: get on
+    sense: 1
+    rank: 127
+    band: 6
+    context: We might as well ____ with it if we want to finish on time.
+    answer: get on
+    gap: full
+    lemmas:
+      - get on
+    source: phave_example
+  - verb: get on
+    sense: 2
+    rank: 127
+    band: 6
+    context: He ____ the bus to go to school.
+    answer: got on
+    gap: full
+    lemmas:
+      - get on
+    source: phave_example
+  - verb: give back
+    sense: 1
+    rank: 128
+    band: 6
+    context: It’s nice to be able to ____ to the community.
+    answer: give back
+    gap: full
+    lemmas:
+      - give back
+    source: phave_example
+  - verb: hand over
+    sense: 1
+    rank: 129
+    band: 6
+    context: She turned around to ____ her keys to her husband.
+    answer: hand over
+    gap: full
+    lemmas:
+      - hand over
+    source: phave_example
+  - verb: hand over
+    sense: 2
+    rank: 129
+    band: 6
+    context: The government isn’t willing to ____ power to local authorities.
+    answer: hand over
+    gap: full
+    lemmas:
+      - hand over
+    source: phave_example
+  - verb: sum up
+    sense: 1
+    rank: 130
+    band: 6
+    context: He ____ the whole discussion in just a few minutes.
+    answer: summed up
+    gap: full
+    lemmas:
+      - sum up
+    source: phave_example
+  - verb: move out
+    sense: 1
+    rank: 131
+    band: 6
+    context: Our neighbour is going to ____ next month.
+    answer: move out
+    gap: full
+    lemmas:
+      - move out
+    source: phave_example
+  - verb: come off
+    sense: 1
+    rank: 132
+    band: 6
+    context: The button is ____ my shirt.
+    answer: coming off
+    gap: full
+    lemmas:
+      - come off
+    source: phave_example
+  - verb: come off
+    sense: 2
+    rank: 132
+    band: 6
+    context: He was tired and not prepared, and so ____ poorly in the interview.
+    answer: came off
+    gap: full
+    lemmas:
+      - come off
+    source: phave_example
+  - verb: come off
+    sense: 3
+    rank: 132
+    band: 6
+    context: The team just ____ an incredibly successful season.
+    answer: came off
+    gap: full
+    lemmas:
+      - come off
+    source: phave_example
+  - verb: pass on
+    sense: 1
+    rank: 133
+    band: 6
+    context: If you see Tom, please ____ my best wishes.
+    answer: pass on
+    gap: full
+    lemmas:
+      - pass on
+    source: now_you
+  - verb: pass on
+    sense: 2
+    rank: 133
+    band: 6
+    context: These ancient traditions have been ____ from generation to generation.
+    answer: passed on
+    gap: full
+    lemmas:
+      - pass on
+    source: phave_example
+  - verb: pass on
+    sense: 3
+    rank: 133
+    band: 6
+    context: She has been very depressed since her mother ____.
+    answer: passed on
+    gap: full
+    lemmas:
+      - pass on
+    source: phave_example
+  - verb: take in
+    sense: 1
+    rank: 134
+    band: 6
+    context: When the storm destroyed their home, their neighbours ____ them in.
+    answer: took
+    gap: verb_only
+    lemmas:
+      - take
+    source: now_you
+  - verb: take in
+    sense: 2
+    rank: 134
+    band: 6
+    context: You have to explain more thoroughly; it’s too difficult to ____.
+    answer: take in
+    gap: full
+    lemmas:
+      - take in
+    source: phave_example
+  - verb: take in
+    sense: 3
+    rank: 134
+    band: 6
+    context: He was very convincing, so I was easily ____.
+    answer: taken in
+    gap: full
+    lemmas:
+      - take in
+    source: phave_example
+  - verb: set down
+    sense: 1
+    rank: 135
+    band: 6
+    context: He ____ his coffee and answered the phone.
+    answer: set down
+    gap: full
+    lemmas:
+      - set down
+    source: now_you
+  - verb: sort out
+    sense: 1
+    rank: 136
+    band: 6
+    context: A few ideas were raised to ____ the company’s financial issues.
+    answer: sort out
+    gap: full
+    lemmas:
+      - sort out
+    source: phave_example
+  - verb: sort out
+    sense: 2
+    rank: 136
+    band: 6
+    context: He will need some time to ____ the reasons for his failure.
+    answer: sort out
+    gap: full
+    lemmas:
+      - sort out
+    source: phave_example
+  - verb: follow up
+    sense: 1
+    rank: 137
+    band: 6
+    context: You won’t be cured immediately after the operation; you will have to ____ with therapy.
+    answer: follow up
+    gap: full
+    lemmas:
+      - follow up
+    source: phave_example
+  - verb: follow up
+    sense: 2
+    rank: 137
+    band: 6
+    context: Detectives are ____ on a few promising leads.
+    answer: following up
+    gap: full
+    lemmas:
+      - follow up
+    source: phave_example
+  - verb: come through
+    sense: 1
+    rank: 138
+    band: 6
+    context: Her disappointment ____ by the tone of her voice.
+    answer: came through
+    gap: full
+    lemmas:
+      - come through
+    source: phave_example
+  - verb: come through
+    sense: 2
+    rank: 138
+    band: 6
+    context: He worked really hard, and despite some difficulties, he ____ in the end.
+    answer: came through
+    gap: full
+    lemmas:
+      - come through
+    source: phave_example
+  - verb: come through
+    sense: 3
+    rank: 138
+    band: 6
+    context: We had to wait for a ship to ____ and rescue us.
+    answer: come through
+    gap: full
+    lemmas:
+      - come through
+    source: phave_example
+  - verb: settle down
+    sense: 1
+    rank: 139
+    band: 6
+    context: I just want to fall in love with the right guy and ____.
+    answer: settle down
+    gap: full
+    lemmas:
+      - settle down
+    source: phave_example
+  - verb: settle down
+    sense: 2
+    rank: 139
+    band: 6
+    context: We need things to ____ before we can make a serious decision.
+    answer: settle down
+    gap: full
+    lemmas:
+      - settle down
+    source: phave_example
+  - verb: settle down
+    sense: 3
+    rank: 139
+    band: 6
+    context: When he reached the top of the hill, he ____ in the grass to have a rest.
+    answer: settled down
+    gap: full
+    lemmas:
+      - settle down
+    source: phave_example
+  - verb: come around
+    sense: 1
+    rank: 140
+    band: 6
+    context: He ____ to my room and kissed me goodnight.
+    answer: came around
+    gap: full
+    lemmas:
+      - come around
+    source: phave_example
+  - verb: come around
+    sense: 2
+    rank: 140
+    band: 6
+    context: I believe she will ____ to our way of thinking eventually.
+    answer: come around
+    gap: full
+    lemmas:
+      - come around
+    source: phave_example
+  - verb: come around
+    sense: 3
+    rank: 140
+    band: 6
+    context: You’ll have to wait until summer ____.
+    answer: comes around
+    gap: full
+    lemmas:
+      - come around
+    source: phave_example
+  - verb: fill in
+    sense: 1
+    rank: 141
+    band: 6
+    context: I had to ____ for her yesterday because she was ill.
+    answer: fill in
+    gap: full
+    lemmas:
+      - fill in
+    source: phave_example
+  - verb: fill in
+    sense: 2
+    rank: 141
+    band: 6
+    context: I missed the class; can you ____ me in on what I missed?
+    answer: fill
+    gap: verb_only
+    lemmas:
+      - fill
+    source: now_you
+  - verb: fill in
+    sense: 3
+    rank: 141
+    band: 6
+    context: All the remaining holes had to be ____ with concrete.
+    answer: filled in
+    gap: full
+    lemmas:
+      - fill in
+    source: phave_example
+  - verb: give out
+    sense: 1
+    rank: 142
+    band: 6
+    context: The committee ____ more than 100 copies in the last meeting.
+    answer: gave out
+    gap: full
+    lemmas:
+      - give out
+    source: phave_example
+  - verb: give out
+    sense: 2
+    rank: 142
+    band: 6
+    context: You should be more careful and not ____ your phone number so easily.
+    answer: give out
+    gap: full
+    lemmas:
+      - give out
+    source: phave_example
+  - verb: give out
+    sense: 3
+    rank: 142
+    band: 6
+    context: At 95 years of age, her heart finally ____.
+    answer: gave out
+    gap: full
+    lemmas:
+      - give out
+    source: phave_example
+  - verb: give in
+    sense: 1
+    rank: 143
+    band: 6
+    context: She shouldn’t ____ to her children’s demands.
+    answer: give in
+    gap: full
+    lemmas:
+      - give in
+    source: phave_example
+  - verb: go along
+    sense: 1
+    rank: 144
+    band: 6
+    context: You will learn as you ____.
+    answer: go along
+    gap: full
+    lemmas:
+      - go along
+    source: phave_example
+  - verb: go along
+    sense: 2
+    rank: 144
+    band: 6
+    context: The Democrats are not likely to ____ with the plan.
+    answer: go along
+    gap: full
+    lemmas:
+      - go along
+    source: phave_example
+  - verb: go along
+    sense: 3
+    rank: 144
+    band: 6
+    context: Would you like to ____ with us to the party?
+    answer: go along
+    gap: full
+    lemmas:
+      - go along
+    source: phave_example
+  - verb: break off
+    sense: 1
+    rank: 145
+    band: 6
+    context: He accidentally ____ a piece of wood from the fence.
+    answer: broke off
+    gap: full
+    lemmas:
+      - break off
+    source: phave_example
+  - verb: break off
+    sense: 2
+    rank: 145
+    band: 6
+    context: “There is something that…” He ____ abruptly.
+    answer: broke off
+    gap: full
+    lemmas:
+      - break off
+    source: phave_example
+  - verb: break off
+    sense: 3
+    rank: 145
+    band: 6
+    context: They ____ diplomatic relations in 1986.
+    answer: broke off
+    gap: full
+    lemmas:
+      - break off
+    source: phave_example
+  - verb: put off
+    sense: 1
+    rank: 146
+    band: 6
+    context: Now that I had more free time, there was no excuse to ____ exercising any longer.
+    answer: put off
+    gap: full
+    lemmas:
+      - put off
+    source: phave_example
+  - verb: put off
+    sense: 2
+    rank: 146
+    band: 6
+    context: The long queue ____ me off the restaurant.
+    answer: put
+    gap: verb_only
+    lemmas:
+      - put
+    source: now_you
+  - verb: come about
+    sense: 1
+    rank: 147
+    band: 6
+    context: I did not expect this to ____.
+    answer: come about
+    gap: full
+    lemmas:
+      - come about
+    source: phave_example
+  - verb: close down
+    sense: 1
+    rank: 148
+    band: 6
+    context: Non-profitable companies were ____.
+    answer: closed down
+    gap: full
+    lemmas:
+      - close down
+    source: phave_example
+  - verb: put in
+    sense: 1
+    rank: 149
+    band: 6
+    context: You need to ____ your contact details in case there is a problem.
+    answer: put in
+    gap: full
+    lemmas:
+      - put in
+    source: phave_example
+  - verb: put in
+    sense: 2
+    rank: 149
+    band: 6
+    context: I ____ ten hours a day at the office.
+    answer: put in
+    gap: full
+    lemmas:
+      - put in
+    source: phave_example
+  - verb: set about
+    sense: 1
+    rank: 150
+    band: 6
+    context: We ____ laying the table before our guests arrived.
+    answer: set about
+    gap: full
+    lemmas:
+      - set about
+    source: phave_example

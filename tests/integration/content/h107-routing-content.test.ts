@@ -69,6 +69,7 @@ function copyValidatedContent(): string {
 	const dir = tempDir('c1-content-h107-');
 	fs.mkdirSync(path.join(dir, 'subskills'), { recursive: true });
 	fs.mkdirSync(path.join(dir, 'guided-tasks'), { recursive: true });
+	fs.mkdirSync(path.join(dir, 'practice'), { recursive: true });
 	fs.mkdirSync(path.join(dir, 'placement'), { recursive: true });
 	fs.copyFileSync(path.join(CONTENT_DIR, 'exam-parts.yaml'), path.join(dir, 'exam-parts.yaml'));
 	fs.copyFileSync(
@@ -78,6 +79,10 @@ function copyValidatedContent(): string {
 	fs.copyFileSync(
 		path.join(CONTENT_DIR, 'guided-tasks', 'guided-tasks.yaml'),
 		path.join(dir, 'guided-tasks', 'guided-tasks.yaml')
+	);
+	fs.copyFileSync(
+		path.join(CONTENT_DIR, 'practice', 'phave-practice.yaml'),
+		path.join(dir, 'practice', 'phave-practice.yaml')
 	);
 	for (const entry of fs.readdirSync(path.join(CONTENT_DIR, 'placement'))) {
 		if (!entry.endsWith('.yaml')) continue;

@@ -1,6 +1,7 @@
 /**
- * Esquema `learner` para R1 (H-102, H-105): `profiles` y `learner_items`.
- * Fuente: arquitectura §7, srs.md §6, plan.md §9, modelo-datos §3.3.
+ * Esquema `learner` para R1 (H-102, H-105, H-201): `profiles`, `learner_items`,
+ * `attempts` y `review_logs`. Fuente: arquitectura §7, srs.md §6, plan.md §9,
+ * modelo-datos §3.3.
  *
  * Decisiones de implementación R1 (documentadas también en el informe de
  * H-102/H-105; el arquitecto actualizará `docs/specs/modelo-datos.md`):
@@ -21,10 +22,20 @@
  *   learner_items.learner_id → identity.users(id) on delete cascade
  *   learner_items.sense_id → content.lexical_senses(id)
  *   learner_items.structure_id → content.grammar_structures(id)
- * NO incluye review_logs, attempts ni contexts (H-201/H-202/R2).
+ * Y en `drizzle/0006_learner_attempts.sql` (H-201):
+ *   attempts.learner_id → identity.users(id) on delete cascade
+ *   attempts.exam_item_id → content.exam_items(id)
+ *   attempts/review_logs.learner_item_id → learner_items(id) cascade;
+ *   review_logs.attempt_id → attempts(id) cascade (único: 1 ReviewLog por Attempt)
+ * `attempts` es append-only (sin UPDATE/DELETE de aplicación; el reset #190
+ * borra por aprendiz). `review_logs` no tiene `learner_id`: se une por
+ * `attempt_id`/`learner_item_id`. `contexts` y el outbox quedan para R2/H-205
+ * (no hay tabla outbox en R1: `AttemptRecorded`/`ItemStateChanged` no se emiten).
  */
 import { sql } from 'drizzle-orm';
 import {
+	bigint,
+	boolean,
 	check,
 	date,
 	index,
@@ -38,6 +49,7 @@ import {
 	uuid
 } from 'drizzle-orm/pg-core';
 import type { StoredFsrsCard } from '../../../../shared/fsrs/scheduling';
+import type { LearnerAttemptResult } from '../../../ports/learner';
 import type { ConsecutiveAgain } from '../domain/learner';
 import type { SelfAssessmentRecord } from '../domain/self-assessment';
 
@@ -137,5 +149,109 @@ export const learnerItems = learnerSchema.table(
 	]
 );
 
+/**
+ * H-201 · `learner.attempts` (xAPI; append-only; id = UUID generado en el
+ * cliente, PK → deduplica reintentos) y `learner.review_logs` (una fila por
+ * intento calificado; `attempt_id` único).
+ *
+ * Decisiones R1 documentadas en el informe H-201 (el arquitecto actualizará
+ * `docs/specs/modelo-datos.md`):
+ * - `server_seq` usa la secuencia `learner.attempts_server_seq` (creada en el
+ *   SQL de la migración 0006) para el cursor de sync futuro (H-205).
+ * - `pending_evaluation` NO es columna: viaja en `attempts.result`
+ *   (`{pendingEvaluation:true}`), sin `ReviewLog` ni cambio de FSRS/estado.
+ * - FKs (en SQL las de identity/content; Drizzle las locales):
+ *   attempts.learner_id → identity.users(id) on delete cascade;
+ *   attempts.exam_item_id → content.exam_items(id);
+ *   attempts.learner_item_id → learner_items(id) on delete cascade;
+ *   review_logs.attempt_id → attempts(id) on delete cascade;
+ *   review_logs.learner_item_id → learner_items(id) on delete cascade.
+ *   Las cascadas permiten borrar cuenta/reset (#190) sin bloquearse.
+ * - `review_logs.fsrs_before` es la tarjeta de la pista revisada antes de la
+ *   revisión (nunca null en H-201: la pista existe); `fsrs_after`, la tarjeta
+ *   serializada tras la revisión. `reviewed_at` = `occurred_at` del intento.
+ */
+export const attempts = learnerSchema.table(
+	'attempts',
+	{
+		id: uuid('id').primaryKey(),
+		learnerId: uuid('learner_id').notNull(),
+		learnerItemId: uuid('learner_item_id').references(() => learnerItems.id, {
+			onDelete: 'cascade'
+		}),
+		taskId: uuid('task_id'),
+		activityType: text('activity_type').notNull(),
+		track: text('track'),
+		examPart: text('exam_part').notNull(),
+		subskillCodes: text('subskill_codes').array().notNull(),
+		verb: text('verb').notNull(),
+		response: jsonb('response').notNull(),
+		result: jsonb('result').$type<LearnerAttemptResult | null>(),
+		occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+		receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+		examItemId: uuid('exam_item_id'),
+		family: text('family'),
+		clockSkew: boolean('clock_skew').notNull().default(false),
+		serverSeq: bigint('server_seq', { mode: 'number' })
+			.notNull()
+			.default(sql`nextval('learner.attempts_server_seq')`)
+	},
+	(t) => [
+		index('attempts_learner_occurred').on(t.learnerId, t.occurredAt),
+		index('attempts_item')
+			.on(t.learnerItemId, t.occurredAt)
+			.where(sql`${t.learnerItemId} is not null`),
+		index('attempts_learner_seq').on(t.learnerId, t.serverSeq),
+		check(
+			'attempts_track_check',
+			sql`${t.track} is null or ${t.track} in ('receptive','productive')`
+		),
+		check(
+			'attempts_family_check',
+			sql`${t.family} is null or ${t.family} in ('recognition','cued_recall','production','free_production','first_encounter','self_reported')`
+		),
+		check('attempts_subskill_codes_check', sql`cardinality(${t.subskillCodes}) >= 1`)
+	]
+);
+
+export const reviewLogs = learnerSchema.table(
+	'review_logs',
+	{
+		id: uuid('id').primaryKey(),
+		attemptId: uuid('attempt_id')
+			.notNull()
+			.references(() => attempts.id, { onDelete: 'cascade' }),
+		learnerItemId: uuid('learner_item_id')
+			.notNull()
+			.references(() => learnerItems.id, { onDelete: 'cascade' }),
+		track: text('track').notNull(),
+		grade: text('grade').notNull(),
+		stateBefore: text('state_before').notNull(),
+		stateAfter: text('state_after').notNull(),
+		fsrsBefore: jsonb('fsrs_before').$type<StoredFsrsCard | null>(),
+		fsrsAfter: jsonb('fsrs_after').$type<StoredFsrsCard>().notNull(),
+		mappingVersion: text('mapping_version').notNull(),
+		paramsVersion: text('params_version').notNull(),
+		fsrsLibVersion: text('fsrs_lib_version').notNull(),
+		reviewedAt: timestamp('reviewed_at', { withTimezone: true }).notNull()
+	},
+	(t) => [
+		uniqueIndex('review_logs_attempt_unique').on(t.attemptId),
+		index('review_logs_item').on(t.learnerItemId, t.reviewedAt),
+		check('review_logs_track_check', sql`${t.track} in ('receptive','productive')`),
+		check('review_logs_grade_check', sql`${t.grade} in ('again','hard','good','easy')`),
+		check(
+			'review_logs_state_before_check',
+			sql`${t.stateBefore} in ('captured','noticed','recognized','produced_cued','produced_free','transferred')`
+		),
+		check(
+			'review_logs_state_after_check',
+			sql`${t.stateAfter} in ('captured','noticed','recognized','produced_cued','produced_free','transferred')`
+		)
+	]
+);
+
 export type LearnerProfileRow = typeof profiles.$inferSelect;
 export type LearnerItemRow = typeof learnerItems.$inferSelect;
+export type AttemptRow = typeof attempts.$inferSelect;
+export type ReviewLogRow = typeof reviewLogs.$inferSelect;

@@ -43,11 +43,23 @@ export type {
 	ProfileFormValues
 } from './modules/learner/application/form';
 export { LEARNER_INTERESTS } from './modules/learner/domain/profile';
+export { MAPPING_VERSION, MAP_V1_THRESHOLDS, mapAttemptToGrade } from '../shared/fsrs/mapping';
+export type { AttemptFacts, MappingFamily } from '../shared/fsrs/mapping';
 export type {
+	AttemptInputFamily,
+	AttemptView,
+	AttemptWithReview,
+	ItemScheduleView,
+	LastActivityView,
 	LearnerItemView,
 	LearnerProfileView,
 	LearnerService,
 	PlacementProfileStatus,
+	RecordAttemptFacts,
+	RecordAttemptInput,
+	RecordAttemptOutcome,
+	ReviewLogView,
 	SaveProfileInput,
 	SelfAssessmentView
 } from './modules/learner/application/service';
+export type { AttemptGrade, AttemptFamily } from './modules/learner/domain/attempts';

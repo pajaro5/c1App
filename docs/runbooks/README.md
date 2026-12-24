@@ -25,9 +25,14 @@ verificada en la corrida final de QA en solitario: `pnpm check` verde
 (svelte-check 0/0, eslint, arch 132/0), `content:validate` 11 archivos,
 `pnpm test` 527/527 (42 archivos, incluidos los 15 tests de la CLI
 `pnpm learner:reset`) y `pnpm test:e2e` 19 tests en 8 archivos (18 passed + 1
-skipped; `phase2.e2e.ts` 1/1). Su CI real se ejecutará al subir la rama y abrir
-el PR. El deploy es **manual** (`workflow_dispatch`; un push o merge a `main` no
-despliega) e incluye migraciones 0000–0005 + `content:import phave` idempotente.
+skipped; `phase2.e2e.ts` 1/1). La tanda H-201–H-204 (rama `feat/h201-h204`) está
+verificada en la corrida final de QA en solitario: `pnpm check` verde
+(svelte-check 0/0, eslint, arch 147/0), `content:validate` 12 archivos,
+`pnpm test` **643/643** (53 archivos) y `pnpm test:e2e` **20 tests en 9 archivos
+→ 19 passed + 1 skipped** (`session.e2e.ts` 1/1); su CI real se ejecutará al
+subir la rama y abrir el PR. El deploy es **manual** (`workflow_dispatch`; un
+push o merge a `main` no despliega) e incluye migraciones 0000–0007 +
+`content:import phave` idempotente.
 
 > **Pendiente de credenciales:** el workflow de despliegue (`Deploy production`,
 > manual), el Droplet real, el HTTPS con un dominio real, SMTP/Google reales,

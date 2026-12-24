@@ -123,7 +123,11 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 					sense: lexicalSenses.sourceSenseNo,
 					senseId: lexicalSenses.id,
 					lexicalItemId: lexicalItems.id,
-					lemma: lexicalItems.lemma
+					lemma: lexicalItems.lemma,
+					definition: lexicalSenses.definition,
+					example: lexicalSenses.example,
+					usagePct: lexicalSenses.usagePct,
+					learnability: lexicalSenses.learnability
 				})
 				.from(lexicalSenses)
 				.innerJoin(lexicalItems, eq(lexicalSenses.lexicalItemId, lexicalItems.id))
@@ -142,7 +146,19 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 								sense: row.sense,
 								senseId: row.senseId,
 								lexicalItemId: row.lexicalItemId,
-								lemma: row.lemma
+								lemma: row.lemma,
+								definition: row.definition,
+								example: row.example ?? null,
+								usagePct:
+									row.usagePct === null || row.usagePct === undefined
+										? null
+										: Number(row.usagePct),
+								learnability:
+									row.learnability === 'directional' ||
+									row.learnability === 'aspectual' ||
+									row.learnability === 'idiomatic'
+										? row.learnability
+										: null
 							}
 						]
 					: []

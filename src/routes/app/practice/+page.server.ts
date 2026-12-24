@@ -1,0 +1,253 @@
+/**
+ * H-204 · Sesión diaria de práctica (`/app/practice`), servidor.
+ *
+ * La sesión la orquesta planning (`getPracticeState`/`finishPractice`/
+ * `closePractice`: `planning.practice_sessions`, reloj `started_at`,
+ * `capSeconds = 1,2 × T`, cierre y "one chunk"); las actividades y la
+ * calificación vienen de `getActivities()` (H-203) y los intentos los guarda
+ * H-201 (`recordAttempt`).
+ *
+ * GET (load):
+ * - `phase: 'activity'` → `{ activity, progress:{current,total}, minutesLeft,
+ *   cap:{targetMinutes,capMinutes,offerFinish,capReached} }`. `activity` es la
+ *   vista de activities + `attemptNumber: 1`; sin claves.
+ * - `phase: 'close'` → `{ close:{ minutes, movedUp, chunkChoices,
+ *   chosenChunkId, tomorrow:null, capReached, pendingEvaluation }, cap,
+ *   progress, minutesLeft }`.
+ * - Sin plan (bloque 1 incompleto) → 303 `/app`; sesión ya cerrada → 303
+ *   `/app/today`; si el turno ya no es practicable → 303 `/app/today`.
+ * POST:
+ * - `?/answer`: `activityId`, `attemptId` (UUID cliente), `response`,
+ *   `latencyMs`, `attemptNumber` (1|2) → datos `{ feedback }` (sin redirect);
+ *   fallo 400 `{ error: 'invalid_answer' | 'stale_item' | 'unknown' }`.
+ * - `?/next`: 303 a `/app/practice`.
+ * - `?/finish`: 303 a `/app/practice` (pasa al cierre; RN-03; lo pendiente
+ *   queda para mañana).
+ * - `?/close`: `chunkId` (id del learner item elegido; obligatorio si hubo
+ *   ítems que subieron hoy) → 303 `/app/today`; fallo 400
+ *   `{ closeError: 'chunk_required' | 'invalid_chunk' | 'unknown',
+ *   values: { chunkId } }`.
+ */
+import { error, fail, redirect } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+import { ACTIVITY_KINDS, getActivities, type ActivityKind } from '$lib/server/activities';
+import { getActor } from '$lib/server/auth/actor';
+import { auditDenial } from '$lib/server/auth/guards';
+import { AuthorizationError, type Actor, type DenialDecision } from '$lib/server/auth/identity';
+import { getLearner } from '$lib/server/learner';
+import {
+	getPlanning,
+	PlanningRuleError,
+	type PlanningService
+} from '$lib/server/planning';
+
+function denyPage(decision: DenialDecision): never {
+	throw error(
+		decision.status === 404 ? 404 : decision.status === 401 ? 401 : 403,
+		decision.status === 404 ? 'Not Found' : decision.status === 401 ? 'Unauthorized' : 'Forbidden'
+	);
+}
+
+async function requireLearner(event: Pick<Parameters<PageServerLoad>[0], 'locals'>): Promise<Actor> {
+	const actor = await getActor(event);
+	if (!actor) throw redirect(303, '/sign-in');
+	if (actor.role !== 'learner') throw error(403, 'Forbidden');
+	return actor;
+}
+
+function formString(form: FormData, name: string): string {
+	const value = form.get(name);
+	return typeof value === 'string' ? value : '';
+}
+
+function formNumber(form: FormData, name: string, fallback: number): number {
+	const raw = formString(form, name).trim();
+	if (!raw) return fallback;
+	const value = Number(raw);
+	return Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
+function activityErrorCode(code: string): 'invalid_answer' | 'stale_item' | 'unknown' {
+	switch (code) {
+		case 'invalid_answer':
+		case 'invalid_activity':
+		case 'invalid_attempt':
+			return 'invalid_answer';
+		case 'stale_activity':
+			return 'stale_item';
+		default:
+			return 'unknown';
+	}
+}
+
+export const load: PageServerLoad = async (event) => {
+	const actor = await requireLearner(event);
+	let state: Awaited<ReturnType<PlanningService['getPracticeState']>>;
+	try {
+		state = await getPlanning().getPracticeState(actor);
+	} catch (caught) {
+		if (caught instanceof AuthorizationError) {
+			await auditDenial(actor, 'learner.data.read', caught.decision);
+			denyPage(caught.decision);
+		}
+		if (caught instanceof PlanningRuleError) throw redirect(303, '/app');
+		throw caught;
+	}
+	if (!state) throw redirect(303, '/app');
+	if (state.sessionClosed) throw redirect(303, '/app/today');
+	if (state.phase === 'close') {
+		return {
+			phase: 'close' as const,
+			close: state.close,
+			progress: state.progress,
+			minutesLeft: state.minutesLeft,
+			cap: state.cap,
+			activity: null
+		};
+	}
+	const turn = state.turn;
+	if (!turn) throw redirect(303, '/app/today');
+	// H-203/H-204: `previous` = tipo de actividad del último intento (último turno
+	// servido de la sesión). Así dos ítems `noticed` seguidos alternan Drag/MC y
+	// no se repite actividad si hay alternativa válida (qa session.e2e).
+	let previous: { kind: ActivityKind } | undefined;
+	try {
+		const lastAttempt = (await getLearner().listAttempts(actor.userId, { limit: 1 }))[0];
+		if (
+			lastAttempt &&
+			(ACTIVITY_KINDS as readonly string[]).includes(lastAttempt.activityType)
+		) {
+			previous = { kind: lastAttempt.activityType as ActivityKind };
+		}
+	} catch {
+		previous = undefined;
+	}
+	let outcome: Awaited<ReturnType<ReturnType<typeof getActivities>['getPracticeActivity']>>;
+	try {
+		outcome = await getActivities().getPracticeActivity(actor.userId, {
+			learnerItemId: turn.learnerItemId,
+			state: turn.masteryState,
+			track: turn.track,
+			attemptNumber: 1,
+			...(previous ? { previous } : {})
+		});
+	} catch (caught) {
+		if (caught instanceof AuthorizationError) {
+			await auditDenial(actor, 'learner.data.read', caught.decision);
+			denyPage(caught.decision);
+		}
+		throw caught;
+	}
+	if (outcome.status !== 'ok') {
+		// Turno obsoleto (ítem borrado/pending/captured): se recalcula al volver a Today.
+		throw redirect(303, '/app/today');
+	}
+	return {
+		phase: 'activity' as const,
+		activity: { ...outcome.activity, attemptNumber: outcome.activity.attemptNumber ?? 1 },
+		progress: state.progress,
+		minutesLeft: state.minutesLeft,
+		cap: state.cap,
+		close: null
+	};
+};
+
+export const actions: Actions = {
+	/** `?/answer`: califica (H-203/`map-v1`), registra el intento (H-201) y devuelve `feedback`. */
+	answer: async (event) => {
+		const actor = await requireLearner(event);
+		const form = await event.request.formData();
+		const activityId = formString(form, 'activityId').trim();
+		const attemptId = formString(form, 'attemptId').trim();
+		const response = formString(form, 'response');
+		const latencyMs = Math.round(formNumber(form, 'latencyMs', 0));
+		const attemptNumberRaw = formNumber(form, 'attemptNumber', 1);
+		const attemptNumber: 1 | 2 = attemptNumberRaw >= 2 ? 2 : 1;
+		const hintsUsed = Math.round(formNumber(form, 'hintsUsed', 0));
+		if (!activityId || !attemptId || response.length === 0) {
+			return fail(400, { error: 'invalid_answer' as const });
+		}
+		let outcome: Awaited<ReturnType<ReturnType<typeof getActivities>['submitPracticeAnswer']>>;
+		try {
+			outcome = await getActivities().submitPracticeAnswer(actor.userId, {
+				activityId,
+				attemptId,
+				response,
+				latencyMs,
+				attemptNumber,
+				hintsUsed
+			});
+		} catch (caught) {
+			if (caught instanceof AuthorizationError) {
+				await auditDenial(actor, 'learner.data.write', caught.decision);
+				return fail(caught.decision.status, { error: 'unknown' as const });
+			}
+			throw caught;
+		}
+		if (outcome.status !== 'ok') {
+			return fail(400, { error: activityErrorCode(outcome.error) });
+		}
+		return {
+			feedback: {
+				correct: outcome.feedback.correct,
+				outcome: outcome.feedback.outcome,
+				expected: outcome.feedback.expected,
+				explanation: outcome.feedback.explanation,
+				state: outcome.feedback.state,
+				movedUp: outcome.feedback.movedUp
+			}
+		};
+	},
+
+	/** `?/next`: siguiente turno (la cola se recalcula en el load). */
+	next: async (event) => {
+		await requireLearner(event);
+		throw redirect(303, '/app/practice');
+	},
+
+	/** `?/finish`: pasa al cierre (a partir de T; lo pendiente queda para mañana). */
+	finish: async (event) => {
+		const actor = await requireLearner(event);
+		try {
+			await getPlanning().finishPractice(actor);
+		} catch (caught) {
+			if (caught instanceof AuthorizationError) {
+				await auditDenial(actor, 'learner.data.write', caught.decision);
+				if (caught.decision.status === 401) return fail(401, { error: 'unknown' as const });
+				return fail(403, { error: 'unknown' as const });
+			}
+			if (caught instanceof PlanningRuleError) throw redirect(303, '/app');
+			throw caught;
+		}
+		throw redirect(303, '/app/practice');
+	},
+
+	/** `?/close`: cierre con "one chunk for tomorrow" (obligatorio si hubo subidas hoy). */
+	close: async (event) => {
+		const actor = await requireLearner(event);
+		const form = await event.request.formData();
+		const chunkId = formString(form, 'chunkId').trim();
+		try {
+			await getPlanning().closePractice(actor, { chunkId: chunkId.length > 0 ? chunkId : null });
+		} catch (caught) {
+			if (caught instanceof PlanningRuleError) {
+				if (caught.code === 'chunk_required' || caught.code === 'invalid_chunk') {
+					return fail(400, {
+						closeError: caught.code,
+						values: { chunkId: chunkId.length > 0 ? chunkId : null }
+					});
+				}
+				throw redirect(303, '/app');
+			}
+			if (caught instanceof AuthorizationError) {
+				await auditDenial(actor, 'learner.data.write', caught.decision);
+				return fail(caught.decision.status, {
+					closeError: 'unknown' as const,
+					values: { chunkId: chunkId.length > 0 ? chunkId : null }
+				});
+			}
+			throw caught;
+		}
+		throw redirect(303, '/app/today');
+	}
+};

@@ -22,6 +22,9 @@
 import { authorize, type Actor } from '../../identity/application/authorization';
 import { AuthorizationError } from '../../identity/application/errors';
 import {
+	HIGH_T_THRESHOLD_MINUTES,
+	NEW_ITEMS_PER_DAY_HIGH_T,
+	NEW_ITEMS_PER_DAY_LOW_T,
 	SKILLS,
 	SKILL_LABELS,
 	buildPlanWindow,
@@ -35,7 +38,15 @@ import {
 	type SkillEstimate,
 	type WritingGenre
 } from '../domain/plan';
-import { localDateInTimezone } from '../domain/dates';
+import { localDateInTimezone, localDayEndUtc } from '../domain/dates';
+import {
+	buildDailyQueue,
+	queuePracticeTrack,
+	type DailyQueue,
+	type QueueCatalogSense,
+	type QueueItemInput
+} from '../domain/queue';
+import { cardRetrievability, type StoredFsrsCard } from '../../../../shared/fsrs/scheduling';
 import type {
 	PlanSnapshotRecord,
 	PlanningAssessmentGateway,
@@ -44,7 +55,11 @@ import type {
 	PlanningIdGenerator,
 	PlanningLearnerDeletion,
 	PlanningLearnerGateway,
-	PlanningRepository
+	PlanningMasteryState,
+	PlanningPhaveGateway,
+	PlanningRepository,
+	PlanningTrack,
+	PracticeSessionRecord
 } from '../../../ports/planning';
 import { PlanningRuleError } from './errors';
 
@@ -122,12 +137,87 @@ export interface TodayTaskView {
 	reflection: string | null;
 }
 
+export type TodaySessionState = 'ready' | 'in_progress' | 'done';
+
+/** Tarjeta de sesión de Today (H-204); `estimatedMinutes` = T; reloj desde `startedAt`. */
+export interface TodaySessionView {
+	state: TodaySessionState;
+	targetMinutes: number;
+	capMinutes: number;
+	estimatedMinutes: number;
+	reviewCount: number;
+	blockLabel: string;
+	startedAt: string | null;
+	elapsedSeconds: number;
+	offerEnd: boolean;
+	capReached: boolean;
+}
+
 export interface TodayView {
 	displayName: string | null;
 	localDate: string;
 	weekStart: string;
 	tasks: TodayTaskView[];
 	goal: { target: number } | null;
+	/** H-204: bloques 2 y 3 aún no completados (R1: siempre, tras el bloque 1). */
+	blocksPending: Array<'block2' | 'block3'>;
+	/** H-204: sesión de hoy (null si aún no hay plan/bloque 1). */
+	session: TodaySessionView | null;
+}
+
+export interface PracticeCapView {
+	targetMinutes: number;
+	capMinutes: number;
+	/** RN-03: a partir de T con turnos pendientes, se ofrece terminar. */
+	offerFinish: boolean;
+	capReached: boolean;
+}
+
+export interface PracticeTurnView {
+	learnerItemId: string;
+	senseId: string | null;
+	masteryState: PlanningMasteryState;
+	track: PlanningTrack;
+	family: 'recognition' | 'cued_recall' | 'production';
+	alsoReviewReceptive: boolean;
+}
+
+export interface PracticeMovedUpView {
+	itemId: string;
+	label: string;
+	from: PlanningMasteryState;
+	to: PlanningMasteryState;
+}
+
+export interface PracticeCloseView {
+	minutes: number;
+	movedUp: PracticeMovedUpView[];
+	chunkChoices: Array<{ id: string; label: string }>;
+	chosenChunkId: string | null;
+	tomorrow: null;
+	capReached: boolean;
+	pendingEvaluation: number;
+}
+
+export interface PracticeStateView {
+	phase: 'activity' | 'close';
+	/** true si la sesión ya está cerrada (`?/close` hecho): la ruta redirige a Today. */
+	sessionClosed: boolean;
+	progress: { current: number; total: number };
+	minutesLeft: number | null;
+	cap: PracticeCapView;
+	turn: PracticeTurnView | null;
+	close: PracticeCloseView | null;
+}
+
+export interface DailyQueueView extends DailyQueue {
+	/** Los newItems ya llevan `learnerItemId` (sembrados o existentes) y `newlySeeded:false`. */
+	learnerId: string;
+}
+
+export interface ClosePracticeResult {
+	chunkChoices: Array<{ id: string; label: string }>;
+	chosenChunkId: string | null;
 }
 
 export interface CompleteGuidedTaskInput {
@@ -148,13 +238,25 @@ export interface PlanStatusForApp {
 
 export interface PlanningService {
 	getPlacementResultView(actor: Actor): Promise<PlacementResultView | null>;
-	getTodayView(actor: Actor): Promise<TodayView | null>;
+	getTodayView(actor: Actor, options?: { now?: Date }): Promise<TodayView | null>;
 	completeGuidedTask(actor: Actor, input: CompleteGuidedTaskInput): Promise<CompleteGuidedTaskResult>;
 	getCurrentPlan(actor: Actor): Promise<PlanSnapshotView | null>;
 	ensureProvisionalPlan(learnerId: string): Promise<PlanSnapshotView | null>;
 	getPlanStatusForApp(learnerId: string): Promise<PlanStatusForApp>;
-	/** #190 (reset de progreso): borra snapshots, ajustes y completions del aprendiz. */
+	/** #190 (reset de progreso): borra snapshots, ajustes, completions y sesiones del aprendiz. */
 	deleteLearnerData(learnerId: string): Promise<PlanningLearnerDeletion>;
+	/** H-202: cola diaria (repaso 45 %, nuevos PHaVE si caben; siembra `captured`). */
+	getDailyQueue(learnerId: string, options?: { now?: Date }): Promise<DailyQueueView>;
+	/** H-204: estado de `/app/practice` (fase actividad o cierre); crea la sesión del día al entrar. */
+	getPracticeState(actor: Actor, options?: { now?: Date }): Promise<PracticeStateView | null>;
+	/** H-204: `?/finish` → pasa al cierre (lo pendiente queda para mañana; RN-03). */
+	finishPractice(actor: Actor, options?: { now?: Date }): Promise<void>;
+	/** H-204: `?/close` → cierre con "one chunk for tomorrow" (obligatorio si hubo subidas). */
+	closePractice(
+		actor: Actor,
+		input: { chunkId?: string | null },
+		options?: { now?: Date }
+	): Promise<ClosePracticeResult>;
 }
 
 export interface PlanningServiceDeps {
@@ -162,6 +264,8 @@ export interface PlanningServiceDeps {
 	content: PlanningContentGateway;
 	assessment: PlanningAssessmentGateway;
 	learner: PlanningLearnerGateway;
+	/** H-202/H-204: catálogo PHaVE de content (`getContent().phave.list()`). */
+	phave?: PlanningPhaveGateway;
 	clock: PlanningClock;
 	ids: PlanningIdGenerator;
 	goal?: number;
@@ -202,6 +306,8 @@ export function normalizeReflection(value: string): string {
 export function createPlanningService(deps: PlanningServiceDeps): PlanningService {
 	const { repository, content, assessment, learner, clock, ids } = deps;
 	const goal = deps.goal ?? GOAL_DEFAULT;
+	const phaveGateway = deps.phave;
+	const planningFsrsOptions = { enableFuzz: false };
 
 	interface WindowSnapshots {
 		week0: PlanSnapshotRecord;
@@ -330,6 +436,184 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		return { week0, week1 };
 	}
 
+	async function loadPhaveCatalog(): Promise<QueueCatalogSense[]> {
+		if (!phaveGateway) return [];
+		const catalog = await phaveGateway.loadCatalog();
+		return catalog.map((sense) => ({
+			senseId: sense.senseId,
+			lexicalItemId: sense.lexicalItemId,
+			verb: sense.verb,
+			displayVerb: sense.displayVerb,
+			lemma: sense.lemma,
+			rank: sense.rank,
+			sense: sense.sense,
+			band: sense.band
+		}));
+	}
+
+	function capMinutesFor(targetMinutes: number): number {
+		return Math.round(targetMinutes * 1.2 * 10) / 10;
+	}
+
+	function capSecondsFor(targetMinutes: number): number {
+		return Math.round(targetMinutes * 1.2 * 60);
+	}
+
+	function localDayRange(localDay: string, timeZone: string): { from: Date; to: Date } {
+		return {
+			from: new Date(localDayEndUtc(isoDateAddDays(localDay, -1), timeZone).getTime() + 1),
+			to: localDayEndUtc(localDay, timeZone)
+		};
+	}
+
+	/** Cola sin sembrar (Today no crea ítems al cargar; H-202 siembra al generar la cola de práctica). */
+	async function computeQueue(
+		learnerId: string,
+		at: Date,
+		profile: Awaited<ReturnType<PlanningLearnerGateway['getProfile']>>
+	): Promise<DailyQueue> {
+		const timeZone = profile.timezone;
+		const localDay = localDateInTimezone(at, timeZone);
+		const endOfDay = localDayEndUtc(localDay, timeZone).getTime();
+		const [items, pending, placement, catalog] = await Promise.all([
+			learner.listLearnerItems(learnerId),
+			learner.listPendingEvaluationItemIds(learnerId),
+			assessment.getPlacementInfo(learnerId),
+			loadPhaveCatalog()
+		]);
+		const queueItems: QueueItemInput[] = [];
+		for (const item of items) {
+			const receptiveDue = item.receptiveFsrs
+				? new Date(item.receptiveFsrs.dueAt).getTime() <= endOfDay
+				: false;
+			const productiveDue = item.productiveFsrs
+				? new Date(item.productiveFsrs.dueAt).getTime() <= endOfDay
+				: false;
+			const track = queuePracticeTrack(item.masteryState, {
+				receptive: receptiveDue,
+				productive: productiveDue
+			});
+			const card =
+				track === 'receptive'
+					? item.receptiveFsrs
+					: track === 'productive'
+						? item.productiveFsrs
+						: null;
+			const retrievability = card
+				? await cardRetrievability(
+						card as unknown as StoredFsrsCard,
+						at,
+						planningFsrsOptions
+					)
+				: 0;
+			queueItems.push({
+				id: item.id,
+				senseId: item.senseId,
+				masteryState: item.masteryState,
+				receptiveDue,
+				productiveDue,
+				createdAt: item.createdAt,
+				origin: item.origin,
+				retrievability
+			});
+		}
+		const seededTodayItemIds = items
+			.filter(
+				(item) =>
+					item.origin === 'core' &&
+					item.masteryState === 'captured' &&
+					localDateInTimezone(new Date(item.createdAt), timeZone) === localDay
+			)
+			.map((item) => item.id);
+		// Tope efectivo de nuevos/día: RN-01 del perfil, acotado por plan-v1 según T (10 si T≥15; 6 si T<15).
+		const newItemsPerDay = Math.min(
+			profile.newItemsPerDay,
+			profile.sessionTargetMinutes >= HIGH_T_THRESHOLD_MINUTES
+				? NEW_ITEMS_PER_DAY_HIGH_T
+				: NEW_ITEMS_PER_DAY_LOW_T
+		);
+		return buildDailyQueue({
+			localDay,
+			targetMinutes: profile.sessionTargetMinutes,
+			newItemsPerDay,
+			corePacePerDay: profile.corePacePerDay,
+			items: queueItems,
+			pendingEvaluationItemIds: pending,
+			catalog,
+			startBand: placement?.phaveBand ?? 1,
+			seededTodayItemIds
+		});
+	}
+
+	/** Cola + siembra en `captured` de los nuevos seleccionados (idempotente). */
+	async function computeAndSeedQueue(
+		learnerId: string,
+		at: Date,
+		profile: Awaited<ReturnType<PlanningLearnerGateway['getProfile']>>
+	): Promise<DailyQueue> {
+		const queue = await computeQueue(learnerId, at, profile);
+		const newItems: DailyQueue['newItems'] = [];
+		for (const item of queue.newItems) {
+			if (item.newlySeeded) {
+				const seeded = await learner.seedCapturedItem(learnerId, {
+					senseId: item.senseId,
+					origin: 'core',
+					now: at
+				});
+				newItems.push({ ...item, newlySeeded: false, learnerItemId: seeded.id });
+			} else {
+				newItems.push({ ...item, newlySeeded: false });
+			}
+		}
+		return { ...queue, newItems };
+	}
+
+	async function movedUpToday(
+		learnerId: string,
+		localDay: string,
+		timeZone: string
+	): Promise<PracticeMovedUpView[]> {
+		const [logs, items, catalog] = await Promise.all([
+			learner.listReviewLogs(learnerId, localDayRange(localDay, timeZone)),
+			learner.listLearnerItems(learnerId),
+			loadPhaveCatalog()
+		]);
+		const itemById = new Map(items.map((item) => [item.id, item]));
+		const senseById = new Map(catalog.map((sense) => [sense.senseId, sense]));
+		const seen = new Set<string>();
+		const moved: PracticeMovedUpView[] = [];
+		for (const log of logs) {
+			if (log.stateBefore === log.stateAfter) continue;
+			if (seen.has(log.learnerItemId)) continue;
+			seen.add(log.learnerItemId);
+			const senseId = itemById.get(log.learnerItemId)?.senseId ?? null;
+			const sense = senseId ? senseById.get(senseId) : undefined;
+			moved.push({
+				itemId: log.learnerItemId,
+				label: sense?.displayVerb ?? sense?.verb ?? 'Chunk',
+				from: log.stateBefore,
+				to: log.stateAfter
+			});
+		}
+		return moved;
+	}
+
+	async function ensurePracticeSession(
+		learnerId: string,
+		localDay: string,
+		at: Date
+	): Promise<PracticeSessionRecord> {
+		const existing = await repository.findPracticeSession(learnerId, localDay);
+		if (existing) return existing;
+		return repository.createPracticeSessionIfAbsent({
+			id: ids.next(),
+			learnerId,
+			localDay,
+			startedAt: at.toISOString(),
+			createdAt: at.toISOString()
+		});
+	}
+
 	return {
 		async ensureProvisionalPlan(learnerId) {
 			const window = await ensureWindow(learnerId);
@@ -408,7 +692,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			return view;
 		},
 
-		async getTodayView(actor) {
+		async getTodayView(actor, options) {
 			ensureAllowed(actor, 'learner.data.read');
 			const window = await ensureWindow(actor.userId);
 			if (!window) return null;
@@ -418,7 +702,39 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				repository.listCompletions(actor.userId, week0.id)
 			]);
 			const bySlot = new Map(completions.map((completion) => [completion.slotKey, completion]));
-			const now = clock.now();
+			const now = options?.now ?? clock.now();
+			const localDay = localDateInTimezone(now, profile.timezone);
+			const [queue, sessionRow] = await Promise.all([
+				computeQueue(actor.userId, now, profile),
+				repository.findPracticeSession(actor.userId, localDay)
+			]);
+			const targetMinutes = profile.sessionTargetMinutes;
+			const capMinutes = capMinutesFor(targetMinutes);
+			const capSeconds = capSecondsFor(targetMinutes);
+			const state: TodaySessionState = sessionRow?.closedAt
+				? 'done'
+				: sessionRow
+					? 'in_progress'
+					: 'ready';
+			const elapsedSeconds = sessionRow
+				? Math.max(
+						0,
+						Math.floor((now.getTime() - new Date(sessionRow.startedAt).getTime()) / 1000)
+					)
+				: 0;
+			const active = state === 'in_progress';
+			const session: TodaySessionView = {
+				state,
+				targetMinutes,
+				capMinutes,
+				estimatedMinutes: targetMinutes,
+				reviewCount: queue.review.length,
+				blockLabel: 'Guided tasks',
+				startedAt: sessionRow?.startedAt ?? null,
+				elapsedSeconds,
+				offerEnd: active && elapsedSeconds >= targetMinutes * 60 && queue.review.length > 0,
+				capReached: active && elapsedSeconds >= capSeconds
+			};
 			const tasks: TodayTaskView[] = week0.slots
 				.filter((slot) => slot.kind === 'self_reported' || slot.kind === 'weekly_writing')
 				.map((slot) => {
@@ -438,11 +754,173 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				});
 			return {
 				displayName: actor.displayName || null,
-				localDate: localDateInTimezone(now, profile.timezone),
+				localDate: localDay,
 				weekStart: week0.weekStart,
 				tasks,
-				goal: { target: week0.inputs.goal }
+				goal: { target: week0.inputs.goal },
+				blocksPending: ['block2', 'block3'],
+				session
 			};
+		},
+
+		async getDailyQueue(learnerId, options) {
+			if (typeof learnerId !== 'string' || !PLANNING_UUID_PATTERN.test(learnerId)) {
+				throw new PlanningRuleError('invalid_learner_id');
+			}
+			const at = options?.now ?? clock.now();
+			const profile = await learner.getProfile(learnerId);
+			const queue = await computeAndSeedQueue(learnerId, at, profile);
+			return { ...queue, learnerId };
+		},
+
+		async getPracticeState(actor, options) {
+			ensureAllowed(actor, 'learner.data.read');
+			const window = await ensureWindow(actor.userId);
+			if (!window) return null;
+			const now = options?.now ?? clock.now();
+			const profile = await learner.getProfile(actor.userId);
+			const localDay = localDateInTimezone(now, profile.timezone);
+			const session = await ensurePracticeSession(actor.userId, localDay, now);
+			const targetMinutes = profile.sessionTargetMinutes;
+			const capMinutes = capMinutesFor(targetMinutes);
+			const capSeconds = capSecondsFor(targetMinutes);
+			const elapsedSeconds = Math.max(
+				0,
+				Math.floor((now.getTime() - new Date(session.startedAt).getTime()) / 1000)
+			);
+			const capReached = elapsedSeconds >= capSeconds;
+			const [queue, logs] = await Promise.all([
+				computeAndSeedQueue(actor.userId, now, profile),
+				learner.listReviewLogs(actor.userId, localDayRange(localDay, profile.timezone))
+			]);
+			const remaining = queue.review.length;
+			const attemptsToday = logs.length;
+			const total = Math.max(1, attemptsToday + remaining);
+			const sessionClosed = session.closedAt !== null;
+			const isClose =
+				sessionClosed || session.reviewFinishedAt !== null || capReached || remaining === 0;
+			const cap: PracticeCapView = {
+				targetMinutes,
+				capMinutes,
+				offerFinish: !isClose && elapsedSeconds >= targetMinutes * 60,
+				capReached
+			};
+			if (isClose) {
+				const movedUp = await movedUpToday(actor.userId, localDay, profile.timezone);
+				const endMs = session.closedAt ? new Date(session.closedAt).getTime() : now.getTime();
+				const minutes = Math.max(
+					1,
+					Math.round((endMs - new Date(session.startedAt).getTime()) / 60000)
+				);
+				return {
+					phase: 'close',
+					sessionClosed,
+					progress: { current: attemptsToday, total },
+					minutesLeft: 0,
+					cap: { ...cap, offerFinish: false },
+					turn: null,
+					close: {
+						minutes,
+						movedUp,
+						chunkChoices: movedUp.map((item) => ({ id: item.itemId, label: item.label })),
+						chosenChunkId: session.oneChunkItemId,
+						tomorrow: null,
+						capReached,
+						pendingEvaluation: 0
+					}
+				};
+			}
+			const turn = queue.review[0];
+			if (!turn) {
+				// Sin turnos y sin cierre todavía: la próxima lectura entra en fase de cierre.
+				return {
+					phase: 'close',
+					sessionClosed,
+					progress: { current: attemptsToday, total },
+					minutesLeft: 0,
+					cap: { ...cap, offerFinish: false },
+					turn: null,
+					close: {
+						minutes: 1,
+						movedUp: [],
+						chunkChoices: [],
+						chosenChunkId: session.oneChunkItemId,
+						tomorrow: null,
+						capReached,
+						pendingEvaluation: 0
+					}
+				};
+			}
+			return {
+				phase: 'activity',
+				sessionClosed: false,
+				progress: { current: Math.min(total, attemptsToday + 1), total },
+				minutesLeft: Math.max(0, Math.ceil((capSeconds - elapsedSeconds) / 60)),
+				cap,
+				turn: {
+					learnerItemId: turn.learnerItemId,
+					senseId: turn.senseId,
+					masteryState: turn.masteryState,
+					track: turn.track,
+					family: turn.family,
+					alsoReviewReceptive: turn.alsoReviewReceptive
+				},
+				close: null
+			};
+		},
+
+		async finishPractice(actor, options) {
+			ensureAllowed(actor, 'learner.data.write');
+			const window = await ensureWindow(actor.userId);
+			if (!window) throw new PlanningRuleError('plan_not_ready');
+			const now = options?.now ?? clock.now();
+			const profile = await learner.getProfile(actor.userId);
+			const localDay = localDateInTimezone(now, profile.timezone);
+			const session = await ensurePracticeSession(actor.userId, localDay, now);
+			if (session.closedAt) return;
+			await repository.updatePracticeSession(actor.userId, localDay, {
+				reviewFinishedAt: session.reviewFinishedAt ?? now.toISOString(),
+				lastActiveAt: now.toISOString()
+			});
+		},
+
+		async closePractice(actor, input, options) {
+			ensureAllowed(actor, 'learner.data.write');
+			const window = await ensureWindow(actor.userId);
+			if (!window) throw new PlanningRuleError('plan_not_ready');
+			const now = options?.now ?? clock.now();
+			const profile = await learner.getProfile(actor.userId);
+			const localDay = localDateInTimezone(now, profile.timezone);
+			const session = await ensurePracticeSession(actor.userId, localDay, now);
+			const movedUp = await movedUpToday(actor.userId, localDay, profile.timezone);
+			const chunkChoices = movedUp.map((item) => ({ id: item.itemId, label: item.label }));
+			const claimed = typeof input?.chunkId === 'string' ? input.chunkId.trim() : '';
+			const existing = session.oneChunkItemId;
+			let chosen: string | null = null;
+			if (chunkChoices.length > 0) {
+				if (claimed.length > 0 && chunkChoices.some((choice) => choice.id === claimed)) {
+					chosen = claimed;
+				} else if (
+					claimed.length === 0 &&
+					existing !== null &&
+					chunkChoices.some((choice) => choice.id === existing)
+				) {
+					chosen = existing;
+				} else if (claimed.length === 0) {
+					throw new PlanningRuleError('chunk_required');
+				} else {
+					throw new PlanningRuleError('invalid_chunk');
+				}
+			} else if (claimed.length > 0) {
+				throw new PlanningRuleError('invalid_chunk');
+			}
+			await repository.updatePracticeSession(actor.userId, localDay, {
+				closedAt: session.closedAt ?? now.toISOString(),
+				oneChunkItemId: chosen,
+				reviewFinishedAt: session.reviewFinishedAt ?? now.toISOString(),
+				lastActiveAt: now.toISOString()
+			});
+			return { chunkChoices, chosenChunkId: chosen };
 		},
 
 		async completeGuidedTask(actor, input) {

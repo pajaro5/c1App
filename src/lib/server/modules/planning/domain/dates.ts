@@ -32,6 +32,43 @@ export function isValidTimezone(timeZone: string): boolean {
 	}
 }
 
+function timeZoneOffsetMs(date: Date, timeZone: string): number {
+	const formatter = new Intl.DateTimeFormat('en-CA', {
+		timeZone,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit',
+		hourCycle: 'h23'
+	});
+	const parts = formatter.formatToParts(date);
+	const value = (type: Intl.DateTimeFormatPartTypes): number =>
+		Number(parts.find((part) => part.type === type)?.value ?? 0);
+	const asUtc = Date.UTC(
+		value('year'),
+		value('month') - 1,
+		value('day'),
+		value('hour'),
+		value('minute'),
+		value('second')
+	);
+	return asUtc - Math.floor(date.getTime() / 1000) * 1000;
+}
+
+/**
+ * Último instante del día local `YYYY-MM-DD` en UTC (H-202/H-204: "vence
+ * hasta el final del día local"). Misma lógica que `learner/domain/dates.ts`.
+ */
+export function localDayEndUtc(localDay: string, timeZone: string = 'America/Bogota'): Date {
+	const [year, month, day] = localDay.split('-').map(Number) as [number, number, number];
+	const wallEnd = Date.UTC(year, month - 1, day, 23, 59, 59, 999);
+	let utc = wallEnd - timeZoneOffsetMs(new Date(wallEnd), timeZone);
+	utc = wallEnd - timeZoneOffsetMs(new Date(utc), timeZone);
+	return new Date(utc);
+}
+
 export function isValidIsoDate(value: string): boolean {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
 	const [year, month, day] = value.split('-').map(Number) as [number, number, number];

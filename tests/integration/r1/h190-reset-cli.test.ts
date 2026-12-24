@@ -501,9 +501,21 @@ describe('#190 · CLI learner:reset (integración real contra c1_test)', () => {
     const sense = await pool.query<{ id: string }>('select id from content.lexical_senses limit 1');
     if (!sense.rows[0]) throw new Error('No hay content.lexical_senses para los fixtures de #190.');
     senseId = sense.rows[0].id;
-    const release = await pool.query<{ id: string }>(
+    let release = await pool.query<{ id: string }>(
       'select id from content.content_releases order by imported_at desc limit 1'
     );
+    if (!release.rows[0]) {
+      // Otro archivo de tests pudo truncar `content.*` y reimportar solo las
+      // acepciones sin registrar la release; `content:import phave` es
+      // idempotente y registra la release que necesitan los fixtures.
+      const imported = runPnpm(['content:import', 'phave']);
+      if (imported.status !== 0) {
+        throw new Error(`No se pudo registrar la release de contenido:\n${imported.output}`);
+      }
+      release = await pool.query<{ id: string }>(
+        'select id from content.content_releases order by imported_at desc limit 1'
+      );
+    }
     if (!release.rows[0]) throw new Error('No hay content.content_releases para los fixtures de #190.');
     releaseId = release.rows[0].id;
     const audit = await pool.query<{ id: string }>(

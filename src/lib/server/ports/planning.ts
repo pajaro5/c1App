@@ -49,10 +49,107 @@ export interface PlanningProfileRecord {
 	timezone: string;
 	examDate: string | null;
 	horizonMonths: number;
+	/** H-202: tope RN-01 de nuevos/día (≤ 10) y ritmo del núcleo PHaVE (min(ritmo, mitad)). */
+	newItemsPerDay: number;
+	corePacePerDay: number;
+}
+
+/** Estado de dominio del ítem (copia estructural; planning no importa learner/domain). */
+export type PlanningMasteryState =
+	| 'captured'
+	| 'noticed'
+	| 'recognized'
+	| 'produced_cued'
+	| 'produced_free'
+	| 'transferred';
+
+export type PlanningTrack = 'receptive' | 'productive';
+
+/** Tarjeta FSRS tal como la expone learner (JSONB con fechas ISO). */
+export interface PlanningStoredCard {
+	dueAt: string;
+	lastReviewAt: string | null;
+	state: number;
+	stability: number;
+	difficulty: number;
+	reps: number;
+}
+
+/** Ítem del aprendiz que la cola/sesión necesita (H-202/H-204). */
+export interface PlanningLearnerItem {
+	id: string;
+	senseId: string | null;
+	structureId: string | null;
+	masteryState: PlanningMasteryState;
+	receptiveFsrs: PlanningStoredCard | null;
+	productiveFsrs: PlanningStoredCard | null;
+	advanceDays: string[];
+	origin: string;
+	createdAt: string;
+}
+
+/** Intento calificado de hoy (para el cierre: ítems que subieron de estado). */
+export interface PlanningReviewLogEntry {
+	learnerItemId: string;
+	stateBefore: PlanningMasteryState;
+	stateAfter: PlanningMasteryState;
+	track: PlanningTrack;
+	grade: string;
+	reviewedAt: string;
 }
 
 export interface PlanningLearnerGateway {
 	getProfile(learnerId: string): Promise<PlanningProfileRecord>;
+	/** H-202: todos los LearnerItem del aprendiz (para vencidos y siembra). */
+	listLearnerItems(learnerId: string): Promise<PlanningLearnerItem[]>;
+	/** H-202: ítems con algún intento pending_evaluation (se excluyen de la cola). */
+	listPendingEvaluationItemIds(learnerId: string): Promise<string[]>;
+	/** H-202: siembra una acepción del núcleo en `captured` (origin core). */
+	seedCapturedItem(
+		learnerId: string,
+		input: { senseId: string; origin: 'core'; now: Date }
+	): Promise<{ id: string; created: boolean }>;
+	/** H-204: review_logs del aprendiz en un rango (cierre: subieron hoy). */
+	listReviewLogs(
+		learnerId: string,
+		filter: { from: Date; to: Date }
+	): Promise<PlanningReviewLogEntry[]>;
+}
+
+/** Catálogo PHaVE (content `getContent().phave.list()`), lo mínimo para la cola. */
+export interface PlanningPhaveSense {
+	senseId: string;
+	lexicalItemId: string;
+	verb: string;
+	displayVerb: string;
+	lemma: string;
+	rank: number;
+	sense: number;
+	band: number;
+}
+
+export interface PlanningPhaveGateway {
+	loadCatalog(): Promise<PlanningPhaveSense[]>;
+}
+
+/** Fila de `planning.practice_sessions` (H-204; una por aprendiz y día local). */
+export interface PracticeSessionRecord {
+	id: string;
+	learnerId: string;
+	localDay: string;
+	startedAt: string;
+	lastActiveAt: string;
+	reviewFinishedAt: string | null;
+	closedAt: string | null;
+	oneChunkItemId: string | null;
+	createdAt: string;
+}
+
+export interface PracticeSessionPatch {
+	reviewFinishedAt?: string | null;
+	closedAt?: string | null;
+	oneChunkItemId?: string | null;
+	lastActiveAt?: string;
 }
 
 export interface PlanningScoreBandRecord {
@@ -137,6 +234,7 @@ export interface PlanningLearnerDeletion {
 	planSnapshots: number;
 	planAdjustments: number;
 	slotCompletions: number;
+	practiceSessions: number;
 }
 
 export interface PlanningRepository {
@@ -152,6 +250,23 @@ export interface PlanningRepository {
 	 * las tablas de planning; devuelve conteos.
 	 */
 	deleteAllForLearner(learnerId: string): Promise<PlanningLearnerDeletion>;
+
+	/** H-204: sesión de práctica del aprendiz para un día local. */
+	findPracticeSession(learnerId: string, localDay: string): Promise<PracticeSessionRecord | null>;
+	/** H-204: crea la sesión del día si no existe (idempotente por learner+local_day). */
+	createPracticeSessionIfAbsent(input: {
+		id: string;
+		learnerId: string;
+		localDay: string;
+		startedAt: string;
+		createdAt: string;
+	}): Promise<PracticeSessionRecord>;
+	/** H-204: actualiza review_finished_at / closed_at / one_chunk_item_id / last_active_at. */
+	updatePracticeSession(
+		learnerId: string,
+		localDay: string,
+		patch: PracticeSessionPatch
+	): Promise<PracticeSessionRecord | null>;
 }
 
 export interface PlanningClock {

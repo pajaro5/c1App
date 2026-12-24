@@ -123,3 +123,25 @@ export async function reviewFsrsCardWithLog(
 	});
 	return { card: serializeCard(result.card), revlog: result.revlog };
 }
+
+/**
+ * Retrievability de una tarjeta en `now` (0–1; H-202 ordena el repaso por
+ * menor retrievability primero). Tarjeta nueva (state 0 / sin repasos) → 0
+ * (es la que menos se recuerda). Usa la curva de olvido de FSRS-6 del
+ * scheduler (`model.forgettingCurve`), con `elapsedDays` desde `lastReviewAt`.
+ */
+export async function cardRetrievability(
+	stored: StoredFsrsCard,
+	now: Date,
+	options: FsrsOptions = {}
+): Promise<number> {
+	if (stored.state === 0 || stored.reps === 0 || !stored.lastReviewAt) return 0;
+	const scheduler = await schedulerFor(options.enableFuzz ?? true);
+	const elapsedDays = Math.max(
+		0,
+		(now.getTime() - new Date(stored.lastReviewAt).getTime()) / 86_400_000
+	);
+	const memoryState = { stability: stored.stability, difficulty: stored.difficulty };
+	const value = scheduler.model.forgettingCurve(memoryState, elapsedDays);
+	return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
+}

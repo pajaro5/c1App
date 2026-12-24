@@ -208,6 +208,22 @@ export interface GuidedTask {
   reflection?: string | null;
 }
 
+/** Resumen de la sesión diaria (H-204) que el load de Today expone. */
+export interface TodaySession {
+  /** 'ready' | 'in_progress' | 'done' (string para tolerar estados futuros). */
+  state?: string;
+  /** T (minutos objetivo de sesión). */
+  targetMinutes?: number;
+  /** Tope duro 1,2 × T (RN-03); lo aplica el servidor. */
+  capMinutes?: number;
+  /** Duración estimada de la sesión, para el preview. */
+  estimatedMinutes?: number;
+  /** Turnos de repaso de la sesión. */
+  reviewCount?: number;
+  /** "Bloque del día" en R1 (p. ej. las tareas guiadas). */
+  blockLabel?: string | null;
+}
+
 export interface TodayData {
   displayName?: string | null;
   localDate?: string | null;
@@ -215,6 +231,9 @@ export interface TodayData {
   tasks?: GuidedTask[] | null;
   goal?: { target?: number | null } | null;
   saved?: boolean;
+  /** Bloques aún no disponibles (hoy: block2, block3) → aviso de plan provisional. */
+  blocksPending?: string[] | null;
+  session?: TodaySession | null;
 }
 
 export interface TodayActionData {

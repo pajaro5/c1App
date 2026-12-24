@@ -366,6 +366,15 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2):
   real). El CI real de esta tanda se ejecutará al subir `feat/phase2-fixes` y
   abrir su PR. El reset de aprendices y sus entornos locales están en
   [`operacion.md`](./operacion.md).
+- **H-201 a H-204 (fase 3, rama `feat/h201-h204`), corrida final de QA en
+  solitario, todo verde:** `pnpm check` (svelte-check 0/0, eslint, arch
+  **147/0**), `content:validate` (**12 archivos**, incluye C-20
+  `practice/phave-practice.yaml`), `pnpm test` **643/643** (53 archivos,
+  ~169 s), `pnpm test:e2e` **20 tests en 9 archivos → 19 passed + 1 skipped**
+  (~5,5 min; `session.e2e.ts` 1/1) y `pnpm build` OK. Migraciones nuevas
+  `0006_learner_attempts` (`attempts`, `review_logs`) y `0007_planning`
+  (`practice_sessions`), aplicadas en `c1` y `c1_test`; CI en el PR de la rama.
+  H-204 deja `captured` (PHaVE nuevo) fuera de la sesión hasta H-207.
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de
   ejemplo.
