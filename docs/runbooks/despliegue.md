@@ -332,7 +332,7 @@ base a una copia previa ([`restauracion.md`](./restauracion.md)).
 
 ## 9. Qué está verificado y qué no (sin credenciales)
 
-Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2):
+Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–H-204):
 
 - **CI en GitHub Actions real:** los PR #43 (`feat/r0`) y #44 (`feat/r1`)
   ejecutaron `CI` con resultado **success** en sus tres jobs: `Check`
@@ -376,8 +376,10 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2):
   (~5,5 min; `session.e2e.ts` 1/1) y `pnpm build` OK. Migraciones nuevas
   `0006_learner_attempts` (`attempts`, `review_logs`) y
   `0007_planning_sessions` (`practice_sessions`), aplicadas en `c1` y `c1_test`;
-  CI real en el PR #47. H-204 deja `captured` (PHaVE nuevo) fuera de la sesión
-  hasta H-207.
+  CI real en el PR #47 (run 51482602391, **success** en Check, Tests y E2E,
+  incluidas las migraciones 0000–0007 y `content:import phave`). El run anterior
+  (51482130188) quedó cancelado por la concurrencia al subir este commit, no por
+  fallo. H-204 deja `captured` (PHaVE nuevo) fuera de la sesión hasta H-207.
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de
   ejemplo.

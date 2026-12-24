@@ -29,8 +29,9 @@ skipped; `phase2.e2e.ts` 1/1). La tanda H-201–H-204 (rama `feat/h201-h204`) es
 verificada en la corrida final de QA en solitario: `pnpm check` verde
 (svelte-check 0/0, eslint, arch 147/0), `content:validate` 12 archivos,
 `pnpm test` **643/643** (53 archivos) y `pnpm test:e2e` **20 tests en 9 archivos
-→ 19 passed + 1 skipped** (`session.e2e.ts` 1/1); su CI real se ejecutará al
-subir la rama y abrir el PR. El deploy es **manual** (`workflow_dispatch`; un
+→ 19 passed + 1 skipped** (`session.e2e.ts` 1/1); su CI real se ejecutó en el
+PR #47 (run 51482602391, **success** en Check, Tests y E2E). El deploy es
+**manual** (`workflow_dispatch`; un
 push o merge a `main` no despliega) e incluye migraciones 0000–0007 +
 `content:import phave` idempotente.
 
