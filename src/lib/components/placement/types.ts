@@ -65,7 +65,14 @@ export interface VocabWordItem {
 export interface VocabPhrasalItem {
   kind?: 'phrasal';
   id: string;
+  /** Verbo PHaVE base de 2 palabras (dato; no se pinta como encabezado). */
   verb: string;
+  /**
+   * Forma completa a mostrar en el encabezado (#192): verbo + partícula cuando
+   * la frase la usa (p. ej. verbo de 3 palabras). El servidor la manda siempre;
+   * el fallback a `verb` cubre sesiones/ítems antiguos sin el campo.
+   */
+  displayVerb?: string | null;
   context: string;
   options: string[];
 }

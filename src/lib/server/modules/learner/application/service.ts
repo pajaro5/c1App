@@ -51,6 +51,7 @@ import type {
 	Clock,
 	IdGenerator,
 	LearnerItemRecord,
+	LearnerLearningDeletion,
 	LearnerProfileRecord,
 	LearnerRepository,
 	NewLearnerItemInput,
@@ -594,6 +595,16 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		return item ? toItemView(item) : null;
 	}
 
+	/**
+	 * #190 (reset de progreso): borra ítems y perfil del aprendiz en una
+	 * transacción. No es un caso de uso HTTP directo: lo llama el orquestador
+	 * `learner-reset` después de comprobar flag, rol y propiedad. Idempotente.
+	 */
+	async function deleteLearnerData(learnerId: string): Promise<LearnerLearningDeletion> {
+		const learner = assertLearnerId(learnerId);
+		return repository.deleteAllForLearner(learner);
+	}
+
 	return {
 		// H-105
 		getSelfAssessmentInstrument,
@@ -609,7 +620,9 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		recordRecognitionSuccess,
 		seedRecognizedFromPlacement,
 		listLearnerItems,
-		getLearnerItem
+		getLearnerItem,
+		// #190 (reset de progreso; orquestado por learner-reset)
+		deleteLearnerData
 	};
 }
 

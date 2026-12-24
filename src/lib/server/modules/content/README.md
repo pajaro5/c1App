@@ -114,11 +114,29 @@ por defecto:
       tipográficos → `'`, espacios colapsados, trim, minúsculas).
     - Part 5 exige `passage` que referencia un id de `passages` (cada pasaje con
       `id`/`title`/`text`; ids únicos).
-  - `phave-recognition.yaml`: 20 ítems (10 banda 1 y 10 banda 2), `band =
-    ceil(rank/25)`, `sense` 1–4, opciones/respuesta en rango. La `subskill` es
-    **de archivo** y la heredan todos los ítems; si falta, se reporta por ítem.
-    `exam_target` (`UoE Part 1`…) se usa para comprobar la parte si se puede
-    interpretar.
+  - `phave-recognition.yaml` (#191/#192): 20 ítems (10 banda 1 y 10 banda 2),
+    `band = ceil(rank/25)`, `sense` 1–4. Se contrasta con la PHaVE List oficial
+    (`docs/referencias/phave/phave-list-2014.json`): `(rank, verb, sense, band)`
+    deben existir y coincidir. `verb` es el verbo PHaVE base de 2 palabras;
+    `display_verb` (opcional) es la forma a mostrar = `verb` + 1 partícula
+    (3 palabras); el loader la expone como `displayVerb`. **Regla de partícula:**
+    si la definición de la acepción lleva marcador `(+ X)` (p. ej. `(+ with)`),
+    `display_verb` es obligatorio y debe ser `${verb} ${X}`, y la frase debe usar
+    esa forma completa; si la acepción no tiene marcador, `display_verb` no debe
+    estar. La frase no puede usar una partícula extra no mostrada (`up`, `down`,
+    `out`, `off`, `back`, `away`, `apart`, `aside`, `ahead`, `together`…), con
+    **excepción declarada para preposiciones normales** (`NORMAL_PREPOSITIONS`:
+    p. ej. `turn out to be`, `held up by an accident`, `going on in the street`);
+    la excepción no exime de mostrar la partícula marcada por PHaVE. La regla
+    asume verbo y partícula(s) contiguos en la frase (como en los 20 ítems).
+    Opciones: exactamente 4, únicas, con forma de frase verbal (sin fórmulas
+    «Said to …» ni «!»); los 3 distractores son definiciones de la PHaVE List de
+    la misma banda; la definición correcta no puede aparecer en campos visibles
+    (`verb`, `display_verb`, `context`, `instructions`) y es literal de PHaVE.
+    La `subskill` es **de archivo** y la heredan todos los ítems; si falta, se
+    reporta por ítem. `exam_target` (`UoE Part 1`…) se usa para comprobar la
+    parte si se puede interpretar. v1.1.0: 4 ítems con `display_verb`,
+    `validated_by: ai:item-review-v1`.
   - `listening.yaml`: extractos con `part` 1–4; cada ítem con subdestreza
     `validated` de `L{part}`.
   - `production-prompts.yaml`: `writing` (`W{part}`), `speaking.long_turn` y
@@ -229,8 +247,10 @@ lo consumen lo cablean en su propio composition root (p. ej.
 - `tests/integration/content/**` (este módulo): H-101 import/errores/
   idempotencia/learnability/resolveSenses, H-103 Task/ExamTarget +
   `content:validate` + `assert_item_has_subskill`, releases, H-107 banco
-  C-01/C-02 y reglas de calificación/normalización, H-108 tareas guiadas
-  (`h107-routing-content.test.ts`, `h108-guided-tasks.test.ts`; sin BD). Los
+  C-01/C-02 y reglas de calificación/normalización, H-108 tareas guiadas,
+  #191/#192 `display_verb` + regla de partícula/preposiciones/opciones PHaVE
+  (`h107-routing-content.test.ts`, `h108-guided-tasks.test.ts`,
+  `h192-phave-display.test.ts`; sin BD). Los
   que tocan BD usan solo `TEST_DATABASE_URL` y el advisory lock
   `c1app-r1-integration` (mismo que QA); truncan únicamente tablas `content`
   (con CASCADE; `vitest` corre con `fileParallelism: false`).

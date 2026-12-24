@@ -1,0 +1,76 @@
+/**
+ * Reset de progreso (#190) — composition root para la app y reexport del
+ * núcleo script-safe (`src/lib/server/learner-reset.ts`).
+ *
+ * - El CLI (`pnpm learner:reset`) importa `createLearnerResetFor` e
+ *   `isLearnerResetAllowed` del núcleo (`$lib/server/learner-reset` en la app;
+ *   `../src/lib/server/learner-reset` desde scripts): no pasa por este archivo,
+ *   que carga los composition roots de la app con alias `$lib`.
+ * - Las rutas usan `getLearnerReset()`: orquestador sobre `getAssessment()`,
+ *   `getLearner()`, `getPlanning()` y `getIdentity()` (los mismos singletons
+ *   de la app). El flag se lee en cada llamada desde `process.env`.
+ */
+import {
+	createLearnerResetService,
+	isLearnerResetAllowed,
+	type LearnerResetService
+} from '../learner-reset';
+
+let servicePromise: Promise<LearnerResetService> | null = null;
+
+async function buildAppService(): Promise<LearnerResetService> {
+	const [assessmentModule, learnerModule, planningModule, identityModule] = await Promise.all([
+		import('./assessment'),
+		import('../learner'),
+		import('./planning'),
+		import('./identity')
+	]);
+	const { getAssessment } = assessmentModule;
+	const { getLearner } = learnerModule;
+	const { getPlanning } = planningModule;
+	const { getIdentity } = identityModule;
+	return createLearnerResetService({
+		assessment: {
+			deleteLearnerData: (learnerId) => getAssessment().deleteLearnerData(learnerId)
+		},
+		learner: {
+			deleteLearnerData: (learnerId) => getLearner().deleteLearnerData(learnerId)
+		},
+		planning: {
+			deleteLearnerData: (learnerId) => getPlanning().deleteLearnerData(learnerId)
+		},
+		identity: {
+			findAccountByEmail: (rawEmail) => getIdentity().findAccountByEmail(rawEmail),
+			recordLearnerProgressReset: (input) => getIdentity().recordLearnerProgressReset(input)
+		},
+		isAllowed: () => isLearnerResetAllowed()
+	});
+}
+
+/** Orquestador del reset para las rutas de la app (singleton perezoso). */
+export async function getLearnerReset(): Promise<LearnerResetService> {
+	if (!servicePromise) servicePromise = buildAppService();
+	return servicePromise;
+}
+
+/** Solo para tests: descarta la instancia cacheada. */
+export function resetLearnerReset(): void {
+	servicePromise = null;
+}
+
+export {
+	createLearnerResetFor,
+	createLearnerResetService,
+	isLearnerResetAllowed,
+	LearnerResetUnavailableError
+} from '../learner-reset';
+export type {
+	CreateLearnerResetForOptions,
+	LearnerResetByEmailOutcome,
+	LearnerResetCountsByTable,
+	LearnerResetIdentityGateway,
+	LearnerResetOptions,
+	LearnerResetResult,
+	LearnerResetService,
+	LearnerResetSource
+} from '../learner-reset';

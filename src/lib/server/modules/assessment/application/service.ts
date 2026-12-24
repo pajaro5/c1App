@@ -47,6 +47,7 @@ import {
 	type Stage1Part
 } from '../domain/stage1';
 import type {
+	AssessmentLearnerDeletion,
 	Clock,
 	EstimateRecord,
 	IdGenerator,
@@ -73,7 +74,10 @@ export interface VocabWordItemView {
 export interface VocabPhrasalItemView {
 	kind: 'phrasal';
 	id: string;
+	/** Verbo PHaVE base de 2 palabras. */
 	verb: string;
+	/** #192 · Forma completa a mostrar en el encabezado (`verb` si no hay extra). */
+	displayVerb: string;
 	context: string;
 	/** Cuatro opciones en orden fijo; no incluye cuál es la correcta. */
 	options: string[];
@@ -176,10 +180,13 @@ export interface AssessmentService {
 	): Promise<SubmitStage1Outcome>;
 	/** H-108: estimaciones vigentes para planning y PlacementResult (null si bloque 1 incompleto). */
 	getPlanningEstimates(learnerId: string): Promise<PlanningEstimates | null>;
+	/** #190 (reset de progreso): borra sesiones, estimaciones y observaciones del aprendiz. */
+	deleteLearnerData(learnerId: string): Promise<AssessmentLearnerDeletion>;
 }
 
 const BLOCK_ONE = 1 as const;
 const VOCAB_SCORE_VERSION_SEED = 'vocab-v1';
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function hasOwn(record: Record<string, unknown>, key: string): boolean {
 	return Object.prototype.hasOwnProperty.call(record, key);
@@ -466,6 +473,7 @@ export function createAssessmentService(deps: AssessmentServiceDeps): Assessment
 						kind: 'phrasal',
 						id: nextPhrase.id,
 						verb: nextPhrase.verb,
+						displayVerb: nextPhrase.displayVerb,
 						context: nextPhrase.context,
 						options: [...nextPhrase.options]
 					}
@@ -801,6 +809,19 @@ export function createAssessmentService(deps: AssessmentServiceDeps): Assessment
 		return session?.result ?? null;
 	}
 
+	/**
+	 * #190 (reset de progreso): borra sesiones de evaluación inicial,
+	 * estimaciones y observaciones del aprendiz en una transacción. No es un
+	 * caso de uso HTTP directo: lo llama el orquestador `learner-reset` tras
+	 * comprobar flag, rol y propiedad. Idempotente.
+	 */
+	async function deleteLearnerData(learnerId: string): Promise<AssessmentLearnerDeletion> {
+		if (typeof learnerId !== 'string' || !UUID_PATTERN.test(learnerId)) {
+			throw new Error('assessment: learnerId no válido para el reset de progreso');
+		}
+		return repository.deleteAllForLearner(learnerId);
+	}
+
 	return {
 		getPlacementState,
 		getVocabView,
@@ -808,6 +829,7 @@ export function createAssessmentService(deps: AssessmentServiceDeps): Assessment
 		getPlacementResult,
 		getStage1View,
 		submitStage1Answer,
-		getPlanningEstimates
+		getPlanningEstimates,
+		deleteLearnerData
 	};
 }

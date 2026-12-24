@@ -132,6 +132,13 @@ export interface UpsertCompletionInput {
 	completedAt: string;
 }
 
+/** Conteos por tabla del borrado de datos de planning de un aprendiz (#190). */
+export interface PlanningLearnerDeletion {
+	planSnapshots: number;
+	planAdjustments: number;
+	slotCompletions: number;
+}
+
 export interface PlanningRepository {
 	findLatestSnapshot(learnerId: string, weekStart: string): Promise<PlanSnapshotRecord | null>;
 	listSnapshotsForWeeks(learnerId: string, weekStarts: string[]): Promise<PlanSnapshotRecord[]>;
@@ -139,6 +146,12 @@ export interface PlanningRepository {
 	listActiveAdjustments(learnerId: string, onDate: string): Promise<PlanAdjustmentRecord[]>;
 	listCompletions(learnerId: string, planSnapshotId: string): Promise<SlotCompletionRecord[]>;
 	upsertCompletion(input: UpsertCompletionInput): Promise<SlotCompletionRecord>;
+	/**
+	 * #190 (reset de progreso del aprendiz): borra en una transacción las
+	 * completions, los ajustes y los snapshots del plan del aprendiz. Solo toca
+	 * las tablas de planning; devuelve conteos.
+	 */
+	deleteAllForLearner(learnerId: string): Promise<PlanningLearnerDeletion>;
 }
 
 export interface PlanningClock {

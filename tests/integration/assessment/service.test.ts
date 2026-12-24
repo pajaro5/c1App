@@ -49,6 +49,8 @@ const PHAVE_ITEMS: PlacementPhaveContent['items'] = [
 	...Array.from({ length: 10 }, (_, i) => ({
 		id: `PV-${String(i + 1).padStart(2, '0')}`,
 		verb: `verb-${i + 1}`,
+		// #192: un ítem sintético con forma de 3 palabras; el resto, verbo base.
+		displayVerb: i === 1 ? `verb-${i + 1} extra` : `verb-${i + 1}`,
 		sense: 1,
 		rank: i + 1,
 		band: 1,
@@ -59,6 +61,7 @@ const PHAVE_ITEMS: PlacementPhaveContent['items'] = [
 	...Array.from({ length: 10 }, (_, i) => ({
 		id: `PV-${String(i + 11).padStart(2, '0')}`,
 		verb: `verb-${i + 11}`,
+		displayVerb: `verb-${i + 11}`,
 		sense: 1,
 		rank: 26 + i,
 		band: 2,
@@ -166,6 +169,30 @@ class FakePlacementRepository implements PlacementSessionRepository {
 			if (!latest.has(estimate.skill)) latest.set(estimate.skill, clone(estimate));
 		}
 		return [...latest.values()];
+	}
+
+	/** #190: borra en una transacción (aquí, en memoria) lo del aprendiz. */
+	async deleteAllForLearner(learnerId: string) {
+		let placementSessions = 0;
+		for (const key of [...this.store.keys()]) {
+			if (key.startsWith(`${learnerId}:`)) {
+				this.store.delete(key);
+				placementSessions += 1;
+			}
+		}
+		const beforeObservations = this.observations.length;
+		for (let i = this.observations.length - 1; i >= 0; i -= 1) {
+			if (this.observations[i]?.learnerId === learnerId) this.observations.splice(i, 1);
+		}
+		const beforeEstimates = this.estimates.length;
+		for (let i = this.estimates.length - 1; i >= 0; i -= 1) {
+			if (this.estimates[i]?.learnerId === learnerId) this.estimates.splice(i, 1);
+		}
+		return {
+			placementSessions,
+			estimates: beforeEstimates - this.estimates.length,
+			scoreObservations: beforeObservations - this.observations.length
+		};
 	}
 }
 
@@ -338,7 +365,14 @@ async function answerAllPhrases(
 		if (out.status !== 'ok' || out.view.phase !== 'phrases') break;
 		expect(out.view.progress.current).toBe(answered + 1);
 		expect(out.view.progress.total).toBe(20);
-		expect(Object.keys(out.view.item).sort()).toEqual(['context', 'id', 'kind', 'options', 'verb']);
+		expect(Object.keys(out.view.item).sort()).toEqual([
+			'context',
+			'displayVerb',
+			'id',
+			'kind',
+			'options',
+			'verb'
+		]);
 		expect(out.view.item.kind).toBe('phrasal');
 		expect(out.view.item.options).toHaveLength(4);
 		expect(JSON.stringify(out.view)).not.toContain('"answer"');
@@ -346,6 +380,9 @@ async function answerAllPhrases(
 		const item = PHAVE_ITEMS.find((candidate) => candidate.id === currentItemId);
 		expect(item).toBeTruthy();
 		if (!item) throw new Error('item not found');
+		// #192: la vista expone la forma completa; `verb` sigue siendo la base.
+		expect(out.view.item.verb).toBe(item.verb);
+		expect(out.view.item.displayVerb).toBe(item.displayVerb);
 		const position = seen[item.band as 1 | 2];
 		seen[item.band as 1 | 2] += 1;
 		const limit = item.band === 1 ? correct.band1 : correct.band2;
@@ -919,5 +956,78 @@ describe('H-107/H-108 · etapa 1, siembra de estimaciones y estado', () => {
 		expect(JSON.stringify(part5.view)).not.toMatch(
 			/"(answer|answerIndex|answer_text|acceptedAnswers|explanation)"/i
 		);
+	});
+});
+
+/* ------------------------------------------------------------------------- */
+/* #192 · forma a mostrar del verbo PHaVE y sesiones 1.0.0                   */
+/* ------------------------------------------------------------------------- */
+
+describe('#192 · PHaVE: displayVerb en la vista y resultados 1.0.0 sin recalcular', () => {
+	it('la fase phrases expone verb base + displayVerb (forma completa) y nunca answer', async () => {
+		const h = harness();
+		await answerAllWords(h.service, []);
+		const first = await h.service.getVocabView(LEARNER);
+		expect(first.status).toBe('ok');
+		if (first.status !== 'ok' || first.view.phase !== 'phrases') throw new Error('expected phrases');
+		expect(first.view.item.id).toBe('PV-01');
+		expect(first.view.item.verb).toBe('verb-1');
+		expect(first.view.item.displayVerb).toBe('verb-1');
+
+		// PV-02 es el ítem sintético con forma de 3 palabras: el encabezado usa la completa.
+		expect(await h.service.submitAnswer(LEARNER, { itemId: 'PV-01', answer: '0' })).toEqual({
+			status: 'ok'
+		});
+		const second = await h.service.getVocabView(LEARNER);
+		expect(second.status).toBe('ok');
+		if (second.status !== 'ok' || second.view.phase !== 'phrases') throw new Error('expected phrases');
+		expect(second.view.item.id).toBe('PV-02');
+		expect(second.view.item.verb).toBe('verb-2');
+		expect(second.view.item.displayVerb).toBe('verb-2 extra');
+		expect(JSON.stringify(second.view)).not.toMatch(
+			/"(answer|answerIndex|acceptedAnswers|explanation)"/i
+		);
+	});
+
+	it('sesión H-106 completada con banco 1.0.0: resultado y vista no se recalculan con el banco 1.1.0', async () => {
+		const h = harness();
+		await answerAllWords(h.service, []);
+		await answerAllPhrases(h.service, { band1: 10, band2: 10 });
+
+		const resultBefore = await h.service.getPlacementResult(LEARNER);
+		const viewBefore = await h.service.getVocabView(LEARNER);
+		const storedBefore = structuredClone(h.repo.store.get(`${LEARNER}:1`)!.result);
+		expect(resultBefore?.phave?.initialBand).toBe(3);
+
+		// Nuevo banco 1.1.0: cambia la forma a mostrar; no debe re-puntuar ni re-sembrar.
+		const updatedPhave: PlacementPhaveContent = {
+			version: 'test-v1.1.0',
+			items: PHAVE_ITEMS.map((item) => ({
+				...item,
+				displayVerb: `${item.verb} extra`
+			}))
+		};
+		let sequence = 500;
+		const serviceWithNewBank = createAssessmentService({
+			repository: h.repo,
+			content: {
+				loadVocabulary: () => content.loadVocabulary(),
+				loadPhave: async () => updatedPhave,
+				loadStage1: () => content.loadStage1()
+			},
+			contentDirectory: new FakeContentDirectory(h.learner),
+			learner: h.learner,
+			clock: { now: () => new Date('2026-12-23T16:00:00Z') },
+			ids: {
+				next: () => `00000000-0000-7000-8000-${String(++sequence).padStart(12, '0')}`
+			}
+		});
+
+		const viewAfter = await serviceWithNewBank.getVocabView(LEARNER);
+		const resultAfter = await serviceWithNewBank.getPlacementResult(LEARNER);
+		expect(viewAfter).toEqual(viewBefore); // fase result: se lee lo guardado
+		expect(resultAfter).toEqual(resultBefore);
+		expect(h.repo.store.get(`${LEARNER}:1`)!.result).toEqual(storedBefore);
+		expect(h.seeds).toHaveLength(1); // no se re-siembra
 	});
 });

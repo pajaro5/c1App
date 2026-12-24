@@ -1,13 +1,14 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import type { SubmitFunction } from '@sveltejs/kit';
+  import { tick } from 'svelte';
   import ProfileForm from '$lib/components/placement/ProfileForm.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Link from '$lib/components/ui/Link.svelte';
   import { enhancedForm } from '$lib/client/enhance';
-  import { copy } from '$lib/i18n';
+  import { copy, resetErrorText } from '$lib/i18n';
   import type {
     GoalsValues,
     InterestOption,
@@ -15,8 +16,11 @@
   } from '$lib/components/placement/types';
 
   // Contrato con src/routes/account/+page.server.ts (auth-dev):
-  // load → { user, goals, interestsOptions, saved }; learner tiene goals y
-  // action ?/goals (fallo { goalsError, values }); ?/signout sigue igual.
+  // load → { user, goals, interestsOptions, saved, resetAvailable, resetDone };
+  // learner tiene goals y actions ?/goals (fallo { goalsError, values }),
+  // ?/signout y ?/reset (#190; éxito 303 a /account?reset=1, fallo
+  // { resetError }). La sección de reset solo existe si el load expone
+  // resetAvailable === true (flag ALLOW_LEARNER_RESET) y el rol es learner.
   interface AccountUser {
     email?: string;
     role?: string;
@@ -28,17 +32,23 @@
     goals?: GoalsValues | null;
     interestsOptions?: InterestOption[] | null;
     saved?: boolean;
+    resetAvailable?: boolean;
+    resetDone?: boolean;
   }
 
   interface AccountForm {
     goalsError?: string;
     values?: PlacementFormValues;
     signoutError?: string;
+    resetError?: string;
   }
 
   let { data, form }: { data: AccountData; form: AccountForm | null } = $props();
 
-  let pending = $state(false);
+  let signOutPending = $state(false);
+  let resetPending = $state(false);
+  /** Paso 2 del reset: confirmación inline visible antes de enviar `?/reset`. */
+  let confirming = $state(false);
   /** El usuario ha editado las metas: el aviso de "guardado" anterior ya no aplica. */
   let goalsDirty = $state(false);
 
@@ -48,28 +58,86 @@
     role ? ((copy.account.roles as Record<string, string>)[role] ?? role) : ''
   );
   const goals = $derived(data.goals ?? null);
+  /** Solo learner y solo si el servidor expone el flag; con flag off no se pinta. */
+  const canReset = $derived(data.resetAvailable === true && role === 'learner');
+  const resetError = $derived(resetPending ? null : resetErrorText(form?.resetError));
 
   const signOutSubmit: SubmitFunction = ({ cancel }) => {
-    if (pending) {
+    if (signOutPending) {
       cancel();
       return;
     }
-    pending = true;
+    signOutPending = true;
     return async ({ update }) => {
       try {
         await update();
       } finally {
-        pending = false;
+        signOutPending = false;
       }
     };
   };
 
   const signOutForm = enhancedForm(signOutSubmit);
+
+  /** Paso 1 → 2: muestra la confirmación y lleva el foco al botón de confirmar
+      (que describe el aviso con aria-describedby, para que el lector lo lea). */
+  function startReset() {
+    confirming = true;
+    void tick().then(() => {
+      document.getElementById('reset-submit')?.focus();
+    });
+  }
+
+  /** Cancelar (botón o Escape): cierra y devuelve el foco al botón inicial. */
+  function cancelReset() {
+    if (resetPending) return;
+    confirming = false;
+    void tick().then(() => {
+      document.getElementById('reset-trigger')?.focus();
+    });
+  }
+
+  /** Escape cierra la confirmación (solo mientras está abierta). */
+  function onWindowKeydown(event: KeyboardEvent) {
+    if (!confirming || event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelReset();
+  }
+
+  const resetSubmit: SubmitFunction = ({ cancel }) => {
+    if (resetPending) {
+      cancel();
+      return;
+    }
+    resetPending = true;
+    return async ({ result, update }) => {
+      try {
+        if (result.type === 'redirect') {
+          // Éxito: el servidor redirige a /account?reset=1; se cierra la
+          // confirmación y el load mostrará el aviso de éxito.
+          confirming = false;
+          await update();
+        } else if (result.type === 'failure') {
+          // Se conserva la confirmación abierta para reintentar.
+          await update({ reset: false });
+        } else {
+          await update();
+        }
+      } finally {
+        resetPending = false;
+      }
+    };
+  };
+
+  const resetForm = enhancedForm(resetSubmit);
 </script>
 
 <svelte:head>
   <title>Account · C1 Advanced</title>
 </svelte:head>
+
+<svelte:window onkeydown={onWindowKeydown} />
 
 <!-- Aprendiz: en escritorio el contenido usa la variante learner con ancho de
      Account (64rem); sin metas (tutor/admin) se queda en columna de 40rem. -->
@@ -78,11 +146,25 @@
     <h1>{copy.account.title}</h1>
 
     {#if email}
-      <!-- DOM: detalles → metas → sign out. En móvil/tablet se apila en ese
-           orden; en escritorio, CSS grid coloca detalles y sign out a la
-           izquierda y las metas a la derecha sin cambiar el orden del teclado. -->
+      {#if canReset && data.resetDone}
+        <Alert tone="success">{copy.account.reset.saved}</Alert>
+        <p class="account__reset-next">
+          <Link href={resolve('/app')} standalone>{copy.account.reset.savedCta}</Link>
+        </p>
+      {/if}
+
+      <!-- DOM: detalles → metas → sign out → reset. En móvil/tablet se apila en
+           ese orden; en escritorio, CSS grid coloca detalles y sign out a la
+           izquierda, las metas a la derecha y el reset debajo, sin cambiar el
+           orden del teclado. -->
       <div
-        class={['account__layout', goals && 'account__layout--split'].filter(Boolean).join(' ')}
+        class={[
+          'account__layout',
+          goals && 'account__layout--split',
+          canReset && 'account__layout--reset'
+        ]
+          .filter(Boolean)
+          .join(' ')}
       >
         <dl class="account__details">
           <div class="account__row">
@@ -125,10 +207,76 @@
           {#if form?.signoutError}
             <Alert tone="error">{copy.account.signOutError}</Alert>
           {/if}
-          <Button type="submit" variant="secondary" fullWidth loading={pending}>
+          <Button type="submit" variant="secondary" fullWidth loading={signOutPending}>
             {copy.account.signOut}
           </Button>
         </form>
+
+        <!-- #190 · Reset de progreso de prueba: solo si el load expone
+             resetAvailable y el rol es learner. Confirmación en dos pasos
+             inline (sin diálogo modal): el primer botón no envía nada. -->
+        {#if canReset}
+          <section class="account__reset" aria-labelledby="reset-title">
+            <h2 class="account__reset-title" id="reset-title">{copy.account.reset.title}</h2>
+
+            {#if !confirming}
+              <p class="account__reset-intro">{copy.account.reset.intro}</p>
+              <div class="account__reset-actions">
+                <Button
+                  id="reset-trigger"
+                  type="button"
+                  variant="secondary"
+                  class="account__reset-danger"
+                  onclick={startReset}
+                >
+                  {copy.account.reset.button}
+                </Button>
+              </div>
+            {:else}
+              <div
+                class="account__reset-confirm"
+                id="reset-confirm"
+                role="group"
+                aria-labelledby="reset-confirm-title"
+                aria-describedby="reset-confirm-text"
+                tabindex="-1"
+              >
+                <h3 class="account__reset-confirm-title" id="reset-confirm-title">
+                  {copy.account.reset.confirmTitle}
+                </h3>
+                <p class="account__reset-warning" id="reset-confirm-text">
+                  {copy.account.reset.confirmText}
+                </p>
+                <form method="POST" action="?/reset" {@attach resetForm}>
+                  {#if resetError}
+                    <Alert tone="error">{resetError}</Alert>
+                  {/if}
+                  <div class="account__reset-actions">
+                    <Button
+                      id="reset-submit"
+                      type="submit"
+                      variant="secondary"
+                      class="account__reset-danger"
+                      aria-describedby="reset-confirm-text"
+                      loading={resetPending}
+                    >
+                      {copy.account.reset.confirmCta}
+                    </Button>
+                    <Button
+                      id="reset-cancel"
+                      type="button"
+                      variant="ghost"
+                      onclick={cancelReset}
+                      disabled={resetPending}
+                    >
+                      {copy.account.reset.cancel}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            {/if}
+          </section>
+        {/if}
       </div>
     {:else}
       <Alert tone="info">{copy.account.unavailable}</Alert>
@@ -158,8 +306,13 @@
     gap: var(--space-3);
   }
 
-  /* Escritorio (≥64rem): cuenta + sign out a la izquierda (18rem) y metas a la
-     derecha. El grid usa el mismo orden de DOM; `auto 1fr` mantiene Sign out
+  .account__reset-next {
+    margin: 0;
+  }
+
+  /* Escritorio (≥64rem): cuenta + sign out a la izquierda (18rem), metas a la
+     derecha y, si el flag de reset está activo, su sección debajo a todo el
+     ancho. El grid usa el mismo orden de DOM; `auto 1fr` mantiene Sign out
      justo debajo de los datos de cuenta aunque las metas sean más altas. */
   @media (min-width: 64rem) {
     .account__layout--split {
@@ -184,6 +337,100 @@
     .account__layout--split .account__goals {
       grid-area: goals;
     }
+
+    .account__layout--split.account__layout--reset {
+      grid-template-rows: auto 1fr auto;
+      grid-template-areas:
+        'details goals'
+        'signout goals'
+        'reset reset';
+    }
+
+    .account__layout--split .account__reset {
+      grid-area: reset;
+    }
+  }
+
+  /* #190 · Zona de reset: acción destructiva, con confirmación inline. */
+  .account__reset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+    min-inline-size: 0;
+  }
+
+  .account__reset-title {
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-tight);
+  }
+
+  .account__reset-intro {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .account__reset-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 48rem) {
+    .account__reset-actions {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+  }
+
+  /* Botón destructivo: variante secondary con el color de peligro del design
+     system; el texto ("Reset test progress" / "Yes, reset my progress") deja
+     claro lo que hace. */
+  .account__reset :global(.account__reset-danger) {
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+  }
+
+  .account__reset :global(.account__reset-danger):hover:not(:disabled),
+  .account__reset :global(.account__reset-danger):active:not(:disabled) {
+    border-color: var(--color-danger);
+    background: var(--color-surface-alt);
+    color: var(--color-danger);
+  }
+
+  .account__reset-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: var(--border-width-strong) solid var(--color-danger);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+  }
+
+  .account__reset-confirm form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .account__reset-confirm-title {
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .account__reset-warning {
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
   }
 
   .account__details {

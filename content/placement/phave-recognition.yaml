@@ -1,13 +1,15 @@
 # C-01 · Prueba PHaVE de reconocimiento (evaluación inicial, bloque 1, CU-02c, H-106)
 # 20 acepciones: 10 de la banda 1 y 10 de la banda 2 (así lo exige el Gherkin de H-106).
 # Frases de contexto ORIGINALES (redactadas por Claude), distintas de los ejemplos de la lista, para no evaluar con el mismo material que luego se enseña.
-# Opciones: la definición de la PHaVE List (Garnier y Schmitt, 2014; uso libre con cita, D8) y 3 distractores tomados de otras acepciones de la misma banda.
+# Opciones: la definición de la PHaVE List (Garnier y Schmitt, 2014; uso libre con cita, D8) y 3 distractores tomados de otras acepciones de la misma banda,
+# elegidos a mano: misma forma gramatical que la correcta, encajan en el contexto a primera vista y no la duplican en significado.
+# display_verb: forma completa del verbo cuando la frase usa 3 palabras (la acepción sigue ligada a `verb`, el verbo PHaVE base de 2 palabras, y conserva la cita PHaVE). El loader de assessment lo expone como `displayVerb` (si falta, se usa `verb`) y el encabezado de PlacementVocab muestra la forma completa. `content:validate` exige `display_verb` cuando la acepción PHaVE lleva partícula marcada `(+ X)` y comprueba que la frase use esa forma.
 # Resultado: acepción reconocida -> estado 'recognized'; banda inicial de siembra = primera banda con menos de 8/10 reconocidas.
-# Estado: validado por Pablo como experto (CU-41) el 2026-12-22.
-version: 1.0.0
+# Estado v1.1.0: distractores reescritos y revisados a ciegas (sin claves) por un subagente Claude, 20/20 coincidencias; revisión independiente de inglés por IA (DeepSeek-V4-Pro, `item-review-v1` adaptado, ADR-042) PASS 20/20, sin problemas bloqueantes. La definición correcta es literal de la PHaVE List (se restauró la redacción exacta en la acepción que se había parafraseado).
+version: 1.1.0
 status: validated
-validated_by: Pablo (experto, CU-41)
-validated_at: 2026-12-22
+validated_by: ai:item-review-v1
+validated_at: 2026-12-23
 source_list: phave-list-2014
 citation: "Garnier, M., & Schmitt, N. (2014). The PHaVE List. Language Teaching Research, 19(6), 645-666."
 subskill: RUE1.PHRV
@@ -21,24 +23,25 @@ items:
     band: 1
     context: "Everyone rushed to the window to see what was going on in the street."
     options:
-      - "Remove STH/SB from somewhere (container or abstract whole)"
-      - "Undertake or handle (role, task, responsibility, problem, issue)"
+      - "Enter a place or area (room, building)"
       - "Happen, take place"
       - "Become known or revealed after being kept secret"
-    answer: 2
+      - "Leave a room, building, car, or one’s home to go to a social event"
+    answer: 1
     status: validated
   - id: PV-02
     verb: "come up"
+    display_verb: "come up with"
     sense: 1
     rank: 4
     band: 1
     context: "After an hour of discussion, the team came up with a solution nobody had considered."
     options:
-      - "Said to encourage SB to try harder, or do or say STH"
-      - "Rise or cause to rise after lying in bed or sitting/kneeling"
-      - "Said to show SB disbelief, disagreement, or anger"
+      - "Direct attention toward STH (fact, idea, information)"
+      - "Undertake or handle (role, task, responsibility, problem, issue)"
       - "Bring forth or produce"
-    answer: 3
+      - "Stop doing or having STH; abandon (activity, belief, possession)"
+    answer: 2
     status: validated
   - id: PV-03
     verb: "come out"
@@ -47,11 +50,11 @@ items:
     band: 1
     context: "It later came out that the minister had known about the problem for months."
     options:
-      - "Undertake or handle (role, task, responsibility, problem, issue)"
       - "Become known or revealed after being kept secret"
-      - "Leave a place (room, building, container) or appear from it"
-      - "(Be coming up) Be happening soon (esp. be broadcast soon)"
-    answer: 1
+      - "Become available or released to the public (film, record, book)"
+      - "Return to a place or a conversation topic"
+      - "Become involved in a situation"
+    answer: 0
     status: validated
   - id: PV-04
     verb: "point out"
@@ -60,9 +63,9 @@ items:
     band: 1
     context: "My tutor pointed out that I always use the same three linking words."
     options:
-      - "Move from a standing position to a sitting position"
-      - "(Go out and do STH) Used as an intensifier, to highlight the active nature of what is being done"
-      - "Become involved in a situation"
+      - "Come to understand or determine STH"
+      - "Undertake or handle (role, task, responsibility, problem, issue)"
+      - "Establish or create STH; arrange for STH to happen or exist"
       - "Direct attention toward STH (fact, idea, information)"
     answer: 3
     status: validated
@@ -73,11 +76,11 @@ items:
     band: 1
     context: "The exam turned out to be much easier than we had feared."
     options:
+      - "Proceed to do or tackle STH after doing STH else"
+      - "Acquire or assume as one’s own (quality, meaning, colour, shape)"
       - "Prove or be discovered to happen or be"
       - "Form the whole of an amount or entity"
-      - "Rise or cause to rise after lying in bed or sitting/kneeling"
-      - "Acquire or assume as one’s own (quality, meaning, colour, shape)"
-    answer: 0
+    answer: 2
     status: validated
   - id: PV-06
     verb: "take on"
@@ -86,11 +89,11 @@ items:
     band: 1
     context: "She has taken on far too much work this term and is exhausted."
     options:
-      - "(Be coming up) Be happening soon (esp. be broadcast soon)"
       - "Undertake or handle (role, task, responsibility, problem, issue)"
-      - "Said to encourage SB to try harder, or do or say STH"
-      - "Obtain an official document or service from an authority"
-    answer: 1
+      - "Establish or create STH; arrange for STH to happen or exist"
+      - "Return to a place, time, situation, activity, conversation topic"
+      - "Direct attention toward STH (fact, idea, information)"
+    answer: 0
     status: validated
   - id: PV-07
     verb: "give up"
@@ -99,37 +102,38 @@ items:
     band: 1
     context: "He gave up sugar for a month to see whether he would sleep better."
     options:
+      - "Undertake or handle (role, task, responsibility, problem, issue)"
+      - "Discover STH; obtain knowledge of STH"
+      - "Get or take SB/STH from a place"
       - "Stop doing or having STH; abandon (activity, belief, possession)"
-      - "Said to encourage SB to try harder, or do or say STH"
-      - "Leave a container (vehicle, room, building) or make SB/STH leave a container"
-      - "Become known or revealed after being kept secret"
-    answer: 0
+    answer: 3
     status: validated
   - id: PV-08
     verb: "make up"
+    display_verb: "make up for"
     sense: 2
     rank: 17
     band: 1
-    context: "I missed the class on Monday, so I'll make up for it by studying on Saturday."
+    context: "I was rude to her yesterday, so I'm cooking dinner tonight to make up for it."
     options:
+      - "Come to understand or determine STH"
       - "Compensate for STH lacking, lost or missed"
-      - "Raise one’s eyes"
-      - "Move from a standing position to a sitting position"
-      - "Acquire or assume as one’s own (quality, meaning, colour, shape)"
-    answer: 0
+      - "Return to a place, position, state, activity, conversation topic"
+      - "Proceed to do or tackle STH after doing STH else"
+    answer: 1
     status: validated
   - id: PV-09
     verb: "end up"
     sense: 1
     rank: 18
     band: 1
-    context: "We meant to stay in for the evening but ended up dancing until two in the morning."
+    context: "We only meant to watch one episode, but we ended up watching the whole series."
     options:
-      - "Discover STH; obtain knowledge of STH"
-      - "Rise or cause to rise after lying in bed or sitting/kneeling"
-      - "Invite to a recreational place or social event"
       - "Finally do STH or be in a particular place, state, or situation after doing STH or as a consequence of it, esp. unexpectedly"
-    answer: 3
+      - "Leave a container (vehicle, room, building) or make SB/STH leave a container"
+      - "Acquire or assume as one’s own (quality, meaning, colour, shape)"
+      - "Return to a place, time, situation, activity, conversation topic"
+    answer: 0
     status: validated
   - id: PV-10
     verb: "figure out"
@@ -138,24 +142,24 @@ items:
     band: 1
     context: "It took me a while to figure out how the new timetable works."
     options:
-      - "Said to encourage SB to try harder, or do or say STH"
+      - "Establish or create STH; arrange for STH to happen or exist"
+      - "Direct attention toward STH (fact, idea, information)"
+      - "Undertake or handle (role, task, responsibility, problem, issue)"
       - "Come to understand or determine STH"
-      - "Raise one’s eyes"
-      - "Compensate for STH lacking, lost or missed"
-    answer: 1
+    answer: 3
     status: validated
   - id: PV-11
     verb: "show up"
     sense: 1
     rank: 27
     band: 2
-    context: "Only half of the people who registered actually showed up to the talk."
+    context: "Sixty people registered for the talk, but only half of them actually showed up."
     options:
+      - "Leave a place, especially suddenly"
+      - "Change physical location (spot, room, country)"
       - "Make an appearance at a social or professional gathering"
-      - "Happen or develop in a particular way"
-      - "Remove STH (esp. piece of clothing or jewellery from one’s body)"
-      - "Start doing or discussing STH new (job, activity, conversation topic)"
-    answer: 0
+      - "Have a look at; examine STH/SB (esp. to get more information or make a judgement)"
+    answer: 2
     status: validated
   - id: PV-12
     verb: "work out"
@@ -164,24 +168,25 @@ items:
     band: 2
     context: "We need to work out a budget before we book anything."
     options:
+      - "Use a particular amount of space, time or effort"
       - "Plan, devise or think about STH carefully or in detail"
-      - "Move from a higher spatial location to a lower one; fall/land onto the ground"
-      - "Move upward, or from a lower spatial location to a higher one"
-      - "Grasp an object, often moving it from a lower to a higher position"
-    answer: 0
+      - "Think of STH again; reconsider STH past"
+      - "Raise for discussion or consideration"
+    answer: 1
     status: validated
   - id: PV-13
     verb: "come down"
+    display_verb: "come down to"
     sense: 2
     rank: 31
     band: 2
     context: "In the end, the decision comes down to how much time you can spend on it."
     options:
-      - "Ask SB to do a particular job or task"
-      - "Start doing a particular job or activity, esp. for pleasure"
+      - "Use a particular amount of space, time or effort"
+      - "Gain control, management, or possession of STH/SB (task, job, political party, organisation)"
+      - "Remain strong or in a fairly good condition after a bad period or the wear of time (person, business, device)"
       - "Reduce itself to one particular thing that is the most important or essential matter"
-      - "Open STH (door, gate, book, bag)"
-    answer: 2
+    answer: 3
     status: validated
   - id: PV-14
     verb: "carry out"
@@ -190,11 +195,11 @@ items:
     band: 2
     context: "The researchers carried out a survey of two thousand teenagers."
     options:
-      - "Take care of SB and make sure they are well; protect SB’s interests"
-      - "Be willing to accept STH unpleasant or not desirable; tolerate"
-      - "Think of STH again; reconsider STH past"
       - "Perform or complete (task, activity, study, experiment, attack, duties, etc)"
-    answer: 3
+      - "Have a look at; examine STH/SB (esp. to get more information or make a judgement)"
+      - "Gain control, management, or possession of STH/SB (task, job, political party, organisation)"
+      - "Think of STH again; reconsider STH past"
+    answer: 0
     status: validated
   - id: PV-15
     verb: "take over"
@@ -203,10 +208,10 @@ items:
     band: 2
     context: "When the founder retired, her daughter took over the business."
     options:
-      - "Move upward, or from a lower spatial location to a higher one"
-      - "Become higher in value; increase"
+      - "Make STH become better or more successful than it previously was (economy, business)"
+      - "Take care of SB and make sure they are well; protect SB’s interests"
       - "Gain control, management, or possession of STH/SB (task, job, political party, organisation)"
-      - "(Stand up and say STH) Make public knowledge a privately held position"
+      - "Make STH become available or possible, less limited"
     answer: 2
     status: validated
   - id: PV-16
@@ -214,13 +219,13 @@ items:
     sense: 3
     rank: 38
     band: 2
-    context: "Sorry I'm late, I was held up by an accident on the motorway."
+    context: "Sorry I'm late. I was held up by an accident on the motorway."
     options:
-      - "Discuss or deal with (issue, idea, matter)"
-      - "Take care of SB and make sure they are well; protect SB’s interests"
-      - "Raise for discussion or consideration"
+      - "Remain strong or in a fairly good condition after a bad period or the wear of time (person, business, device)"
       - "Delay or prevent the progression of STH/SB"
-    answer: 3
+      - "Move so as to face in the opposite direction"
+      - "Make STH/SB return to a place, state, situation, or conversation topic"
+    answer: 1
     status: validated
   - id: PV-17
     verb: "bring up"
@@ -229,24 +234,25 @@ items:
     band: 2
     context: "I didn't want to bring up the subject of money during dinner."
     options:
-      - "Proceed with a course of action without further hesitation"
-      - "Ask SB to do a particular job or task"
-      - "Use a particular amount of space, time or effort"
       - "Raise for discussion or consideration"
-    answer: 3
+      - "Plan, devise or think about STH carefully or in detail"
+      - "Think of STH again; reconsider STH past"
+      - "Have a look at; examine STH/SB (esp. to get more information or make a judgement)"
+    answer: 0
     status: validated
   - id: PV-18
     verb: "put up"
+    display_verb: "put up with"
     sense: 2
     rank: 43
     band: 2
     context: "I can't put up with the noise from the building site much longer."
     options:
+      - "Gain control, management, or possession of STH/SB (task, job, political party, organisation)"
+      - "Plan, devise or think about STH carefully or in detail"
+      - "Raise for discussion or consideration"
       - "Be willing to accept STH unpleasant or not desirable; tolerate"
-      - "Bring STH to a place or situation"
-      - "Lower one’s eyes to see what is below"
-      - "Build or place STH somewhere"
-    answer: 0
+    answer: 3
     status: validated
   - id: PV-19
     verb: "take up"
@@ -255,22 +261,22 @@ items:
     band: 2
     context: "After retiring, my father took up painting and now exhibits his work."
     options:
+      - "Use a particular amount of space, time or effort"
+      - "Discuss or deal with (issue, idea, matter)"
       - "Start doing a particular job or activity, esp. for pleasure"
-      - "Move so as to face in the opposite direction"
-      - "Leave the ground and rise into the air"
-      - "Take STH/SB out of a container, thing or place"
-    answer: 0
+      - "Display or attach STH (e.g. to a wall) so it can be seen"
+    answer: 2
     status: validated
   - id: PV-20
     verb: "move on"
     sense: 3
     rank: 50
     band: 2
-    context: "It was a painful break-up, but she has finally moved on."
+    context: "Her ex has a new partner, and she says she has moved on too."
     options:
+      - "Change physical location (spot, room, country)"
       - "Forget about a difficult experience and move forward mentally/emotionally"
-      - "Ask SB to do a particular job or task"
-      - "Make STH become better or more successful than it previously was (economy, business)"
-      - "Delay or prevent the progression of STH/SB"
-    answer: 0
+      - "Move so as to face in the opposite direction"
+      - "Proceed with a course of action without further hesitation"
+    answer: 1
     status: validated

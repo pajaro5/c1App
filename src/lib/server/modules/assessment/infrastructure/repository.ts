@@ -11,6 +11,7 @@
  */
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type {
+	AssessmentLearnerDeletion,
 	CreatePlacementSessionInput,
 	EstimateRecord,
 	NewEstimate,
@@ -200,6 +201,33 @@ export function createDrizzlePlacementRepository(db: AssessmentDb): PlacementSes
 				if (!latest.has(record.skill)) latest.set(record.skill, record);
 			}
 			return [...latest.values()];
+		},
+
+		/**
+		 * #190: borra todo el progreso de assessment del aprendiz en una
+		 * transacción. Hijas antes que padres: observaciones → estimaciones →
+		 * sesiones de evaluación inicial. No toca otras tablas.
+		 */
+		async deleteAllForLearner(learnerId: string): Promise<AssessmentLearnerDeletion> {
+			return db.transaction(async (tx) => {
+				const observations = await tx
+					.delete(scoreObservations)
+					.where(eq(scoreObservations.learnerId, learnerId))
+					.returning({ id: scoreObservations.id });
+				const estimateRows = await tx
+					.delete(estimates)
+					.where(eq(estimates.learnerId, learnerId))
+					.returning({ id: estimates.id });
+				const sessions = await tx
+					.delete(placementSessions)
+					.where(eq(placementSessions.learnerId, learnerId))
+					.returning({ id: placementSessions.id });
+				return {
+					placementSessions: sessions.length,
+					estimates: estimateRows.length,
+					scoreObservations: observations.length
+				};
+			});
 		}
 	};
 }

@@ -51,6 +51,8 @@ const vocabularySchema = z.object({
 const phaveItemSchema = z.object({
 	id: z.string().min(1),
 	verb: z.string().min(1),
+	/** #192 · Forma a mostrar (opcional; verbo base + 1 palabra). */
+	display_verb: z.string().min(1).optional(),
 	sense: z.number().int().min(1).max(4),
 	rank: z.number().int().min(1).max(150),
 	band: z.number().int().min(1).max(6),
@@ -118,6 +120,7 @@ interface ParsedPhaveContent {
 	items: {
 		id: string;
 		verb: string;
+		display_verb?: string;
 		sense: number;
 		rank: number;
 		band: number;
@@ -135,6 +138,42 @@ function validationError(label: string, issues: readonly { path: PropertyKey[]; 
 
 function duplicateCount(values: readonly string[]): number {
 	return values.length - new Set(values).size;
+}
+
+/**
+ * #192 · Forma a mostrar del verbo PHaVE.
+ *
+ * - `verb` es el verbo base PHaVE de exactamente 2 palabras (la acepción/`sense`
+ *   sigue ligada a él).
+ * - `display_verb` es opcional: si está, debe ser `verb` + exactamente 1 palabra
+ *   (forma de 3 palabras, p. ej. verbo + partícula/preposición) y sin espacios
+ *   sobrantes; si no, la forma a mostrar es el propio `verb`.
+ * - La regla de "la frase usa una partícula extra ⇒ debe haber `display_verb`"
+ *   y la excepción de preposiciones viven en `content:validate` (#192); aquí
+ *   solo se valida la coherencia/forma del campo, sin mirar el contexto.
+ */
+function resolveDisplayVerb(
+	item: { id: string; verb: string; display_verb?: string },
+	label: string
+): string {
+	const verbWords = item.verb.split(/\s+/);
+	if (verbWords.length !== 2 || item.verb !== verbWords.join(' ')) {
+		throw new Error(`content/${label}: el ítem ${item.id} tiene un verb que no es de 2 palabras`);
+	}
+	if (item.display_verb === undefined) return item.verb;
+
+	const display = item.display_verb;
+	if (display !== display.trim().replace(/\s+/g, ' ')) {
+		throw new Error(`content/${label}: el ítem ${item.id} tiene display_verb con espacios sobrantes`);
+	}
+	if (!display.startsWith(`${item.verb} `)) {
+		throw new Error(`content/${label}: el ítem ${item.id} tiene display_verb incoherente con verb`);
+	}
+	const extra = display.slice(item.verb.length + 1);
+	if (extra.length === 0 || /\s/.test(extra)) {
+		throw new Error(`content/${label}: el ítem ${item.id} tiene display_verb incoherente con verb`);
+	}
+	return display;
 }
 
 function createLoader(contentDir: string): PlacementContentGateway {
@@ -217,6 +256,7 @@ function createLoader(contentDir: string): PlacementContentGateway {
 				items: content.items.map((item) => ({
 					id: item.id,
 					verb: item.verb,
+					displayVerb: resolveDisplayVerb(item, label),
 					sense: item.sense,
 					rank: item.rank,
 					band: item.band,

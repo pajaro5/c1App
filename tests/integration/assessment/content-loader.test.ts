@@ -5,8 +5,12 @@
  * se comprueban forma y recuentos (60 reales en 6 bandas + 20 pseudopalabras;
  * 20 acepciones PHaVE: 10 de banda 1 y 10 de banda 2; 4 opciones; answer 0..3).
  */
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import YAML from 'yaml';
 import { createYamlPlacementContentGateway } from '../../../src/lib/server/modules/assessment/infrastructure/placement-content-loader';
 
 const contentDir = fileURLToPath(new URL('../../../content/placement', import.meta.url));
@@ -28,7 +32,7 @@ describe('H-106 · loader de content/placement', () => {
 		expect(vocab.test.pseudowords.some((word) => realWords.has(word))).toBe(false);
 	});
 
-	it('PHaVE: 20 acepciones (10 banda 1 y 10 banda 2), 4 opciones y answer 0..3', async () => {
+	it('PHaVE: 20 acepciones (10 banda 1 y 10 banda 2), 4 opciones, answer 0..3 y displayVerb', async () => {
 		const gateway = createYamlPlacementContentGateway({ contentDir });
 		const phave = await gateway.loadPhave();
 
@@ -45,7 +49,20 @@ describe('H-106 · loader de content/placement', () => {
 			expect(item.answer).toBeGreaterThanOrEqual(0);
 			expect(item.answer).toBeLessThanOrEqual(3);
 			expect(item.context.length).toBeGreaterThan(0);
+			// #192: `verb` base de 2 palabras; `displayVerb` es `verb` o `verb` + 1 palabra.
+			expect(item.verb).toBe(item.verb.trim().replace(/\s+/g, ' '));
+			expect(item.verb.split(' ')).toHaveLength(2);
+			expect(typeof item.displayVerb).toBe('string');
+			expect(item.displayVerb.length).toBeGreaterThan(0);
+			if (item.displayVerb === item.verb) continue;
+			expect(item.displayVerb.startsWith(`${item.verb} `)).toBe(true);
+			const extra = item.displayVerb.slice(item.verb.length + 1);
+			expect(extra.length).toBeGreaterThan(0);
+			expect(extra.includes(' ')).toBe(false);
+			expect(item.displayVerb).toBe(item.displayVerb.trim().replace(/\s+/g, ' '));
 		}
+		// El banco 1.1.0 tiene al menos una forma de 3 palabras (se lee de display_verb).
+		expect(phave.items.some((item) => item.displayVerb !== item.verb)).toBe(true);
 	});
 
 	it('dos cargas seguidas devuelven el mismo contenido (sin estado compartido)', async () => {
@@ -121,5 +138,76 @@ describe('H-107 · loader de la etapa 1 (routing-stage1 + exam-parts)', () => {
 	it('directorio inexistente: error de la etapa 1 sin filtrar ítems', async () => {
 		const gateway = createYamlPlacementContentGateway({ contentDir: `${contentDir}/__no_existe__` });
 		await expect(gateway.loadStage1()).rejects.toThrow(/no se pudo leer el banco/);
+	});
+});
+
+describe('#192 · loader PHaVE: display_verb coherente con verb', () => {
+	/** Copia temporal del banco real con un ítem manipulado en runtime (sin copiar ítems al test). */
+	function withEditedPhave(edit: (item: Record<string, unknown>) => void): string {
+		const source = YAML.parse(
+			readFileSync(path.join(contentDir, 'phave-recognition.yaml'), 'utf8')
+		) as { items: Record<string, unknown>[] };
+		const first = source.items[0];
+		if (!first) throw new Error('expected at least one PHaVE item');
+		delete first.display;
+		edit(first);
+		const root = mkdtempSync(path.join(tmpdir(), 'c1-phave-'));
+		const placementDir = path.join(root, 'placement');
+		mkdirSync(placementDir, { recursive: true });
+		writeFileSync(path.join(placementDir, 'phave-recognition.yaml'), YAML.stringify(source), 'utf8');
+		return placementDir;
+	}
+
+	it('acepta display_verb = verb + 1 palabra y lo expone como displayVerb', async () => {
+		let expectedVerb = '';
+		const placementDir = withEditedPhave((item) => {
+			expectedVerb = String(item.verb);
+			item.display_verb = `${expectedVerb} extra`;
+		});
+		try {
+			const gateway = createYamlPlacementContentGateway({ contentDir: placementDir });
+			const phave = await gateway.loadPhave();
+			const first = phave.items[0];
+			expect(first?.verb).toBe(expectedVerb);
+			expect(first?.displayVerb).toBe(`${expectedVerb} extra`);
+		} finally {
+			rmSync(path.dirname(placementDir), { recursive: true, force: true });
+		}
+	});
+
+	it('rechaza display_verb que no es verb + exactamente 1 palabra (sin exponer ítems)', async () => {
+		let expectedVerb = '';
+		const placementDir = withEditedPhave((item) => {
+			expectedVerb = String(item.verb);
+			// Forma de 3 palabras que no empieza por el verbo base.
+			item.display_verb = 'not the base extra';
+		});
+		try {
+			const gateway = createYamlPlacementContentGateway({ contentDir: placementDir });
+			await expect(gateway.loadPhave()).rejects.toThrow(/display_verb incoherente con verb/);
+			expect(expectedVerb.split(' ')).toHaveLength(2);
+		} finally {
+			rmSync(path.dirname(placementDir), { recursive: true, force: true });
+		}
+	});
+
+	it('rechaza display_verb con espacios sobrantes o con 2 palabras extra', async () => {
+		for (const make of [
+			(verb: string) => ` ${verb} extra`,
+			(verb: string) => `${verb} extra extra`,
+			(verb: string) => verb
+		]) {
+			let expectedVerb = '';
+			const placementDir = withEditedPhave((item) => {
+				expectedVerb = String(item.verb);
+				item.display_verb = make(expectedVerb);
+			});
+			try {
+				const gateway = createYamlPlacementContentGateway({ contentDir: placementDir });
+				await expect(gateway.loadPhave()).rejects.toThrow(/display_verb/);
+			} finally {
+				rmSync(path.dirname(placementDir), { recursive: true, force: true });
+			}
+		}
 	});
 });

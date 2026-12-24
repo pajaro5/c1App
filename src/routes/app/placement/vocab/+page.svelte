@@ -230,9 +230,12 @@
             total: progress.total
           })}
         </span>
+        <!-- #192: encabezado con la forma completa (`displayVerb`); el verbo
+             base de 2 palabras queda como dato. Fallback a `verb` si un ítem
+             antiguo no trae el campo. -->
         <p class="vocab__verb">
           <span class="vocab__verb-label">{copy.placement.vocab.phrasalVerbLabel}:</span>
-          {phrasalItem.verb}
+          {phrasalItem.displayVerb ?? phrasalItem.verb}
         </p>
         <p class="vocab__context">{phrasalItem.context}</p>
       </div>

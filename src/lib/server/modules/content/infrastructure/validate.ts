@@ -27,6 +27,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { z } from 'zod';
 import { normalizeAnswerForComparison } from '../domain/answers';
@@ -820,11 +821,348 @@ function validatePracticeAnswer(
 	}
 }
 
-// --- phave-recognition.yaml (C-01; 20 ítems, 10 por banda 1 y 2) ---
+// --- phave-recognition.yaml (C-01; 20 ítems, 10 por banda 1 y 2; #191/#192) ---
+
+/**
+ * PHaVE List oficial (misma fuente que importa H-101). Se lee para contrastar
+ * `(rank, verb, sense, band)` y para saber si la acepción lleva partícula
+ * marcada `(+ X)` (p. ej. `(+ with)`): en ese caso `display_verb` es obligatorio.
+ * Ruta relativa al repo (este archivo vive en src/lib/server/modules/content/infrastructure).
+ */
+const PHAVE_LIST_PATH = path.resolve(
+	path.dirname(fileURLToPath(import.meta.url)),
+	'../../../../../../docs/referencias/phave/phave-list-2014.json'
+);
+
+interface PhaveReferenceSense {
+	sense: number;
+	definition: string;
+}
+interface PhaveReferenceVerb {
+	rank: number;
+	band: number;
+	verb: string;
+	senses: PhaveReferenceSense[];
+}
+type PhaveListIndex = Map<number, PhaveReferenceVerb>;
+
+function loadPhaveList(file: string, errors: ContentValidationError[]): PhaveListIndex | null {
+	let raw: unknown;
+	try {
+		raw = JSON.parse(fs.readFileSync(PHAVE_LIST_PATH, 'utf8'));
+	} catch {
+		errors.push({
+			file,
+			itemId: null,
+			message:
+				'PHaVE reference list is not available at docs/referencias/phave/phave-list-2014.json'
+		});
+		return null;
+	}
+	const verbs = isRecord(raw) && Array.isArray(raw.verbs) ? raw.verbs : null;
+	if (!verbs) {
+		errors.push({ file, itemId: null, message: 'PHaVE reference list has an unexpected shape' });
+		return null;
+	}
+	const index: PhaveListIndex = new Map();
+	for (const rawVerb of verbs) {
+		if (
+			!isRecord(rawVerb) ||
+			typeof rawVerb.rank !== 'number' ||
+			typeof rawVerb.verb !== 'string' ||
+			!Array.isArray(rawVerb.senses)
+		) {
+			continue;
+		}
+		const senses: PhaveReferenceSense[] = [];
+		for (const rawSense of rawVerb.senses) {
+			if (
+				!isRecord(rawSense) ||
+				typeof rawSense.sense !== 'number' ||
+				typeof rawSense.definition !== 'string'
+			) {
+				continue;
+			}
+			senses.push({ sense: rawSense.sense, definition: rawSense.definition });
+		}
+		index.set(rawVerb.rank, {
+			rank: rawVerb.rank,
+			band: typeof rawVerb.band === 'number' ? rawVerb.band : Math.ceil(rawVerb.rank / 25),
+			verb: rawVerb.verb,
+			senses
+		});
+	}
+	return index;
+}
+
+/**
+ * Partículas candidatas. Tras la forma mostrada, una palabra de esta lista que
+ * NO sea una preposición normal de `NORMAL_PREPOSITIONS` se considera una
+ * partícula no mostrada (p. ej. `up`, `down`, `out`, `off`, `back`, `away`).
+ */
+const PARTICLE_WORDS = new Set([
+	'up',
+	'down',
+	'out',
+	'off',
+	'on',
+	'in',
+	'over',
+	'back',
+	'away',
+	'through',
+	'around',
+	'about',
+	'along',
+	'apart',
+	'aside',
+	'ahead',
+	'together',
+	'by',
+	'for',
+	'with',
+	'to',
+	'into',
+	'onto',
+	'from',
+	'at',
+	'of',
+	'against',
+	'upon',
+	'after',
+	'before',
+	'across',
+	'beyond',
+	'under',
+	'past',
+	'round'
+]);
+
+/**
+ * EXCEPCIÓN DECLARADA (#192): preposiciones normales que, tras la forma
+ * mostrada, introducen un complemento preposicional o una oración de infinitivo
+ * y NO se consideran partícula no mostrada. Ejemplos legítimos del banco:
+ * "turn out to be", "held up by an accident", "going on in the street".
+ * La excepción NO exime de mostrar la partícula que la acepción PHaVE marca con
+ * "(+ X)": si el marcador es `with`, `for`, `to`…, la partícula es obligatoria
+ * en `display_verb` aunque sea una preposición normal.
+ */
+const NORMAL_PREPOSITIONS = new Set([
+	'about',
+	'above',
+	'across',
+	'after',
+	'against',
+	'along',
+	'among',
+	'around',
+	'as',
+	'at',
+	'before',
+	'behind',
+	'below',
+	'beneath',
+	'beside',
+	'between',
+	'beyond',
+	'by',
+	'despite',
+	'during',
+	'for',
+	'from',
+	'in',
+	'inside',
+	'into',
+	'like',
+	'near',
+	'of',
+	'off',
+	'on',
+	'onto',
+	'outside',
+	'over',
+	'past',
+	'per',
+	'round',
+	'since',
+	'through',
+	'throughout',
+	'till',
+	'to',
+	'toward',
+	'towards',
+	'under',
+	'underneath',
+	'unlike',
+	'until',
+	'upon',
+	'via',
+	'with',
+	'within',
+	'without'
+]);
+
+/** Formas irregulares de verbos frecuentes en phrasal verbs (para encontrar el verbo en la frase). */
+const IRREGULAR_VERB_FORMS: Record<string, readonly string[]> = {
+	go: ['went', 'gone', 'goes', 'going'],
+	come: ['came', 'comes', 'coming'],
+	take: ['took', 'taken', 'takes', 'taking'],
+	give: ['gave', 'given', 'gives', 'giving'],
+	make: ['made', 'makes', 'making'],
+	show: ['showed', 'shown', 'shows', 'showing'],
+	hold: ['held', 'holds', 'holding'],
+	bring: ['brought', 'brings', 'bringing'],
+	put: ['puts', 'putting'],
+	get: ['got', 'gotten', 'gets', 'getting'],
+	find: ['found', 'finds', 'finding'],
+	set: ['sets', 'setting'],
+	stand: ['stood', 'stands', 'standing'],
+	run: ['ran', 'runs', 'running'],
+	keep: ['kept', 'keeps', 'keeping'],
+	leave: ['left', 'leaves', 'leaving'],
+	let: ['lets', 'letting'],
+	cut: ['cuts', 'cutting'],
+	begin: ['began', 'begun', 'begins', 'beginning'],
+	break: ['broke', 'broken', 'breaks', 'breaking'],
+	choose: ['chose', 'chosen', 'chooses', 'choosing'],
+	do: ['does', 'did', 'done', 'doing'],
+	drive: ['drove', 'driven', 'drives', 'driving'],
+	eat: ['ate', 'eaten', 'eats', 'eating'],
+	fall: ['fell', 'fallen', 'falls', 'falling'],
+	feel: ['felt', 'feels', 'feeling'],
+	fly: ['flew', 'flown', 'flies', 'flying'],
+	forget: ['forgot', 'forgotten', 'forgets', 'forgetting'],
+	grow: ['grew', 'grown', 'grows', 'growing'],
+	hear: ['heard', 'hears', 'hearing'],
+	know: ['knew', 'known', 'knows', 'knowing'],
+	lose: ['lost', 'loses', 'losing'],
+	mean: ['meant', 'means', 'meaning'],
+	meet: ['met', 'meets', 'meeting'],
+	pay: ['paid', 'pays', 'paying'],
+	read: ['reads', 'reading'],
+	ride: ['rode', 'ridden', 'rides', 'riding'],
+	rise: ['rose', 'risen', 'rises', 'rising'],
+	say: ['said', 'says', 'saying'],
+	see: ['saw', 'seen', 'sees', 'seeing'],
+	sell: ['sold', 'sells', 'selling'],
+	send: ['sent', 'sends', 'sending'],
+	sit: ['sat', 'sits', 'sitting'],
+	sleep: ['slept', 'sleeps', 'sleeping'],
+	speak: ['spoke', 'spoken', 'speaks', 'speaking'],
+	spend: ['spent', 'spends', 'spending'],
+	swim: ['swam', 'swum', 'swims', 'swimming'],
+	tell: ['told', 'tells', 'telling'],
+	think: ['thought', 'thinks', 'thinking'],
+	understand: ['understood', 'understands', 'understanding'],
+	wake: ['woke', 'woken', 'wakes', 'waking'],
+	wear: ['wore', 'worn', 'wears', 'wearing'],
+	win: ['won', 'wins', 'winning'],
+	write: ['wrote', 'written', 'writes', 'writing'],
+	buy: ['bought', 'buys', 'buying'],
+	catch: ['caught', 'catches', 'catching'],
+	deal: ['dealt', 'deals', 'dealing'],
+	draw: ['drew', 'drawn', 'draws', 'drawing'],
+	drink: ['drank', 'drunk', 'drinks', 'drinking'],
+	hang: ['hung', 'hangs', 'hanging'],
+	hide: ['hid', 'hidden', 'hides', 'hiding'],
+	hit: ['hits', 'hitting'],
+	lay: ['laid', 'lays', 'laying'],
+	lie: ['lay', 'lain', 'lies', 'lying'],
+	light: ['lit', 'lights', 'lighting'],
+	shoot: ['shot', 'shoots', 'shooting'],
+	shut: ['shuts', 'shutting'],
+	sing: ['sang', 'sung', 'sings', 'singing'],
+	slide: ['slid', 'slides', 'sliding'],
+	stick: ['stuck', 'sticks', 'sticking'],
+	strike: ['struck', 'strikes', 'striking'],
+	teach: ['taught', 'teaches', 'teaching'],
+	throw: ['threw', 'thrown', 'throws', 'throwing']
+};
+
+function verbForms(base: string): Set<string> {
+	const forms = new Set<string>([base, `${base}s`, `${base}es`, `${base}ed`, `${base}d`, `${base}ing`]);
+	if (/[^aeiou]y$/.test(base)) {
+		forms.add(`${base.slice(0, -1)}ies`);
+		forms.add(`${base.slice(0, -1)}ied`);
+	}
+	if (/e$/.test(base)) forms.add(`${base.slice(0, -1)}ing`);
+	if (/[^aeiou][aeiou][^aeiouwxy]$/.test(base)) {
+		const last = base.slice(-1);
+		forms.add(`${base}${last}ed`);
+		forms.add(`${base}${last}ing`);
+	}
+	for (const form of IRREGULAR_VERB_FORMS[base] ?? []) forms.add(form);
+	return forms;
+}
+
+function contextTokens(context: string): string[] {
+	return context.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) ?? [];
+}
+
+/**
+ * Posiciones donde una forma del verbo (`firstWord`) va seguida de las
+ * partículas indicadas. La regla asume que verbo y partícula(s) son contiguos
+ * en la frase (es el caso de los 20 ítems; documentado en el README).
+ */
+function findVerbParticleMatches(
+	tokens: readonly string[],
+	firstWord: string,
+	particles: readonly string[]
+): number[] {
+	const forms = verbForms(firstWord);
+	const matches: number[] = [];
+	for (let index = 0; index < tokens.length; index += 1) {
+		if (!forms.has(tokens[index] ?? '')) continue;
+		let found = particles.length > 0;
+		for (let offset = 0; offset < particles.length; offset += 1) {
+			if (tokens[index + 1 + offset] !== particles[offset]) {
+				found = false;
+				break;
+			}
+		}
+		if (found) matches.push(index);
+	}
+	return matches;
+}
+
+/** Partícula marcada en la definición PHaVE: "(+ with)" → "with"; "(+ well/badly)" → null. */
+function particleMarker(definition: string): string | null {
+	const match = definition.match(/\(\+\s*([A-Za-z]+)\)/);
+	return match?.[1] ? match[1].toLowerCase() : null;
+}
+
+/** Texto normalizado para comparar definiciones/opciones con la PHaVE List. */
+function normalizeDefinitionText(value: string): string {
+	return value
+		.toLowerCase()
+		.replace(/\([^)]*\)/g, ' ')
+		.replace(/[^a-z0-9 ]/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+}
+
+/** Definiciones PHaVE normalizadas por banda (para los distractores). */
+function phaveDefinitionsByBand(index: PhaveListIndex): Map<number, Set<string>> {
+	const byBand = new Map<number, Set<string>>();
+	for (const verb of index.values()) {
+		const band = Math.ceil(verb.rank / 25);
+		for (const sense of verb.senses) {
+			const key = normalizeDefinitionText(sense.definition);
+			if (!key) continue;
+			if (!byBand.has(band)) byBand.set(band, new Set());
+			byBand.get(band)?.add(key);
+		}
+	}
+	return byBand;
+}
+
+const PHAVE_WORD_RE = /^[A-Za-z][A-Za-z'’-]*$/;
 
 const phaveRecognitionItemSchema = z.object({
 	id: z.string().min(1),
 	verb: z.string().min(1),
+	// #192: forma a mostrar (verbo base + 1 partícula) cuando la frase usa 3 palabras.
+	display_verb: z.string().min(1).optional(),
 	sense: z.number().int().min(1).max(4),
 	rank: z.number().int().min(1).max(150),
 	band: z.number().int().min(1).max(6),
@@ -833,6 +1171,8 @@ const phaveRecognitionItemSchema = z.object({
 	answer: z.number().int().min(0),
 	status: statusSchema
 });
+
+type PhaveRecognitionItem = z.infer<typeof phaveRecognitionItemSchema>;
 
 /** `UoE Part 1`, `Use of English · Part 1`, `Reading Part 5`, `Writing · Part 1`… */
 function partCodeFromExamTarget(value: string | null): string | null {
@@ -852,6 +1192,185 @@ function partCodeFromExamTarget(value: string | null): string | null {
 	if (label === 'listening') return partNo >= 1 && partNo <= 4 ? `L${partNo}` : null;
 	if (label === 'speaking') return partNo >= 1 && partNo <= 4 ? `S${partNo}` : null;
 	return null;
+}
+
+/**
+ * Reglas de un ítem de reconocimiento PHaVE (#191/#192), deterministas:
+ * - 4 opciones únicas; definiciones con forma de frase verbal (sin "Said to…"/"!");
+ * - `verb` = verbo PHaVE base de 2 palabras, coherente con `(rank, verb, sense, band)`
+ *   de la PHaVE List oficial;
+ * - `display_verb` opcional = `verb` + 1 partícula; OBLIGATORIO si la acepción
+ *   PHaVE está marcada con "(+ X)" (p. ej. `come up` #1 → `(+ with)`), y la
+ *   frase debe usar esa forma completa; si la acepción no tiene marcador,
+ *   `display_verb` no debe estar;
+ * - la frase no puede usar una partícula extra que el encabezado no muestre,
+ *   salvo preposición normal de `NORMAL_PREPOSITIONS` (excepción declarada);
+ * - los 3 distractores son definiciones de la PHaVE List de la misma banda,
+ *   distintos de la correcta; y la definición correcta no aparece en campos
+ *   visibles (`verb`, `display_verb`, `context`, `instructions`).
+ */
+function validatePhaveRecognitionItem(params: {
+	item: PhaveRecognitionItem;
+	instructions: string;
+	file: string;
+	phaveIndex: PhaveListIndex | null;
+	errors: ContentValidationError[];
+}): void {
+	const { item, instructions, file, phaveIndex, errors } = params;
+	const push = (message: string) => errors.push({ file, itemId: item.id, message });
+
+	// --- opciones ---
+	if (item.options.length !== 4) {
+		push('options: must have exactly 4 options (1 correct definition + 3 distractors)');
+	}
+	const normalizedOptions = item.options.map(normalizeDefinitionText);
+	if (new Set(normalizedOptions).size !== item.options.length) {
+		push('options: option texts must be unique');
+	}
+	item.options.forEach((option, optionIndex) => {
+		// Defecto #191: definiciones tipo exclamación ("Said to …") que se
+		// descartan por la forma sin saber el verbo.
+		if (/^said to\b/i.test(option.trim()) || option.includes('!')) {
+			push(
+				`options[${optionIndex}]: must be a verb-phrase definition, not a speech-act/exclamation formula ("Said to …", "!")`
+			);
+		}
+	});
+	if (item.answer >= item.options.length) {
+		push(`answer: index ${item.answer} is out of range (${item.options.length} options)`);
+	}
+
+	// --- verb: 2 palabras y coherencia con la PHaVE List ---
+	const verb = item.verb.trim();
+	const verbParts = verb.split(/\s+/);
+	const verbShapeOk =
+		verb === item.verb &&
+		verbParts.length === 2 &&
+		verbParts.every((part) => PHAVE_WORD_RE.test(part));
+	if (!verbShapeOk) {
+		push('verb: must be exactly 2 words (the PHaVE base verb, e.g. "come up")');
+	}
+	const firstWord = verbParts[0] ?? '';
+	const baseParticles = verbParts.slice(1);
+	const reference = phaveIndex?.get(item.rank) ?? null;
+	const referenceSense = reference?.senses.find((sense) => sense.sense === item.sense) ?? null;
+	if (phaveIndex) {
+		if (!reference) {
+			push(`rank: ${item.rank} does not exist in the PHaVE list`);
+		} else {
+			if (verbShapeOk && reference.verb !== verb) {
+				push(`verb: must be the PHaVE verb at rank ${item.rank} ("${reference.verb}")`);
+			}
+			if (!referenceSense) {
+				push(
+					`sense: ${item.sense} does not exist in the PHaVE list for "${reference.verb}" (rank ${item.rank}, ${reference.senses.length} sense(s))`
+				);
+			}
+		}
+	}
+
+	// --- display_verb: forma mostrada y partícula obligatoria de la acepción ---
+	const marker = referenceSense ? particleMarker(referenceSense.definition) : null;
+	const expectedDisplay = marker && verbShapeOk ? `${verb} ${marker}` : null;
+	const display = item.display_verb ?? null;
+	if (display !== null) {
+		const displayParts = display.split(/\s+/);
+		if (display !== display.trim() || /\s{2,}/.test(display)) {
+			push('display_verb: must not contain leading, trailing or repeated spaces');
+		} else if (
+			verbShapeOk &&
+			(displayParts.length !== 3 ||
+				displayParts[0] !== verbParts[0] ||
+				displayParts[1] !== verbParts[1] ||
+				!PHAVE_WORD_RE.test(displayParts[2] ?? ''))
+		) {
+			push(`display_verb: must be "${verb}" plus exactly one particle (3 words)`);
+		}
+	}
+	if (marker && expectedDisplay) {
+		if (display === null) {
+			push(
+				`display_verb: is required: the PHaVE sense at rank ${item.rank}#${item.sense} is marked "(+ ${marker})" (show "${expectedDisplay}")`
+			);
+		} else if (display !== expectedDisplay) {
+			push(
+				`display_verb: must be "${expectedDisplay}": the PHaVE sense at rank ${item.rank}#${item.sense} is marked "(+ ${marker})"`
+			);
+		}
+	} else if (marker === null && referenceSense && display !== null) {
+		push(
+			`display_verb: must not be set: the PHaVE sense at rank ${item.rank}#${item.sense} has no particle marker (the header shows "${verb}")`
+		);
+	}
+
+	// --- frase: forma usada y partícula no mostrada ---
+	if (verbShapeOk) {
+		const displayParts = display !== null ? display.split(/\s+/) : null;
+		const displayIsCoherent =
+			displayParts !== null &&
+			displayParts.length === 3 &&
+			displayParts[0] === verbParts[0] &&
+			displayParts[1] === verbParts[1];
+		const shownParticles = displayIsCoherent && displayParts ? displayParts.slice(1) : baseParticles;
+		const shownForm = displayIsCoherent && display ? display : verb;
+		const tokens = contextTokens(item.context);
+
+		if (marker && expectedDisplay) {
+			const requiredParticles = [...baseParticles, marker];
+			if (findVerbParticleMatches(tokens, firstWord, requiredParticles).length === 0) {
+				push(
+					`context: does not use the full form "${expectedDisplay}" required by the PHaVE sense at rank ${item.rank}#${item.sense} ("+ ${marker}")`
+				);
+			}
+		}
+
+		const matches = findVerbParticleMatches(tokens, firstWord, shownParticles);
+		if (marker === null && matches.length === 0) {
+			push(`context: does not use "${verb}" (or an inflected form) followed by its particle(s)`);
+		}
+		for (const matchIndex of matches) {
+			const extra = tokens[matchIndex + 1 + shownParticles.length];
+			if (!extra) continue;
+			// Si la partícula obligatoria no está mostrada, el error ya está en display_verb.
+			if (marker !== null && extra === marker) continue;
+			if (NORMAL_PREPOSITIONS.has(extra)) continue;
+			if (PARTICLE_WORDS.has(extra)) {
+				push(
+					`context: uses the particle "${extra}" after "${shownForm}" but the header does not show it; set display_verb to "${shownForm} ${extra}" or rewrite the context`
+				);
+			}
+		}
+	}
+
+	// --- distractores: definiciones PHaVE de la misma banda ---
+	if (phaveIndex && item.band >= 1 && item.band <= 6) {
+		const bandDefinitions = phaveDefinitionsByBand(phaveIndex).get(item.band) ?? new Set<string>();
+		item.options.forEach((_option, optionIndex) => {
+			if (optionIndex === item.answer) return;
+			if (!bandDefinitions.has(normalizedOptions[optionIndex] ?? '')) {
+				push(`options[${optionIndex}]: distractor must be a PHaVE List definition from band ${item.band}`);
+			}
+		});
+	}
+
+	// --- la clave no aparece en campos visibles ---
+	const correctOption = item.options[item.answer];
+	if (correctOption) {
+		const correctText = normalizeDefinitionText(correctOption);
+		if (correctText.length >= 12) {
+			const visible: Array<[string, string]> = [
+				['verb', item.verb],
+				['display_verb', item.display_verb ?? ''],
+				['context', item.context],
+				['instructions', instructions]
+			];
+			for (const [field, value] of visible) {
+				if (normalizeDefinitionText(value).includes(correctText)) {
+					push(`${field}: must not contain the correct answer text (it would reveal the key)`);
+				}
+			}
+		}
+	}
 }
 
 function validatePhaveRecognitionFile(
@@ -903,6 +1422,9 @@ function validatePhaveRecognitionFile(
 		return;
 	}
 
+	const phaveIndex = loadPhaveList(file, errors);
+	const instructionsText = typeof doc.instructions === 'string' ? doc.instructions : '';
+
 	const seen = new Map<string, number>();
 	const bandCounts = new Map<number, number>();
 	for (let index = 0; index < itemsRaw.length; index += 1) {
@@ -926,13 +1448,13 @@ function validatePhaveRecognitionFile(
 				message: `band: must be ${expectedBand} for rank ${item.rank} (ceil(rank/25)), found ${item.band}`
 			});
 		}
-		if (item.answer >= item.options.length) {
-			errors.push({
-				file,
-				itemId: item.id,
-				message: `answer: index ${item.answer} is out of range (${item.options.length} options)`
-			});
-		}
+		validatePhaveRecognitionItem({
+			item,
+			instructions: instructionsText,
+			file,
+			phaveIndex,
+			errors
+		});
 		bandCounts.set(item.band, (bandCounts.get(item.band) ?? 0) + 1);
 
 		if (!fileSubskill) {

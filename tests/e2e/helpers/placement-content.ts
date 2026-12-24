@@ -50,6 +50,8 @@ export function loadVocabBank(): VocabBank {
 export interface PhaveItem {
   id: string;
   verb: string;
+  /** #192: forma completa a mostrar (3 palabras) cuando la frase la usa; si falta, se muestra `verb`. */
+  display_verb?: string;
   sense: number;
   rank: number;
   band: number;

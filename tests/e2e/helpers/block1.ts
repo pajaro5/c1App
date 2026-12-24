@@ -17,11 +17,21 @@ import { settleUi } from './signin';
  * por sus headings y por el campo oculto `itemId` (palabra o PV-xx).
  */
 
+export interface PhaveHeaderCheck {
+  id: string;
+  verb: string;
+  expected: string;
+  shown: string;
+  hasDisplayVerb: boolean;
+}
+
 export interface Block1Outcome {
   /** Scoring esperado del vocabulario con el plan de respuestas usado. */
   expectedVocabulary: ReturnType<typeof scoreVocabulary>;
   /** Aciertos por banda PHaVE con el plan usado (1: 9, 2: 4 → banda inicial 2). */
   phaveCorrectByBand: Record<number, number>;
+  /** Encabezados comprobados en la fase phrases (solo si `checkPhaveHeader`). */
+  phaveHeaders?: PhaveHeaderCheck[];
 }
 
 /** Plan de respuestas de vocabulario: f=0,30 (6 pseudo) y h=0,5 por banda. */
@@ -72,10 +82,14 @@ async function answerWords(page: Page): Promise<string[]> {
 }
 
 /** Fase PHaVE (20): 9/10 en banda 1 y 4/10 en banda 2 → banda inicial 2. */
-async function answerPhrasalVerbs(page: Page): Promise<Record<number, number>> {
+async function answerPhrasalVerbs(
+  page: Page,
+  options: { checkHeader?: boolean } = {},
+): Promise<{ correctByBand: Record<number, number>; headers: PhaveHeaderCheck[] }> {
   await settleUi(page);
   const phaveItems = new Map(loadPhaveBank().map((item) => [item.id, item]));
   const correctSoFar: Record<number, number> = { 1: 0, 2: 0 };
+  const headers: PhaveHeaderCheck[] = [];
 
   for (let index = 0; index < 20; index += 1) {
     await expect(
@@ -88,6 +102,21 @@ async function answerPhrasalVerbs(page: Page): Promise<Record<number, number>> {
     const itemId = await currentItemId(page);
     const item = phaveItems.get(itemId);
     if (!item) throw new Error(`Ítem PHaVE desconocido en el DOM: ${itemId}`);
+    if (options.checkHeader) {
+      // #192: el encabezado debe mostrar la forma completa (`display_verb`) o,
+      // si el ítem no tiene partícula extra, el verbo base; nunca claves.
+      const shown = (await page.locator('.vocab__verb').innerText())
+        .replace(/\s+/g, ' ')
+        .trim();
+      const expected = item.display_verb ?? item.verb;
+      headers.push({
+        id: item.id,
+        verb: item.verb,
+        expected,
+        shown,
+        hasDisplayVerb: Boolean(item.display_verb),
+      });
+    }
     const target = PHAVE_CORRECT_TARGET[item.band] ?? 0;
     const soFar = correctSoFar[item.band] ?? 0;
     const pickCorrect = soFar < target;
@@ -103,23 +132,34 @@ async function answerPhrasalVerbs(page: Page): Promise<Record<number, number>> {
       ).toBeVisible();
     }
   }
-  return correctSoFar;
+  return { correctByBand: correctSoFar, headers };
 }
 
 /**
  * Completa vocabulario + PHaVE desde la fase de palabras y deja la pantalla en
  * el resultado de H-106 (`/app/placement/vocab`, h1 "Your starting point").
+ * Con `checkPhaveHeader`, verifica el encabezado de cada ítem (#192) contra el
+ * YAML en runtime y devuelve lo mostrado en `phaveHeaders`.
  */
-export async function completeVocabAndPhave(page: Page): Promise<Block1Outcome> {
+export async function completeVocabAndPhave(
+  page: Page,
+  options: { checkPhaveHeader?: boolean } = {},
+): Promise<Block1Outcome> {
   const vocabBank = loadVocabBank();
   const knownWords = await answerWords(page);
-  const phaveCorrectByBand = await answerPhrasalVerbs(page);
+  const { correctByBand, headers } = await answerPhrasalVerbs(page, {
+    checkHeader: options.checkPhaveHeader,
+  });
   const expectedVocabulary = scoreVocabulary(
     { bands: vocabBank.bands, pseudowords: vocabBank.pseudowords },
     knownWords,
   );
   await settleUi(page);
-  return { expectedVocabulary, phaveCorrectByBand };
+  return {
+    expectedVocabulary,
+    phaveCorrectByBand: correctByBand,
+    ...(options.checkPhaveHeader ? { phaveHeaders: headers } : {}),
+  };
 }
 
 /**
@@ -128,10 +168,10 @@ export async function completeVocabAndPhave(page: Page): Promise<Block1Outcome> 
  */
 export async function completeBlock1Vocab(
   page: Page,
-  options: { minutes?: number } = {},
+  options: { minutes?: number; checkPhaveHeader?: boolean } = {},
 ): Promise<Block1Outcome> {
   await fillProfileAndContinue(page, { minutes: options.minutes ?? 20 });
-  return completeVocabAndPhave(page);
+  return completeVocabAndPhave(page, { checkPhaveHeader: options.checkPhaveHeader });
 }
 
 /**

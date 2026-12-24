@@ -130,6 +130,28 @@ export function todayErrorText(code: string | null | undefined): string | undefi
   }
 }
 
+/** Errores estables del reset de progreso de prueba (#190). */
+export type ResetErrorCode =
+  | 'forbidden'
+  | 'disabled'
+  | 'flag_disabled'
+  | 'reset_disabled'
+  | 'unknown';
+
+/** Traduce un código de error del reset de progreso al texto en inglés de la UI. */
+export function resetErrorText(code: string | null | undefined): string | undefined {
+  if (!code) return undefined;
+  switch (code) {
+    case 'forbidden':
+    case 'disabled':
+    case 'flag_disabled':
+    case 'reset_disabled':
+      return copy.account.reset.errors.unavailable;
+    default:
+      return copy.account.reset.errors.generic;
+  }
+}
+
 /**
  * Temas de interés (H-105, opcionales). El servidor manda su propia lista en
  * `interestsOptions`; esta es la de respaldo, con los mismos values.

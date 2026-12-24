@@ -99,6 +99,12 @@ export interface SelfAssessmentSource {
 	load(): SelfAssessmentInstrument;
 }
 
+/** Conteos por tabla del borrado de datos de aprendizaje de un aprendiz (#190). */
+export interface LearnerLearningDeletion {
+	learnerItems: number;
+	profiles: number;
+}
+
 export interface LearnerRepository {
 	findProfile(learnerId: string): Promise<LearnerProfileRecord | null>;
 	upsertProfile(record: LearnerProfileRecord): Promise<LearnerProfileRecord>;
@@ -120,6 +126,11 @@ export interface LearnerRepository {
 		id: string,
 		update: LearnerItemUpdate
 	): Promise<LearnerItemRecord | null>;
+	/**
+	 * #190 (reset de progreso del aprendiz): borra en una transacción los ítems
+	 * y el perfil del aprendiz. Solo toca las tablas de learner; devuelve conteos.
+	 */
+	deleteAllForLearner(learnerId: string): Promise<LearnerLearningDeletion>;
 }
 
 export interface Clock {

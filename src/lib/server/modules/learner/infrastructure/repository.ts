@@ -7,6 +7,7 @@ import type {
 	InsertLearnerItemsResult,
 	LearnerItemRecord,
 	LearnerItemUpdate,
+	LearnerLearningDeletion,
 	LearnerProfileRecord,
 	LearnerRepository,
 	NewLearnerItemInput
@@ -207,6 +208,24 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 				.where(and(eq(learnerItems.learnerId, learnerId), eq(learnerItems.id, id)))
 				.returning();
 			return rows[0] ? mapItem(rows[0]) : null;
+		},
+
+		/**
+		 * #190: borra los ítems y el perfil del aprendiz en una transacción.
+		 * Solo toca `learner.learner_items` y `learner.profiles`.
+		 */
+		async deleteAllForLearner(learnerId: string): Promise<LearnerLearningDeletion> {
+			return db.transaction(async (tx) => {
+				const items = await tx
+					.delete(learnerItems)
+					.where(eq(learnerItems.learnerId, learnerId))
+					.returning({ id: learnerItems.id });
+				const profileRows = await tx
+					.delete(profiles)
+					.where(eq(profiles.learnerId, learnerId))
+					.returning({ learnerId: profiles.learnerId });
+				return { learnerItems: items.length, profiles: profileRows.length };
+			});
 		}
 	};
 }
