@@ -23,7 +23,48 @@ export interface SyncMutationResult {
 
 export interface SyncPushResult {
 	results: SyncMutationResult[];
+	/** H-205 PR3: hora del servidor (para `lastValidatedAt`/`offlineUntil` del cliente). */
+	serverTime: string;
 }
+
+/** H-205 PR3: categorías del evaluador de intentos pending (srs.md §4.4). */
+export type PendingEvaluationCategory =
+	| 'blocking_error'
+	| 'minor_error'
+	| 'correct'
+	| 'correct_with_variation';
+
+/** H-205 PR3: veredicto del evaluador (fake en R1; LLM real en R4). */
+export interface PendingEvaluationVerdict {
+	category: PendingEvaluationCategory;
+	/** Solo `free_production`: uso correcto y no pedido (transferencia). */
+	detected?: boolean;
+	evaluator: string;
+	version: string;
+}
+
+/** H-205 PR3: evaluación de un intento pending (sin LLM real en R1). */
+export interface PendingEvaluator {
+	evaluate(input: {
+		attemptId: string;
+		family: 'production' | 'free_production';
+		activityType: string;
+		response: unknown;
+	}): Promise<PendingEvaluationVerdict>;
+}
+
+/** H-205 PR3: intento pending tal como lo entrega el gateway de learner. */
+export interface SyncPendingAttempt {
+	attemptId: string;
+	learnerItemId: string | null;
+	family: 'production' | 'free_production' | null;
+	activityType: string;
+	response: unknown;
+	occurredAt: string;
+}
+
+/** H-205 PR3: resultado de aplicar una evaluación (idempotente en learner). */
+export type SyncEvaluateResult = 'applied' | 'not_pending' | 'not_found' | 'invalid';
 
 /** Página de pull: filas con `serverSeq` (cada una de su tabla) + si quedan más. */
 export interface SyncSeqRow {
@@ -53,6 +94,16 @@ export interface SyncPullResult {
 	plans: unknown[];
 	estimates: unknown;
 	contentVersion: string | null;
+	/** H-205 PR3: hora del servidor (marcador offline del cliente). */
+	serverTime: string;
+}
+
+/** H-205 PR3: `session.completed` normalizado (cierre de sesión offline). */
+export interface SyncSessionCompletedInput {
+	sessionId: string | null;
+	startedAt: Date;
+	endedAt: Date;
+	chunkForTomorrow: string | null;
 }
 
 /** Intento ya normalizado para learner (mismos campos que `RecordAttemptInput`). */
@@ -115,6 +166,16 @@ export interface SyncLearnerGateway {
 		learnerId: string,
 		options: { cursor: number; limit: number }
 	): Promise<SyncAttemptsDelta>;
+	/** H-205 PR3: intentos pending en orden (`occurred_at`, `id`). */
+	listPendingAttempts(
+		learnerId: string,
+		options: { limit: number }
+	): Promise<{ attempts: SyncPendingAttempt[] }>;
+	/** H-205 PR3: aplica un veredicto de evaluación al intento pending. */
+	applyEvaluatedAttempt(
+		learnerId: string,
+		input: { attemptId: string; verdict: PendingEvaluationVerdict }
+	): Promise<SyncEvaluateResult>;
 }
 
 export interface SyncPlanningGateway {
@@ -123,6 +184,11 @@ export interface SyncPlanningGateway {
 		options: { cursor: number; limit: number }
 	): Promise<SyncSnapshotsDelta>;
 	getEstimates(learnerId: string): Promise<unknown>;
+	/** H-205 PR3: cierra (o crea y cierra) la sesión offline del día local. */
+	completeSession(
+		learnerId: string,
+		input: SyncSessionCompletedInput
+	): Promise<{ status: 'accepted' } | { status: 'rejected'; reason: 'invalid_chunk' | 'invalid_session' }>;
 }
 
 export interface SyncContentGateway {

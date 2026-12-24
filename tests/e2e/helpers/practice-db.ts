@@ -163,7 +163,12 @@ async function reviewedCard(
  * antiguo para desempatar si la retrievability coincidiera.
  */
 export async function seedPracticeStates(email: string): Promise<SeededPracticeStates> {
-  const items = await fetchLearnerItemsDb(email);
+  // H-205 PR3: el bundle offline (o la cola) puede haber sembrado `captured`
+  // antes; se ignoran para preparar los 13 repasos de H-106 (no tienen tarjetas
+  // FSRS y pasarlos a `recognized` violaría learner_items_receptive_required).
+  const items = (await fetchLearnerItemsDb(email)).filter(
+    (item) => item.masteryState !== 'captured',
+  );
   if (items.length < 6) {
     throw new Error(`Se esperaban al menos 6 ítems reconocidos de H-106; hay ${items.length}`);
   }

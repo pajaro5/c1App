@@ -21,6 +21,16 @@
     current?: number;
     total?: number;
     isLast?: boolean;
+    /** H-205 PR3: modo offline; califica y avanza en cliente sin llamar al servidor. */
+    offline?: {
+      onAnswer: (input: {
+        attemptId: string;
+        response: string;
+        latencyMs: number;
+        attemptNumber: 1 | 2;
+      }) => Promise<ActivityFeedback>;
+      onNext: () => void;
+    } | null;
   }
 
   let {
@@ -29,7 +39,8 @@
     errorCode = null,
     current = 1,
     total = 1,
-    isLast = false
+    isLast = false,
+    offline = null
   }: Props = $props();
 
   const dragCopy = copy.practice.drag;
@@ -86,6 +97,10 @@
   let answerPending = $state(false);
   let nextPending = $state(false);
   let attemptId = $state('');
+  let localFeedback = $state<ActivityFeedback | null>(null);
+
+  // En offline el feedback lo produce el motor local; en online llega del action.
+  const currentFeedback = $derived(feedback ?? localFeedback);
 
   // UUID del intento generado en cliente (ADR-028): se crea al montar, no en SSR.
   $effect(() => {
@@ -99,7 +114,7 @@
   // resultado y el siguiente Tab lleva a "Next"/"Finish"); el botón "Check"
   // desaparece, así que sin esto el foco se perdería en el body.
   $effect(() => {
-    if (!feedback) return;
+    if (!currentFeedback) return;
     void tick().then(() => {
       document.getElementById('practice-feedback')?.focus();
     });
@@ -110,7 +125,7 @@
   );
   const isText = $derived(kind === 'fill_blanks' || kind === 'write_definition');
   const fieldError = $derived(isText ? (errorMessage ?? undefined) : undefined);
-  const locked = $derived(Boolean(feedback) || answerPending);
+  const locked = $derived(Boolean(currentFeedback) || answerPending);
   const responseJson = $derived(JSON.stringify(placed));
 
   function newAttemptId(): string {
@@ -182,7 +197,7 @@
   }
 
   const submitAnswer: SubmitFunction = ({ cancel, formData }) => {
-    if (answerPending || feedback) {
+    if (answerPending || currentFeedback) {
       cancel();
       return;
     }
@@ -205,6 +220,33 @@
     if (learnerItemId) formData.set('learnerItemId', learnerItemId);
     if (cardId) formData.set('cardId', cardId);
     if (kind === 'drag_words') formData.set('response', JSON.stringify(placed));
+    if (offline) {
+      // Offline: no hay action; se califica en el motor local y se pinta el feedback.
+      cancel();
+      const latencyMs = Math.max(0, Math.round(performance.now() - shownAt));
+      const rawResponse = formData.get('response');
+      const response =
+        kind === 'drag_words'
+          ? JSON.stringify(placed)
+          : typeof rawResponse === 'string'
+            ? rawResponse
+            : '';
+      void (async () => {
+        try {
+          localFeedback = await offline.onAnswer({
+            attemptId,
+            response,
+            latencyMs,
+            attemptNumber: attemptNumber === 2 ? 2 : 1
+          });
+        } catch {
+          clientError = copy.practice.errors.generic;
+        } finally {
+          answerPending = false;
+        }
+      })();
+      return;
+    }
     return async ({ result, update }) => {
       try {
         if (result.type === 'success') {
@@ -224,6 +266,11 @@
   const nextSubmit: SubmitFunction = ({ cancel }) => {
     if (nextPending) {
       cancel();
+      return;
+    }
+    if (offline) {
+      cancel();
+      offline.onNext();
       return;
     }
     nextPending = true;
@@ -404,21 +451,25 @@
     {/if}
   </form>
 
-  {#if feedback}
+  {#if currentFeedback}
     <div class="activity__feedback" id="practice-feedback" tabindex="-1">
-      {#if feedback.correct}
+      {#if currentFeedback.pendingEvaluation}
+        <Alert tone="info" title={feedbackCopy.pendingTitle}>
+          <p>{feedbackCopy.pendingText}</p>
+        </Alert>
+      {:else if currentFeedback.correct}
         <Alert tone="success" title={feedbackCopy.correct}>
-          {#if feedback.explanation}
-            <p>{feedback.explanation}</p>
+          {#if currentFeedback.explanation}
+            <p>{currentFeedback.explanation}</p>
           {/if}
         </Alert>
       {:else}
         <Alert tone="error" title={feedbackCopy.incorrect}>
-          {#if feedback.explanation}
-            <p>{feedback.explanation}</p>
+          {#if currentFeedback.explanation}
+            <p>{currentFeedback.explanation}</p>
           {/if}
-          {#if feedback.expected}
-            <p>{formatMessage(feedbackCopy.answer, { answer: feedback.expected })}</p>
+          {#if currentFeedback.expected}
+            <p>{formatMessage(feedbackCopy.answer, { answer: currentFeedback.expected })}</p>
           {/if}
         </Alert>
       {/if}

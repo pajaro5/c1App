@@ -24,8 +24,23 @@
   // se pone en inputs/atributos hasta que el estudiante falla 2 veces.
   let {
     encounter,
-    errorCode = null
-  }: { encounter: FirstEncounterItem; errorCode?: string | null } = $props();
+    errorCode = null,
+    offline = null
+  }: {
+    encounter: FirstEncounterItem;
+    errorCode?: string | null;
+    /** H-205 PR3: modo offline; completa el FE en cliente sin llamar al servidor. */
+    offline?: {
+      onComplete: (input: {
+        attemptId: string;
+        answer: string;
+        attempts: 1 | 2 | 3;
+        copied: boolean;
+        latencyMs: number;
+        personalSentence?: string | null;
+      }) => Promise<{ ok: true } | { ok: false; error?: string }>;
+    } | null;
+  } = $props();
 
   const fe = copy.practice.firstEncounter;
 
@@ -269,6 +284,35 @@
       formData.set('personalSentence', ownSentence.trim());
     }
 
+    if (offline) {
+      cancel();
+      const payload = {
+        attemptId,
+        answer: answer.trim(),
+        attempts: Number(nowYouAttempts) as 1 | 2 | 3,
+        copied: copiedValue === '1',
+        latencyMs: Math.max(0, Math.round(performance.now() - shownAt)),
+        personalSentence: ownSentence.trim().length > 0 ? ownSentence.trim() : null
+      };
+      void (async () => {
+        try {
+          const outcome = await offline.onComplete(payload);
+          if (!outcome.ok) {
+            clientError = fe.errors.invalid;
+            focusAnswer();
+          } else {
+            focusNext(previousCardId);
+          }
+        } catch {
+          clientError = fe.errors.invalid;
+          focusAnswer();
+        } finally {
+          submitPending = false;
+        }
+      })();
+      return;
+    }
+
     return async ({ result, update }) => {
       try {
         if (result.type === 'failure') {
@@ -369,16 +413,18 @@
         <ExamTag {label} />
       {/each}
     </div>
-    <Button
-      id="encounter-report"
-      type="button"
-      variant="ghost"
-      aria-expanded={reportOpen ? 'true' : 'false'}
-      aria-controls="encounter-report-confirm"
-      onclick={openReport}
-    >
-      {fe.report}
-    </Button>
+    {#if !offline}
+      <Button
+        id="encounter-report"
+        type="button"
+        variant="ghost"
+        aria-expanded={reportOpen ? 'true' : 'false'}
+        aria-controls="encounter-report-confirm"
+        onclick={openReport}
+      >
+        {fe.report}
+      </Button>
+    {/if}
   </header>
 
   {#if reportError}

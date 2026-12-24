@@ -715,3 +715,120 @@ export function orderTurns<T extends OrderableTurn>(
 	}
 	return ordered;
 }
+
+// ---------------------------------------------------------------------------
+// H-205 PR3 · datos deterministas de corrección para la sesión offline
+// ---------------------------------------------------------------------------
+
+/**
+ * Descriptor para que el cliente califique un turno determinista sin red:
+ * - `multiple_choice`: `response` = índice `'0'..'3'`; correcto si
+ *   `Number(response) === correctIndex`.
+ * - `drag_words`: `response` = JSON de índices de `chunks`; correcto si el
+ *   array es exactamente `correctIndices`.
+ * - `fill_blanks` / `write_definition`: `response` normalizada con
+ *   `normalizeText` (NFKC, comillas rectas, trim, espacios colapsados,
+ *   minúsculas, sin `.,;:!?` en extremos); en `exact` → correcto sin error
+ *   formal; en `minor` → correcto con `minorErrorAccepted:true`; si no,
+ *   incorrecto.
+ * `write_definition` (producción) va como pending en offline; su descriptor
+ * existe por completitud pero el cliente no debe usarlo.
+ */
+export type OfflineGrading =
+	| { kind: 'multiple_choice'; correctIndex: number }
+	| { kind: 'drag_words'; correctIndices: number[] }
+	| { kind: 'fill_blanks'; exact: string[]; minor: string[] }
+	| { kind: 'write_definition'; exact: string[]; minor: string[] };
+
+const MINOR_ALPHABET = 'abcdefghijklmnopqrstuvwxyz ';
+
+/** Todas las cadenas a distancia de edición 1 de `value` (sustitución/inserción/borrado). */
+function editDistanceOne(value: string): string[] {
+	const result = new Set<string>();
+	for (let i = 0; i < value.length; i += 1) {
+		result.add(value.slice(0, i) + value.slice(i + 1));
+		for (const char of MINOR_ALPHABET) {
+			result.add(value.slice(0, i) + char + value.slice(i + 1));
+		}
+	}
+	for (let i = 0; i <= value.length; i += 1) {
+		for (const char of MINOR_ALPHABET) {
+			result.add(value.slice(0, i) + char + value.slice(i));
+		}
+	}
+	result.delete(value);
+	return [...result];
+}
+
+/**
+ * Formas que cuentan como acierto con error formal (`minorErrorAccepted`) para
+ * `candidates`: las propias candidatas que no sean exactas (p. ej. lemas
+ * alternativos en Fill), sus flexiones regulares y las cadenas a distancia 1.
+ * `exactValues` son las formas exactas (no van en `minor`).
+ */
+function minorForms(
+	candidates: readonly string[],
+	exactValues: readonly string[] = candidates
+): string[] {
+	const exact = new Set(exactValues);
+	const minor = new Set<string>();
+	for (const candidate of candidates) {
+		if (!exact.has(candidate)) minor.add(candidate);
+		for (const neighbor of editDistanceOne(candidate)) minor.add(neighbor);
+		for (const inflected of regularInflections(candidate)) minor.add(inflectNormalized(inflected));
+	}
+	for (const candidate of exact) minor.delete(candidate);
+	return [...minor].sort();
+}
+
+function inflectNormalized(value: string): string {
+	return normalizeText(value);
+}
+
+/** Construye el descriptor de corrección de un turno ya generado. */
+export function buildOfflineGrading(input: {
+	card: PracticeCard;
+	activity: ActivityView;
+}): OfflineGrading {
+	const { card, activity } = input;
+	switch (activity.kind) {
+		case 'multiple_choice': {
+			const options = activity.options ?? [];
+			const correctIndex = options.findIndex(
+				(option) => normalizeText(option) === normalizeText(card.definition)
+			);
+			return { kind: 'multiple_choice', correctIndex };
+		}
+		case 'drag_words': {
+			const chunks = activity.chunks ?? [];
+			const expected = targetTokens(card).map(normalizeText);
+			const used = new Set<number>();
+			const correctIndices: number[] = [];
+			for (const token of expected) {
+				const index = chunks.findIndex(
+					(chunk, chunkIndex) =>
+						!used.has(chunkIndex) && normalizeText(chunk) === token
+				);
+				if (index < 0) return { kind: 'drag_words', correctIndices: [] };
+				used.add(index);
+				correctIndices.push(index);
+			}
+			return { kind: 'drag_words', correctIndices };
+		}
+		case 'fill_blanks': {
+			const exact = [normalizeText(practiceAnswer(card))];
+			const alternativeBases = [card.practice.lemmas, card.form, ...card.acceptedVerbs]
+				.flat()
+				.map(normalizeText);
+			const minor = minorForms(
+				[...new Set([...exact, ...alternativeBases])],
+				exact
+			);
+			return { kind: 'fill_blanks', exact, minor };
+		}
+		case 'write_definition': {
+			const exact = [...new Set(writeAccepted(card).map(normalizeText))];
+			return { kind: 'write_definition', exact, minor: minorForms(exact) };
+		}
+	}
+}

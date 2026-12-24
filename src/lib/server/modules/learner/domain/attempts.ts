@@ -135,3 +135,49 @@ export function practiceTrackForDueTracks(
 	if (due.receptive) return 'receptive';
 	return null;
 }
+
+// ---------------------------------------------------------------------------
+// H-205 PR3 · evaluación de intentos pending (srs.md §4.4; llm.md)
+// ---------------------------------------------------------------------------
+
+export type EvaluationCategoryValue =
+	| 'blocking_error'
+	| 'minor_error'
+	| 'correct'
+	| 'correct_with_variation';
+
+export const EVALUATION_CATEGORIES: readonly EvaluationCategoryValue[] = [
+	'blocking_error',
+	'minor_error',
+	'correct',
+	'correct_with_variation'
+];
+
+export function isEvaluationCategory(value: unknown): value is EvaluationCategoryValue {
+	return typeof value === 'string' && (EVALUATION_CATEGORIES as readonly string[]).includes(value);
+}
+
+/**
+ * Categoría del evaluador → nota:
+ * `blocking_error` → `again`, `minor_error` → `hard`, `correct` → `good`,
+ * `correct_with_variation` → `easy` (srs.md §4.4).
+ * En `free_production`, la detección manda: `detected=true` → `good`
+ * (transferencia); `detected=false` → `again` (fallo productivo, sin transferir).
+ */
+export function gradeForEvaluation(
+	family: AttemptFamily,
+	category: EvaluationCategoryValue,
+	detected?: boolean
+): AttemptGrade {
+	if (family === 'free_production') return detected === true ? 'good' : 'again';
+	switch (category) {
+		case 'blocking_error':
+			return 'again';
+		case 'minor_error':
+			return 'hard';
+		case 'correct':
+			return 'good';
+		case 'correct_with_variation':
+			return 'easy';
+	}
+}

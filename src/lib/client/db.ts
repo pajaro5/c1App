@@ -23,6 +23,11 @@ import {
   type SyncPullPage,
   type SyncStore
 } from './sync-core';
+import type {
+  OfflineItemPatch,
+  OfflineLocalState,
+  OfflineSessionBundle
+} from './offline-core';
 
 export const USER_DB_PREFIX = 'c1app-';
 export const USER_DB_VERSION = 1;
@@ -83,6 +88,18 @@ export function userDbName(userId: string): string {
 
 function hasIndexedDb(): boolean {
   return typeof indexedDB !== 'undefined';
+}
+
+/**
+ * Copia JSON-safe antes de guardar en IndexedDB: los objetos que vienen de
+ * `$state` de Svelte son proxies y `structuredClone`/Dexie lanzan DataCloneError.
+ */
+function plainClone<T>(value: T): T {
+  try {
+    return JSON.parse(JSON.stringify(value)) as T;
+  } catch {
+    return value;
+  }
 }
 
 function createUserDatabase(name: string): UserDatabase {
@@ -169,7 +186,23 @@ interface MetaLostRecord {
   recordedAt: number;
 }
 
-type MetaRecord = MetaUserRecord | MetaLastUserRecord | MetaLostRecord;
+/**
+ * Cierre de sesión sin red con pendientes (pwa-seguridad.md §4.2): la sesión
+ * del servidor se revoca en el siguiente arranque online (`POST
+ * /account?/signout`).
+ */
+interface MetaPendingRevokeRecord {
+  key: string;
+  kind: 'pendingRevoke';
+  userId: string;
+  requestedAt: number;
+}
+
+type MetaRecord =
+  | MetaUserRecord
+  | MetaLastUserRecord
+  | MetaLostRecord
+  | MetaPendingRevokeRecord;
 
 interface MetaDatabase extends Dexie {
   meta: Table<MetaRecord, string>;
@@ -206,6 +239,10 @@ function isMetaUser(record: MetaRecord | undefined): record is MetaUserRecord {
 
 function isMetaLost(record: MetaRecord | undefined): record is MetaLostRecord {
   return Boolean(record) && record?.kind === 'lost';
+}
+
+function isMetaPendingRevoke(record: MetaRecord | undefined): record is MetaPendingRevokeRecord {
+  return Boolean(record) && record?.kind === 'pendingRevoke';
 }
 
 export interface RememberedUser {
@@ -380,7 +417,7 @@ export async function enqueueMutation(
   const record: OutboxMutation = {
     mutation_id: mutationId,
     type: input.type,
-    payload: input.payload,
+    payload: plainClone(input.payload),
     occurred_at: occurredAt,
     attempts: 0,
     created_at: now
@@ -518,4 +555,154 @@ export function createDexieSyncStore(userId: string): SyncStore {
       });
     }
   };
+}
+
+// ---------------------------------------------------------------------------
+// H-205 PR3 · Sesión offline: bundle de Today/practice, estado local y
+// mutaciones pendientes de revocar / borrado de cachés de usuario.
+// ---------------------------------------------------------------------------
+
+const OFFLINE_BUNDLE_KEY = 'offline-session';
+const OFFLINE_STATE_KEY = 'offline-state';
+
+/** Guarda el bundle de `GET /api/v1/sync/offline-session` (cola/fichas/Today). */
+export async function saveOfflineBundle(
+  userId: string,
+  bundle: OfflineSessionBundle
+): Promise<void> {
+  if (!hasIndexedDb()) return;
+  const db = getUserDb(userId);
+  await db.queue.put({ id: OFFLINE_BUNDLE_KEY, date: bundle.localDay, bundle: plainClone(bundle) });
+  const existing = await db.queue.get(OFFLINE_STATE_KEY);
+  const state = existing?.state as OfflineLocalState | undefined;
+  if (!state || state.localDay !== bundle.localDay) {
+    await db.queue.put({
+      id: OFFLINE_STATE_KEY,
+      date: bundle.localDay,
+      state: {
+        localDay: bundle.localDay,
+        answeredTurnIds: [],
+        pendingTurnIds: [],
+        movedUp: [],
+        startedAt: null,
+        closedAt: null,
+        sessionId: null,
+        sessionCompleted: false
+      } satisfies OfflineLocalState
+    });
+  }
+}
+
+export async function getOfflineBundle(userId: string): Promise<OfflineSessionBundle | null> {
+  if (!hasIndexedDb()) return null;
+  try {
+    const row = await getUserDb(userId).queue.get(OFFLINE_BUNDLE_KEY);
+    const bundle = row?.bundle as OfflineSessionBundle | undefined;
+    return bundle ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getOfflineLocalState(userId: string): Promise<OfflineLocalState | null> {
+  if (!hasIndexedDb()) return null;
+  try {
+    const row = await getUserDb(userId).queue.get(OFFLINE_STATE_KEY);
+    return (row?.state as OfflineLocalState | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveOfflineLocalState(
+  userId: string,
+  state: OfflineLocalState
+): Promise<void> {
+  if (!hasIndexedDb()) return;
+  await getUserDb(userId).queue.put({
+    id: OFFLINE_STATE_KEY,
+    date: state.localDay,
+    state: plainClone(state)
+  });
+}
+
+/** Aplica el `item` de un outcome (o `itemAfter` de un FE) a la caché local. */
+export async function applyLocalItemPatch(
+  userId: string,
+  learnerItemId: string,
+  patch: OfflineItemPatch
+): Promise<void> {
+  if (!hasIndexedDb()) return;
+  const db = getUserDb(userId);
+  const safe = plainClone(patch);
+  await db.transaction('rw', db.learnerItems, async () => {
+    const current = await db.learnerItems.get(learnerItemId);
+    if (!current) return;
+    const next: SyncLearnerItemRecord = { ...current };
+    next.masteryState = safe.masteryState;
+    next.receptiveFsrs = safe.receptiveFsrs;
+    next.productiveFsrs = safe.productiveFsrs;
+    if (safe.advanceDays) next.advanceDays = safe.advanceDays;
+    if (safe.consecutiveAgain) next.consecutiveAgain = safe.consecutiveAgain;
+    if (typeof safe.version === 'number') next.version = safe.version;
+    await db.learnerItems.put(next);
+  });
+}
+
+/** ¿Existe la base local del usuario? (para decidir el modo local offline). */
+export async function userDatabaseExists(userId: string): Promise<boolean> {
+  if (!hasIndexedDb()) return false;
+  try {
+    return await Dexie.exists(userDbName(userId));
+  } catch {
+    return false;
+  }
+}
+
+// ---- pendingRevoke (pwa §4.2) ----
+
+export async function recordPendingRevoke(userId: string, now = Date.now()): Promise<void> {
+  const id = userDbName(userId).slice(USER_DB_PREFIX.length);
+  await writeMeta({ key: `pendingRevoke:${id}`, kind: 'pendingRevoke', userId: id, requestedAt: now });
+}
+
+export async function getPendingRevoke(userId: string): Promise<MetaPendingRevokeRecord | null> {
+  const id = userDbName(userId).slice(USER_DB_PREFIX.length);
+  const record = await readMeta(`pendingRevoke:${id}`);
+  return isMetaPendingRevoke(record) ? record : null;
+}
+
+export async function listPendingRevokes(): Promise<Array<{ userId: string; requestedAt: number }>> {
+  if (!hasIndexedDb()) return [];
+  try {
+    const rows = await getMetaDb().meta.toArray();
+    return rows
+      .filter(isMetaPendingRevoke)
+      .map((record) => ({ userId: record.userId, requestedAt: record.requestedAt }));
+  } catch {
+    return [];
+  }
+}
+
+export async function clearPendingRevoke(userId: string): Promise<void> {
+  const id = userDbName(userId).slice(USER_DB_PREFIX.length);
+  if (!hasIndexedDb()) return;
+  try {
+    await getMetaDb().meta.delete(`pendingRevoke:${id}`);
+  } catch {
+    /* nada */
+  }
+}
+
+/** Borra solo cachés de CacheStorage con datos de ese usuario (por §2 no hay). */
+export async function deleteUserCaches(userId: string): Promise<void> {
+  if (typeof caches === 'undefined' || !userId) return;
+  try {
+    const keys = await caches.keys();
+    for (const key of keys) {
+      if (key.includes(userId)) await caches.delete(key);
+    }
+  } catch {
+    /* sin CacheStorage */
+  }
 }

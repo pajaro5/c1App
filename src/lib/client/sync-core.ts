@@ -98,7 +98,7 @@ export type SyncRetryError = 'network' | 'server';
 export type SyncTerminalError = 'forbidden' | 'client' | 'unknown';
 
 export type SyncResult =
-  | { kind: 'synced'; pushed: number; pulled: number; cursor: number }
+  | { kind: 'synced'; pushed: number; pulled: number; cursor: number; serverTime?: string }
   | { kind: 'offline' }
   | { kind: 'expired' }
   | { kind: 'revoked' }
@@ -170,6 +170,8 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
 
   const pending = () => store.countOutbox();
   let pushed = 0;
+  /** Hora del servidor de la última respuesta 200 (push/pull); PR3 la usa para lastValidatedAt. */
+  let serverTime: string | undefined;
 
   // ---- push: en orden, lotes ≤200, sin pasar al pull si queda cola ----
   for (let guard = 0; guard < 100_000; guard += 1) {
@@ -222,6 +224,7 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
       await store.incrementOutboxAttempts(ids);
       return { kind: 'retry', error: 'server', pending: await pending() };
     }
+    if (isRecord(rawBody) && typeof rawBody.serverTime === 'string') serverTime = rawBody.serverTime;
     const results = resultsFromBody(rawBody);
     if (!results) {
       await store.incrementOutboxAttempts(ids);
@@ -294,6 +297,7 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
       return { kind: 'retry', error: 'server', pending: await pending() };
     }
     const page = rawPage;
+    if (isRecord(rawPage) && typeof rawPage.serverTime === 'string') serverTime = rawPage.serverTime;
     await store.applyPullPage(page);
     pulled += page.learnerItems.length + page.attempts.length + page.plans.length;
     cursor = page.cursor;
@@ -301,7 +305,7 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
   }
 
   await store.markSynced(now());
-  return { kind: 'synced', pushed, pulled, cursor };
+  return { kind: 'synced', pushed, pulled, cursor, ...(serverTime ? { serverTime } : {}) };
 }
 
 /** Espera exponencial: 2 s, 4 s, 8 s… con tope de 5 min. */

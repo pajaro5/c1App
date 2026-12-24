@@ -416,11 +416,12 @@ test.describe('H-205 PR2 · sync API real', () => {
     expect(recognized.length, 'ítems no captured (placement)').toBeGreaterThanOrEqual(6);
 
     // Rechazados (antes de insertar intentos): no dejan rastro ni marcan mutation_id.
+    // PR3 añadió `session.completed`; `placement.block_completed` sigue fuera de R1.
     const rejectedUnsupported = {
       mutation_id: randomUUID(),
-      type: 'session.completed',
+      type: 'placement.block_completed',
       occurred_at: iso(Date.now()),
-      payload: { session_id: randomUUID() },
+      payload: { placement_session_id: randomUUID(), block: 'vocab' },
     };
     const rejectedPayload = attemptMutation(recognized[0]?.id ?? '', {
       occurredAt: iso(Date.now()),

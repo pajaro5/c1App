@@ -12,7 +12,11 @@ export const PROCESSED_MUTATION_RETENTION_DAYS = 30;
 /** Margen de reloj: `occurred_at` > received_at + 5 min ⇒ clock_skew (§6). */
 export const CLOCK_SKEW_MAX_MS = 5 * 60 * 1000;
 
-export const SUPPORTED_MUTATION_TYPES = ['attempt.recorded', 'first_encounter.completed'] as const;
+export const SUPPORTED_MUTATION_TYPES = [
+	'attempt.recorded',
+	'first_encounter.completed',
+	'session.completed'
+] as const;
 export type SupportedMutationType = (typeof SUPPORTED_MUTATION_TYPES)[number];
 
 export function isSupportedMutationType(value: unknown): value is SupportedMutationType {
@@ -46,6 +50,8 @@ export type SyncRejectReason =
 	| 'invalid_transition'
 	| 'attempt_conflict'
 	| 'mutation_conflict'
+	| 'invalid_chunk'
+	| 'invalid_session'
 	| 'unknown';
 
 /** ¿La fila `serverSeq` entra en la página del pull (cursor exclusivo)? */

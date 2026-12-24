@@ -23,8 +23,10 @@ import type { LearnerService } from './modules/learner/application/service';
 import type { PlanningService } from './modules/planning/application/service';
 import { createSyncService, type SyncService } from './modules/sync/application/service';
 import type { SyncDb } from './modules/sync/infrastructure/db';
+import { createFakePendingEvaluator } from './modules/sync/infrastructure/fake-evaluator';
 import { createDrizzleSyncRepository } from './modules/sync/infrastructure/repository';
 import type {
+	PendingEvaluator,
 	SyncApplyResult,
 	SyncAttemptInput,
 	SyncClock,
@@ -35,11 +37,16 @@ import type {
 /** Fuentes mínimas que sync necesita de learner y planning (facilita dobles en tests). */
 export type SyncLearnerSource = Pick<
 	LearnerService,
-	'applySyncAttempt' | 'applySyncFirstEncounter' | 'listChangedItemsSince' | 'listChangedAttemptsSince'
+	| 'applySyncAttempt'
+	| 'applySyncFirstEncounter'
+	| 'listChangedItemsSince'
+	| 'listChangedAttemptsSince'
+	| 'listPendingEvaluationAttempts'
+	| 'applyEvaluatedAttempt'
 >;
 export type SyncPlanningSource = Pick<
 	PlanningService,
-	'listChangedSnapshotsSince' | 'getEstimatesForSync'
+	'listChangedSnapshotsSince' | 'getEstimatesForSync' | 'completeOfflineSession'
 >;
 
 export interface CreateSyncForOptions {
@@ -47,6 +54,11 @@ export interface CreateSyncForOptions {
 	planning: SyncPlanningSource;
 	/** Versión de contenido; por defecto null (tests que no la necesiten). */
 	content?: SyncContentGateway;
+	/**
+	 * H-205 PR3: evaluador de pending. Por defecto `null` (no evalúa; PR2
+	 * intacto: pending se conserva). `getSync()` cablea el fake en R1.
+	 */
+	evaluator?: PendingEvaluator | null;
 	clock?: SyncClock;
 }
 
@@ -89,6 +101,7 @@ export function createSyncFor(db: SyncDb, options: CreateSyncForOptions): SyncSe
 	return createSyncService({
 		repository: createDrizzleSyncRepository(db),
 		clock: options.clock,
+		evaluator: options.evaluator ?? null,
 		content: options.content ?? { getVersion: async () => null },
 		learner: {
 			applyAttempt: (learnerId: string, input: SyncAttemptInput) =>
@@ -98,12 +111,44 @@ export function createSyncFor(db: SyncDb, options: CreateSyncForOptions): SyncSe
 			listChangedItems: (learnerId, opts) =>
 				options.learner.listChangedItemsSince(learnerId, opts),
 			listChangedAttempts: (learnerId, opts) =>
-				options.learner.listChangedAttemptsSince(learnerId, opts)
+				options.learner.listChangedAttemptsSince(learnerId, opts),
+			listPendingAttempts: async (learnerId, opts) => {
+				const attempts = await options.learner.listPendingEvaluationAttempts(learnerId, {
+					limit: opts.limit
+				});
+				return {
+					attempts: attempts.map((attempt) => ({
+						attemptId: attempt.id,
+						learnerItemId: attempt.learnerItemId,
+						family:
+							attempt.family === 'production' || attempt.family === 'free_production'
+								? attempt.family
+								: null,
+						activityType: attempt.activityType,
+						response: attempt.response,
+						occurredAt: attempt.occurredAt
+					}))
+				};
+			},
+			applyEvaluatedAttempt: (learnerId, input) =>
+				options.learner.applyEvaluatedAttempt(learnerId, {
+					attemptId: input.attemptId,
+					verdict: {
+						category: input.verdict.category,
+						...(input.verdict.detected !== undefined
+							? { detected: input.verdict.detected }
+							: {}),
+						evaluator: input.verdict.evaluator,
+						version: input.verdict.version
+					}
+				})
 		},
 		planning: {
 			listChangedSnapshots: (learnerId, opts) =>
 				options.planning.listChangedSnapshotsSince(learnerId, opts),
-			getEstimates: (learnerId) => options.planning.getEstimatesForSync(learnerId)
+			getEstimates: (learnerId) => options.planning.getEstimatesForSync(learnerId),
+			completeSession: (learnerId, input) =>
+				options.planning.completeOfflineSession(learnerId, input)
 		}
 	});
 }
@@ -113,9 +158,13 @@ let service: SyncService | null = null;
 /** Servicio de sync de la app (singleton perezoso). */
 export function getSync(): SyncService {
 	if (!service) {
+		// R1: evaluador fake si AI_MODE≠real; con AI_MODE=real no hay evaluador
+		// todavía (R4) y los pending se conservan sin perder datos.
+		const aiMode = (process.env.AI_MODE ?? 'fake').trim().toLowerCase();
 		service = createSyncFor(drizzle(pool), {
 			learner: getLearner(),
 			planning: getPlanning(),
+			evaluator: aiMode === 'real' ? null : createFakePendingEvaluator(),
 			content: {
 				async getVersion() {
 					const release = await getContent().releases.current();
@@ -135,7 +184,15 @@ export function resetSync(): void {
 export { createSyncService } from './modules/sync/application/service';
 export type { SyncService } from './modules/sync/application/service';
 export { SyncRuleError } from './modules/sync/application/errors';
+export {
+	createFakePendingEvaluator,
+	FAKE_EVALUATOR,
+	FAKE_EVALUATOR_VERSION
+} from './modules/sync/infrastructure/fake-evaluator';
 export type {
+	PendingEvaluator,
+	PendingEvaluationCategory,
+	PendingEvaluationVerdict,
 	SyncAttemptInput,
 	SyncClock,
 	SyncContentGateway,

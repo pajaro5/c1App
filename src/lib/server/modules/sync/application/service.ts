@@ -28,18 +28,34 @@ import {
 	type SyncRejectReason
 } from '../domain/sync';
 import type {
+	PendingEvaluator,
+	PendingEvaluationCategory,
+	PendingEvaluationVerdict,
 	SyncApplyResult,
+	SyncAttemptInput,
 	SyncClock,
 	SyncContentGateway,
+	SyncEvaluateResult,
 	SyncFirstEncounterInput,
 	SyncLearnerGateway,
 	SyncMutationResult,
 	SyncPlanningGateway,
 	SyncPullResult,
 	SyncPushResult,
-	SyncRepository
+	SyncRepository,
+	SyncSessionCompletedInput
 } from '../../../ports/sync';
-import type { SyncAttemptInput } from '../../../ports/sync';
+
+const EVALUATION_CATEGORIES: readonly PendingEvaluationCategory[] = [
+	'blocking_error',
+	'minor_error',
+	'correct',
+	'correct_with_variation'
+];
+
+function isPendingCategory(value: unknown): value is PendingEvaluationCategory {
+	return typeof value === 'string' && (EVALUATION_CATEGORIES as readonly string[]).includes(value);
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
@@ -90,6 +106,13 @@ const firstEncounterSchema = z.object({
 	personal_sentence: z.string().trim().max(280).nullable().optional(),
 	latency_ms: z.number().finite().nonnegative().nullable().optional(),
 	occurred_at: isoDateSchema.optional()
+});
+
+const sessionCompletedSchema = z.object({
+	session_id: uuidSchema.nullable().optional(),
+	started_at: isoDateSchema,
+	ended_at: isoDateSchema,
+	chunk_for_tomorrow: uuidSchema.nullable().optional()
 });
 
 const envelopeSchema = z.object({ mutations: z.array(z.unknown()) });
@@ -157,6 +180,12 @@ export interface SyncServiceDeps {
 	learner: SyncLearnerGateway;
 	planning: SyncPlanningGateway;
 	content: SyncContentGateway;
+	/**
+	 * H-205 PR3: evaluador de intentos pending. `null`/omitido = no se evalúa
+	 * (los pending se conservan; es el default de `createSyncFor` para no
+	 * cambiar PR2). La app (`getSync`) lo cablea con el fake si AI_MODE≠real.
+	 */
+	evaluator?: PendingEvaluator | null;
 	clock?: SyncClock;
 }
 
@@ -164,6 +193,7 @@ export type SyncService = ReturnType<typeof createSyncService>;
 
 export function createSyncService(deps: SyncServiceDeps) {
 	const { repository, learner, planning, content } = deps;
+	const evaluator = deps.evaluator ?? null;
 	const clock: SyncClock = deps.clock ?? { now: () => new Date() };
 
 	function rejected(mutationId: string, reason: SyncRejectReason): SyncMutationResult {
@@ -193,6 +223,58 @@ export function createSyncService(deps: SyncServiceDeps) {
 			}
 		}
 		return { mutation_id: mutationId, status: applied.status };
+	}
+
+	/**
+	 * H-205 PR3: evalúa los intentos pending del aprendiz (en orden `occurred_at`,
+	 * `id`) con el evaluador cableado. Si no hay evaluador, o falla/el replay es
+	 * inválido, el intento se queda pending sin tocar FSRS/estado (se reintenta
+	 * en el siguiente sync). Nunca lanza: no debe tumbar push/pull.
+	 */
+	async function evaluatePending(learnerId: string): Promise<number> {
+		if (!evaluator) return 0;
+		let appliedCount = 0;
+		try {
+			const pending = await learner.listPendingAttempts(learnerId, { limit: 500 });
+			for (const attempt of pending.attempts) {
+				if (attempt.family !== 'production' && attempt.family !== 'free_production') continue;
+				let verdict: PendingEvaluationVerdict;
+				try {
+					verdict = await evaluator.evaluate({
+						attemptId: attempt.attemptId,
+						family: attempt.family,
+						activityType: attempt.activityType,
+						response: attempt.response
+					});
+				} catch {
+					continue;
+				}
+				if (!verdict || !isPendingCategory(verdict.category)) continue;
+				if (attempt.family === 'free_production' && typeof verdict.detected !== 'boolean') {
+					continue;
+				}
+				const normalized: PendingEvaluationVerdict = {
+					category: verdict.category,
+					...(typeof verdict.detected === 'boolean' ? { detected: verdict.detected } : {}),
+					evaluator: verdict.evaluator || 'fake',
+					version: verdict.version || 'eval-fake-v1'
+				};
+				let outcome: SyncEvaluateResult;
+				try {
+					outcome = await learner.applyEvaluatedAttempt(learnerId, {
+						attemptId: attempt.attemptId,
+						verdict: normalized
+					});
+				} catch {
+					continue;
+				}
+				if (outcome === 'applied') appliedCount += 1;
+			}
+		} catch {
+			// Sin datos personales en el log; el pending se conserva y se reintenta.
+			return appliedCount;
+		}
+		return appliedCount;
 	}
 
 	async function processMutation(
@@ -232,6 +314,32 @@ export function createSyncService(deps: SyncServiceDeps) {
 					clockSkew: effective.clockSkew
 				})
 			);
+		}
+
+		if (type === 'session.completed') {
+			const parsed = sessionCompletedSchema.safeParse(entry.payload);
+			if (!parsed.success) return rejected(mutationId, 'invalid_payload');
+			const started = parseIsoDate(parsed.data.started_at);
+			const ended = parseIsoDate(parsed.data.ended_at);
+			if (!started || !ended || ended.getTime() < started.getTime()) {
+				return rejected(mutationId, 'invalid_payload');
+			}
+			// Clock skew §6: los timestamps > received_at + 5 min se clampan a received_at.
+			let effectiveStarted = effectiveOccurredAt(started, receivedAt).occurredAt;
+			const effectiveEnded = effectiveOccurredAt(ended, receivedAt).occurredAt;
+			if (effectiveStarted.getTime() > effectiveEnded.getTime()) effectiveStarted = effectiveEnded;
+			const input: SyncSessionCompletedInput = {
+				sessionId: parsed.data.session_id ?? null,
+				startedAt: effectiveStarted,
+				endedAt: effectiveEnded,
+				chunkForTomorrow: parsed.data.chunk_for_tomorrow ?? null
+			};
+			return applyAndRecord(learnerId, mutationId, receivedAt, async () => {
+				const outcome = await planning.completeSession(learnerId, input);
+				return outcome.status === 'accepted'
+					? { status: 'accepted' }
+					: { status: 'rejected', reason: outcome.reason };
+			});
 		}
 
 		const parsed = firstEncounterSchema.safeParse(entry.payload);
@@ -276,10 +384,12 @@ export function createSyncService(deps: SyncServiceDeps) {
 			for (const entry of envelope.data.mutations) {
 				results.push(await processMutation(learnerId, entry, receivedAt));
 			}
+			// H-205 PR3: tras aplicar el lote se evalúan los pending (fake AI en R1).
+			await evaluatePending(learnerId);
 			if (results.length > 0) {
 				await repository.pruneProcessed(processedRetentionCutoff(receivedAt));
 			}
-			return { results };
+			return { results, serverTime: receivedAt.toISOString() };
 		},
 
 		/**
@@ -291,6 +401,11 @@ export function createSyncService(deps: SyncServiceDeps) {
 			if (!Number.isSafeInteger(cursor) || cursor < 0) {
 				throw new SyncRuleError('invalid_cursor');
 			}
+			// H-205 PR3: se evalúan los pending antes de construir la página; los
+			// intentos/ítems actualizados llevan `server_seq` nuevo y salen ya en
+			// este pull (si el cursor es anterior).
+			await evaluatePending(learnerId);
+			const serverTime = clock.now().toISOString();
 			const limit = SYNC_PAGE_SIZE;
 			const options = { cursor, limit };
 			const [itemsDelta, attemptsDelta, plansDelta, estimates, contentVersion] =
@@ -323,7 +438,8 @@ export function createSyncService(deps: SyncServiceDeps) {
 				attempts: page.filter((e) => e.kind === 'attempt').map((e) => e.row),
 				plans: page.filter((e) => e.kind === 'plan').map((e) => e.row),
 				estimates,
-				contentVersion
+				contentVersion,
+				serverTime
 			};
 		}
 	};

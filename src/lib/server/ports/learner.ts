@@ -120,9 +120,30 @@ export type AttemptFamilyDb =
 	| 'self_reported';
 
 /**
+ * H-205 PR3: categorías del evaluador (srs.md §4.4; llm.md). El evaluador
+ * devuelve una categoría y el servidor la mapea a nota.
+ */
+export type EvaluationCategory =
+	| 'blocking_error'
+	| 'minor_error'
+	| 'correct'
+	| 'correct_with_variation';
+
+/** Veredicto de evaluación de un intento pending (fake en R1, LLM en R4). */
+export interface AttemptEvaluation {
+	category: EvaluationCategory;
+	/** Solo `free_production`: uso correcto y no pedido (transferencia). */
+	detected?: boolean;
+	evaluator: string;
+	version: string;
+}
+
+/**
  * Forma canónica de `attempts.result` (H-201). Para intentos deterministas:
  * hechos + nota calculada por `map-v1`; para pending:
- * `{ pendingEvaluation: true }` (sin ReviewLog ni FSRS).
+ * `{ pendingEvaluation: true }` (sin ReviewLog ni FSRS); para evaluados:
+ * hechos/nota + `evaluation` (categoría del evaluador; el replay usa la nota
+ * de la categoría, no `map-v1`).
  */
 export interface LearnerAttemptResult {
 	correct?: boolean;
@@ -148,6 +169,8 @@ export interface LearnerAttemptResult {
 	 * intentos antiguos sin el campo se infieren por vencimiento.
 	 */
 	alsoReviewReceptive?: boolean;
+	/** H-205 PR3: presente si el intento se evaluó (pending → nota por categoría). */
+	evaluation?: AttemptEvaluation;
 }
 
 export interface AttemptRecord {
@@ -241,6 +264,21 @@ export interface ReplayAttemptTransactionInput {
 	reviewLogs: ReviewLogRecord[];
 }
 
+/**
+ * H-205 PR3: evalúa un intento pending y recalcula su ítem en una transacción.
+ * Actualiza `attempts.result` solo si sigue pending (idempotente), actualiza el
+ * ítem con CAS y sustituye sus `review_logs` por los del replay.
+ */
+export interface EvaluateAttemptReplayInput {
+	learnerId: string;
+	attemptId: string;
+	itemId: string;
+	result: LearnerAttemptResult;
+	expectedVersion: number;
+	update: LearnerItemUpdate;
+	reviewLogs: ReviewLogRecord[];
+}
+
 export interface AttemptListFilter {
 	itemIds?: string[];
 	/** Máximo de filas (por defecto 100; tope 500). */
@@ -296,6 +334,19 @@ export interface LearnerRepository {
 	recordAttempt(input: RecordAttemptTransactionInput): Promise<RecordAttemptTransactionResult>;
 	/** H-205: intento + replay completo del ítem (review_logs sustituidos) en una transacción. */
 	recordAttemptWithReplay(input: ReplayAttemptTransactionInput): Promise<RecordAttemptTransactionResult>;
+	/**
+	 * H-205 PR3: intentos `pending_evaluation` del aprendiz, en orden
+	 * (`occurred_at`, `id`), para evaluarlos al sincronizar.
+	 */
+	listPendingAttempts(learnerId: string, limit: number): Promise<AttemptRecord[]>;
+	/**
+	 * H-205 PR3: pasa un intento pending a evaluado y aplica el replay §4 en una
+	 * transacción. `stale` si el ítem cambió de versión o el intento ya no está
+	 * pending (no toca nada).
+	 */
+	evaluateAttemptWithReplay(
+		input: EvaluateAttemptReplayInput
+	): Promise<RecordAttemptTransactionResult>;
 	/** H-205 pull: ítems con `server_seq > cursor`, orden ascendente por `server_seq`. */
 	listItemsSince(learnerId: string, cursor: number, limit: number): Promise<LearnerItemRecord[]>;
 	/** H-205 pull: intentos con `server_seq > cursor`, orden ascendente por `server_seq`. */

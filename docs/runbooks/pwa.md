@@ -1,11 +1,15 @@
-# Runbook · PWA, service worker y cabeceras (H-205 PR1)
+# Runbook · PWA, service worker y cabeceras (H-205 PR1 + PR3)
 
 Qué hay que saber para operar la PWA instalable, el service worker (`/sw.js`) y
-las cabeceras de seguridad. Implementa `docs/specs/pwa-seguridad.md` §2, §5 y §6
+las cabeceras de seguridad. Implementa `docs/specs/pwa-seguridad.md` §2–§6
 (ADR-040). **Alcance PR1**: manifest/iconos, precache, shell offline genérico,
 NetworkOnly de datos, CacheFirst de `/content/**`, CSP/no-store y actualización
-controlada. **No entra** en PR1 la cola local/IndexedDB, la sesión offline, el
-borrado al cerrar sesión ni la sincronización (PR2/PR3, `sync.md`).
+controlada. **Alcance PR3** (§5): `/offline-shell` pasa a ser el bootstrapper de
+la app local desde IndexedDB (Today, práctica, progreso, cuenta) cuando hay
+sesión local válida; el shell genérico se mantiene para consolas/auth o sin
+sesión. La sincronización push/pull y la base local por usuario son de PR2
+(`sync.md`, `h205-sync-*.e2e.ts`); el detalle de la sesión offline/cola/cierre
+en cliente está en §5.
 
 ## 1. PWA instalable
 
@@ -166,19 +170,136 @@ errores de consola en offline; sí el texto del shell y la ausencia de datos.
 - `caddy validate` OK con las nuevas cabeceras.
 - **No verificado**: instalación real en iOS/Android, push real a través de este
   SW (H-208 cubre el payload con stubs), entrega offline hidratada en dev,
-  `/content/**` real (no hay ruta todavía), OAuth de Google con esta CSP, y el
-  despliegue real al Droplet con Caddy (sin credenciales). PR2/PR3 (IndexedDB,
-  cola/sesión offline, borrado al cerrar sesión) no entran aquí.
+  `/content/**` real (no hay ruta todavía; audio H-210), OAuth de Google con
+  esta CSP, y el despliegue real al Droplet con Caddy (sin credenciales). El
+  arranque local offline de PR3 y el shell genérico sí están verificados en
+  build (§5.3); los 7 días/3 días se simulan en e2e (no espera real de días);
+  la sincronización PR2 se detalla en `sync.md`/`h205-sync-*.e2e.ts`.
 
-## 5. Problemas frecuentes
+## 5. H-205 PR3 · arranque offline de la app local desde IndexedDB
+
+La app offline **no** usa HTML con datos ni copias de `/api`: el SW sigue
+sirviendo el HTML público y data-free de `/offline-shell` (precacheado) y la
+app local se hidrata desde el precache de `_app/immutable` y lee los datos de
+**IndexedDB** (`c1app-meta` + `c1app-<id>`, Dexie de PR2).
+
+### 5.1 Contrato con ui/auth
+
+- **Fallback del SW (sin cambio de estrategia)**: toda navegación de aprendiz
+  (`/app/today`, `/app/practice`, `/app/progress`, `/account`, `/app`, `/`) sin
+  red recibe el HTML precacheado de `/offline-shell`; `/admin`, `/tutor`,
+  `/auth*` también (el shell pinta "This area needs a connection."). El SW no
+  cachea el HTML de las rutas con datos ni `/api`.
+- **Mapa de rutas locales** (ui, según `location.pathname` + sesión local):
+  - local si hay sesión local de aprendiz válida (`c1app-meta` `user:<id>` role
+    `learner` + DB `c1app-<id>`; ≤7 días o solo lectura si expiró):
+    `/app/today`, `/app/practice`, `/app/progress`, `/account`, `/app` (→
+    Today) y `/` (→ Today);
+  - genérico: `/admin`, `/tutor`, `/auth*`, `/sign-in*`, `/offline-shell`
+    directo, `/app/placement/*`, `/account` si la meta dice tutor/admin, sin
+    sesión, revocada o ruta desconocida.
+- La app local **no llama a `/api` ni a `__data.json`** para pintar; lee Dexie
+  (`getLastUserId`/`getUserMeta`/cachés de PR2: cola, fichas, plan, intentos,
+  encuentros). Los enlaces entre vistas usan **recarga completa**
+  (`data-sveltekit-reload` o `location.assign`) para que el SW vuelva a servir
+  `/offline-shell` en la URL nueva; no hay navegación cliente de SvelteKit a
+  `/app/*` en modo offline.
+- El bundle de sesión offline y `session.completed`/pending evaluation son de
+  auth (PR3): `GET /api/v1/sync/offline-session`, `POST /api/v1/sync/push` y
+  `GET /api/v1/sync/pull` son **NetworkOnly** (no los cachea el SW); el cliente
+  los guarda en Dexie y empuja la cola al volver la red. Límites de 7 días,
+  aviso de 3 días, `Connect to keep practising.`, `session_expired` (conserva
+  cola) y `session_revoked` (borra base y vuelve a sign-in) los gestiona el
+  cliente con `c1app-meta` (`offlineUntil`/`lastValidatedAt`); el SW no
+  interpreta sesiones.
+- `/content/**` (audio/fichas públicas) sigue **CacheFirst** (300 entradas/30
+  días); en PR3 no hay ruta `/content` real (el audio es H-210). `/api`,
+  `/tutor`, `/admin`, `/auth` siguen NetworkOnly; POST no se intercepta.
+- Push H-208, `no-store` (hook + Caddy), CSP y actualización
+  (`waiting`/`SKIP_WAITING`/`GET_VERSION`) no cambian.
+
+### 5.2 Cambios en el SW (PR3)
+
+- Comentarios/contrato de PR3 y **precache obligatorio de `/offline-shell`**:
+  `install` hace `allSettled` de todo el precache; si `/offline-shell` falla,
+  el `install` **falla** (el navegador reintenta y no se activa un SW sin shell
+  local). El resto de assets sigue tolerante (se reintentan en runtime).
+- `_app/immutable` precacheado incluye los chunks del shell y de la app local;
+  `scripts/build-sw.mjs` sigue inyectando versión y precache (sin cambios de
+  formato). `/offline-shell` se precachea en `install` (no está en
+  `PRECACHE_URLS`).
+- Las cachés siguen siendo `c1app-precache-<versión>` (se borran las viejas al
+  activar) y `c1app-content-v1` (se conserva). Sin caché de HTML de datos, sin
+  `/api` y sin `POST`.
+
+### 5.3 Verificación en build (2026-12-24)
+
+Verificado por **qa** (e2e build-only, `E2E_OFFLINE_BUILD=1`) y por **infra-dev**
+con un harness real contra el mismo `build/` (`node build` en 4173 con
+`AUTH_URL`/`ORIGIN`/`AUTH_TRUST_HOST` al mismo origen; login real + bloque 1 +
+sync, cuenta e2e única, sin tocar `c1_test`):
+
+- **Build**: `pnpm build` → `build/client/sw.js` **versión `3624e6bdc707`**,
+  **146 URLs** en `PRECACHE_URLS` + `/offline-shell` en `install` (147 entradas
+  en `c1app-precache-3624e6bdc707`), sin `sw.js.br/.gz`; `src/worker.ts` fuera
+  del bundle; 16 chunks de rutas en `_app/immutable` (incluidos los del shell
+  local y `Offline*`). (`9b01f9108cc9` fue el build previo; el e2e de qa y el
+  harness corrieron sobre `3624e6bdc707`.)
+- **SW/cachés**: instala con `/offline-shell` obligatorio, activo y
+  controlando tras reload; `CacheStorage` solo `c1app-precache-3624e6bdc707`
+  (147 entradas; `hasApi:false`; único HTML no-asset: `/offline-shell`); sin
+  `c1app-content-v1` porque no se pidió `/content` (audio H-210; CacheFirst
+  sigue listo).
+- **Harness infra (offline real)**: marker `data-offline-bundle=2026-12-24` y
+  bases `c1app-<id>` + `c1app-meta`; tras `setOffline(true)`:
+  - `/app/today` → **Today local** ("Continue today's session", 13 ítems);
+  - `/app/practice` → **Practice local** ("Question 1 of 13", Check/Pause);
+  - `/app/progress` → **Progress local** (Repertoire/Captured/Noticed 13/…);
+  - `/account` → **Account local** (Sync/estado + Sign out);
+  - `/` → redirige a `/app/today` local; `/admin` y `/offline-shell` directo →
+    shell genérico ("This area needs a connection.");
+  - `/api/health` offline → `fetch failed`; ningún `/api` en `CacheStorage`; sin
+    HTML con datos (solo `/offline-shell`).
+  - Vuelta online → `/app/today` real (Today con plan). Consola offline: solo
+    `ERR_INTERNET_DISCONNECTED` del fetch de `/api`; **sin `pageerror`**.
+- **e2e de qa (`h205-offline.e2e.ts`, 3 tests build-only): 3/3 verde** contra
+  el build `3624e6bdc707` (32,1 / 31,9 / 31,0 s): offline Today→Practice (7 fill
+  + 4 FE)→cierre→sync→Today, 3/7 días, Progress/Account, cierre offline con
+  `pendingRevoke`, A/B, axe 0 y overflow 320–1920. En local (pre-merge) los 3 se
+  saltan en dev/CI: `pnpm test:e2e` 47 tests / 18 archivos → 43 passed + 4
+  skipped; en el **CI del PR #58**: **48 tests → 44 passed + 4 skipped** (3
+  build-only + `@smoke`).
+- **Sesión offline (auth, read-only)**: `GET /api/v1/sync/offline-session` no
+  crea sesión ni siembra `captured` (usa `findPracticeSession` + `computeQueue`
+  read-only): con plan y sin sesión → 200 con `session.startedAt:null`; 404
+  solo sin plan; `session.completed` crea+cierra `planning.practice_sessions`
+  del día local; ui pide el bundle solo en `/app/today` y `/app/practice`
+  (`refreshOfflineBundle`). Límites: FE offline solo con `captured` existentes;
+  audio offline solo si `/content` está cacheado (H-210).
+- **Notas de la corrida**: en build con SW/sync `networkidle` no siempre se
+  alcanza (colgaba en `/app/placement/vocab`); qa acotó la espera en
+  `tests/e2e/helpers/{placement,signin}.ts` solo con `E2E_OFFLINE_BUILD=1` (en
+  dev sigue igual); no es un fallo del SW. `c1` limpio al cerrar (0 usuarios
+  e2e, 288 fichas C-08, `audio_set` 0; la cuenta del harness se limpió).
+- **CI real del PR #58**: run **51671105680** (commit `c4ab16df`), **success**
+  en Check, Tests y E2E; `pnpm test` **822/822** (75 archivos) y
+  `pnpm test:e2e` **48 → 44 passed + 4 skipped**. En local (pre-merge):
+  `pnpm check` 191/0 (svelte-check 0/0, eslint 0, arch 191/0), `pnpm test`
+  804/804 (auth, antes del ajuste read-only), `content:validate` 20 (sin
+  cambios). El smoke de cabeceras contra Caddy sigue pendiente de deploy.
+
+## 6. Problemas frecuentes
 
 | Síntoma | Causa probable | Qué hacer |
 |---|---|---|
 | El navegador no detecta el SW nuevo | Se sirvió `sw.js` cacheado o una variante `.br/.gz` antigua | `pnpm build` debe ejecutar `postbuild` (build-sw); comprueba que `build/client/sw.js` tiene `BUILD_VERSION = "<hash>"` y que no hay `sw.js.br/.gz`. En producción Caddy fija `no-cache` para `/sw.js`. |
 | Offline se ve el shell pero sin estilos/JS | En `pnpm dev` los módulos de Vite no se cachean; en build faltó precache | Prueba en build (`node build`): `CacheStorage` debe tener `c1app-precache-<versión>` con los `_app/...`. Revisa el log de `install` (`[sw] precache parcial`). |
-| El precache falla parcialmente | `/offline-shell` no responde 200 (ruta ausente/error) | El SW instala igualmente y usa un HTML mínimo; corrige la ruta y reconstruye/actualiza el SW. |
+| El precache falla parcialmente | `/offline-shell` no responde 200 (ruta ausente/error) | **El `install` falla si `/offline-shell` no se puede precachear** (PR3: no se activa un SW sin shell local); el resto de assets sí es tolerante. Corrige la ruta y reconstruye/actualiza el SW. |
 | La app no carga estilos o hay errores CSP | Se añadió un `<script>`/`<style>` inline sin nonce o un atributo `style` no cubierto | Revisa la consola; `style-src-attr 'unsafe-inline'` cubre atributos `style=`. Para `<style>` inline, SvelteKit añade nonce si lo detecta; evita scripts inline. |
 | Un `redirect()` con `Set-Cookie` no lleva `no-store` en dev | La cookie de Auth.js se conserva; en producción Caddy lo añade | No es un fallo de seguridad de datos (la redirección no lleva datos); si necesitas comprobarlo, usa el smoke contra Caddy. |
+| Offline `/app/today` (u otra ruta de aprendiz) muestra el shell genérico aunque haya sesión | Sin `c1app-meta`/`c1app-<id>` válidos, sesión expirada (>7 días), rol no learner, o se está en **dev** (el shell local no hidrata: sus módulos Vite no se cachean) | Revisa `c1app-meta` (`user:<id>`, `role`, `offlineUntil`) y que la base `c1app-<id>` exista; prueba en **build** (`pnpm build` + `node build`). `/offline-shell` directo siempre es genérico. |
+| Al pulsar un enlace offline aparece error de `__data.json`/navegación | La app local usó navegación cliente de SvelteKit (pide datos a `/api`/`__data.json`, NetworkOnly) | La app local debe usar recarga completa (`data-sveltekit-reload`/`location.assign`) o estado local; el SW solo sirve el shell en navegaciones, no datos. |
+| El SW no se instala y no hay offline | `install` no pudo precachear `/offline-shell` (PR3 lo exige) | Comprueba que `/offline-shell` responde 200 sin sesión; reconstruye/actualiza el SW; revisa la consola/`registration.installing` del navegador. |
 | `/content/**` no se cachea | No hay ruta `/content` todavía; además las peticiones con `Range` no se cachean | Llega con los assets públicos; la estrategia ya está en `static/sw.js` (`c1app-content-v1`, 300/30 días). |
 | Tras cambiar `static/sw.js` no hay banner de actualización | Se está en primera instalación (no hay SW activo) o el SW es idéntico | El banner solo aparece si la registration tiene un `waiting`; fuerza `registration.update()` o un build distinto. |
 | Un test e2e offline en dev ve errores de módulos | Los módulos de Vite no se cachean en dev (a propósito) | En dev valida texto del shell y ausencia de datos; la hidratación offline se valida en build. |

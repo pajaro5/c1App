@@ -27,7 +27,9 @@ export async function gotoSignIn(page: Page): Promise<void> {
   await expect(
     page.getByRole('heading', { level: 1, name: 'Sign in', exact: true }),
   ).toBeVisible();
-  await page.waitForLoadState('networkidle');
+  // Acotado: en build (e2e offline PR3) con SW/sync puede no llegar `networkidle`.
+  const idleTimeout = process.env.E2E_OFFLINE_BUILD ? 1_000 : 8_000;
+  await page.waitForLoadState('networkidle', { timeout: idleTimeout }).catch(() => undefined);
   await settleUi(page);
 }
 
@@ -35,7 +37,8 @@ export async function gotoSignIn(page: Page): Promise<void> {
 export async function submitEmailForLink(page: Page, email: string): Promise<void> {
   // Puede llamarse sobre un `/sign-in` recién cargado (p. ej. tras un enlace
   // vencido): espera a la hidratación para no teclear sobre el HTML SSR.
-  await page.waitForLoadState('networkidle');
+  const idleTimeout = process.env.E2E_OFFLINE_BUILD ? 1_000 : 8_000;
+  await page.waitForLoadState('networkidle', { timeout: idleTimeout }).catch(() => undefined);
   await settleUi(page);
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Email me a sign-in link', exact: true }).click();
