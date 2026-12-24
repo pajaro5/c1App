@@ -250,6 +250,23 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 				)
 				.returning({ senseId: encounterCards.senseId });
 			return { updated: rows.length > 0 };
+		},
+
+		// H-210 · fija `audio_key` (idempotente en datos: misma clave = mismo valor).
+		// La guarda `status != reported` se repite en SQL para no revivir una
+		// ficha reportada ni siquiera en una carrera.
+		async setEncounterAudio(input): Promise<{ updated: boolean }> {
+			const rows = await db
+				.update(encounterCards)
+				.set({ audioKey: input.audioKey })
+				.where(
+					and(
+						eq(encounterCards.senseId, input.senseId),
+						ne(encounterCards.status, 'reported')
+					)
+				)
+				.returning({ senseId: encounterCards.senseId });
+			return { updated: rows.length > 0 };
 		}
 	};
 }

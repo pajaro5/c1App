@@ -160,6 +160,8 @@ export interface PlanningEncounterCard {
 	nowYou: { sentence: string; gap: 'full' | 'verb_only'; acceptedLemmas: string[] };
 	image: { key: string | null; alt: string | null; status: 'pending' | 'generated' | 'reported' } | null;
 	audioKey: string | null;
+	/** H-210: URL reproducible del MP3 (`/media/phave/{id}.mp3`); null si no hay audio. */
+	audioUrl?: string | null;
 	status: 'unreviewed' | 'validated' | 'reported';
 	source: 'author' | 'ai';
 	contentVersion: string;

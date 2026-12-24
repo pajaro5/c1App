@@ -59,6 +59,18 @@ workflow_dispatch (manual; un push a main no despliega)
   `content:import encounters` (288 fichas; requiere PHaVE importada y
   `0008_content_encounters`; los 6 YAML de bandas viajan en
   `content/phave/encounters/`). No es un paso manual ni necesita secretos.
+- **Audio de fichas (H-210):** no lo genera el deploy. `pnpm content:audio`
+  (Azure Speech TTS REST) necesita `AI_MODE=real` + `AZURE_SPEECH_KEY` +
+  `AZURE_SPEECH_REGION` (secretos solo en el `.env` del Droplet o en el PC de
+  quien genere; nunca en el repo) y escribe `phave/{cardId}.mp3` en
+  `.data/content-audio/` (local, ignorado por git) + `audio_key` en
+  `content.encounter_cards`. Sin clave o con `AI_MODE=fake` el comando lo dice
+  y sale 0 sin tocar nada; las fichas funcionan sin botón. La app sirve el MP3
+  local en `GET /media/phave/{cardId}.mp3` y la API expone `audioUrl` (pass-through
+  en planning/auth). **Pendiente**: la clave real de Azure Speech de Pablo no
+  está en el repo, así que la llamada real a Azure no se ha verificado; el
+  bucket de Spaces y la URL pública de audio quedan para H-003 (hoy el
+  almacenamiento es local y `.data/` no viaja en la imagen).
 - **Worker y recordatorio (H-208):** `worker` es la misma imagen que `app` con
   el entry `src/worker.ts` (pg-boss). El deploy lo arranca con
   `--profile worker`, espera a que `app` esté healthy y comprueba que `worker`

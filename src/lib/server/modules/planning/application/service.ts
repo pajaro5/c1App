@@ -582,7 +582,9 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			otherSenses: [],
 			image: card.image ? { ...card.image, url: null } : null,
 			audioKey: card.audioKey,
-			audioUrl: null,
+			// H-210: la URL del MP3 viene de content (`/media/phave/{id}.mp3`); si el
+			// card no la trae (dobles antiguos de tests), queda null.
+			audioUrl: card.audioUrl ?? null,
 			status: card.status === 'validated' ? 'validated' : 'unreviewed',
 			source: card.source,
 			examLabels: [...FIRST_ENCOUNTER_EXAM_LABELS],
