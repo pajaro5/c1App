@@ -6,7 +6,8 @@ import type { StoredFsrsCard } from '../../shared/fsrs/scheduling';
 import type {
 	ConsecutiveAgain,
 	ItemOrigin,
-	MasteryState
+	MasteryState,
+	RepertoireCounts
 } from '../modules/learner/domain/learner';
 import type {
 	SelfAssessmentLevel,
@@ -240,6 +241,12 @@ export interface LearnerRepository {
 		structureId: string
 	): Promise<LearnerItemRecord | null>;
 	listItems(learnerId: string): Promise<LearnerItemRecord[]>;
+	/**
+	 * H-206 · Repertoire: cuenta los `LearnerItem` del aprendiz por
+	 * `mastery_state` (solo tabla `learner.learner_items`). Devuelve los seis
+	 * estados, con 0 donde no haya ítems.
+	 */
+	countItemsByState(learnerId: string): Promise<RepertoireCounts>;
 	/**
 	 * Inserta en una transacción los ítems que aún no existan para el aprendiz
 	 * (idempotente por learner+sentido o learner+estructura). Si una FK falla,

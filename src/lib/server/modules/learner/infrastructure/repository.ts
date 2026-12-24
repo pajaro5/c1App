@@ -2,7 +2,7 @@
  * Implementación Drizzle del puerto `LearnerRepository` (H-102, H-105).
  * Solo toca `learner.profiles` y `learner.learner_items` (tablas propias).
  */
-import { and, asc, desc, eq, gte, inArray, isNotNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, lte, or, sql } from 'drizzle-orm';
 import type {
 	AttemptListFilter,
 	AttemptRecord,
@@ -18,7 +18,13 @@ import type {
 	ReviewLogFilter,
 	ReviewLogRecord
 } from '../../../ports/learner';
-import { isItemOrigin, isMasteryState, ZERO_CONSECUTIVE_AGAIN } from '../domain/learner';
+import {
+	MASTERY_STATES,
+	isItemOrigin,
+	isMasteryState,
+	ZERO_CONSECUTIVE_AGAIN,
+	type RepertoireCounts
+} from '../domain/learner';
 import { DEFAULT_SPEECH_LOCALE, isValidSpeechLocale } from '../domain/profile';
 import type { LearnerDb } from './db';
 import { attempts, learnerItems, profiles, reviewLogs } from './schema';
@@ -201,6 +207,23 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 				.where(eq(learnerItems.learnerId, learnerId))
 				.orderBy(asc(learnerItems.createdAt), asc(learnerItems.id));
 			return rows.map(mapItem);
+		},
+
+		async countItemsByState(learnerId) {
+			// H-206: un solo GROUP BY sobre la tabla propia; nunca datos de otro
+			// aprendiz ni de otro esquema. Los seis estados salen siempre (0 si no).
+			const rows = await db
+				.select({ masteryState: learnerItems.masteryState, total: count() })
+				.from(learnerItems)
+				.where(eq(learnerItems.learnerId, learnerId))
+				.groupBy(learnerItems.masteryState);
+			const counts = Object.fromEntries(MASTERY_STATES.map((state) => [state, 0])) as RepertoireCounts;
+			for (const row of rows) {
+				if (isMasteryState(row.masteryState)) {
+					counts[row.masteryState] = Number(row.total);
+				}
+			}
+			return counts;
 		},
 
 		async insertItemsIfAbsent(inputs: readonly NewLearnerItemInput[]): Promise<InsertLearnerItemsResult> {
