@@ -112,11 +112,14 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Aplicar migraciones a c1_test (0000–0007)
+      - name: Aplicar migraciones a c1_test (0000–0008)
         run: pnpm db:migrate
 
       - name: Importar PHaVE (H-101/H-106)
         run: pnpm content:import phave
+
+      - name: Importar fichas C-08 (H-207)
+        run: pnpm content:import encounters
 
       - name: Tests (unit + integración)
         run: pnpm test
@@ -182,11 +185,14 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Aplicar migraciones a c1 (0000–0007)
+      - name: Aplicar migraciones a c1 (0000–0008)
         run: pnpm db:migrate
 
       - name: Importar PHaVE (H-106)
         run: pnpm content:import phave
+
+      - name: Importar fichas C-08 (H-207)
+        run: pnpm content:import encounters
 
       - name: Instalar Chromium de Playwright
         run: pnpm exec playwright install --with-deps chromium
