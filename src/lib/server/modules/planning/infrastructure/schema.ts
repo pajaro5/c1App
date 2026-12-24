@@ -18,6 +18,7 @@
  */
 import { sql } from 'drizzle-orm';
 import {
+	bigint,
 	check,
 	date,
 	index,
@@ -47,9 +48,16 @@ export const planSnapshots = planningSchema.table(
 		writingGenre: text('writing_genre').notNull(),
 		guardsApplied: jsonb('guards_applied').notNull(),
 		explanations: jsonb('explanations').notNull(),
-		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		/**
+		 * H-205: número de la secuencia global `sync.server_seq` para el pull de
+		 * sync. Lo asigna el trigger `plan_snapshots_set_server_seq` (migración
+		 * 0010) en INSERT/UPDATE; la aplicación no lo escribe.
+		 */
+		serverSeq: bigint('server_seq', { mode: 'number' }).notNull()
 	},
 	(table) => [
+		index('plan_snapshots_learner_seq').on(table.learnerId, table.serverSeq),
 		uniqueIndex('plan_snapshots_learner_week_version').on(
 			table.learnerId,
 			table.weekStart,

@@ -3,6 +3,7 @@
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick } from 'svelte';
   import ReminderSettings from '$lib/components/account/ReminderSettings.svelte';
+  import SyncSection from '$lib/components/account/SyncSection.svelte';
   import type { ReminderData, ReminderValues } from '$lib/components/account/types';
   import ProfileForm from '$lib/components/placement/ProfileForm.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
@@ -429,6 +430,12 @@
           </div>
         {/if}
       </section>
+      <!-- H-205 PR2 · Estado de sincronización, rechazados visibles y aviso de
+           respuestas perdidas (solo learner). Va tras el reset, a todo el
+           ancho, para no tocar el grid de H-208. -->
+      {#if role === 'learner'}
+        <SyncSection resetDone={data.resetDone === true} />
+      {/if}
     {:else}
       <Alert tone="info">{copy.account.unavailable}</Alert>
       <div>

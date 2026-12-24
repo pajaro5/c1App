@@ -475,7 +475,7 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
   `pnpm test:e2e` **31 tests en 13 archivos → 30 passed + 1 skipped** (~10,0
   min; `pwa.e2e.ts` **5/5**, `reminder.e2e.ts` **3/3**; skip `@smoke`); `c1`
   con 288 C-08 `unreviewed` y 0 usuarios e2e (fixture temporal `static/content`
-  borrado). CI real en el PR #54 (pendiente de abrirse al redactar esto); el
+  borrado). CI real en el PR #54 (run 51623417009, success: 3/3 jobs); el
   smoke de cabeceras actualizado se ejecutará contra Caddy en el deploy real.
   Detalle en [`pwa.md`](./pwa.md).
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`

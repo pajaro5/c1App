@@ -49,6 +49,8 @@ export interface LearnerItemRecord {
 	version: number;
 	createdAt: Date;
 	updatedAt: Date;
+	/** H-205: `server_seq` global (trigger 0010); cursor de pull. */
+	serverSeq: number;
 }
 
 export interface NewLearnerItemInput {
@@ -140,6 +142,12 @@ export interface LearnerAttemptResult {
 	personalSentence?: string | null;
 	stateBefore?: MasteryState;
 	stateAfter?: MasteryState;
+	/**
+	 * H-205: el intento productivo revisó también la pista receptiva (ambas
+	 * vencían). Se guarda true para que el replay §4 sea determinista; los
+	 * intentos antiguos sin el campo se infieren por vencimiento.
+	 */
+	alsoReviewReceptive?: boolean;
 }
 
 export interface AttemptRecord {
@@ -219,6 +227,20 @@ export type RecordAttemptTransactionResult =
 	| { status: 'stale' }
 	| { status: 'conflict' };
 
+/**
+ * H-205 §4: inserta un intento y sustituye el estado del ítem y TODOS sus
+ * ReviewLogs por los recalculados desde la siembra, en una transacción (CAS
+ * por versión del ítem). Si el intento ya existía, no toca nada.
+ */
+export interface ReplayAttemptTransactionInput {
+	attempt: NewLearnerAttempt;
+	learnerId: string;
+	itemId: string;
+	expectedVersion: number;
+	update: LearnerItemUpdate;
+	reviewLogs: ReviewLogRecord[];
+}
+
 export interface AttemptListFilter {
 	itemIds?: string[];
 	/** Máximo de filas (por defecto 100; tope 500). */
@@ -272,6 +294,12 @@ export interface LearnerRepository {
 	 * concurrencia): la transacción se revierte (no queda intento).
 	 */
 	recordAttempt(input: RecordAttemptTransactionInput): Promise<RecordAttemptTransactionResult>;
+	/** H-205: intento + replay completo del ítem (review_logs sustituidos) en una transacción. */
+	recordAttemptWithReplay(input: ReplayAttemptTransactionInput): Promise<RecordAttemptTransactionResult>;
+	/** H-205 pull: ítems con `server_seq > cursor`, orden ascendente por `server_seq`. */
+	listItemsSince(learnerId: string, cursor: number, limit: number): Promise<LearnerItemRecord[]>;
+	/** H-205 pull: intentos con `server_seq > cursor`, orden ascendente por `server_seq`. */
+	listAttemptsSince(learnerId: string, cursor: number, limit: number): Promise<AttemptRecord[]>;
 	findAttemptById(
 		learnerId: string,
 		attemptId: string

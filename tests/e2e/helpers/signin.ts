@@ -68,16 +68,28 @@ export async function expectNeutralCheckEmail(page: Page, email: string): Promis
  * `/auth/*`; cualquier otro error se propaga.
  */
 export async function openMagicLink(page: Page, link: string): Promise<void> {
-  try {
-    await page.goto(link);
-  } catch (error) {
-    const aborted = error instanceof Error && /ERR_ABORTED/.test(error.message);
-    if (!aborted) throw error;
+  const gotoMagic = async (): Promise<void> => {
+    try {
+      await page.goto(link);
+    } catch (error) {
+      // Chromium puede abortar la navegación inicial cuando el callback ya
+      // encadena el siguiente redirect (o cuando el submit del formulario aún
+      // está navegando a check-email).
+      const aborted =
+        error instanceof Error && /ERR_ABORTED|interrupted|Navigation failed/i.test(error.message);
+      if (!aborted) throw error;
+    }
+  };
+  await gotoMagic();
+  const pathname = (): string => new URL(page.url()).pathname;
+  // Si el `goto` se abortó porque el formulario aún navegaba a check-email, el
+  // enlace no llegó a consumirse: se reintenta ya con la página asentada.
+  if (/^\/sign-in(?:\/|$)/.test(pathname())) {
+    await page.waitForLoadState('domcontentloaded').catch(() => undefined);
+    await gotoMagic();
   }
-  await expect
-    .poll(() => new URL(page.url()).pathname, { timeout: 15_000 })
-    .not.toMatch(/^\/auth\//);
-  await expect(page).not.toHaveURL(/\/sign-in(?:\?|$)/);
+  await expect.poll(pathname, { timeout: 15_000 }).not.toMatch(/^\/auth\//);
+  await expect.poll(pathname, { timeout: 15_000 }).not.toMatch(/^\/sign-in(?:\/|$)/);
 }
 
 /** El botón de Google no debe existir en local (sin AUTH_GOOGLE_ID/SECRET, ADR-037). */

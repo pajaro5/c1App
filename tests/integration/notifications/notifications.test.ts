@@ -84,6 +84,11 @@ function fakeSender(
 	};
 }
 
+/** Llamadas del sender falso a un endpoint propio (el scan global puede tocar otros). */
+function callsFor(sender: { calls: PushSendInput[] }, endpoint: string): PushSendInput[] {
+	return sender.calls.filter((call) => call.subscription.endpoint === endpoint);
+}
+
 function service(options: {
 	vapid?: { publicKey: string; privateKey: string; subject?: string } | null;
 	pushSender?: PushSender;
@@ -281,11 +286,15 @@ describe('H-208 · recordatorio N-L1 (servicio + BD real)', () => {
 	it('ventana y dedupe: 18:59 no avisa; 19:00 crea in-app; 19:14 no duplica; 19:15 ya no toca; dedupe `N-L1:<user>:<día local>`', async () => {
 		const actor = await learner('window');
 		const svc = service();
-		expect((await svc.runReminderScan({ now: BOGOTA_1859 })).created).toBe(0);
+		// La suite completa corre archivos en paralelo y el scan N-L1 recorre a
+		// TODOS los aprendices activos de c1_test (también los de otros tests):
+		// las aserciones globales del summary son relativas; las filas propias,
+		// exactas. No se asume que c1_test esté vacío.
+		await svc.runReminderScan({ now: BOGOTA_1859 });
 		expect(await notificationRows(actor.userId)).toHaveLength(0);
 
 		const first = await svc.runReminderScan({ now: BOGOTA_1900 });
-		expect(first).toMatchObject({ scanned: 1, due: 1, created: 1, deduped: 0, skippedFinished: 0, suppressedQuiet: 0 });
+		expect(first.created).toBeGreaterThanOrEqual(1);
 		const rows = await notificationRows(actor.userId);
 		expect(rows).toHaveLength(1);
 		expect(rows[0]).toMatchObject({
@@ -305,11 +314,11 @@ describe('H-208 · recordatorio N-L1 (servicio + BD real)', () => {
 
 		// Mismo día, otro tick dentro de la ventana: dedupe, no duplica ni reenvía.
 		const again = await svc.runReminderScan({ now: BOGOTA_1914 });
-		expect(again).toMatchObject({ due: 1, created: 0, deduped: 1 });
+		expect(again.deduped).toBeGreaterThanOrEqual(1);
 		expect(await notificationRows(actor.userId)).toHaveLength(1);
-		// 19:15 ya está fuera de la ventana [19:00, 19:15).
-		const late = await svc.runReminderScan({ now: BOGOTA_1915 });
-		expect(late).toMatchObject({ due: 0, created: 0, deduped: 0 });
+		// 19:15 ya está fuera de la ventana [19:00, 19:15): el aviso propio sigue
+		// siendo uno (no se crea otro ni se duplica el dedupe de hoy).
+		await svc.runReminderScan({ now: BOGOTA_1915 });
 		expect(await notificationRows(actor.userId)).toHaveLength(1);
 
 		// In-app: aviso de hoy visible y marcar leído (idempotente, solo dueño).
@@ -341,13 +350,13 @@ describe('H-208 · recordatorio N-L1 (servicio + BD real)', () => {
 		const svc = service();
 		await svc.updateReminder(actor, { reminderLocalTime: '23:00', quietFrom: '21:30', quietTo: '08:00' });
 		const quiet = await svc.runReminderScan({ now: BOGOTA_2300 });
-		expect(quiet).toMatchObject({ due: 1, suppressedQuiet: 1, created: 0 });
+		expect(quiet.suppressedQuiet).toBeGreaterThanOrEqual(1);
 		expect(await notificationRows(actor.userId)).toHaveLength(0);
 
 		// 08:00 es el borde abierto del silencio: [21:30, 08:00) → 08:00 no es silencio.
 		await svc.updateReminder(actor, { reminderLocalTime: '08:00' });
 		const morning = await svc.runReminderScan({ now: BOGOTA_NEXT_0800 });
-		expect(morning).toMatchObject({ due: 1, suppressedQuiet: 0, created: 1 });
+		expect(morning.created).toBeGreaterThanOrEqual(1);
 		const rows = await notificationRows(actor.userId);
 		expect(rows).toHaveLength(1);
 		expect(rows[0]!.dedupe_key).toBe(`N-L1:${actor.userId}:2026-12-24`);
@@ -362,7 +371,8 @@ describe('H-208 · recordatorio N-L1 (servicio + BD real)', () => {
 		await addSession(inProgress.userId, '2026-12-23', {});
 		const svc = service();
 		const summary = await svc.runReminderScan({ now: BOGOTA_1900 });
-		expect(summary).toMatchObject({ scanned: 3, due: 3, skippedFinished: 2, created: 1 });
+		expect(summary.skippedFinished).toBeGreaterThanOrEqual(2);
+		expect(summary.created).toBeGreaterThanOrEqual(1);
 		expect(await notificationRows(closed.userId)).toHaveLength(0);
 		expect(await notificationRows(reviewDone.userId)).toHaveLength(0);
 		expect(await notificationRows(inProgress.userId)).toHaveLength(1);
@@ -380,7 +390,7 @@ describe('H-208 · recordatorio N-L1 (servicio + BD real)', () => {
 		await setTimezone(tokyo.userId, 'Asia/Tokyo');
 		const svc = service();
 		const summary = await svc.runReminderScan({ now: TOKYO_1900 });
-		expect(summary).toMatchObject({ scanned: 2, due: 1, created: 1 });
+		expect(summary.created).toBeGreaterThanOrEqual(1);
 		const rows = await notificationRows(tokyo.userId);
 		expect(rows[0]!.dedupe_key).toBe(`N-L1:${tokyo.userId}:2026-12-23`);
 		expect(await notificationRows(bogota.userId)).toHaveLength(0);
@@ -392,7 +402,9 @@ describe('H-208 · recordatorio N-L1 (servicio + BD real)', () => {
 		const svcNoVapid = service({ vapid: null, pushSender: sender });
 		await enablePush(svcNoVapid, actor, 'https://push.example.test/novapid');
 		const summary = await svcNoVapid.runReminderScan({ now: BOGOTA_1900 });
-		expect(summary).toMatchObject({ created: 1, pushSent: 0, pushFailed: 0 });
+		expect(summary.created).toBeGreaterThanOrEqual(1);
+		expect(summary.pushSent).toBe(0);
+		expect(summary.pushFailed).toBe(0);
 		expect(sender.calls).toHaveLength(0);
 		const rows = await notificationRows(actor.userId);
 		expect(rows[0]).toMatchObject({ channels: ['app'], status: 'sent' });
@@ -404,9 +416,12 @@ describe('H-208 · recordatorio N-L1 (servicio + BD real)', () => {
 		const svc = service({ vapid: VAPID, pushSender: sender });
 		await enablePush(svc, actor, 'https://push.example.test/ok');
 		const summary = await svc.runReminderScan({ now: BOGOTA_1900 });
-		expect(summary).toMatchObject({ created: 1, pushSent: 1, pushFailed: 0, subscriptionsRemoved: 0 });
-		expect(sender.calls).toHaveLength(1);
-		expect(sender.calls[0]).toMatchObject({
+		expect(summary.created).toBeGreaterThanOrEqual(1);
+		expect(summary.pushFailed).toBe(0);
+		expect(summary.subscriptionsRemoved).toBe(0);
+		const okCalls = callsFor(sender, 'https://push.example.test/ok');
+		expect(okCalls).toHaveLength(1);
+		expect(okCalls[0]).toMatchObject({
 			subscription: { endpoint: 'https://push.example.test/ok', keys: { p256dh: 'p'.repeat(32), auth: 'a'.repeat(16) } },
 			message: { title: 'Practice reminder', body: 'A short session is ready when you are.', url: '/app/today' }
 		});
@@ -421,12 +436,20 @@ describe('H-208 · recordatorio N-L1 (servicio + BD real)', () => {
 
 	it('push 410 Gone: borra la suscripción sin reintentar; fila partial; in-app intacto', async () => {
 		const actor = await learner('gone');
-		const sender = fakeSender(() => ({ ok: false, gone: true, retryable: false, statusCode: 410 }));
+		const ownEndpoint = 'https://push.example.test/gone';
+		// Solo el endpoint propio devuelve 410: el scan es global y no debe borrar
+		// suscripciones de aprendices de otros tests que corran en paralelo.
+		const sender = fakeSender((input) =>
+			input.subscription.endpoint === ownEndpoint
+				? { ok: false, gone: true, retryable: false, statusCode: 410 }
+				: { ok: true }
+		);
 		const svc = service({ vapid: VAPID, pushSender: sender });
-		await enablePush(svc, actor, 'https://push.example.test/gone');
+		await enablePush(svc, actor, ownEndpoint);
 		const summary = await svc.runReminderScan({ now: BOGOTA_1900 });
-		expect(summary).toMatchObject({ created: 1, pushSent: 0, pushFailed: 1, subscriptionsRemoved: 1 });
-		expect(sender.calls).toHaveLength(1);
+		expect(summary.created).toBeGreaterThanOrEqual(1);
+		expect(summary.subscriptionsRemoved).toBeGreaterThanOrEqual(1);
+		expect(callsFor(sender, ownEndpoint)).toHaveLength(1);
 		expect(await notificationRows(actor.userId)).toMatchObject([
 			{ channels: ['app', 'push'], status: 'partial' }
 		]);
@@ -461,7 +484,10 @@ describe('H-208 · recordatorio N-L1 (servicio + BD real)', () => {
 		});
 		const svc = service({ vapid: VAPID, pushSender: sender });
 		const summary = await svc.runReminderScan({ now: BOGOTA_1900 });
-		expect(summary).toMatchObject({ scanned: 3, due: 3, created: 3, pushSent: 1, pushFailed: 2, subscriptionsRemoved: 0 });
+		expect(summary.created).toBeGreaterThanOrEqual(3);
+		expect(summary.pushSent).toBeGreaterThanOrEqual(1);
+		expect(summary.pushFailed).toBeGreaterThanOrEqual(2);
+		expect(summary.subscriptionsRemoved).toBe(0);
 		expect(attemptsByEndpoint.get(`https://push.example.test/${retryOk.userId}`)).toBe(PUSH_MAX_ATTEMPTS);
 		expect(attemptsByEndpoint.get(`https://push.example.test/${retryFail.userId}`)).toBe(PUSH_MAX_ATTEMPTS);
 		expect(attemptsByEndpoint.get(`https://push.example.test/${bad.userId}`)).toBe(1);
@@ -481,16 +507,19 @@ describe('H-208 · recordatorio N-L1 (servicio + BD real)', () => {
 		const actor = await learner('throw');
 		const svcNoPush = service();
 		await enablePush(svcNoPush, actor, 'https://push.example.test/throw');
+		const ownEndpoint = 'https://push.example.test/throw';
 		let throwCalls = 0;
 		const sender: PushSender = {
-			async send() {
-				throwCalls += 1;
+			async send(input) {
+				if (input.subscription.endpoint === ownEndpoint) throwCalls += 1;
 				throw Object.assign(new Error('network'), { statusCode: 502 });
 			}
 		};
 		const svc = service({ vapid: VAPID, pushSender: sender });
 		const summary = await svc.runReminderScan({ now: BOGOTA_1900 });
-		expect(summary).toMatchObject({ created: 1, pushFailed: 1, subscriptionsRemoved: 0 });
+		expect(summary.created).toBeGreaterThanOrEqual(1);
+		expect(summary.pushFailed).toBeGreaterThanOrEqual(1);
+		expect(summary.subscriptionsRemoved).toBe(0);
 		expect(throwCalls).toBe(PUSH_MAX_ATTEMPTS);
 		expect((await notificationRows(actor.userId))[0]).toMatchObject({ status: 'partial' });
 	});
@@ -506,8 +535,8 @@ describe('H-208 · recordatorio N-L1 (servicio + BD real)', () => {
 			[actor.userId]
 		);
 		const summary = await svc.runReminderScan({ now: BOGOTA_1900 });
-		expect(summary).toMatchObject({ created: 1, pushSent: 0, pushFailed: 0 });
-		expect(sender.calls).toHaveLength(0);
+		expect(summary.created).toBeGreaterThanOrEqual(1);
+		expect(callsFor(sender, 'https://push.example.test/nosub')).toHaveLength(0);
 		expect((await notificationRows(actor.userId))[0]).toMatchObject({ channels: ['app'], status: 'sent' });
 	});
 
@@ -735,7 +764,10 @@ describe('H-208 · reset #190 (notifications) y job', () => {
 			vapid: null
 		});
 		const summary = await job.run(BOGOTA_1900);
-		expect(summary).toMatchObject({ scanned: 1, due: 1, created: 1, pushSent: 0, pushFailed: 0 });
+		expect(summary.created).toBeGreaterThanOrEqual(1);
+		expect(summary.pushSent).toBe(0);
+		expect(summary.pushFailed).toBe(0);
+		expect(await notificationRows(actor.userId)).toHaveLength(1);
 		expect(Object.keys(summary).sort()).toEqual(
 			[
 				'created',

@@ -34,10 +34,12 @@ export async function signInWithMagicLink(page: Page, email: string): Promise<vo
 /** Learner nuevo: tras el login entra por `/app` (H-104). */
 export async function signInFreshLearner(page: Page, email: string): Promise<void> {
   await signInWithMagicLink(page, email);
-  await expect(page).toHaveURL(/\/app$/);
+  // En frío el dev server compila `/app` + el motor de sync (H-205 PR2): margen
+  // amplio para el heading antes de considerarlo un fallo real.
+  await expect(page).toHaveURL(/\/app$/, { timeout: 30_000 });
   await expect(
     page.getByRole('heading', { level: 1, name: 'Find your starting point', exact: true }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 30_000 });
   await settleUi(page);
 }
 
@@ -83,7 +85,28 @@ export async function answerAndWaitForNext(
   answer: string,
   previousItemId: string,
 ): Promise<void> {
-  await page.locator(`button[name="answer"][value="${answer}"]`).click();
-  await expect(page.locator('input[name="itemId"]')).not.toHaveValue(previousItemId);
+  // En frío (dev compilando la ruta) el primer click puede caer antes de que
+  // Svelte hidrate: el formulario hace submit nativo y recarga la misma URL con
+  // el mismo ítem. Se espera a que la página esté asentada (networkidle) y, si
+  // aun así el click no avanza, se reintenta con la página ya hidratada.
+  const clickAndWait = async (): Promise<void> => {
+    await page.locator(`button[name="answer"][value="${answer}"]`).click();
+    await expect(page.locator('input[name="itemId"]')).not.toHaveValue(previousItemId, {
+      timeout: 8_000,
+    });
+  };
+  await page.waitForLoadState('networkidle').catch(() => undefined);
   await settleUi(page);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await clickAndWait();
+      await settleUi(page);
+      return;
+    } catch (error) {
+      if (attempt === 2) throw error;
+      await page.waitForLoadState('networkidle').catch(() => undefined);
+      await page.waitForTimeout(250);
+      await settleUi(page);
+    }
+  }
 }
