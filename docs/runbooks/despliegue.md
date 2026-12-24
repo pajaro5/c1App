@@ -332,7 +332,7 @@ base a una copia previa ([`restauracion.md`](./restauracion.md)).
 
 ## 9. Qué está verificado y qué no (sin credenciales)
 
-Verificado en local y en GitHub Actions real (R0 + R1 + R1.2):
+Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2):
 
 - **CI en GitHub Actions real:** los PR #43 (`feat/r0`) y #44 (`feat/r1`)
   ejecutaron `CI` con resultado **success** en sus tres jobs: `Check`
@@ -351,8 +351,10 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2):
   slot_completions), aplicadas en `c1` y `c1_test`. El CI real de R1.2 se
   ejecutó en el PR #45 (runs en **success** de Check/Tests/E2E; 3m23s el
   último) y se fusionó en `main`. El job `test` de CI aplica las migraciones
-  0000–0005 sobre `c1_test` (misma base que `TEST_DATABASE_URL`) e importa
-  PHaVE antes de `pnpm test`.
+  0000–0007 sobre `c1_test` (misma base que `TEST_DATABASE_URL`) e importa
+  PHaVE antes de `pnpm test`; ese import previo sigue siendo necesario aunque
+  los tests de content dejen PHaVE + release como baseline al terminar (los
+  primeros tests ya lo necesitan).
 - **#190/#191/#192 (fase 2, rama `feat/phase2-fixes`), corrida final de QA en
   solitario, todo verde:** `pnpm check` (svelte-check 0/0, eslint, arch
   **132/0**), `content:validate` (11 archivos), `pnpm test` **527/527**
@@ -363,8 +365,8 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2):
   `E2E_STORAGE_STATE`; `phase2.e2e.ts` 1/1 contra 5173 con
   `ALLOW_LEARNER_RESET=true`). El job `e2e` de CI lleva el flag solo para el
   servidor dev de Playwright (el job `test` no lo necesita; nunca en producción
-  real). El CI real de esta tanda se ejecutará al subir `feat/phase2-fixes` y
-  abrir su PR. El reset de aprendices y sus entornos locales están en
+  real). El CI real de esta tanda se ejecutó en el PR #46 (success, 6m38s) y se
+  fusionó en `main`. El reset de aprendices y sus entornos locales están en
   [`operacion.md`](./operacion.md).
 - **H-201 a H-204 (fase 3, rama `feat/h201-h204`), corrida final de QA en
   solitario, todo verde:** `pnpm check` (svelte-check 0/0, eslint, arch
@@ -372,9 +374,10 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2):
   `practice/phave-practice.yaml`), `pnpm test` **643/643** (53 archivos,
   ~169 s), `pnpm test:e2e` **20 tests en 9 archivos → 19 passed + 1 skipped**
   (~5,5 min; `session.e2e.ts` 1/1) y `pnpm build` OK. Migraciones nuevas
-  `0006_learner_attempts` (`attempts`, `review_logs`) y `0007_planning`
-  (`practice_sessions`), aplicadas en `c1` y `c1_test`; CI en el PR de la rama.
-  H-204 deja `captured` (PHaVE nuevo) fuera de la sesión hasta H-207.
+  `0006_learner_attempts` (`attempts`, `review_logs`) y
+  `0007_planning_sessions` (`practice_sessions`), aplicadas en `c1` y `c1_test`;
+  CI real en el PR #47. H-204 deja `captured` (PHaVE nuevo) fuera de la sesión
+  hasta H-207.
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de
   ejemplo.

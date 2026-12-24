@@ -50,12 +50,12 @@ jobs:
       - name: pnpm check (svelte-check + eslint + test de arquitectura)
         run: pnpm check
 
-      - name: content:validate (cuando exista el script)
+      - name: content:validate (si la rama incluye el script)
         run: |
           if node -e "const s=require('./package.json').scripts||{}; process.exit(s['content:validate']?0:1)"; then
             pnpm content:validate
           else
-            echo "::notice::El script content:validate aún no existe (R0); se omite."
+            echo "::notice::El script content:validate no existe en esta rama; se omite."
           fi
 
   test:
@@ -79,8 +79,11 @@ jobs:
           --health-retries 10
     env:
       # Base aislada de integración (nunca la comparte con la app de e2e). El job
-      # aplica aquí TODAS las migraciones (0000–0005; incluye 0004_assessment y
-      # 0005_planning) e importa PHaVE; TEST_DATABASE_URL apunta a la misma base.
+      # aplica aquí TODAS las migraciones (0000–0007; incluye 0004_assessment,
+      # 0005_planning, 0006_learner_attempts y 0007_planning_sessions) e importa
+      # PHaVE; TEST_DATABASE_URL apunta a la misma base. El import previo sigue
+      # siendo necesario aunque los tests de content dejen PHaVE+release al
+      # terminar (así los primeros tests ya tienen baseline).
       DATABASE_URL: postgres://c1:c1@localhost:5432/c1_test
       TEST_DATABASE_URL: postgres://c1:c1@localhost:5432/c1_test
       AUTH_SECRET: ci-not-a-secret-0123456789abcdef0123456789abcdef
@@ -109,7 +112,7 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Aplicar migraciones a c1_test (0000–0005)
+      - name: Aplicar migraciones a c1_test (0000–0007)
         run: pnpm db:migrate
 
       - name: Importar PHaVE (H-101/H-106)
@@ -179,7 +182,7 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Aplicar migraciones a c1 (0000–0005)
+      - name: Aplicar migraciones a c1 (0000–0007)
         run: pnpm db:migrate
 
       - name: Importar PHaVE (H-106)

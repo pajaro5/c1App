@@ -1,6 +1,6 @@
 # Runbooks de operación
 
-Documentos para operar la app C1 Advanced en producción (R0/R1). Referencias:
+Documentos para operar la app C1 Advanced en producción (R0/R1/R2). Referencias:
 `docs/arquitectura.md` §10, `docs/backlog-mvp.md` H-003 y H-006.
 
 | Documento | Cuándo usarlo |

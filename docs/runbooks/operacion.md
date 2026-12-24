@@ -22,8 +22,12 @@ Borrado (solo filas del aprendiz elegido, cada módulo en su propia transacción
 | Módulo | Tablas |
 |---|---|
 | assessment | `assessment.score_observations`, `assessment.estimates`, `assessment.placement_sessions` |
-| learner | `learner.learner_items`, `learner.profiles` |
-| planning | `planning.slot_completions`, `planning.plan_adjustments`, `planning.plan_snapshots` |
+| learner | `learner.learner_items`, `learner.profiles`; desde R2/H-201 también `learner.attempts` y `learner.review_logs` |
+| planning | `planning.slot_completions`, `planning.plan_adjustments`, `planning.plan_snapshots`; desde R2/H-204 también `planning.practice_sessions` |
+
+Los recuentos de `attempts`, `review_logs` y `practice_sessions` son opcionales:
+solo aparecen en el resumen y en la auditoría si se borraron filas (`> 0`). Sin
+esas filas, el contrato de #190 sigue siendo las 8 claves de siempre.
 
 Conserva: `identity.users`, `identity.user_roles`, `identity.invitations`,
 `identity.sessions` (la sesión iniciada sigue viva), `identity.verification_tokens`,
@@ -158,16 +162,17 @@ vía `host.docker.internal:1025`). **El proyecto Compose se llama `c1app-local`*
 el `docker-compose.prod.yml` de esa carpeta conserva `name: c1app`, así que hay
 que pasar **`-p c1app-local`** en todos los comandos; sin `-p` se crearía un
 proyecto nuevo (`c1app`) con su propia base vacía. Para probar #190 allí hace
-falta que la imagen incluya la rama `feat/phase2-fixes` (R1.2 + reset):
+falta que la imagen incluya la rama actual (R1.2 + reset; en `feat/h201-h204`/R2
+las migraciones llegan hasta 0007):
 
 ```bash
 cd C:\Users\pablo.robayo_liceoin\Documents\Projects\c1App\.tmp\prod-local
 # 0) Backup de la BD antes de tocar nada
 docker exec c1app-local-postgres-1 pg_dump -U c1 -d c1 -Fc -f /tmp/pre-reset.dump
 docker cp c1app-local-postgres-1:/tmp/pre-reset.dump <carpeta-fuera-del-repo>
-# 1) Imagen nueva (desde el repo, con la rama feat/phase2-fixes)
+# 1) Imagen nueva (desde el repo, con la rama actual)
 docker build -t c1app-local:test <repo>
-# 2) Migraciones 0001–0005 y PHaVE (el .env del ensayo ya tiene ALLOW_LEARNER_RESET=true)
+# 2) Migraciones pendientes (0001–0007 en R2) y PHaVE (el .env del ensayo ya tiene ALLOW_LEARNER_RESET=true)
 docker compose -p c1app-local -f docker-compose.prod.yml --profile tools run --rm migrate
 docker compose -p c1app-local -f docker-compose.prod.yml run --rm --no-deps app pnpm --silent content:import phave
 # 3) Recrear app + caddy para que la imagen y el flag entren en el contenedor
@@ -200,7 +205,12 @@ docker exec c1app-local-app-1 printenv ALLOW_LEARNER_RESET   # debe decir true
    filas de auditoría de prueba).
 
 Verificado en el ensayo local el 2026-12-23 tras actualizar de R0 a
-`feat/phase2-fixes` (migraciones 0000–0005, 288 acepciones, 1 release):
+`feat/phase2-fixes` (migraciones 0000–0005, 288 acepciones, 1 release). En
+`feat/h201-h204` (R2) se añaden `0006_learner_attempts` y
+`0007_planning_sessions`: si se actualiza el ensayo a esa rama hay que repetir
+`migrate` (y `content:import phave` si cambia el contenido) y el reset borra
+además `learner.attempts`, `learner.review_logs` y `planning.practice_sessions`
+si el aprendiz tiene filas; el resto del procedimiento es el mismo.
 - **CLI** con un aprendiz de prueba: `learner:reset: OK`, 8 filas borradas
   (1 por tabla), `auditoría: registrada (learner.progress_reset)`; cuenta, rol,
   invitación y sesiones intactos; `/app` → **Find your starting point**.
