@@ -78,6 +78,12 @@ Cada mutación lleva `mutation_id` y `occurred_at`. El esquema de cada `type` es
 
 ---
 
+### 2.2 Estado implementado en R1 (2026-12-23)
+
+- Endpoints JSON construidos: `GET /api/v1/me`, `GET /api/v1/placement/session`, `GET /api/v1/plan/current` (más `/api/auth/session` y `/api/health`).
+- Responder, practicar y cerrar la sesión usan **form actions** (`/app/placement/*`, `/app/today`, `/app/practice`). Las mutaciones de §2.1, `sync/push`, `sync/pull` y `content/bundle` llegan con H-205.
+- Todavía no se emiten eventos de dominio (§3).
+
 ## 3. Eventos de dominio
 
 ### 3.1 Sobre

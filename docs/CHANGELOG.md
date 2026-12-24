@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.42` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.41` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.40` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.39` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
@@ -45,6 +46,18 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-23 · `docs-v0.8.42` · Documentación al día con R0–R1
+
+Se escribe en las specs lo que Dev construyó (PR #43 a #47). No cambia ninguna decisión de producto.
+
+- `modelo-datos.md`: nueva §7 (estado implementado, migraciones 0000–0007, reglas de cálculo y reinicio de pruebas). §6 test 3 corregido: ningún módulo importa el `schema.ts` de otro, sin excepción para `identity` ni `content`.
+- `api-eventos.md` §2.2: en R1 se usan form actions; sync y eventos llegan con H-205.
+- `autorizacion.md` §7: auditoría `learner.progress_reset`.
+- `plan.md` §4.6: tareas guiadas validadas y sus huecos.
+- `backlog-mvp.md` §5: estado de las historias y orden siguiente (H-207, H-208, H-206, H-205).
+
+**Qué revisar (Dev):** modelo-datos §7 frente a los `schema.ts`; el orden del backlog.
 
 ## 2026-12-23 · `docs-v0.8.41` · C-07: funciones aprobadas por Pablo con 4 ajustes
 
