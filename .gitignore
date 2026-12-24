@@ -36,3 +36,6 @@ coverage/
 # Temporales de tests/navegador
 *.tmpdir/
 
+# Almacenamiento local de imágenes (content:images en dev; H-207 bis)
+.data/
+

@@ -13,6 +13,7 @@ import {
 	type DenialDecision
 } from '$lib/server/auth/identity';
 import { performSignOut } from '$lib/server/auth/signout';
+import { getContent } from '$lib/server/content';
 
 const ROLE_VALUES = ['learner', 'tutor', 'admin'] as const;
 const CAPABILITY_VALUES = ['platform', 'curator'] as const;
@@ -74,12 +75,23 @@ function iso(date: Date): string {
 export const load: PageServerLoad = async (event) => {
 	const actor = await requireAdmin(event, 'admin.console.access');
 	const identity = getIdentity();
-	const [invitations, accounts] = await Promise.all([
+	const [invitations, accounts, reportedCards] = await Promise.all([
 		identity.listInvitations(actor),
-		identity.listAccounts(actor)
+		identity.listAccounts(actor),
+		// H-207 bis · solo resúmenes seguros (sin nowYou/acceptedLemmas/respuestas).
+		getContent().encounters.listReportedSummaries()
 	]);
 	return {
 		user: { email: actor.email, role: actor.role, displayName: actor.displayName },
+		// H-207 bis · lista de fichas reportadas para la consola admin.
+		reportedCards: reportedCards.map((card) => ({
+			cardId: card.cardId,
+			senseId: card.senseId,
+			form: card.form,
+			band: card.band,
+			definition: card.definition,
+			status: card.status
+		})),
 		invitations: invitations.map((invitation) => ({
 			id: invitation.id,
 			email: invitation.email,
