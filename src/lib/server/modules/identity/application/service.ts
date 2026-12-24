@@ -125,6 +125,18 @@ export interface LearnerProgressResetAudit {
 	total: number;
 }
 
+/**
+ * H-207: auditoría de `Report a problem` de una ficha de primer encuentro.
+ * Solo ids internos (aprendiz que reporta, ficha/acepción); nunca contenido,
+ * email, nombre ni IP.
+ */
+export interface EncounterReportedAudit {
+	learnerId: string;
+	actorId?: string | null;
+	senseId: string;
+	cardId?: string | null;
+}
+
 export interface IdentityServiceDeps {
 	repository: IdentityRepository;
 	hasher: TokenHasher;
@@ -641,6 +653,27 @@ export function createIdentityService(deps: IdentityServiceDeps) {
 		});
 	}
 
+	/**
+	 * H-207: audita el reporte de una ficha C-08 (`content.encounter_reported`)
+	 * sin PII: actor = aprendiz (id interno), `subject_id` = `sense_id` (uuid
+	 * interno; `card_id` PHV-… va en `details` porque `subject_id` es uuid) y
+	 * detalles solo con ids internos (sin definiciones, ejemplos ni frases).
+	 */
+	async function recordEncounterReported(input: EncounterReportedAudit): Promise<void> {
+		await repository.insertAudit({
+			actorId: input.actorId ?? null,
+			action: 'content.encounter_reported',
+			subjectType: 'content_card',
+			subjectId: input.senseId,
+			details: {
+				learner_id: input.learnerId,
+				sense_id: input.senseId,
+				card_id: input.cardId ?? null
+			},
+			at: now()
+		});
+	}
+
 	return {
 		ping,
 		prepareSignInLink,
@@ -662,7 +695,8 @@ export function createIdentityService(deps: IdentityServiceDeps) {
 		bootstrapFirstAdmin,
 		defaultDisplayName,
 		findAccountByEmail,
-		recordLearnerProgressReset
+		recordLearnerProgressReset,
+		recordEncounterReported
 	};
 }
 

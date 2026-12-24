@@ -163,7 +163,7 @@ el `docker-compose.prod.yml` de esa carpeta conserva `name: c1app`, así que hay
 que pasar **`-p c1app-local`** en todos los comandos; sin `-p` se crearía un
 proyecto nuevo (`c1app`) con su propia base vacía. Para probar #190 allí hace
 falta que la imagen incluya la rama actual (R1.2 + reset; en `feat/h201-h204`/R2
-las migraciones llegan hasta 0007):
+las migraciones llegan hasta 0007 y en `feat/h207-first-encounter` hasta 0008):
 
 ```bash
 cd C:\Users\pablo.robayo_liceoin\Documents\Projects\c1App\.tmp\prod-local
@@ -172,9 +172,12 @@ docker exec c1app-local-postgres-1 pg_dump -U c1 -d c1 -Fc -f /tmp/pre-reset.dum
 docker cp c1app-local-postgres-1:/tmp/pre-reset.dump <carpeta-fuera-del-repo>
 # 1) Imagen nueva (desde el repo, con la rama actual)
 docker build -t c1app-local:test <repo>
-# 2) Migraciones pendientes (0001–0007 en R2) y PHaVE (el .env del ensayo ya tiene ALLOW_LEARNER_RESET=true)
+# 2) Migraciones pendientes (hasta 0008) y contenido (PHaVE; encounters si la rama incluye H-207)
+#    El .env del ensayo ya tiene ALLOW_LEARNER_RESET=true
 docker compose -p c1app-local -f docker-compose.prod.yml --profile tools run --rm migrate
 docker compose -p c1app-local -f docker-compose.prod.yml run --rm --no-deps app pnpm --silent content:import phave
+# Solo si la rama incluye H-207/C-08 (0008_content_encounters):
+docker compose -p c1app-local -f docker-compose.prod.yml run --rm --no-deps app pnpm --silent content:import encounters
 # 3) Recrear app + caddy para que la imagen y el flag entren en el contenedor
 docker compose -p c1app-local -f docker-compose.prod.yml up -d --force-recreate app caddy
 docker exec c1app-local-app-1 printenv ALLOW_LEARNER_RESET   # debe decir true
@@ -210,7 +213,9 @@ Verificado en el ensayo local el 2026-12-23 tras actualizar de R0 a
 `0007_planning_sessions`: si se actualiza el ensayo a esa rama hay que repetir
 `migrate` (y `content:import phave` si cambia el contenido) y el reset borra
 además `learner.attempts`, `learner.review_logs` y `planning.practice_sessions`
-si el aprendiz tiene filas; el resto del procedimiento es el mismo.
+si el aprendiz tiene filas; el resto del procedimiento es el mismo. En
+`feat/h207-first-encounter` se añade `0008_content_encounters` y el import
+`content:import encounters` (288 fichas C-08, contenido que el reset no toca).
 - **CLI** con un aprendiz de prueba: `learner:reset: OK`, 8 filas borradas
   (1 por tabla), `auditoría: registrada (learner.progress_reset)`; cuenta, rol,
   invitación y sesiones intactos; `/app` → **Find your starting point**.

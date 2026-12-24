@@ -117,18 +117,70 @@ export interface SessionCloseData {
   pendingEvaluation?: number | null;
 }
 
+export type FirstEncounterGap = 'full' | 'verb_only';
+export type FirstEncounterLearnability = 'none' | 'directional' | 'aspectual' | 'idiomatic';
+export type FirstEncounterStatus = 'unreviewed' | 'validated';
+/** C-08 trae strings; se tolera también la forma de objeto de la spec §9. */
+export type FirstEncounterPartner = string | { text?: string | null; position?: string | null };
+export type FirstEncounterFamily = string | { word?: string | null; pos?: string | null };
+
+export interface FirstEncounterImage {
+  key?: string | null;
+  /** Solo se pinta la imagen si hay `url` + `alt` y no está `reported`. */
+  url?: string | null;
+  alt?: string | null;
+  status?: string | null;
+}
+
+export interface FirstEncounterNowYou {
+  sentence?: string | null;
+  gap?: FirstEncounterGap | null;
+  /** Aceptadas para comparar en cliente (no se pintan antes de responder). */
+  acceptedLemmas?: string[] | null;
+}
+
+export interface FirstEncounterItem {
+  learnerItemId?: string | null;
+  senseId?: string | null;
+  cardId?: string | null;
+  form?: string | null;
+  ipa?: string | null;
+  definition?: string | null;
+  /** PHaVE: porcentaje de uso (10–100 → "41% of uses"). */
+  usagePct?: number | string | null;
+  exampleContext?: string | null;
+  exampleOtherRegister?: string | null;
+  partners?: FirstEncounterPartner[] | null;
+  family?: FirstEncounterFamily[] | null;
+  metaphor?: string | null;
+  learnability?: FirstEncounterLearnability | null;
+  /** `aspectual`: otras acepciones de la misma partícula que el aprendiz ya tiene. */
+  otherSenses?: string[] | null;
+  image?: FirstEncounterImage | null;
+  audioKey?: string | null;
+  audioUrl?: string | null;
+  status?: FirstEncounterStatus | null;
+  source?: string | null;
+  nowYou?: FirstEncounterNowYou | null;
+  examLabel?: string | null;
+  examLabels?: string[] | null;
+}
+
 export interface PracticeData {
-  phase?: 'activity' | 'close' | null;
+  phase?: 'activity' | 'close' | 'first_encounter' | null;
   progress?: PracticeProgress | null;
   /** Minutos restantes para el tope (opcional; "· N min left"). */
   minutesLeft?: number | null;
   cap?: PracticeCap | null;
   activity?: ActivityItem | null;
+  /** H-207: primer encuentro de un ítem `captured` (ficha + Now you + Report). */
+  firstEncounter?: FirstEncounterItem | null;
   close?: SessionCloseData | null;
 }
 
 export interface PracticeActionData {
-  /** Fallo de `?/answer` (`invalid_answer` | `stale_item` | `unknown`). */
+  /** Fallo de `?/answer` (`invalid_answer` | `stale_item` | `unknown`) o de
+   * `?/first-encounter` / `?/report` (H-207; los códigos los mapea la UI). */
   error?: string;
   /** Éxito de `?/answer`: feedback que se pinta y luego "Next"/"Finish". */
   feedback?: ActivityFeedback | null;

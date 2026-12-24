@@ -1,0 +1,908 @@
+<script lang="ts">
+  import type { SubmitFunction } from '@sveltejs/kit';
+  import { tick } from 'svelte';
+  import Alert from '$lib/components/ui/Alert.svelte';
+  import Button from '$lib/components/ui/Button.svelte';
+  import ExamTag from '$lib/components/ui/ExamTag.svelte';
+  import TextField from '$lib/components/ui/TextField.svelte';
+  import { enhancedForm } from '$lib/client/enhance';
+  import { copy, formatMessage } from '$lib/i18n';
+  import { matchesAccepted, matchesCopy, normalizeTokens, revealAnswer } from './now-you';
+  import type { FirstEncounterFamily, FirstEncounterItem, FirstEncounterPartner } from './types';
+
+  // H-207 · Primer encuentro de un ítem `captured`: ficha C-08 + "Now you"
+  // (2 intentos con comparación local y copia tras 2 fallos) + frase propia
+  // opcional + "Report a problem". Contrato con auth-dev:
+  // load → firstEncounter { learnerItemId, senseId, cardId, form, ipa,
+  // definition, usagePct, exampleContext, exampleOtherRegister, partners,
+  // family, metaphor, learnability, otherSenses, image, audioKey, audioUrl,
+  // status, source, nowYou:{ sentence, gap, acceptedLemmas }, examLabels };
+  // ?/first-encounter (learnerItemId, attemptId, nowYou, nowYouAttempts '1'|'2'|'3',
+  // copied '1'|'0', latencyMs, personalSentence opcional) → 303 /app/practice;
+  // ?/report (learnerItemId, cardId) → 303 /app/practice.
+  // `acceptedLemmas` llega en el load para comparar en cliente; no se pinta ni
+  // se pone en inputs/atributos hasta que el estudiante falla 2 veces.
+  let {
+    encounter,
+    errorCode = null
+  }: { encounter: FirstEncounterItem; errorCode?: string | null } = $props();
+
+  const fe = copy.practice.firstEncounter;
+
+  const learnerItemId = $derived(encounter.learnerItemId ?? '');
+  const cardId = $derived(encounter.cardId ?? '');
+  const senseId = $derived(encounter.senseId ?? '');
+  const formText = $derived((encounter.form ?? '').trim());
+  const definition = $derived((encounter.definition ?? '').trim());
+  const ipa = $derived((encounter.ipa ?? '').trim());
+  const contextSentence = $derived((encounter.exampleContext ?? '').trim());
+  const otherRegister = $derived((encounter.exampleOtherRegister ?? '').trim());
+  const metaphor = $derived((encounter.metaphor ?? '').trim());
+  const nowYou = $derived(encounter.nowYou ?? {});
+  const sentence = $derived((nowYou.sentence ?? '').trim());
+  const gap = $derived(nowYou.gap === 'verb_only' ? 'verb_only' : 'full');
+  const acceptedLemmas = $derived(nowYou.acceptedLemmas ?? []);
+  const expected = $derived(revealAnswer(acceptedLemmas, gap));
+  const aiGenerated = $derived(encounter.status === 'unreviewed');
+  const examLabels = $derived(
+    [...(encounter.examLabels ?? []), ...(encounter.examLabel ? [encounter.examLabel] : [])]
+      .map((label) => String(label ?? '').trim())
+      .filter((label, index, all) => label.length > 0 && all.indexOf(label) === index)
+  );
+  const partners = $derived(partnerTexts(encounter.partners));
+  const family = $derived(familyItems(encounter.family));
+  const otherSenses = $derived(
+    (encounter.otherSenses ?? []).map((entry) => String(entry ?? '').trim()).filter(Boolean)
+  );
+  const directional = $derived(encounter.learnability === 'directional');
+  const hasMoreDetails = $derived(directional && (family.length > 0 || Boolean(otherRegister)));
+  const imageUrl = $derived(
+    encounter.image?.url && encounter.image?.alt && encounter.image?.status !== 'reported'
+      ? encounter.image.url
+      : null
+  );
+  const imageAlt = $derived(encounter.image?.alt ?? '');
+  const audioSrc = $derived.by(() => {
+    const direct = (encounter.audioUrl ?? '').trim();
+    if (direct) return direct;
+    const key = (encounter.audioKey ?? '').trim();
+    return /^(https?:|\/|data:)/.test(key) ? key : null;
+  });
+  const usagePercent = $derived(
+    encounter.usagePct === null ||
+      encounter.usagePct === undefined ||
+      String(encounter.usagePct).trim() === ''
+      ? null
+      : String(encounter.usagePct)
+  );
+  const usageText = $derived(
+    usagePercent === null ? '' : formatMessage(fe.usage, { percent: usagePercent })
+  );
+  const sentenceParts = $derived(splitSentence(sentence));
+
+  // Estado local del intento: `attempts` = fallos acumulados (0, 1, 2);
+  // con 2 fallos se revela la respuesta y hay que copiarla una vez.
+  let answer = $state('');
+  let ownSentence = $state('');
+  let attempts = $state(0);
+  let clientError = $state<string | null>(null);
+  let submitPending = $state(false);
+  let reportOpen = $state(false);
+  let reportPending = $state(false);
+  let moreOpen = $state(false);
+  let attemptId = $state('');
+  let errorSource = $state<'check' | 'report'>('check');
+  let acknowledgedError = $state<string | null>(null);
+  const shownAt = performance.now();
+
+  $effect(() => {
+    if (!attemptId) attemptId = crypto.randomUUID();
+  });
+
+  const revealed = $derived(attempts >= 2);
+  const showAttempt = $derived(!revealed);
+  const wrongVisible = $derived(attempts === 1);
+  const attemptText = $derived(
+    showAttempt ? formatMessage(fe.attempt, { current: attempts + 1 }) : ''
+  );
+  const hintText = $derived(
+    revealed ? fe.feedback.copyHint : gap === 'verb_only' ? fe.answerHintVerbOnly : fe.answerHintFull
+  );
+  const nowYouAttempts = $derived(revealed ? '3' : String(attempts + 1));
+  const copiedValue = $derived(revealed ? '1' : '0');
+
+  const errorMessage = $derived.by(() => {
+    if (!errorCode || submitPending || reportPending) return null;
+    if (acknowledgedError === errorCode) return null;
+    if (errorSource === 'report') return fe.errors.report;
+    if (errorCode === 'invalid_state' || errorCode === 'not_practicable') return fe.errors.changed;
+    return fe.errors.invalid;
+  });
+  const checkError = $derived(errorSource === 'report' ? null : errorMessage);
+  const reportError = $derived(errorSource === 'report' ? errorMessage : null);
+  const answerError = $derived(clientError ?? checkError);
+
+  function partnerTexts(list: readonly FirstEncounterPartner[] | null | undefined): string[] {
+    return (list ?? [])
+      .map((partner) => (typeof partner === 'string' ? partner : (partner?.text ?? '')))
+      .map((text) => String(text).trim())
+      .filter(Boolean);
+  }
+
+  function familyItems(
+    list: readonly FirstEncounterFamily[] | null | undefined
+  ): { word: string; pos: string }[] {
+    return (list ?? [])
+      .map((entry) =>
+        typeof entry === 'string'
+          ? { word: entry.trim(), pos: '' }
+          : { word: String(entry?.word ?? '').trim(), pos: String(entry?.pos ?? '').trim() }
+      )
+      .filter((entry) => entry.word.length > 0);
+  }
+
+  function splitSentence(text: string): { text: string; blank: boolean }[] {
+    const parts = text.split(/(_{2,})/).filter((part) => part.length > 0);
+    if (!parts.some((part) => /^_{2,}$/.test(part))) {
+      if (!text) return [{ text: '____', blank: true }];
+      return [
+        { text: `${text} `, blank: false },
+        { text: '____', blank: true }
+      ];
+    }
+    return parts.map((part) => ({ text: part, blank: /^_{2,}$/.test(part) }));
+  }
+
+  function focusAnswer() {
+    void tick().then(() => {
+      document.getElementById('encounter-answer')?.focus();
+    });
+  }
+
+  // Tras completar o reportar: foco en la siguiente ficha, la actividad de
+  // repaso o el cierre. Se espera a que el DOM refleje el turno nuevo (la
+  // tarjeta anterior puede seguir montada un instante); si el destino no
+  // llega, no se fuerza.
+  function focusNext(previousCardId: string) {
+    void (async () => {
+      for (let frame = 0; frame < 30; frame += 1) {
+        await new Promise<void>((resolveNow) => {
+          requestAnimationFrame(() => resolveNow());
+        });
+        const closeTitle = document.getElementById('session-close-title');
+        if (closeTitle) {
+          closeTitle.focus();
+          return;
+        }
+        const prompt = document.getElementById('practice-prompt');
+        if (prompt) {
+          prompt.focus();
+          return;
+        }
+        const nextCard = document.querySelector('article.first-encounter');
+        const nextCardId = nextCard?.getAttribute('data-card-id') ?? '';
+        if (nextCard && nextCardId !== previousCardId) {
+          document.getElementById('encounter-form')?.focus();
+          return;
+        }
+      }
+    })();
+  }
+
+  function openReport() {
+    clientError = null;
+    if (errorCode) acknowledgedError = errorCode;
+    reportOpen = true;
+    void tick().then(() => {
+      document.getElementById('encounter-report-cancel')?.focus();
+    });
+  }
+
+  function cancelReport() {
+    if (!reportOpen) return;
+    reportOpen = false;
+    void tick().then(() => {
+      document.getElementById('encounter-report')?.focus();
+    });
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape' && reportOpen) {
+      event.preventDefault();
+      cancelReport();
+    }
+  }
+
+  function handleAnswerInput() {
+    clientError = null;
+    if (errorCode) acknowledgedError = errorCode;
+  }
+
+  function playAudio() {
+    if (!audioSrc) return;
+    const player = new Audio(audioSrc);
+    void player.play().catch(() => undefined);
+  }
+
+  const submitEncounter: SubmitFunction = ({ cancel, formData }) => {
+    if (submitPending || reportPending) {
+      cancel();
+      return;
+    }
+    clientError = null;
+    acknowledgedError = null;
+    errorSource = 'check';
+    if (normalizeTokens(answer).length === 0) {
+      cancel();
+      clientError = fe.feedback.empty;
+      focusAnswer();
+      return;
+    }
+    if (revealed) {
+      if (!matchesCopy(answer, expected)) {
+        cancel();
+        clientError = fe.feedback.copyMismatch;
+        focusAnswer();
+        return;
+      }
+    } else if (!matchesAccepted(answer, acceptedLemmas, gap)) {
+      // Comparación local: no se envía al servidor; se gasta un intento.
+      cancel();
+      attempts = Math.min(2, attempts + 1);
+      if (errorCode) acknowledgedError = errorCode;
+      focusAnswer();
+      return;
+    }
+
+    submitPending = true;
+    const previousCardId = cardId;
+    if (!attemptId) attemptId = crypto.randomUUID();
+    formData.set('learnerItemId', learnerItemId);
+    formData.set('attemptId', attemptId);
+    formData.set('nowYou', answer.trim());
+    formData.set('nowYouAttempts', nowYouAttempts);
+    formData.set('copied', copiedValue);
+    formData.set('latencyMs', String(Math.round(performance.now() - shownAt)));
+    if (ownSentence.trim().length === 0) {
+      formData.delete('personalSentence');
+    } else {
+      formData.set('personalSentence', ownSentence.trim());
+    }
+
+    return async ({ result, update }) => {
+      try {
+        if (result.type === 'failure') {
+          await update({ reset: false });
+        } else {
+          await update();
+          focusNext(previousCardId);
+        }
+      } finally {
+        submitPending = false;
+      }
+    };
+  };
+
+  const submitReport: SubmitFunction = ({ cancel, formData }) => {
+    if (reportPending || submitPending) {
+      cancel();
+      return;
+    }
+    clientError = null;
+    acknowledgedError = null;
+    errorSource = 'report';
+    reportPending = true;
+    const previousCardId = cardId;
+    formData.set('learnerItemId', learnerItemId);
+    formData.set('cardId', cardId);
+
+    return async ({ result, update }) => {
+      try {
+        if (result.type === 'failure') {
+          await update({ reset: false });
+          reportOpen = false;
+          void tick().then(() => {
+            document.getElementById('encounter-report')?.focus();
+          });
+        } else {
+          await update();
+          focusNext(previousCardId);
+        }
+      } finally {
+        reportPending = false;
+      }
+    };
+  };
+
+  const encounterForm = enhancedForm(submitEncounter);
+  const reportForm = enhancedForm(submitReport);
+</script>
+
+<svelte:window onkeydown={handleKeydown} />
+
+{#snippet detailSections()}
+  {#if otherRegister}
+    <section
+      class="first-encounter__section"
+      id="encounter-other-register"
+      aria-labelledby="encounter-other-register-title"
+    >
+      <h2 class="first-encounter__h2" id="encounter-other-register-title">
+        {fe.otherRegisterTitle}
+      </h2>
+      <p class="first-encounter__example">{otherRegister}</p>
+    </section>
+  {/if}
+  {#if family.length > 0}
+    <section
+      class="first-encounter__section"
+      id="encounter-family"
+      aria-labelledby="encounter-family-title"
+    >
+      <h2 class="first-encounter__h2" id="encounter-family-title">{fe.familyTitle}</h2>
+      <ul class="first-encounter__family">
+        {#each family as item, index (index)}
+          <li>
+            <span class="first-encounter__family-word">{item.word}</span>
+            {#if item.pos}
+              <span class="first-encounter__family-pos">{item.pos}</span>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+{/snippet}
+
+<article
+  class="first-encounter"
+  data-card-id={cardId || undefined}
+  data-sense-id={senseId || undefined}
+  data-status={encounter.status ?? undefined}
+>
+  <header class="first-encounter__meta">
+    <div class="first-encounter__tags">
+      {#if aiGenerated}
+        <span class="first-encounter__ai" id="encounter-ai">{fe.aiGenerated}</span>
+      {/if}
+      {#each examLabels as label (label)}
+        <ExamTag {label} />
+      {/each}
+    </div>
+    <Button
+      id="encounter-report"
+      type="button"
+      variant="ghost"
+      aria-expanded={reportOpen ? 'true' : 'false'}
+      aria-controls="encounter-report-confirm"
+      onclick={openReport}
+    >
+      {fe.report}
+    </Button>
+  </header>
+
+  {#if reportError}
+    <div id="encounter-report-feedback">
+      <Alert tone="error">{reportError}</Alert>
+    </div>
+  {/if}
+
+  {#if reportOpen}
+    <div
+      class="first-encounter__report-confirm"
+      id="encounter-report-confirm"
+      role="group"
+      aria-labelledby="encounter-report-title"
+    >
+      <h2 class="first-encounter__report-title" id="encounter-report-title">{fe.reportTitle}</h2>
+      <p class="first-encounter__report-text">{fe.reportText}</p>
+      <form
+        class="first-encounter__report-form"
+        id="encounter-report-form"
+        method="POST"
+        action="?/report"
+        {@attach reportForm}
+      >
+        <input type="hidden" name="learnerItemId" value={learnerItemId} />
+        <input type="hidden" name="cardId" value={cardId} />
+        <div class="first-encounter__report-actions">
+          <Button
+            id="encounter-report-cancel"
+            type="button"
+            variant="secondary"
+            disabled={reportPending}
+            onclick={cancelReport}
+          >
+            {fe.reportCancel}
+          </Button>
+          <Button
+            id="encounter-report-submit"
+            type="submit"
+            variant="secondary"
+            loading={reportPending}
+          >
+            {fe.reportSubmit}
+          </Button>
+        </div>
+      </form>
+    </div>
+  {/if}
+
+  <div class="first-encounter__title-row">
+    <h1 class="first-encounter__heading" id="encounter-form" tabindex="-1">{formText}</h1>
+    {#if audioSrc}
+      <button
+        type="button"
+        class="first-encounter__audio"
+        id="encounter-audio"
+        aria-label={fe.playAudio}
+        onclick={playAudio}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M11 5L6 9H3v6h3l5 4V5z" />
+          <path d="M15.5 8.5a5 5 0 010 7" />
+          <path d="M18.5 5.5a9 9 0 010 13" />
+        </svg>
+      </button>
+    {/if}
+  </div>
+
+  <p class="first-encounter__definition" id="encounter-definition">
+    {#if ipa}<span class="first-encounter__ipa" id="encounter-ipa">{ipa}</span> ·{/if} {definition}
+  </p>
+  {#if usagePercent !== null}
+    <p class="first-encounter__usage" id="encounter-usage">{usageText}</p>
+  {/if}
+
+  {#if imageUrl}
+    <figure class="first-encounter__figure">
+      <img src={imageUrl} alt={imageAlt} loading="lazy" decoding="async" />
+    </figure>
+  {/if}
+
+  {#if contextSentence}
+    <section
+      class="first-encounter__section first-encounter__section--context"
+      id="encounter-context"
+      aria-labelledby="encounter-context-title"
+    >
+      <h2 class="first-encounter__h2" id="encounter-context-title">{fe.contextTitle}</h2>
+      <p class="first-encounter__example">{contextSentence}</p>
+    </section>
+  {/if}
+
+  {#if partners.length > 0}
+    <section
+      class="first-encounter__section"
+      id="encounter-partners"
+      aria-labelledby="encounter-partners-title"
+    >
+      <h2 class="first-encounter__h2" id="encounter-partners-title">{fe.partnersTitle}</h2>
+      <ul class="first-encounter__chips">
+        {#each partners as partner, index (index)}
+          <li class="first-encounter__chip">{partner}</li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
+  {#if hasMoreDetails}
+    <div class="first-encounter__more">
+      <Button
+        id="encounter-more-toggle"
+        type="button"
+        variant="secondary"
+        aria-expanded={moreOpen ? 'true' : 'false'}
+        aria-controls="encounter-more"
+        onclick={() => {
+          moreOpen = !moreOpen;
+        }}
+      >
+        {moreOpen ? fe.less : fe.more}
+      </Button>
+      {#if moreOpen}
+        <div class="first-encounter__more-panel" id="encounter-more">
+          {@render detailSections()}
+        </div>
+      {/if}
+    </div>
+  {:else}
+    {@render detailSections()}
+  {/if}
+
+  {#if otherSenses.length > 0}
+    <p class="first-encounter__other-senses" id="encounter-other-senses">
+      {formatMessage(fe.otherSenses, { list: otherSenses.join(', ') })}
+    </p>
+  {/if}
+
+  {#if metaphor}
+    <section
+      class="first-encounter__section first-encounter__section--metaphor"
+      id="encounter-metaphor"
+      aria-labelledby="encounter-metaphor-title"
+    >
+      <h2 class="first-encounter__h2" id="encounter-metaphor-title">{fe.metaphorTitle}</h2>
+      <p class="first-encounter__example first-encounter__metaphor">{metaphor}</p>
+    </section>
+  {/if}
+
+  <section class="first-encounter__now" id="now-you" aria-labelledby="now-you-title">
+    <h2 class="first-encounter__h2" id="now-you-title">{fe.nowYouTitle}</h2>
+    <p class="first-encounter__sentence" id="now-you-sentence">
+      {#each sentenceParts as part, index (index)}{#if part.blank}<span
+            class="first-encounter__gap"
+            role="img"
+            aria-label={fe.blank}>{part.text}</span
+          >{:else}{part.text}{/if}{/each}
+    </p>
+
+    <form
+      class="first-encounter__answer-form"
+      id="encounter-answer-form"
+      method="POST"
+      action="?/first-encounter"
+      novalidate
+      {@attach encounterForm}
+    >
+      <input type="hidden" name="learnerItemId" value={learnerItemId} />
+      <input type="hidden" name="attemptId" value={attemptId} />
+      <input type="hidden" name="nowYou" value={answer} />
+      <input type="hidden" name="nowYouAttempts" value={nowYouAttempts} />
+      <input type="hidden" name="copied" value={copiedValue} />
+      <input type="hidden" name="latencyMs" value="0" />
+
+      <TextField
+        id="encounter-answer"
+        label={fe.answerLabel}
+        bind:value={answer}
+        hint={hintText}
+        aria-invalid={answerError ? 'true' : undefined}
+        aria-describedby={answerError ? 'encounter-error' : undefined}
+        maxlength={500}
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        oninput={handleAnswerInput}
+      />
+
+      {#if showAttempt}
+        <p class="first-encounter__attempt" id="encounter-attempt">{attemptText}</p>
+      {/if}
+
+      <div class="first-encounter__feedback" id="encounter-feedback" tabindex="-1">
+        {#if answerError}
+          <div id="encounter-error">
+            <Alert tone="error">{answerError}</Alert>
+          </div>
+        {/if}
+        {#if wrongVisible}
+          <Alert tone="error" title={fe.feedback.tryAgainTitle}>{fe.feedback.tryAgainText}</Alert>
+        {/if}
+        {#if revealed}
+          <div class="first-encounter__reveal" id="encounter-reveal">
+            <Alert tone="info" title={fe.feedback.revealTitle}>
+              <p class="first-encounter__reveal-answer" id="encounter-reveal-answer">{expected}</p>
+              <p class="first-encounter__reveal-text">{fe.feedback.revealText}</p>
+            </Alert>
+          </div>
+        {/if}
+      </div>
+
+      <TextField
+        id="encounter-own-sentence"
+        name="personalSentence"
+        label={fe.ownSentenceLabel}
+        hint={fe.ownSentenceHint}
+        bind:value={ownSentence}
+        maxlength={280}
+        autocomplete="off"
+      />
+
+      <Button id="encounter-submit" type="submit" fullWidth loading={submitPending}>
+        {fe.check}
+      </Button>
+    </form>
+  </section>
+</article>
+
+<style>
+  .first-encounter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  .first-encounter__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .first-encounter__tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .first-encounter__ai {
+    display: inline-flex;
+    align-items: center;
+    padding-block: var(--space-1);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-primary-soft);
+    color: var(--color-primary-strong);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .first-encounter__heading {
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--leading-tight);
+    overflow-wrap: anywhere;
+    min-inline-size: 0;
+  }
+
+  .first-encounter__audio {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--target-min);
+    block-size: var(--target-min);
+    border: var(--border-width) solid var(--color-border-control);
+    border-radius: var(--radius-round);
+    background: var(--color-bg);
+    color: var(--color-primary);
+    cursor: pointer;
+  }
+
+  .first-encounter__definition {
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__ipa {
+    color: var(--color-text-muted);
+  }
+
+  .first-encounter__usage {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__figure {
+    margin: 0;
+  }
+
+  .first-encounter__figure img {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    block-size: auto;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .first-encounter__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+  }
+
+  .first-encounter__section--metaphor {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+  }
+
+  .first-encounter__h2 {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__example {
+    font-family: var(--font-serif);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__metaphor {
+    color: var(--color-text);
+  }
+
+  .first-encounter__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .first-encounter__chip {
+    padding-block: var(--space-1);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__family {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .first-encounter__family li {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  .first-encounter__family-word {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__family-pos {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__more {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .first-encounter__more-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    inline-size: 100%;
+  }
+
+  .first-encounter__other-senses {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__now {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: var(--border-width-strong) solid var(--color-primary);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+  }
+
+  .first-encounter__sentence {
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__gap {
+    color: var(--color-primary);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.06em;
+  }
+
+  .first-encounter__answer-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .first-encounter__attempt {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__feedback {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .first-encounter__reveal-answer {
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__reveal-text {
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__report-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border-control);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-alt);
+  }
+
+  .first-encounter__report-title {
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__report-text {
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+  }
+
+  .first-encounter__report-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .first-encounter__report-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .first-encounter__report-actions :global(.button) {
+    flex: 1 1 auto;
+  }
+</style>

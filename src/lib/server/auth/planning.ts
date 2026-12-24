@@ -18,11 +18,18 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { pool } from '$lib/server/db/client';
 import { getAssessment } from '$lib/server/auth/assessment';
+import { getIdentity } from '$lib/server/auth/identity';
 import { getContent } from '$lib/server/content';
 import { getLearner } from '$lib/server/learner';
 import * as schema from '$lib/server/modules/planning/infrastructure/schema';
 import { createPlanningFor } from '$lib/server/modules/planning/infrastructure/composition';
-import type { PlanningAssessmentGateway, PlanningProfileRecord } from '$lib/server/ports/planning';
+import type {
+	PlanningAssessmentGateway,
+	PlanningAuditGateway,
+	PlanningEncounterCard,
+	PlanningPhaveGateway,
+	PlanningProfileRecord
+} from '$lib/server/ports/planning';
 import type { PlanningService } from '$lib/server/modules/planning/application/service';
 import type { Skill } from '$lib/server/modules/planning/domain/plan';
 
@@ -216,13 +223,121 @@ const learnerGateway = {
 			grade: log.grade,
 			reviewedAt: log.reviewedAt
 		}));
+	},
+	/** H-207 / RN-01: ítems con intento `first_encounter` completado en el rango (día local). */
+	async listFirstEncounterItemIds(learnerId: string, filter: { from: Date; to: Date }) {
+		const attempts = await getLearner().listAttempts(learnerId, { limit: 500 });
+		const fromMs = filter.from.getTime();
+		const toMs = filter.to.getTime();
+		const ids = new Set<string>();
+		for (const attempt of attempts) {
+			if (attempt.activityType !== 'first_encounter') continue;
+			if (!attempt.learnerItemId) continue;
+			const at = new Date(attempt.occurredAt).getTime();
+			if (at < fromMs || at > toMs) continue;
+			ids.add(attempt.learnerItemId);
+		}
+		return [...ids];
 	}
 };
 
-/** H-202/H-204: catálogo PHaVE de content (band = ceil(rank/25), orden rank/sense). */
-const phaveGateway = {
+/**
+ * H-207: API de fichas C-08 de content. Se accede en runtime para que planning
+ * siga funcionando (modo H-204: sin FirstEncounter) si content aún no la
+ * expone; cuando `getContent().encounters` existe, se activa sola.
+ */
+interface ContentEncounterCard {
+	senseId: string;
+	cardId: string;
+	rank: number | null;
+	sense: number | null;
+	band: number | null;
+	form: string;
+	ipa: string | null;
+	definition: string;
+	definitionList: string | null;
+	usagePct: number | null;
+	exampleContext: string | null;
+	exampleOtherRegister: string | null;
+	partners: string[];
+	family: string[];
+	metaphor: string | null;
+	learnability?: 'directional' | 'aspectual' | 'idiomatic' | null;
+	nowYou: { sentence: string; gap: 'full' | 'verb_only'; acceptedLemmas: string[] };
+	image: { key: string | null; alt: string | null; status: 'pending' | 'generated' | 'reported' } | null;
+	audioKey: string | null;
+	status: 'unreviewed' | 'validated' | 'reported';
+	source: 'author' | 'ai';
+	contentVersion?: string;
+}
+
+interface ContentEncountersApi {
+	listStatuses(): Promise<
+		Array<{
+			senseId: string;
+			cardId: string;
+			rank: number;
+			sense: number;
+			status: 'unreviewed' | 'validated' | 'reported';
+		}>
+	>;
+	getBySenseId(senseId: string): Promise<ContentEncounterCard | null>;
+	report(
+		senseId: string,
+		input?: { actorId?: string | null }
+	): Promise<{ status: 'reported' | 'not_found' }>;
+}
+
+function encountersApi(): ContentEncountersApi | null {
+	const content = getContent() as unknown as { encounters?: ContentEncountersApi };
+	const api = content.encounters;
+	if (!api || typeof api.listStatuses !== 'function' || typeof api.getBySenseId !== 'function') {
+		return null;
+	}
+	if (typeof api.report !== 'function') return null;
+	return api;
+}
+
+function toEncounterCard(card: ContentEncounterCard): PlanningEncounterCard {
+	return {
+		senseId: card.senseId,
+		cardId: card.cardId,
+		rank: card.rank ?? null,
+		sense: card.sense ?? null,
+		band: card.band ?? null,
+		form: card.form,
+		ipa: card.ipa ?? null,
+		definition: card.definition,
+		definitionList: card.definitionList ?? null,
+		usagePct: card.usagePct ?? null,
+		exampleContext: card.exampleContext ?? null,
+		exampleOtherRegister: card.exampleOtherRegister ?? null,
+		partners: Array.isArray(card.partners) ? [...card.partners] : [],
+		family: Array.isArray(card.family) ? [...card.family] : [],
+		metaphor: card.metaphor ?? null,
+		learnability: card.learnability ?? null,
+		nowYou: {
+			sentence: card.nowYou.sentence,
+			gap: card.nowYou.gap,
+			acceptedLemmas: [...card.nowYou.acceptedLemmas]
+		},
+		image: card.image
+			? { key: card.image.key ?? null, alt: card.image.alt ?? null, status: card.image.status }
+			: null,
+		audioKey: card.audioKey ?? null,
+		status: card.status,
+		source: card.source,
+		contentVersion: card.contentVersion ?? ''
+	};
+}
+
+/** H-202/H-204/H-207: catálogo PHaVE + estado de fichas C-08 (content). */
+const phaveGateway: PlanningPhaveGateway = {
 	async loadCatalog() {
 		const list = await getContent().phave.list();
+		const api = encountersApi();
+		const statuses = api ? await api.listStatuses() : [];
+		const bySense = new Map(statuses.map((entry) => [entry.senseId, entry]));
 		return list.map((sense) => ({
 			senseId: sense.senseId,
 			lexicalItemId: sense.lexicalItemId,
@@ -231,8 +346,46 @@ const phaveGateway = {
 			lemma: sense.lemma,
 			rank: sense.rank,
 			sense: sense.sense,
-			band: sense.band
+			band: sense.band,
+			encounterStatus: bySense.get(sense.senseId)?.status ?? null,
+			cardId: bySense.get(sense.senseId)?.cardId ?? null,
+			learnability: sense.learnability ?? null,
+			// Sin ficha importada no se siembra ni se sirve FirstEncounter de esa acepción.
+			hasEncounterCard: bySense.has(sense.senseId)
 		}));
+	},
+	async encountersAvailable() {
+		const api = encountersApi();
+		if (!api) return false;
+		// Sin fichas importadas (tabla 0008 vacía) la cola queda en modo H-204.
+		const statuses = await api.listStatuses();
+		return statuses.length > 0;
+	},
+	async getEncounterCard(senseId) {
+		const api = encountersApi();
+		if (!api) return null;
+		const card = await api.getBySenseId(senseId);
+		return card ? toEncounterCard(card) : null;
+	},
+	async reportEncounter(senseId, input) {
+		const api = encountersApi();
+		if (!api) return { status: 'not_found' };
+		return api.report(senseId, { actorId: input.actorId });
+	}
+};
+
+/**
+ * H-207: audit `content.encounter_reported` sin PII. La fila va a
+ * `public.audit_log` (identity); la escribe esta ruta de la app, no content.
+ */
+const auditGateway: PlanningAuditGateway = {
+	async recordEncounterReported(input) {
+		await getIdentity().recordEncounterReported({
+			actorId: input.actorId,
+			learnerId: input.learnerId,
+			senseId: input.senseId,
+			cardId: input.cardId
+		});
 	}
 };
 
@@ -244,6 +397,7 @@ export function getPlanning(): PlanningService {
 			assessment: assessmentGateway,
 			learner: learnerGateway,
 			phave: phaveGateway,
+			audit: auditGateway,
 			clock: { now: () => new Date() }
 		});
 	}
@@ -271,6 +425,9 @@ export type {
 	CompleteGuidedTaskInput,
 	CompleteGuidedTaskResult,
 	DailyQueueView,
+	FirstEncounterView,
+	ReportFirstEncounterInput,
+	ReportFirstEncounterResult,
 	PlacementResultEstimate,
 	PlacementResultPlan,
 	PlacementResultView,

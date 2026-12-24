@@ -268,7 +268,12 @@ En esta máquina (Windows + Docker Desktop, 2026-12-23):
   `planning.practice_sessions`. Entran en el `pg_dump` completo; `attempts` ya
   se cuenta en el manifiesto y en la verificación del restore. La prueba local
   del drill usó una tabla simulada con el mismo nombre/columnas; falta repetirla
-  contra el esquema real de R2 (migraciones 0000–0007).
+  contra el esquema real de R2 (migraciones 0000–0008).
+- **H-207 (C-08):** `0008_content_encounters` añade `content.encounter_cards`
+  (288 fichas importadas con `content:import encounters`). Es contenido, no
+  datos de aprendices: entra en el `pg_dump` completo sin cambios en los
+  scripts; una copia restaurada conserva las fichas y el deploy las reimporta
+  de forma idempotente.
 - **No probado:** subida/descarga real a Spaces, retención real, `BACKUP_CRON`
   en un contenedor en marcha durante días, y claves/permisos reales de Spaces.
   El modo `BACKUP_UPLOAD=false` (solo para pruebas locales) exige

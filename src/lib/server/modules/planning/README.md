@@ -1,8 +1,11 @@
-# planning · H-108, H-202 y H-204
+# planning · H-108, H-202, H-204 y H-207
 
-Módulo de planificación (`plan-v1`), Today y la sesión diaria de práctica.
-Reglas de dominio: `docs/specs/srs.md` (§3.3, §5.1–§5.5), `docs/casos-de-uso.md`
-(RN-01, RN-03, RN-26, RN-61–RN-64), H-202/H-204 en `docs/backlog-mvp.md`.
+Módulo de planificación (`plan-v1`), Today, la cola diaria y la sesión de
+práctica (repaso, FirstEncounter y cierre).
+Reglas de dominio: `docs/specs/srs.md` (§3.3, §5.1–§5.5),
+`docs/specs/primer-encuentro.md` (§5), `docs/casos-de-uso.md`
+(RN-01, RN-02, RN-03, RN-26, RN-61–RN-64), H-202/H-204/H-207 en
+`docs/backlog-mvp.md`.
 
 ## H-202 · Cola diaria y siembra PHaVE
 
@@ -35,15 +38,10 @@ Reglas de dominio: `docs/specs/srs.md` (§3.3, §5.1–§5.5), `docs/casos-de-us
   (`newlySeeded:false` + `learnerItemId`) y una segunda llamada el mismo día
   devuelve exactamente la misma cola. **Today no siembra**: solo previsualiza
   el repaso (así H-108 y el reset #190 conservan sus conteos).
-- **H-207 (FirstEncounter, fuera de este hito)**: los `captured` sembrados por
-  H-202 no son turnos de práctica en R1. H-207 será quien, al abrir el primer
-  encuentro de una acepción `captured`, la lleve a `noticed` (crea la tarjeta
-  receptiva con `newFsrsCard`, la revisa con `good`/`map-v1`, registro de
-  `FirstEncounter`/xAPI si aplica) y complete la actividad del primer
-  encuentro; a partir de ahí la acepción entra en la cola de repaso como
-  `noticed` (receptiva). **H-204 excluye `captured`** de los turnos de sesión:
-  los nuevos de hoy se muestran/listan para H-207 y para el cierre, pero no se
-  practican como repaso.
+- **H-207**: los `captured` **son** turnos de sesión (`firstEncounters`), no
+  repaso: se sirven después de los repasos y antes del cierre. Ver la sección
+  H-207 más abajo; el detalle de completar el encuentro está en learner
+  (`recordFirstEncounter`).
 - **Servicio**: `getDailyQueue(learnerId, {now?})` (siembra; API de H-202/H-207
   y tests) y el cálculo interno de `getTodayView`/`getPracticeState`.
   `pending_evaluation` se excluye en ambos caminos.
@@ -71,8 +69,11 @@ Reglas de dominio: `docs/specs/srs.md` (§3.3, §5.1–§5.5), `docs/casos-de-us
 - **Fases**: `activity` (siguiente turno de repaso de la cola H-202, con
   `getPracticeActivity` de activities; `previous` = tipo del último intento
   para no repetir actividad si hay alternativa; `attemptNumber:1`; sin
-  reintentos automáticos en R1) → `close` al pulsar `?/finish` (a partir de T),
-  al llegar al tope, o si no quedan turnos. `?/close` guarda `closed_at` y
+  reintentos automáticos en R1) → `first_encounter` (H-207: ficha C-08 de un
+  `captured`, después de los repasos) → `close` al pulsar `?/finish` (a partir
+  de T), al llegar al tope, o si no quedan turnos. `?/finish` en fase
+  `first_encounter` también pasa al cierre (los `captured` pendientes quedan
+  para mañana, sin penalizar). `?/close` guarda `closed_at` y
   `one_chunk_item_id` (obligatorio si `movedUp` no está vacío:
   `chunk_required`/`invalid_chunk`); `?/close` → 303 `/app/today`.
 - **Cierre**: `movedUp` = `review_logs` de hoy (día local) con
@@ -91,6 +92,73 @@ Reglas de dominio: `docs/specs/srs.md` (§3.3, §5.1–§5.5), `docs/casos-de-us
 - **Rutas**: `/app/today` (load + `?/done`), `/app/practice` (load y
   `?/answer`, `?/next`, `?/finish`, `?/close`). `/app/practice` es la fase de
   actividad/cierre; el bloque guiado no se duplica ahí.
+
+## H-207 · FirstEncounter (primer encuentro de las acepciones del núcleo)
+
+- **Fuente de la ficha**: `content.encounter_cards` (C-08, migración 0008 de
+  content-dev) vía `getContent().encounters` (`listStatuses`, `getBySenseId`,
+  `report`). planning no consulta tablas de content (H-002): el adaptador de
+  `auth/planning` cruza `phave.list()` con `listStatuses()` (estado, cardId,
+  learnability) y pide la ficha con `getBySenseId`. **Sin API de content o con
+  la tabla 0008 vacía**, la cola queda en modo compatibilidad H-204 (sin
+  FirstEncounter) para no romper la sesión existente; con fichas importadas se
+  activa solo.
+- **Cola** (`domain/queue.ts`, `firstEncounters`): se sirven los `captured`
+  pendientes (de hoy o de días anteriores) y, si quedan huecos en el cupo, se
+  siembra la siguiente acepción de la banda activa en orden rank/sense. Las
+  fichas `reported` **no se siembran ni se sirven** (se salta a la siguiente);
+  `unreviewed` viaja con `status` para el aviso "AI-generated card"; las
+  acepciones sin ficha no se siembran. `newItems` sigue siendo la lista de
+  nuevos de hoy (analítica/QA).
+- **RN-01 / cupo diario**: `firstEncounterLimit = min(ritmo del núcleo,
+  floor(nuevos/2))` (4 con T=20 y ritmo 4). Cuentan los `first_encounter`
+  completados hoy + los `captured` pendientes que se sirven; 4 hechos hoy → no
+  entra un quinto ni se siembra; 3 hechos + 1 pendiente → solo el pendiente.
+  Si no caben todos los vencidos (`newAllowed:false`), 0 FirstEncounter.
+  Los repasos van antes y no consumen el cupo; cada FirstEncounter suma 60 s y
+  va fuera del 45 % de repaso.
+- **Sesión**: fase `first_encounter` tras `activity` y antes de `close`; load
+  con `firstEncounter` (ficha + `nowYou.acceptedLemmas` para comparar en
+  cliente + `learnability`, `image {key,alt,status,url}`, `audioKey/audioUrl`,
+  `examLabels` UoE 1/UoE 3; `otherSenses: []` en R1). `?/first-encounter`
+  (alias `?/encounter`) completa; `?/report` marca `reported` y audita.
+  `progress.total = attemptsToday (review_logs de hoy + attempts
+  first_encounter de hoy) + restantes (repaso + FirstEncounter)`.
+- **Completar** (`learner.recordFirstEncounter`): `captured → noticed` +
+  tarjeta receptiva con su primera programación (`newFsrsCard` +
+  `reviewFsrsCard('good')`) en la misma transacción que **un** `Attempt`
+  `activity_type='first_encounter'`, `family='production'`,
+  `track='productive'`, `exam_part='RUE1'`, `subskill_codes=['RUE1.PHRV']`,
+  `verb='encountered'`, `response={nowYou, personalSentence}` y
+  `result={firstEncounter:true, stateBefore, stateAfter, nowYouAttempts:1|2|3,
+  copied, personalSentence, pendingEvaluation:false}`. **Sin `review_logs`**:
+  el intento no reprograma FSRS. Ahora: 1 = acierta a la 1.ª; 2 = a la 2.ª;
+  3 = copia tras 2 fallos; `copied` coherente con 3. La frase propia (RN-02)
+  es opcional (≤280) y se guarda en `response`/`result` (sin tabla nueva);
+  reset #190 la borra con `attempts`. Idempotente por `attemptId` (cliente);
+  reutilizarlo en otro ítem → `attempt_conflict`; ítem ya no `captured` con id
+  nuevo → `invalid_state_transition`.
+- **Report a problem**: `getPlanning().reportFirstEncounter(actor,
+  {learnerItemId|senseId})` → content marca `status='reported'` (idempotente,
+  no borra) y, **solo en el primer reporte**, la ruta `?/report` inserta en
+  `public.audit_log` (identity) `action='content.encounter_reported'`,
+  `actor_id`=aprendiz, `subject_type='content_card'`, `subject_id`=`sense_id`
+  (uuid interno; `audit_log.subject_id` es uuid, el cardId `PHV-…` no cabe),
+  `details={learner_id, sense_id, card_id}`; sin contenido ni PII. El
+  `LearnerItem` sigue `captured` pero queda excluido de cola/siembra para
+  siempre (también tras reset: la ficha sigue reportada). `?/report` siempre
+  303 `/app/practice` (idempotente); 400 solo `{error:'unknown'}`.
+- **Cierre**: `movedUp`/`chunkChoices` siguen siendo **solo** de `review_logs`
+  de repaso; `captured→noticed` de un FirstEncounter no es "moved up" ni
+  ofrece chunk. `?/finish` a partir de T con FirstEncounter pendientes → cierre
+  (los `captured` quedan para mañana); `?/close` igual.
+- **Today**: no siembra; `session.firstEncounterCount` = `captured` pendientes
+  reales servibles hoy (0 antes de abrir practice; 4 tras sembrar; baja al
+  completar). `reviewCount` sigue siendo solo repaso.
+- **Deuda R1**: `otherSenses` (variante aspectual, "You already know") vacío;
+  imágenes/audio sin URLs (la UI no los pinta); `Report` de la imagen cubierto
+  por el mismo `reported` de la ficha; sin reintento automático de Now you en
+  servidor (la comparación es en cliente, la UI manda intentos/copiada).
 
 ## Deuda UX (H-204 bis; decisión del lead: no cambiar ahora)
 

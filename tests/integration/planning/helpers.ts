@@ -15,6 +15,7 @@ import { createPlanningFor } from '../../../src/lib/server/modules/planning/infr
 import type { PlanningService } from '../../../src/lib/server/modules/planning/application/service';
 import type {
 	PlanningAssessmentGateway,
+	PlanningEncounterCard,
 	PlanningEstimateRecord,
 	PlanningLearnerGateway,
 	PlanningLearnerItem,
@@ -142,6 +143,18 @@ export interface HarnessState {
 	pendingEvaluationItemIds: string[];
 	phaveCatalog: PlanningPhaveSense[];
 	reviewLogs: PlanningReviewLogEntry[];
+	/** H-207: fichas C-08 simuladas (si se pasan, los encuentros están disponibles). */
+	encounterCards: PlanningEncounterCard[];
+	encountersEnabled: boolean;
+	/** H-207 / RN-01: ids con intento `first_encounter` completado hoy. */
+	firstEncounterItemIds: string[];
+	/** H-207: auditoría registrada por `reportFirstEncounter` (fake de identity). */
+	auditEvents: Array<{
+		actorId: string;
+		learnerId: string;
+		senseId: string;
+		cardId: string | null;
+	}>;
 }
 
 export interface Harness {
@@ -161,6 +174,8 @@ export function createHarness(options: {
 	pendingEvaluationItemIds?: string[];
 	phaveCatalog?: PlanningPhaveSense[];
 	reviewLogs?: PlanningReviewLogEntry[];
+	encounterCards?: PlanningEncounterCard[];
+	firstEncounterItemIds?: string[];
 } = {}): Harness {
 	const state: HarnessState = {
 		blockOneComplete: options.blockOneComplete ?? true,
@@ -173,7 +188,14 @@ export function createHarness(options: {
 		learnerItems: [...(options.learnerItems ?? [])],
 		pendingEvaluationItemIds: [...(options.pendingEvaluationItemIds ?? [])],
 		phaveCatalog: [...(options.phaveCatalog ?? [])],
-		reviewLogs: [...(options.reviewLogs ?? [])]
+		reviewLogs: [...(options.reviewLogs ?? [])],
+		encounterCards: (options.encounterCards ?? []).map((card) => ({
+			...card,
+			nowYou: { ...card.nowYou, acceptedLemmas: [...card.nowYou.acceptedLemmas] }
+		})),
+		encountersEnabled: options.encounterCards !== undefined,
+		firstEncounterItemIds: [...(options.firstEncounterItemIds ?? [])],
+		auditEvents: []
 	};
 	const assessment: PlanningAssessmentGateway = {
 		async getEstimates() {
@@ -226,20 +248,49 @@ export function createHarness(options: {
 				const at = new Date(log.reviewedAt).getTime();
 				return at >= filter.from.getTime() && at <= filter.to.getTime();
 			});
+		},
+		async listFirstEncounterItemIds() {
+			return [...state.firstEncounterItemIds];
 		}
 	};
 	const service = createPlanningFor(db, {
 		assessment,
 		learner,
-		...(state.phaveCatalog.length > 0
+		...(state.phaveCatalog.length > 0 || state.encountersEnabled
 			? {
 					phave: {
 						async loadCatalog() {
-							return state.phaveCatalog;
+							const cards = new Map(state.encounterCards.map((card) => [card.senseId, card]));
+							return state.phaveCatalog.map((sense) => {
+								const card = cards.get(sense.senseId);
+								return {
+									...sense,
+									encounterStatus: card ? card.status : (sense.encounterStatus ?? null),
+									cardId: card?.cardId ?? sense.cardId ?? null,
+									hasEncounterCard: state.encountersEnabled ? Boolean(card) : undefined
+								};
+							});
+						},
+						async encountersAvailable() {
+							return state.encountersEnabled;
+						},
+						async getEncounterCard(senseId) {
+							return state.encounterCards.find((card) => card.senseId === senseId) ?? null;
+						},
+						async reportEncounter(senseId) {
+							const card = state.encounterCards.find((candidate) => candidate.senseId === senseId);
+							if (!card) return { status: 'not_found' as const };
+							card.status = 'reported';
+							return { status: 'reported' as const };
 						}
 					}
 				}
 			: {}),
+		audit: {
+			async recordEncounterReported(input) {
+				state.auditEvents.push({ ...input });
+			}
+		},
 		clock: { now: () => options.now ?? NOW },
 		ids: { next: () => randomUUID() }
 	});

@@ -23,7 +23,7 @@ workflow_dispatch (manual; un push a main no despliega)
   └─ ci.yml (reutilizable)
        ├─ static : pnpm install · pnpm check · pnpm content:validate
        ├─ test   : PostgreSQL 17 propio · BD aislada c1_test · pnpm db:migrate · pnpm content:import phave · pnpm test
-       └─ e2e    : PostgreSQL 17 propio (BD c1) + Mailpit · pnpm db:migrate · pnpm content:import phave · Playwright
+       └─ e2e    : PostgreSQL 17 propio (BD c1) + Mailpit · pnpm db:migrate · pnpm content:import phave · pnpm content:import encounters · Playwright
   └─ build   : docker build/push de ghcr.io/pajaro5/c1app:<sha> y :latest
                y ghcr.io/pajaro5/c1app-backup:<sha> y :latest
   └─ deploy  : scp de docker-compose.prod.yml y Caddyfile a DEPLOY_PATH
@@ -33,6 +33,7 @@ workflow_dispatch (manual; un push a main no despliega)
                  docker compose up -d postgres  (espera healthy)
                  docker compose --profile tools run --rm migrate
                  docker compose run --rm --no-deps app pnpm content:import phave
+                 docker compose run --rm --no-deps app pnpm content:import encounters
                  docker compose [--profile backup] up -d --remove-orphans
                  espera a que app esté healthy (/api/health)
                  poda imágenes de más de 7 días
@@ -47,13 +48,16 @@ workflow_dispatch (manual; un push a main no despliega)
 - El repositorio es **privado**, por eso el Droplet se autentica en GHCR con un
   PAT (`GHCR_PULL_TOKEN`) en cada despliegue; el workflow hace `docker logout` al
   terminar.
-- Si CI falla, no se construye ni se despliega. Si `migrate` o
-  `content:import phave` fallan, no se recrean `app`/`worker` (el `up -d` no
-  llega a ejecutarse).
+- Si CI falla, no se construye ni se despliega. Si `migrate`,
+  `content:import phave` o `content:import encounters` fallan, no se recrean
+  `app`/`worker` (el `up -d` no llega a ejecutarse).
 - **Contenido versionado:** la imagen lleva `content/` y
   `docs/referencias/phave/phave-list-2014.json`; el deploy importa PHaVE
   (H-101/H-106) después de migrar, de forma idempotente (150 verbos, 288
-  acepciones, una release). No es un paso manual ni necesita secretos.
+  acepciones, una release), y después las fichas C-08 (H-207) con
+  `content:import encounters` (288 fichas; requiere PHaVE importada y
+  `0008_content_encounters`; los 6 YAML de bandas viajan en
+  `content/phave/encounters/`). No es un paso manual ni necesita secretos.
 - `worker` queda con perfil `worker` y no se arranca todavía (aún no hay entry);
   `backup` se arranca solo si el `.env` del Droplet tiene `BACKUP_AGE_RECIPIENT`
   y `SPACES_*` (ver `backups.md`).
@@ -260,9 +264,10 @@ se ejecuta desde `/opt/c1app`; el `name: c1app` fija el nombre del proyecto.
 
 ## 6. Verificación tras cada despliegue
 
-- El job `Deploy` solo termina bien si las migraciones y
-  `content:import phave` devolvieron 0 (idempotente en cada deploy) y
-  `/api/health` quedó healthy dentro del Droplet.
+- El job `Deploy` solo termina bien si las migraciones,
+  `content:import phave` y `content:import encounters` devolvieron 0
+  (idempotentes en cada deploy) y `/api/health` quedó healthy dentro del
+  Droplet.
 - El job `Smoke` ejecuta contra la URL pública:
   - `tests/e2e/smoke.e2e.ts` con `--grep "@smoke"`: `/sign-in` (h1 "Sign in",
     `lang="en"`, skip link), `/sign-in/check-email`, `/api/health` y, si hay
@@ -350,11 +355,15 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
   score_observations) y `0005_planning` (plan_snapshots, plan_adjustments,
   slot_completions), aplicadas en `c1` y `c1_test`. El CI real de R1.2 se
   ejecutó en el PR #45 (runs en **success** de Check/Tests/E2E; 3m23s el
-  último) y se fusionó en `main`. El job `test` de CI aplica las migraciones
-  0000–0007 sobre `c1_test` (misma base que `TEST_DATABASE_URL`) e importa
-  PHaVE antes de `pnpm test`; ese import previo sigue siendo necesario aunque
-  los tests de content dejen PHaVE + release como baseline al terminar (los
-  primeros tests ya lo necesitan).
+  último) y se fusionó en `main`. En la rama de H-207 el job `test` de CI aplica
+  las migraciones 0000–0008 sobre `c1_test` (misma base que
+  `TEST_DATABASE_URL`) e importa solo PHaVE antes de `pnpm test` (no encounters:
+  los tests de H-207 lo importan en su `beforeAll` y dejan 0 fichas C-08 al
+  terminar); el job `e2e` aplica 0000–0008, importa PHaVE y
+  `content:import encounters` antes de Playwright (`first-encounter.e2e`
+  necesita las 288 fichas). Ese import previo de PHaVE sigue siendo necesario
+  aunque los tests de content dejen PHaVE + release como baseline (los primeros
+  tests ya lo necesitan).
 - **#190/#191/#192 (fase 2, rama `feat/phase2-fixes`), corrida final de QA en
   solitario, todo verde:** `pnpm check` (svelte-check 0/0, eslint, arch
   **132/0**), `content:validate` (11 archivos), `pnpm test` **527/527**
@@ -380,6 +389,16 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
   incluidas las migraciones 0000–0007 y `content:import phave`). El run anterior
   (51482130188) quedó cancelado por la concurrencia al subir este commit, no por
   fallo. H-204 deja `captured` (PHaVE nuevo) fuera de la sesión hasta H-207.
+- **H-207 (primer encuentro, C-08, rama `feat/h207-first-encounter`), corrida
+  final de QA en solitario, todo verde:** migración `0008_content_encounters`
+  (`content.encounter_cards`, 288 fichas); CI (`e2e`) y deploy importan C-08 con
+  `content:import encounters` tras PHaVE (el job `test` no lo necesita: los tests
+  de H-207 lo hacen en su `beforeAll` y dejan 0 fichas); `pnpm check` (arch
+  **151/0**), `content:validate` **18 archivos** (12 + 6 bandas C-08),
+  `pnpm test` **686/686** (60 archivos, ~174 s) y `pnpm test:e2e` **23 tests en
+  11 archivos → 22 passed + 1 skipped** (~5,7 min; `first-encounter.e2e.ts` y
+  `session.e2e.ts` incluidos). CI real en el PR #51.
+  `c1` queda con 288 fichas C-08 `unreviewed` (sin `reported`).
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de
   ejemplo.
@@ -387,7 +406,10 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
   `/api/health` responde 200 con PostgreSQL; el healthcheck de Docker pasa.
 - Imagen R1: `node scripts/migrate.mjs` + `pnpm content:import phave` dos veces
   → 150 verbos, 288 acepciones y 1 release (idempotente); `content/` y
-  `docs/referencias/phave/phave-list-2014.json` están en la imagen.
+  `docs/referencias/phave/phave-list-2014.json` están en la imagen. Las
+  imágenes actuales incluyen además `content/phave/encounters/` (6 bandas YAML,
+  C-08) y el deploy ejecuta `content:import encounters` tras PHaVE
+  (idempotente; 288 fichas).
 - Stack de producción completo en local con el `docker-compose.prod.yml` real
   (`name: c1app`): `postgres` + `migrate` (`--profile tools`) +
   `content:import phave` + `app` + `caddy` con CA interna de Caddy. Resultado:
@@ -409,8 +431,8 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
 
 - El workflow **`Deploy production`**: es manual (`workflow_dispatch`); un push
   o merge a `main` no lo dispara. Incluye build/push real a GHCR, `scp`/SSH al
-  Droplet, migraciones + `content:import phave` en el Droplet y el smoke contra
-  la URL pública.
+  Droplet, migraciones + `content:import phave` + `content:import encounters`
+  en el Droplet y el smoke contra la URL pública.
 - Creación del Droplet, SSH real y permisos de `deploy`.
 - Publicación y descarga reales de imágenes en GHCR (push con `GITHUB_TOKEN`,
   pull con `GHCR_PULL_TOKEN`).
@@ -429,6 +451,7 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
 | Caddy no obtiene certificado | DNS aún no apunta al Droplet, puertos 80/443 cerrados o límite de Let's Encrypt | `docker compose logs caddy`; `dig +short <dominio>`; revisa el firewall de DigitalOcean y `ufw`. |
 | `migrate` falla | SQL inválido, BD no healthy o `DATABASE_URL` incorrecta | `docker compose ps`; `docker compose logs postgres`; corrige y relanza el pipeline (las migraciones ya aplicadas no se repiten). |
 | `content:import phave` falla | Falta el JSON oficial en la imagen, BD no healthy o migración sin aplicar | Ejecuta a mano `docker compose -f docker-compose.prod.yml run --rm --no-deps app pnpm content:import phave` para ver el error; comprueba que la imagen lleva `content/` y `docs/referencias/phave/phave-list-2014.json`. Es idempotente: puedes repetirlo. |
+| `content:import encounters` falla | PHaVE sin importar (resuelve `sense_id`), faltan los YAML de `content/phave/encounters` en la imagen o `0008_content_encounters` sin aplicar | Ejecuta `content:import phave` y después `docker compose -f docker-compose.prod.yml run --rm --no-deps app pnpm content:import encounters`; comprueba que la imagen lleva `content/phave/encounters/` (6 bandas). Es idempotente y no pisa fichas `reported`. |
 | `app` reinicia o unhealthy | Faltan variables en `.env` (`AUTH_SECRET`, `ORIGIN`, `DATABASE_URL`...) | `docker compose logs --tail=100 app`; corrige `.env` y `docker compose up -d app`. |
 | `backup` no aparece en `ps` | El deploy no detectó `BACKUP_AGE_RECIPIENT`/`SPACES_*` en `.env` | Completa el `.env` y `docker compose --profile backup up -d backup`; ver `backups.md`. |
 | El smoke falla con "Falta la variable PROD_URL" | No está definida la variable de repositorio | `gh variable set PROD_URL --body "https://<dominio>"`; reejecuta el job. |

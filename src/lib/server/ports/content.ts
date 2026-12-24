@@ -154,6 +154,118 @@ export interface PhaveSenseRecord {
 	learnability: PhaveLearnability | null;
 }
 
+/** --- H-207 · fichas del primer encuentro (C-08, `content.encounter_cards`) --- */
+
+export type EncounterCardStatus = 'unreviewed' | 'validated' | 'reported';
+export type EncounterImageStatus = 'pending' | 'generated' | 'reported';
+
+export interface EncounterNowYou {
+	sentence: string;
+	gap: 'full' | 'verb_only';
+	acceptedLemmas: string[];
+}
+
+/**
+ * Ficha del primer encuentro lista para la UI (servidor). Es C-08 (no hay
+ * claves de examen): `nowYou.acceptedLemmas` es la respuesta de "Now you" y la
+ * UI la recibe para comparar en cliente, sin mostrarla antes de los intentos.
+ * `image` no se pinta si `key`/`alt` son null o si `status === 'reported'`.
+ */
+export interface EncounterCard {
+	senseId: string;
+	/** `PHV-<rank3>-<sense>` (clave estable de la ficha C-08). */
+	cardId: string;
+	rank: number;
+	sense: number;
+	/** Banda PHaVE 1–6 (`ceil(rank/25)`). */
+	band: number;
+	form: string;
+	/** IPA opcional; null mientras el contenido no lo traiga. */
+	ipa: string | null;
+	/** Definición sencilla de la ficha (≤ 15 palabras). */
+	definition: string;
+	/** Definición literal de la PHaVE List (de `lexical_senses`). */
+	definitionList: string;
+	usagePct: number | null;
+	/** Frase de contexto: para PHaVE, el ejemplo de la lista. */
+	exampleContext: string | null;
+	exampleOtherRegister: string | null;
+	/** Compañeros frecuentes: en C-08, strings (3). */
+	partners: string[];
+	/** Familia de palabras: en C-08, strings (0–2). */
+	family: string[];
+	metaphor: string | null;
+	/** Aprendibilidad derivada/curada (`lexical_senses.learnability`); null si no hay. */
+	learnability: PhaveLearnability | null;
+	nowYou: EncounterNowYou;
+	image: {
+		key: string | null;
+		alt: string | null;
+		status: EncounterImageStatus;
+	};
+	audioKey: string | null;
+	status: EncounterCardStatus;
+	source: 'author' | 'ai';
+	/** Versión del YAML de la ficha (p. ej. 0.1.0). */
+	contentVersion: string;
+}
+
+/** Estado de ficha por acepción para la cola/siembra (H-202/H-207). */
+export interface EncounterStatusRecord {
+	senseId: string;
+	cardId: string;
+	rank: number;
+	sense: number;
+	status: EncounterCardStatus;
+}
+
+export interface EncounterReportResult {
+	status: 'reported' | 'not_found';
+}
+
+/**
+ * Fichas del primer encuentro (H-207). `report` NO escribe auditoría: la
+ * escribe la ruta de practice (identity) con `action = 'content.encounter_reported'`;
+ * content solo conserva la ficha marcada para el admin y para que no se siembre.
+ */
+export interface EncounterDirectory {
+	/** Fichas de acepciones importadas, ordenadas por rank y sense (288 tras importar). */
+	list(): Promise<EncounterCard[]>;
+	/** `senseId → status` (y cardId/rank/sense) para que cola/siembra salten `reported`. */
+	listStatuses(): Promise<EncounterStatusRecord[]>;
+	/** Ficha por `senseId` (`content.lexical_senses.id`), o null si no hay. */
+	getBySenseId(senseId: string): Promise<EncounterCard | null>;
+	/**
+	 * Marca la ficha `reported` (e `image_status='reported'`) sin borrarla.
+	 * Idempotente: repetir devuelve `reported`. `options.actorId` se acepta para
+	 * que la ruta lo pase; esta API no lo persiste ni audita.
+	 */
+	report(
+		senseId: string,
+		options?: { actorId?: string | null }
+	): Promise<EncounterReportResult>;
+}
+
+/** Fila de `content.encounter_cards` tal cual (la usa el servicio, no otros módulos). */
+export interface EncounterCardRow {
+	senseId: string;
+	form: string;
+	ipa: string | null;
+	definition: string;
+	exampleOtherRegister: string | null;
+	partners: string[];
+	family: string[];
+	metaphor: string | null;
+	nowYou: EncounterNowYou;
+	imageKey: string | null;
+	imageAlt: string | null;
+	imageStatus: EncounterImageStatus;
+	audioKey: string | null;
+	status: EncounterCardStatus;
+	source: 'author' | 'ai';
+	contentVersion: string;
+}
+
 /** Persistencia que implementa el módulo content (infrastructure/releases.ts). */
 export interface ContentRepository {
 	currentRelease(): Promise<ContentRelease | null>;
@@ -162,4 +274,7 @@ export interface ContentRepository {
 	/** Conteos reales de las tablas de content para `summary` de la release. */
 	countContentSummary(): Promise<ContentSummary>;
 	listPhaveSenses(): Promise<PhaveSenseRecord[]>;
+	listEncounterCards(): Promise<EncounterCardRow[]>;
+	/** Marca `reported` (e imagen `reported`); `alreadyReported` = ya lo estaba. */
+	reportEncounterCard(senseId: string): Promise<{ found: boolean; alreadyReported: boolean }>;
 }

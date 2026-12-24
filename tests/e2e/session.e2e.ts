@@ -11,6 +11,7 @@ import {
   nextAfterFeedback,
   readPracticeProgress,
 } from './helpers/practice';
+import { failTwiceRevealAndCopy, waitForFirstEncounter } from './helpers/encounter';
 import {
   fetchAttemptsDb,
   fetchLearnerItemsDb,
@@ -23,25 +24,33 @@ import { completeBlock1ToToday } from './helpers/session';
 import { settleUi } from './helpers/signin';
 
 /**
- * H-203/H-204 · práctica diaria (Today → sesión → cierre) con el flujo real.
+ * H-203/H-204/H-207 · práctica diaria (Today → repaso → FirstEncounter →
+ * cierre) con el flujo real.
  *
  * 1. Learner con bloque 1 completo llega a Today: plan provisional + aviso de
- *    bloques 2/3, tarjeta de sesión y tareas guiadas H-108 intactas.
+ *    bloques 2/3, tarjeta de sesión (sin "New chunks" mientras no haya
+ *    captured) y tareas guiadas H-108 intactas.
  * 2. Se preparan los 13 ítems reconocidos de H-106 (BD) para que la sesión
  *    incluya las 4 actividades —Fill in the Blanks (reconocida→productiva),
  *    Multiple Choice y Drag the Words (noticed) y Write it from the definition
  *    (produced_free)— y un ítem que sube de estado hoy (recognized con avance de
- *    ayer → produced_cued).
+ *    ayer → produced_cued). Al abrir `/app/practice` la cola siembra 4 captured
+ *    de PHaVE (banda 2, RN-01) que se sirven como FirstEncounter tras los 13
+ *    repasos (`total = 13 + 4 = 17`).
  * 3. En `/app/practice`: se resuelve cada turno por `cardId` leyendo C-08/C-20
  *    en runtime, se responde con los controles reales (≥44×44, teclado/axe), se
- *    comprueba que no hay claves antes de enviar, Pause → Today → Continue y
- *    recarga retoman el mismo turno. Las 4 actividades aparecen según el estado
- *    y los dos ítems noticed seguidos se intercalan (uno Drag y otro MC).
- * 4. RN-03: se retrocede `started_at` en `planning.practice_sessions` para
- *    situar la sesión a T+1 min (< 1,2×T): el servidor ofrece terminar
- *    (`#practice-cap`), "Finish today's session" pasa al cierre.
- * 5. Cierre: "You moved up 1 chunk" (Recognized → Produced with a cue), "one
- *    chunk for tomorrow" obligatorio si hay opciones, Finish → Today con
+ *    comprueba que no hay claves antes de enviar, Pause → Today ("New chunks ·
+ *    4") → Continue y recarga retoman el mismo turno. Las 4 actividades
+ *    aparecen según el estado y los dos ítems noticed seguidos se intercalan
+ *    (uno Drag y otro MC). El 1.er FirstEncounter se responde con 2 fallos →
+ *    reveal → copia + frase propia (H-207); sus intentos no crean ReviewLog.
+ * 4. RN-03: con el 2.º FirstEncounter en pantalla se retrocede `started_at` en
+ *    `planning.practice_sessions` a T+1 min (< 1,2×T): el servidor ofrece
+ *    terminar (`#practice-cap`), "Finish today's session" pasa al cierre (los
+ *    FirstEncounter pendientes quedan captured para mañana).
+ * 5. Cierre: "You moved up 1 chunk" (Recognized → Produced with a cue; el
+ *    captured→noticed NO cuenta como movedUp), "one chunk for tomorrow"
+ *    obligatorio si hay opciones (solo ítems de repaso), Finish → Today con
  *    "Today's session is complete."; las tareas guiadas H-108 siguen
  *    funcionando (Done + reflexión).
  *
@@ -148,6 +157,7 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
     ).toBeVisible();
     const sessionText = (await sessionCard.innerText()).replace(/\s+/g, ' ');
     expect(sessionText).toMatch(/Review · \d+ items?/);
+    expect(sessionText).not.toMatch(/New chunks? · /);
     expect(sessionText).toContain("Today's block · Guided tasks");
     expect(sessionText).toContain('Close · what moved up and one chunk for tomorrow');
     const startSession = page.getByRole('link', { name: "Start today's session", exact: true });
@@ -175,10 +185,10 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
 
     const progress = await readPracticeProgress(page);
     expect(progress.current, 'primer turno').toBe(1);
-    expect(progress.total, 'los 13 vencidos caben en el presupuesto de repaso').toBe(13);
+    expect(progress.total, '13 repasos + 4 FirstEncounter sembrados al abrir').toBe(17);
     await expect(
       page.getByRole('progressbar', { name: 'Session progress', exact: true }),
-    ).toHaveAttribute('aria-valuemax', '13');
+    ).toHaveAttribute('aria-valuemax', '17');
 
     // Responsive/axe y objetivos táctiles de la primera actividad (Fill in the Blanks).
     await expectPracticeLayout(page, '/app/practice (activity)');
@@ -244,6 +254,21 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
           'in_progress',
         );
         await expect(guided, 'tareas H-108 siguen en Today').toHaveCount(expectedGuided);
+        // Tras abrir practice, la cola sembró 4 captured: Today in_progress lo refleja.
+        const pauseText = (await page.locator('section.today__session').innerText()).replace(
+          /\s+/g,
+          ' ',
+        );
+        // Tras 1 repaso respondido, Today in_progress cuenta los 12 repasos que
+        // quedan y los 4 FirstEncounter pendientes.
+        expect(pauseText).toMatch(/Review · 12 items/);
+        expect(pauseText, 'Today in_progress muestra los 4 FirstEncounter sembrados').toContain(
+          'New chunks · 4',
+        );
+        expect(pauseText.indexOf('Review ·')).toBeLessThan(pauseText.indexOf('New chunks · 4'));
+        expect(pauseText.indexOf('New chunks · 4')).toBeLessThan(
+          pauseText.indexOf("Today's block · Guided tasks"),
+        );
         const continueSession = page.getByRole('link', {
           name: "Continue today's session",
           exact: true,
@@ -266,15 +291,7 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
         );
       }
 
-      if (
-        answeredKinds.has('fill_blanks') &&
-        answeredKinds.has('drag_words') &&
-        answeredKinds.has('multiple_choice') &&
-        answeredKinds.has('write_definition') &&
-        stateUpAnswered
-      ) {
-        break;
-      }
+      // Todos los repasos van antes de los FirstEncounter: se responden los 13.
     }
 
     const answeredOrder = answered.map((entry) => entry.kind).join(' > ');
@@ -296,23 +313,60 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
     expect(noticedKinds, 'los dos noticed usan actividades distintas (Drag y MC)').toHaveLength(2);
     expect(new Set(noticedKinds).size, 'sin repetir la misma actividad con alternativa').toBe(2);
     expect(stateUpAnswered, 'el ítem recognized con avance de ayer se responde hoy').toBe(true);
-    expect(answeredTurns).toBeGreaterThanOrEqual(4);
-    expect(answeredTurns).toBeLessThan(13);
+    expect(answeredTurns, 'se responden los 13 repasos antes de los FirstEncounter').toBe(13);
     test.info().annotations.push({
       type: 'orden-actividades',
       description: `${answeredOrder} | kinds=${[...answeredKinds].sort().join(',')} | turnos=${answeredTurns}`,
     });
-    await expect(page.locator('main .practice[data-phase="activity"]')).toBeVisible();
+
+    // Tras los 13 repasos llega la fase FirstEncounter (H-207) con los 4 captured
+    // sembrados al abrir la sesión; el 1.º se responde con 2 fallos → copia.
+    await expect(page.locator('main .practice[data-phase="first_encounter"]')).toBeVisible();
+    const firstEncounter = await waitForFirstEncounter(page);
+    expect(
+      await readPracticeProgress(page),
+      'tras 13 repasos: 14 de 17 (4 FirstEncounter pendientes)',
+    ).toEqual({ current: 14, total: 17 });
+    await expect(page.locator('article.first-encounter #encounter-ai')).toHaveText(
+      'AI-generated card',
+    );
+    await expect(page.locator('#encounter-form')).toBeVisible();
+    await expect(page.locator('article.first-encounter input[name="attemptId"]').first()).toHaveValue(
+      /^[0-9a-f-]{36}$/,
+    );
+    const sessionOwnSentence = 'I came up with a good idea during the meeting.';
+    const encounterReveal = await failTwiceRevealAndCopy(page, {
+      personalSentence: sessionOwnSentence,
+    });
+    expect(encounterReveal.turn.cardId, 'la ficha respondida es la del turno').toBe(
+      firstEncounter.cardId,
+    );
+    const secondEncounter = await waitForFirstEncounter(page);
+    expect(secondEncounter.cardId, 'el siguiente turno es otra ficha').not.toBe(
+      firstEncounter.cardId,
+    );
+    expect(
+      await readPracticeProgress(page),
+      'tras 1 FirstEncounter: 15 de 17 (quedan 3 captured)',
+    ).toEqual({ current: 15, total: 17 });
+    test.info().annotations.push({
+      type: 'first-encounter',
+      description: `FE1=${firstEncounter.cardId} (2 fallos+copia) → FE2=${secondEncounter.cardId}`,
+    });
 
     // -----------------------------------------------------------------
     // BD: Attempts/ReviewLogs reales de los turnos respondidos.
     // -----------------------------------------------------------------
     const attempts = await fetchAttemptsDb(email);
     const logs = await fetchReviewLogsDb(email);
-    expect(attempts).toHaveLength(answeredTurns);
-    expect(logs).toHaveLength(answeredTurns);
+    const firstEncounterAttempts = attempts.filter(
+      (row) => row.activityType === 'first_encounter',
+    );
+    expect(attempts, '13 repasos + 1 FirstEncounter').toHaveLength(answeredTurns + 1);
+    expect(firstEncounterAttempts, '1 FirstEncounter completado').toHaveLength(1);
+    expect(logs, 'solo los repasos crean ReviewLog').toHaveLength(answeredTurns);
     expect(new Set(attempts.map((row) => row.id)).size, 'sin intentos duplicados').toBe(
-      answeredTurns,
+      attempts.length,
     );
     for (const answer of answered) {
       const row = attempts.find((candidate) => candidate.id === answer.attemptId);
@@ -342,6 +396,33 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
       });
       expect(result.grade, `nota map-v1 de ${answer.kind}`).toBe(expectedGrade);
     }
+    // FirstEncounter: 1 Attempt, familia production, sin FSRS/ReviewLog; Now you
+    // (2 fallos → copia) y frase propia quedan en result/response.
+    const feAttempt = firstEncounterAttempts[0];
+    expect(feAttempt).toMatchObject({
+      activityType: 'first_encounter',
+      family: 'production',
+      track: 'productive',
+      examPart: 'RUE1',
+      learnerItemId: firstEncounter.learnerItemId,
+    });
+    expect(feAttempt?.result).toMatchObject({
+      firstEncounter: true,
+      stateBefore: 'captured',
+      stateAfter: 'noticed',
+      pendingEvaluation: false,
+      nowYouAttempts: 3,
+      copied: true,
+      personalSentence: sessionOwnSentence,
+    });
+    expect(
+      JSON.stringify(feAttempt?.response),
+      'nowYou copiado queda en response',
+    ).toContain(encounterReveal.answer);
+    expect(
+      logs.some((log) => log.attemptId === feAttempt?.id),
+      'FirstEncounter no crea ReviewLog',
+    ).toBe(false);
     for (const log of logs) {
       expect(log.mappingVersion).toBe('map-v1');
       expect(log.paramsVersion).toBe('fsrs-params-v1');
@@ -364,15 +445,35 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
     for (const item of seeded.noticed) expect(stateOf(item.itemId)).toBe('noticed');
     expect(stateOf(seeded.producedFree.itemId)).toBe('produced_free');
     for (const item of seeded.filling) expect(stateOf(item.itemId)).toBe('recognized');
+    // El 1.er FirstEncounter pasó captured→noticed con receptiva nueva y sin
+    // productiva; los otros 3 captured siguen pendientes para mañana.
+    const feItem = itemsAfter.find((item) => item.cardId === firstEncounter.cardId);
+    expect(feItem?.masteryState, 'FirstEncounter completado → noticed').toBe('noticed');
+    expect(feItem?.receptiveFsrs, 'receptiva nueva tras el primer encuentro').not.toBeNull();
+    expect(feItem?.productiveFsrs, 'sin productiva en noticed').toBeNull();
+    expect(
+      itemsAfter.filter((item) => item.masteryState === 'captured'),
+      'quedan 3 captured pendientes',
+    ).toHaveLength(3);
     const attemptsBeforeClose = attempts.length;
     const logsBeforeClose = logs.length;
 
     // -----------------------------------------------------------------
-    // RN-03: a T+1 min (T=20, tope 1,2×T=24) el servidor ofrece terminar.
+    // RN-03: con el 2.º FirstEncounter en pantalla se retrocede `started_at` a
+    // T+1 min (T=20, tope 1,2×T=24): el servidor ofrece terminar; los
+    // FirstEncounter pendientes quedan captured para mañana.
     // -----------------------------------------------------------------
+    await expect(page.locator('article.first-encounter')).toHaveAttribute(
+      'data-card-id',
+      secondEncounter.cardId,
+    );
     await rewindPracticeSession(email, 21 * 60);
     await page.reload();
     await settleUi(page);
+    await expect(
+      page.locator('article.first-encounter'),
+      'recargar retoma el mismo FirstEncounter',
+    ).toHaveAttribute('data-card-id', secondEncounter.cardId);
     const cap = page.locator('.practice__cap');
     await expect(cap, 'aviso de tope RN-03 a partir de T').toBeVisible();
     await expect(cap.getByText("You've reached your target time", { exact: true })).toBeVisible();

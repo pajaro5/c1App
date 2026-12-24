@@ -4,12 +4,20 @@
  * tablas; otros módulos usan `getContent().releases` / `.phave`.
  */
 import { and, count, desc, eq, isNotNull } from 'drizzle-orm';
-import type { ContentRepository, PhaveSenseRecord } from '../../../ports/content';
+import type {
+	ContentRepository,
+	EncounterCardRow,
+	EncounterCardStatus,
+	EncounterImageStatus,
+	EncounterNowYou,
+	PhaveSenseRecord
+} from '../../../ports/content';
 import type { ContentRelease, ContentSummary } from '../domain/content-release';
 import { PHAVE_SOURCE_ID } from '../domain/phave';
 import type { ContentDb } from './db';
 import {
 	contentReleases,
+	encounterCards,
 	examItemSubskills,
 	examItemTargets,
 	examItems,
@@ -20,8 +28,43 @@ import {
 	lexicalSenses,
 	referenceLists,
 	subskills,
-	type ContentReleaseRow
+	type ContentReleaseRow,
+	type EncounterCardRow as EncounterCardDbRow
 } from './schema';
+
+function toEncounterCardRow(row: EncounterCardDbRow): EncounterCardRow {
+	const asArray = (value: unknown): string[] =>
+		Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+	// En BD `now_you` guarda el JSON de §9 (`accepted_lemmas`); la API expone camelCase.
+	const rawNowYou =
+		row.nowYou && typeof row.nowYou === 'object' && !Array.isArray(row.nowYou)
+			? (row.nowYou as Record<string, unknown>)
+			: {};
+	const rawAccepted = rawNowYou.accepted_lemmas ?? rawNowYou.acceptedLemmas;
+	const nowYou: EncounterNowYou = {
+		sentence: typeof rawNowYou.sentence === 'string' ? rawNowYou.sentence : '',
+		gap: rawNowYou.gap === 'verb_only' ? 'verb_only' : 'full',
+		acceptedLemmas: asArray(rawAccepted)
+	};
+	return {
+		senseId: row.senseId,
+		form: row.form,
+		ipa: row.ipa,
+		definition: row.definition,
+		exampleOtherRegister: row.exampleOtherRegister,
+		partners: asArray(row.partners),
+		family: asArray(row.family),
+		metaphor: row.metaphor,
+		nowYou,
+		imageKey: row.imageKey,
+		imageAlt: row.imageAlt,
+		imageStatus: row.imageStatus as EncounterImageStatus,
+		audioKey: row.audioKey,
+		status: row.status as EncounterCardStatus,
+		source: row.source === 'author' ? 'author' : 'ai',
+		contentVersion: row.contentVersion
+	};
+}
 
 function toContentRelease(row: ContentReleaseRow): ContentRelease {
 	const summary =
@@ -89,7 +132,8 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 				[subskillCount],
 				[examItemCount],
 				[examItemSubskillCount],
-				[examItemTargetCount]
+				[examItemTargetCount],
+				[encounterCardCount]
 			] = await Promise.all([
 				db.select({ value: count() }).from(referenceLists),
 				db.select({ value: count() }).from(lexicalItems),
@@ -100,7 +144,8 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 				db.select({ value: count() }).from(subskills),
 				db.select({ value: count() }).from(examItems),
 				db.select({ value: count() }).from(examItemSubskills),
-				db.select({ value: count() }).from(examItemTargets)
+				db.select({ value: count() }).from(examItemTargets),
+				db.select({ value: count() }).from(encounterCards)
 			]);
 			return {
 				reference_lists: referenceListCount?.value ?? 0,
@@ -112,7 +157,8 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 				subskills: subskillCount?.value ?? 0,
 				exam_items: examItemCount?.value ?? 0,
 				exam_item_subskills: examItemSubskillCount?.value ?? 0,
-				exam_item_targets: examItemTargetCount?.value ?? 0
+				exam_item_targets: examItemTargetCount?.value ?? 0,
+				encounter_cards: encounterCardCount?.value ?? 0
 			};
 		},
 
@@ -163,6 +209,28 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 						]
 					: []
 			);
+		},
+
+		async listEncounterCards(): Promise<EncounterCardRow[]> {
+			const rows = await db.select().from(encounterCards);
+			return rows.map(toEncounterCardRow);
+		},
+
+		async reportEncounterCard(senseId: string): Promise<{ found: boolean; alreadyReported: boolean }> {
+			const [existing] = await db
+				.select({ status: encounterCards.status })
+				.from(encounterCards)
+				.where(eq(encounterCards.senseId, senseId))
+				.limit(1);
+			if (!existing) return { found: false, alreadyReported: false };
+			const alreadyReported = existing.status === 'reported';
+			// Marca la ficha (y su imagen) como reportadas sin borrarla; conserva
+			// el resto de campos para el admin. Idempotente.
+			await db
+				.update(encounterCards)
+				.set({ status: 'reported', imageStatus: 'reported' })
+				.where(eq(encounterCards.senseId, senseId));
+			return { found: true, alreadyReported };
 		}
 	};
 }

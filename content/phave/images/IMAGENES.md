@@ -19,6 +19,8 @@ Lista para generar o buscar la imagen de cada ficha (`primer-encuentro.md` §5.4
 
 **Dónde dejarlas:** en `content/phave/images/` del repositorio (o en una carpeta que me indiques y yo las subo). El script de importación las pasa a WebP 512 × 512 y llena `image.key`.
 
+**Estado (H-207):** `pnpm content:images` todavía no sube nada: sin bucket/credenciales/SDK valida lo que haya (nombre `PHV-xxx-y.*`, `image.alt` presente, imagen no reportada) y termina sin error; con C-08 actual (sin archivos, `image.alt` null) las fichas se muestran sin imagen (`image.status: pending`). La subida real a Spaces se añadirá sin cambiar las fichas.
+
 **Alt:** en las de Gemini propongo el texto alternativo; en las de Pexels escríbelo según la foto (≤ 15 palabras, en inglés), o lo redacto yo cuando estén.
 
 ## Lista

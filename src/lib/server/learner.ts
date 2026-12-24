@@ -49,6 +49,8 @@ export type {
 	AttemptInputFamily,
 	AttemptView,
 	AttemptWithReview,
+	FirstEncounterAttemptInput,
+	FirstEncounterOutcome,
 	ItemScheduleView,
 	LastActivityView,
 	LearnerItemView,

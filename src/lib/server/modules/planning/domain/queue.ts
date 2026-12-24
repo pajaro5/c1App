@@ -6,12 +6,16 @@
  *   orden de menor retrievability, luego el más antiguo (createdAt) y luego id.
  *   Se llenan hasta el 45 % de T en minutos (presupuesto de repaso); lo que no
  *   cabe queda para mañana. Un `pending_evaluation` excluye el ítem.
- * - **Nuevos**: solo si caben TODOS los vencidos del día. Tope RN-01 (10) y
- *   PHaVE máximo `min(ritmo, mitad de los nuevos)`; de la banda activa en orden
- *   rank y sense; RN-64: dos acepciones del mismo verbo no entran el mismo día.
- *   Se siembran en `captured` (sin tarjetas): el primer encuentro es H-207 y
- *   H-204 no los convierte en turnos hasta entonces; aquí se listan como
- *   `newItems` para H-207/analytics y para que la siembra sea reproducible.
+ * - **Nuevos (H-207)**: solo si caben TODOS los vencidos del día. Tope RN-01
+ *   (10) y PHaVE máximo `min(ritmo, mitad de los nuevos)`; de la banda activa
+ *   en orden rank y sense; RN-64: dos acepciones del mismo verbo no entran el
+ *   mismo día. Se siembran en `captured` (sin tarjetas) y forman los turnos
+ *   `firstEncounters` (ficha FirstEncounter, no actividad); el cupo diario
+ *   (`firstEncounterLimit`) se reparte entre los `first_encounter` ya
+ *   completados hoy (`firstEncountersDoneToday`) y los `captured` pendientes
+ *   (de hoy o de días anteriores): 4 hechos hoy → no entra un quinto. Las
+ *   fichas `reported` no se siembran ni se sirven (se salta a la siguiente);
+ *   `newItems` sigue siendo la lista de nuevos de hoy (para analítica/QA).
  * - **Banda activa**: empieza en la banda inicial de la evaluación (H-106) y
  *   avanza mientras el 80 % de las acepciones de la banda estén en `recognized`
  *   o más (`ceil(size * 0.8)`).
@@ -43,6 +47,8 @@ export const PHAVE_BAND_ADVANCE_RATIO = 0.8;
 
 export type QueueFamily = 'recognition' | 'cued_recall' | 'production';
 export type QueueTrack = 'receptive' | 'productive';
+/** Estado de la ficha C-08 (H-207): `reported` no se siembra ni se sirve. */
+export type QueueEncounterStatus = 'unreviewed' | 'validated' | 'reported';
 
 export interface QueueCatalogSense {
 	senseId: string;
@@ -53,6 +59,14 @@ export interface QueueCatalogSense {
 	rank: number;
 	sense: number;
 	band: number;
+	/** H-207: estado de la ficha de primer encuentro (`content.encounter_cards`). */
+	encounterStatus?: QueueEncounterStatus | null;
+	/** H-207: id de ficha C-08 (p. ej. PHV-001-1), si existe. */
+	cardId?: string | null;
+	/** H-207: aprendibilidad de la acepción (variantes de la ficha). */
+	learnability?: 'directional' | 'aspectual' | 'idiomatic' | null;
+	/** H-207: false = la acepción no tiene ficha C-08 (no se siembra ni se sirve como FE). */
+	hasEncounterCard?: boolean;
 }
 
 export interface QueueItemInput {
@@ -77,8 +91,24 @@ export interface DailyQueueInput {
 	catalog: readonly QueueCatalogSense[];
 	/** Banda inicial de PHaVE (H-106); por defecto 1. */
 	startBand: number;
-	/** Ids de LearnerItem `origin=core` en `captured` creados hoy (ya sembrados). */
+	/**
+	 * Ids de LearnerItem `origin=core` creados hoy (sembrados hoy; `captured` o
+	 * ya completados). El servicio los calcula por día local, excluyendo fichas
+	 * `reported`.
+	 */
 	seededTodayItemIds: readonly string[];
+	/**
+	 * H-207 / RN-01: primeros encuentros ya completados hoy (`attempts`
+	 * `first_encounter` del día local). El cupo diario es
+	 * `min(ritmo, mitad de nuevos)`; cuentan completados + captured pendientes.
+	 */
+	firstEncountersDoneToday?: number;
+	/**
+	 * H-207: si content aún no expone `encounter_cards` (modo compatibilidad
+	 * temporal), false → comportamiento H-202/H-204 (captured excluidos, sin
+	 * FirstEncounter). En la app es true cuando la API de content existe.
+	 */
+	firstEncountersEnabled?: boolean;
 }
 
 export interface QueueReviewTurn {
@@ -115,6 +145,26 @@ export interface QueueNewItem {
 	learnerItemId: string | null;
 }
 
+/**
+ * Turno de primer encuentro (H-207): ítem `captured` que se sirve como ficha
+ * FirstEncounter (no como actividad Drag/Fill/Write). Los `reported` no
+ * aparecen. El servicio normaliza `newlySeeded:false` y asigna `learnerItemId`.
+ */
+export interface QueueFirstEncounter {
+	kind: 'first_encounter';
+	learnerItemId: string | null;
+	senseId: string;
+	lexicalItemId: string;
+	rank: number | null;
+	sense: number | null;
+	band: number | null;
+	cardId: string | null;
+	status: 'unreviewed' | 'validated' | null;
+	/** true = hay que sembrarlo ahora (captured, origin core) antes de servirlo. */
+	newlySeeded: boolean;
+	estimatedSeconds: number;
+}
+
 export interface DailyQueue {
 	localDay: string;
 	targetMinutes: number;
@@ -126,9 +176,14 @@ export interface DailyQueue {
 	bandAdjusted: boolean;
 	review: QueueReviewTurn[];
 	newItems: QueueNewItem[];
+	/** H-207: turnos FirstEncounter de hoy (captured pendientes + siembra), orden rank/sense. */
+	firstEncounters: QueueFirstEncounter[];
+	/** H-207 / RN-01: cupo diario de primeros encuentros (`min(ritmo, mitad de nuevos)`). */
+	firstEncounterLimit: number;
 	deferredReviewCount: number;
 	/** true si caben todos los vencidos (condición para nuevos). */
 	newAllowed: boolean;
+	/** Forma estable de H-202 (`{review,new,deferred}`); no añadir claves aquí. */
 	counts: { review: number; new: number; deferred: number };
 }
 
@@ -277,34 +332,82 @@ export function buildDailyQueue(input: DailyQueueInput): DailyQueue {
 	const deferredReviewCount = dueItems.length - review.length;
 	const newAllowed = deferredReviewCount === 0;
 
-	// ---- Nuevos (solo si caben todos los vencidos) ----
+	// ---- Nuevos y primeros encuentros (solo si caben todos los vencidos) ----
 	const newItems: QueueNewItem[] = [];
+	const firstEncounters: QueueFirstEncounter[] = [];
+	const maxNew = Math.max(0, Math.min(QUEUE_MAX_NEW_ITEMS, Math.floor(input.newItemsPerDay)));
+	const coreMax = Math.max(
+		0,
+		Math.min(Math.floor(input.corePacePerDay), Math.floor(maxNew / 2))
+	);
+	const firstEncounterLimit = coreMax;
+	const feEnabled = input.firstEncountersEnabled !== false;
+	const doneToday = feEnabled
+		? Math.max(
+				0,
+				Math.min(firstEncounterLimit, Math.floor(input.firstEncountersDoneToday ?? 0))
+			)
+		: 0;
 	if (newAllowed) {
-		const maxNew = Math.max(0, Math.min(QUEUE_MAX_NEW_ITEMS, Math.floor(input.newItemsPerDay)));
-		const coreMax = Math.max(
-			0,
-			Math.min(Math.floor(input.corePacePerDay), Math.floor(maxNew / 2))
-		);
 		const covered = new Set<string>();
 		for (const item of input.items) {
 			if (item.senseId) covered.add(item.senseId);
 		}
+		const isReported = (senseId: string | null): boolean =>
+			senseId !== null && catalog.get(senseId)?.encounterStatus === 'reported';
 		const seededToday = new Set(input.seededTodayItemIds);
+		// "Nuevos de hoy": core creados hoy (capturados o ya completados), no reportados.
+		const todayNewItems = input.items.filter(
+			(item) =>
+				seededToday.has(item.id) &&
+				item.origin === 'core' &&
+				item.senseId !== null &&
+				!isReported(item.senseId) &&
+				catalog.has(item.senseId) &&
+				(feEnabled || item.masteryState === 'captured')
+		);
+		// RN-64: los verbos de lo creado hoy ya ocupan su cupo del día.
 		const usedVerbs = new Set<string>();
-		// Acepciones ya sembradas hoy (captured, core): se listan como nuevos de hoy.
-		const seededCatalog = input.catalog
-			.filter((sense) => {
-				const item = input.items.find(
-					(candidate) => candidate.id && seededToday.has(candidate.id) && candidate.senseId === sense.senseId
+		for (const item of todayNewItems) {
+			const sense = item.senseId ? catalog.get(item.senseId) : undefined;
+			if (sense) usedVerbs.add(sense.lexicalItemId);
+		}
+		// Captured pendientes de primer encuentro (hoy o de días anteriores), no
+		// reportados, orden rank/sense; los que no caben en el cupo quedan para mañana.
+		const pendingCaptured = input.items
+			.filter(
+				(item) =>
+					feEnabled &&
+					item.masteryState === 'captured' &&
+					!pending.has(item.id) &&
+					item.senseId !== null &&
+					!isReported(item.senseId) &&
+					catalog.has(item.senseId) &&
+					catalog.get(item.senseId)?.hasEncounterCard !== false
+			)
+			.sort((a, b) => {
+				const senseA = catalog.get(a.senseId as string);
+				const senseB = catalog.get(b.senseId as string);
+				return (
+					(senseA?.rank ?? Number.MAX_SAFE_INTEGER) -
+						(senseB?.rank ?? Number.MAX_SAFE_INTEGER) ||
+					(senseA?.sense ?? Number.MAX_SAFE_INTEGER) -
+						(senseB?.sense ?? Number.MAX_SAFE_INTEGER) ||
+					compareText(a.id, b.id)
 				);
-				return item !== undefined && item.origin === 'core' && item.masteryState === 'captured';
-			})
-			.sort((a, b) => a.rank - b.rank || a.sense - b.sense);
-		for (const sense of seededCatalog) {
-			const item = input.items.find(
-				(candidate) => seededToday.has(candidate.id) && candidate.senseId === sense.senseId
-			);
-			usedVerbs.add(sense.lexicalItemId);
+			});
+		const availableForPending = Math.max(0, firstEncounterLimit - doneToday);
+		const servedPending = pendingCaptured.slice(0, availableForPending);
+		const servedPendingIds = new Set(servedPending.map((item) => item.id));
+		// Nuevos de hoy = completados hoy + captured de hoy que sí entran en el cupo + siembra.
+		const todayNewItemsFinal = feEnabled
+			? todayNewItems.filter(
+					(item) => item.masteryState !== 'captured' || servedPendingIds.has(item.id)
+				)
+			: todayNewItems;
+		for (const item of todayNewItemsFinal) {
+			const sense = catalog.get(item.senseId as string);
+			if (!sense) continue;
 			newItems.push({
 				kind: 'new',
 				senseId: sense.senseId,
@@ -317,23 +420,52 @@ export function buildDailyQueue(input: DailyQueueInput): DailyQueue {
 				band: sense.band,
 				estimatedSeconds: QUEUE_NEW_TURN_SECONDS,
 				newlySeeded: false,
-				learnerItemId: item?.id ?? null
+				learnerItemId: item.id
 			});
 		}
-		let remaining = Math.max(0, coreMax - newItems.length);
+		for (const item of servedPending) {
+			const sense = catalog.get(item.senseId as string);
+			if (!sense) continue;
+			firstEncounters.push({
+				kind: 'first_encounter',
+				learnerItemId: item.id,
+				senseId: sense.senseId,
+				lexicalItemId: sense.lexicalItemId,
+				rank: sense.rank,
+				sense: sense.sense,
+				band: sense.band,
+				cardId: sense.cardId ?? null,
+				status:
+					sense.encounterStatus === 'validated' || sense.encounterStatus === 'unreviewed'
+						? sense.encounterStatus
+						: null,
+				newlySeeded: false,
+				estimatedSeconds: QUEUE_NEW_TURN_SECONDS
+			});
+		}
+		// Siembra: llena los huecos del cupo diario; salta fichas reportadas y no
+		// repite verbo el mismo día (RN-64).
+		let remaining = feEnabled
+			? Math.max(0, availableForPending - servedPending.length)
+			: Math.max(0, coreMax - todayNewItemsFinal.length);
 		const candidates = input.catalog
 			.filter(
 				(sense) =>
 					sense.band === activeBand &&
+					sense.encounterStatus !== 'reported' &&
+					sense.hasEncounterCard !== false &&
 					!covered.has(sense.senseId) &&
 					!usedVerbs.has(sense.lexicalItemId)
 			)
 			.sort((a, b) => a.rank - b.rank || a.sense - b.sense);
 		for (const sense of candidates) {
 			if (remaining <= 0) break;
-			// RN-64: dos acepciones del mismo verbo no entran el mismo día.
 			if (usedVerbs.has(sense.lexicalItemId)) continue;
 			usedVerbs.add(sense.lexicalItemId);
+			const status =
+				sense.encounterStatus === 'validated' || sense.encounterStatus === 'unreviewed'
+					? sense.encounterStatus
+					: null;
 			newItems.push({
 				kind: 'new',
 				senseId: sense.senseId,
@@ -348,9 +480,28 @@ export function buildDailyQueue(input: DailyQueueInput): DailyQueue {
 				newlySeeded: true,
 				learnerItemId: null
 			});
+			if (feEnabled) firstEncounters.push({
+				kind: 'first_encounter',
+				learnerItemId: null,
+				senseId: sense.senseId,
+				lexicalItemId: sense.lexicalItemId,
+				rank: sense.rank,
+				sense: sense.sense,
+				band: sense.band,
+				cardId: sense.cardId ?? null,
+				status,
+				newlySeeded: true,
+				estimatedSeconds: QUEUE_NEW_TURN_SECONDS
+			});
 			remaining -= 1;
 		}
 		newItems.sort((a, b) => a.rank - b.rank || a.sense - b.sense);
+		firstEncounters.sort(
+			(a, b) =>
+				(a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER) ||
+				(a.sense ?? Number.MAX_SAFE_INTEGER) - (b.sense ?? Number.MAX_SAFE_INTEGER) ||
+				compareText(a.learnerItemId ?? '~', b.learnerItemId ?? '~')
+		);
 	}
 
 	return {
@@ -363,6 +514,8 @@ export function buildDailyQueue(input: DailyQueueInput): DailyQueue {
 		bandAdjusted: activeBand !== clampBand(input.startBand),
 		review,
 		newItems,
+		firstEncounters,
+		firstEncounterLimit,
 		deferredReviewCount,
 		newAllowed,
 		counts: { review: review.length, new: newItems.length, deferred: deferredReviewCount }

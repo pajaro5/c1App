@@ -79,11 +79,15 @@ jobs:
           --health-retries 10
     env:
       # Base aislada de integración (nunca la comparte con la app de e2e). El job
-      # aplica aquí TODAS las migraciones (0000–0007; incluye 0004_assessment,
-      # 0005_planning, 0006_learner_attempts y 0007_planning_sessions) e importa
-      # PHaVE; TEST_DATABASE_URL apunta a la misma base. El import previo sigue
-      # siendo necesario aunque los tests de content dejen PHaVE+release al
-      # terminar (así los primeros tests ya tienen baseline).
+      # aplica aquí TODAS las migraciones (0000–0008; incluye 0004_assessment,
+      # 0005_planning, 0006_learner_attempts, 0007_planning_sessions y
+      # 0008_content_encounters) e importa PHaVE; TEST_DATABASE_URL apunta a la
+      # misma base. El import previo sigue siendo necesario aunque los tests de
+      # content dejen PHaVE+release al terminar (así los primeros tests ya tienen
+      # baseline). NO importa encounters (C-08): `r1/h207-encounters-cli` importa
+      # PHaVE+encounters en su beforeAll y deja 0 fichas al terminar, y los tests
+      # de content no dependen de C-08; el job `e2e` sí los importa antes de
+      # Playwright (first-encounter.e2e los necesita).
       DATABASE_URL: postgres://c1:c1@localhost:5432/c1_test
       TEST_DATABASE_URL: postgres://c1:c1@localhost:5432/c1_test
       AUTH_SECRET: ci-not-a-secret-0123456789abcdef0123456789abcdef
@@ -112,7 +116,7 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Aplicar migraciones a c1_test (0000–0007)
+      - name: Aplicar migraciones a c1_test (0000–0008)
         run: pnpm db:migrate
 
       - name: Importar PHaVE (H-101/H-106)
@@ -182,11 +186,16 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Aplicar migraciones a c1 (0000–0007)
+      - name: Aplicar migraciones a c1 (0000–0008)
         run: pnpm db:migrate
 
       - name: Importar PHaVE (H-106)
         run: pnpm content:import phave
+
+      # H-207: first-encounter.e2e necesita las 288 fichas C-08 en la BD de la
+      # app antes de Playwright (requiere 0008_content_encounters + PHaVE).
+      - name: Importar fichas C-08 (H-207)
+        run: pnpm content:import encounters
 
       - name: Instalar Chromium de Playwright
         run: pnpm exec playwright install --with-deps chromium

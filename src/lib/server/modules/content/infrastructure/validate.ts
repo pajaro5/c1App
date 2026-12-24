@@ -9,10 +9,11 @@
  *   plan.md §4.6; H-108)
  * - `content/practice/phave-practice.yaml` (contextos de práctica con hueco
  *   para H-203: 288 acepciones PHaVE, round-trip del ejemplo oficial)
- *
- * NO valida `content/phave/encounters` (C-08, H-207, `unreviewed`): H-203 lo lee
- * en runtime vía `getContent().phave.listPracticeCards()` y su validación de
- * forma/cobertura está en `infrastructure/practice-cards.ts` y tests.
+ * - `content/phave/encounters/band-*.yaml` (C-08 · H-207: 288 fichas, una por
+ *   acepción, esquema §5.1, definición ≤ 15 palabras, `now_you` con un hueco y
+ *   lemas/gap coherentes, `partners` 2–3, `metaphor` si `idiomatic`, imagen
+ *   opcional, status/source/validación; sin campos de clave; si no hay
+ *   `band-*.yaml` se omite para no romper copias de fixtures sin C-08)
  *
  * H-107: `routing-stage1.yaml` y `stage2-easy/hard.yaml` se validan además para
  * que se puedan calificar sin ambigüedad: una sola forma de respuesta por ítem
@@ -37,6 +38,7 @@ import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { z } from 'zod';
 import { normalizeAnswerForComparison } from '../domain/answers';
+import { encounterCardSchema, type EncounterYamlCard } from './encounter-schema';
 
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -844,6 +846,10 @@ interface PhaveReferenceSense {
 	sense: number;
 	definition: string;
 	example: string;
+	/** Porcentaje de uso de la PHaVE List (opcional si el JSON no lo trae). */
+	usage_pct?: number;
+	/** Aprendibilidad de la PHaVE List (hoy nula en las 288). */
+	learnability?: string | null;
 }
 interface PhaveReferenceVerb {
 	rank: number;
@@ -893,7 +899,14 @@ function loadPhaveList(file: string, errors: ContentValidationError[]): PhaveLis
 			senses.push({
 				sense: rawSense.sense,
 				definition: rawSense.definition,
-				example: typeof rawSense.example === 'string' ? rawSense.example : ''
+				example: typeof rawSense.example === 'string' ? rawSense.example : '',
+				usage_pct: typeof rawSense.usage_pct === 'number' ? rawSense.usage_pct : undefined,
+				learnability:
+					rawSense.learnability === 'directional' ||
+					rawSense.learnability === 'aspectual' ||
+					rawSense.learnability === 'idiomatic'
+						? rawSense.learnability
+						: null
 			});
 		}
 		index.set(rawVerb.rank, {
@@ -2220,6 +2233,388 @@ function validatePracticeGapFile(
 	}
 }
 
+// --- phave/encounters/band-*.yaml (C-08 · H-207) ---
+
+const ENCOUNTER_BAND_NUMBERS = [1, 2, 3, 4, 5, 6] as const;
+const ENCOUNTER_BAND_FILE_RE = /^band-(\d+)\.yaml$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const encounterFileHeaderSchema = z
+	.object({
+		version: z.string().regex(/^\d+\.\d+\.\d+$/),
+		status: z.enum(['unreviewed', 'validated', 'reported']),
+		source: z.enum(['ai', 'author']),
+		source_list: z.literal('phave-list-2014'),
+		citation: z.string().min(1),
+		subskill: z.string().min(1).optional(),
+		band: z.number().int().min(1).max(6),
+		cards: z.array(z.unknown()).min(1)
+	})
+	.strict();
+
+const wordCount = (value: string): number =>
+	value
+		.trim()
+		.split(/\s+/)
+		.filter((word) => word.length > 0).length;
+
+function sameNormalizedText(a: string, b: string): boolean {
+	return normalizeDefinitionText(a) === normalizeDefinitionText(b);
+}
+
+function uniqueNormalized(values: readonly string[]): boolean {
+	return new Set(values.map((value) => normalizeDefinitionText(value))).size === values.length;
+}
+
+function validateEncounterCard(params: {
+	card: EncounterYamlCard;
+	file: string;
+	headerBand: number | null;
+	phaveIndex: PhaveListIndex | null;
+	seen: Set<string>;
+	seenIds: Set<string>;
+	bandCounts: Map<number, number>;
+	errors: ContentValidationError[];
+}): void {
+	const { card, file, headerBand, phaveIndex, seen, seenIds, bandCounts, errors } = params;
+	const itemId = card.id;
+	const push = (message: string) => errors.push({ file, itemId, message });
+
+	// Identidad PHaVE: (rank, form, sense, band) y coherencia con la lista oficial.
+	const reference = phaveIndex?.get(card.rank) ?? null;
+	const referenceSense = reference?.senses.find((sense) => sense.sense === card.sense) ?? null;
+	const expectedBand = Math.ceil(card.rank / 25);
+	const expectedId = `PHV-${String(card.rank).padStart(3, '0')}-${card.sense}`;
+	if (card.id !== expectedId) {
+		push(`id: must be "${expectedId}" for rank ${card.rank} and sense ${card.sense}`);
+	}
+	if (card.band !== expectedBand) {
+		push(`band: must be ${expectedBand} for rank ${card.rank} (ceil(rank/25)), found ${card.band}`);
+	}
+	if (headerBand !== null && card.band !== headerBand) {
+		push(`band: must match the file band (${headerBand}), found ${card.band}`);
+	}
+	if (phaveIndex) {
+		if (!reference) {
+			push(`rank: ${card.rank} does not exist in the PHaVE list`);
+		} else {
+			if (reference.verb !== card.form) {
+				push(`form: must be the PHaVE verb at rank ${card.rank} ("${reference.verb}")`);
+			}
+			if (!referenceSense) {
+				push(
+					`sense: ${card.sense} does not exist in the PHaVE list for "${reference.verb}" (rank ${card.rank})`
+				);
+			} else {
+				if (card.definition_list !== referenceSense.definition) {
+					push(
+						`definition_list: must equal the PHaVE definition for rank ${card.rank} sense ${card.sense}`
+					);
+				}
+				if (card.example_context !== referenceSense.example) {
+					push(
+						`example_context: must equal the PHaVE example for rank ${card.rank} sense ${card.sense}`
+					);
+				}
+				if (
+					referenceSense.usage_pct !== undefined &&
+					Math.abs(card.usage_pct - referenceSense.usage_pct) > 0.001
+				) {
+					push(
+						`usage_pct: must equal the PHaVE usage percentage for rank ${card.rank} sense ${card.sense} (${referenceSense.usage_pct})`
+					);
+				}
+				if (referenceSense.learnability === 'idiomatic' && !card.metaphor) {
+					push('metaphor: is required when the PHaVE sense is idiomatic');
+				}
+			}
+		}
+	}
+	if (card.form.trim().split(/\s+/).length !== 2) {
+		push('form: must be the 2-word PHaVE base verb');
+	}
+
+	// Contenido de la ficha.
+	if (wordCount(card.definition) > 15) {
+		push(`definition: must have 15 words or fewer, found ${wordCount(card.definition)}`);
+	}
+	if (sameNormalizedText(card.example_other_register, card.example_context)) {
+		push('example_other_register: must differ from example_context');
+	}
+	if (card.partners.length < 2 || card.partners.length > 3) {
+		push(`partners: must have 2 or 3 items, found ${card.partners.length}`);
+	}
+	if (!uniqueNormalized(card.partners)) push('partners: items must be unique');
+	if (!uniqueNormalized(card.family)) push('family: items must be unique');
+	if (card.learnability === 'idiomatic' && !card.metaphor) {
+		push('metaphor: is required when learnability is "idiomatic"');
+	}
+
+	// Now you: un hueco, lemas aceptados coherentes con `gap`, sin filtrar la respuesta.
+	const nowYou = card.now_you;
+	const sentence = nowYou.sentence;
+	const gapCount = (sentence.match(/____/g) ?? []).length;
+	if (gapCount !== 1) push('now_you.sentence: must contain exactly one gap "____"');
+	if (sentence.replace('____', '').includes('_')) {
+		push('now_you.sentence: must not contain other underscores besides the single gap');
+	}
+	const verbParts = card.form.trim().split(/\s+/);
+	const firstWord = verbParts[0] ?? '';
+	const baseParticles = verbParts.slice(1);
+	if (nowYou.gap === 'full') {
+		if (nowYou.accepted_lemmas[0] !== card.form) {
+			push('now_you.accepted_lemmas: with gap "full" the first accepted lemma must equal the base verb (form)');
+		}
+	} else {
+		if (nowYou.accepted_lemmas[0] !== firstWord) {
+			push(
+				'now_you.accepted_lemmas: with gap "verb_only" the first accepted lemma must be the base verb without particle'
+			);
+		}
+		const afterGap = sentence.split('____')[1] ?? '';
+		for (const particle of baseParticles) {
+			if (!new RegExp(`\\b${particle}\\b`, 'i').test(afterGap)) {
+				push(
+					`now_you.sentence: with gap "verb_only" the base particle "${particle}" must appear in the sentence`
+				);
+			}
+		}
+	}
+	const normalizedSentence = ` ${normalizeDefinitionText(sentence)} `;
+	for (const lemma of nowYou.accepted_lemmas) {
+		const normalizedLemma = normalizeDefinitionText(lemma);
+		if (normalizedLemma && normalizedSentence.includes(` ${normalizedLemma} `)) {
+			push('now_you.sentence: must not contain an accepted answer (the gap is the answer)');
+			break;
+		}
+	}
+
+	// Status/source y validación (spec §9: validated_by es UUID de usuario; el YAML
+	// lo identifica por id, que es lo que guarda la FK de encounter_cards).
+	if (card.status === 'validated') {
+		if (!card.validated_by) {
+			push('validated_by: is required when status is "validated"');
+		} else if (!UUID_RE.test(card.validated_by)) {
+			push('validated_by: must be the user id (uuid) when status is "validated"');
+		}
+		if (!card.validated_at) {
+			push('validated_at: is required when status is "validated"');
+		} else if (Number.isNaN(Date.parse(card.validated_at))) {
+			push('validated_at: must be an ISO date when status is "validated"');
+		}
+	} else {
+		if (card.validated_by !== null && card.validated_by !== undefined) {
+			push('validated_by: must be empty unless status is "validated"');
+		}
+		if (card.validated_at !== null && card.validated_at !== undefined) {
+			push('validated_at: must be empty unless status is "validated"');
+		}
+	}
+
+	// Imagen opcional: H-207 funciona sin imagen; si se declara, debe ser coherente.
+	const image = card.image;
+	if (image) {
+		if (image.source === 'gemini' && !image.prompt) {
+			push('image.prompt: is required when image.source is "gemini"');
+		}
+		if (image.source === 'pexels' && !image.search) {
+			push('image.search: is required when image.source is "pexels"');
+		}
+		if (image.status === 'generated') {
+			if (!image.key) push('image.key: is required when image.status is "generated"');
+			if (!image.alt) {
+				push('image.alt: is required when image.status is "generated" (an image without alt is not shown)');
+			}
+		}
+		if (image.key && !image.alt) {
+			push('image.alt: is required when image.key is set (an image without alt is not shown)');
+		}
+		if (image.alt && wordCount(image.alt) > 15) {
+			push(`image.alt: must have 15 words or fewer, found ${wordCount(image.alt)}`);
+		}
+	}
+
+	// Cobertura: una ficha por acepción PHaVE, sin duplicados.
+	const key = `${card.rank}:${card.sense}`;
+	if (seen.has(key)) {
+		push('cards: duplicate card for the same PHaVE sense');
+	}
+	seen.add(key);
+	if (seenIds.has(card.id)) push('id: duplicate card id');
+	seenIds.add(card.id);
+	bandCounts.set(card.band, (bandCounts.get(card.band) ?? 0) + 1);
+}
+
+/**
+ * Valida las bandas C-08 de `content/phave/encounters` si existe alguna
+ * (si no hay `band-*.yaml`, se omite: las copias de fixtures sin C-08 siguen
+ * validando). Devuelve las rutas mostradas de los archivos leídos.
+ */
+function validateEncounterBands(params: {
+	encountersDir: string;
+	displayFile: (fileName: string) => string;
+	errors: ContentValidationError[];
+	subskills?: Map<string, SubskillDef>;
+}): string[] {
+	const { encountersDir, displayFile, errors, subskills } = params;
+	let entries: string[];
+	try {
+		entries = fs
+			.readdirSync(encountersDir)
+			.filter((entry) => ENCOUNTER_BAND_FILE_RE.test(entry))
+			.sort((a, b) => Number(a.match(ENCOUNTER_BAND_FILE_RE)?.[1]) - Number(b.match(ENCOUNTER_BAND_FILE_RE)?.[1]));
+	} catch {
+		return [];
+	}
+	if (entries.length === 0) return [];
+
+	const aggregateFile = displayFile('band-1.yaml');
+	const phaveIndex = loadPhaveList(aggregateFile, errors);
+	const filesChecked: string[] = [];
+	const seen = new Set<string>();
+	const seenIds = new Set<string>();
+	const bandCounts = new Map<number, number>();
+	const bandsPresent = new Set<number>();
+	let totalCards = 0;
+
+	for (const entry of entries) {
+		const file = displayFile(entry);
+		const absolute = path.join(encountersDir, entry);
+		const entryBand = Number(entry.match(ENCOUNTER_BAND_FILE_RE)?.[1]);
+		let text: string;
+		try {
+			text = fs.readFileSync(absolute, 'utf8');
+		} catch {
+			errors.push({ file, itemId: null, message: 'file cannot be read' });
+			continue;
+		}
+		filesChecked.push(file);
+		let doc: unknown;
+		try {
+			doc = YAML.parse(text);
+		} catch (error) {
+			errors.push({ file, itemId: null, message: `invalid YAML: ${(error as Error).message}` });
+			continue;
+		}
+		if (!isRecord(doc)) {
+			errors.push({ file, itemId: null, message: 'file must be a YAML mapping' });
+			continue;
+		}
+		const header = encounterFileHeaderSchema.safeParse(doc);
+		if (!header.success) {
+			pushZodIssues(errors, file, null, header.error);
+		}
+		const rawCards: unknown[] = Array.isArray(doc.cards) ? doc.cards : [];
+		totalCards += rawCards.length;
+		bandsPresent.add(entryBand);
+		if (header.success) {
+			if (header.data.band !== entryBand) {
+				errors.push({
+					file,
+					itemId: null,
+					message: `band: must match the file name (band-${entryBand}.yaml)`
+				});
+			}
+			if (header.data.subskill && subskills && subskills.size > 0) {
+				const subskill = subskills.get(header.data.subskill);
+				if (!subskill) {
+					errors.push({
+						file,
+						itemId: null,
+						message: `subskill: "${header.data.subskill}" does not exist in C-03`
+					});
+				} else if (subskill.status !== 'validated') {
+					errors.push({
+						file,
+						itemId: null,
+						message: `subskill: "${header.data.subskill}" must be "validated"`
+					});
+				}
+			}
+		}
+		for (let index = 0; index < rawCards.length; index += 1) {
+			const raw: unknown = rawCards[index];
+			const itemId = isRecord(raw) && typeof raw.id === 'string' ? raw.id : `cards[${index}]`;
+			const parsed = encounterCardSchema.safeParse(raw);
+			if (!parsed.success) {
+				pushZodIssues(errors, file, itemId, parsed.error);
+				continue;
+			}
+			validateEncounterCard({
+				card: parsed.data,
+				file,
+				headerBand: header.success ? header.data.band : null,
+				phaveIndex,
+				seen,
+				seenIds,
+				bandCounts,
+				errors
+			});
+		}
+	}
+
+	for (const band of ENCOUNTER_BAND_NUMBERS) {
+		if (!bandsPresent.has(band)) {
+			errors.push({
+				file: displayFile(`band-${band}.yaml`),
+				itemId: null,
+				message: 'file is missing'
+			});
+		}
+	}
+
+	if (phaveIndex) {
+		const expectedKeys = [...phaveIndex.values()].flatMap((verb) =>
+			verb.senses.map((sense) => ({ key: `${verb.rank}:${sense.sense}`, band: Math.ceil(verb.rank / 25) }))
+		);
+		if (totalCards !== expectedKeys.length) {
+			errors.push({
+				file: aggregateFile,
+				itemId: null,
+				message: `cards: expected ${expectedKeys.length} cards (one per PHaVE sense), found ${totalCards}`
+			});
+		}
+		const expectedBandCounts = new Map<number, number>();
+		for (const expected of expectedKeys) {
+			expectedBandCounts.set(expected.band, (expectedBandCounts.get(expected.band) ?? 0) + 1);
+		}
+		for (const [band, expectedCount] of expectedBandCounts) {
+			const foundCount = bandCounts.get(band) ?? 0;
+			if (foundCount !== expectedCount) {
+				errors.push({
+					file: aggregateFile,
+					itemId: null,
+					message: `cards: band ${band} must have ${expectedCount} cards (one per PHaVE sense), found ${foundCount}`
+				});
+			}
+		}
+		const missing = expectedKeys.filter((expected) => !seen.has(expected.key)).length;
+		if (missing > 0) {
+			errors.push({
+				file: aggregateFile,
+				itemId: null,
+				message: `cards: missing cards for ${missing} PHaVE sense(s)`
+			});
+		}
+	}
+
+	return filesChecked;
+}
+
+/**
+ * Valida solo C-08 (bandas de `content/phave/encounters`). Lo usa
+ * `content:import encounters` para rechazar el archivo antes de escribir nada.
+ */
+export function validateEncounterCardsDir(encountersDir: string): ContentValidationResult {
+	const errors: ContentValidationError[] = [];
+	const filesChecked = validateEncounterBands({
+		encountersDir: path.resolve(encountersDir),
+		displayFile: (fileName) => `content/phave/encounters/${fileName}`,
+		errors
+	});
+	return { errors, filesChecked };
+}
+
 // ---------------------------------------------------------------------------
 // Entrada principal
 // ---------------------------------------------------------------------------
@@ -2318,6 +2713,15 @@ export function validateContentDir(
 	if (practiceFile) {
 		validatePracticeGapFile(practiceFile.data, practiceFile.display, errors);
 	}
+	const encountersDir = path.join(root, 'phave', 'encounters');
+	filesChecked.push(
+		...validateEncounterBands({
+			encountersDir,
+			displayFile: (fileName) => displayPath(path.join(encountersDir, fileName), displayRoot),
+			errors,
+			subskills: ctx.subskills
+		})
+	);
 
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);

@@ -1,4 +1,4 @@
-# E2E de R0, R1, R1.1, R1.2, Phase 2, H-201–H-204 y H-206 (Playwright)
+# E2E de R0, R1, R1.1, R1.2, Phase 2, H-201–H-204, H-206 y H-207 (Playwright)
 
 Verificación de H-004 (SignIn), accesibilidad de SignIn/check-email, humo de
 despliegue (H-003), la evaluación inicial de R1 (H-104 bienvenida y estado,
@@ -7,10 +7,11 @@ responsive de R1.1 en PC/móvil, R1.2 (H-107 etapa 1 de Use of English y
 Reading; H-108 PlacementResult provisional y Today con tarea guiada), las
 correcciones Phase 2 (#190 reset de progreso del aprendiz; #191/#192 forma
 completa del verbo PHaVE en el banco y en el encabezado), la práctica diaria
-H-203/H-204 (Today con sesión provisional, `/app/practice`, RN-03 y cierre) y
-el repertorio H-206 (`/app/progress`: conteo por estado y enlace desde Today).
-Los specs se llaman `*.e2e.ts` para que Vitest (`tests/**/*.test.ts`) no los
-recoja.
+H-203/H-204 (Today con sesión provisional, `/app/practice`, RN-03 y cierre), el
+repertorio H-206 (`/app/progress`: conteo por estado y enlace desde Today) y el
+primer encuentro H-207 (ficha C-08, Now you con 2 intentos/copia, report y
+FirstEncounter en la sesión). Los specs se llaman `*.e2e.ts` para que Vitest
+(`tests/**/*.test.ts`) no los recoja.
 
 ## Qué cubre
 
@@ -24,6 +25,7 @@ recoja.
 | `stage1.e2e.ts` | **H-107** (CU-02d, RN-44): 12 preguntas de enrutamiento; 8/12 → etapa 2 `hard` y 7/12 → `easy` (persistido en `placement_sessions.stage2_route` y `result.stage1`; API `nextStep:'result'`, `steps.stage1:'done'`, `blocks[0].stage2Route`); retoma en la pregunta 7 con las 6 respuestas anteriores guardadas tras Pause → `/app` → "Continue block 1" y tras recargar; respuesta abierta de Part 4 aceptada con mayúsculas y doble espacio, fuera de lista/parcial incorrecta (sin corrección parcial); secciones por marcas (Reading 9, UoE 8 → 8/12 = R 9/9 y UoE 3/8; 7/12 = R 9/9 y UoE 1/8); primera pregunta solo con teclado (radios con flechas + Tab + Enter); sin `acceptedAnswers`/`answer_text`/`answerIndex`/`explanation` ni aceptadas visibles en el DOM; axe y reflow 320/390/768/1280/1920 (main 640). |
 | `phase2.e2e.ts` | **Phase 2 · #190 + #191/#192**: un flujo real completo — learner A (perfil → 80 palabras → 20 phrasal verbs comprobando en cada ítem que `.vocab__verb` muestra `Phrasal verb: {display_verb ?? verb}` del YAML v1.1.0, con los 4 verbos de 3 palabras → etapa 1 → result → Today con una tarea Done) y learner B (perfil + 1 palabra). Simula una sesión H-106 "antigua" (resultado persistido con banda 1/0 reconocidas y tarjetas degradadas): recargar `vocab`/`/app`/API **no recalcula ni re-siembra**. En `/account`: sección reset visible con flag on, `#reset-trigger` → confirmación inline (`#reset-confirm`, foco en "Yes, reset my progress"; Cancel y Escape cierran y devuelven el foco; no borran), confirmación → 303 `/account?reset=1`, Alert "Your test progress has been reset. Your account is unchanged.", enlace a `/app`, metas fuera, reset sigue disponible, cuenta/sesión siguen. En BD: las 8 tablas del learner A a 0 (incluye un ajuste de plan sembrado como fixture), B intacto y con sesión viva, identidad/invitación/sesión/tokens y `content.*` intactos, una fila `audit_log` `learner.progress_reset` con actor=subject=A, `details = {source:'account', counts:{8 claves planas}, total}` y sin email/nombre; `/app` vuelve a "Find your starting point" (Start block 1, 0/3) y se repite perfil→80+20 (encabezados `displayVerb` de nuevo)→etapa 1→result con datos recreados (13 reconocidas, 5 estimaciones, 7 observaciones, 2 snapshots, banda 2) y un solo reset auditado. Flag off de la acción y CLI se cubren en integración/CLI (`ALLOW_LEARNER_RESET` sin el flag no pinta sección ni permite reset; `pnpm learner:reset` con `--yes`/prompt/códigos). |
 | `session.e2e.ts` | **H-203/H-204**: learner con bloque 1 completo llega a Today (plan provisional + aviso "Blocks 2 and 3 are still to come…", `section.today__session[data-session-state]` con Review/Block/Close y CTA "Start today's session" → `/app/practice`, tareas guiadas H-108 intactas). Se preparan en BD sus 13 ítems reconocidos de H-106 para que la sesión incluya las 4 actividades —Fill in the Blanks (reconocida→productiva), Drag the Words y Multiple Choice (noticed, los dos primeros turnos por su menor retrievability y con actividades distintas: el `previous` de la sesión evita repetir Drag) y Write it from the definition (produced_free)— y un ítem que sube hoy (recognized con avance de ayer → produced_cued). En `/app/practice` cada turno se resuelve por `data-card-id`/C-08 en runtime, se responde con los controles reales (controles ≥44×44, sin claves/feedback antes de enviar, axe y sin scroll a 320/390/768/1280/1920), se comprueba estado→actividad e intercalado Drag/MC, Pause → `/app/today` ("Continue today's session") y recarga retoman el mismo `activityId`, y en BD `learner.attempts`/`review_logs` 1:1 con `map-v1`/`fsrs-params-v1`/`6.0.1`, `grade = mapAttemptToGrade(latencia real)`, `family/track/examPart` por actividad, FSRS antes/después y un solo `state_before≠state_after`. **RN-03**: se retrocede `planning.practice_sessions.started_at` a T+1 min (T=20, tope 24) y al recargar aparece `.practice__cap` ("You've reached your target time…", "Finish today's session") → cierre: "You moved up 1 chunk", `.moved-up` "Recognized → Produced with a cue", "One chunk for tomorrow" obligatorio (error role=alert sin elegir), Finish → `/app/today` con "Today's session is complete." y sin CTA de sesión; `one_chunk_item_id` y `closed_at` guardados; lo pendiente no cambia estados; una tarea guiada H-108 sigue funcionando (Done + reflexión). |
+| `first-encounter.e2e.ts` | **H-207** (CU-31, FirstEncounter): learner con bloque 1 completo al que se le dejan los 13 repasos no vencidos y se le siembran **5 `captured`** de fichas C-08 con **metáfora** (las idiomáticas/abstractas; C-08 no trae `learnability`). Al abrir `/app/practice` la cola sirve **4 FirstEncounter** (RN-01: el 5.º queda fuera). En la ficha: forma, definición, `usage_pct`, contexto, partners, otro registro y **metáfora visible en la pantalla principal**; `unreviewed` → "AI-generated card"; R1 sin audio/imagen/IPA/More; **sin claves/aceptadas en DOM/inputs** (solo los hidden acordados; `#encounter-reveal*` no existe antes de 2 fallos; `acceptedLemmas` solo viaja en hidratación). Now you: vacío no consume intento; 1.er fallo "Not quite" + "Attempt 2 of 2" conservando lo tecleado; 2.º fallo → `#encounter-reveal` con la respuesta y "Type it once to finish."; copia mala no consume; copia exacta con puntuación + frase propia; acierto al 1.er intento. **Report**: `#encounter-report` → confirm (`role=group`, foco en Cancel, Escape/Cancel devuelven foco), "Report card" → `content.encounter_cards.status='reported'` e `image_status='reported'`, auditoría `content.encounter_reported` (`actor_id`=aprendiz, `subject_type='content_card'`, `subject_id`=senseId, `details={learner_id,sense_id,card_id}`, sin PII/email) y **no vuelve a salir**: la 3.ª ficha se reporta y entra la 5.ª como sustituto (sigue 4/día). Al completar los 4: cierre sin movedUp ni one chunk (no hubo repasos), Finish directo → Today "Today's session is complete." con H-108 intacto. BD: 4 Attempt `first_encounter` (`production`/`productive`/`RUE1`, 0 ReviewLogs), 4 ítems `noticed` con receptiva y sin productiva, 1 `captured` reportado, 13 repasos intactos; `nowYouAttempts`/`copied`/`personalSentence` guardados. Reflow 320–1920, axe 390/1280/1920 y en el cierre. |
 | `repertoire.e2e.ts` | **H-206** (CU-19, pantalla `Progress`, sección Repertoire): learner con bloque 1 completo llega a Today y ve el enlace "View your repertoire" (`href="/app/progress"`) junto a "View your starting point" y las tareas guiadas H-108; se siembran en BD 3 ítems `noticed` + 2 `recognized` (sentidos PHaVE reales) y `/app/progress` muestra `h1` "Progress", `h2` "Repertoire", las 6 filas `li.progress__row[data-state][data-count]` en orden fijo con "3 Noticed" y "2 Recognized" (y "0 …" en el resto), `data-count` y texto exacto "N {estado}", sin mostrar lemas/ids de ítems; estado vacío (`data-empty="true"` con "Nothing in your repertoire yet" y "Items you practise will appear here by stage.") tras borrar sus ítems; sin "pass"/"fail" en el copy; reflow 320–1920 (columna de lectura ~40rem a ≥768) y axe a 390/1280/1920. Autorización: anónimo → `/sign-in`; aprendiz nuevo sin perfil/plan → `/app/progress` vacío (no exige bloque 1); tutor y admin → **403**. |
 | `placement-result.e2e.ts` | **H-108** (CU-59): flujo real perfil (20 min, "Quite well") → vocabulario/PHaVE (6 pseudo, PHaVE 9/10 y 4/10) → etapa 1 (8/12, R 9/9, UoE 3/8) → `/app/placement/result` → `/app` (bloque 1 Done, "Block 1 is complete…", CTA "View your starting point", progressbar 1/3) → `/app/today`. Comprueba rangos por destreza (enteros hacia fuera, en dash) frente a `assessment.estimates` (5 filas, todas `provisional`, L/W/S `self_assessment` con σ15 y rango más ancho, R/UoE `placement` σ11), 5 etiquetas "Provisional", 5 observaciones de autoevaluación + 2 de etapa 1 (`score_observations`), plan de 2 semanas (2 snapshots `provisional`, `plan-v1`, allocation ≥10 % y suma 100, PHaVE band 2, nuevos/día 10 con T=20, ensayo, guardas G1/G3/G5/G7, slots con `examPart`, R/L/S `self_reported`, UoE `in_app`, Writing `weekly_writing`, títulos/reflexión), UI del reparto (`role="img"` aria + leyenda), tiles de vocabulario/PHaVE, CTAs, ausencia de `pass|fail|aprobado|reprobado` en result y Today (el `/app` welcome y el resultado H-106 conservan "There is no pass or fail" de H-104); `GET /api/v1/plan/current` (learner 200 `{plan}` tras bloque 1 / `{plan:null}` sin él, anónimo 401, tutor y admin 403 `forbidden_role`); Today: tarea guiada de Listening `self_reported` con Done + reflexión (vacío → error de cliente; guarda en `planning.slot_completions`; estimaciones y observaciones sin cambios; 2 snapshots sin cambios); responsive 320/390/768/1280/1920 (result 2 columnas `.result__main` \| `.result__aside` a ≥64rem, main 896; Today 640) y axe a 1280/1920. |
 
@@ -44,17 +46,24 @@ práctica en `helpers/practice-db.ts`.
 3. `pnpm db:migrate` con `DATABASE_URL` en `.env` (el `.env` local de Pablo usa
    el puerto 5433; `.env.example` documenta 5432). Incluye `0004_assessment`
    (estimates/observaciones), `0005_planning` (plan_snapshots, ajustes,
-   slot_completions), `0006_learner_attempts` (attempts/review_logs) y
-   `0007_planning` (practice_sessions); sin ellas fallan H-107/H-108,
-   H-201/H-203/H-204 o el reset.
+   slot_completions), `0006_learner_attempts` (attempts/review_logs),
+   `0007_planning` (practice_sessions) y `0008_content_encounters` (fichas
+   C-08); sin ellas fallan H-107/H-108, H-201/H-203/H-204, H-207 o el reset.
 4. `pnpm content:import phave` (H-101): H-106 siembra `LearnerItem` recognized y
    necesita las 288 acepciones PHaVE en la BD. En CI se ejecuta tras migrar; el
    helper `ensurePhaveImported()` lo importa solo si faltan (nunca contra
-   `E2E_BASE_URL`). Los bancos de enrutamiento, las tareas guiadas y las fichas
-   de práctica (`content/placement/routing-stage1.yaml`,
-   `content/guided-tasks/guided-tasks.yaml`, `content/phave/encounters/band-*.yaml`,
-   `content/practice/phave-practice.yaml`) se leen del repo; no hay que
-   importarlos a la BD. `pnpm content:validate` valida 12 archivos.
+   `E2E_BASE_URL`). **H-207**: además, `pnpm content:import encounters` carga
+   las 288 fichas C-08 en `content.encounter_cards` (requiere PHaVE importada);
+   la sesión de FirstEncounter y `first-encounter.e2e.ts` fallan si faltan. En
+   CI el job `e2e` debe ejecutarlo tras `content:import phave`; en local ya está
+   importado en `c1`. `first-encounter.e2e.ts` restaura al terminar el `reported`
+   de las fichas que reporta (deja `c1` en 288 `unreviewed`). Los bancos de
+   enrutamiento, las tareas guiadas y las fichas de práctica
+   (`content/placement/routing-stage1.yaml`,
+   `content/guided-tasks/guided-tasks.yaml`, `content/practice/phave-practice.yaml`)
+   se leen del repo; C-08 (`content/phave/encounters/band-*.yaml`) se valida en
+   el repo y se importa a `content.encounter_cards` para la app.
+   `pnpm content:validate` valida **18** archivos (12 + 6 bandas C-08).
 5. Mailpit en `localhost:1025` (SMTP) y `localhost:8025` (API/UI).
 6. `pnpm seed` no es imprescindible: los tests crean sus propias invitaciones.
 7. **Phase 2 (#190)**: `ALLOW_LEARNER_RESET=true` en el `.env` del servidor de
@@ -81,17 +90,19 @@ pnpm exec playwright test tests/e2e/stage1.e2e.ts tests/e2e/placement-result.e2e
 pnpm exec playwright test tests/e2e/phase2.e2e.ts
 pnpm exec playwright test tests/e2e/session.e2e.ts
 pnpm exec playwright test tests/e2e/repertoire.e2e.ts
+pnpm exec playwright test tests/e2e/first-encounter.e2e.ts
 pnpm exec playwright test --list
 ```
 
-Total local: **22 tests en 10 archivos → 21 passed + 1 skipped** (el skipped es
+Total local: **23 tests en 11 archivos → 22 passed + 1 skipped** (el skipped es
 `@smoke` autenticado sin `E2E_STORAGE_STATE`). En CI el job `e2e` corre lo mismo
-tras `pnpm db:migrate` (0000–0007 en la rama H-206; 0008 en H-207) +
-`pnpm content:import phave`; su `env` exporta `ALLOW_LEARNER_RESET: 'true'`
+tras `pnpm db:migrate` (0000–0008) + `pnpm content:import phave` +
+`pnpm content:import encounters`; su `env` exporta `ALLOW_LEARNER_RESET: 'true'`
 (solo e2e/CI; producción real nunca lo lleva) para que `phase2.e2e.ts` vea el
-botón de reset. `session.e2e.ts` no necesita flags especiales: usa la BD de la
-app para preparar los estados de los ítems del propio learner e2e y para
-retroceder `started_at` (RN-03).
+botón de reset. `session.e2e.ts` y `first-encounter.e2e.ts` no necesitan flags
+especiales: usan la BD de la app para preparar los estados de los ítems del
+propio learner e2e, retroceder `started_at` (RN-03) y reportar/restaurar sus
+propias fichas C-08.
 
 **H-206 en otro puerto** (si el `:5173` lo ocupa el worktree de H-207): el
 enlace mágico redirige según `AUTH_URL` del `.env` (`http://localhost:5173`), así
@@ -252,6 +263,20 @@ local para que el enlace del correo abra la app en los tests.
   contexto pueden contener "pass"/"fail" legítimamente). Las tareas guiadas
   H-108 (`article.guided-task`, Done + reflexión, `?saved=1`) siguen intactas y
   se comprueban antes y después de la sesión.
+- H-207: `session.e2e.ts` se adaptó al flujo real: Today inicial **sin**
+  "New chunks" (Today no siembra), al abrir `/app/practice` se siembran 4
+  `captured` y `total = 13 repasos + 4 = 17`; Today en pausa muestra
+  "Review · 12 items" + "New chunks · 4" (12 restantes tras 1 repaso); se
+  responden los 13 repasos y después el 1.er FirstEncounter con 2 fallos →
+  reveal → copia + frase propia (su Attempt no crea ReviewLog); con el 2.º
+  FirstEncounter en pantalla se retrocede `started_at` a T+1 → RN-03 →
+  cierre (los 3 FirstEncounter pendientes quedan `captured` para mañana;
+  `movedUp`/`one chunk` solo de ReviewLogs de repaso). `first-encounter.e2e.ts`
+  cubre la ficha/Now you/report/RN-01 en un escenario sin repasos. Los
+  `acceptedLemmas` de Now you viajan en la hidratación para la comparación
+  local (spec §5.2); "sin claves" se comprueba en DOM/inputs visibles y ocultos,
+  no en `__data.json`. La **metáfora** se elige por `metaphor` no vacía de C-08
+  porque `learnability` es `null` en C-08/PHaVE.
 - H-206: `repertoire.e2e.ts` siembra 3 `noticed` + 2 `recognized` en
   `learner.learner_items` del learner e2e propio (5 sentidos PHaVE reales,
   tarjetas FSRS revisadas con `good`; `helpers/repertoire-db.ts`) y comprueba

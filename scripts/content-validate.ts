@@ -6,6 +6,7 @@
  * - `content/subskills/subskills.yaml` (C-03)
  * - `content/guided-tasks/guided-tasks.yaml` (H-108, plan.md §4.6)
  * - `content/practice/phave-practice.yaml` (H-203, C-20: contextos con hueco)
+ * - `content/phave/encounters/band-*.yaml` (H-207, C-08: 288 fichas; 6 bandas)
  * - los 8 `content/placement/*.yaml` (C-01/C-02)
  *
  * Comprueba, entre otras cosas, que todo ítem/tarea tiene parte y al menos una
@@ -21,6 +22,10 @@
  * Para `practice/phave-practice.yaml` (H-203) exige una entrada por acepción
  * PHaVE, un solo hueco `____`, que `answer`/`gap`/`lemmas`/`source` sean
  * coherentes y que rellenar el hueco reproduzca el `example` oficial.
+ * Para `phave/encounters/band-*.yaml` (H-207) exige 6 bandas / 288 fichas, esquema
+ * §5.1 estricto (sin campos de clave), definición ≤ 15 palabras, `now_you` con un
+ * hueco y lemas/gap coherentes, `partners` 2–3, metáfora en idiomáticas, imagen
+ * opcional coherente y coherencia con la PHaVE List; si no hay bandas, se omite.
  *
  * `--content-dir` permite validar una copia temporal (fixtures de tests).
  * NO valida content/bank/, anchors/, rubrics/, prompts/, strategies/, etc.
