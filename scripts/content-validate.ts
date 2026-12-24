@@ -13,6 +13,10 @@
  * y siempre incluye archivo e id: `content/...yaml · R1-01 · <mensaje>`.
  * Para H-107 (routing/etapa 2) exige una sola forma de respuesta por ítem y
  * respuestas abiertas sin ambigüedad tras la normalización canónica.
+ * Para `phave-recognition.yaml` (#191/#192) contrasta `(rank, verb, sense, band)`
+ * con la PHaVE List, exige `display_verb` = verbo base + 1 partícula cuando la
+ * acepción lleva marcador `(+ X)` (y prohíbe partículas extra no mostradas salvo
+ * preposición normal declarada), y valida opciones/distractores de la misma banda.
  *
  * `--content-dir` permite validar una copia temporal (fixtures de tests).
  * NO valida content/bank/, anchors/, rubrics/, prompts/, strategies/, etc.

@@ -8,6 +8,7 @@ Documentos para operar la app C1 Advanced en producción (R0/R1). Referencias:
 | [`despliegue.md`](./despliegue.md) | Provisionar el Droplet, configurar secretos de GitHub y el `.env`, desplegar, verificar el smoke y hacer rollback. |
 | [`backups.md`](./backups.md) | Configurar Spaces y la clave de age, operar las copias diarias y entender retención y limitaciones. |
 | [`restauracion.md`](./restauracion.md) | Restaurar una copia en una base vacía, reaplicar borrados, verificar y cambiar la app. Prueba mensual obligatoria. |
+| [`operacion.md`](./operacion.md) | Reset de progreso de un aprendiz de prueba (#190): CLI `pnpm learner:reset`, flag `ALLOW_LEARNER_RESET` (solo dev/ensayo local), códigos de salida y prueba en local. **Nunca en producción real.** |
 | [`produccion.env.example`](./produccion.env.example) | Plantilla del `.env` del Droplet (sin secretos reales). |
 
 El código de infraestructura está en `.github/workflows/`, `Dockerfile`,
@@ -16,12 +17,17 @@ El código de infraestructura está en `.github/workflows/`, `Dockerfile`,
 
 El CI ya se ejecutó en GitHub Actions real (PR #43 de R0 y PR #44 de R1, en
 success: check, tests con `c1_test` y e2e con Mailpit, incluyendo la
-importación de PHaVE). R1.2 (H-107/H-108) está verificado en local con `src/`
-congelado: 480/480 tests Vitest (37 archivos), `pnpm check` verde (arch 129/0),
-`content:validate` 11 archivos y e2e 18 tests (17 passed + 1 skipped); su CI
-real se ejecutará al subir `feat/h107-h108` y abrir el PR. El deploy es
-**manual** (`workflow_dispatch`; un push o merge a `main` no despliega) e
-incluye migraciones 0000–0005 + `content:import phave` idempotente.
+importación de PHaVE). R1.2 (H-107/H-108) se fusionó en `main` vía PR #45 con
+CI real en success (480/480 tests Vitest en 37 archivos, `pnpm check` verde,
+arch 129/0, `content:validate` 11 archivos y e2e 18 tests: 17 passed + 1
+skipped). La tanda de fase 2 (`feat/phase2-fixes`, #190/#191/#192) está
+verificada en la corrida final de QA en solitario: `pnpm check` verde
+(svelte-check 0/0, eslint, arch 132/0), `content:validate` 11 archivos,
+`pnpm test` 527/527 (42 archivos, incluidos los 15 tests de la CLI
+`pnpm learner:reset`) y `pnpm test:e2e` 19 tests en 8 archivos (18 passed + 1
+skipped; `phase2.e2e.ts` 1/1). Su CI real se ejecutará al subir la rama y abrir
+el PR. El deploy es **manual** (`workflow_dispatch`; un push o merge a `main` no
+despliega) e incluye migraciones 0000–0005 + `content:import phave` idempotente.
 
 > **Pendiente de credenciales:** el workflow de despliegue (`Deploy production`,
 > manual), el Droplet real, el HTTPS con un dominio real, SMTP/Google reales,

@@ -66,6 +66,21 @@
       "intro": "Your exam date, daily time and interests help shape your plan. You can change them at any time.",
       "saved": "Your goals are saved.",
       "submit": "Save changes"
+    },
+    "reset": {
+      "title": "Reset test progress",
+      "intro": "Start the evaluation again from the beginning. This deletes your test and practice progress but keeps your account.",
+      "button": "Reset test progress",
+      "confirmTitle": "Reset test progress?",
+      "confirmText": "This deletes your profile and goals, your vocabulary and phrasal verb checks, stage 1, your starting point, plan and Today progress. You'll start again from \"Find your starting point\". Your account, sign-in and invitations stay.",
+      "confirmCta": "Yes, reset my progress",
+      "cancel": "Cancel",
+      "saved": "Your test progress has been reset. Your account is unchanged.",
+      "savedCta": "Go to Find your starting point",
+      "errors": {
+        "unavailable": "Resetting test progress isn't available right now.",
+        "generic": "We couldn't reset your progress. Please try again."
+      }
     }
   },
   "admin": {

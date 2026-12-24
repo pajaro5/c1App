@@ -110,6 +110,21 @@ export interface AccessDeniedRecord {
 	ownerId?: string;
 }
 
+/** #190: cuenta candidata al reset de progreso (solo id interno y rol). */
+export interface ResetAccountLookup {
+	userId: string;
+	role: Role | null;
+}
+
+/** #190: datos de auditoría del reset de progreso (sin PII). */
+export interface LearnerProgressResetAudit {
+	learnerId: string;
+	actorId?: string | null;
+	source: 'account' | 'cli';
+	counts: Record<string, number>;
+	total: number;
+}
+
 export interface IdentityServiceDeps {
 	repository: IdentityRepository;
 	hasher: TokenHasher;
@@ -593,6 +608,39 @@ export function createIdentityService(deps: IdentityServiceDeps) {
 		await repository.ping();
 	}
 
+	/**
+	 * #190: localiza una cuenta por correo para el reset de progreso. Normaliza
+	 * y valida el correo; solo devuelve el id interno y el rol (nunca se audita
+	 * ni se registra el correo en claro). Lo usa el orquestador learner-reset.
+	 */
+	async function findAccountByEmail(rawEmail: string): Promise<ResetAccountLookup | null> {
+		const email = normalizeEmail(rawEmail ?? '');
+		if (!isValidEmail(email)) return null;
+		const user = await repository.findUserByEmail(email);
+		if (!user) return null;
+		return { userId: user.id, role: user.role };
+	}
+
+	/**
+	 * #190: audita el reset de progreso de un aprendiz SIN PII: solo ids
+	 * internos (actor y aprendiz), origen y conteos por tabla; nunca email,
+	 * nombre ni IP. La fila va a `public.audit_log` (dueña identity).
+	 */
+	async function recordLearnerProgressReset(input: LearnerProgressResetAudit): Promise<void> {
+		await repository.insertAudit({
+			actorId: input.actorId ?? null,
+			action: 'learner.progress_reset',
+			subjectType: 'user',
+			subjectId: input.learnerId,
+			details: {
+				source: input.source,
+				counts: { ...input.counts },
+				total: input.total
+			},
+			at: now()
+		});
+	}
+
 	return {
 		ping,
 		prepareSignInLink,
@@ -612,7 +660,9 @@ export function createIdentityService(deps: IdentityServiceDeps) {
 		describeMissingSession,
 		seedDevInvitations,
 		bootstrapFirstAdmin,
-		defaultDisplayName
+		defaultDisplayName,
+		findAccountByEmail,
+		recordLearnerProgressReset
 	};
 }
 

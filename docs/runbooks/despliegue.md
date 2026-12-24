@@ -197,6 +197,11 @@ Puntos que no se pueden pasar por alto:
 - **Backups**: `BACKUP_AGE_RECIPIENT` (clave pública age) y `SPACES_*`. Si
   faltan, el deploy arranca la app pero **no** el servicio `backup` y lo avisa
   en el log. Ver [`backups.md`](./backups.md).
+- **`ALLOW_LEARNER_RESET`**: **NUNCA** se define en el `.env` del Droplet de
+  producción real. Es el flag de desarrollo/ensayo local para
+  `pnpm learner:reset` y el botón *Reset test progress* de `/account` (#190);
+  activo solo en el `.env` local de dev y en el del ensayo local. Si apareciera
+  en producción, quítalo y reinicia `app`; ver [`operacion.md`](./operacion.md).
 - `AI_MODE` todavía no tiene efecto (no hay adaptadores reales de IA; llegaron
   en iteraciones posteriores a R1). Los secretos de voz, LLM, DeepSeek y VAPID
   se añadirán cuando existan sus historias; están listados al final de la
@@ -344,10 +349,23 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2):
   `pnpm build` OK. Migraciones nuevas `0004_assessment` (estimates,
   score_observations) y `0005_planning` (plan_snapshots, plan_adjustments,
   slot_completions), aplicadas en `c1` y `c1_test`. El CI real de R1.2 se
-  ejecutará al subir la rama `feat/h107-h108` y abrir su PR; los runs reales
-  validados hasta ahora son los de R0/R1 (PR #43 y #44). El job `test` de CI
-  aplica las migraciones 0000–0005 sobre `c1_test` (misma base que
-  `TEST_DATABASE_URL`) e importa PHaVE antes de `pnpm test`.
+  ejecutó en el PR #45 (runs en **success** de Check/Tests/E2E; 3m23s el
+  último) y se fusionó en `main`. El job `test` de CI aplica las migraciones
+  0000–0005 sobre `c1_test` (misma base que `TEST_DATABASE_URL`) e importa
+  PHaVE antes de `pnpm test`.
+- **#190/#191/#192 (fase 2, rama `feat/phase2-fixes`), corrida final de QA en
+  solitario, todo verde:** `pnpm check` (svelte-check 0/0, eslint, arch
+  **132/0**), `content:validate` (11 archivos), `pnpm test` **527/527**
+  (42 archivos, ~139 s; incluye `tests/integration/r1/h190-reset-cli.test.ts`
+  con 15/15 tests de la CLI `pnpm learner:reset` y del flag
+  `ALLOW_LEARNER_RESET`) y `pnpm test:e2e` **19 tests en 8 archivos → 18 passed
+  + 1 skipped** (~3,8 min; el skipped es `@smoke` autenticado sin
+  `E2E_STORAGE_STATE`; `phase2.e2e.ts` 1/1 contra 5173 con
+  `ALLOW_LEARNER_RESET=true`). El job `e2e` de CI lleva el flag solo para el
+  servidor dev de Playwright (el job `test` no lo necesita; nunca en producción
+  real). El CI real de esta tanda se ejecutará al subir `feat/phase2-fixes` y
+  abrir su PR. El reset de aprendices y sus entornos locales están en
+  [`operacion.md`](./operacion.md).
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de
   ejemplo.

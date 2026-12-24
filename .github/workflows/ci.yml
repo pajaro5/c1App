@@ -160,6 +160,10 @@ jobs:
       AI_MODE: fake
       BOOTSTRAP_ADMIN_EMAIL: admin@example.test
       MAILPIT_URL: http://localhost:8025
+      # Solo CI de tests (#190): habilita la UI/acción de reset de aprendiz en el
+      # servidor dev que arranca Playwright. NUNCA se define en producción real
+      # (ver docs/runbooks/operacion.md). El job `test` no lo necesita.
+      ALLOW_LEARNER_RESET: 'true'
     steps:
       - uses: actions/checkout@v4
 

@@ -6,6 +6,7 @@ import { and, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import type {
 	PlanAdjustmentRecord,
 	PlanSnapshotRecord,
+	PlanningLearnerDeletion,
 	PlanningRepository,
 	SlotCompletionRecord,
 	UpsertCompletionInput
@@ -166,6 +167,33 @@ export function createDrizzlePlanningRepository(db: PlanningDb): PlanningReposit
 				})
 				.returning();
 			return mapCompletion(rows[0]);
+		},
+
+		/**
+		 * #190: borra las completions, los ajustes y los snapshots del plan del
+		 * aprendiz en una transacción (hijas antes que padres). Solo toca las
+		 * tablas de planning.
+		 */
+		async deleteAllForLearner(learnerId: string): Promise<PlanningLearnerDeletion> {
+			return db.transaction(async (tx) => {
+				const completions = await tx
+					.delete(slotCompletions)
+					.where(eq(slotCompletions.learnerId, learnerId))
+					.returning({ id: slotCompletions.id });
+				const adjustments = await tx
+					.delete(planAdjustments)
+					.where(eq(planAdjustments.learnerId, learnerId))
+					.returning({ id: planAdjustments.id });
+				const snapshots = await tx
+					.delete(planSnapshots)
+					.where(eq(planSnapshots.learnerId, learnerId))
+					.returning({ id: planSnapshots.id });
+				return {
+					planSnapshots: snapshots.length,
+					planAdjustments: adjustments.length,
+					slotCompletions: completions.length
+				};
+			});
 		}
 	};
 }

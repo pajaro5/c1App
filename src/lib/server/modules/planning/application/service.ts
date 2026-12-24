@@ -42,10 +42,14 @@ import type {
 	PlanningClock,
 	PlanningContentGateway,
 	PlanningIdGenerator,
+	PlanningLearnerDeletion,
 	PlanningLearnerGateway,
 	PlanningRepository
 } from '../../../ports/planning';
 import { PlanningRuleError } from './errors';
+
+const PLANNING_UUID_PATTERN =
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const GOAL_DEFAULT = 193;
 export const REFLECTION_MAX_LENGTH = 280;
@@ -149,6 +153,8 @@ export interface PlanningService {
 	getCurrentPlan(actor: Actor): Promise<PlanSnapshotView | null>;
 	ensureProvisionalPlan(learnerId: string): Promise<PlanSnapshotView | null>;
 	getPlanStatusForApp(learnerId: string): Promise<PlanStatusForApp>;
+	/** #190 (reset de progreso): borra snapshots, ajustes y completions del aprendiz. */
+	deleteLearnerData(learnerId: string): Promise<PlanningLearnerDeletion>;
 }
 
 export interface PlanningServiceDeps {
@@ -474,6 +480,18 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			ensureAllowed(actor, 'learner.data.read');
 			const window = await ensureWindow(actor.userId);
 			return window ? toView(window.week0) : null;
+		},
+
+		/**
+		 * #190 (reset de progreso): borra snapshots, ajustes y completions del
+		 * aprendiz en una transacción. No es un caso de uso HTTP directo: lo llama
+		 * el orquestador `learner-reset` tras comprobar flag, rol y propiedad.
+		 */
+		async deleteLearnerData(learnerId) {
+			if (typeof learnerId !== 'string' || !PLANNING_UUID_PATTERN.test(learnerId)) {
+				throw new PlanningRuleError('invalid_learner_id');
+			}
+			return repository.deleteAllForLearner(learnerId);
 		}
 	};
 }

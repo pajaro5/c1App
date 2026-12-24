@@ -12,6 +12,11 @@ import {
 } from '$lib/server/auth/identity';
 import { performSignOut } from '$lib/server/auth/signout';
 import {
+	getLearnerReset,
+	isLearnerResetAllowed,
+	LearnerResetUnavailableError
+} from '$lib/server/auth/learner-reset';
+import {
 	getLearner,
 	LearnerRuleError,
 	readProfileForm
@@ -42,9 +47,14 @@ export const load: PageServerLoad = async (event) => {
 	const actor = await requireActor(event);
 	await authorizeOrDeny(actor, 'account.read');
 	const saved = event.url.searchParams.get('saved') === '1';
+	const resetDone = event.url.searchParams.get('reset') === '1';
 	const base = {
 		user: { email: actor.email, role: actor.role, displayName: actor.displayName },
-		saved
+		saved,
+		// #190: el reset de progreso solo existe para el propio learner y con
+		// ALLOW_LEARNER_RESET=true; admin/tutor y flag off no lo ven.
+		resetAvailable: actor.role === 'learner' && isLearnerResetAllowed(),
+		resetDone
 	};
 	// Metas y preferencias (CU-03): solo el aprendiz las tiene; admin/tutor no
 	// ven datos de aprendizaje (autorizacion.md §6).
@@ -53,6 +63,11 @@ export const load: PageServerLoad = async (event) => {
 	}
 	const learner = getLearner();
 	const profile = await learner.getProfile(actor);
+	// Sin fila de perfil (aprendiz nuevo o tras el reset #190) no hay metas que
+	// editar: la UI no pinta la sección y el CTA correcto está en /app.
+	if (!profile.exists) {
+		return { ...base, goals: null, interestsOptions: null };
+	}
 	return {
 		...base,
 		goals: {
@@ -127,5 +142,37 @@ export const actions: Actions = {
 			throw caught;
 		}
 		throw redirect(303, '/account?saved=1');
+	},
+
+	/**
+	 * `?/reset` (#190, Phase 2): reset de progreso del aprendiz de prueba.
+	 * - Solo el propio learner (`authorize('learner.data.delete', owner)`); la
+	 *   sesión y la cuenta siguen intactas.
+	 * - Requiere `ALLOW_LEARNER_RESET=true`: con flag off → 403
+	 *   `{ resetError: 'disabled' }` (se comprueba antes de autorizar).
+	 * - Admin/tutor con flag on → 403 `{ resetError: 'forbidden' }` y auditoría
+	 *   de la denegación. Error inesperado → 500 `{ resetError: 'unknown' }`.
+	 * - Éxito → 303 `/account?reset=1` (PRG). Idempotente.
+	 * - Sin confirmación en servidor: la UI hace la confirmación en dos pasos;
+	 *   el POST es la confirmación. No se lee ningún campo del form.
+	 */
+	reset: async (event) => {
+		const actor = await getActor(event);
+		if (!actor) throw redirect(303, '/sign-in');
+		try {
+			await (await getLearnerReset()).resetForActor(actor);
+		} catch (caught) {
+			if (caught instanceof LearnerResetUnavailableError) {
+				return fail(403, { resetError: 'disabled' });
+			}
+			if (caught instanceof AuthorizationError) {
+				await auditDenial(actor, 'learner.data.delete', caught.decision);
+				return fail(403, { resetError: 'forbidden' });
+			}
+			// Nunca se registran datos personales ni contenido; solo el fallo.
+			console.error('[account] no se pudo resetear el progreso del aprendiz');
+			return fail(500, { resetError: 'unknown' });
+		}
+		throw redirect(303, '/account?reset=1');
 	}
 };

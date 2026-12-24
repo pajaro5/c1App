@@ -82,6 +82,20 @@ export interface PlacementSessionRepository {
 
 	/** Estimaciones vigentes (la última por destreza y `computed_at`; desempate por id). */
 	findLatestEstimates(learnerId: string): Promise<EstimateRecord[]>;
+
+	/**
+	 * #190 (reset de progreso del aprendiz): borra en una transacción las
+	 * estimaciones, las observaciones y las sesiones de evaluación inicial del
+	 * aprendiz. Solo toca las tablas de assessment; devuelve los conteos.
+	 */
+	deleteAllForLearner(learnerId: string): Promise<AssessmentLearnerDeletion>;
+}
+
+/** Conteos por tabla del borrado de datos de assessment de un aprendiz (#190). */
+export interface AssessmentLearnerDeletion {
+	placementSessions: number;
+	estimates: number;
+	scoreObservations: number;
 }
 
 export interface NewEstimate {
@@ -137,7 +151,14 @@ export interface PlacementVocabularyContent {
 export interface PlacementPhaveContentItem {
 	/** Id del ítem de reconocimiento (p. ej. PV-xx); estable y no secreto. */
 	id: string;
+	/** Verbo PHaVE base de 2 palabras (la acepción/`sense` sigue ligada a él). */
 	verb: string;
+	/**
+	 * #192 · Forma a mostrar en el encabezado: `display_verb` del YAML si existe
+	 * (verbo base + 1 palabra) o `verb` si el ítem no necesita partícula extra.
+	 * Siempre string; solo presentación (no altera la puntuación).
+	 */
+	displayVerb: string;
 	/** Número de acepción PHaVE (1–4); con `rank` resuelve la acepción en content. */
 	sense: number;
 	/** Rango del verbo en la PHaVE List (1–150). */
