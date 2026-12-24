@@ -270,8 +270,16 @@ export async function importEncountersFromDir(
 				imageAlt = row.imageAlt ?? existing.imageAlt;
 				imageStatus = existing.imageKey ? 'generated' : 'pending';
 			}
+			let audioKey = row.audioKey;
+			if (existing && existing.audioKey && row.audioKey === null) {
+				// H-210: un audio ya generado por `content:audio` no se pierde al
+				// reimportar C-08 (el YAML no trae la clave del MP3). Se conserva.
+				audioKey = existing.audioKey;
+			}
 			if (!existing) {
-				await tx.insert(encounterCards).values({ ...row, imageKey, imageAlt, imageStatus });
+				await tx
+					.insert(encounterCards)
+					.values({ ...row, imageKey, imageAlt, imageStatus, audioKey });
 				inserted += 1;
 				continue;
 			}
@@ -287,7 +295,7 @@ export async function importEncountersFromDir(
 				existing.imageKey !== imageKey ||
 				existing.imageAlt !== imageAlt ||
 				existing.imageStatus !== imageStatus ||
-				(existing.audioKey ?? null) !== row.audioKey ||
+				(existing.audioKey ?? null) !== audioKey ||
 				existing.status !== row.status ||
 				existing.source !== row.source ||
 				existing.contentVersion !== row.contentVersion ||
@@ -311,7 +319,7 @@ export async function importEncountersFromDir(
 					imageKey,
 					imageAlt,
 					imageStatus,
-					audioKey: row.audioKey,
+					audioKey,
 					status: row.status,
 					source: row.source,
 					contentVersion: row.contentVersion,

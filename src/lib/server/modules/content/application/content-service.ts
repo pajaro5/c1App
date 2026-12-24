@@ -6,6 +6,7 @@
 import type {
 	ContentReleaseDirectory,
 	ContentRepository,
+	EncounterAudioSetResult,
 	EncounterCard,
 	EncounterCardRow,
 	EncounterDirectory,
@@ -21,6 +22,7 @@ import type {
 	PracticeCardSource
 } from '../../../ports/content';
 import { normalizeContentReleaseInput } from '../domain/content-release';
+import { encounterAudioKey, encounterAudioPublicUrl } from '../domain/encounter-audio';
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
 
 export interface ContentReleaseRef {
@@ -190,6 +192,9 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			nowYou: row.nowYou,
 			image: { key: row.imageKey, alt: row.imageAlt, status: row.imageStatus },
 			audioKey: row.audioKey,
+			// H-210: audio solo si hay clave y la ficha no está reportada.
+			audioUrl:
+				row.status === 'reported' ? null : encounterAudioPublicUrl(row.audioKey),
 			status: row.status,
 			source: row.source,
 			contentVersion: row.contentVersion
@@ -302,6 +307,30 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			return fresh.imageKey === input.key && fresh.imageStatus === 'generated'
 				? 'unchanged'
 				: 'updated';
+		},
+
+		// H-210 · `content:audio`: fija el MP3 ya generado/guardado. Nunca revive
+		// una ficha `reported`; exige la clave lógica `phave/{cardId}.mp3`.
+		setAudio: async (cardId, input): Promise<EncounterAudioSetResult> => {
+			if (input.key !== encounterAudioKey(cardId)) return 'invalid_key';
+			const { rows, sensesById } = await loadEncounterContext();
+			const row = rows.find((candidate) => {
+				const sense = sensesById.get(candidate.senseId);
+				return sense !== undefined && encounterCardId(sense.rank, sense.sense) === cardId;
+			});
+			if (!row) return 'not_found';
+			if (row.status === 'reported') return 'reported';
+			if (row.audioKey === input.key) return 'unchanged';
+			const result = await repository.setEncounterAudio({
+				senseId: row.senseId,
+				audioKey: input.key
+			});
+			if (result.updated) return 'updated';
+			// Carrera con un reporte: se conserva el estado seguro.
+			const { rows: freshRows } = await loadEncounterContext();
+			const fresh = freshRows.find((candidate) => candidate.senseId === row.senseId);
+			if (!fresh || fresh.status === 'reported') return 'reported';
+			return fresh.audioKey === input.key ? 'unchanged' : 'updated';
 		}
 	};
 

@@ -23,8 +23,12 @@ ADR-038, RN-27/RN-55/RN-65/RN-66.
 | `infrastructure/encounters.ts` | `importEncountersFromDir`: valida C-08, resuelve `sense_id` y hace upsert idempotente en `content.encounter_cards`; conserva `reported` y la imagen reportada (H-207). |
 | `infrastructure/notification-schema.ts` | Forma Zod de `content/notifications/*.yaml`: aviso N-L1 (estricto) y plantilla de mensaje; variables tipadas (H-208). |
 | `infrastructure/notification-templates.ts` | Lee en runtime `content/notifications` y expone la plantilla N-L1 a notifications (`get('N-L1')`/`list()`); errores sin volcar texto (H-208). |
+| `domain/encounter-audio.ts` | H-210: clave lógica `phave/{cardId}.mp3`, URL `/media/{key}`, texto a locutar (forma + ejemplo en otro registro), voz/formato por defecto. |
+| `infrastructure/audio-storage.ts` | Adaptador local del puerto `AudioStorage` (`.data/content-audio/phave/{id}.mp3`, idempotente en bytes, `has`); raíz por `CONTENT_AUDIO_STORAGE_DIR`. |
+| `infrastructure/azure-tts.ts` | H-210: Azure Speech TTS REST (SSML, MP3 24 kHz/48 kbps), `resolveContentAudioConfig` (exige `AI_MODE=real` + `AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION`; `AZURE_SPEECH_ENDPOINT` para HTTP falso), errores sin clave. |
+| `src/lib/server/content-audio.ts` | Lectura del MP3 local para `GET /media/[...key]` (solo `phave/PHV-*.mp3`, sin path traversal). |
 | `infrastructure/composition.ts` | `createContentFor(db)` para scripts y tests. |
-| `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `EncounterDirectory`, `NotificationTemplateDirectory`, `ContentRepository`. |
+| `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `EncounterDirectory`, `NotificationTemplateDirectory`, `AudioStorage`/`ContentAudioSynthesizer`, `ContentRepository`. |
 | `src/lib/server/content.ts` | Composition root de la app: `getContent()`, `closeContent()` (análogo a `auth/identity.ts`). |
 | `scripts/content-import.ts` | CLI `pnpm content:import phave [--file <ruta>]`. |
 | `scripts/content-validate.ts` | CLI `pnpm content:validate [--content-dir <dir>]`. |
@@ -380,10 +384,14 @@ const reported = await getContent().encounters.listReportedSummaries();
 // H-207 bis · content:images: fija la imagen subida (idempotente; no revive reported)
 await getContent().encounters.setImage(cardId, { key: 'phave/PHV-xxx-y.webp' });
 // → 'updated' | 'unchanged' | 'reported' | 'missing_alt' | 'not_found'
+// H-210 · content:audio: fija el MP3 generado (idempotente; no revive reported)
+await getContent().encounters.setAudio(cardId, { key: 'phave/PHV-xxx-y.mp3' });
+// → 'updated' | 'unchanged' | 'reported' | 'invalid_key' | 'not_found'
 // card = { senseId, cardId, rank, sense, band, form, ipa, definition, definitionList,
 //          usagePct, exampleContext, exampleOtherRegister, partners, family, metaphor,
 //          learnability, nowYou:{ sentence, gap:'full'|'verb_only', acceptedLemmas },
-//          image:{ key, alt, status }, audioKey, status, source, contentVersion }
+//          image:{ key, alt, status }, audioKey, audioUrl, status, source, contentVersion }
+//   audioUrl = '/media/phave/{cardId}.mp3' si hay audioKey y la ficha no está reportada; si no, null
 ```
 
 - **Import**: `pnpm content:import encounters [--file <dir>]` → valida C-08 con
@@ -391,9 +399,10 @@ await getContent().encounters.setImage(cardId, { key: 'phave/PHV-xxx-y.webp' });
   `(rank, sense, form)` (requiere PHaVE importada; si falta, no escribe nada) y
   hace upsert por `sense_id` en transacción: 2.ª pasada = `unchanged 288`.
   Conserva fichas `status='reported'` (no las pisa ni aunque el admin haya
-  editado la fila) y `image_status='reported'` (no revive la imagen). Registra
-  la release; `summary.encounter_cards` = 288. `content_version` = versión del
-  YAML. Errores sin volcar texto de fichas.
+  editado la fila), `image_status='reported'` (no revive la imagen) y un
+  `audio_key` ya generado por `content:audio` si el YAML no trae clave (H-210).
+  Registra la release; `summary.encounter_cards` = 288. `content_version` =
+  versión del YAML. Errores sin volcar texto de fichas.
 - **Reporte**: `report` marca `status='reported'` e `image_status='reported'`
   sin borrar la ficha (idempotente) y **no escribe auditoría**: la ruta de
   practice (identity) inserta `public.audit_log` con
@@ -401,9 +410,11 @@ await getContent().encounters.setImage(cardId, { key: 'phave/PHV-xxx-y.webp' });
   permite a la cola/siembra saltar `reported`; `list()`/`getBySenseId()` siguen
   devolviendo la ficha para el admin.
 - **C-08 no se revisa antes**: `status: unreviewed`, `source: ai`; `reported` es
-  estado de BD que fija el reporte (el YAML no cambia). `ipa`/`audio_key`/
-  `image_key`/`image_alt` null en R1; `learnability` = `lexical_senses.learnability`
-  (null en baseline); `image.status='pending'`.
+  estado de BD que fija el reporte (el YAML no cambia). `ipa` y
+  `image_key`/`image_alt` null en R1; `audio_key` lo fija `content:audio` (H-210;
+  null hasta entonces); `learnability` = `lexical_senses.learnability`
+  (null en baseline); `image.status='pending'`. `content:validate` exige que un
+  `audio_key` presente en el YAML sea `phave/{cardId}.mp3` (clave lógica, no URL).
 - **`pnpm content:images`** (`scripts/content-images.ts`, H-207 bis): sin
   archivos termina con **exit 0** y no toca nada (`0 imágenes locales`); las
   fichas siguen sin imagen (`image.status='pending'`). Con archivos
@@ -427,6 +438,55 @@ await getContent().encounters.setImage(cardId, { key: 'phave/PHV-xxx-y.webp' });
 - **`/admin` (H-207 bis)**: `listReportedSummaries` alimenta la sección
   "Reported cards" de la consola admin (solo admin con `admin.console.access`);
   la ruta no consulta tablas de content. Vacío = "No reported cards.".
+
+### H-210 · audio de fichas (`pnpm content:audio`, `GET /media/[...key]`)
+
+Un MP3 por ficha C-08 con la forma + el ejemplo en otro registro
+(`encounterAudioText`), voz `en-GB-SoniaNeural` y formato
+`audio-24khz-48kbitrate-mono-mp3` (override con `--voice` /
+`CONTENT_AUDIO_VOICE`).
+
+- **Generación**: `pnpm content:audio [--only <cardId,...>] [--force]
+  [--storage-dir <dir>] [--voice <name>]` (`scripts/content-audio.ts`). Usa
+  Azure Speech TTS REST (`createAzureContentAudioSynthesizer`); exige
+  `AI_MODE=real` + `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`. **Sin clave o
+  con `AI_MODE=fake`: imprime el motivo y sale 0 sin abrir la BD ni tocar
+  archivos/manifest** (la ficha sigue sin botón). `AZURE_SPEECH_ENDPOINT`
+  permite un servidor HTTP falso (tests/QA) sin clave real. Nunca imprime la
+  clave. **Sin clave real de Pablo no se ha podido verificar Azure real**: se
+  ha verificado la ruta sin-clave y la ruta REST con `fetch` falso; queda
+  pendiente ejecutar con la clave real.
+- **Almacenamiento local (dev)**: puerto `AudioStorage` + adaptador
+  `infrastructure/audio-storage.ts` → `.data/content-audio/phave/{cardId}.mp3`
+  (gitignored; `CONTENT_AUDIO_STORAGE_DIR` lo cambia), `url: null`; Spaces queda
+  para H-003. `setAudio(cardId, { key })` fija `audio_key = phave/{cardId}.mp3`
+  (idempotente; `reported`/`invalid_key`/`not_found` no escriben).
+- **Idempotencia**: manifest `.data/content-audio/manifest.json` con hash
+  sha256 de `texto + voz + formato`; si no cambia y el MP3 existe (y
+  `audio_key` ya apunta a la clave) no se vuelve a llamar a TTS (`unchanged`);
+  si cambia el texto → regenera; `--force` regenera. Si el MP3/manifest existen
+  pero falta `audio_key`, se enlaza sin TTS (`linked`). Un error de TTS
+  (4xx/5xx/red/audio vacío) no deja archivo, `audio_key` ni entrada de manifest
+  para esa ficha y sale 1.
+- **`reported` no revive**: se salta (ni TTS, ni archivo, ni `audio_key`); si
+  se reporta durante la generación, no se apunta en manifest. Reimportar C-08
+  preserva `audio_key` si el YAML no trae clave.
+- **URL/servido**: `EncounterCard.audioUrl = '/media/phave/{cardId}.mp3'` si hay
+  `audioKey` y la ficha no está reportada (si no, null); `audioKey` sigue siendo
+  la clave lógica. `GET /media/[...key]` (`src/routes/media/[...key]/+server.ts`
+  → `src/lib/server/content-audio.ts`) sirve **solo** `phave/PHV-<rank3>-<sense>.mp3`
+  locales (`audio/mpeg`, 404 si no existe; sin path traversal). Pass-through en
+  planning/auth (H-210): `PlanningEncounterCard.audioUrl?`, `toEncounterCard`,
+  `toFirstEncounterView` → `audioUrl: card.audioUrl ?? null`; la UI de
+  FirstEncounter pinta el botón si llega `audioUrl`/`audioKey` reproducible.
+  `image.url` sigue `null` (fuera de H-210).
+- Tests: `h210-content-audio.test.ts` (BD; sin clave/`AI_MODE=fake` + CLI con
+  `DATABASE_URL` inválida → exit 0 sin tocar BD; TTS falso: 1–2 fichas, manifest,
+  idempotencia, cambio de texto, `--force`, reported no revive, error sin
+  efectos, `setAudio`, reimport preserva, `audioUrl`/lectura local) y
+  `h210-content-audio-unit.test.ts` (sin BD; config, SSML/Azure REST con `fetch`
+  falso 4xx/5xx/red/vacío, helpers de dominio, almacenamiento/path traversal,
+  `audio_key` en `content:validate`).
 
 ### H-208 · plantillas de aviso N-L1 (`content/notifications`)
 
@@ -477,7 +537,14 @@ lo consumen lo cablean en su propio composition root (p. ej.
   `h208-notifications-template.test.ts` (N-L1 actual, tono, variables
   tipadas, longitudes/acción/canales, weekly-review, fuente de plantillas;
   sin BD) y `h208-notifications-api.test.ts` (`getContent().notifications`;
-  sin consultas a BD). Los
+  sin consultas a BD). H-210:
+  `h210-content-audio.test.ts` (BD; `content:audio` con TTS falso y
+  almacenamiento local, sin clave/`AI_MODE=fake` + CLI con DB inválida, 1–2
+  fichas, manifest, idempotencia, cambio de texto, `--force`, reported no
+  revive, error sin efectos, `setAudio`, reimport preserva `audio_key`,
+  `audioUrl` y lectura local) y `h210-content-audio-unit.test.ts` (sin BD;
+  config/SSML/REST con `fetch` falso 4xx/5xx/red/vacío, helpers, almacenamiento
+  y path traversal, validación de `audio_key`). Los
   que tocan BD usan solo `TEST_DATABASE_URL` y el advisory lock
   `c1app-r1-integration` (mismo que QA); truncan únicamente tablas `content`
   (con CASCADE; `vitest` corre con `fileParallelism: false`). `h202`, `h207` y
@@ -490,5 +557,5 @@ lo consumen lo cablean en su propio composition root (p. ej.
   se omiten si no hay archivos).
 - `tests/integration/r1/**` (qa-dev): comandos reales y Gherkin desde fuera.
 - Comandos: `pnpm content:validate`, `pnpm content:import phave`,
-  `pnpm content:import encounters`, `pnpm content:images`,
+  `pnpm content:import encounters`, `pnpm content:images`, `pnpm content:audio`,
   `pnpm exec vitest run tests/integration/content`.
