@@ -58,6 +58,9 @@
   let resetPending = $state(false);
   /** Paso 2 del reset: confirmación inline visible antes de enviar `?/reset`. */
   let confirming = $state(false);
+  /** H-209 · Account → Security: confirmación inline de "Sign out everywhere". */
+  let confirmingSignOutAll = $state(false);
+  let signOutAllPending = $state(false);
   /** El usuario ha editado las metas: el aviso de "guardado" anterior ya no aplica. */
   let goalsDirty = $state(false);
 
@@ -99,6 +102,7 @@
   /** Paso 1 → 2: muestra la confirmación y lleva el foco al botón de confirmar
       (que describe el aviso con aria-describedby, para que el lector lo lea). */
   function startReset() {
+    confirmingSignOutAll = false;
     confirming = true;
     void tick().then(() => {
       document.getElementById('reset-submit')?.focus();
@@ -114,12 +118,14 @@
     });
   }
 
-  /** Escape cierra la confirmación (solo mientras está abierta). */
+  /** Escape cierra la confirmación abierta (reset o "Sign out everywhere"). */
   function onWindowKeydown(event: KeyboardEvent) {
-    if (!confirming || event.key !== 'Escape') return;
+    if (event.key !== 'Escape') return;
+    if (!confirming && !confirmingSignOutAll) return;
     event.preventDefault();
     event.stopPropagation();
-    cancelReset();
+    if (confirmingSignOutAll) cancelSignOutAll();
+    else cancelReset();
   }
 
   const resetSubmit: SubmitFunction = ({ cancel }) => {
@@ -148,6 +154,48 @@
   };
 
   const resetForm = enhancedForm(resetSubmit);
+
+  /** H-209 · Security: paso 1 → 2 de "Sign out everywhere". El primer botón
+      solo muestra la confirmación; no envía nada. El foco pasa al botón de
+      confirmar (descrito por el aviso) y Escape/Cancel lo devuelve al inicio. */
+  function startSignOutAll() {
+    confirming = false;
+    confirmingSignOutAll = true;
+    void tick().then(() => {
+      document.getElementById('signout-all-submit')?.focus();
+    });
+  }
+
+  function cancelSignOutAll() {
+    if (signOutAllPending) return;
+    confirmingSignOutAll = false;
+    void tick().then(() => {
+      document.getElementById('signout-all-trigger')?.focus();
+    });
+  }
+
+  const signOutAllSubmit: SubmitFunction = ({ cancel }) => {
+    if (signOutAllPending) {
+      cancel();
+      return;
+    }
+    signOutAllPending = true;
+    return async ({ result, update }) => {
+      try {
+        if (result.type === 'redirect') {
+          // Éxito: el servidor revoca todas las sesiones y redirige a /sign-in.
+          confirmingSignOutAll = false;
+          await update();
+        } else {
+          await update();
+        }
+      } finally {
+        signOutAllPending = false;
+      }
+    };
+  };
+
+  const signOutAllForm = enhancedForm(signOutAllSubmit);
 </script>
 
 <svelte:head>
@@ -311,6 +359,77 @@
         {/if}
       </div>
 
+      <!-- H-209 · Security: "Sign out everywhere" con confirmación inline en
+           dos pasos. El primer botón no envía nada; el paso 2 describe el
+           alcance y envía `?/signout-all` (revoca todas las sesiones y audita).
+           Se conserva el sign out normal de arriba. -->
+      <section
+        class="account__security"
+        id="security"
+        aria-labelledby="security-title"
+        data-security="true"
+      >
+        <h2 class="account__security-title" id="security-title">
+          {copy.account.security.title}
+        </h2>
+        <p class="account__security-intro" id="security-intro">
+          {copy.account.security.intro}
+        </p>
+
+        {#if !confirmingSignOutAll}
+          <div class="account__security-actions">
+            <Button
+              id="signout-all-trigger"
+              type="button"
+              variant="secondary"
+              class="account__security-danger"
+              aria-describedby="security-intro"
+              onclick={startSignOutAll}
+            >
+              {copy.account.security.button}
+            </Button>
+          </div>
+        {:else}
+          <div
+            class="account__security-confirm"
+            id="signout-all-confirm"
+            role="group"
+            aria-labelledby="signout-all-confirm-title"
+            aria-describedby="signout-all-confirm-text"
+            tabindex="-1"
+          >
+            <h3 class="account__security-confirm-title" id="signout-all-confirm-title">
+              {copy.account.security.confirmTitle}
+            </h3>
+            <p class="account__security-warning" id="signout-all-confirm-text">
+              {copy.account.security.confirmText}
+            </p>
+            <form method="POST" action="?/signout-all" {@attach signOutAllForm}>
+              <div class="account__security-actions">
+                <Button
+                  id="signout-all-submit"
+                  type="submit"
+                  variant="secondary"
+                  class="account__security-danger"
+                  aria-describedby="signout-all-confirm-text"
+                  loading={signOutAllPending}
+                >
+                  {copy.account.security.confirmCta}
+                </Button>
+                <Button
+                  id="signout-all-cancel"
+                  type="button"
+                  variant="ghost"
+                  onclick={cancelSignOutAll}
+                  disabled={signOutAllPending}
+                >
+                  {copy.account.security.cancel}
+                </Button>
+              </div>
+            </form>
+          </div>
+        {/if}
+      </section>
       <!-- H-205 PR2 · Estado de sincronización, rechazados visibles y aviso de
            respuestas perdidas (solo learner). Va tras el reset, a todo el
            ancho, para no tocar el grid de H-208. -->
@@ -495,6 +614,86 @@
   }
 
   .account__reset-warning {
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  /* H-209 · Account → Security: "Sign out everywhere" con confirmación
+     inline. Misma jerarquía visual que el reset, a todo el ancho. */
+  .account__security {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+    min-inline-size: 0;
+  }
+
+  .account__security-title {
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-tight);
+  }
+
+  .account__security-intro {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .account__security-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 48rem) {
+    .account__security-actions {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+  }
+
+  .account__security :global(.account__security-danger) {
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+  }
+
+  .account__security :global(.account__security-danger):hover:not(:disabled),
+  .account__security :global(.account__security-danger):active:not(:disabled) {
+    border-color: var(--color-danger);
+    background: var(--color-surface-alt);
+    color: var(--color-danger);
+  }
+
+  .account__security-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: var(--border-width-strong) solid var(--color-danger);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+  }
+
+  .account__security-confirm form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .account__security-confirm-title {
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .account__security-warning {
     color: var(--color-text);
     font-size: var(--text-sm);
     line-height: var(--leading-snug);

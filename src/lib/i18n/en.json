@@ -76,6 +76,15 @@
     "signOut": "Sign out",
     "signOutError": "We couldn't sign you out. Please try again.",
     "unavailable": "We couldn't load your account details. Sign in again to continue.",
+    "security": {
+      "title": "Security",
+      "intro": "Sign out on every device where you're signed in, including this one.",
+      "button": "Sign out everywhere",
+      "confirmTitle": "Sign out on every device?",
+      "confirmText": "This signs you out on every device, including this one. You'll need a new sign-in link to come back in.",
+      "confirmCta": "Yes, sign out everywhere",
+      "cancel": "Cancel"
+    },
     "goals": {
       "title": "Goals and preferences",
       "intro": "Your exam date, daily time and interests help shape your plan. You can change them at any time.",
