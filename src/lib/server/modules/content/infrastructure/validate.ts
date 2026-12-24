@@ -7,6 +7,12 @@
  * - los 8 `content/placement/*.yaml` (evaluación inicial C-01/C-02)
  * - `content/guided-tasks/guided-tasks.yaml` (tareas guiadas fuera de la app,
  *   plan.md §4.6; H-108)
+ * - `content/practice/phave-practice.yaml` (contextos de práctica con hueco
+ *   para H-203: 288 acepciones PHaVE, round-trip del ejemplo oficial)
+ *
+ * NO valida `content/phave/encounters` (C-08, H-207, `unreviewed`): H-203 lo lee
+ * en runtime vía `getContent().phave.listPracticeCards()` y su validación de
+ * forma/cobertura está en `infrastructure/practice-cards.ts` y tests.
  *
  * H-107: `routing-stage1.yaml` y `stage2-easy/hard.yaml` se validan además para
  * que se puedan calificar sin ambigüedad: una sola forma de respuesta por ítem
@@ -837,6 +843,7 @@ const PHAVE_LIST_PATH = path.resolve(
 interface PhaveReferenceSense {
 	sense: number;
 	definition: string;
+	example: string;
 }
 interface PhaveReferenceVerb {
 	rank: number;
@@ -883,7 +890,11 @@ function loadPhaveList(file: string, errors: ContentValidationError[]): PhaveLis
 			) {
 				continue;
 			}
-			senses.push({ sense: rawSense.sense, definition: rawSense.definition });
+			senses.push({
+				sense: rawSense.sense,
+				definition: rawSense.definition,
+				example: typeof rawSense.example === 'string' ? rawSense.example : ''
+			});
 		}
 		index.set(rawVerb.rank, {
 			rank: rawVerb.rank,
@@ -2020,6 +2031,195 @@ function validateGuidedTasksFile(
 	}
 }
 
+// --- practice/phave-practice.yaml (H-203: contextos con hueco) ---
+
+const practiceGapItemSchema = z.object({
+	verb: z.string().min(1),
+	sense: z.number().int().min(1).max(4),
+	rank: z.number().int().min(1).max(150),
+	band: z.number().int().min(1).max(6),
+	context: z.string().min(1),
+	answer: z.string().min(1),
+	gap: z.enum(['full', 'verb_only']),
+	lemmas: z.array(z.string().min(1)).min(1),
+	source: z.enum(['phave_example', 'now_you'])
+});
+
+/**
+ * Contextos de práctica de H-203: una entrada por acepción PHaVE (288).
+ * - `phave_example` (271): `context` es el `example` oficial con el hueco
+ *   `____` en lugar de la forma verbal (verbo flexionado + partícula base);
+ *   `answer` es esa forma superficial y debe reconstruir el ejemplo.
+ * - `now_you` (17, verbos separables): `context` es una frase con un hueco;
+ *   `answer` es la forma superficial (con partícula si `gap: full`, solo el
+ *   verbo si `gap: verb_only`).
+ */
+function validatePracticeGapFile(
+	doc: unknown,
+	file: string,
+	errors: ContentValidationError[]
+): void {
+	if (!isRecord(doc)) {
+		errors.push({ file, itemId: null, message: 'file must be a YAML mapping' });
+		return;
+	}
+	validateHeader(file, doc, errors);
+	for (const field of ['source_list', 'citation', 'license'] as const) {
+		if (typeof doc[field] !== 'string' || !doc[field].trim()) {
+			errors.push({ file, itemId: null, message: `${field}: must be a non-empty string` });
+		}
+	}
+	if (typeof doc.source_list === 'string' && doc.source_list.trim() !== 'phave-list-2014') {
+		errors.push({ file, itemId: null, message: 'source_list: must be "phave-list-2014"' });
+	}
+
+	const phaveIndex = loadPhaveList(file, errors);
+	const itemsRaw = doc.items;
+	if (!Array.isArray(itemsRaw)) {
+		errors.push({ file, itemId: null, message: 'items: must be an array' });
+		return;
+	}
+
+	const seen = new Set<string>();
+	for (let index = 0; index < itemsRaw.length; index += 1) {
+		const raw: unknown = itemsRaw[index];
+		const itemId =
+			isRecord(raw) && typeof raw.verb === 'string' && typeof raw.sense === 'number'
+				? `${raw.verb}#${raw.sense}`
+				: `items[${index}]`;
+		const parsed = practiceGapItemSchema.safeParse(raw);
+		if (!parsed.success) {
+			pushZodIssues(errors, file, itemId, parsed.error);
+			continue;
+		}
+		const item = parsed.data;
+		const push = (message: string) => errors.push({ file, itemId, message });
+
+		const key = `${item.rank}:${item.sense}`;
+		if (seen.has(key)) push('items: duplicate entry for the same PHaVE sense');
+		seen.add(key);
+
+		const verbParts = item.verb.trim().split(/\s+/);
+		const baseParticles = verbParts.slice(1);
+		const baseParticle = baseParticles[0] ?? '';
+		const answerTokens = item.answer.split(/\s+/);
+		const expectedBand = Math.ceil(item.rank / 25);
+		if (item.band !== expectedBand) {
+			push(`band: must be ${expectedBand} for rank ${item.rank} (ceil(rank/25)), found ${item.band}`);
+		}
+		const reference = phaveIndex?.get(item.rank) ?? null;
+		const referenceSense = reference?.senses.find((sense) => sense.sense === item.sense) ?? null;
+		if (phaveIndex) {
+			if (!reference) {
+				push(`rank: ${item.rank} does not exist in the PHaVE list`);
+			} else {
+				if (reference.verb !== item.verb) {
+					push(`verb: must be the PHaVE verb at rank ${item.rank} ("${reference.verb}")`);
+				}
+				if (!referenceSense) {
+					push(
+						`sense: ${item.sense} does not exist in the PHaVE list for "${reference.verb}" (rank ${item.rank})`
+					);
+				}
+			}
+		}
+
+		const gapCount = (item.context.match(/____/g) ?? []).length;
+		if (gapCount !== 1) push('context: must contain exactly one gap "____"');
+		if (item.answer.includes('____')) push('answer: must not contain the gap marker');
+		if (item.answer !== item.answer.trim()) {
+			push('answer: must not have leading or trailing spaces');
+		}
+
+		if (item.source === 'phave_example') {
+			if (item.gap !== 'full') {
+				push('gap: must be "full" for entries derived from the PHaVE example');
+			}
+			if (
+				referenceSense?.example &&
+				item.context.replace('____', item.answer) !== referenceSense.example
+			) {
+				push(
+					'context/answer: inserting the answer into the gap must reproduce the PHaVE example of this sense'
+				);
+			}
+			if (
+				verbParts.length !== 2 ||
+				answerTokens.length !== 2 ||
+				answerTokens[1]?.toLowerCase() !== baseParticle.toLowerCase()
+			) {
+				push(`answer: must be the verb form followed by the base particle "${baseParticle}"`);
+			}
+			if (item.lemmas.length !== 1 || item.lemmas[0] !== item.verb) {
+				push(`lemmas: must be ["${item.verb}"]`);
+			}
+			if (referenceSense) {
+				const marker = particleMarker(referenceSense.definition);
+				if (marker) {
+					const afterGap = item.context.split('____')[1] ?? '';
+					if (!new RegExp(`^\\s*${marker}\\b`, 'i').test(afterGap)) {
+						push(
+							`context: the particle "${marker}" marked by PHaVE must stay visible right after the gap`
+						);
+					}
+				}
+			}
+		} else {
+			// now_you: frase con hueco; answer superficial.
+			if (item.gap === 'full') {
+				if (
+					verbParts.length !== 2 ||
+					answerTokens[answerTokens.length - 1]?.toLowerCase() !== baseParticle.toLowerCase()
+				) {
+					push(`answer: with gap "full" it must end with the base particle "${baseParticle}"`);
+				}
+				if (item.lemmas.length !== 1 || item.lemmas[0] !== item.verb) {
+					push(`lemmas: with gap "full" it must be ["${item.verb}"]`);
+				}
+			} else {
+				if (answerTokens.length !== 1) {
+					push('answer: with gap "verb_only" it must be a single verb form');
+				} else if (verbForms(verbParts[0] ?? '').has((answerTokens[0] ?? '').toLowerCase())) {
+					// forma verbal válida
+				} else {
+					push(`answer: "${answerTokens[0]}" is not a form of "${verbParts[0]}"`);
+				}
+				if (item.lemmas.length !== 1 || item.lemmas[0] !== verbParts[0]) {
+					push(`lemmas: with gap "verb_only" it must be ["${verbParts[0]}"]`);
+				}
+				const afterGap = item.context.split('____')[1] ?? '';
+				if (baseParticle && !new RegExp(`\\b${baseParticle}\\b`, 'i').test(afterGap)) {
+					push(
+						`context: with gap "verb_only" the base particle "${baseParticle}" must appear in the sentence`
+					);
+				}
+			}
+		}
+	}
+
+	if (phaveIndex) {
+		const senseKeys = [...phaveIndex.values()].flatMap((verb) =>
+			verb.senses.map((sense) => `${verb.rank}:${sense.sense}`)
+		);
+		if (itemsRaw.length !== senseKeys.length) {
+			errors.push({
+				file,
+				itemId: null,
+				message: `items: expected ${senseKeys.length} entries (one per PHaVE sense), found ${itemsRaw.length}`
+			});
+		} else {
+			const missing = senseKeys.filter((key) => !seen.has(key)).length;
+			if (missing > 0) {
+				errors.push({
+					file,
+					itemId: null,
+					message: `items: missing entries for ${missing} PHaVE sense(s)`
+				});
+			}
+		}
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Entrada principal
 // ---------------------------------------------------------------------------
@@ -2113,6 +2313,10 @@ export function validateContentDir(
 	const guidedTasksFile = readYaml('guided-tasks/guided-tasks.yaml');
 	if (guidedTasksFile) {
 		validateGuidedTasksFile(guidedTasksFile.data, guidedTasksFile.display, ctx, errors);
+	}
+	const practiceFile = readYaml('practice/phave-practice.yaml');
+	if (practiceFile) {
+		validatePracticeGapFile(practiceFile.data, practiceFile.display, errors);
 	}
 
 	for (const spec of PLACEMENT_FILES) {

@@ -2,21 +2,75 @@
  * Implementación Drizzle del puerto `LearnerRepository` (H-102, H-105).
  * Solo toca `learner.profiles` y `learner.learner_items` (tablas propias).
  */
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, lte, or, sql } from 'drizzle-orm';
 import type {
+	AttemptListFilter,
+	AttemptRecord,
 	InsertLearnerItemsResult,
 	LearnerItemRecord,
 	LearnerItemUpdate,
 	LearnerLearningDeletion,
 	LearnerProfileRecord,
 	LearnerRepository,
-	NewLearnerItemInput
+	NewLearnerItemInput,
+	RecordAttemptTransactionInput,
+	RecordAttemptTransactionResult,
+	ReviewLogFilter,
+	ReviewLogRecord
 } from '../../../ports/learner';
 import { isItemOrigin, isMasteryState, ZERO_CONSECUTIVE_AGAIN } from '../domain/learner';
 import { DEFAULT_SPEECH_LOCALE, isValidSpeechLocale } from '../domain/profile';
 import type { LearnerDb } from './db';
-import { learnerItems, profiles } from './schema';
-import type { LearnerItemRow, LearnerProfileRow } from './schema';
+import { attempts, learnerItems, profiles, reviewLogs } from './schema';
+import type { AttemptRow, LearnerItemRow, LearnerProfileRow, ReviewLogRow } from './schema';
+
+/** Error interno para revertir la transacción cuando el ítem cambió de versión. */
+class StaleAttemptError extends Error {
+	constructor() {
+		super('learner: el ítem cambió de versión durante el intento');
+		this.name = 'StaleAttemptError';
+	}
+}
+
+function mapAttempt(row: AttemptRow): AttemptRecord {
+	return {
+		id: row.id,
+		learnerId: row.learnerId,
+		learnerItemId: row.learnerItemId,
+		taskId: row.taskId,
+		activityType: row.activityType,
+		track: row.track as AttemptRecord['track'],
+		examPart: row.examPart,
+		subskillCodes: [...row.subskillCodes],
+		verb: row.verb,
+		response: row.response,
+		result: row.result,
+		occurredAt: row.occurredAt,
+		receivedAt: row.receivedAt,
+		examItemId: row.examItemId,
+		family: row.family as AttemptRecord['family'],
+		clockSkew: row.clockSkew,
+		serverSeq: row.serverSeq
+	};
+}
+
+function mapReviewLog(row: ReviewLogRow): ReviewLogRecord {
+	return {
+		id: row.id,
+		attemptId: row.attemptId,
+		learnerItemId: row.learnerItemId,
+		track: row.track as ReviewLogRecord['track'],
+		grade: row.grade as ReviewLogRecord['grade'],
+		stateBefore: row.stateBefore as ReviewLogRecord['stateBefore'],
+		stateAfter: row.stateAfter as ReviewLogRecord['stateAfter'],
+		fsrsBefore: row.fsrsBefore,
+		fsrsAfter: row.fsrsAfter,
+		mappingVersion: row.mappingVersion,
+		paramsVersion: row.paramsVersion,
+		fsrsLibVersion: row.fsrsLibVersion,
+		reviewedAt: row.reviewedAt
+	};
+}
 
 function mapProfile(row: LearnerProfileRow): LearnerProfileRecord {
 	return {
@@ -211,11 +265,36 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 		},
 
 		/**
-		 * #190: borra los ítems y el perfil del aprendiz en una transacción.
-		 * Solo toca `learner.learner_items` y `learner.profiles`.
+		 * #190: borra attempts, review_logs, ítems y perfil del aprendiz en una
+		 * transacción (hijas antes que padres). Solo toca las tablas de learner.
 		 */
 		async deleteAllForLearner(learnerId: string): Promise<LearnerLearningDeletion> {
 			return db.transaction(async (tx) => {
+				const logs = await tx
+					.delete(reviewLogs)
+					.where(
+						or(
+							inArray(
+								reviewLogs.attemptId,
+								tx
+									.select({ id: attempts.id })
+									.from(attempts)
+									.where(eq(attempts.learnerId, learnerId))
+							),
+							inArray(
+								reviewLogs.learnerItemId,
+								tx
+									.select({ id: learnerItems.id })
+									.from(learnerItems)
+									.where(eq(learnerItems.learnerId, learnerId))
+							)
+						)
+					)
+					.returning({ id: reviewLogs.id });
+				const attemptRows = await tx
+					.delete(attempts)
+					.where(eq(attempts.learnerId, learnerId))
+					.returning({ id: attempts.id });
 				const items = await tx
 					.delete(learnerItems)
 					.where(eq(learnerItems.learnerId, learnerId))
@@ -224,8 +303,219 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 					.delete(profiles)
 					.where(eq(profiles.learnerId, learnerId))
 					.returning({ learnerId: profiles.learnerId });
-				return { learnerItems: items.length, profiles: profileRows.length };
+				return {
+					learnerItems: items.length,
+					profiles: profileRows.length,
+					attempts: attemptRows.length,
+					reviewLogs: logs.length
+				};
 			});
+		},
+
+		/**
+		 * H-201: intento + ReviewLog + actualización del ítem en UNA transacción.
+		 * - `attempt.id` es PK: si ya existe (reintento) no reaplica nada → `duplicate`.
+		 * - Si el ítem cambió de versión → se revierte todo (ni intento ni review).
+		 * - Si el id existe con otro learner → `conflict` (no se filtra nada).
+		 */
+		async recordAttempt(input: RecordAttemptTransactionInput): Promise<RecordAttemptTransactionResult> {
+			try {
+				return await db.transaction(async (tx) => {
+					const inserted = await tx
+						.insert(attempts)
+						.values({
+							id: input.attempt.id,
+							learnerId: input.attempt.learnerId,
+							learnerItemId: input.attempt.learnerItemId,
+							taskId: input.attempt.taskId,
+							activityType: input.attempt.activityType,
+							track: input.attempt.track,
+							examPart: input.attempt.examPart,
+							subskillCodes: input.attempt.subskillCodes,
+							verb: input.attempt.verb,
+							response: input.attempt.response,
+							result: input.attempt.result,
+							occurredAt: input.attempt.occurredAt,
+							receivedAt: input.attempt.receivedAt,
+							examItemId: input.attempt.examItemId,
+							family: input.attempt.family,
+							clockSkew: input.attempt.clockSkew
+						})
+						.onConflictDoNothing({ target: attempts.id })
+						.returning();
+
+					if (inserted.length === 0) {
+						const existingRows = await tx
+							.select()
+							.from(attempts)
+							.where(eq(attempts.id, input.attempt.id))
+							.limit(1);
+						const existing = existingRows[0];
+						if (!existing || existing.learnerId !== input.attempt.learnerId) {
+							return { status: 'conflict' };
+						}
+						const reviewRows = await tx
+							.select()
+							.from(reviewLogs)
+							.where(eq(reviewLogs.attemptId, existing.id))
+							.limit(1);
+						let item: LearnerItemRecord | null = null;
+						if (existing.learnerItemId) {
+							const itemRows = await tx
+								.select()
+								.from(learnerItems)
+								.where(
+									and(
+										eq(learnerItems.learnerId, existing.learnerId),
+										eq(learnerItems.id, existing.learnerItemId)
+									)
+								)
+								.limit(1);
+							item = itemRows[0] ? mapItem(itemRows[0]) : null;
+						}
+						return {
+							status: 'duplicate',
+							attempt: mapAttempt(existing),
+							reviewLog: reviewRows[0] ? mapReviewLog(reviewRows[0]) : null,
+							item
+						};
+					}
+
+					if (input.itemUpdate) {
+						const updated = await tx
+							.update(learnerItems)
+							.set({
+								masteryState: input.itemUpdate.update.masteryState,
+								receptiveFsrs: input.itemUpdate.update.receptiveFsrs,
+								productiveFsrs: input.itemUpdate.update.productiveFsrs,
+								advanceDays: input.itemUpdate.update.advanceDays,
+								consecutiveAgain: input.itemUpdate.update.consecutiveAgain,
+								version: input.itemUpdate.update.version,
+								updatedAt: input.itemUpdate.update.updatedAt
+							})
+							.where(
+								and(
+									eq(learnerItems.learnerId, input.itemUpdate.learnerId),
+									eq(learnerItems.id, input.itemUpdate.itemId),
+									eq(learnerItems.version, input.itemUpdate.expectedVersion)
+								)
+							)
+							.returning();
+						if (updated.length === 0) throw new StaleAttemptError();
+					}
+
+					let reviewLog: ReviewLogRecord | null = null;
+					if (input.reviewLog) {
+						const reviewRows = await tx
+							.insert(reviewLogs)
+							.values({
+								id: input.reviewLog.id,
+								attemptId: input.reviewLog.attemptId,
+								learnerItemId: input.reviewLog.learnerItemId,
+								track: input.reviewLog.track,
+								grade: input.reviewLog.grade,
+								stateBefore: input.reviewLog.stateBefore,
+								stateAfter: input.reviewLog.stateAfter,
+								fsrsBefore: input.reviewLog.fsrsBefore,
+								fsrsAfter: input.reviewLog.fsrsAfter,
+								mappingVersion: input.reviewLog.mappingVersion,
+								paramsVersion: input.reviewLog.paramsVersion,
+								fsrsLibVersion: input.reviewLog.fsrsLibVersion,
+								reviewedAt: input.reviewLog.reviewedAt
+							})
+							.returning();
+						reviewLog = reviewRows[0] ? mapReviewLog(reviewRows[0]) : null;
+					}
+
+					let item: LearnerItemRecord | null = null;
+					if (input.attempt.learnerItemId) {
+						const itemRows = await tx
+							.select()
+							.from(learnerItems)
+							.where(
+								and(
+									eq(learnerItems.learnerId, input.attempt.learnerId),
+									eq(learnerItems.id, input.attempt.learnerItemId)
+								)
+							)
+							.limit(1);
+						item = itemRows[0] ? mapItem(itemRows[0]) : null;
+					}
+					return {
+						status: 'recorded',
+						attempt: mapAttempt(inserted[0]),
+						reviewLog,
+						item
+					};
+				});
+			} catch (error) {
+				if (error instanceof StaleAttemptError) return { status: 'stale' };
+				throw error;
+			}
+		},
+
+		async findAttemptById(learnerId, attemptId) {
+			const attemptRows = await db
+				.select()
+				.from(attempts)
+				.where(and(eq(attempts.learnerId, learnerId), eq(attempts.id, attemptId)))
+				.limit(1);
+			const row = attemptRows[0];
+			if (!row) return null;
+			const reviewRows = await db
+				.select()
+				.from(reviewLogs)
+				.where(eq(reviewLogs.attemptId, row.id))
+				.limit(1);
+			return {
+				attempt: mapAttempt(row),
+				reviewLog: reviewRows[0] ? mapReviewLog(reviewRows[0]) : null
+			};
+		},
+
+		async listAttempts(learnerId: string, filter: AttemptListFilter = {}) {
+			const limit = Math.min(500, Math.max(1, Math.round(filter.limit ?? 100)));
+			const conditions = [eq(attempts.learnerId, learnerId)];
+			if (filter.itemIds && filter.itemIds.length > 0) {
+				conditions.push(inArray(attempts.learnerItemId, filter.itemIds));
+			}
+			const rows = await db
+				.select()
+				.from(attempts)
+				.where(and(...conditions))
+				.orderBy(desc(attempts.occurredAt), desc(attempts.serverSeq))
+				.limit(limit);
+			return rows.map(mapAttempt);
+		},
+
+		async listReviewLogs(learnerId: string, filter: ReviewLogFilter = {}) {
+			const conditions = [eq(learnerItems.learnerId, learnerId)];
+			if (filter.itemId) conditions.push(eq(reviewLogs.learnerItemId, filter.itemId));
+			if (filter.from) conditions.push(gte(reviewLogs.reviewedAt, filter.from));
+			if (filter.to) conditions.push(lte(reviewLogs.reviewedAt, filter.to));
+			const rows = await db
+				.select({ log: reviewLogs })
+				.from(reviewLogs)
+				.innerJoin(learnerItems, eq(reviewLogs.learnerItemId, learnerItems.id))
+				.where(and(...conditions))
+				.orderBy(asc(reviewLogs.reviewedAt), asc(reviewLogs.id));
+			return rows.map((row) => mapReviewLog(row.log));
+		},
+
+		async listPendingEvaluationItemIds(learnerId: string) {
+			const rows = await db
+				.selectDistinct({ learnerItemId: attempts.learnerItemId })
+				.from(attempts)
+				.where(
+					and(
+						eq(attempts.learnerId, learnerId),
+						isNotNull(attempts.learnerItemId),
+						sql`${attempts.result}->>'pendingEvaluation' = 'true'`
+					)
+				);
+			return rows
+				.map((row) => row.learnerItemId)
+				.filter((id): id is string => typeof id === 'string');
 		}
 	};
 }

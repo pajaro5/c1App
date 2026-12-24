@@ -63,6 +63,25 @@ export function phaveBand(rank: number): number {
 	return Math.ceil(rank / 25);
 }
 
+/**
+ * Partícula que la definición PHaVE marca como obligatoria: "(+ with)" → "with".
+ * "(+ well/badly)" o "(Make it out)" no son partículas → null.
+ */
+export function phaveParticleMarker(definition: string): string | null {
+	const match = definition.match(/\(\+\s*([A-Za-z]+)\)/);
+	return match?.[1] ? match[1].toLowerCase() : null;
+}
+
+/**
+ * Forma a mostrar de una acepción PHaVE: verbo base + partícula marcada "(+ X)"
+ * si existe (p. ej. `come up` + `(+ with)` → `come up with`); si no, el verbo base.
+ * Es la misma regla que `content:validate` aplica a `phave-recognition.yaml`.
+ */
+export function phaveDisplayVerb(verb: string, definition: string): string {
+	const marker = phaveParticleMarker(definition);
+	return marker ? `${verb} ${marker}` : verb;
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 

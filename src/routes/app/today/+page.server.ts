@@ -4,8 +4,13 @@
  *
  * GET: load con las tareas guiadas de la semana actual del plan provisional
  *   (`tasks`: id, skill, title, instructions, reflectionPrompt, minutes,
- *   examLabel, done, reflection) y `saved` (`?saved=1`). Si no hay plan
- *   (bloque 1 incompleto) → 303 a `/app`.
+ *   examLabel, done, reflection) y `saved` (`?saved=1`). H-204 añade
+ *   `blocksPending: ['block2','block3']` y `session`
+ *   (`state: ready|in_progress|done`, `targetMinutes`, `capMinutes`,
+ *   `estimatedMinutes`, `reviewCount`, `blockLabel`, `startedAt`,
+ *   `elapsedSeconds`, `offerEnd`, `capReached`) desde `getTodayView`; el
+ *   botón de la tarjeta lleva a `/app/practice` (inicio/retoma). Si no hay
+ *   plan (bloque 1 incompleto) → 303 a `/app`.
  * POST `?/done`: campos `taskId` (slotKey) y `reflection` (una línea,
  *   obligatoria, 1–280 caracteres tras normalizar espacios). Éxito → 303 a
  *   `/app/today?saved=1`; fallo → 400 `{ error, values }` con `error` =
@@ -64,7 +69,14 @@ export const load: PageServerLoad = async (event) => {
 		throw caught;
 	}
 	if (!view) throw redirect(303, '/app');
-	return { ...view, saved: event.url.searchParams.get('saved') === '1' };
+	// H-204: `session`/`blocksPending` vienen de planning (getTodayView) y se
+	// exponen explícitamente; el resto de campos de H-108 queda intacto.
+	return {
+		...view,
+		blocksPending: view.blocksPending,
+		session: view.session,
+		saved: event.url.searchParams.get('saved') === '1'
+	};
 };
 
 export const actions: Actions = {

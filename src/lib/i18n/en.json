@@ -316,11 +316,107 @@
     "reflectionHint": "One line is enough.",
     "saved": "Done. Your reflection is saved.",
     "empty": "Nothing due today. Read a chapter or practise a part.",
+    "planNotice": {
+      "title": "Provisional plan",
+      "text": "Blocks 2 and 3 are still to come. Until then, today's session is based on your provisional plan."
+    },
+    "session": {
+      "title": "Today's session",
+      "meta": "About {minutes} min",
+      "review": "Review · {count} items",
+      "reviewOne": "Review · 1 item",
+      "block": "Today's block · {label}",
+      "defaultBlock": "Guided tasks",
+      "close": "Close · what moved up and one chunk for tomorrow",
+      "start": "Start today's session",
+      "continue": "Continue today's session",
+      "done": "Today's session is complete."
+    },
     "errors": {
       "reflectionRequired": "Write one line for your reflection before you mark it done.",
       "reflectionTooLong": "Keep your reflection to one line (280 characters or fewer).",
       "invalidTask": "This task is no longer available. Reload the page.",
       "generic": "We couldn't save your reflection. Please try again."
+    }
+  },
+  "practice": {
+    "title": "Practice",
+    "pause": "Pause",
+    "count": "{current} of {total}",
+    "minutesLeft": "{minutes} min left",
+    "progressLabel": "Session progress",
+    "promptCount": "Question {current} of {total}.",
+    "hintLabel": "Hint",
+    "answerLabel": "Your answer",
+    "optionsLabel": "Answer options",
+    "check": "Check",
+    "next": "Next",
+    "finish": "Finish",
+    "footer": "You can pause anytime and continue where you left off.",
+    "backToToday": "Back to Today",
+    "instructions": {
+      "drag_words": "Drag the words into the gaps.",
+      "multiple_choice": "Choose the best answer.",
+      "fill_blanks": "Fill in the blanks.",
+      "write_definition": "Write it from the definition."
+    },
+    "drag": {
+      "help": "Select a word to put it in the next gap. Select a word in a gap to take it back.",
+      "bankLabel": "Words",
+      "emptyGap": "Gap {number}, empty",
+      "filledGap": "Gap {number}: {word}. Remove"
+    },
+    "feedback": {
+      "correct": "Correct",
+      "incorrect": "Not quite",
+      "answer": "Answer: {answer}"
+    },
+    "cap": {
+      "title": "You've reached your target time",
+      "text": "You can finish now. Anything left will wait for tomorrow — no penalty.",
+      "finish": "Finish today's session"
+    },
+    "errors": {
+      "choose": "Choose an answer before you check.",
+      "write": "Write your answer before you check.",
+      "placeAll": "Place a word in every gap before you check.",
+      "invalid": "Choose or write an answer before you check.",
+      "stale": "This activity has moved on. Here is the current one.",
+      "generic": "We couldn't save your answer. Please try again.",
+      "load": "We couldn't load your session. Please try again."
+    },
+    "close": {
+      "meta": "Today's session · {minutes} min",
+      "title": "Well done",
+      "movedUpTitleOne": "You moved up 1 chunk",
+      "movedUpTitleMany": "You moved up {count} chunks",
+      "movedUpTitleNone": "No chunks moved up today",
+      "movedUpCaption": "Chunks move up only when you produce them, not when you recognise them.",
+      "movedUpNone": "Chunks move up when you produce them on two different days. Keep going — tomorrow is another chance.",
+      "fromTo": "{from} → {to}",
+      "chunkLegend": "One chunk for tomorrow",
+      "chunkQuestion": "Which one will you use in a real sentence tomorrow?",
+      "tomorrow": "Tomorrow: {reviews} and {newItems} · about {minutes} min",
+      "reviewOne": "1 review",
+      "reviewMany": "{count} reviews",
+      "newOne": "1 new phrasal verb",
+      "newMany": "{count} new phrasal verbs",
+      "pendingEvaluation": "One answer is still being checked. It will be updated as soon as it's ready.",
+      "capReached": "You've reached your time limit for today. Anything left will wait for tomorrow — no penalty.",
+      "finish": "Finish",
+      "errors": {
+        "chunkRequired": "Choose one chunk for tomorrow before you finish.",
+        "invalidChunk": "That chunk isn't available any more. Choose another one.",
+        "generic": "We couldn't finish your session. Please try again."
+      }
+    },
+    "states": {
+      "captured": "Captured",
+      "noticed": "Noticed",
+      "recognized": "Recognized",
+      "produced_cued": "Produced with a cue",
+      "produced_free": "Produced freely",
+      "transferred": "Transferred"
     }
   }
 }

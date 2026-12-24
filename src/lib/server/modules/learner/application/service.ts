@@ -17,13 +17,26 @@ import { authorize, type Actor } from '../../identity/application/authorization'
 import { AuthorizationError } from '../../identity/application/errors';
 import {
 	advanceOnSuccess,
+	familyTrack,
 	ZERO_CONSECUTIVE_AGAIN,
 	type ConsecutiveAgain,
 	type ItemOrigin,
 	type MasteryState,
-	type ProgressionState
+	type ProgressionState,
+	type Track
 } from '../domain/learner';
-import { isValidIsoDate, localDateInTimezone, planHorizonEnd } from '../domain/dates';
+import {
+	applyAttemptProgression,
+	isFamilyAllowedForState,
+	practiceTrackForDueTracks,
+	type AttemptGrade
+} from '../domain/attempts';
+import {
+	isValidIsoDate,
+	localDateInTimezone,
+	localDayEndUtc,
+	planHorizonEnd
+} from '../domain/dates';
 import {
 	computeSelfAssessmentPriors,
 	SELF_ASSESSMENT_DESCRIPTOR_COUNT,
@@ -48,18 +61,36 @@ import {
 } from '../domain/profile';
 import { LearnerRuleError } from './errors';
 import type {
+	AttemptListFilter,
+	AttemptRecord,
 	Clock,
 	IdGenerator,
+	LearnerAttemptResult,
 	LearnerItemRecord,
+	LearnerItemUpdate,
 	LearnerLearningDeletion,
 	LearnerProfileRecord,
 	LearnerRepository,
+	NewLearnerAttempt,
 	NewLearnerItemInput,
+	ReviewLogFilter,
+	ReviewLogRecord,
 	SelfAssessmentInstrument,
 	SelfAssessmentSource
 } from '../../../ports/learner';
-import { newFsrsCard, reviewFsrsCard } from '../../../../shared/fsrs/scheduling';
+import {
+	FSRS_LIB_VERSION,
+	FSRS_PARAMS_VERSION,
+	newFsrsCard,
+	reviewFsrsCard
+} from '../../../../shared/fsrs/scheduling';
 import type { StoredFsrsCard } from '../../../../shared/fsrs/scheduling';
+import {
+	MAPPING_VERSION,
+	mapAttemptToGrade,
+	type AttemptFacts,
+	type MappingFamily
+} from '../../../../shared/fsrs/mapping';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SEED_ORIGINS = ['core', 'capture', 'tutor'] as const;
@@ -130,6 +161,264 @@ export interface SeedCapturedInput {
 	structureId?: string;
 	origin?: SeedOrigin;
 	now?: Date;
+}
+
+// ---------------------------------------------------------------------------
+// H-201 · intentos, map-v1, FSRS y estados (CU-14; srs.md §3–§4, §7)
+// ---------------------------------------------------------------------------
+
+export type AttemptInputFamily = 'recognition' | 'cued_recall' | 'production' | 'free_production';
+
+/** Hechos que envía la actividad (no la nota): `map-v1` decide la nota. */
+export interface RecordAttemptFacts {
+	correct?: boolean;
+	latencyMs?: number;
+	hintsUsed?: number;
+	secondAttempt?: boolean;
+	minorErrorAccepted?: boolean;
+	/** Solo `free_production`: uso correcto y no pedido (detección → `transferred`). */
+	detected?: boolean;
+}
+
+export interface RecordAttemptInput {
+	/** UUID generado en el cliente; idempotencia (mismo id → 1 Attempt/1 ReviewLog). */
+	attemptId: string;
+	learnerItemId: string;
+	activityType: string;
+	family: AttemptInputFamily;
+	/** Código de la parte del examen (copia inmutable, p. ej. 'RUE1'). */
+	examPart: string;
+	subskillCodes: string[];
+	verb?: string;
+	response: unknown;
+	occurredAt: Date | string;
+	taskId?: string | null;
+	result?: RecordAttemptFacts;
+	/** Producción abierta sin nota (R2/H-205): solo guarda el intento, sin ReviewLog ni FSRS. */
+	pendingEvaluation?: boolean;
+	/**
+	 * srs.md §3.3: si ambas pistas vencen y el estado es `recognized` o superior,
+	 * se practica la productiva y la receptiva se revisa con la misma nota, con
+	 * tope `good`. Lo marca la cola/sesión (H-202/H-204).
+	 */
+	alsoReviewReceptive?: boolean;
+}
+
+export interface AttemptView {
+	id: string;
+	learnerId: string;
+	learnerItemId: string | null;
+	taskId: string | null;
+	activityType: string;
+	track: Track | null;
+	examPart: string;
+	subskillCodes: string[];
+	verb: string;
+	response: unknown;
+	result: LearnerAttemptResult | null;
+	occurredAt: string;
+	receivedAt: string;
+	examItemId: string | null;
+	family: AttemptRecord['family'];
+	clockSkew: boolean;
+	serverSeq: number;
+}
+
+export interface ReviewLogView {
+	id: string;
+	attemptId: string;
+	learnerItemId: string;
+	track: Track;
+	grade: AttemptGrade;
+	stateBefore: MasteryState;
+	stateAfter: MasteryState;
+	fsrsBefore: StoredFsrsCard | null;
+	fsrsAfter: StoredFsrsCard;
+	mappingVersion: string;
+	paramsVersion: string;
+	fsrsLibVersion: string;
+	reviewedAt: string;
+}
+
+export interface RecordAttemptOutcome {
+	duplicate: boolean;
+	pendingEvaluation: boolean;
+	attemptId: string;
+	grade: AttemptGrade | null;
+	track: Track;
+	stateBefore: MasteryState;
+	stateAfter: MasteryState;
+	stateChanged: boolean;
+	item: LearnerItemView;
+	reviewLog: ReviewLogView | null;
+	attempt: AttemptView;
+}
+
+export interface AttemptWithReview {
+	attempt: AttemptView;
+	reviewLog: ReviewLogView | null;
+}
+
+export interface ItemScheduleView {
+	item: LearnerItemView;
+	localDay: string;
+	dueTracks: Track[];
+	/** Pista a practicar según srs.md §3.3 (null si no vence ninguna o está captured). */
+	practiceTrack: Track | null;
+}
+
+export interface LastActivityView {
+	learnerItemId: string;
+	activityType: string;
+	occurredAt: string;
+}
+
+interface ParsedAttemptInput {
+	attemptId: string;
+	learnerItemId: string;
+	taskId: string | null;
+	activityType: string;
+	family: AttemptInputFamily;
+	examPart: string;
+	subskillCodes: string[];
+	verb: string;
+	response: unknown;
+	occurredAt: Date;
+	pendingEvaluation: boolean;
+	facts: RecordAttemptFacts | null;
+	alsoReviewReceptive: boolean;
+}
+
+const ATTEMPT_INPUT_FAMILIES: readonly AttemptInputFamily[] = [
+	'recognition',
+	'cued_recall',
+	'production',
+	'free_production'
+];
+
+function parseAttemptInput(input: RecordAttemptInput): ParsedAttemptInput {
+	const invalid = (): never => {
+		throw new LearnerRuleError('invalid_attempt');
+	};
+	if (!input || typeof input !== 'object') return invalid();
+	const attemptId = typeof input.attemptId === 'string' ? input.attemptId.trim() : '';
+	const learnerItemId = typeof input.learnerItemId === 'string' ? input.learnerItemId.trim() : '';
+	if (!UUID_PATTERN.test(attemptId) || !UUID_PATTERN.test(learnerItemId)) return invalid();
+	if (!ATTEMPT_INPUT_FAMILIES.includes(input.family)) return invalid();
+	const activityType = typeof input.activityType === 'string' ? input.activityType.trim() : '';
+	const examPart = typeof input.examPart === 'string' ? input.examPart.trim() : '';
+	if (!activityType || activityType.length > 120) return invalid();
+	if (!examPart || examPart.length > 40) return invalid();
+	const verb = typeof input.verb === 'string' ? input.verb.trim() : 'answered';
+	if (!verb || verb.length > 60) return invalid();
+	if (!Array.isArray(input.subskillCodes) || input.subskillCodes.length === 0) return invalid();
+	const subskillCodes: string[] = [];
+	for (const code of input.subskillCodes) {
+		if (typeof code !== 'string' || code.trim().length === 0) return invalid();
+		subskillCodes.push(code.trim());
+	}
+	if (input.response === undefined || input.response === null) return invalid();
+	const rawTaskId = input.taskId ?? null;
+	if (rawTaskId !== null && (typeof rawTaskId !== 'string' || !UUID_PATTERN.test(rawTaskId))) {
+		return invalid();
+	}
+	const occurredAt =
+		input.occurredAt instanceof Date ? input.occurredAt : new Date(String(input.occurredAt));
+	if (Number.isNaN(occurredAt.getTime())) return invalid();
+	const pendingEvaluation = input.pendingEvaluation === true;
+	let facts: RecordAttemptFacts | null = null;
+	if (pendingEvaluation) {
+		if (input.family !== 'production' && input.family !== 'free_production') return invalid();
+		if (input.result !== undefined && input.result !== null) return invalid();
+	} else {
+		if (!input.result || typeof input.result !== 'object') return invalid();
+		facts = input.result;
+		if (input.family === 'free_production') {
+			if (typeof facts.detected !== 'boolean') return invalid();
+		} else if (typeof facts.correct !== 'boolean') {
+			return invalid();
+		}
+		if (facts.latencyMs !== undefined) {
+			if (
+				typeof facts.latencyMs !== 'number' ||
+				!Number.isFinite(facts.latencyMs) ||
+				facts.latencyMs < 0
+			) {
+				return invalid();
+			}
+		}
+		if (facts.hintsUsed !== undefined) {
+			if (
+				typeof facts.hintsUsed !== 'number' ||
+				!Number.isInteger(facts.hintsUsed) ||
+				facts.hintsUsed < 0
+			) {
+				return invalid();
+			}
+		}
+		if (facts.secondAttempt !== undefined && typeof facts.secondAttempt !== 'boolean') {
+			return invalid();
+		}
+		if (facts.minorErrorAccepted !== undefined && typeof facts.minorErrorAccepted !== 'boolean') {
+			return invalid();
+		}
+		if (facts.detected !== undefined && typeof facts.detected !== 'boolean') return invalid();
+	}
+	return {
+		attemptId,
+		learnerItemId,
+		taskId: rawTaskId,
+		activityType,
+		family: input.family,
+		examPart,
+		subskillCodes,
+		verb,
+		response: input.response,
+		occurredAt,
+		pendingEvaluation,
+		facts,
+		alsoReviewReceptive: input.alsoReviewReceptive === true
+	};
+}
+
+function toAttemptView(record: AttemptRecord): AttemptView {
+	return {
+		id: record.id,
+		learnerId: record.learnerId,
+		learnerItemId: record.learnerItemId,
+		taskId: record.taskId,
+		activityType: record.activityType,
+		track: record.track,
+		examPart: record.examPart,
+		subskillCodes: [...record.subskillCodes],
+		verb: record.verb,
+		response: record.response,
+		result: record.result,
+		occurredAt: record.occurredAt.toISOString(),
+		receivedAt: record.receivedAt.toISOString(),
+		examItemId: record.examItemId,
+		family: record.family,
+		clockSkew: record.clockSkew,
+		serverSeq: record.serverSeq
+	};
+}
+
+function toReviewLogView(record: ReviewLogRecord): ReviewLogView {
+	return {
+		id: record.id,
+		attemptId: record.attemptId,
+		learnerItemId: record.learnerItemId,
+		track: record.track,
+		grade: record.grade,
+		stateBefore: record.stateBefore,
+		stateAfter: record.stateAfter,
+		fsrsBefore: record.fsrsBefore,
+		fsrsAfter: record.fsrsAfter,
+		mappingVersion: record.mappingVersion,
+		paramsVersion: record.paramsVersion,
+		fsrsLibVersion: record.fsrsLibVersion,
+		reviewedAt: record.reviewedAt.toISOString()
+	};
 }
 
 export interface LearnerServiceDeps {
@@ -595,10 +884,311 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		return item ? toItemView(item) : null;
 	}
 
+	function toAttemptOutcome(
+		recorded: {
+			status: 'recorded' | 'duplicate';
+			attempt: AttemptRecord;
+			reviewLog: ReviewLogRecord | null;
+			item: LearnerItemRecord | null;
+		},
+		duplicate: boolean
+	): RecordAttemptOutcome {
+		if (!recorded.item) throw new LearnerRuleError('item_not_found');
+		const item = toItemView(recorded.item);
+		const pendingEvaluation = recorded.attempt.result?.pendingEvaluation === true;
+		const reviewLog = recorded.reviewLog ? toReviewLogView(recorded.reviewLog) : null;
+		const stateBefore = reviewLog?.stateBefore ?? item.masteryState;
+		const stateAfter = reviewLog?.stateAfter ?? item.masteryState;
+		const track = recorded.attempt.track ?? reviewLog?.track ?? 'receptive';
+		return {
+			duplicate,
+			pendingEvaluation,
+			attemptId: recorded.attempt.id,
+			grade: reviewLog?.grade ?? null,
+			track,
+			stateBefore,
+			stateAfter,
+			stateChanged: stateBefore !== stateAfter,
+			item,
+			reviewLog,
+			attempt: toAttemptView(recorded.attempt)
+		};
+	}
+
 	/**
-	 * #190 (reset de progreso): borra ítems y perfil del aprendiz en una
-	 * transacción. No es un caso de uso HTTP directo: lo llama el orquestador
-	 * `learner-reset` después de comprobar flag, rol y propiedad. Idempotente.
+	 * H-201 (CU-14): registra un intento con id de cliente y reprograma.
+	 * - Idempotente por `attemptId`: un segundo envío devuelve `duplicate:true`
+	 *   con el mismo Attempt/ReviewLog y sin reaplicar FSRS ni estado.
+	 * - `pendingEvaluation:true` (solo production/free_production): guarda el
+	 *   intento con `result={pendingEvaluation:true}`, sin ReviewLog ni FSRS.
+	 * - `map-v1` decide la nota a partir de los hechos; FSRS revisa la pista de
+	 *   la familia (reconocimiento → receptiva; resto → productiva); las
+	 *   transiciones de estado/avance/rachas viven en `domain/attempts.ts`.
+	 * - noticed→recognized crea la productiva nueva (vence en `occurredAt`);
+	 *   recognized→noticed la retira (vuelve a ser solo receptiva).
+	 * - `alsoReviewReceptive`: si ambas pistas vencían y el estado es
+	 *   `recognized`+, la receptiva se revisa con la misma nota (tope `good`).
+	 * - Concurrencia: si el ítem cambia de versión, se reintenta (hasta 3).
+	 */
+	async function recordAttempt(
+		learnerId: string,
+		input: RecordAttemptInput
+	): Promise<RecordAttemptOutcome> {
+		const learner = assertLearnerId(learnerId);
+		const parsed = parseAttemptInput(input);
+		const timeZone = await timezoneFor(learner);
+		for (let loop = 0; loop < 3; loop += 1) {
+			const item = await repository.findItemById(learner, parsed.learnerItemId);
+			if (!item) throw new LearnerRuleError('item_not_found');
+			if (item.masteryState === 'captured') {
+				// Primer encuentro = H-207 (fuera de este hito): captured no se practica.
+				throw new LearnerRuleError('item_not_practicable');
+			}
+			const occurredAt = parsed.occurredAt;
+			const localDay = localDateInTimezone(occurredAt, timeZone);
+			const receivedAt = now();
+			const baseAttempt = {
+				id: parsed.attemptId,
+				learnerId: learner,
+				learnerItemId: item.id,
+				taskId: parsed.taskId,
+				activityType: parsed.activityType,
+				examPart: parsed.examPart,
+				subskillCodes: parsed.subskillCodes,
+				verb: parsed.verb,
+				response: parsed.response,
+				occurredAt,
+				receivedAt,
+				examItemId: null,
+				clockSkew: false
+			};
+
+			if (parsed.pendingEvaluation) {
+				const attempt: NewLearnerAttempt = {
+					...baseAttempt,
+					track: 'productive',
+					family: parsed.family,
+					result: { pendingEvaluation: true }
+				};
+				const recorded = await repository.recordAttempt({
+					attempt,
+					reviewLog: null,
+					itemUpdate: null
+				});
+				if (recorded.status === 'stale') continue;
+				if (recorded.status === 'conflict') throw new LearnerRuleError('attempt_conflict');
+				return toAttemptOutcome(recorded, recorded.status === 'duplicate');
+			}
+
+			const facts = parsed.facts as RecordAttemptFacts;
+			if (!isFamilyAllowedForState(item.masteryState, parsed.family)) {
+				throw new LearnerRuleError('invalid_state_transition');
+			}
+			const track = familyTrack(parsed.family);
+			let grade: AttemptGrade;
+			if (parsed.family === 'free_production') {
+				if (facts.detected !== true) throw new LearnerRuleError('invalid_attempt');
+				grade = 'good';
+			} else {
+				const mappingFamily: MappingFamily =
+					parsed.family === 'recognition'
+						? 'recognition'
+						: parsed.family === 'cued_recall'
+							? 'cued_recall'
+							: 'production';
+				grade = mapAttemptToGrade(mappingFamily, facts as AttemptFacts);
+			}
+			const progression = applyAttemptProgression(
+				{
+					masteryState: item.masteryState,
+					advanceDays: item.advanceDays,
+					consecutiveAgain: item.consecutiveAgain
+				},
+				parsed.family,
+				grade,
+				localDay
+			);
+			const cardBefore = track === 'receptive' ? item.receptiveFsrs : item.productiveFsrs;
+			if (!cardBefore) throw new LearnerRuleError('invalid_state_transition');
+			const reviewed = await reviewFsrsCard(cardBefore, grade, occurredAt, fsrsOptions);
+			let receptiveFsrs = item.receptiveFsrs;
+			let productiveFsrs = item.productiveFsrs;
+			if (track === 'receptive') {
+				receptiveFsrs = reviewed;
+			} else {
+				productiveFsrs = reviewed;
+			}
+			if (parsed.alsoReviewReceptive && track === 'productive' && item.receptiveFsrs) {
+				const cappedGrade: AttemptGrade = grade === 'easy' ? 'good' : grade;
+				const receptiveReviewed = await reviewFsrsCard(
+					item.receptiveFsrs,
+					cappedGrade,
+					occurredAt,
+					fsrsOptions
+				);
+				receptiveFsrs = receptiveReviewed;
+			}
+			if (progression.createProductiveCard) {
+				productiveFsrs = await newFsrsCard(occurredAt, {
+					enableFuzz,
+					cardId: `${item.id}:productive`
+				});
+			}
+			if (progression.clearProductiveCard) productiveFsrs = null;
+
+			const update: LearnerItemUpdate = {
+				masteryState: progression.masteryState,
+				receptiveFsrs,
+				productiveFsrs,
+				advanceDays: [...progression.advanceDays],
+				consecutiveAgain: { ...progression.consecutiveAgain },
+				version: item.version + 1,
+				updatedAt: receivedAt
+			};
+			const detected = parsed.family === 'free_production' && facts.detected === true;
+			const resultPayload: LearnerAttemptResult = {
+				correct: parsed.family === 'free_production' ? detected : facts.correct === true,
+				grade,
+				latencyMs: facts.latencyMs ?? null,
+				hintsUsed: facts.hintsUsed ?? 0,
+				secondAttempt: facts.secondAttempt === true,
+				minorErrorAccepted: facts.minorErrorAccepted === true,
+				detected,
+				pendingEvaluation: false,
+				mappingVersion: MAPPING_VERSION
+			};
+			const attempt: NewLearnerAttempt = {
+				...baseAttempt,
+				track,
+				family: parsed.family,
+				result: resultPayload
+			};
+			const reviewLog: ReviewLogRecord = {
+				id: ids.v7(receivedAt),
+				attemptId: parsed.attemptId,
+				learnerItemId: item.id,
+				track,
+				grade,
+				stateBefore: item.masteryState,
+				stateAfter: progression.masteryState,
+				fsrsBefore: cardBefore,
+				fsrsAfter: reviewed,
+				mappingVersion: MAPPING_VERSION,
+				paramsVersion: FSRS_PARAMS_VERSION,
+				fsrsLibVersion: FSRS_LIB_VERSION,
+				reviewedAt: occurredAt
+			};
+			const recorded = await repository.recordAttempt({
+				attempt,
+				reviewLog,
+				itemUpdate: {
+					learnerId: learner,
+					itemId: item.id,
+					expectedVersion: item.version,
+					update
+				}
+			});
+			if (recorded.status === 'stale') continue;
+			if (recorded.status === 'conflict') throw new LearnerRuleError('attempt_conflict');
+			return toAttemptOutcome(recorded, recorded.status === 'duplicate');
+		}
+		throw new LearnerRuleError('attempt_conflict');
+	}
+
+	async function getAttempt(
+		learnerId: string,
+		attemptId: string
+	): Promise<AttemptWithReview | null> {
+		const learner = assertLearnerId(learnerId);
+		if (typeof attemptId !== 'string' || !UUID_PATTERN.test(attemptId)) return null;
+		const found = await repository.findAttemptById(learner, attemptId);
+		if (!found) return null;
+		return {
+			attempt: toAttemptView(found.attempt),
+			reviewLog: found.reviewLog ? toReviewLogView(found.reviewLog) : null
+		};
+	}
+
+	async function listAttempts(
+		learnerId: string,
+		filter: AttemptListFilter = {}
+	): Promise<AttemptView[]> {
+		const learner = assertLearnerId(learnerId);
+		const rows = await repository.listAttempts(learner, filter);
+		return rows.map(toAttemptView);
+	}
+
+	/** Último intento por ítem (para la actividad usada menos recientemente de H-203). */
+	async function getLastActivityByItem(
+		learnerId: string,
+		itemIds?: string[]
+	): Promise<LastActivityView[]> {
+		const learner = assertLearnerId(learnerId);
+		const rows = await repository.listAttempts(learner, {
+			...(itemIds && itemIds.length > 0 ? { itemIds } : {}),
+			limit: 500
+		});
+		const latest = new Map<string, LastActivityView>();
+		for (const row of rows) {
+			if (!row.learnerItemId || latest.has(row.learnerItemId)) continue;
+			latest.set(row.learnerItemId, {
+				learnerItemId: row.learnerItemId,
+				activityType: row.activityType,
+				occurredAt: row.occurredAt.toISOString()
+			});
+		}
+		return [...latest.values()];
+	}
+
+	async function listReviewLogs(
+		learnerId: string,
+		filter: ReviewLogFilter = {}
+	): Promise<ReviewLogView[]> {
+		const learner = assertLearnerId(learnerId);
+		const rows = await repository.listReviewLogs(learner, filter);
+		return rows.map(toReviewLogView);
+	}
+
+	async function listPendingEvaluationItemIds(learnerId: string): Promise<string[]> {
+		const learner = assertLearnerId(learnerId);
+		return repository.listPendingEvaluationItemIds(learner);
+	}
+
+	/** Estado de vencimiento del ítem (final del día local) y pista a practicar (§3.3). */
+	async function getItemSchedule(
+		learnerId: string,
+		itemId: string,
+		options: { now?: Date } = {}
+	): Promise<ItemScheduleView | null> {
+		const learner = assertLearnerId(learnerId);
+		if (typeof itemId !== 'string' || !UUID_PATTERN.test(itemId)) return null;
+		const item = await repository.findItemById(learner, itemId);
+		if (!item) return null;
+		const timeZone = await timezoneFor(learner);
+		const at = options.now ?? now();
+		const localDay = localDateInTimezone(at, timeZone);
+		const endOfDay = localDayEndUtc(localDay, timeZone).getTime();
+		const due = {
+			receptive:
+				item.receptiveFsrs !== null && new Date(item.receptiveFsrs.dueAt).getTime() <= endOfDay,
+			productive:
+				item.productiveFsrs !== null && new Date(item.productiveFsrs.dueAt).getTime() <= endOfDay
+		};
+		const dueTracks: Track[] = [];
+		if (due.receptive) dueTracks.push('receptive');
+		if (due.productive) dueTracks.push('productive');
+		return {
+			item: toItemView(item),
+			localDay,
+			dueTracks,
+			practiceTrack: practiceTrackForDueTracks(item.masteryState, due)
+		};
+	}
+
+	/**
+	 * #190 (reset de progreso): borra attempts, review_logs, ítems y perfil del
+	 * aprendiz en una transacción. No es un caso de uso HTTP directo: lo llama
+	 * el orquestador `learner-reset` tras comprobar flag, rol y propiedad.
 	 */
 	async function deleteLearnerData(learnerId: string): Promise<LearnerLearningDeletion> {
 		const learner = assertLearnerId(learnerId);
@@ -621,6 +1211,14 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		seedRecognizedFromPlacement,
 		listLearnerItems,
 		getLearnerItem,
+		// H-201
+		getItemSchedule,
+		recordAttempt,
+		getAttempt,
+		listAttempts,
+		getLastActivityByItem,
+		listReviewLogs,
+		listPendingEvaluationItemIds,
 		// #190 (reset de progreso; orquestado por learner-reset)
 		deleteLearnerData
 	};

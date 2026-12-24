@@ -150,7 +150,7 @@ docker compose -f docker-compose.prod.yml --profile backup exec backup /usr/loca
 - **Un contenedor "running" no demuestra que la copia funcione**: el planificador
   sigue vivo aunque una ejecución falle. Revisa los logs (o los manifiestos en
   Spaces) periódicamente. Todavía no hay alerta externa de fallo de backup
-  (R0/R1); se recomienda configurar en DigitalOcean una alerta de Uptime sobre
+  (R0/R1/R2); se recomienda configurar en DigitalOcean una alerta de Uptime sobre
   `https://<dominio>/api/health` (la app) y revisar los logs de backup al menos
   una vez por semana. Un webhook de aviso queda como mejora futura.
 - Si Spaces devuelve error de credenciales, `rclone` reintenta y el script
@@ -193,35 +193,39 @@ esta máquina: ver §7. Requiere haber construido antes la imagen
   revoca la antigua en DigitalOcean.
 - **`GHCR_PULL_TOKEN`:** revócalo y crea otro si se filtra; ver `despliegue.md`.
 
-## 6. Limitaciones conocidas (R0/R1)
+## 6. Limitaciones conocidas (R0/R1/R2)
 
-1. **`learner.attempts` aún no existe.** R1 añade las tablas
-   `learner.learner_items`, `learner.profiles` y
-   `assessment.placement_sessions` (con FK `ON DELETE CASCADE` a
-   `identity.users`), pero la tabla de intentos llega con la práctica
-   (H-201/R2). El manifiesto registra `learner.attempts: null` y la
-   verificación de restauración usa el recuento genérico de tablas
-   (`user_tables`) más los recuentos de `identity.users` e
-   `identity.erasure_log`. En cuanto la tabla exista, `backup-db.sh` la contará
-   y `restore-db.sh` verificará que lo restaurado es `>=` el manifiesto
-   (`attempts` es append-only); la igualdad exacta se comprueba en la prueba
-   con la base en reposo. La prueba local de esta máquina **simuló**
-   `learner.attempts` para validar ese mecanismo (10 = 10).
+1. **`learner.attempts` ya existe (R2, `0006_learner_attempts`).** Desde
+   H-201/R2 existen `learner.attempts` (append-only) y `learner.review_logs`;
+   `0007_planning_sessions` añade `planning.practice_sessions`. El manifiesto
+   registra `learner.attempts` (en copias R0/R1 era `null`), `backup-db.sh` la
+   cuenta y `restore-db.sh` verifica que lo restaurado es `>=` el manifiesto
+   (`attempts` es append-only; la igualdad exacta se comprueba en la prueba con
+   la base en reposo). La prueba local de esta máquina **simuló**
+   `learner.attempts` con el mismo nombre y columnas para validar ese mecanismo
+   (10 = 10); falta repetir el drill contra el esquema real de R2, pero el
+   `pg_dump`/`pg_restore` de toda la base ya incluye esas tablas sin cambios en
+   los scripts.
 2. **`identity.erasure_log` aún no existe** (R3). `restore-db.sh` ejecuta
    `reapply-erasure.sql`: si la tabla no está, informa "nada que reaplicar" y
    sigue. Si existe y hay borrados, borra los usuarios de `identity` y **falla
    cerrado** si quedan filas de esos usuarios en otras tablas, para que no se
-   abra la app con datos de alguien que pidió borrarse. Las tablas de R1 con
-   `learner_id` (`learner_items`, `profiles`, `placement_sessions`) se limpian
-   por la cascada de `identity.users`; cualquier tabla futura sin cascada hará
-   fallar el restore hasta que se amplíe ese SQL módulo a módulo (CU-24a).
+   abra la app con datos de alguien que pidió borrarse. Las tablas con
+   `learner_id` de R1/R1.2/R2 (`learner.learner_items`, `learner.profiles`,
+   `learner.attempts`, `learner.review_logs`,
+   `assessment.placement_sessions`, `assessment.estimates`,
+   `assessment.score_observations`, `planning.plan_snapshots`,
+   `planning.plan_adjustments`, `planning.slot_completions`,
+   `planning.practice_sessions`) se limpian por la cascada de `identity.users`;
+   cualquier tabla futura sin cascada hará fallar el restore hasta que se
+   amplíe ese SQL módulo a módulo (CU-24a).
    **Riesgo abierto:** la lista de borrados solo viaja dentro de cada copia. Si
    se restaura una copia anterior a un borrado, esa copia no contiene la fila de
    `erasure_log` y el borrado no se puede reaplicar solo. Cuando R3 implemente
    borrado, conviene mantener además un registro append-only externo de
    `user_id` borrados (sin datos personales, p. ej. en Spaces) que el runbook
    aplique tras restaurar copias antiguas. Lo dejo señalado para el lead.
-3. **Sin alerta externa de fallo de backup** todavía (R0/R1; ver §3).
+3. **Sin alerta externa de fallo de backup** todavía (R0/R1/R2; ver §3).
 4. **No se ha probado contra Spaces real** ni contra un Droplet real (faltan
    credenciales). `rclone` usa variables de entorno, sin archivo de
    configuración; la subida y la retención están verificadas solo en el ciclo
@@ -252,13 +256,19 @@ En esta máquina (Windows + Docker Desktop, 2026-12-23):
   fail-closed), usando `--target-db` como en el Droplet.
 - **R1:** las migraciones `0002_learner` y `0003_assessment` añaden tablas de
   `learner` y `assessment`; la copia usa `pg_dump` de toda la base, así que las
-  incluye sin cambios en los scripts. `learner.attempts` sigue sin existir
-  (H-201/R2) y `identity.erasure_log` tampoco (R3).
+  incluye sin cambios en los scripts. En R1 `learner.attempts` aún no existía
+  (llegó con R2) y `identity.erasure_log` tampoco existe (R3).
 - **R1.2 (H-107/H-108):** `0004_assessment` añade `assessment.estimates` y
   `assessment.score_observations`; `0005_planning` añade
   `planning.plan_snapshots`, `planning.plan_adjustments` y
   `planning.slot_completions`. También entran en el `pg_dump` completo;
-  `slot_completions` es provisional hasta H-204.
+  `slot_completions` sigue existiendo y H-204 añade `practice_sessions`.
+- **R2 (H-201–H-204):** `0006_learner_attempts` añade `learner.attempts`
+  (append-only) y `learner.review_logs`; `0007_planning_sessions` añade
+  `planning.practice_sessions`. Entran en el `pg_dump` completo; `attempts` ya
+  se cuenta en el manifiesto y en la verificación del restore. La prueba local
+  del drill usó una tabla simulada con el mismo nombre/columnas; falta repetirla
+  contra el esquema real de R2 (migraciones 0000–0007).
 - **No probado:** subida/descarga real a Spaces, retención real, `BACKUP_CRON`
   en un contenedor en marcha durante días, y claves/permisos reales de Spaces.
   El modo `BACKUP_UPLOAD=false` (solo para pruebas locales) exige

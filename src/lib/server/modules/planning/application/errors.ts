@@ -10,7 +10,10 @@ export type PlanningRuleErrorCode =
 	| 'placement_missing'
 	| 'plan_not_ready'
 	| 'invalid_learner_id'
-	| 'plan_build_failed';
+	| 'plan_build_failed'
+	// H-204 (cierre de sesión): chunk obligatorio si hubo ítems que subieron; inválido si no está entre ellos.
+	| 'chunk_required'
+	| 'invalid_chunk';
 
 export class PlanningRuleError extends Error {
 	readonly code: PlanningRuleErrorCode;

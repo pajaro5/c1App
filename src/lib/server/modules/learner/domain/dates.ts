@@ -65,6 +65,49 @@ export function planHorizonEnd(input: {
 	return addMonthsToDate(input.today, input.horizonMonths);
 }
 
+/** Desfase (ms) de la zona `timeZone` en el instante `date` (local − UTC). */
+function timeZoneOffsetMs(date: Date, timeZone: string): number {
+	const formatter = new Intl.DateTimeFormat('en-US', {
+		timeZone,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit',
+		hourCycle: 'h23'
+	});
+	const parts = formatter.formatToParts(date);
+	const read = (type: Intl.DateTimeFormatPartTypes): number =>
+		Number(parts.find((part) => part.type === type)?.value ?? '0');
+	const asUtc = Date.UTC(
+		read('year'),
+		read('month') - 1,
+		read('day'),
+		read('hour'),
+		read('minute'),
+		read('second')
+	);
+	return asUtc - Math.floor(date.getTime() / 1000) * 1000;
+}
+
+/**
+ * Último instante (UTC) del día local `localDay` en la zona IANA indicada.
+ * Se usa para "vence hasta el final del día local" (srs.md §5.3): una tarjeta
+ * con `dueAt <= localDayEndUtc(localDay, tz)` está vencida hoy.
+ */
+export function localDayEndUtc(localDay: string, timeZone: string = 'America/Bogota'): Date {
+	if (!isValidIsoDate(localDay)) throw new Error('Fecha ISO inválida');
+	const [year, month, day] = localDay.split('-').map(Number) as [number, number, number];
+	const nextUtcMidnight = Date.UTC(year, month - 1, day + 1, 0, 0, 0, 0);
+	let instant = nextUtcMidnight;
+	// Dos iteraciones bastan para zonas con DST; se hace una tercera por seguridad.
+	for (let index = 0; index < 3; index += 1) {
+		instant = nextUtcMidnight - timeZoneOffsetMs(new Date(instant), timeZone);
+	}
+	return new Date(instant - 1);
+}
+
 /** ¿La zona IANA es válida para `Intl`? */
 export function isValidTimezone(timeZone: string): boolean {
 	if (!timeZone) return false;

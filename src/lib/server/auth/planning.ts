@@ -18,6 +18,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { pool } from '$lib/server/db/client';
 import { getAssessment } from '$lib/server/auth/assessment';
+import { getContent } from '$lib/server/content';
 import { getLearner } from '$lib/server/learner';
 import * as schema from '$lib/server/modules/planning/infrastructure/schema';
 import { createPlanningFor } from '$lib/server/modules/planning/infrastructure/composition';
@@ -151,8 +152,87 @@ const learnerGateway = {
 			sessionDays: profile.sessionDays,
 			timezone: profile.timezone,
 			examDate: profile.examDate,
-			horizonMonths: profile.horizonMonths
+			horizonMonths: profile.horizonMonths,
+			newItemsPerDay: profile.newItemsPerDay,
+			corePacePerDay: profile.corePacePerDay
 		};
+	},
+	/** H-202: ítems del aprendiz con sus tarjetas (la cola decide vencidos y pista). */
+	async listLearnerItems(learnerId: string) {
+		const items = await getLearner().listLearnerItems(learnerId);
+		const card = (
+			value: (typeof items)[number]['receptiveFsrs']
+		): {
+			dueAt: string;
+			lastReviewAt: string | null;
+			state: number;
+			stability: number;
+			difficulty: number;
+			reps: number;
+		} | null =>
+			value
+				? {
+						dueAt: value.dueAt,
+						lastReviewAt: value.lastReviewAt,
+						state: value.state,
+						stability: value.stability,
+						difficulty: value.difficulty,
+						reps: value.reps
+					}
+				: null;
+		return items.map((item) => ({
+			id: item.id,
+			senseId: item.senseId,
+			structureId: item.structureId,
+			masteryState: item.masteryState,
+			receptiveFsrs: card(item.receptiveFsrs),
+			productiveFsrs: card(item.productiveFsrs),
+			advanceDays: [...item.advanceDays],
+			origin: item.origin,
+			createdAt: item.createdAt
+		}));
+	},
+	async listPendingEvaluationItemIds(learnerId: string) {
+		return getLearner().listPendingEvaluationItemIds(learnerId);
+	},
+	async seedCapturedItem(
+		learnerId: string,
+		input: { senseId: string; origin: 'core'; now: Date }
+	) {
+		const result = await getLearner().seedCapturedItem(learnerId, {
+			senseId: input.senseId,
+			origin: input.origin,
+			now: input.now
+		});
+		return { id: result.item.id, created: result.created };
+	},
+	async listReviewLogs(learnerId: string, filter: { from: Date; to: Date }) {
+		const logs = await getLearner().listReviewLogs(learnerId, filter);
+		return logs.map((log) => ({
+			learnerItemId: log.learnerItemId,
+			stateBefore: log.stateBefore,
+			stateAfter: log.stateAfter,
+			track: log.track,
+			grade: log.grade,
+			reviewedAt: log.reviewedAt
+		}));
+	}
+};
+
+/** H-202/H-204: catálogo PHaVE de content (band = ceil(rank/25), orden rank/sense). */
+const phaveGateway = {
+	async loadCatalog() {
+		const list = await getContent().phave.list();
+		return list.map((sense) => ({
+			senseId: sense.senseId,
+			lexicalItemId: sense.lexicalItemId,
+			verb: sense.verb,
+			displayVerb: sense.displayVerb,
+			lemma: sense.lemma,
+			rank: sense.rank,
+			sense: sense.sense,
+			band: sense.band
+		}));
 	}
 };
 
@@ -163,6 +243,7 @@ export function getPlanning(): PlanningService {
 		service = createPlanningFor(drizzle(pool, { schema }), {
 			assessment: assessmentGateway,
 			learner: learnerGateway,
+			phave: phaveGateway,
 			clock: { now: () => new Date() }
 		});
 	}
@@ -186,14 +267,23 @@ export {
 	validateWeightAdjustment
 } from '$lib/server/modules/planning/domain/plan';
 export type {
+	ClosePracticeResult,
 	CompleteGuidedTaskInput,
 	CompleteGuidedTaskResult,
+	DailyQueueView,
 	PlacementResultEstimate,
 	PlacementResultPlan,
 	PlacementResultView,
 	PlanSnapshotView,
 	PlanStatusForApp,
 	PlanningService,
+	PracticeCapView,
+	PracticeCloseView,
+	PracticeMovedUpView,
+	PracticeStateView,
+	PracticeTurnView,
+	TodaySessionState,
+	TodaySessionView,
 	TodayTaskView,
 	TodayView
 } from '$lib/server/modules/planning/application/service';

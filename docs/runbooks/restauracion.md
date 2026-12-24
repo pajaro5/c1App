@@ -105,10 +105,11 @@ números serán los de la copia y el de tablas puede ser distinto):
 [restore-db.sh] RESTORE OK — base restaurada y verificada: attempts=10; tablas=3; identity.erasure_log=0; ...
 ```
 
-En R0/R1 (sin `learner.attempts` ni `identity.erasure_log`) la salida real dirá
-`attempts=no existe` y `identity.erasure_log no existe ... nada que reaplicar`;
-la verificación automática es entonces el número de tablas y los recuentos de
-`identity.users`.
+En copias R0/R1/R1.2 (sin `learner.attempts` ni `identity.erasure_log`) la
+salida real dirá `attempts=no existe` y `identity.erasure_log no existe ... nada
+que reaplicar`; la verificación automática es entonces el número de tablas y los
+recuentos de `identity.users`. En copias con R2 (`0006_learner_attempts`) la
+tabla existe y la verificación de `attempts` del manifiesto se activa.
 
 - Si falla `age` (clave incorrecta) o `pg_restore`, la base destino queda como
   estaba (transacción única) y se puede repetir.
@@ -133,20 +134,25 @@ La salida `RESTORE OK` ya comprueba lo automático. Si quieres revisar a mano
 cd /opt/c1app
 docker compose -f docker-compose.prod.yml exec -T postgres \
   sh -c 'psql -U "$POSTGRES_USER" -d c1_restore -c "select count(*) as usuarios from identity.users;"'
-# Cuando exista learner.attempts (H-201/R2):
+# learner.attempts existe desde 0006_learner_attempts (H-201/R2); en copias R2:
 #   ... sh -c 'psql -U "$POSTGRES_USER" -d c1_restore -c "select count(*) as intentos from learner.attempts;"'
 ```
 
 - `attempts`: la copia restaurada debe tener **el mismo número** que producción
   a la hora de la copia (o más si hubo intentos posteriores al inicio del dump;
   `attempts` es append-only). El manifiesto guarda el recuento previo al dump.
-  En R1 la tabla aún no existe (llega con la práctica, H-201/R2); la
-  verificación automática es el número de tablas y los recuentos de
-  `identity.users` y `identity.erasure_log`.
+  Desde `0006_learner_attempts` (H-201/R2) la tabla existe: `backup-db.sh` la
+  cuenta y `restore-db.sh` verifica `>=` el manifiesto. En copias R0/R1/R1.2
+  (anteriores a R2) la tabla no existe y la verificación automática es el número
+  de tablas y los recuentos de `identity.users` y `identity.erasure_log`.
 - `identity.erasure_log`: si existe, sus usuarios no deben aparecer en
-  `identity.users` ni en tablas de otros módulos. En R1 las tablas
-  `learner.learner_items`, `learner.profiles` y
-  `assessment.placement_sessions` cuelgan de `identity.users` con
+  `identity.users` ni en tablas de otros módulos. Las tablas con `learner_id` de
+  R1/R1.2/R2 (`learner.learner_items`, `learner.profiles`,
+  `learner.attempts`, `learner.review_logs`,
+  `assessment.placement_sessions`, `assessment.estimates`,
+  `assessment.score_observations`, `planning.plan_snapshots`,
+  `planning.plan_adjustments`, `planning.slot_completions`,
+  `planning.practice_sessions`) cuelgan de `identity.users` con
   `ON DELETE CASCADE`, así que el borrado de usuarios las limpia; el fail-closed
   avisaría de cualquier otra tabla con filas de usuarios borrados.
 - **No** ejecutes `pnpm db:migrate` sobre la base restaurada: la copia ya trae
@@ -230,13 +236,17 @@ Después:
 
 Es el comportamiento correcto (fail-closed): la app **no** debe abrirse con esa
 base. El mensaje indica las tablas con filas de usuarios borrados. Las tablas
-de R1 (`learner.learner_items`, `learner.profiles`,
-`assessment.placement_sessions`) se limpian por la cascada de
-`identity.users`; cuando un módulo añada datos de estudiante sin cascada, añade
-su borrado a `scripts/restore/reapply-erasure.sql` siguiendo CU-24a (cada
-módulo borra sus propias tablas por `user_id`/`learner_id`), y repite el paso 4.
+con `learner_id` de R1/R1.2/R2 (`learner.learner_items`, `learner.profiles`,
+`learner.attempts`, `learner.review_logs`, `assessment.placement_sessions`,
+`assessment.estimates`, `assessment.score_observations`,
+`planning.plan_snapshots`, `planning.plan_adjustments`,
+`planning.slot_completions`, `planning.practice_sessions`) se limpian por la
+cascada de `identity.users`; cuando un módulo añada datos de estudiante sin
+cascada, añade su borrado a `scripts/restore/reapply-erasure.sql` siguiendo
+CU-24a (cada módulo borra sus propias tablas por `user_id`/`learner_id`), y
+repite el paso 4.
 
-**Riesgo abierto (R0/R1):** `identity.erasure_log` aún no existe (R3). Cuando se
+**Riesgo abierto (R0/R1/R2):** `identity.erasure_log` aún no existe (R3). Cuando se
 implemente, ten en cuenta que una copia anterior a un borrado no contiene esa
 fila; para que los borrados sobrevivan a la restauración de copias antiguas
 habrá que guardar además un registro externo append-only de `user_id` borrados
@@ -271,13 +281,15 @@ Resultados obtenidos (2026-12-23, Windows + Docker Desktop):
   descifrado con la clave de Pablo.
 - Restauración en el Droplet real (nombres de usuario/base del `.env`, permisos
   y renombrado de bases con `POSTGRES_DB` real).
-- `identity.erasure_log` real (no existe en R0/R1) y los módulos con datos de
+- `identity.erasure_log` real (no existe aún; R3) y los módulos con datos de
   estudiante sin cascada que se añadan en el futuro y ampliarán
   `reapply-erasure.sql`.
-- `learner.attempts` real: la prueba local usa una tabla simulada con el mismo
-  nombre y columnas; la verificación automática se activará cuando exista
-  (H-201/R2). En R1 ya existen `learner` y `assessment` con FK cascade a
-  `identity.users`, pero la tabla de intentos aún no.
-- Restauración de una copia real con el esquema de R1 (las de R0 no tenían
-  `learner`/`assessment`/`content`); el `pg_dump`/`pg_restore` de toda la base
-  es el mismo y las migraciones van dentro de la copia.
+- `learner.attempts` real: existe desde `0006_learner_attempts` (H-201/R2), pero
+  la prueba local del drill usa una tabla simulada con el mismo nombre y
+  columnas; falta repetir el drill contra el esquema real de R2. La verificación
+  automática de `attempts` ya se activa en cuanto la tabla existe en la copia.
+  Las tablas con `learner_id` de R1/R1.2/R2 tienen FK cascade a `identity.users`.
+- Restauración de una copia real con el esquema de R2 (migraciones 0000–0007;
+  las de R0 no tenían `learner`/`assessment`/`content`); el
+  `pg_dump`/`pg_restore` de toda la base es el mismo y las migraciones van dentro
+  de la copia.

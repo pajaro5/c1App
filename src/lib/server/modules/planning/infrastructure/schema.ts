@@ -148,3 +148,34 @@ export const slotCompletions = planningSchema.table(
 		check('slot_completions_reflection_len', sql`length(${table.reflection}) between 1 and 280`)
 	]
 );
+
+/**
+ * H-204 · sesión diaria de práctica (`planning.practice_sessions`; migración
+ * 0007). Una fila por aprendiz y día local (RN-03 y retoma): `started_at` fija
+ * el reloj de la sesión (`elapsedSeconds = now − started_at`); `capSeconds =
+ * 1,2 × T`; a partir de T se ofrece terminar (`offerEnd`); `review_finished_at`
+ * marca el paso al cierre (`?/finish` o tope); `closed_at` marca el cierre
+ * completado (`?/close`); `one_chunk_item_id` es el chunk elegido para mañana
+ * (id de `learner.learner_items`; sin FK cruzada, H-002).
+ *
+ * H-204 es una adición documentada a plan.md §9 (el arquitecto la incorporará
+ * a `modelo-datos.md`); FK `learner_id → identity.users(id)` en el SQL de 0007.
+ */
+export const practiceSessions = planningSchema.table(
+	'practice_sessions',
+	{
+		id: uuid('id').primaryKey(),
+		learnerId: uuid('learner_id').notNull(),
+		localDay: date('local_day', { mode: 'string' }).notNull(),
+		startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+		lastActiveAt: timestamp('last_active_at', { withTimezone: true }).notNull().defaultNow(),
+		reviewFinishedAt: timestamp('review_finished_at', { withTimezone: true }),
+		closedAt: timestamp('closed_at', { withTimezone: true }),
+		oneChunkItemId: uuid('one_chunk_item_id'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		uniqueIndex('practice_sessions_learner_day').on(table.learnerId, table.localDay),
+		index('practice_sessions_learner').on(table.learnerId, table.startedAt)
+	]
+);

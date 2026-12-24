@@ -5,6 +5,7 @@
  * - `content/exam-parts.yaml` (incluye `score_section` y `marks_per_item` para H-108)
  * - `content/subskills/subskills.yaml` (C-03)
  * - `content/guided-tasks/guided-tasks.yaml` (H-108, plan.md §4.6)
+ * - `content/practice/phave-practice.yaml` (H-203, C-20: contextos con hueco)
  * - los 8 `content/placement/*.yaml` (C-01/C-02)
  *
  * Comprueba, entre otras cosas, que todo ítem/tarea tiene parte y al menos una
@@ -17,6 +18,9 @@
  * con la PHaVE List, exige `display_verb` = verbo base + 1 partícula cuando la
  * acepción lleva marcador `(+ X)` (y prohíbe partículas extra no mostradas salvo
  * preposición normal declarada), y valida opciones/distractores de la misma banda.
+ * Para `practice/phave-practice.yaml` (H-203) exige una entrada por acepción
+ * PHaVE, un solo hueco `____`, que `answer`/`gap`/`lemmas`/`source` sean
+ * coherentes y que rellenar el hueco reproduzca el `example` oficial.
  *
  * `--content-dir` permite validar una copia temporal (fixtures de tests).
  * NO valida content/bank/, anchors/, rubrics/, prompts/, strategies/, etc.

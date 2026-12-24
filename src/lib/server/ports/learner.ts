@@ -103,6 +103,123 @@ export interface SelfAssessmentSource {
 export interface LearnerLearningDeletion {
 	learnerItems: number;
 	profiles: number;
+	attempts: number;
+	reviewLogs: number;
+}
+
+/** Familias que admite la columna `attempts.family` (srs.md §2; H-201/H-203/H-204). */
+export type AttemptFamilyDb =
+	| 'recognition'
+	| 'cued_recall'
+	| 'production'
+	| 'free_production'
+	| 'first_encounter'
+	| 'self_reported';
+
+/**
+ * Forma canónica de `attempts.result` (H-201). Para intentos deterministas:
+ * hechos + nota calculada por `map-v1`; para pending:
+ * `{ pendingEvaluation: true }` (sin ReviewLog ni FSRS).
+ */
+export interface LearnerAttemptResult {
+	correct?: boolean;
+	grade?: 'again' | 'hard' | 'good' | 'easy' | null;
+	latencyMs?: number | null;
+	hintsUsed?: number;
+	secondAttempt?: boolean;
+	minorErrorAccepted?: boolean;
+	detected?: boolean;
+	pendingEvaluation?: boolean;
+	mappingVersion?: string;
+}
+
+export interface AttemptRecord {
+	id: string;
+	learnerId: string;
+	learnerItemId: string | null;
+	taskId: string | null;
+	activityType: string;
+	track: 'receptive' | 'productive' | null;
+	examPart: string;
+	subskillCodes: string[];
+	verb: string;
+	response: unknown;
+	result: LearnerAttemptResult | null;
+	occurredAt: Date;
+	receivedAt: Date;
+	examItemId: string | null;
+	family: AttemptFamilyDb | null;
+	clockSkew: boolean;
+	serverSeq: number;
+}
+
+export interface NewLearnerAttempt {
+	id: string;
+	learnerId: string;
+	learnerItemId: string | null;
+	taskId: string | null;
+	activityType: string;
+	track: 'receptive' | 'productive' | null;
+	examPart: string;
+	subskillCodes: string[];
+	verb: string;
+	response: unknown;
+	result: LearnerAttemptResult | null;
+	occurredAt: Date;
+	receivedAt: Date;
+	examItemId: string | null;
+	family: AttemptFamilyDb | null;
+	clockSkew: boolean;
+}
+
+export interface ReviewLogRecord {
+	id: string;
+	attemptId: string;
+	learnerItemId: string;
+	track: 'receptive' | 'productive';
+	grade: 'again' | 'hard' | 'good' | 'easy';
+	stateBefore: MasteryState;
+	stateAfter: MasteryState;
+	fsrsBefore: StoredFsrsCard | null;
+	fsrsAfter: StoredFsrsCard;
+	mappingVersion: string;
+	paramsVersion: string;
+	fsrsLibVersion: string;
+	reviewedAt: Date;
+}
+
+/** Entrada de la transacción de H-201: intento + (ReviewLog y actualización del ítem) o solo intento (pending). */
+export interface RecordAttemptTransactionInput {
+	attempt: NewLearnerAttempt;
+	reviewLog: ReviewLogRecord | null;
+	itemUpdate: {
+		learnerId: string;
+		itemId: string;
+		expectedVersion: number;
+		update: LearnerItemUpdate;
+	} | null;
+}
+
+export type RecordAttemptTransactionResult =
+	| {
+			status: 'recorded' | 'duplicate';
+			attempt: AttemptRecord;
+			reviewLog: ReviewLogRecord | null;
+			item: LearnerItemRecord | null;
+	  }
+	| { status: 'stale' }
+	| { status: 'conflict' };
+
+export interface AttemptListFilter {
+	itemIds?: string[];
+	/** Máximo de filas (por defecto 100; tope 500). */
+	limit?: number;
+}
+
+export interface ReviewLogFilter {
+	from?: Date;
+	to?: Date;
+	itemId?: string;
 }
 
 export interface LearnerRepository {
@@ -127,10 +244,27 @@ export interface LearnerRepository {
 		update: LearnerItemUpdate
 	): Promise<LearnerItemRecord | null>;
 	/**
-	 * #190 (reset de progreso del aprendiz): borra en una transacción los ítems
-	 * y el perfil del aprendiz. Solo toca las tablas de learner; devuelve conteos.
+	 * #190 (reset de progreso del aprendiz): borra en una transacción review_logs,
+	 * attempts, ítems y perfil del aprendiz. Solo toca las tablas de learner.
 	 */
 	deleteAllForLearner(learnerId: string): Promise<LearnerLearningDeletion>;
+
+	/**
+	 * H-201: registra el intento y, si procede, su ReviewLog y la actualización
+	 * del LearnerItem en UNA transacción. Idempotente por `attempt.id` (PK):
+	 * si ya existe, no reaplica nada y devuelve `duplicate`; si existe con otro
+	 * learner, `conflict`. `stale` = el ítem cambió de versión (conflicto de
+	 * concurrencia): la transacción se revierte (no queda intento).
+	 */
+	recordAttempt(input: RecordAttemptTransactionInput): Promise<RecordAttemptTransactionResult>;
+	findAttemptById(
+		learnerId: string,
+		attemptId: string
+	): Promise<{ attempt: AttemptRecord; reviewLog: ReviewLogRecord | null } | null>;
+	listAttempts(learnerId: string, filter?: AttemptListFilter): Promise<AttemptRecord[]>;
+	listReviewLogs(learnerId: string, filter?: ReviewLogFilter): Promise<ReviewLogRecord[]>;
+	/** H-202: ids de LearnerItem con algún intento `pending_evaluation` (se excluyen de la cola). */
+	listPendingEvaluationItemIds(learnerId: string): Promise<string[]>;
 }
 
 export interface Clock {

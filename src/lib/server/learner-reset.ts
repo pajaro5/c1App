@@ -72,6 +72,14 @@ export interface LearnerResetCountsByTable {
 	plan_snapshots: number;
 	plan_adjustments: number;
 	slot_completions: number;
+	/**
+	 * H-201: intentos y review logs. Solo aparecen si se borraron filas (>0);
+	 * sin intentos, el contrato de #190 sigue siendo las 8 claves de arriba.
+	 */
+	attempts?: number;
+	review_logs?: number;
+	/** H-204: sesiones de práctica; solo se lista si se borraron filas (>0). */
+	practice_sessions?: number;
 }
 
 export interface LearnerResetResult {
@@ -149,13 +157,19 @@ export interface LearnerResetDeps {
 		}>;
 	};
 	learner: {
-		deleteLearnerData(learnerId: string): Promise<{ learnerItems: number; profiles: number }>;
+		deleteLearnerData(learnerId: string): Promise<{
+			learnerItems: number;
+			profiles: number;
+			attempts: number;
+			reviewLogs: number;
+		}>;
 	};
 	planning: {
 		deleteLearnerData(learnerId: string): Promise<{
 			planSnapshots: number;
 			planAdjustments: number;
 			slotCompletions: number;
+			practiceSessions: number;
 		}>;
 	};
 	identity: LearnerResetIdentityGateway;
@@ -191,6 +205,10 @@ export function createLearnerResetService(deps: LearnerResetDeps): LearnerResetS
 			plan_adjustments: planning.planAdjustments,
 			slot_completions: planning.slotCompletions
 		};
+		// H-201/H-204: los intentos/review logs/sesiones solo se listan si se borraron filas.
+		if (learning.attempts > 0) deleted.attempts = learning.attempts;
+		if (learning.reviewLogs > 0) deleted.review_logs = learning.reviewLogs;
+		if (planning.practiceSessions > 0) deleted.practice_sessions = planning.practiceSessions;
 		const total =
 			deleted.placement_sessions +
 			deleted.estimates +
@@ -199,7 +217,10 @@ export function createLearnerResetService(deps: LearnerResetDeps): LearnerResetS
 			deleted.profiles +
 			deleted.plan_snapshots +
 			deleted.plan_adjustments +
-			deleted.slot_completions;
+			deleted.slot_completions +
+			(deleted.attempts ?? 0) +
+			(deleted.review_logs ?? 0) +
+			(deleted.practice_sessions ?? 0);
 		await deps.identity.recordLearnerProgressReset({
 			learnerId,
 			actorId,

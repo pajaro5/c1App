@@ -130,6 +130,38 @@ export function todayErrorText(code: string | null | undefined): string | undefi
   }
 }
 
+/** Errores estables de las actividades de práctica (H-203). */
+export type PracticeErrorCode = 'invalid_answer' | 'stale_item' | 'unknown';
+
+/** Traduce un código de error de una actividad de práctica al texto en inglés. */
+export function practiceErrorText(code: string | null | undefined): string | undefined {
+  if (!code) return undefined;
+  switch (code) {
+    case 'invalid_answer':
+      return copy.practice.errors.invalid;
+    case 'stale_item':
+      return copy.practice.errors.stale;
+    default:
+      return copy.practice.errors.generic;
+  }
+}
+
+/** Errores estables del cierre de sesión (H-204). */
+export type CloseErrorCode = 'chunk_required' | 'invalid_chunk' | 'unknown';
+
+/** Traduce un código de error del cierre de sesión al texto en inglés. */
+export function closeErrorText(code: string | null | undefined): string | undefined {
+  if (!code) return undefined;
+  switch (code) {
+    case 'chunk_required':
+      return copy.practice.close.errors.chunkRequired;
+    case 'invalid_chunk':
+      return copy.practice.close.errors.invalidChunk;
+    default:
+      return copy.practice.close.errors.generic;
+  }
+}
+
 /** Errores estables del reset de progreso de prueba (#190). */
 export type ResetErrorCode =
   | 'forbidden'

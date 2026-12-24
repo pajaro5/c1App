@@ -9,11 +9,13 @@
 # tarea guiada aquí.
 #
 # Textos en inglés (D4); prompts de Listening/Speaking basados en plan.md §4.6.
-# Redactado por Claude para H-108. `status: draft`: pendiente de revisión de
-# Pablo/lead; no se atribuye validación humana no realizada. `source` cita la
+# Redactado por Claude para H-108. Revisado el 2026-12-23: inglés por IA (ADR-042);
+# la revisión pedagógica la delegó Pablo en la misma petición. `source` cita la
 # especificación que fija la decisión pedagógica.
-version: 1.0.0
-status: draft
+version: 1.1.0
+status: validated
+validated_by: "ai:claude-review (pedagogía delegada por Pablo)"
+validated_at: 2026-12-23
 source: plan.md §4.6
 license: CC BY 4.0 (proyecto)
 tasks:
@@ -31,15 +33,15 @@ tasks:
     subskills: [RUE7.COHESION, RUE7.COHERENCE]
     minutes: 10
     title: "Follow the flow of a text"
-    instruction: "Read a short article of three or four paragraphs. Cover one paragraph, predict what comes next, then uncover it and check how the writer links the ideas."
-    reflectionQuestion: "What helped you predict what the next paragraph would say?"
+    instruction: "Choose a short article of at least five paragraphs. Cover one of the middle paragraphs, read the ones before and after it, predict what it says, then uncover it and check how the writer links the ideas."
+    reflectionQuestion: "Which words or phrases linked the hidden paragraph to the ones around it?"
   - id: read-03
     skill: reading
     examPart: 8
     subskills: [RUE8.DETAIL, RUE8.SPECIFIC]
     minutes: 8
     title: "Scan for specific details"
-    instruction: "Choose a news article or feature you like and read it for 8 minutes. Find two specific facts or figures and note where the writer states them."
+    instruction: "Choose an article with several sections. Before reading, write two questions you want answered. Scan the text for the answers and note where you find them."
     reflectionQuestion: "Which detail was hardest to find, and why?"
   - id: listen-01
     skill: listening
@@ -56,14 +58,14 @@ tasks:
     minutes: 6
     title: "Catch the gist of short extracts"
     instruction: "Listen to three short extracts from a podcast or radio programme (2–3 minutes in total). Note the main point of each extract and how the speaker feels."
-    reflectionQuestion: "What helped you follow the speaker's feeling?"
+    reflectionQuestion: "Which words or tone of voice showed you how a speaker felt?"
   - id: listen-03
     skill: listening
     examPart: 2
     subskills: [L2.SPECIFIC]
     minutes: 8
     title: "Note specific information"
-    instruction: "Listen to a 5–6 minute talk or interview about a topic you know. Note three specific facts or figures you hear."
+    instruction: "Listen to a 5–6 minute talk or interview about a topic you know. Write down three specific facts or figures in the exact words you hear, then replay those parts to check."
     reflectionQuestion: "Which detail was easiest to catch, and why?"
   - id: speak-01
     skill: speaking
@@ -71,15 +73,15 @@ tasks:
     subskills: [S1.SOCIAL, S.DM]
     minutes: 5
     title: "Answer with reasons and examples"
-    instruction: "Record yourself for 1 minute answering: What do you enjoy doing in your free time, and why?"
-    reflectionQuestion: "Did you give a reason and an example for your answer?"
+    instruction: "Record yourself for 1 minute answering: What do you enjoy doing in your free time, and why? Listen back once."
+    reflectionQuestion: "What reason and example did you give?"
   - id: speak-02
     skill: speaking
     examPart: 2
     subskills: [S2.COMPARE, S2.SPECULATE, S.DM]
     minutes: 6
     title: "Compare two pictures aloud"
-    instruction: "Look at two photos of the same place or activity. Record yourself for 1 minute comparing them and speculating about what is happening."
+    instruction: "Choose two different photos on a similar theme, such as people studying in different places. Record yourself for 1 minute comparing them and speculating about how the people feel. Listen back once."
     reflectionQuestion: "Which phrases did you use to compare the pictures?"
   - id: speak-03
     skill: speaking
@@ -87,5 +89,5 @@ tasks:
     subskills: [S4.JUSTIFY, S4.SPECULATE, S.LR]
     minutes: 6
     title: "Give and justify an opinion"
-    instruction: "Record yourself for 1 minute answering: Do people spend too much time online? Give your opinion with reasons and examples."
+    instruction: "Record yourself for 1 minute answering: Do people spend too much time online? Give your opinion with reasons and examples, and say how this might change in the future. Listen back once."
     reflectionQuestion: "Which example helped you justify your opinion?"

@@ -11,13 +11,14 @@ ADR-038, RN-27/RN-55/RN-65/RN-66.
 |---|---|
 | `domain/phave.ts` | Dominio puro: `phaveBand(rank) = ceil(rank/25)`, validación completa de la PHaVE List (`validatePhaveList`) y `formatPhaveIssue`. No importa nada externo (H-002). |
 | `domain/content-release.ts` | Tipos de `ContentRelease`/`ContentSummary` y constantes de la release local (`docs-v0.8.41`). |
-| `application/content-service.ts` | Servicio de aplicación: `releases` (`current`/`get`/`ensure`) y `phave.resolveSenses`. Recibe el repositorio por puerto (no importa infrastructure). |
+| `application/content-service.ts` | Servicio de aplicación: `releases` (`current`/`get`/`ensure`), `phave.resolveSenses`, `phave.list`, `phave.listPracticeCards` y `phave.findCardBySenseId`. Recibe repositorio y fuente de fichas por puerto (no importa infrastructure). |
 | `infrastructure/schema.ts` | Esquema Drizzle `content` (11 tablas). |
 | `infrastructure/phave.ts` | Lectura/validación del JSON y escritura transaccional idempotente (`importPhaveFromFile`). |
 | `infrastructure/releases.ts` | Repositorio Drizzle de releases, conteos y lectura de acepciones PHaVE. |
 | `infrastructure/release-ref.ts` | Resolución determinista de la release local (git tag / env / constantes). |
 | `domain/answers.ts` | `normalizeAnswerForComparison`: normalización canónica de respuestas abiertas (H-107). |
-| `infrastructure/validate.ts` | Validación Zod de `content/` (alcance R1 abajo), incluidos H-107 y las tareas guiadas de H-108. |
+| `infrastructure/validate.ts` | Validación Zod de `content/` (alcance R1 abajo), incluidos H-107, las tareas guiadas de H-108 y los contextos de práctica de H-203. |
+| `infrastructure/practice-cards.ts` | Lee en runtime `content/phave/encounters/band-*.yaml` (C-08) y `content/practice/phave-practice.yaml`; deriva `acceptedVerbs` y `practice` (H-203). Errores sin volcar fichas. |
 | `infrastructure/composition.ts` | `createContentFor(db)` para scripts y tests. |
 | `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `ContentRepository`. |
 | `src/lib/server/content.ts` | Composition root de la app: `getContent()`, `closeContent()` (análogo a `auth/identity.ts`). |
@@ -86,8 +87,8 @@ Decisiones:
 
 ## `pnpm content:validate [--content-dir <dir>]`
 
-Alcance R1 (C-01, C-02 placement, C-03 y tareas guiadas de H-108), 11 archivos
-por defecto:
+Alcance R1 (C-01, C-02 placement, C-03, tareas guiadas de H-108 y práctica de
+H-203), 12 archivos por defecto:
 
 - `content/exam-parts.yaml` → deriva las partes `RUE1…RUE8`, `W1`, `W2`,
   `L1…L4`, `S1…S4` y `S` (criterios transversales). Comprueba secciones,
@@ -98,6 +99,23 @@ por defecto:
 - `content/subskills/subskills.yaml` (C-03): código con forma `PREFIJO.SUFIJO`,
   único, prefijo = parte existente, `paper`/`part`/`score_section` coherentes
   con la parte, `source` handbook|expert, `status` draft|validated|retired.
+- `content/practice/phave-practice.yaml` (H-203, C-20): 288 entradas, una por
+  acepción PHaVE (cobertura completa y sin duplicados); `(rank, verb, sense,
+  band)` contra la PHaVE List oficial; `context` con exactamente un hueco
+  `____`; `answer` no vacío; `gap` ∈ full|verb_only; `lemmas` no vacío;
+  `source` ∈ phave_example|now_you. `source: phave_example` (271): `gap` full,
+  `answer` = forma verbal flexionada + partícula base, y rellenar el hueco debe
+  reproducir el `example` oficial; si la acepción lleva partícula marcada
+  `(+ X)` (13; 14 contando `(+ well/badly)`), X debe quedar visible justo tras
+  el hueco; `lemmas` = `[verb]`. `source: now_you` (17; verbos separables):
+  `gap` full exige `answer` terminado en la partícula base y `lemmas` =
+  `[verb]`; `gap: verb_only` exige `answer` = una forma del verbo (sin
+  partícula; la partícula está en la frase), `lemmas` = `[verbo base]` y la
+  partícula presente tras el hueco. El YAML actual: 271 phave_example / 17
+  now_you; `gap` 283 full / 5 verb_only; `status: validated`,
+  `validated_by: ai:phave-practice-v1`. C-08 (`content/phave/encounters`) NO se
+  valida aquí: es contenido de H-207 (`status: unreviewed`); H-203 lo lee con
+  `getContent().phave.listPracticeCards()`.
 - `content/placement/*.yaml`:
   - `routing-stage1.yaml` (12 ítems, `routing_threshold` 1–12 — 8 en el banco
     actual) y `stage2-easy/hard.yaml` (12–16 ítems; `stage: easy|hard`): cada
@@ -238,6 +256,71 @@ const senses = await getContent().phave.resolveSenses([{ rank: 1, sense: 1 }]);
 //   senseId/lexicalItemId/lemma son null si la acepción no está importada.
 ```
 
+### H-202/H-203 · cola PHaVE, actividades y fichas de práctica
+
+`getContent().phave` expone además (todo en servidor; `PracticeCard` lleva
+respuestas y **no debe enviarse tal cual al cliente**):
+
+```ts
+// H-202/H-203: catálogo completo, ordenado por rank y sense (288 tras importar).
+const list = await getContent().phave.list();
+// → [{ senseId, lexicalItemId, lemma, verb, displayVerb, sense, rank, band,
+//      definition, example, usagePct, learnability }]
+//   lemma = verb (alias del verbo PHaVE base); band = ceil(rank/25);
+//   displayVerb = verb + partícula marcada "(+ X)" (13) o verb;
+//   definition/example = PHaVE List literal (validada, citada).
+
+// H-203: fichas C-08 unidas a lexical_senses por (rank, sense, verb).
+const cards = await getContent().phave.listPracticeCards(); // 288 si PHaVE está importada
+const card = await getContent().phave.findCardBySenseId(senseId); // null si no existe
+// card = {
+//   senseId, cardId: 'PHV-<rank3>-<sense>', rank, sense, band,
+//   form: 'verb base de 2 palabras',       // respuesta de Write from the definition
+//   definition, definitionList, usagePct,  // definición sencilla C-08 y literal PHaVE
+//   exampleContext, exampleOtherRegister,  // frases (contexto de Multiple Choice)
+//   nowYou: { sentence, gap: 'full'|'verb_only', acceptedLemmas },  // C-08
+//   acceptedVerbs: string[],               // base + 'base X' si (+ X) + sinónimos
+//   practice: { sentence, answer, gap, lemmas, source }  // hueco + forma superficial
+// }
+```
+
+Contrato para H-203 (detalle en `content/practice/README.md`):
+
+- **Multiple Choice** (`noticed`): `context = exampleContext` (frase con el verbo
+  en contexto); 4 definiciones de la misma banda; excluir definiciones iguales
+  (hay 4 grupos de definición sencilla compartida); la correcta es
+  `definition` (o `definitionList`, coherente con las opciones).
+- **Drag the Words** (`noticed`): `practice.sentence` (un hueco `____`) + tokens
+  = palabras de `practice.answer` + distractores de otras fichas de la misma
+  banda; nº de huecos = palabras de `practice.answer`; la respuesta es
+  `practice.answer` (forma superficial; **no** el lema base: p. ej. una frase
+  en pasado necesita `went on`, no `go on`).
+- **Fill in the Blanks** (`recognized`): `practice.sentence`; pista derivada de
+  `practice.answer` (primeras letras/longitud), no de `lemmas`; aceptar
+  `practice.answer` y flexiones de `verb`/`lemmas` (map-v1: una inflexión o una
+  letra → `hard`). `gap: verb_only` ya trae la partícula en la frase.
+- **Write it from the definition** (`produced_free`/`transferred`):
+  `definition` (sencilla; puede empezar por `(+ X)`) y `acceptedVerbs` como
+  respuestas aceptadas (base, con partícula marcada y sinónimos de definición
+  compartida; 4 grupos). Sin pista ni primera letra.
+- C-08 tiene ficha para las 288 acepciones: no hace falta fallback para los
+  ítems PHaVE del placement; si en el futuro faltara, usar `phave.list()`
+  (`definition`/`example`) y/o `resolveSenses()`.
+- `listPracticeCards()`/`findCardBySenseId()` solo devuelven fichas de
+  acepciones importadas en `lexical_senses`; si PHaVE no está importada, la
+  lista es vacía y el find es null.
+- Estados C-08: `content/phave/encounters` es de H-207 (`unreviewed`); no lo
+  valida `content:validate` ni se modifica en H-203. Los 17 contextos
+  `source: now_you` de `phave-practice.yaml` reutilizan su frase `now_you` (con
+  la forma superficial que cabe en el hueco); el resto (271) sale del `example`
+  oficial de la PHaVE List. Excepción documentada: `take in#1` usa
+  `gap: verb_only` en la práctica aunque C-08 marca `full` (la partícula está
+  en la frase).
+- `content/practice/phave-practice.yaml` es la **C-20** (H-203): derivación
+  mecánica; sin ítems de examen ni claves; los contextos son frases PHaVE/C-08.
+  `content:validate` comprueba que rellenar el hueco reconstruye el ejemplo
+  oficial y la cobertura de las 288 acepciones.
+
 El composition root de la app es `src/lib/server/content.ts`; los módulos que
 lo consumen lo cablean en su propio composition root (p. ej.
 `src/lib/server/auth/assessment.ts`) o en rutas.
@@ -250,12 +333,16 @@ lo consumen lo cablean en su propio composition root (p. ej.
   C-01/C-02 y reglas de calificación/normalización, H-108 tareas guiadas,
   #191/#192 `display_verb` + regla de partícula/preposiciones/opciones PHaVE
   (`h107-routing-content.test.ts`, `h108-guided-tasks.test.ts`,
-  `h192-phave-display.test.ts`; sin BD). Los
+  `h192-phave-display.test.ts`; sin BD). H-202/H-203: catálogo
+  `phave.list()` y fichas C-08 (`h202-phave-catalog.test.ts`; BD) y contenido
+  de práctica/C-08 + reglas de `content:validate` para
+  `practice/phave-practice.yaml` (`h203-practice-content.test.ts`; sin BD). Los
   que tocan BD usan solo `TEST_DATABASE_URL` y el advisory lock
   `c1app-r1-integration` (mismo que QA); truncan únicamente tablas `content`
   (con CASCADE; `vitest` corre con `fileParallelism: false`).
 - Al copiar `content/` a un temporal para fixtures de `content:validate`,
-  incluye también `guided-tasks/guided-tasks.yaml` (el validador lo exige).
+  incluye también `guided-tasks/guided-tasks.yaml` y
+  `practice/phave-practice.yaml` (el validador los exige).
 - `tests/integration/r1/**` (qa-dev): comandos reales y Gherkin desde fuera.
 - Comandos: `pnpm content:validate`, `pnpm content:import phave`,
   `pnpm exec vitest run tests/integration/content`.

@@ -10,7 +10,11 @@ export type LearnerRuleErrorCode =
 	| 'invalid_exam_date'
 	| 'exam_date_in_past'
 	| 'invalid_interests'
-	| 'missing_assessment';
+	| 'missing_assessment'
+	// H-201 (intentos): intento mal formado, conflicto de id/versión o ítem no practicable.
+	| 'invalid_attempt'
+	| 'attempt_conflict'
+	| 'item_not_practicable';
 
 export class LearnerRuleError extends Error {
 	readonly code: LearnerRuleErrorCode;
