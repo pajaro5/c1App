@@ -147,9 +147,23 @@ errores de consola en offline; sí el texto del shell y la ausencia de datos.
   (activo, `c1app-precache-dev` con 7 entradas, sin `/src` ni `/@vite`);
   `/app/today` offline muestra el shell (SSR). Los módulos de Vite no se
   cachean a propósito.
-- `caddy validate` OK con las nuevas cabeceras; `pnpm check` y el smoke de
-  cabeceras se ejecutan en la verificación de la rama (conteos de qa en
-  `despliegue.md`).
+- **Corrida final de QA en solitario (H-205 PR1):** `pnpm check` (svelte-check
+  0/0, eslint 0, arch **171/0**), `content:validate` **20**, `pnpm test`
+  **728/728** (64 archivos, 0 skipped, 217 s) y `pnpm test:e2e` **31 tests en 13
+  archivos → 30 passed + 1 skipped** (~10,0 min; el skip es `@smoke` sin
+  `E2E_STORAGE_STATE`; `pwa.e2e.ts` **5/5**, `reminder.e2e.ts` **3/3**, resto de
+  regresiones verde). `pwa.e2e.ts` cubre con el SW real: registro `/sw.js`,
+  `GET_VERSION`/`GET_CACHE_NAMES`, limpieza de `c1app-precache-old` conservando
+  `c1app-content-v1`, handlers push y `PushManager`, no-store/CSP, offline
+  `/app/today` → `/offline-shell`, `/api` NetworkOnly sin datos, POST no
+  interceptado, CacheFirst `/content/**` (fixture temporal, tope 300, TTL 30
+  días), aviso iOS, `#network-status` y banner update/`Restart` con SW fake.
+  `c1` quedó con 288 fichas C-08 `unreviewed` y 0 usuarios e2e; el fixture
+  temporal `static/content` se borró (no queda fixture). El smoke de cabeceras
+  actualizado se ejecuta contra Caddy en el deploy real (pendiente de
+  credenciales); CI real de la rama en el PR #54 (pendiente de abrirse al
+  redactar esto).
+- `caddy validate` OK con las nuevas cabeceras.
 - **No verificado**: instalación real en iOS/Android, push real a través de este
   SW (H-208 cubre el payload con stubs), entrega offline hidratada en dev,
   `/content/**` real (no hay ruta todavía), OAuth de Google con esta CSP, y el

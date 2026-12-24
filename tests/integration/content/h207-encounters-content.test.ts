@@ -454,10 +454,10 @@ describe('H-207 · validador de C-08 (fixtures)', () => {
 });
 
 describe('H-207 · content:images sin imágenes/bucket', () => {
-	it('sin archivos o sin alt no falla, no sube nada y no modifica las fichas', () => {
+	it('sin archivos o sin alt no falla, no sube nada y no modifica las fichas', async () => {
 		const emptyImages = tempDir('c1-images-empty-');
 		const before = fs.readFileSync(path.join(ENCOUNTERS_DIR, 'band-1.yaml'), 'utf8');
-		const empty = runContentImages({ imagesDir: emptyImages, contentDir: CONTENT_DIR });
+		const empty = await runContentImages({ imagesDir: emptyImages, contentDir: CONTENT_DIR });
 		expect(empty.exitCode).toBe(0);
 		expect(empty.filesFound).toBe(0);
 		expect(empty.uploaded).toBe(0);
@@ -469,7 +469,7 @@ describe('H-207 · content:images sin imágenes/bucket', () => {
 		// archivo sin ficha también se salta; nunca se sube ni se toca el YAML.
 		fs.writeFileSync(path.join(imagesDir, 'PHV-001-1.png'), 'not-a-real-image');
 		fs.writeFileSync(path.join(imagesDir, 'PHV-999-9.png'), 'not-a-real-image');
-		const result = runContentImages({ imagesDir, contentDir: CONTENT_DIR });
+		const result = await runContentImages({ imagesDir, contentDir: CONTENT_DIR });
 		expect(result.exitCode).toBe(0);
 		expect(result.filesFound).toBe(2);
 		expect(result.ready).toBe(0);

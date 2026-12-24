@@ -262,6 +262,13 @@ export async function importEncountersFromDir(
 				imageKey = existing.imageKey;
 				imageAlt = existing.imageAlt;
 				imageStatus = 'reported';
+			} else if (existing && existing.imageStatus === 'generated' && row.imageKey === null) {
+				// H-207 bis: una imagen ya subida por `content:images` no se pierde
+				// al reimportar C-08 (el YAML no trae `image.key`). Se conserva la
+				// clave/estado y el alt existente si el YAML no trae uno.
+				imageKey = existing.imageKey;
+				imageAlt = row.imageAlt ?? existing.imageAlt;
+				imageStatus = existing.imageKey ? 'generated' : 'pending';
 			}
 			if (!existing) {
 				await tx.insert(encounterCards).values({ ...row, imageKey, imageAlt, imageStatus });

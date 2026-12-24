@@ -18,8 +18,18 @@
     displayName?: string;
   }
 
+  interface ReportedCard {
+    cardId: string;
+    senseId: string;
+    form: string;
+    band: number;
+    definition: string;
+    status: string;
+  }
+
   interface AdminData {
     user?: AdminUser | null;
+    reportedCards?: ReportedCard[];
   }
 
   interface AdminForm {
@@ -35,6 +45,7 @@
   const roleLabel = $derived(
     role ? ((copy.account.roles as Record<string, string>)[role] ?? role) : ''
   );
+  const reportedCards = $derived(data.reportedCards ?? []);
 
   const signOutSubmit: SubmitFunction = ({ cancel }) => {
     if (pending) {
@@ -75,6 +86,33 @@
       {/if}
 
       <p class="admin__intro">{copy.admin.intro}</p>
+
+      <section class="admin__reported" aria-labelledby="reported-title">
+        <h2 id="reported-title">{copy.admin.reported.title}</h2>
+        <p class="admin__intro">{copy.admin.reported.intro}</p>
+        {#if reportedCards.length === 0}
+          <p class="admin__reported-empty" data-empty="true">{copy.admin.reported.empty}</p>
+        {:else}
+          <ul class="admin__reported-list">
+            {#each reportedCards as card (card.cardId)}
+              <li
+                class="admin__reported-item"
+                data-card-id={card.cardId}
+                data-sense-id={card.senseId}
+              >
+                <div class="admin__reported-head">
+                  <p class="admin__reported-form">{card.form}</p>
+                  <span class="admin__reported-status">{copy.admin.reported.status}</span>
+                </div>
+                <p class="admin__reported-meta">
+                  {card.cardId} · {formatMessage(copy.admin.reported.band, { band: card.band })}
+                </p>
+                <p class="admin__reported-definition">{card.definition}</p>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
 
       <form method="POST" action="?/signout" {@attach signOutForm}>
         <Button type="submit" variant="secondary" fullWidth loading={pending}>
@@ -118,5 +156,91 @@
     color: var(--color-text);
     font-size: var(--text-sm);
     line-height: var(--leading-snug);
+  }
+
+  .admin__reported {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .admin__reported h2 {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-lg);
+    line-height: var(--leading-tight);
+  }
+
+  .admin__reported-empty {
+    margin: 0;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-alt);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .admin__reported-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin__reported-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+  }
+
+  .admin__reported-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .admin__reported-form {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .admin__reported-status {
+    display: inline-block;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-exam-soft);
+    color: var(--color-exam);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+
+  .admin__reported-meta {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .admin__reported-definition {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
   }
 </style>

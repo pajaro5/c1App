@@ -369,7 +369,7 @@ base a una copia previa ([`restauracion.md`](./restauracion.md)).
 
 ## 9. Qué está verificado y qué no (sin credenciales)
 
-Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–H-204 + H-207 + H-208 + H-205 PR1 en curso):
+Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–H-204 + H-207 + H-208 + H-205 PR1):
 
 - **CI en GitHub Actions real:** los PR #43 (`feat/r0`) y #44 (`feat/r1`)
   ejecutaron `CI` con resultado **success** en sus tres jobs: `Check`
@@ -453,8 +453,9 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
   C-08 `unreviewed` y las filas `notifications.*` de los learners e2e borradas
   por cascada. CI real en el PR #52 (run 51612550709, **success** en Check,
   Tests y E2E). Detalle en [`worker.md`](./worker.md).
-- **H-205 PR1 (PWA y shell sin conexión, rama `feat/h205-pwa-shell`, en
-  curso):** manifest e iconos (`static/manifest.webmanifest`, `static/icons/`),
+- **H-205 PR1 (PWA y shell sin conexión, rama `feat/h205-pwa-shell`), corrida
+  final de QA en solitario, todo verde:** manifest e iconos
+  (`static/manifest.webmanifest`, `static/icons/`),
   SW propio `/sw.js` con precache por build (`scripts/build-sw.mjs` +
   `postbuild`), NetworkFirst con caída a `/offline-shell`, NetworkOnly de
   `/api`, `/tutor`, `/admin`, `/auth`, CacheFirst de `/content/**` (300/30
@@ -468,9 +469,15 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
   v1→v2 con `waiting`→`SKIP_WAITING`→`controllerchange`; en dev: SW registrado,
   sin caché de `/src`/`@vite`, shell SSR offline; en dev los 303 con cookie de
   Auth.js y los 403/404 de página de las guardas no llevan `no-store` (sí con
-  Caddy delante en producción); `caddy validate` OK. El smoke
-  de cabeceras y los e2e de qa cubren la rama; conteos finales y CI real,
-  pendientes de la corrida de QA. Detalle en [`pwa.md`](./pwa.md).
+  Caddy delante en producción); `caddy validate` OK. Corrida final de QA:
+  `pnpm check` (svelte-check 0/0, eslint 0, arch **171/0**), `content:validate`
+  **20**, `pnpm test` **728/728** (64 archivos, 0 skipped, 217 s) y
+  `pnpm test:e2e` **31 tests en 13 archivos → 30 passed + 1 skipped** (~10,0
+  min; `pwa.e2e.ts` **5/5**, `reminder.e2e.ts` **3/3**; skip `@smoke`); `c1`
+  con 288 C-08 `unreviewed` y 0 usuarios e2e (fixture temporal `static/content`
+  borrado). CI real en el PR #54 (pendiente de abrirse al redactar esto); el
+  smoke de cabeceras actualizado se ejecutará contra Caddy en el deploy real.
+  Detalle en [`pwa.md`](./pwa.md).
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de
   ejemplo.
