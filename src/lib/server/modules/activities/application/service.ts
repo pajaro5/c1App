@@ -23,6 +23,7 @@ import {
 	ACTIVITY_KINDS,
 	ACTIVITY_META,
 	buildActivity,
+	buildOfflineGrading,
 	expectedAnswerFor,
 	gradeActivity,
 	orderTurns,
@@ -33,6 +34,7 @@ import {
 	type ActivityKind,
 	type ActivityView,
 	type MasteryState,
+	type OfflineGrading,
 	type PracticeCard,
 	type PracticeItemState,
 	type PracticeTrack
@@ -53,6 +55,18 @@ export interface ActivitiesServiceDeps {
 
 export type GetPracticeActivityOutcome =
 	| { status: 'ok'; activity: ActivityView; turnKey: string }
+	| { status: 'item_not_found' }
+	| { status: 'not_practicable' };
+
+/** H-205 PR3: actividad + descriptor determinista de corrección + feedback offline. */
+export type OfflinePracticeActivityOutcome =
+	| {
+			status: 'ok';
+			activity: ActivityView;
+			grading: OfflineGrading;
+			/** Respuesta esperada y explicación para el feedback offline (mismas reglas que online). */
+			feedback: { expected: string | null; explanation: string | null };
+	  }
 	| { status: 'item_not_found' }
 	| { status: 'not_practicable' };
 
@@ -105,6 +119,15 @@ export interface ActivitiesService {
 	): Promise<GetPracticeActivityOutcome>;
 	/** Alias de `getPracticeActivity` (contrato inicial UI/QA). */
 	createTurn(learnerId: string, input: GetPracticeActivityInput): Promise<GetPracticeActivityOutcome>;
+	/**
+	 * H-205 PR3: como `getPracticeActivity` pero devuelve además el descriptor
+	 * determinista de corrección para el bundle offline (sin claves en la vista;
+	 * el descriptor va aparte y solo lo usa el cliente para calificar sin red).
+	 */
+	getOfflinePracticeActivity(
+		learnerId: string,
+		input: GetPracticeActivityInput
+	): Promise<OfflinePracticeActivityOutcome>;
 	/** Canonical (H-204): califica y registra el intento vía H-201. */
 	submitPracticeAnswer(
 		learnerId: string,
@@ -363,6 +386,34 @@ export function createActivitiesService(deps: ActivitiesServiceDeps): Activities
 		return { status: 'ok', activity, turnKey: turnId };
 	}
 
+	/**
+	 * H-205 PR3: actividad + descriptor de corrección determinista para offline.
+	 * No cambia la vista pública (`activity` sigue sin claves); el descriptor se
+	 * calcula con la ficha y el banco ya resueltos aquí.
+	 */
+	async function getOfflinePracticeActivity(
+		learnerId: string,
+		input: GetPracticeActivityInput
+	): Promise<OfflinePracticeActivityOutcome> {
+		const outcome = await getPracticeActivity(learnerId, input);
+		if (outcome.status !== 'ok') return outcome;
+		const card = await content.findCardById(outcome.activity.cardId);
+		if (!card) return { status: 'item_not_found' };
+		return {
+			status: 'ok',
+			activity: outcome.activity,
+			grading: buildOfflineGrading({ card, activity: outcome.activity }),
+			feedback: {
+				expected: expectedAnswerFor(card, outcome.activity.kind),
+				explanation:
+					outcome.activity.kind === 'write_definition' ||
+					outcome.activity.kind === 'multiple_choice'
+						? null
+						: card.definition
+			}
+		};
+	}
+
 	async function submitPracticeAnswer(
 		learnerId: string,
 		input: SubmitPracticeAnswerInput
@@ -512,6 +563,7 @@ export function createActivitiesService(deps: ActivitiesServiceDeps): Activities
 	return {
 		getPracticeActivity,
 		createTurn: getPracticeActivity,
+		getOfflinePracticeActivity,
 		submitPracticeAnswer,
 		submitAnswer: submitPracticeAnswer,
 		planTurns

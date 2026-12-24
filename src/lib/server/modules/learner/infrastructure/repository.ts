@@ -6,6 +6,7 @@ import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lte, or, sql } 
 import type {
 	AttemptListFilter,
 	AttemptRecord,
+	EvaluateAttemptReplayInput,
 	InsertLearnerItemsResult,
 	LearnerItemRecord,
 	LearnerItemUpdate,
@@ -586,6 +587,100 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 						attempt: mapAttempt(inserted[0]),
 						reviewLog: null,
 						item: mapItem(updated[0])
+					};
+				});
+			} catch (error) {
+				if (error instanceof StaleAttemptError) return { status: 'stale' };
+				throw error;
+			}
+		},
+
+		/** H-205 PR3: intentos pending del aprendiz en orden (`occurred_at`, `id`). */
+		async listPendingAttempts(learnerId, limit) {
+			const rows = await db
+				.select()
+				.from(attempts)
+				.where(
+					and(
+						eq(attempts.learnerId, learnerId),
+						sql`${attempts.result}->>'pendingEvaluation' = 'true'`
+					)
+				)
+				.orderBy(asc(attempts.occurredAt), asc(attempts.id))
+				.limit(Math.min(500, Math.max(1, limit)));
+			return rows.map(mapAttempt);
+		},
+
+		/**
+		 * H-205 PR3: intento pending → evaluado + replay del ítem en una
+		 * transacción. Solo actualiza si el intento sigue pending (idempotente);
+		 * si el ítem cambió de versión o el intento ya no está pending → `stale`
+		 * (rollback, no toca nada).
+		 */
+		async evaluateAttemptWithReplay(
+			input: EvaluateAttemptReplayInput
+		): Promise<RecordAttemptTransactionResult> {
+			try {
+				return await db.transaction(async (tx) => {
+					const updatedAttempts = await tx
+						.update(attempts)
+						.set({ result: input.result })
+						.where(
+							and(
+								eq(attempts.learnerId, input.learnerId),
+								eq(attempts.id, input.attemptId),
+								sql`${attempts.result}->>'pendingEvaluation' = 'true'`
+							)
+						)
+						.returning();
+					const updatedAttempt = updatedAttempts[0];
+					if (!updatedAttempt) throw new StaleAttemptError();
+					const updatedItems = await tx
+						.update(learnerItems)
+						.set({
+							masteryState: input.update.masteryState,
+							receptiveFsrs: input.update.receptiveFsrs,
+							productiveFsrs: input.update.productiveFsrs,
+							advanceDays: input.update.advanceDays,
+							consecutiveAgain: input.update.consecutiveAgain,
+							version: input.update.version,
+							updatedAt: input.update.updatedAt
+						})
+						.where(
+							and(
+								eq(learnerItems.learnerId, input.learnerId),
+								eq(learnerItems.id, input.itemId),
+								eq(learnerItems.version, input.expectedVersion)
+							)
+						)
+						.returning();
+					const updatedItem = updatedItems[0];
+					if (!updatedItem) throw new StaleAttemptError();
+					await tx.delete(reviewLogs).where(eq(reviewLogs.learnerItemId, input.itemId));
+					if (input.reviewLogs.length > 0) {
+						await tx.insert(reviewLogs).values(
+							input.reviewLogs.map((log) => ({
+								id: log.id,
+								attemptId: log.attemptId,
+								learnerItemId: log.learnerItemId,
+								track: log.track,
+								grade: log.grade,
+								stateBefore: log.stateBefore,
+								stateAfter: log.stateAfter,
+								fsrsBefore: log.fsrsBefore,
+								fsrsAfter: log.fsrsAfter,
+								mappingVersion: log.mappingVersion,
+								paramsVersion: log.paramsVersion,
+								fsrsLibVersion: log.fsrsLibVersion,
+								reviewedAt: log.reviewedAt
+							}))
+						);
+					}
+					return {
+						status: 'recorded',
+						attempt: mapAttempt(updatedAttempt),
+						reviewLog: null,
+						item: mapItem(updatedItem)
 					};
 				});
 			} catch (error) {

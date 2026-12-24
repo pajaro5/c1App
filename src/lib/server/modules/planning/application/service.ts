@@ -111,6 +111,54 @@ export interface SyncPlansDelta {
 	hasMore: boolean;
 }
 
+/** H-205 PR3: turno de repaso del bundle offline (una pasada por ítem). */
+export interface OfflineReviewTurnRef {
+	learnerItemId: string;
+	/** Texto de la acepción/estructura para "You moved up…" / one chunk. */
+	label: string;
+	masteryState: PlanningMasteryState;
+	track: 'receptive' | 'productive';
+	family: 'recognition' | 'cued_recall' | 'production';
+	alsoReviewReceptive: boolean;
+}
+
+/** H-205 PR3: base de la sesión offline que planning aporta al bundle. */
+export interface OfflineSessionPlanView {
+	localDay: string;
+	profile: {
+		timezone: string;
+		sessionTargetMinutes: number;
+		sessionsPerWeek: number;
+		sessionDays: number[];
+		newItemsPerDay: number;
+		corePacePerDay: number;
+		phaveBand: number | null;
+	};
+	session: {
+		state: 'in_progress' | 'closing' | 'done';
+		targetMinutes: number;
+		capMinutes: number;
+		/** H-205 PR3: null si la sesión aún no existe (el GET es read-only: no la crea). */
+		startedAt: string | null;
+		offerFinish: boolean;
+		capReached: boolean;
+		sessionClosed: boolean;
+	};
+	reviewTurns: OfflineReviewTurnRef[];
+	encounters: FirstEncounterView[];
+	today: TodayView | null;
+}
+
+export interface CompleteOfflineSessionInput {
+	/** Id de la sesión local (UUID v7 del cliente); solo se usa si hay que crearla. */
+	sessionId?: string | null;
+	startedAt: Date;
+	endedAt: Date;
+	/** Ítem `movedUp` elegido para mañana; debe ser del aprendiz. */
+	chunkForTomorrow?: string | null;
+	receivedAt?: Date;
+}
+
 export interface PlacementResultPlan {
 	status: 'provisional' | 'validated';
 	algorithmVersion: 'plan-v1';
@@ -317,6 +365,25 @@ export interface PlanningService {
 	): Promise<SyncPlansDelta>;
 	/** H-205 pull: estimaciones actuales por destreza (o null) para sync, sin actor. */
 	getEstimatesForSync(learnerId: string): Promise<Record<Skill, PlanningEstimateRecord> | null>;
+	/**
+	 * H-205 PR3: base del bundle de sesión offline (día local, sesión, repasos
+	 * de la cola y fichas FE). No sirve turnos si la sesión ya está en cierre o
+	 * cerrada. Null si no hay plan (bloque 1 incompleto).
+	 */
+	getOfflineSessionPlan(
+		actor: Actor,
+		options?: { now?: Date }
+	): Promise<OfflineSessionPlanView | null>;
+	/**
+	 * H-205 PR3: `session.completed` de una sesión offline. Crea la sesión del
+	 * día local de `startedAt` si no existe y la cierra (idempotente: valores
+	 * máximos de `endedAt`; conserva `one_chunk_item_id`); `chunkForTomorrow`
+	 * debe ser un ítem del aprendiz (si no, `invalid_chunk`).
+	 */
+	completeOfflineSession(
+		learnerId: string,
+		input: CompleteOfflineSessionInput
+	): Promise<{ status: 'accepted' } | { status: 'rejected'; reason: 'invalid_chunk' | 'invalid_session' }>;
 	/** #190 (reset de progreso): borra snapshots, ajustes, completions y sesiones del aprendiz. */
 	deleteLearnerData(learnerId: string): Promise<PlanningLearnerDeletion>;
 	/** H-202: cola diaria (repaso 45 %, nuevos PHaVE si caben; siembra `captured`). */
@@ -1093,6 +1160,143 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				firstEncounter: null,
 				close: null
 			};
+		},
+
+		async getOfflineSessionPlan(actor, options) {
+			ensureAllowed(actor, 'learner.data.read');
+			const window = await ensureWindow(actor.userId);
+			if (!window) return null;
+			const now = options?.now ?? clock.now();
+			const profile = await learner.getProfile(actor.userId);
+			const localDay = localDateInTimezone(now, profile.timezone);
+			// H-205 PR3: READ-ONLY. No crea la sesión ni siembra `captured` (Today no
+			// inicia sesión ni mueve RN-03; H-204/H-207 intactos): usa la sesión
+			// existente (si la hay) y la previsualización read-only de la cola
+			// (`computeQueue`; captured solo existentes). `session.completed` crea/
+			// cierra la sesión cuando el cliente termina.
+			const existingSession = await repository.findPracticeSession(actor.userId, localDay);
+			const targetMinutes = profile.sessionTargetMinutes;
+			const capMinutes = capMinutesFor(targetMinutes);
+			const capSeconds = capSecondsFor(targetMinutes);
+			const elapsedSeconds = existingSession
+				? Math.max(
+						0,
+						Math.floor((now.getTime() - new Date(existingSession.startedAt).getTime()) / 1000)
+					)
+				: 0;
+			const capReached = existingSession !== null && elapsedSeconds >= capSeconds;
+			const closed = existingSession?.closedAt != null;
+			const closing = existingSession?.reviewFinishedAt != null;
+			const state: 'in_progress' | 'closing' | 'done' = closed
+				? 'done'
+				: closing
+					? 'closing'
+					: 'in_progress';
+			const [queue, catalog, placement] = await Promise.all([
+				computeQueue(actor.userId, now, profile),
+				loadPhaveCatalog(),
+				assessment.getPlacementInfo(actor.userId).catch(() => null)
+			]);
+			const reviewTurns: OfflineReviewTurnRef[] = [];
+			const encounters: FirstEncounterView[] = [];
+			if (!closed && !closing) {
+				for (const turn of queue.review) {
+					reviewTurns.push({
+						learnerItemId: turn.learnerItemId,
+						label: turn.displayVerb ?? turn.lemma ?? '',
+						masteryState: turn.masteryState,
+						track: turn.track,
+						family: turn.family,
+						alsoReviewReceptive: turn.alsoReviewReceptive
+					});
+				}
+				for (const turn of queue.firstEncounters) {
+					if (!turn.learnerItemId) continue;
+					const view = await buildFirstEncounterView(turn.senseId, turn.learnerItemId, catalog);
+					if (view) encounters.push(view);
+				}
+			}
+			return {
+				localDay,
+				profile: {
+					timezone: profile.timezone,
+					sessionTargetMinutes: profile.sessionTargetMinutes,
+					sessionsPerWeek: profile.sessionsPerWeek,
+					sessionDays: [...profile.sessionDays],
+					newItemsPerDay: profile.newItemsPerDay,
+					corePacePerDay: profile.corePacePerDay,
+					phaveBand: placement?.phaveBand ?? null
+				},
+				session: {
+					state,
+					targetMinutes,
+					capMinutes,
+					startedAt: existingSession?.startedAt ?? null,
+					offerFinish:
+						existingSession !== null &&
+						!closed &&
+						!closing &&
+						elapsedSeconds >= targetMinutes * 60,
+					capReached,
+					sessionClosed: closed
+				},
+				reviewTurns,
+				encounters,
+				// H-205 PR3: el bundle cubre la sesión; las tareas guiadas H-108 de
+				// Today siguen siendo online (R1). Se deja el campo por estabilidad.
+				today: null
+			};
+		},
+
+		async completeOfflineSession(learnerId, input) {
+			const learnerIdSafe = typeof learnerId === 'string' ? learnerId.trim() : '';
+			if (!PLANNING_UUID_PATTERN.test(learnerIdSafe)) {
+				return { status: 'rejected' as const, reason: 'invalid_session' as const };
+			}
+			const started = input.startedAt instanceof Date ? input.startedAt : new Date(String(input.startedAt));
+			const ended = input.endedAt instanceof Date ? input.endedAt : new Date(String(input.endedAt));
+			if (
+				Number.isNaN(started.getTime()) ||
+				Number.isNaN(ended.getTime()) ||
+				ended.getTime() < started.getTime()
+			) {
+				return { status: 'rejected' as const, reason: 'invalid_session' as const };
+			}
+			const chunk = typeof input.chunkForTomorrow === 'string' ? input.chunkForTomorrow.trim() : '';
+			if (chunk.length > 0) {
+				if (!PLANNING_UUID_PATTERN.test(chunk)) {
+					return { status: 'rejected' as const, reason: 'invalid_chunk' as const };
+				}
+				const items = await learner.listLearnerItems(learnerIdSafe);
+				if (!items.some((item) => item.id === chunk)) {
+					return { status: 'rejected' as const, reason: 'invalid_chunk' as const };
+				}
+			}
+			const profile = await learner.getProfile(learnerIdSafe);
+			const localDay = localDateInTimezone(started, profile.timezone);
+			const receivedAt = input.receivedAt ?? clock.now();
+			let session = await repository.findPracticeSession(learnerIdSafe, localDay);
+			if (!session) {
+				const candidateId =
+					typeof input.sessionId === 'string' ? input.sessionId.trim() : '';
+				const sessionId = PLANNING_UUID_PATTERN.test(candidateId) ? candidateId : ids.next();
+				session = await repository.createPracticeSessionIfAbsent({
+					id: sessionId,
+					learnerId: learnerIdSafe,
+					localDay,
+					startedAt: started.toISOString(),
+					createdAt: receivedAt.toISOString()
+				});
+			}
+			const maxIso = (current: string | null, next: string): string =>
+				current !== null && current > next ? current : next;
+			await repository.updatePracticeSession(learnerIdSafe, localDay, {
+				lastActiveAt: maxIso(session.lastActiveAt, ended.toISOString()),
+				closedAt: maxIso(session.closedAt, ended.toISOString()),
+				reviewFinishedAt: maxIso(session.reviewFinishedAt, ended.toISOString()),
+				oneChunkItemId: session.oneChunkItemId ?? (chunk.length > 0 ? chunk : null)
+			});
+			return { status: 'accepted' as const };
 		},
 
 		async finishPractice(actor, options) {

@@ -28,6 +28,8 @@ export interface SyncHttpDeps {
 	describeMissingSession(rawToken: string | null): Promise<'session_expired' | 'session_revoked'>;
 	push(learnerId: string, body: unknown): Promise<SyncPushResult>;
 	pull(learnerId: string, cursor: number): Promise<SyncPullResult>;
+	/** H-205 PR3: bundle de sesión offline; null = sin plan (404). */
+	offlineSession?: (learnerId: string) => Promise<unknown>;
 }
 
 const JSON_HEADERS = { 'cache-control': 'no-store' } as const;
@@ -108,5 +110,26 @@ export function createSyncHttpHandlers(deps: SyncHttpDeps) {
 		}
 	}
 
-	return { push, pull };
+	/**
+	 * H-205 PR3: `GET /api/v1/sync/offline-session`. Misma sesión/rol/origen que
+	 * push/pull; 404 `not_found` si no hay plan; `no-store`.
+	 */
+	async function offlineSession(event: SyncHttpEvent): Promise<Response> {
+		const auth = await authenticate(event, deps);
+		if ('response' in auth) return auth.response;
+		const origin = originProblem(event);
+		if (origin) return origin;
+		if (!deps.offlineSession) return problem(404, 'not_found');
+		try {
+			const result = await deps.offlineSession(auth.actor.userId);
+			if (result === null) return problem(404, 'not_found');
+			return json(result, { headers: JSON_HEADERS });
+		} catch (caught) {
+			if (caught instanceof SyncRuleError) return problem(400, caught.code);
+			console.error('[sync] offline-session falló');
+			return problem(500, 'internal_error');
+		}
+	}
+
+	return { push, pull, offlineSession };
 }

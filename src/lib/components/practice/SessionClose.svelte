@@ -15,9 +15,15 @@
     /** Error de ?/close (chunk_required | invalid_chunk | unknown). */
     errorCode?: string | null;
     formValues?: { chunkId?: string | null } | null;
+    /** H-205 PR3: cierre offline; encola session.completed sin llamar al servidor. */
+    offline?: {
+      onSubmit: (
+        chunkId: string | null
+      ) => Promise<{ ok: true } | { ok: false; error: 'chunk_required' | 'invalid_chunk' | 'unknown' }>;
+    } | null;
   }
 
-  let { close, errorCode = null, formValues = null }: Props = $props();
+  let { close, errorCode = null, formValues = null, offline = null }: Props = $props();
 
   const closeCopy = copy.practice.close;
   const stateLabels = copy.practice.states as Record<string, string>;
@@ -101,7 +107,25 @@
     }
     clientError = null;
     pending = true;
-    if (choices.length > 0 && selected) formData.set('chunkId', selected);
+    const chunkId = choices.length > 0 && selected ? selected : null;
+    if (offline) {
+      cancel();
+      void (async () => {
+        try {
+          const outcome = await offline.onSubmit(chunkId);
+          if (!outcome.ok) {
+            clientError = closeErrorText(outcome.error) ?? closeCopy.errors.chunkRequired;
+            focusFirstInvalid();
+          }
+        } catch {
+          clientError = closeErrorText('unknown') ?? closeCopy.errors.chunkRequired;
+        } finally {
+          pending = false;
+        }
+      })();
+      return;
+    }
+    if (chunkId) formData.set('chunkId', chunkId);
     return async ({ result, update }) => {
       try {
         if (result.type === 'failure') {

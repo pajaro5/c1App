@@ -94,6 +94,9 @@ const fakePlanning: CreateSyncForOptions['planning'] = {
 	},
 	async getEstimatesForSync() {
 		return null;
+	},
+	async completeOfflineSession() {
+		return { status: 'accepted' as const };
 	}
 };
 
@@ -367,11 +370,12 @@ describe('H-205 · push/pull e idempotencia', () => {
 
 		// Rechazos por validación: no crean intentos ni marcan la mutación.
 		const before = await attemptCounts(learnerId);
+		// PR3 añadió session.completed; placement.block_completed sigue fuera de R1.
 		const unsupported = {
 			mutation_id: randomUUID(),
-			type: 'session.completed',
+			type: 'placement.block_completed',
 			occurred_at: MON_9,
-			payload: { session_id: randomUUID(), started_at: MON_9, ended_at: MON_9 }
+			payload: { placement_session_id: randomUUID(), block: 'vocab' }
 		};
 		const badPayload = attemptMutation(itemId, { occurredAt: MON_9 });
 		(badPayload.payload as { attempt: Record<string, unknown> }).attempt.family = 'invented';

@@ -6,13 +6,16 @@
  * públicos; nunca HTML con datos ni respuestas de la API.
  *
  * - Precache (versión por build): assets propios con hash, fuentes, iconos,
- *   manifest y el shell genérico `/offline-shell`. El precache del build
- *   anterior se borra al activar; la caché de contenido se conserva.
+ *   manifest y `/offline-shell` (H-205 PR3: bootstrapper de la app local
+ *   desde IndexedDB en rutas de aprendiz, y shell genérico para consolas/auth
+ *   o sin sesión local). El precache del build anterior se borra al activar;
+ *   la caché de contenido se conserva.
  * - Navegación de aprendiz: NetworkFirst (3 s) sin guardar HTML; si no hay red
- *   o se agota el tiempo, responde el shell `/offline-shell` precacheado.
+ *   o se agota el tiempo, responde `/offline-shell` precacheado. El HTML del
+ *   shell es público y no lleva datos; la app local los lee de IndexedDB.
  * - Navegación `/tutor/**`, `/admin/**`, `/auth/**`: NetworkOnly (sin red, el
- *   shell genérico "This area needs a connection."). `/api/**`: NetworkOnly,
- *   nunca en caché.
+ *   mismo shell, que pinta "This area needs a connection."). `/api/**`:
+ *   NetworkOnly, nunca en caché.
  * - `/content/**`: CacheFirst (máx. 300 entradas, 30 días), público.
  * - No intercepta POST ni otros métodos; no cachea respuestas con datos.
  * - Actualizaciones: el SW nuevo espera (`waiting`) y solo se activa con
@@ -171,6 +174,15 @@ self.addEventListener('install', (event) => {
       const failed = urls.filter((_, index) => outcomes[index].status === 'rejected');
       if (failed.length > 0) {
         console.warn(`[sw] precache parcial (${BUILD_VERSION}): ${failed.join(', ')}`);
+      }
+      // H-205 PR3: `/offline-shell` es el bootstrapper de la app local (Today,
+      // práctica, progreso) y del shell genérico; sin él no hay arranque
+      // offline. Si no se pudo precachear, el install falla y el navegador
+      // reintenta (no se activa un SW sin shell). El resto de assets es
+      // tolerante: se reintentan en runtime.
+      const shellIndex = urls.indexOf(OFFLINE_SHELL_URL);
+      if (shellIndex >= 0 && outcomes[shellIndex].status === 'rejected') {
+        throw new Error(`no se pudo precachear ${OFFLINE_SHELL_URL}`);
       }
       // Sin skipWaiting: una actualización se queda en `waiting` hasta que la
       // app recibe el OK del estudiante y manda SKIP_WAITING. En la primera

@@ -2,6 +2,7 @@
   import { afterNavigate } from '$app/navigation';
   import {
     isPublicSyncPath,
+    refreshOfflineBundle,
     requestSync,
     resetSyncAtSignIn,
     startSyncController,
@@ -28,6 +29,14 @@
     const state = syncStatus.get().state;
     if (state === 'idle' || state === 'revoked' || state === 'expired' || state === 'not_learner') {
       void requestSync();
+    }
+    // El bundle offline (cola/fichas/Today) se refresca al entrar en Today o
+    // Practice con red; sin red la función sale sin hacer nada.
+    if (
+      window.location.pathname === '/app/today' ||
+      window.location.pathname === '/app/practice'
+    ) {
+      void refreshOfflineBundle();
     }
   });
 </script>

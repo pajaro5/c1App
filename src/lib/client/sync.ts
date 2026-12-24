@@ -26,21 +26,27 @@ import {
 import {
   clearLastUserId,
   clearLostAnswers,
+  clearPendingRevoke,
   createDexieSyncStore,
+  deleteUserCaches,
   deleteUserDatabase,
   enqueueMutation,
   forgetUser,
   getLastUserId,
   getUserMeta,
   getUserSyncCounts,
+  listPendingRevokes,
   listRejectedAnswers,
   recordLostAnswers,
+  recordPendingRevoke,
   rememberLearner,
   renewValidation,
   requestPersistentStorage,
+  saveOfflineBundle,
   type LearnerIdentityInput,
   type OutboxMutationInput
 } from './db';
+import { parseOfflineBundle } from './offline-core';
 
 export const syncStatus = createSyncStatusStore();
 
@@ -54,6 +60,7 @@ type IdentityLookup =
   | { kind: 'error' };
 
 let started = false;
+let authChannel: BroadcastChannel | null = null;
 let booted = false;
 let bootOffline = false;
 let activeRole: string | null = null;
@@ -196,6 +203,16 @@ async function boot(): Promise<boolean> {
   }
 
   const lookup = await lookupIdentity();
+  // Cierre de sesión sin red con pendientes (pwa §4.2): si este usuario tiene
+  // un `pendingRevoke`, se revoca su sesión antes de abrir/crear nada.
+  if (lookup.kind === 'learner' || lookup.kind === 'not_learner') {
+    const signedOut = await processPendingRevokeForIdentity(lookup.identity.userId);
+    if (signedOut) {
+      setStatus({ ...INITIAL_SYNC_STATUS });
+      if (window.location.pathname !== '/sign-in') window.location.assign('/sign-in');
+      return false;
+    }
+  }
   switch (lookup.kind) {
     case 'learner': {
       const now = Date.now();
@@ -300,6 +317,174 @@ async function handleRevoked(): Promise<void> {
   }
 }
 
+/**
+ * `POST /account?/signout` sin enhancement (FormData, same-origin): revoca la
+ * sesión actual del servidor. Cualquier respuesta HTTP cuenta como atendida;
+ * un fallo de red conserva `pendingRevoke` para el siguiente arranque online.
+ */
+async function postSignOutAction(): Promise<boolean> {
+  try {
+    const response = await fetch('/account?/signout', {
+      method: 'POST',
+      body: new FormData(),
+      credentials: 'same-origin',
+      redirect: 'follow'
+    });
+    return Boolean(response);
+  } catch {
+    return false;
+  }
+}
+
+/** Atiende el `pendingRevoke` del usuario que acaba de validarse con `/me`. */
+async function processPendingRevokeForIdentity(identityUserId: string): Promise<boolean> {
+  if (!isOnline()) return false;
+  let pending: Array<{ userId: string; requestedAt: number }>;
+  try {
+    pending = await listPendingRevokes();
+  } catch {
+    return false;
+  }
+  if (!pending.some((entry) => entry.userId === identityUserId)) return false;
+  const done = await postSignOutAction();
+  if (!done) return false;
+  await clearPendingRevoke(identityUserId);
+  clearIdentityInMemory();
+  return true;
+}
+
+/**
+ * En rutas públicas (p. ej. `/sign-in` tras un cierre offline) se atiende un
+ * `pendingRevoke` pendiente: si la cookie actual es de ese usuario, se revoca
+ * su sesión con `POST /account?/signout`; si no hay sesión, se descarta (ya no
+ * hay nada que revocar). Sin `pendingRevoke` no hace ninguna petición.
+ */
+export async function processPendingRevokeOnPublic(): Promise<void> {
+  if (typeof window === 'undefined' || !isOnline()) return;
+  let pending: Array<{ userId: string; requestedAt: number }>;
+  try {
+    pending = await listPendingRevokes();
+  } catch {
+    return;
+  }
+  if (pending.length === 0) return;
+  try {
+    const me = await fetch('/api/v1/me', {
+      headers: { accept: 'application/json' },
+      credentials: 'same-origin'
+    });
+    if (me.status === 401) {
+      for (const entry of pending) await clearPendingRevoke(entry.userId);
+      return;
+    }
+    if (!me.ok) return;
+    const body: unknown = await me.json();
+    const uid =
+      body && typeof body === 'object'
+        ? ((body as { user?: { id?: unknown } }).user?.id ?? null)
+        : null;
+    if (typeof uid !== 'string') return;
+    for (const entry of pending) {
+      if (entry.userId !== uid) await clearPendingRevoke(entry.userId);
+    }
+    if (!pending.some((entry) => entry.userId === uid)) return;
+    const done = await postSignOutAction();
+    if (done) {
+      await clearPendingRevoke(uid);
+      if (window.location.pathname !== '/sign-in') window.location.assign('/sign-in');
+    }
+  } catch {
+    /* red: se reintenta en el próximo arranque online */
+  }
+}
+
+/**
+ * Cierre de sesión sin red (pwa-seguridad.md §4.2): guarda `pendingRevoke`,
+ * borra `c1app-<id>` y su entrada en `c1app-meta`, limpia cachés de usuario,
+ * avisa a otras pestañas por `BroadcastChannel('c1app-auth')` y va a /sign-in.
+ */
+export async function offlineSignOut(): Promise<void> {
+  const id = userId ?? (await getLastUserId());
+  if (id) {
+    await recordPendingRevoke(id, Date.now());
+    await deleteUserDatabase(id);
+    await clearLostAnswers(id);
+    await forgetUser(id);
+    await deleteUserCaches(id);
+    try {
+      const channel = new BroadcastChannel('c1app-auth');
+      channel.postMessage({ type: 'sign-out', userId: id });
+      channel.close();
+    } catch {
+      /* sin BroadcastChannel */
+    }
+  }
+  clearIdentityInMemory();
+  resetRetry();
+  retryAttempt = 0;
+  syncStatus.set({ ...INITIAL_SYNC_STATUS });
+  if (typeof window !== 'undefined' && window.location.pathname !== '/sign-in') {
+    window.location.assign('/sign-in');
+  }
+}
+
+/**
+ * Descarga y cachea `GET /api/v1/sync/offline-session` (cola/fichas/Today).
+ * Se llama al sincronizar y al navegar online por Today/Practice.
+ * H-205 PR3: solo en esas dos rutas; en placement/app/account/etc. no se pide
+ * (el endpoint genera la sesión/cola y en placement bloqueaba `networkidle`).
+ * Sin red o sin plan no hace nada; 401 se delega al manejo de sesión de PR2.
+ */
+const OFFLINE_BUNDLE_ROUTES = new Set(['/app/today', '/app/practice']);
+
+export async function refreshOfflineBundle(): Promise<void> {
+  if (typeof window === 'undefined' || !isOnline()) return;
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (isPublicSyncPath(pathname) || !OFFLINE_BUNDLE_ROUTES.has(pathname)) return;
+  const id = userId ?? (await getLastUserId());
+  if (!id) return;
+  let response: Response;
+  try {
+    response = await fetch('/api/v1/sync/offline-session', {
+      headers: { accept: 'application/json' },
+      credentials: 'same-origin'
+    });
+  } catch {
+    return;
+  }
+  if (response.status === 401) {
+    const code = await readProblemCode(response);
+    if (code === 'session_revoked') {
+      await handleRevoked();
+    } else {
+      clearIdentityInMemory();
+      setStatus({ state: 'expired', error: null });
+    }
+    return;
+  }
+  if (!response.ok) return;
+  let raw: unknown;
+  try {
+    raw = await response.json();
+  } catch {
+    return;
+  }
+  const bundle = parseOfflineBundle(raw);
+  if (!bundle) return;
+  try {
+    await saveOfflineBundle(id, bundle);
+    // H-205 PR3: marca estable para e2e (el bundle ya está en Dexie).
+    document.documentElement.dataset.offlineBundle = bundle.localDay;
+  } catch {
+    delete document.documentElement.dataset.offlineBundle;
+    /* sin IndexedDB o cuota: no es bloqueante */
+  }
+  if (bundle.serverTime) {
+    const ts = Date.parse(bundle.serverTime);
+    if (Number.isFinite(ts)) await renewValidation(id, ts);
+  }
+}
+
 async function doSync(): Promise<void> {
   if (!booted || bootOffline || !store || !userId || activeRole !== 'learner') {
     const ready = await boot();
@@ -313,6 +498,16 @@ async function doSync(): Promise<void> {
     return;
   }
 
+  // Si quedó un cierre de sesión offline pendiente de revocar, se atiende antes
+  // de seguir sincronizando (no debe subirse nada de una sesión ya cerrada).
+  if (userId) {
+    const signedOut = await processPendingRevokeForIdentity(userId);
+    if (signedOut) {
+      if (window.location.pathname !== '/sign-in') window.location.assign('/sign-in');
+      return;
+    }
+  }
+
   await refreshFromDb({ state: 'syncing', error: null });
   const result = await runSync({
     store,
@@ -324,8 +519,11 @@ async function doSync(): Promise<void> {
   switch (result.kind) {
     case 'synced': {
       retryAttempt = 0;
-      await renewValidation(userId, Date.now());
+      const serverNow = result.serverTime ? Date.parse(result.serverTime) : Number.NaN;
+      await renewValidation(userId, Number.isFinite(serverNow) ? serverNow : Date.now());
       await refreshFromDb({ state: 'synced', error: null });
+      // Refresca el bundle offline (cola/fichas/Today) tras sincronizar.
+      void refreshOfflineBundle();
       return;
     }
     case 'offline': {
@@ -400,6 +598,21 @@ export function startSyncController(): void {
   started = true;
   window.addEventListener('online', handleOnline);
   window.addEventListener('offline', handleOffline);
+  // Otra pestaña cerró sesión sin red (pwa §4.2.4): esta se va a /sign-in.
+  try {
+    authChannel = new BroadcastChannel('c1app-auth');
+    authChannel.onmessage = (event: MessageEvent) => {
+      const data = event.data as { type?: unknown } | null;
+      if (!data || data.type !== 'sign-out') return;
+      clearIdentityInMemory();
+      resetRetry();
+      retryAttempt = 0;
+      syncStatus.set({ ...INITIAL_SYNC_STATUS });
+      if (window.location.pathname !== '/sign-in') window.location.assign('/sign-in');
+    };
+  } catch {
+    authChannel = null;
+  }
   intervalTimer = setInterval(() => {
     if (isOnline()) void requestSync();
   }, SYNC_INTERVAL_MS);
@@ -466,6 +679,8 @@ export function resetSyncAtSignIn(): void {
   resetRetry();
   retryAttempt = 0;
   syncStatus.set({ ...INITIAL_SYNC_STATUS });
+  // Si quedó un cierre de sesión sin red, se revoca ahora que hay red.
+  void processPendingRevokeOnPublic();
 }
 
 /** Rechazados del usuario activo (para la lista visible de Account). */

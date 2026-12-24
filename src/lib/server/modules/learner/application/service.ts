@@ -21,6 +21,7 @@ import {
 	ZERO_CONSECUTIVE_AGAIN,
 	type ConsecutiveAgain,
 	type ItemOrigin,
+	MASTERY_ORDER,
 	type MasteryState,
 	type ProgressionState,
 	type RepertoireCounts,
@@ -28,8 +29,11 @@ import {
 } from '../domain/learner';
 import {
 	applyAttemptProgression,
+	gradeForEvaluation,
+	isEvaluationCategory,
 	isFamilyAllowedForState,
 	isAttemptGrade,
+	isGradeAllowedForFamily,
 	practiceTrackForDueTracks,
 	type AttemptGrade
 } from '../domain/attempts';
@@ -65,7 +69,9 @@ import { LearnerRuleError } from './errors';
 import type {
 	AttemptListFilter,
 	AttemptRecord,
+	AttemptEvaluation,
 	Clock,
+	EvaluationCategory,
 	IdGenerator,
 	LearnerAttemptResult,
 	LearnerItemRecord,
@@ -328,6 +334,36 @@ export interface SyncAttemptsDelta {
 /** H-205: resultado de aplicar una mutación de intento/primer encuentro. */
 export interface SyncApplyOutcome {
 	duplicate: boolean;
+}
+
+/** H-205 PR3: resultado de evaluar un intento pending (idempotente). */
+export type EvaluatePendingOutcome = 'applied' | 'not_pending' | 'not_found' | 'invalid';
+
+/** H-205 PR3: veredicto del evaluador para un intento pending. */
+export interface PendingEvaluationVerdict {
+	category: EvaluationCategory;
+	detected?: boolean;
+	evaluator: string;
+	version: string;
+}
+
+/**
+ * H-205 PR3: simulación (sin persistir) de un intento determinista sobre un
+ * ítem, para que el bundle offline dé el estado local tras cada nota posible.
+ */
+export interface AttemptOutcomePreview {
+	grade: AttemptGrade;
+	stateBefore: MasteryState;
+	stateAfter: MasteryState;
+	movedUp: boolean;
+	item: {
+		masteryState: MasteryState;
+		receptiveFsrs: StoredFsrsCard | null;
+		productiveFsrs: StoredFsrsCard | null;
+		advanceDays: string[];
+		consecutiveAgain: ConsecutiveAgain;
+		version: number;
+	};
 }
 
 export interface FirstEncounterOutcome {
@@ -1617,40 +1653,74 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 				// R1 solo tiene map-v1; un intento de otra versión no se puede rehacer.
 				throw new LearnerRuleError('invalid_attempt');
 			}
-			if (!isFamilyAllowedForState(state, family)) {
-				throw new LearnerRuleError('invalid_state_transition');
-			}
+			// H-205 PR3: un intento evaluado usa la nota de su categoría (no map-v1);
+			// en free_production manda la detección: true → good (transferencia),
+			// false → again como fallo productivo (sin transferir; se progresa con
+			// semántica de `production` para no disparar applyTransferDetection).
 			let grade: AttemptGrade;
-			if (family === 'free_production') {
-				if (result?.detected === true) grade = 'good';
-				else if (isAttemptGrade(result?.grade)) grade = result.grade;
-				else throw new LearnerRuleError('invalid_attempt');
-			} else if (typeof result?.correct === 'boolean') {
-				const mappingFamily: MappingFamily =
-					family === 'recognition'
-						? 'recognition'
-						: family === 'cued_recall'
-							? 'cued_recall'
-							: 'production';
-				grade = mapAttemptToGrade(mappingFamily, {
-					correct: result.correct,
-					latencyMs: result.latencyMs ?? null,
-					hintsUsed: result.hintsUsed ?? null,
-					secondAttempt: result.secondAttempt ?? null,
-					minorErrorAccepted: result.minorErrorAccepted ?? null
-				});
-			} else if (isAttemptGrade(result?.grade)) {
-				grade = result.grade;
+			let progression: ReturnType<typeof applyAttemptProgression>;
+			const evaluation = result?.evaluation;
+			if (evaluation !== undefined) {
+				if (!isEvaluationCategory(evaluation.category)) {
+					throw new LearnerRuleError('invalid_attempt');
+				}
+				if (family !== 'production' && family !== 'free_production') {
+					throw new LearnerRuleError('invalid_attempt');
+				}
+				if (family === 'free_production' && typeof evaluation.detected !== 'boolean') {
+					throw new LearnerRuleError('invalid_attempt');
+				}
+				if (!isFamilyAllowedForState(state, family)) {
+					throw new LearnerRuleError('invalid_state_transition');
+				}
+				grade = gradeForEvaluation(family, evaluation.category, evaluation.detected);
+				const progressionFamily =
+					family === 'free_production' && evaluation.detected !== true
+						? 'production'
+						: family;
+				const localDayEval = localDateInTimezone(attempt.occurredAt, timeZone);
+				progression = applyAttemptProgression(
+					{ masteryState: state, advanceDays, consecutiveAgain },
+					progressionFamily,
+					grade,
+					localDayEval
+				);
 			} else {
-				throw new LearnerRuleError('invalid_attempt');
+				if (!isFamilyAllowedForState(state, family)) {
+					throw new LearnerRuleError('invalid_state_transition');
+				}
+				if (family === 'free_production') {
+					if (result?.detected === true) grade = 'good';
+					else if (isAttemptGrade(result?.grade)) grade = result.grade;
+					else throw new LearnerRuleError('invalid_attempt');
+				} else if (typeof result?.correct === 'boolean') {
+					const mappingFamily: MappingFamily =
+						family === 'recognition'
+							? 'recognition'
+							: family === 'cued_recall'
+								? 'cued_recall'
+								: 'production';
+					grade = mapAttemptToGrade(mappingFamily, {
+						correct: result.correct,
+						latencyMs: result.latencyMs ?? null,
+						hintsUsed: result.hintsUsed ?? null,
+						secondAttempt: result.secondAttempt ?? null,
+						minorErrorAccepted: result.minorErrorAccepted ?? null
+					});
+				} else if (isAttemptGrade(result?.grade)) {
+					grade = result.grade;
+				} else {
+					throw new LearnerRuleError('invalid_attempt');
+				}
+				const localDay = localDateInTimezone(attempt.occurredAt, timeZone);
+				progression = applyAttemptProgression(
+					{ masteryState: state, advanceDays, consecutiveAgain },
+					family,
+					grade,
+					localDay
+				);
 			}
 			const localDay = localDateInTimezone(attempt.occurredAt, timeZone);
-			const progression = applyAttemptProgression(
-				{ masteryState: state, advanceDays, consecutiveAgain },
-				family,
-				grade,
-				localDay
-			);
 			const track = familyTrack(family);
 			const cardBefore = track === 'receptive' ? receptive : productive;
 			if (!cardBefore) throw new LearnerRuleError('invalid_state_transition');
@@ -1987,6 +2057,215 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		};
 	}
 
+	// -----------------------------------------------------------------------
+	// H-205 PR3 · pending evaluation y preview de outcomes offline
+	// -----------------------------------------------------------------------
+
+	/**
+	 * H-205 PR3 (srs.md §4.4): intentos `pending_evaluation` del aprendiz en
+	 * orden (`occurred_at`, `id`), listos para evaluar al sincronizar.
+	 */
+	async function listPendingEvaluationAttempts(
+		learnerId: string,
+		options: { limit?: number } = {}
+	): Promise<AttemptView[]> {
+		const learner = assertLearnerId(learnerId);
+		const limit = Math.min(500, Math.max(1, Math.floor(options.limit ?? 500)));
+		const rows = await repository.listPendingAttempts(learner, limit);
+		return rows.map(toAttemptView);
+	}
+
+	/**
+	 * H-205 PR3: evalúa un intento pending y aplica su efecto con el replay §4
+	 * (todos los intentos del ítem en orden; ReviewLogs regenerados). Hasta
+	 * evaluar, el intento no toca FSRS/estado ni tiene ReviewLog.
+	 *
+	 * - Idempotente: si el intento ya no está pending → `not_pending`; si no
+	 *   existe (u otro aprendiz) → `not_found`.
+	 * - `invalid`: la categoría/detección no valen para la familia, o la
+	 *   secuencia resultante no es válida para el replay → **el intento sigue
+	 *   pending** y no se toca el estado (se reintentará en otro sync).
+	 * - `stale` por concurrencia (ítem o intento cambiaron) → reintenta hasta 3.
+	 */
+	async function applyEvaluatedAttempt(
+		learnerId: string,
+		input: { attemptId: string; verdict: PendingEvaluationVerdict }
+	): Promise<EvaluatePendingOutcome> {
+		const learner = assertLearnerId(learnerId);
+		if (typeof input.attemptId !== 'string' || !UUID_PATTERN.test(input.attemptId)) {
+			throw new LearnerRuleError('invalid_attempt');
+		}
+		const verdict = input.verdict;
+		if (!verdict || !isEvaluationCategory(verdict.category)) {
+			throw new LearnerRuleError('invalid_attempt');
+		}
+		const timeZone = await timezoneFor(learner);
+		for (let loop = 0; loop < 3; loop += 1) {
+			const existing = await repository.findAttemptById(learner, input.attemptId);
+			if (!existing || existing.attempt.learnerId !== learner) return 'not_found';
+			const attempt = existing.attempt;
+			if (attempt.result?.pendingEvaluation !== true) return 'not_pending';
+			if (!attempt.learnerItemId) return 'invalid';
+			const family = attempt.family;
+			if (family !== 'production' && family !== 'free_production') return 'invalid';
+			if (family === 'free_production' && typeof verdict.detected !== 'boolean') {
+				return 'invalid';
+			}
+			const item = await repository.findItemById(learner, attempt.learnerItemId);
+			if (!item) return 'invalid';
+			const detected = family === 'free_production' ? verdict.detected === true : undefined;
+			const grade = gradeForEvaluation(family, verdict.category, detected);
+			const evaluation: AttemptEvaluation = {
+				category: verdict.category,
+				...(detected !== undefined ? { detected } : {}),
+				evaluator: verdict.evaluator,
+				version: verdict.version
+			};
+			const evaluatedResult: LearnerAttemptResult = {
+				correct: grade !== 'again',
+				grade,
+				latencyMs: null,
+				hintsUsed: 0,
+				secondAttempt: false,
+				minorErrorAccepted: family !== 'free_production' && verdict.category === 'minor_error',
+				...(detected !== undefined ? { detected } : {}),
+				pendingEvaluation: false,
+				evaluation,
+				...(attempt.result?.alsoReviewReceptive !== undefined
+					? { alsoReviewReceptive: attempt.result.alsoReviewReceptive }
+					: {})
+			};
+			const itemAttempts = await repository.listAttempts(learner, {
+				itemIds: [item.id],
+				limit: 500
+			});
+			if (itemAttempts.length > 500 || !itemAttempts.some((a) => a.id === attempt.id)) {
+				return 'invalid';
+			}
+			const updatedAttempts = itemAttempts.map((a) =>
+				a.id === attempt.id ? { ...a, result: evaluatedResult } : a
+			);
+			const existingLogs = await repository.listReviewLogs(learner, { itemId: item.id });
+			const receivedAt = now();
+			let replay: ReplayOutcome;
+			try {
+				replay = await replayItemFromAttempts({
+					item,
+					attempts: updatedAttempts,
+					timeZone,
+					existingReviewLogs: existingLogs,
+					receivedAt
+				});
+			} catch (caught) {
+				if (caught instanceof LearnerRuleError) return 'invalid';
+				throw caught;
+			}
+			const recorded = await repository.evaluateAttemptWithReplay({
+				learnerId: learner,
+				attemptId: attempt.id,
+				itemId: item.id,
+				result: evaluatedResult,
+				expectedVersion: item.version,
+				update: {
+					masteryState: replay.masteryState,
+					receptiveFsrs: replay.receptiveFsrs,
+					productiveFsrs: replay.productiveFsrs,
+					advanceDays: replay.advanceDays,
+					consecutiveAgain: replay.consecutiveAgain,
+					version: item.version + 1,
+					updatedAt: receivedAt
+				},
+				reviewLogs: replay.reviewLogs
+			});
+			if (recorded.status === 'stale') continue;
+			if (recorded.status === 'conflict') return 'invalid';
+			return 'applied';
+		}
+		return 'invalid';
+	}
+
+	/**
+	 * H-205 PR3: simula, sin persistir, el efecto de un intento determinista
+	 * (reconocimiento/recuerdo) con cada nota posible sobre el ítem actual.
+	 * Lo usa el bundle offline para dar `outcomes[grade].item` y `movedUp`.
+	 * Mismo cálculo que `recordAttempt` (map-v1 ya aplicado por el llamador;
+	 * aquí la nota es la entrada): FSRS, avance, rachas, productiva nueva,
+	 * `alsoReviewReceptive` con tope `good`.
+	 */
+	async function previewAttemptOutcomes(
+		learnerId: string,
+		input: {
+			learnerItemId: string;
+			family: AttemptInputFamily;
+			grades: readonly AttemptGrade[];
+			occurredAt: Date;
+			alsoReviewReceptive?: boolean;
+		}
+	): Promise<AttemptOutcomePreview[]> {
+		const learner = assertLearnerId(learnerId);
+		const item = await repository.findItemById(learner, input.learnerItemId);
+		if (!item || item.masteryState === 'captured') return [];
+		if (!isFamilyAllowedForState(item.masteryState, input.family)) return [];
+		if (Number.isNaN(input.occurredAt.getTime())) return [];
+		const track = familyTrack(input.family);
+		const cardBefore = track === 'receptive' ? item.receptiveFsrs : item.productiveFsrs;
+		if (!cardBefore) return [];
+		const timeZone = await timezoneFor(learner);
+		const localDay = localDateInTimezone(input.occurredAt, timeZone);
+		const previews: AttemptOutcomePreview[] = [];
+		for (const grade of input.grades) {
+			if (!isGradeAllowedForFamily(input.family, grade)) continue;
+			const progression = applyAttemptProgression(
+				{
+					masteryState: item.masteryState,
+					advanceDays: item.advanceDays,
+					consecutiveAgain: item.consecutiveAgain
+				},
+				input.family,
+				grade,
+				localDay
+			);
+			const reviewed = await reviewFsrsCard(cardBefore, grade, input.occurredAt, fsrsOptions);
+			let receptiveFsrs = item.receptiveFsrs;
+			let productiveFsrs = item.productiveFsrs;
+			if (track === 'receptive') receptiveFsrs = reviewed;
+			else productiveFsrs = reviewed;
+			if (track === 'productive' && item.receptiveFsrs && input.alsoReviewReceptive) {
+				const capped: AttemptGrade = grade === 'easy' ? 'good' : grade;
+				receptiveFsrs = await reviewFsrsCard(
+					item.receptiveFsrs,
+					capped,
+					input.occurredAt,
+					fsrsOptions
+				);
+			}
+			if (progression.createProductiveCard) {
+				productiveFsrs = await newFsrsCard(input.occurredAt, {
+					enableFuzz,
+					cardId: `${item.id}:productive`
+				});
+			}
+			if (progression.clearProductiveCard) productiveFsrs = null;
+			const stateAfter = progression.masteryState;
+			const movedUp = MASTERY_ORDER[stateAfter] > MASTERY_ORDER[item.masteryState];
+			previews.push({
+				grade,
+				stateBefore: item.masteryState,
+				stateAfter,
+				movedUp,
+				item: {
+					masteryState: stateAfter,
+					receptiveFsrs,
+					productiveFsrs,
+					advanceDays: [...progression.advanceDays],
+					consecutiveAgain: { ...progression.consecutiveAgain },
+					version: item.version + 1
+				}
+			});
+		}
+		return previews;
+	}
+
 	/**
 	 * #190 (reset de progreso): borra attempts, review_logs, ítems y perfil del
 	 * aprendiz en una transacción. No es un caso de uso HTTP directo: lo llama
@@ -2031,6 +2310,10 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		applySyncFirstEncounter,
 		listChangedItemsSince,
 		listChangedAttemptsSince,
+		// H-205 PR3 · pending evaluation y preview de outcomes offline
+		listPendingEvaluationAttempts,
+		applyEvaluatedAttempt,
+		previewAttemptOutcomes,
 		// #190 (reset de progreso; orquestado por learner-reset)
 		deleteLearnerData
 	};

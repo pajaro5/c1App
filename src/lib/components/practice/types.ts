@@ -71,6 +71,11 @@ export interface ActivityFeedback {
   explanation?: string | null;
   state?: string;
   movedUp?: boolean;
+  /**
+   * H-205 PR3: en modo offline la producción abierta se guarda como pending
+   * evaluation (sin nota ni FSRS hasta que el servidor la evalúe al sincronizar).
+   */
+  pendingEvaluation?: boolean;
 }
 
 export interface PracticeProgress {

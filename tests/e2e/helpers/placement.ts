@@ -27,7 +27,11 @@ export async function signInWithMagicLink(page: Page, email: string): Promise<vo
   const summary = await waitForNewMessageTo(email, known);
   const link = extractMagicLink(await getMessage(summary.ID), new URL(page.url()).origin);
   await openMagicLink(page, link);
-  await page.waitForLoadState('networkidle');
+  // En build (e2e offline PR3) la app con SW/sync puede no alcanzar `networkidle`
+  // (peticiones periódicas); se acota y se sigue con las esperas explícitas de
+  // cada test (URL/heading). En dev se mantiene el margen amplio.
+  const idleTimeout = process.env.E2E_OFFLINE_BUILD ? 1_000 : 8_000;
+  await page.waitForLoadState('networkidle', { timeout: idleTimeout }).catch(() => undefined);
   await settleUi(page);
 }
 
@@ -95,7 +99,11 @@ export async function answerAndWaitForNext(
       timeout: 8_000,
     });
   };
-  await page.waitForLoadState('networkidle').catch(() => undefined);
+  // En build la app con SW/sync puede no llegar a `networkidle`; el margen es
+  // corto (la página ya está hidratada al venir del paso anterior) y la espera
+  // real es el cambio de `itemId` en `clickAndWait`.
+  const idleTimeout = process.env.E2E_OFFLINE_BUILD ? 400 : 15_000;
+  await page.waitForLoadState('networkidle', { timeout: idleTimeout }).catch(() => undefined);
   await settleUi(page);
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
@@ -104,7 +112,7 @@ export async function answerAndWaitForNext(
       return;
     } catch (error) {
       if (attempt === 2) throw error;
-      await page.waitForLoadState('networkidle').catch(() => undefined);
+      await page.waitForLoadState('networkidle', { timeout: idleTimeout }).catch(() => undefined);
       await page.waitForTimeout(250);
       await settleUi(page);
     }
