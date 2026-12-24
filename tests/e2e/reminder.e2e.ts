@@ -312,7 +312,14 @@ async function createProfileLearner(page: Page, email: string): Promise<void> {
 }
 
 async function waitPushReady(page: Page, state: string): Promise<void> {
+  // El atributo `data-push-state` ya viene en el HTML SSR; en frío (o tras un
+  // reload) hay que esperar a que la página hidrate antes de pulsar "Turn off
+  // reminders": si el click llega antes, el botón no tiene handler y la URL no
+  // cambia (suite larga/dev server lento; visto en H-301).
+  await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
+  await settleUi(page);
   await expect(page.locator('#account-reminder')).toHaveAttribute('data-push-state', state);
+  await page.waitForTimeout(150);
 }
 
 test.describe('H-208 · Recordatorio diario', () => {

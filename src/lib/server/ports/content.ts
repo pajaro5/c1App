@@ -18,6 +18,7 @@ import type {
 	ContentReleaseInput,
 	ContentSummary
 } from '../modules/content/domain/content-release';
+import type { ReadingError } from '../modules/content/domain/reading';
 
 /** Qué versión de `content/` está cargada (tabla `content.content_releases`). */
 export interface ContentReleaseDirectory {
@@ -440,6 +441,112 @@ export interface NotificationTemplateDirectory {
 	list(): Promise<NotificationTemplate[]>;
 }
 
+/* -------------------------------------------------------------------------- */
+/* H-301 · Lectura privada del estudiante (books/chapters; ADR-010, RN-87)    */
+/* -------------------------------------------------------------------------- */
+
+/** Fila de `content.books` (solo la usa el servicio; no otros módulos). */
+export interface ReadingBookRow {
+	id: string;
+	learnerId: string;
+	title: string;
+	author: string | null;
+	createdAt: Date;
+	serverSeq: number;
+}
+
+/** Fila de `content.chapters` SIN `passage` (listados). */
+export interface ReadingChapterSummaryRow {
+	id: string;
+	bookId: string;
+	learnerId: string;
+	number: number;
+	title: string | null;
+	createdAt: Date;
+	serverSeq: number;
+}
+
+/** Fila de `content.chapters` con `passage` (solo dueño; getChapter/update). */
+export interface ReadingChapterDetailRow extends ReadingChapterSummaryRow {
+	passage: string | null;
+}
+
+/** Capítulo tal como lo ve su dueño en un listado: sin `passage`. */
+export interface ReadingChapterSummary {
+	id: string;
+	bookId: string;
+	number: number;
+	title: string | null;
+	createdAt: string;
+	serverSeq: number;
+}
+
+/** Libro con capítulos (sin `passage`): lo que devuelve `listBooks`/`getBook`. */
+export interface ReadingBook {
+	id: string;
+	title: string;
+	author: string | null;
+	createdAt: string;
+	serverSeq: number;
+	chapters: ReadingChapterSummary[];
+}
+
+/** Capítulo con `passage`: solo se devuelve al dueño (`getChapter`/create/update). */
+export interface ReadingChapterDetail extends ReadingChapterSummary {
+	passage: string;
+}
+
+export interface ReadingBookInput {
+	title: string;
+	author?: string | null;
+}
+
+export interface ReadingChapterInput {
+	bookId: string;
+	number: number;
+	title?: string | null;
+	passage: string;
+}
+
+export type ReadingBookResult = { ok: true; book: ReadingBook } | { ok: false; error: ReadingError };
+
+export type ReadingChapterResult =
+	| { ok: true; chapter: ReadingChapterDetail }
+	| { ok: false; error: ReadingError };
+
+/**
+ * H-301 · API de aplicación de la lectura privada. TODAS las operaciones se
+ * filtran por `learnerId` (el dueño autenticado): un libro/capítulo ajeno o
+ * inexistente se comporta igual (`null`/`*_not_found`; nunca `forbidden`).
+ * Los listados (`listBooks`/`getBook`) nunca seleccionan ni devuelven
+ * `passage`; el texto solo sale en `getChapter`, `createChapter` y
+ * `updateChapterPassage` del propio dueño. Ningún error incluye el pasaje.
+ */
+export interface ReadingDirectory {
+	/** Libros del learner (`createdAt DESC, id ASC`) con capítulos (`number ASC`); sin pasaje. */
+	listBooks(learnerId: string): Promise<ReadingBook[]>;
+	/** Libro propio con capítulos sin pasaje; null si no existe o es de otro learner. */
+	getBook(learnerId: string, bookId: string): Promise<ReadingBook | null>;
+	/** Crea un libro del learner (title obligatorio, author opcional). */
+	createBook(learnerId: string, input: ReadingBookInput): Promise<ReadingBookResult>;
+	/** Actualiza title/author de un libro propio; `book_not_found` si es ajeno/inexistente. */
+	updateBook(
+		learnerId: string,
+		bookId: string,
+		input: ReadingBookInput
+	): Promise<ReadingBookResult>;
+	/** Crea un capítulo con pasaje 150–3000 palabras en un libro propio. */
+	createChapter(learnerId: string, input: ReadingChapterInput): Promise<ReadingChapterResult>;
+	/** Capítulo propio con su pasaje; null si no existe o es de otro learner. */
+	getChapter(learnerId: string, chapterId: string): Promise<ReadingChapterDetail | null>;
+	/** Actualiza el pasaje de un capítulo propio; `chapter_not_found` si es ajeno/inexistente. */
+	updateChapterPassage(
+		learnerId: string,
+		chapterId: string,
+		input: { passage: string }
+	): Promise<ReadingChapterResult>;
+}
+
 /** Persistencia que implementa el módulo content (infrastructure/releases.ts). */
 export interface ContentRepository {
 	currentRelease(): Promise<ContentRelease | null>;
@@ -462,4 +569,45 @@ export interface ContentRepository {
 	}): Promise<{ updated: boolean }>;
 	/** H-210 · Fija `audio_key` si la ficha no está `reported`; `updated` = fila cambiada. */
 	setEncounterAudio(input: { senseId: string; audioKey: string }): Promise<{ updated: boolean }>;
+
+	/* H-301 · lectura privada: todas las consultas filtran por `learner_id`; los
+	 * listados no seleccionan `passage`. */
+	listReadingBooks(learnerId: string): Promise<ReadingBookRow[]>;
+	listReadingChapters(learnerId: string): Promise<ReadingChapterSummaryRow[]>;
+	getReadingBook(learnerId: string, bookId: string): Promise<ReadingBookRow | null>;
+	listReadingChaptersForBook(
+		learnerId: string,
+		bookId: string
+	): Promise<ReadingChapterSummaryRow[]>;
+	createReadingBook(row: {
+		id: string;
+		learnerId: string;
+		title: string;
+		author: string | null;
+		createdAt: Date;
+	}): Promise<ReadingBookRow>;
+	updateReadingBook(
+		learnerId: string,
+		bookId: string,
+		input: { title: string; author: string | null }
+	): Promise<ReadingBookRow | null>;
+	createReadingChapter(input: {
+		id: string;
+		bookId: string;
+		learnerId: string;
+		number: number;
+		title: string | null;
+		passage: string;
+		createdAt: Date;
+	}): Promise<
+		| { kind: 'created'; chapter: ReadingChapterSummaryRow }
+		| { kind: 'duplicate' }
+		| { kind: 'not_found' }
+	>;
+	getReadingChapter(learnerId: string, chapterId: string): Promise<ReadingChapterDetailRow | null>;
+	updateReadingChapterPassage(
+		learnerId: string,
+		chapterId: string,
+		passage: string
+	): Promise<ReadingChapterDetailRow | null>;
 }

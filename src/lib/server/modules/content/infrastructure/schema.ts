@@ -17,6 +17,7 @@
  */
 import { sql } from 'drizzle-orm';
 import {
+	bigint,
 	check,
 	index,
 	integer,
@@ -26,6 +27,7 @@ import {
 	primaryKey,
 	text,
 	timestamp,
+	unique,
 	uniqueIndex,
 	uuid
 } from 'drizzle-orm/pg-core';
@@ -409,6 +411,54 @@ export const encounterCards = contentSchema.table(
 	]
 );
 
+/**
+ * H-301 · Lectura privada del estudiante (lectura-escritura.md §2; ADR-010;
+ * modelo-datos §3.2). `books` y `chapters` solo los lee su dueño; ninguna otra
+ * tabla/módulo los consulta. El `passage` es texto privado: los listados no lo
+ * seleccionan y los errores/logs nunca lo incluyen.
+ *
+ * `server_seq` (H-301/H-205): bigint NOT NULL que asigna el trigger
+ * `BEFORE INSERT OR UPDATE` con `sync.set_server_seq()` (migración
+ * `0011_reading_books`); no lo escribe la aplicación. La FK
+ * `books.learner_id -> identity.users(id)` (sin cascade) y los triggers viven
+ * solo en la migración (H-002: el esquema content no importa identity).
+ * `status` (reading/finished/abandoned) está en la spec §2 pero NO en
+ * modelo-datos: H-301 no lo implementa (pregunta abierta en #205).
+ */
+export const books = contentSchema.table(
+	'books',
+	{
+		id: uuid('id').primaryKey(),
+		learnerId: uuid('learner_id').notNull(),
+		title: text('title').notNull(),
+		author: text('author'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		serverSeq: bigint('server_seq', { mode: 'number' }).notNull()
+	},
+	(t) => [index('books_learner').on(t.learnerId, t.serverSeq)]
+);
+
+export const chapters = contentSchema.table(
+	'chapters',
+	{
+		id: uuid('id').primaryKey(),
+		bookId: uuid('book_id')
+			.notNull()
+			.references(() => books.id, { onDelete: 'cascade' }),
+		learnerId: uuid('learner_id').notNull(),
+		number: integer('number').notNull(),
+		title: text('title'),
+		/** Texto pegado/resumido por el estudiante (privado; RN-87/ADR-010). */
+		passage: text('passage'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		serverSeq: bigint('server_seq', { mode: 'number' }).notNull()
+	},
+	(t) => [
+		unique('chapters_book_number_unique').on(t.bookId, t.number),
+		index('chapters_learner').on(t.learnerId, t.serverSeq)
+	]
+);
+
 export type ReferenceListRow = typeof referenceLists.$inferSelect;
 export type LexicalItemRow = typeof lexicalItems.$inferSelect;
 export type LexicalSenseRow = typeof lexicalSenses.$inferSelect;
@@ -421,3 +471,5 @@ export type SubskillRow = typeof subskills.$inferSelect;
 export type ExamItemRow = typeof examItems.$inferSelect;
 export type ExamItemSubskillRow = typeof examItemSubskills.$inferSelect;
 export type ExamItemTargetRow = typeof examItemTargets.$inferSelect;
+export type BookRow = typeof books.$inferSelect;
+export type ChapterRow = typeof chapters.$inferSelect;

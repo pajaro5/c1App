@@ -37,3 +37,7 @@ Contenido pedagógico como datos: lo redacta Claude; el inglés lo juzga la IA y
   - Exámenes modelo y tests de práctica: solo para calibrar dificultad y formato.
   - Listas de vocabulario C1 de terceros: solo como orientación de temas; no se importan sin licencia.
   - Libros de lectura (p. ej. la novela del piloto): son lectura privada del estudiante y **nunca** alimentan el banco compartido (ADR-010).
+
+## Lectura privada (H-301, ADR-010, RN-87)
+
+Los libros y capítulos del estudiante **no van en `content/`**: son datos privados suyos en `content.books` y `content.chapters` (migración `0011_reading_books`, `docs/specs/modelo-datos.md` §3.2). No hay YAML, no se importan, no los lee `content:validate`, ni el banco, ni el tutor, ni `/admin`, ni analítica; el `passage` (150–3000 palabras) solo lo devuelve la API de content a su dueño (`getChapter`/crear/actualizar) y nunca aparece en listados, errores, URLs ni logs. Detalle de contrato, validación y `/app` en `src/lib/server/modules/content/README.md` (H-301). `status` (reading/finished/abandoned) sigue pendiente de #205; reset #190 / borrado de cuenta (H-604) deberán incluir estas tablas en R2.

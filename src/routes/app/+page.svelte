@@ -6,19 +6,32 @@
   import Link from '$lib/components/ui/Link.svelte';
   import LinkButton from '$lib/components/ui/LinkButton.svelte';
   import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
+  import ReadingNow from '$lib/components/reading/ReadingNow.svelte';
   import { copy, formatMessage } from '$lib/i18n';
   import type { PlacementNextStep, PlacementStartData } from '$lib/components/placement/types';
+  import type { ReadingActionResult, ReadingData } from '$lib/components/reading/types';
 
-  // Contrato con src/routes/app/+page.server.ts (placement-dev):
-  // load → { displayName, completedBlocks, nextStep }. `/app` es el hub de la
-  // evaluación (H-104); no redirige. `nextStep`: 'profile' → 'vocab' → 'stage1'
-  // (H-107) → 'result' (H-108, bloque 1 completo); `null` si no queda nada.
-  let { data }: { data: PlacementStartData } = $props();
+  // Contrato con src/routes/app/+page.server.ts (placement-dev + content-dev):
+  // load → { displayName, completedBlocks, nextStep, reading? }. `/app` es el
+  // hub de la evaluación (H-104); no redirige. `nextStep`: 'profile' → 'vocab'
+  // → 'stage1' (H-107) → 'result' (H-108, bloque 1 completo); `null` si no
+  // queda nada. H-301: `reading = { books }` solo con bloque 1 completo (lo
+  // decide el load); los formularios son acciones `?/addBook` / `?/addChapter`.
+  let {
+    data,
+    form = null
+  }: {
+    data: PlacementStartData & { reading?: ReadingData | null };
+    form?: ReadingActionResult | null;
+  } = $props();
 
   type BlockStatus = 'done' | 'current' | 'later';
 
   const displayName = $derived(data.displayName ?? null);
   const completedBlocks = $derived(Math.max(0, data.completedBlocks ?? 0));
+  // H-301: el load solo manda `reading` con bloque 1 completo; sin él no se
+  // pinta "Reading now" (Main intacto para la evaluación inicial).
+  const reading = $derived(data.reading ?? null);
   // Sin load (desarrollo) se comporta como primera entrada.
   const nextStep = $derived<PlacementNextStep>(
     data.nextStep === undefined ? 'profile' : data.nextStep
@@ -143,6 +156,11 @@
 
     {#if hasPlacementCta}
       <p class="start__note">{copy.placement.start.pauseNote}</p>
+    {/if}
+
+    <!-- H-301 · Reading now: solo con bloque 1 completo (reading del load). -->
+    {#if completedBlocks >= 1 && reading}
+      <ReadingNow books={reading.books} result={form} />
     {/if}
   </div>
 </AppShell>

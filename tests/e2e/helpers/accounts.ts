@@ -99,6 +99,32 @@ export async function cleanupE2eAccounts(): Promise<void> {
   pool = null;
   try {
     if (emails.length > 0) {
+      // H-301: libros/capítulos privados del learner (content.books.learner_id
+      // referencia identity.users sin cascada; los capítulos caen con el libro).
+      // Se comprueba que las tablas existen para que este helper siga valiendo
+      // en worktrees/BD anteriores a la migración 0011.
+      try {
+        const tables = await client.query<{ books: string | null; chapters: string | null }>(
+          `select to_regclass('content.books')::text as books,
+                  to_regclass('content.chapters')::text as chapters`,
+        );
+        if (tables.rows[0]?.chapters) {
+          await client.query(
+            `delete from content.chapters
+              where learner_id in (select id from identity.users where lower(email) = any($1::text[]))`,
+            [emails],
+          );
+        }
+        if (tables.rows[0]?.books) {
+          await client.query(
+            `delete from content.books
+              where learner_id in (select id from identity.users where lower(email) = any($1::text[]))`,
+            [emails],
+          );
+        }
+      } catch (error) {
+        console.warn(`Aviso: no se pudieron limpiar libros/capítulos e2e: ${String(error)}`);
+      }
       // Primero invitaciones (accepted_user_id referencia users) y después
       // usuarios (sesiones, roles y capacidades caen por on delete cascade).
       await client.query('delete from identity.invitations where lower(email) = any($1::text[])', [

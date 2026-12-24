@@ -15,6 +15,7 @@ import type {
 import type { ContentRelease, ContentSummary } from '../domain/content-release';
 import { PHAVE_SOURCE_ID } from '../domain/phave';
 import type { ContentDb } from './db';
+import { createReadingRepository } from './reading';
 import {
 	contentReleases,
 	encounterCards,
@@ -267,6 +268,10 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 				)
 				.returning({ senseId: encounterCards.senseId });
 			return { updated: rows.length > 0 };
-		}
+		},
+
+		// H-301 · lectura privada (books/chapters): las consultas viven en
+		// infrastructure/reading.ts; aquí solo se mezclan en el repositorio.
+		...createReadingRepository(db)
 	};
 }
