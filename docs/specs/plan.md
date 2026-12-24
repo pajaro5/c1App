@@ -89,6 +89,8 @@ El estudiante marca "Done" y responde una pregunta de reflexión de una línea. 
 
 Razón: aprender no espera a que exista la pantalla. Además, la autonomía guiada (P10) es parte del método.
 
+**Contenido (v0.8.42):** las tareas guiadas están en `content/guided-tasks/guided-tasks.yaml` v1.1.0, `validated`. No hay tarea propia para Reading 1 y 6, Listening 4 ni Speaking 3: se usa la de otra parte de la destreza.
+
 ## 5. Capas y precedencia (ADR-017)
 
 ```

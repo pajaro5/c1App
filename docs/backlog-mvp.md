@@ -97,6 +97,20 @@ Estas tareas bloquean historias de código. **Reparto (ADR-042, `docs/specs/repa
 
 ## 5. Historias por iteración
 
+**Estado a 2026-12-23** (`main`, hasta el PR #47):
+
+| Historias | Estado |
+|---|---|
+| H-001, H-002, H-004, H-005 | Hechas |
+| H-006 | Runbooks de copia y restauración escritos; se cierra con el despliegue |
+| H-003 | Código y CI listos; **el despliegue real espera las credenciales de Pablo** |
+| H-101 a H-108 | Hechas |
+| H-201 a H-204 | Hechas. Deuda H-204 bis: `progress.total` puede crecer durante la sesión (se deja así) y no se garantiza que no salga el mismo verbo dos veces seguidas |
+| H-207 | **Siguiente.** Sin ella, las acepciones sembradas en `captured` no se practican |
+| H-208, H-206, H-205 | Después de H-207, en ese orden |
+
+Fuera de las historias: reinicio de pruebas, verificación de phrasal verbs (PHaVE v1.1.0, con `display_verb` para los verbos de tres palabras) y verbo completo en pantalla (PR #46).
+
 ### Iteración 0 · Esqueleto que camina (R0)
 
 **H-001 · Repositorio y entorno local** · S

@@ -254,6 +254,39 @@ erDiagram
    - un ajuste activo por tipo y destreza; `weight` sin `valid_to` falla;
    - `estimates` con `lo > mean` falla; `prosody` con `en-GB` falla;
    - un consentimiento activo por tipo.
-3. **Arquitectura:** ningún archivo de un módulo importa el `schema.ts` de otro, salvo `identity` y `content` en modo lectura (dependency-cruiser), y ninguna consulta SQL une tablas de dos esquemas de módulo.
+3. **Arquitectura:** ningún archivo de un módulo importa el `schema.ts` de otro, **sin excepciones** (tampoco `identity` ni `content`; dependency-cruiser, H-002), y ninguna consulta SQL une tablas de dos esquemas de módulo. Para leer datos de otro módulo se usa su API de `application` (CLAUDE.md).
 4. **Propiedad:** un script lista las tablas con datos de estudiante y comprueba que tengan `learner_id` (o `user_id`) indexado. Es la base del borrado de P0-09.
 5. **Sync:** escribir en una tabla con `server_seq` aumenta la secuencia, y el *pull* la devuelve (sync.md §9).
+
+---
+
+## 7. Estado implementado en R0–R1 (2026-12-23, migraciones 0000–0007)
+
+Donde esta sección no coincida con §2 y §3, **vale lo implementado** (los `schema.ts` de cada módulo). Lo de §3 que no aparece aquí como construido sigue pendiente.
+
+| Tabla o columna | Diferencia con lo especificado arriba | Historia |
+|---|---|---|
+| `learner.profiles` | Además de las preferencias de plan.md §9 (`sessions_per_week`, `session_days`, `exam_date`, `horizon_months`): `interests text[]`, `self_assessment jsonb` (respuestas y priors 182/172/162, σ 15, peso bajo), `updated_at` | H-105 |
+| `learner.learner_items` | Añade `created_at` y `updated_at` | H-102 |
+| `learner.attempts` | Append-only. `id` generado en el cliente (deduplica). Incluye `track`, `family`, `exam_item_id`, `clock_skew` y `server_seq` (secuencia `learner.attempts_server_seq`, para H-205). «Pendiente de evaluar» no es columna: va en `result.pendingEvaluation`, sin `ReviewLog` ni cambio de FSRS | H-201 |
+| `learner.review_logs` | Uno por intento calificado (`attempt_id` único). Sin `learner_id`: se llega por el ítem o el intento. Guarda `mapping_version`, `params_version`, `fsrs_lib_version` | H-201 |
+| `learner.contexts`, `learner.drafts` | No construidas (R2) | — |
+| `content.frame_details` | `use text[]` y `wave` en lugar de `genres` (ontologia.md §1.2, RN-93, RN-95) | H-102 |
+| `content.lexical_senses` | La FK de `learnability_set_by` a `identity.users` solo está en el SQL de la migración | H-102 |
+| `content.encounter_cards` | No construida | H-207 |
+| `assessment.placement_sessions` | Añade `result jsonb`: avance y resultado del bloque 1 (vocabulario, banda PHaVE y etapa 1 con respuestas, aciertos, secciones y ruta). La etapa 1 no tiene tabla propia | H-106, H-107 |
+| `assessment.estimates`, `score_observations` | Construidas con `sd` y `conversion_version` (puntuacion.md §9) | H-108 |
+| `planning.plan_snapshots`, `plan_adjustments` | Según plan.md §9. Los ajustes solo se leen; no hay pantalla ni endpoint | H-108 |
+| `planning.slot_completions` | **Nueva.** «Done» y reflexión de una línea de las tareas guiadas y de la escritura semanal | H-108 |
+| `planning.practice_sessions` | **Nueva.** Una fila por estudiante y día local: `started_at`, `last_active_at`, `review_finished_at`, `closed_at`, `one_chunk_item_id` (sin FK entre módulos) | H-204 |
+| `public.outbox` | R1 no emite `AttemptRecorded` ni `ItemStateChanged` | H-205 |
+
+**Reglas de cálculo fijadas al construir**
+
+- **Etapa 1 (H-107):** el porcentaje pondera por `marks_per_item` de C-03 (Reading 9, Use of English 8); la ruta (8 de 12 → difícil; 7 → fácil) cuenta ítems. Las respuestas se comparan normalizadas (NFKC, apóstrofos, espacios, mayúsculas) contra `answer_text`.
+- **Estimación (H-108):** `estimate-v1` con prior σ 15, observación σ 11, intervalo del 80 %, provisional y limitada a [142, 210].
+- **Plan (H-108):** la escritura semanal es un slot sin día de 35 minutos; `allocation` con 1 decimal que suma 100; sin historial, el primer género es ensayo. En R1, Use of English se practica en la app; Reading, Listening y Speaking son `self_reported`.
+- **Cola diaria (H-202):** reparto del 45 % de T, RN-01, PHaVE a `min(ritmo, mitad)`, RN-64 y orden por *retrievability*, antigüedad e id. Las acepciones nuevas se siembran en `captured` y **no se practican hasta H-207**. Lo pendiente de evaluar se excluye.
+- **Mapeo (H-201):** `map-v1` en `src/lib/shared/fsrs`; `recordAttempt` es idempotente.
+
+**Reinicio de pruebas (solo desarrollo, ensayo y E2E):** `ALLOW_LEARNER_RESET=true` habilita el botón de `/account` y `pnpm learner:reset <correo> [--yes]`. Nunca en producción real. Borra por módulo los datos de aprendizaje del estudiante, sin transacción distribuida: la auditoría se escribe después y repetirlo es seguro.

@@ -153,6 +153,8 @@ Se registra en `public.audit_log` (sin datos personales en `details`):
 - cada ajuste, revisión, impugnación resuelta y comentario borrado;
 - cada denegación `403` o `404` de un usuario autenticado sobre datos de otro estudiante (señal de error o de abuso; aviso al admin si hay más de 20 en una hora).
 
+**Reinicio de pruebas (v0.8.42):** acción `learner.progress_reset`, con `subject_type = 'user'`, `subject_id` = estudiante, `actor_id` = el mismo estudiante (null desde la CLI) y `details = { source, counts, total }`, sin datos personales. Solo el propio estudiante puede pedirlo; con la opción apagada responde `403 disabled`, y a otro rol `403 forbidden`. Ver modelo-datos.md §7.
+
 ## 8. Datos
 
 > **ADR-041 (v1.1, 2026-12-23):** sin tutor humano no hay tablas propias de autorización. `identity.tutor_links`, `tutor_link_scope_changes`, `tutoring.comments` y `tutoring.private_notes` **no se construyen**, ni sus eventos (`TutorLinkInvited`, `TutorLinked`, `TutorLinkScopeChanged`, `TutorUnlinked`, `CommentPosted`). `authorize()` solo distingue al dueño de los datos y las capacidades del admin (tutor-ia.md §7). Las tablas de roles siguen en `identity` (arquitectura §7).
