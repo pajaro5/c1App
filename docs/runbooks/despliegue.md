@@ -381,7 +381,7 @@ base a una copia previa ([`restauracion.md`](./restauracion.md)).
 
 ## 9. Qué está verificado y qué no (sin credenciales)
 
-Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–H-204 + H-207 + H-208 + H-205 PR1; H-205 PR3 verificado en local, CI del PR #58 pendiente):
+Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–H-204 + H-207 + H-208 + H-205 PR1 y PR3):
 
 - **CI en GitHub Actions real:** los PR #43 (`feat/r0`) y #44 (`feat/r1`)
   ejecutaron `CI` con resultado **success** en sus tres jobs: `Check`
@@ -490,8 +490,8 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
   borrado). CI real en el PR #54 (run 51623417009, success: 3/3 jobs); el
   smoke de cabeceras actualizado se ejecutará contra Caddy en el deploy real.
   Detalle en [`pwa.md`](./pwa.md).
-- **H-205 PR3 (shell local desde IndexedDB, rama `feat/h205-offline`; PR #58
-  pendiente):** `/offline-shell` es bootstrapper local para
+- **H-205 PR3 (shell local desde IndexedDB, rama `feat/h205-offline`; PR #58):**
+  `/offline-shell` es bootstrapper local para
   `/app/today`/`/app/practice`/`/app/progress`/`/account` (y `/`, `/app` →
   `/app/today`) con sesión local válida (`c1app-meta`/`c1app-<id>`, ≤7 días,
   expirada solo lectura); `/admin`/`/tutor`/`/auth*`/placement/sin sesión →
@@ -507,20 +507,23 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
   no-store, CSP y update intactos. Build verificado: `pnpm build` → SW
   **`3624e6bdc707`**, **146 URLs** + `/offline-shell` (147 entradas), sin
   `.br/.gz`; e2e de qa `h205-offline.e2e.ts` **3/3** build-only (32,1/31,9/31,0
-  s; `E2E_OFFLINE_BUILD=1`; en dev/CI 47 tests/18 archivos → **43 passed + 4
-  skipped**), con Today→Practice (7 fill + 4 FE)→cierre→sync→Today, 3/7 días,
+  s; `E2E_OFFLINE_BUILD=1`; en local pre-merge 47 tests/18 archivos → 43 passed
+  + 4 skipped; en CI 48 → **44 passed + 4 skipped**), con
+  Today→Practice (7 fill + 4 FE)→cierre→sync→Today, 3/7 días,
   cierre offline `pendingRevoke`, A/B, axe 0 y overflow 320–1920. Harness de
   infra sobre el mismo build (login real + bloque 1 + sync): offline
   Today/Practice (Q1 de 13)/Progress/Account locales; `/admin` y
   `/offline-shell` genéricos; `/` → `/app/today`; `/api/health` falla; caches
   solo `c1app-precache-3624e6bdc707` (147, sin `/api`, único HTML
   `/offline-shell`); vuelta online → Today real; sin `pageerror` (consola
-  offline solo `ERR_INTERNET_DISCONNECTED`). `pnpm check` 191/0 (svelte-check
-  0/0, eslint 0), `pnpm test` 804/804 (auth, antes del ajuste read-only),
-  `content:validate` 20; `c1` limpio (0 e2e, 288 fichas C-08, `audio_set` 0).
-  En build con SW/sync `networkidle` no siempre se alcanza: helpers de e2e
-  acotados solo con `E2E_OFFLINE_BUILD=1` (no es fallo del SW). Detalle en
-  [`pwa.md`](./pwa.md) §5; CI real del PR #58 pendiente al redactar esto.
+  offline solo `ERR_INTERNET_DISCONNECTED`). En local (pre-merge): `pnpm check`
+  191/0 (svelte-check 0/0, eslint 0), `pnpm test` 804/804 (auth, antes del
+  ajuste read-only), `content:validate` 20; `c1` limpio (0 e2e, 288 fichas
+  C-08, `audio_set` 0). En build con SW/sync `networkidle` no siempre se
+  alcanza: helpers de e2e acotados solo con `E2E_OFFLINE_BUILD=1` (no es fallo
+  del SW). **CI real en el PR #58**: run **51671105680** (commit `c4ab16df`),
+  **success** en Check, Tests y E2E; Tests **822/822** (75 archivos), E2E
+  **48 → 44 passed + 4 skipped**. Detalle en [`pwa.md`](./pwa.md) §5.
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de
   ejemplo.

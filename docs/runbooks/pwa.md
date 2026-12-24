@@ -265,8 +265,9 @@ sync, cuenta e2e única, sin tocar `c1_test`):
 - **e2e de qa (`h205-offline.e2e.ts`, 3 tests build-only): 3/3 verde** contra
   el build `3624e6bdc707` (32,1 / 31,9 / 31,0 s): offline Today→Practice (7 fill
   + 4 FE)→cierre→sync→Today, 3/7 días, Progress/Account, cierre offline con
-  `pendingRevoke`, A/B, axe 0 y overflow 320–1920. En dev/CI los 3 se saltan:
-  `pnpm test:e2e` **47 tests / 18 archivos → 43 passed + 4 skipped** (3
+  `pendingRevoke`, A/B, axe 0 y overflow 320–1920. En local (pre-merge) los 3 se
+  saltan en dev/CI: `pnpm test:e2e` 47 tests / 18 archivos → 43 passed + 4
+  skipped; en el **CI del PR #58**: **48 tests → 44 passed + 4 skipped** (3
   build-only + `@smoke`).
 - **Sesión offline (auth, read-only)**: `GET /api/v1/sync/offline-session` no
   crea sesión ni siembra `captured` (usa `findPracticeSession` + `computeQueue`
@@ -280,11 +281,12 @@ sync, cuenta e2e única, sin tocar `c1_test`):
   `tests/e2e/helpers/{placement,signin}.ts` solo con `E2E_OFFLINE_BUILD=1` (en
   dev sigue igual); no es un fallo del SW. `c1` limpio al cerrar (0 usuarios
   e2e, 288 fichas C-08, `audio_set` 0; la cuenta del harness se limpió).
-- **`pnpm check`** verde en el árbol (svelte-check 0/0, eslint 0, arch
-  **191/0**); **`pnpm test` 804/804** (auth, antes del ajuste read-only; el CI
-  del PR #58 lo confirma); `content:validate` 20 (sin cambios). **CI real de la
-  rama en el PR #58** (pendiente de ejecutarse al redactar esto; actualizar con
-  run/resultado). El smoke de cabeceras contra Caddy sigue pendiente de deploy.
+- **CI real del PR #58**: run **51671105680** (commit `c4ab16df`), **success**
+  en Check, Tests y E2E; `pnpm test` **822/822** (75 archivos) y
+  `pnpm test:e2e` **48 → 44 passed + 4 skipped**. En local (pre-merge):
+  `pnpm check` 191/0 (svelte-check 0/0, eslint 0, arch 191/0), `pnpm test`
+  804/804 (auth, antes del ajuste read-only), `content:validate` 20 (sin
+  cambios). El smoke de cabeceras contra Caddy sigue pendiente de deploy.
 
 ## 6. Problemas frecuentes
 

@@ -80,7 +80,7 @@ producción).
 
 **H-205 PR2** (`feat/h205-sync`, PR #55) añade push/pull, base local Dexie por
 usuario, recálculo en servidor y `session_expired`/`session_revoked`. **H-205
-PR3** (`feat/h205-offline`, PR #58 pendiente) convierte `/offline-shell` en
+PR3** (`feat/h205-offline`, PR #58) convierte `/offline-shell` en
 **bootstrapper local desde IndexedDB**: Today/Practice/Progress/Account con
 sesión local ≤7 días (expirada solo lectura), genérico para
 staff/auth/placement/sin sesión; la app local no llama a `/api` ni a
@@ -94,19 +94,22 @@ shell local), `/api`/`/tutor`/`/admin`/`/auth` NetworkOnly, `/content/**`
 CacheFirst, POST no interceptado; push H-208, `no-store`, CSP y update intactos.
 Build verificado: SW **`3624e6bdc707`**, **146 URLs** + `/offline-shell` (147
 entradas), sin `.br/.gz`. Evidencia PR3: e2e qa `h205-offline.e2e.ts` **3/3**
-build-only (32,1/31,9/31,0 s; `E2E_OFFLINE_BUILD=1`; en dev/CI `pnpm test:e2e`
-**47 tests / 18 archivos → 43 passed + 4 skipped**: 3 build-only + `@smoke`) con
+build-only (32,1/31,9/31,0 s; `E2E_OFFLINE_BUILD=1`; en local pre-merge
+`pnpm test:e2e` 47 tests / 18 archivos → 43 passed + 4 skipped; en CI **48 →
+44 passed + 4 skipped**: 3 build-only + `@smoke`) con
 Today→Practice (7 fill + 4 FE)→cierre→sync→Today, 3/7 días, cierre offline
 `pendingRevoke`, A/B, axe 0 y overflow 320–1920; harness de infra sobre el mismo
 build: offline Today/Practice (Q1 de 13)/Progress/Account locales, `/admin` y
 `/offline-shell` genéricos, `/` → `/app/today`, `/api/health` falla, caches
 solo precache (147, sin `/api`, único HTML `/offline-shell`), vuelta online
-Today real, sin `pageerror`; `pnpm check` (svelte-check 0/0, eslint 0, arch
-191/0), `pnpm test` 804/804 (auth, antes del ajuste read-only),
-`content:validate` 20; `c1` limpio (0 e2e, 288 fichas, `audio_set` 0). En build
-con SW/sync `networkidle` no siempre se alcanza: helpers de e2e acotados solo
-con `E2E_OFFLINE_BUILD=1` (no es fallo del SW). CI real del PR #58 pendiente de
-run al redactar esto. El deploy es **manual** (`workflow_dispatch`; un push o
+Today real, sin `pageerror`; en local (pre-merge): `pnpm check` (svelte-check
+0/0, eslint 0, arch 191/0), `pnpm test` 804/804 (auth, antes del ajuste
+read-only), `content:validate` 20; `c1` limpio (0 e2e, 288 fichas, `audio_set`
+0). En build con SW/sync `networkidle` no siempre se alcanza: helpers de e2e
+acotados solo con `E2E_OFFLINE_BUILD=1` (no es fallo del SW). **CI real en el PR
+#58**: run **51671105680** (commit `c4ab16df`), **success** en Check, Tests y
+E2E; Tests **822/822** (75 archivos), E2E **48 → 44 passed + 4 skipped**. El
+deploy es **manual** (`workflow_dispatch`; un push o
 merge a `main` no despliega) e incluye migraciones 0000–0009 + `content:import
 phave` y `content:import encounters` idempotentes.
 
