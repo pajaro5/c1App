@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick } from 'svelte';
+  import FirstEncounter from '$lib/components/practice/FirstEncounter.svelte';
   import PracticeActivity from '$lib/components/practice/PracticeActivity.svelte';
   import SessionClose from '$lib/components/practice/SessionClose.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
@@ -17,17 +18,21 @@
   // Contrato con src/routes/app/practice/+page.server.ts (auth-dev):
   // load → { phase: 'activity', activity, progress:{current,total}, minutesLeft,
   // cap:{targetMinutes,capMinutes,offerFinish,capReached} }
+  //      | { phase: 'first_encounter', firstEncounter:{ ...ficha C-08, nowYou,
+  // image, audioUrl, status, examLabels }, progress, minutesLeft, cap }
   //      | { phase: 'close', close:{ minutes, movedUp, chunkChoices,
   // chosenChunkId, tomorrow, capReached } }.
   // ?/answer (activityId, attemptId, response, latencyMs, attemptNumber) →
   // datos { feedback } sin redirect; ?/next → 303 aquí; ?/finish (tope RN-03,
   // ofrecido por el servidor con cap.offerFinish) → 303 aquí (close);
-  // ?/close (chunkId) → 303 /app/today.
+  // ?/close (chunkId) → 303 /app/today; ?/first-encounter (?/encounter) y
+  // ?/report (H-207) → 303 aquí (siguiente turno o cierre).
   let { data, form }: { data: PracticeData; form: PracticeActionData | null } = $props();
 
   const phase = $derived(data.phase ?? null);
   const progress = $derived(data.progress ?? null);
   const activity = $derived(data.activity ?? null);
+  const firstEncounter = $derived(data.firstEncounter ?? null);
   const close = $derived(data.close ?? null);
   const cap = $derived(data.cap ?? null);
   const current = $derived(progress?.current ?? 1);
@@ -44,10 +49,19 @@
   // (attemptId/latencyMs) y errores sin perder el estado si solo cambia el
   // feedback o un error del mismo turno.
   const activityKey = $derived(activity?.id ?? activity?.activityId ?? '');
+  // Igual que la actividad: una instancia nueva por ficha (reinicia respuesta,
+  // intentos locales, attemptId y estado de report).
+  const encounterKey = $derived(firstEncounter?.learnerItemId ?? firstEncounter?.cardId ?? '');
 
   const countText = $derived.by(() => {
     if (!progress) return '';
     const base = formatMessage(copy.practice.count, { current, total });
+    if (data.minutesLeft === null || data.minutesLeft === undefined) return base;
+    return `${base} · ${formatMessage(copy.practice.minutesLeft, { minutes: data.minutesLeft })}`;
+  });
+  const firstCountText = $derived.by(() => {
+    if (!progress) return '';
+    const base = formatMessage(copy.practice.firstEncounter.count, { current, total });
     if (data.minutesLeft === null || data.minutesLeft === undefined) return base;
     return `${base} · ${formatMessage(copy.practice.minutesLeft, { minutes: data.minutesLeft })}`;
   });
@@ -82,7 +96,11 @@
 </script>
 
 <svelte:head>
-  <title>{phase === 'close' ? 'Session complete' : 'Practice'} · C1 Advanced</title>
+  <title>{phase === 'close'
+      ? 'Session complete'
+      : phase === 'first_encounter'
+        ? 'New chunk'
+        : 'Practice'} · C1 Advanced</title>
 </svelte:head>
 
 <AppShell variant="focus" wide="reading">
@@ -90,6 +108,11 @@
     {#if phase === 'close'}
       <span class="practice__brand">{copy.app.name}</span>
       <span class="practice__topbar">{copy.today.session.title}</span>
+    {:else if phase === 'first_encounter'}
+      <Link href={resolve('/app/today')} standalone>{copy.practice.pause}</Link>
+      {#if firstCountText}
+        <span class="practice__topbar">{firstCountText}</span>
+      {/if}
     {:else if phase === 'activity'}
       <Link href={resolve('/app/today')} standalone>{copy.practice.pause}</Link>
       {#if countText}
@@ -101,8 +124,8 @@
     {/if}
   {/snippet}
 
-  {#if phase === 'activity' && activity}
-    <div class="practice" data-phase="activity">
+  {#if (phase === 'activity' && activity) || (phase === 'first_encounter' && firstEncounter)}
+    <div class="practice" data-phase={phase}>
       <ProgressBar
         label={copy.practice.progressLabel}
         value={current}
@@ -125,23 +148,29 @@
         </form>
       {/if}
 
-      <div class="practice__intro">
-        {#if examLabel}
-          <ExamTag label={examLabel} />
-        {/if}
-        <h1 class="practice__instruction" id="practice-instruction">{instruction}</h1>
-      </div>
+      {#if phase === 'activity' && activity}
+        <div class="practice__intro">
+          {#if examLabel}
+            <ExamTag label={examLabel} />
+          {/if}
+          <h1 class="practice__instruction" id="practice-instruction">{instruction}</h1>
+        </div>
 
-      {#key activityKey}
-        <PracticeActivity
-          {activity}
-          feedback={form?.feedback ?? null}
-          errorCode={form?.error ?? null}
-          {current}
-          {total}
-          {isLast}
-        />
-      {/key}
+        {#key activityKey}
+          <PracticeActivity
+            {activity}
+            feedback={form?.feedback ?? null}
+            errorCode={form?.error ?? null}
+            {current}
+            {total}
+            {isLast}
+          />
+        {/key}
+      {:else if phase === 'first_encounter' && firstEncounter}
+        {#key encounterKey}
+          <FirstEncounter encounter={firstEncounter} errorCode={form?.error ?? null} />
+        {/key}
+      {/if}
 
       <p class="practice__footer">{copy.practice.footer}</p>
     </div>

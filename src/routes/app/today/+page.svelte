@@ -36,6 +36,15 @@
       ? copy.today.session.reviewOne
       : formatMessage(copy.today.session.review, { count });
   });
+  // H-207: primeros encuentros pendientes (ítems captured). Aditivo: si el
+  // server no lo manda o es 0, la tarjeta queda como en H-204.
+  const newChunksText = $derived.by(() => {
+    const count = session?.firstEncounterCount ?? 0;
+    if (count <= 0) return '';
+    return count === 1
+      ? copy.today.session.newChunkOne
+      : formatMessage(copy.today.session.newChunks, { count });
+  });
   const blockLabel = $derived(session?.blockLabel || copy.today.session.defaultBlock);
 
   function formatLocalDate(iso: string | null): string {
@@ -100,6 +109,9 @@
         {:else}
           <ul class="today__session-parts">
             <li>{reviewText}</li>
+            {#if newChunksText}
+              <li>{newChunksText}</li>
+            {/if}
             <li>{formatMessage(copy.today.session.block, { label: blockLabel })}</li>
             <li>{copy.today.session.close}</li>
           </ul>

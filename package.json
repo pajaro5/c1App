@@ -25,6 +25,7 @@
                     "admin:bootstrap":  "tsx scripts/admin-bootstrap.ts",
                     "content:import":  "tsx scripts/content-import.ts",
                     "content:validate":  "tsx scripts/content-validate.ts",
+                    "content:images":  "tsx scripts/content-images.ts",
                     "learner:reset":  "tsx scripts/learner-reset.ts"
                 },
     "dependencies":  {

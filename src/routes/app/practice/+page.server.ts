@@ -28,13 +28,13 @@
  *   `{ closeError: 'chunk_required' | 'invalid_chunk' | 'unknown',
  *   values: { chunkId } }`.
  */
-import { error, fail, redirect } from '@sveltejs/kit';
+import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { ACTIVITY_KINDS, getActivities, type ActivityKind } from '$lib/server/activities';
 import { getActor } from '$lib/server/auth/actor';
 import { auditDenial } from '$lib/server/auth/guards';
 import { AuthorizationError, type Actor, type DenialDecision } from '$lib/server/auth/identity';
-import { getLearner } from '$lib/server/learner';
+import { getLearner, LearnerRuleError } from '$lib/server/learner';
 import {
 	getPlanning,
 	PlanningRuleError,
@@ -95,6 +95,19 @@ export const load: PageServerLoad = async (event) => {
 	}
 	if (!state) throw redirect(303, '/app');
 	if (state.sessionClosed) throw redirect(303, '/app/today');
+	if (state.phase === 'first_encounter') {
+		const firstEncounter = state.firstEncounter;
+		if (!firstEncounter) throw redirect(303, '/app/today');
+		return {
+			phase: 'first_encounter' as const,
+			firstEncounter,
+			progress: state.progress,
+			minutesLeft: state.minutesLeft,
+			cap: state.cap,
+			activity: null,
+			close: null
+		};
+	}
 	if (state.phase === 'close') {
 		return {
 			phase: 'close' as const,
@@ -102,7 +115,8 @@ export const load: PageServerLoad = async (event) => {
 			progress: state.progress,
 			minutesLeft: state.minutesLeft,
 			cap: state.cap,
-			activity: null
+			activity: null,
+			firstEncounter: null
 		};
 	}
 	const turn = state.turn;
@@ -148,11 +162,104 @@ export const load: PageServerLoad = async (event) => {
 		progress: state.progress,
 		minutesLeft: state.minutesLeft,
 		cap: state.cap,
-		close: null
+		close: null,
+		firstEncounter: null
 	};
 };
 
+function firstEncounterErrorCode(
+	code: string
+): 'invalid_attempt' | 'invalid_state' | 'not_practicable' | 'unknown' {
+	switch (code) {
+		case 'invalid_attempt':
+			return 'invalid_attempt';
+		case 'invalid_state_transition':
+			return 'invalid_state';
+		case 'item_not_found':
+		case 'item_not_practicable':
+			return 'not_practicable';
+		default:
+			return 'unknown';
+	}
+}
+
+/**
+ * H-207 `?/first-encounter` (alias `?/encounter`): completa el primer
+ * encuentro (`captured → noticed` + tarjeta receptiva + 1 Attempt
+ * `first_encounter`, sin ReviewLog). Éxito → 303 `/app/practice`.
+ */
+async function completeFirstEncounterAction(event: RequestEvent) {
+	const actor = await requireLearner(event);
+	const form = await event.request.formData();
+	const learnerItemId = formString(form, 'learnerItemId').trim();
+	const attemptId = formString(form, 'attemptId').trim();
+	const nowYou = formString(form, 'nowYou');
+	const attemptsRaw = formString(form, 'nowYouAttempts').trim();
+	const copiedRaw = formString(form, 'copied').trim();
+	const personalSentenceRaw = formString(form, 'personalSentence');
+	const latencyMs = Math.round(formNumber(form, 'latencyMs', 0));
+	const nowYouAttempts = attemptsRaw === '1' ? 1 : attemptsRaw === '2' ? 2 : attemptsRaw === '3' ? 3 : null;
+	const copied = copiedRaw === '1' || copiedRaw === 'true';
+	if (!learnerItemId || !attemptId || nowYouAttempts === null) {
+		return fail(400, { error: 'invalid_attempt' as const });
+	}
+	try {
+		await getLearner().recordFirstEncounter(actor.userId, {
+			attemptId,
+			learnerItemId,
+			nowYou,
+			nowYouAttempts,
+			copied,
+			personalSentence: personalSentenceRaw.trim().length > 0 ? personalSentenceRaw : null,
+			latencyMs
+		});
+	} catch (caught) {
+		if (caught instanceof LearnerRuleError) {
+			return fail(400, { error: firstEncounterErrorCode(caught.code) });
+		}
+		if (caught instanceof AuthorizationError) {
+			await auditDenial(actor, 'learner.data.write', caught.decision);
+			return fail(caught.decision.status === 401 ? 401 : 403, { error: 'unknown' as const });
+		}
+		throw caught;
+	}
+	throw redirect(303, '/app/practice');
+}
+
+/**
+ * H-207 `?/report`: marca la ficha `reported` (content) y audita
+ * `content.encounter_reported` sin PII (identity) en el primer reporte.
+ * Idempotente: siempre 303 `/app/practice` (aunque ya estuviera reportada o no
+ * exista); 400 solo `{ error: 'unknown' }`.
+ */
+async function reportFirstEncounterAction(event: RequestEvent) {
+	const actor = await requireLearner(event);
+	const form = await event.request.formData();
+	const learnerItemId = formString(form, 'learnerItemId').trim();
+	if (learnerItemId.length > 0) {
+		try {
+			await getPlanning().reportFirstEncounter(actor, {
+				learnerItemId,
+				senseId: null
+			});
+		} catch (caught) {
+			if (caught instanceof AuthorizationError) {
+				await auditDenial(actor, 'learner.data.write', caught.decision);
+				return fail(caught.decision.status === 401 ? 401 : 403, { error: 'unknown' as const });
+			}
+			return fail(400, { error: 'unknown' as const });
+		}
+	}
+	throw redirect(303, '/app/practice');
+}
+
 export const actions: Actions = {
+	/** H-207: `?/first-encounter` (alias `?/encounter`): completa el primer encuentro. */
+	'first-encounter': completeFirstEncounterAction,
+	encounter: completeFirstEncounterAction,
+	/** H-207: `?/report`: Report a problem de la ficha (reported + audit). */
+	report: reportFirstEncounterAction,
+
 	/** `?/answer`: califica (H-203/`map-v1`), registra el intento (H-201) y devuelve `feedback`. */
 	answer: async (event) => {
 		const actor = await requireLearner(event);

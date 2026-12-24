@@ -355,9 +355,64 @@ export const examItemTargets = contentSchema.table(
 	]
 );
 
+export const ENCOUNTER_CARD_STATUSES = ['unreviewed', 'validated', 'reported'] as const;
+export const ENCOUNTER_IMAGE_STATUSES = ['pending', 'generated', 'reported'] as const;
+
+/**
+ * Fichas del primer encuentro (C-08/H-207; `docs/specs/primer-encuentro.md` §9).
+ * Una por acepción (`sense_id` PK y FK a `lexical_senses`). `partners`, `family`
+ * y `now_you` son JSONB: en C-08, `partners`/`family` son arrays de strings y
+ * `now_you` = `{ sentence, gap, accepted_lemmas }`. `image_key`/`image_alt` son
+ * nulos mientras no haya imagen (H-207 funciona sin imagen). `validated_by` es
+ * FK a `identity.users` solo en la migración `0008_content_encounters.sql`
+ * (H-002); `content_version` es la versión del YAML de la ficha (p. ej. 0.1.0).
+ * `status = 'reported'` lo fija la API de reporte y el importador no lo pisa.
+ */
+export const encounterCards = contentSchema.table(
+	'encounter_cards',
+	{
+		senseId: uuid('sense_id')
+			.primaryKey()
+			.references(() => lexicalSenses.id),
+		form: text('form').notNull(),
+		ipa: text('ipa'),
+		definition: text('definition').notNull(),
+		exampleOtherRegister: text('example_other_register'),
+		partners: jsonb('partners').notNull().default(sql`'[]'::jsonb`),
+		family: jsonb('family').notNull().default(sql`'[]'::jsonb`),
+		metaphor: text('metaphor'),
+		nowYou: jsonb('now_you').notNull(),
+		imageKey: text('image_key'),
+		imageAlt: text('image_alt'),
+		imageStatus: text('image_status').notNull().default('pending'),
+		audioKey: text('audio_key'),
+		status: text('status').notNull(),
+		source: text('source').notNull(),
+		contentVersion: text('content_version').notNull(),
+		validatedBy: uuid('validated_by'),
+		validatedAt: timestamp('validated_at', { withTimezone: true })
+	},
+	(t) => [
+		check(
+			'encounter_cards_status_check',
+			sql`${t.status} in ('unreviewed','validated','reported')`
+		),
+		check('encounter_cards_source_check', sql`${t.source} in ('author','ai')`),
+		check(
+			'encounter_cards_image_status_check',
+			sql`${t.imageStatus} in ('pending','generated','reported')`
+		),
+		check(
+			'encounter_cards_validated_check',
+			sql`(${t.status} = 'validated') = (${t.validatedBy} is not null)`
+		)
+	]
+);
+
 export type ReferenceListRow = typeof referenceLists.$inferSelect;
 export type LexicalItemRow = typeof lexicalItems.$inferSelect;
 export type LexicalSenseRow = typeof lexicalSenses.$inferSelect;
+export type EncounterCardRow = typeof encounterCards.$inferSelect;
 export type ContentReleaseRow = typeof contentReleases.$inferSelect;
 export type FrameDetailRow = typeof frameDetails.$inferSelect;
 export type GrammarStructureRow = typeof grammarStructures.$inferSelect;

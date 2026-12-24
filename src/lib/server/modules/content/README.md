@@ -19,6 +19,8 @@ ADR-038, RN-27/RN-55/RN-65/RN-66.
 | `domain/answers.ts` | `normalizeAnswerForComparison`: normalización canónica de respuestas abiertas (H-107). |
 | `infrastructure/validate.ts` | Validación Zod de `content/` (alcance R1 abajo), incluidos H-107, las tareas guiadas de H-108 y los contextos de práctica de H-203. |
 | `infrastructure/practice-cards.ts` | Lee en runtime `content/phave/encounters/band-*.yaml` (C-08) y `content/practice/phave-practice.yaml`; deriva `acceptedVerbs` y `practice` (H-203). Errores sin volcar fichas. |
+| `infrastructure/encounter-schema.ts` | Forma Zod estricta de C-08 (§5.1): cabecera, ficha, `now_you`, `image` (H-207). |
+| `infrastructure/encounters.ts` | `importEncountersFromDir`: valida C-08, resuelve `sense_id` y hace upsert idempotente en `content.encounter_cards`; conserva `reported` y la imagen reportada (H-207). |
 | `infrastructure/composition.ts` | `createContentFor(db)` para scripts y tests. |
 | `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `ContentRepository`. |
 | `src/lib/server/content.ts` | Composition root de la app: `getContent()`, `closeContent()` (análogo a `auth/identity.ts`). |
@@ -87,8 +89,8 @@ Decisiones:
 
 ## `pnpm content:validate [--content-dir <dir>]`
 
-Alcance R1 (C-01, C-02 placement, C-03, tareas guiadas de H-108 y práctica de
-H-203), 12 archivos por defecto:
+Alcance R1 (C-01, C-02 placement, C-03, tareas guiadas de H-108, práctica de
+H-203 y C-08 de H-207), 18 archivos por defecto (12 + 6 bandas C-08):
 
 - `content/exam-parts.yaml` → deriva las partes `RUE1…RUE8`, `W1`, `W2`,
   `L1…L4`, `S1…S4` y `S` (criterios transversales). Comprueba secciones,
@@ -113,9 +115,23 @@ H-203), 12 archivos por defecto:
   partícula; la partícula está en la frase), `lemmas` = `[verbo base]` y la
   partícula presente tras el hueco. El YAML actual: 271 phave_example / 17
   now_you; `gap` 283 full / 5 verb_only; `status: validated`,
-  `validated_by: ai:phave-practice-v1`. C-08 (`content/phave/encounters`) NO se
-  valida aquí: es contenido de H-207 (`status: unreviewed`); H-203 lo lee con
+  `validated_by: ai:phave-practice-v1`. H-203 lo lee con
   `getContent().phave.listPracticeCards()`.
+- `content/phave/encounters/band-*.yaml` (H-207, C-08): 6 bandas, 288 fichas
+  (una por acepción PHaVE, sin duplicados), `id` `PHV-<rank3>-<sense>`,
+  `(rank, form, sense, band)` y `definition_list`/`example_context`/`usage_pct`
+  contra la PHaVE List; campos estrictos (un `answer`/`key` inesperado falla);
+  `definition` ≤ 15 palabras; `example_other_register` distinto del contexto;
+  `partners` 2–3 únicos; `family` única; `now_you` con un solo hueco `____`,
+  lema base según `gap` (full = verbo base; verb_only = verbo sin partícula y la
+  partícula en la frase) y sin filtrar la respuesta; `metaphor` obligatoria si
+  la ficha declara `learnability: idiomatic` o la acepción PHaVE es idiomática
+  (C-08 no trae learnability); `image` opcional pero coherente (prompt/search
+  según source, key+alt, alt ≤ 15 palabras); `status`/`source`/`validated_by`/
+  `validated_at` coherentes; `subskill` de cabecera debe existir en C-03 y estar
+  `validated` si C-03 está en el content dir. **Si el content dir no tiene
+  `phave/encounters/band-*.yaml`, C-08 se omite** (así las copias de fixtures
+  sin C-08 siguen validando 12 archivos); con C-08 presente exige las 6 bandas.
 - `content/placement/*.yaml`:
   - `routing-stage1.yaml` (12 ítems, `routing_threshold` 1–12 — 8 en el banco
     actual) y `stage2-easy/hard.yaml` (12–16 ítems; `stage: easy|hard`): cada
@@ -309,8 +325,8 @@ Contrato para H-203 (detalle en `content/practice/README.md`):
 - `listPracticeCards()`/`findCardBySenseId()` solo devuelven fichas de
   acepciones importadas en `lexical_senses`; si PHaVE no está importada, la
   lista es vacía y el find es null.
-- Estados C-08: `content/phave/encounters` es de H-207 (`unreviewed`); no lo
-  valida `content:validate` ni se modifica en H-203. Los 17 contextos
+- Estados C-08: `content/phave/encounters` es de H-207 (`unreviewed`); H-203 no
+  lo modifica (H-207 sí lo valida e importa). Los 17 contextos
   `source: now_you` de `phave-practice.yaml` reutilizan su frase `now_you` (con
   la forma superficial que cabe en el hueco); el resto (271) sale del `example`
   oficial de la PHaVE List. Excepción documentada: `take in#1` usa
@@ -320,6 +336,56 @@ Contrato para H-203 (detalle en `content/practice/README.md`):
   mecánica; sin ítems de examen ni claves; los contextos son frases PHaVE/C-08.
   `content:validate` comprueba que rellenar el hueco reconstruye el ejemplo
   oficial y la cobertura de las 288 acepciones.
+
+### H-207 · C-08: `content.encounter_cards`, import y reporte
+
+Tabla `content.encounter_cards` (migración **`0008_content_encounters`**, aplicada
+en `c1` y `c1_test`): `sense_id` PK/FK `lexical_senses`, `form`, `ipa`,
+`definition`, `example_other_register`, `partners` jsonb (en C-08, `string[]`),
+`family` jsonb (`string[]`), `metaphor`, `now_you` jsonb
+(`{ sentence, gap, accepted_lemmas }`), `image_key`, `image_alt`,
+`image_status` (pending|generated|reported), `audio_key`, `status`
+(unreviewed|validated|reported), `source` (author|ai), `content_version`
+(versión del YAML, `0.1.0`), `validated_by` (FK `identity.users` solo en SQL),
+`validated_at`; check `(status='validated') = (validated_by is not null)`.
+`example_context`, `usage_pct`, `definition_list`, `rank/sense/band`,
+`cardId`, `learnability` no se duplican en la tabla: salen de `lexical_senses`
+en la API (join).
+
+```ts
+const cards = await getContent().encounters.list();          // 288, orden rank/sense
+const statuses = await getContent().encounters.listStatuses(); // { senseId, cardId, rank, sense, status }[]
+const card = await getContent().encounters.getBySenseId(senseId); // EncounterCard | null
+await getContent().encounters.report(senseId, { actorId });  // → { status: 'reported' | 'not_found' }
+// card = { senseId, cardId, rank, sense, band, form, ipa, definition, definitionList,
+//          usagePct, exampleContext, exampleOtherRegister, partners, family, metaphor,
+//          learnability, nowYou:{ sentence, gap:'full'|'verb_only', acceptedLemmas },
+//          image:{ key, alt, status }, audioKey, status, source, contentVersion }
+```
+
+- **Import**: `pnpm content:import encounters [--file <dir>]` → valida C-08 con
+  las mismas reglas que `content:validate`, resuelve `sense_id` por
+  `(rank, sense, form)` (requiere PHaVE importada; si falta, no escribe nada) y
+  hace upsert por `sense_id` en transacción: 2.ª pasada = `unchanged 288`.
+  Conserva fichas `status='reported'` (no las pisa ni aunque el admin haya
+  editado la fila) y `image_status='reported'` (no revive la imagen). Registra
+  la release; `summary.encounter_cards` = 288. `content_version` = versión del
+  YAML. Errores sin volcar texto de fichas.
+- **Reporte**: `report` marca `status='reported'` e `image_status='reported'`
+  sin borrar la ficha (idempotente) y **no escribe auditoría**: la ruta de
+  practice (identity) inserta `public.audit_log` con
+  `action='content.encounter_reported'`; así no se duplica. `listStatuses()`
+  permite a la cola/siembra saltar `reported`; `list()`/`getBySenseId()` siguen
+  devolviendo la ficha para el admin.
+- **C-08 no se revisa antes**: `status: unreviewed`, `source: ai`; `reported` es
+  estado de BD que fija el reporte (el YAML no cambia). `ipa`/`audio_key`/
+  `image_key`/`image_alt` null en R1; `learnability` = `lexical_senses.learnability`
+  (null en baseline); `image.status='pending'`.
+- **`pnpm content:images`** (`scripts/content-images.ts`): sin imágenes o sin
+  bucket no falla y **no sube nada**; valida archivos `PHV-xxx-y.*` (necesitan
+  `image.alt`), no revive imágenes reportadas y no toca las fichas. Sin
+  archivos: `0 imágenes locales`, exit 0. La subida a Spaces (WebP 512×512 y
+  `image.key`) queda para cuando exista bucket/SDK.
 
 El composition root de la app es `src/lib/server/content.ts`; los módulos que
 lo consumen lo cablean en su propio composition root (p. ej.
@@ -336,13 +402,20 @@ lo consumen lo cablean en su propio composition root (p. ej.
   `h192-phave-display.test.ts`; sin BD). H-202/H-203: catálogo
   `phave.list()` y fichas C-08 (`h202-phave-catalog.test.ts`; BD) y contenido
   de práctica/C-08 + reglas de `content:validate` para
-  `practice/phave-practice.yaml` (`h203-practice-content.test.ts`; sin BD). Los
+  `practice/phave-practice.yaml` (`h203-practice-content.test.ts`; sin BD).
+  H-207: `h207-encounters-content.test.ts` (C-08 actual + fixtures del
+  validador + `content:images`; sin BD) y `h207-encounters-import.test.ts`
+  (import idempotente, reported, API, release; BD). Los
   que tocan BD usan solo `TEST_DATABASE_URL` y el advisory lock
   `c1app-r1-integration` (mismo que QA); truncan únicamente tablas `content`
-  (con CASCADE; `vitest` corre con `fileParallelism: false`).
+  (con CASCADE; `vitest` corre con `fileParallelism: false`). `h202`, `h207` y
+  `releases.test.ts` restauran al final el baseline PHaVE + release (sin fichas
+  C-08) para no depender del orden.
 - Al copiar `content/` a un temporal para fixtures de `content:validate`,
-  incluye también `guided-tasks/guided-tasks.yaml` y
-  `practice/phave-practice.yaml` (el validador los exige).
+  incluye `guided-tasks/guided-tasks.yaml`, `practice/phave-practice.yaml` y
+  `phave/encounters/band-*.yaml` si quieres validar C-08 (el validador exige los
+  dos primeros; C-08 se omite si no hay bandas).
 - `tests/integration/r1/**` (qa-dev): comandos reales y Gherkin desde fuera.
 - Comandos: `pnpm content:validate`, `pnpm content:import phave`,
+  `pnpm content:import encounters`, `pnpm content:images`,
   `pnpm exec vitest run tests/integration/content`.

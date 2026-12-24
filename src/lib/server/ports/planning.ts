@@ -114,6 +114,11 @@ export interface PlanningLearnerGateway {
 		learnerId: string,
 		filter: { from: Date; to: Date }
 	): Promise<PlanningReviewLogEntry[]>;
+	/** H-207 / RN-01: learnerItemIds con intento `first_encounter` completado en el rango. */
+	listFirstEncounterItemIds(
+		learnerId: string,
+		filter: { from: Date; to: Date }
+	): Promise<string[]>;
 }
 
 /** Catálogo PHaVE (content `getContent().phave.list()`), lo mínimo para la cola. */
@@ -126,10 +131,65 @@ export interface PlanningPhaveSense {
 	rank: number;
 	sense: number;
 	band: number;
+	/** H-207: estado de la ficha C-08 (`reported` no se siembra ni se sirve). */
+	encounterStatus?: 'unreviewed' | 'validated' | 'reported' | null;
+	/** H-207: id de ficha C-08 (p. ej. PHV-001-1). */
+	cardId?: string | null;
+	/** H-207: aprendibilidad de la acepción (variantes de la ficha). */
+	learnability?: 'directional' | 'aspectual' | 'idiomatic' | null;
+}
+
+/** Ficha C-08 tal como la expone content (`getContent().encounters.getBySenseId`). */
+export interface PlanningEncounterCard {
+	senseId: string;
+	cardId: string;
+	rank: number | null;
+	sense: number | null;
+	band: number | null;
+	form: string;
+	ipa: string | null;
+	definition: string;
+	definitionList: string | null;
+	usagePct: number | null;
+	exampleContext: string | null;
+	exampleOtherRegister: string | null;
+	partners: string[];
+	family: string[];
+	metaphor: string | null;
+	learnability: 'directional' | 'aspectual' | 'idiomatic' | null;
+	nowYou: { sentence: string; gap: 'full' | 'verb_only'; acceptedLemmas: string[] };
+	image: { key: string | null; alt: string | null; status: 'pending' | 'generated' | 'reported' } | null;
+	audioKey: string | null;
+	status: 'unreviewed' | 'validated' | 'reported';
+	source: 'author' | 'ai';
+	contentVersion: string;
 }
 
 export interface PlanningPhaveGateway {
 	loadCatalog(): Promise<PlanningPhaveSense[]>;
+	/** H-207: true si content expone `encounters` (tabla 0008/API); si no, cola en modo H-204. */
+	encountersAvailable(): Promise<boolean>;
+	/** H-207: ficha de primer encuentro por senseId (null si no existe). */
+	getEncounterCard(senseId: string): Promise<PlanningEncounterCard | null>;
+	/** H-207: marca la ficha `reported` (content; idempotente). */
+	reportEncounter(
+		senseId: string,
+		input: { actorId: string }
+	): Promise<{ status: 'reported' | 'not_found' }>;
+}
+
+/**
+ * H-207: auditoría del reporte de una ficha (`content.encounter_reported`, sin
+ * PII). La escribe la ruta `?/report` de la app a través de identity
+ * (`public.audit_log`); planning no toca tablas de identity.
+ */
+export interface PlanningAuditGateway {
+	recordEncounterReported(input: {
+		actorId: string;
+		learnerId: string;
+		senseId: string;
+		cardId: string | null;
+	}): Promise<void>;
 }
 
 /** Fila de `planning.practice_sessions` (H-204; una por aprendiz y día local). */

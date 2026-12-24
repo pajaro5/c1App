@@ -220,6 +220,8 @@ export interface TodaySession {
   estimatedMinutes?: number;
   /** Turnos de repaso de la sesión. */
   reviewCount?: number;
+  /** H-207: primeros encuentros pendientes (ítems `captured`); 0 o ausente si no hay. */
+  firstEncounterCount?: number | null;
   /** "Bloque del día" en R1 (p. ej. las tareas guiadas). */
   blockLabel?: string | null;
 }

@@ -131,6 +131,14 @@ export interface LearnerAttemptResult {
 	detected?: boolean;
 	pendingEvaluation?: boolean;
 	mappingVersion?: string;
+	// H-207 (primer encuentro): intento sin nota ni ReviewLog; la transición
+	// captured→noticed y la tarjeta receptiva van en el mismo registro.
+	firstEncounter?: boolean;
+	nowYouAttempts?: number;
+	copied?: boolean;
+	personalSentence?: string | null;
+	stateBefore?: MasteryState;
+	stateAfter?: MasteryState;
 }
 
 export interface AttemptRecord {

@@ -273,6 +273,41 @@ export interface LastActivityView {
 	occurredAt: string;
 }
 
+// ---------------------------------------------------------------------------
+// H-207 · primer encuentro (CU-31; primer-encuentro.md §5, srs.md §3.2/§5.5)
+// ---------------------------------------------------------------------------
+
+export interface FirstEncounterAttemptInput {
+	/** UUID generado en el cliente; idempotencia (mismo id → 1 Attempt, sin repetir la transición). */
+	attemptId: string;
+	learnerItemId: string;
+	/** Texto que el aprendiz escribió en "Now you" (se compara en el cliente). */
+	nowYou: string;
+	/** 1 = acertó a la primera; 2 = a la segunda; 3 = copió la respuesta tras 2 fallos. */
+	nowYouAttempts: 1 | 2 | 3;
+	/** true solo si copió la respuesta (nowYouAttempts = 3). */
+	copied: boolean;
+	/** Frase propia opcional (RN-02); se guarda como contexto personal en response/result. */
+	personalSentence?: string | null;
+	latencyMs?: number | null;
+	/** Solo tests/inyección de reloj. */
+	now?: Date;
+}
+
+export interface FirstEncounterOutcome {
+	duplicate: boolean;
+	attemptId: string;
+	item: LearnerItemView;
+	attempt: AttemptView;
+	/** H-207 no reprograma FSRS: no hay ReviewLog del intento. */
+	reviewLog: null;
+	stateBefore: MasteryState;
+	stateAfter: MasteryState;
+	nowYouAttempts: number;
+	copied: boolean;
+	personalSentence: string | null;
+}
+
 interface ParsedAttemptInput {
 	attemptId: string;
 	learnerItemId: string;
@@ -1185,6 +1220,184 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		};
 	}
 
+	const FIRST_ENCOUNTER_ACTIVITY = 'first_encounter';
+	const FIRST_ENCOUNTER_PERSONAL_MAX = 280;
+	const FIRST_ENCOUNTER_NOW_YOU_MAX = 500;
+
+	function parseFirstEncounterInput(input: FirstEncounterAttemptInput) {
+		const invalid = (): never => {
+			throw new LearnerRuleError('invalid_attempt');
+		};
+		if (!input || typeof input !== 'object') return invalid();
+		const attemptId = typeof input.attemptId === 'string' ? input.attemptId.trim() : '';
+		const learnerItemId = typeof input.learnerItemId === 'string' ? input.learnerItemId.trim() : '';
+		if (!UUID_PATTERN.test(attemptId) || !UUID_PATTERN.test(learnerItemId)) return invalid();
+		const nowYou = typeof input.nowYou === 'string' ? input.nowYou.trim() : '';
+		if (nowYou.length === 0 || nowYou.length > FIRST_ENCOUNTER_NOW_YOU_MAX) return invalid();
+		const nowYouAttempts = input.nowYouAttempts;
+		if (nowYouAttempts !== 1 && nowYouAttempts !== 2 && nowYouAttempts !== 3) return invalid();
+		if (typeof input.copied !== 'boolean') return invalid();
+		// La copia solo ocurre tras los 2 fallos (intento 3); 1/2 son aciertos.
+		if (input.copied !== (nowYouAttempts === 3)) return invalid();
+		let personalSentence: string | null = null;
+		if (input.personalSentence !== undefined && input.personalSentence !== null) {
+			if (typeof input.personalSentence !== 'string') return invalid();
+			const trimmed = input.personalSentence.trim();
+			if (trimmed.length > FIRST_ENCOUNTER_PERSONAL_MAX) return invalid();
+			personalSentence = trimmed.length > 0 ? trimmed : null;
+		}
+		let latencyMs: number | null = null;
+		if (input.latencyMs !== undefined && input.latencyMs !== null) {
+			if (
+				typeof input.latencyMs !== 'number' ||
+				!Number.isFinite(input.latencyMs) ||
+				input.latencyMs < 0
+			) {
+				return invalid();
+			}
+			latencyMs = Math.round(input.latencyMs);
+		}
+		return {
+			attemptId,
+			learnerItemId,
+			nowYou,
+			nowYouAttempts,
+			copied: input.copied,
+			personalSentence,
+			latencyMs
+		};
+	}
+
+	function toFirstEncounterOutcome(
+		attempt: AttemptRecord,
+		item: LearnerItemRecord,
+		duplicate: boolean
+	): FirstEncounterOutcome {
+		const result = attempt.result;
+		return {
+			duplicate,
+			attemptId: attempt.id,
+			item: toItemView(item),
+			attempt: toAttemptView(attempt),
+			reviewLog: null,
+			stateBefore: 'captured',
+			stateAfter: 'noticed',
+			nowYouAttempts: typeof result?.nowYouAttempts === 'number' ? result.nowYouAttempts : 1,
+			copied: result?.copied === true,
+			personalSentence: result?.personalSentence ?? null
+		};
+	}
+
+	/**
+	 * H-207 (CU-31; primer-encuentro.md §5.2, srs.md §3.2/§5.5): completa el
+	 * primer encuentro de un ítem `captured`.
+	 *
+	 * - Transición `captured → noticed` + tarjeta receptiva con su primera
+	 *   programación (`newFsrsCard` + `reviewFsrsCard('good')`, igual que
+	 *   `completeFirstEncounter`); la productiva sigue nula.
+	 * - Registra **un** `Attempt` `activity_type='first_encounter'`, familia
+	 *   `production`, pista `productive`, **sin `review_logs`**: el intento no
+	 *   reprograma FSRS (la primera programación nace al pasar a `noticed`).
+	 * - `response = { nowYou, personalSentence }`; `result` con
+	 *   `{ firstEncounter, stateBefore, stateAfter, nowYouAttempts, copied,
+	 *   personalSentence, pendingEvaluation:false }`. La frase propia (RN-02)
+	 *   se guarda ahí, sin tabla nueva.
+	 * - Idempotente por `attemptId`: reenviar el mismo id devuelve `duplicate`
+	 *   sin reaplicar la transición; si el ítem ya no está `captured` y el id
+	 *   es nuevo → `invalid_state_transition` (la ruta lo traduce a stale).
+	 */
+	async function recordFirstEncounter(
+		learnerId: string,
+		input: FirstEncounterAttemptInput
+	): Promise<FirstEncounterOutcome> {
+		const learner = assertLearnerId(learnerId);
+		const parsed = parseFirstEncounterInput(input);
+		const existing = await repository.findAttemptById(learner, parsed.attemptId);
+		if (existing) {
+			if (
+				existing.attempt.activityType !== FIRST_ENCOUNTER_ACTIVITY ||
+				existing.attempt.learnerItemId !== parsed.learnerItemId
+			) {
+				throw new LearnerRuleError('attempt_conflict');
+			}
+			const item = await repository.findItemById(learner, parsed.learnerItemId);
+			if (!item) throw new LearnerRuleError('item_not_found');
+			return toFirstEncounterOutcome(existing.attempt, item, true);
+		}
+		for (let loop = 0; loop < 3; loop += 1) {
+			const item = await repository.findItemById(learner, parsed.learnerItemId);
+			if (!item) throw new LearnerRuleError('item_not_found');
+			if (item.masteryState !== 'captured') {
+				const raced = await repository.findAttemptById(learner, parsed.attemptId);
+				if (raced && raced.attempt.activityType === FIRST_ENCOUNTER_ACTIVITY) {
+					return toFirstEncounterOutcome(raced.attempt, item, true);
+				}
+				throw new LearnerRuleError('invalid_state_transition');
+			}
+			const at = input.now ?? now();
+			const fresh = await newFsrsCard(at, {
+				cardId: cardIdFor(item.id, 'receptive'),
+				...fsrsOptions
+			});
+			const receptiveFsrs = await reviewFsrsCard(fresh, 'good', at, fsrsOptions);
+			const update: LearnerItemUpdate = {
+				masteryState: 'noticed',
+				receptiveFsrs,
+				productiveFsrs: item.productiveFsrs,
+				advanceDays: [],
+				consecutiveAgain: { ...ZERO_CONSECUTIVE_AGAIN },
+				version: item.version + 1,
+				updatedAt: at
+			};
+			const result: LearnerAttemptResult = {
+				firstEncounter: true,
+				stateBefore: 'captured',
+				stateAfter: 'noticed',
+				nowYouAttempts: parsed.nowYouAttempts,
+				copied: parsed.copied,
+				personalSentence: parsed.personalSentence,
+				pendingEvaluation: false
+			};
+			const attempt: NewLearnerAttempt = {
+				id: parsed.attemptId,
+				learnerId: learner,
+				learnerItemId: item.id,
+				taskId: null,
+				activityType: FIRST_ENCOUNTER_ACTIVITY,
+				track: 'productive',
+				examPart: 'RUE1',
+				subskillCodes: ['RUE1.PHRV'],
+				verb: 'encountered',
+				response: { nowYou: parsed.nowYou, personalSentence: parsed.personalSentence },
+				result,
+				occurredAt: at,
+				receivedAt: now(),
+				examItemId: null,
+				family: 'production',
+				clockSkew: false
+			};
+			const recorded = await repository.recordAttempt({
+				attempt,
+				reviewLog: null,
+				itemUpdate: {
+					learnerId: learner,
+					itemId: item.id,
+					expectedVersion: item.version,
+					update
+				}
+			});
+			if (recorded.status === 'stale') continue;
+			if (recorded.status === 'conflict') throw new LearnerRuleError('attempt_conflict');
+			if (!recorded.item) throw new LearnerRuleError('item_not_found');
+			return toFirstEncounterOutcome(
+				recorded.attempt,
+				recorded.item,
+				recorded.status === 'duplicate'
+			);
+		}
+		throw new LearnerRuleError('attempt_conflict');
+	}
+
 	/**
 	 * #190 (reset de progreso): borra attempts, review_logs, ítems y perfil del
 	 * aprendiz en una transacción. No es un caso de uso HTTP directo: lo llama
@@ -1214,6 +1427,9 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		// H-201
 		getItemSchedule,
 		recordAttempt,
+		// H-207 (primer encuentro; alias para UI/QA)
+		recordFirstEncounter,
+		submitFirstEncounter: recordFirstEncounter,
 		getAttempt,
 		listAttempts,
 		getLastActivityByItem,

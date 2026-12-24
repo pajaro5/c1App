@@ -50,8 +50,10 @@ import { cardRetrievability, type StoredFsrsCard } from '../../../../shared/fsrs
 import type {
 	PlanSnapshotRecord,
 	PlanningAssessmentGateway,
+	PlanningAuditGateway,
 	PlanningClock,
 	PlanningContentGateway,
+	PlanningEncounterCard,
 	PlanningIdGenerator,
 	PlanningLearnerDeletion,
 	PlanningLearnerGateway,
@@ -146,6 +148,8 @@ export interface TodaySessionView {
 	capMinutes: number;
 	estimatedMinutes: number;
 	reviewCount: number;
+	/** H-207: captured pendientes reales que se servirían como FirstEncounter hoy (Today no siembra). */
+	firstEncounterCount: number;
 	blockLabel: string;
 	startedAt: string | null;
 	elapsedSeconds: number;
@@ -199,15 +203,66 @@ export interface PracticeCloseView {
 	pendingEvaluation: number;
 }
 
+/** Ficha de primer encuentro que consume la UI (H-207; sin claves de C-05). */
+export interface FirstEncounterImageView {
+	key: string | null;
+	alt: string | null;
+	status: 'pending' | 'generated' | 'reported';
+	/** R1: sin bucket de imágenes → null; la UI solo pinta si hay url y alt. */
+	url: string | null;
+}
+
+export interface FirstEncounterView {
+	learnerItemId: string;
+	senseId: string;
+	cardId: string;
+	form: string;
+	ipa: string | null;
+	definition: string;
+	definitionList: string | null;
+	usagePct: number | null;
+	exampleContext: string | null;
+	exampleOtherRegister: string | null;
+	partners: string[];
+	family: string[];
+	metaphor: string | null;
+	learnability: 'directional' | 'aspectual' | 'idiomatic' | null;
+	/** R1: [] (la línea "You already know" de aspectual queda como deuda). */
+	otherSenses: string[];
+	image: FirstEncounterImageView | null;
+	audioKey: string | null;
+	/** R1: sin audio → null; la UI solo pinta botón si hay URL. */
+	audioUrl: string | null;
+	status: 'unreviewed' | 'validated';
+	source: 'author' | 'ai';
+	examLabels: string[];
+	nowYou: { sentence: string; gap: 'full' | 'verb_only'; acceptedLemmas: string[] };
+}
+
 export interface PracticeStateView {
-	phase: 'activity' | 'close';
+	phase: 'activity' | 'first_encounter' | 'close';
 	/** true si la sesión ya está cerrada (`?/close` hecho): la ruta redirige a Today. */
 	sessionClosed: boolean;
 	progress: { current: number; total: number };
 	minutesLeft: number | null;
 	cap: PracticeCapView;
+	/** Turno H-203 (solo fase `activity`). */
 	turn: PracticeTurnView | null;
+	/** Ficha H-207 (solo fase `first_encounter`). */
+	firstEncounter: FirstEncounterView | null;
 	close: PracticeCloseView | null;
+}
+
+export interface ReportFirstEncounterInput {
+	learnerItemId?: string | null;
+	senseId?: string | null;
+}
+
+export interface ReportFirstEncounterResult {
+	reported: boolean;
+	changed: boolean;
+	senseId: string | null;
+	cardId: string | null;
 }
 
 export interface DailyQueueView extends DailyQueue {
@@ -257,6 +312,15 @@ export interface PlanningService {
 		input: { chunkId?: string | null },
 		options?: { now?: Date }
 	): Promise<ClosePracticeResult>;
+	/**
+	 * H-207: `?/report` → marca la ficha C-08 `reported` (content, idempotente)
+	 * y audita `content.encounter_reported` sin PII en el primer reporte. No
+	 * crea intentos; la ficha reportada deja de servirse y de sembrarse.
+	 */
+	reportFirstEncounter(
+		actor: Actor,
+		input: ReportFirstEncounterInput
+	): Promise<ReportFirstEncounterResult>;
 }
 
 export interface PlanningServiceDeps {
@@ -266,6 +330,8 @@ export interface PlanningServiceDeps {
 	learner: PlanningLearnerGateway;
 	/** H-202/H-204: catálogo PHaVE de content (`getContent().phave.list()`). */
 	phave?: PlanningPhaveGateway;
+	/** H-207: auditoría de reportes (la escribe la app vía identity; sin PII). */
+	audit?: PlanningAuditGateway;
 	clock: PlanningClock;
 	ids: PlanningIdGenerator;
 	goal?: number;
@@ -307,6 +373,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 	const { repository, content, assessment, learner, clock, ids } = deps;
 	const goal = deps.goal ?? GOAL_DEFAULT;
 	const phaveGateway = deps.phave;
+	const auditGateway = deps.audit;
 	const planningFsrsOptions = { enableFuzz: false };
 
 	interface WindowSnapshots {
@@ -447,8 +514,63 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			lemma: sense.lemma,
 			rank: sense.rank,
 			sense: sense.sense,
-			band: sense.band
+			band: sense.band,
+			encounterStatus: sense.encounterStatus ?? null,
+			cardId: sense.cardId ?? null,
+			learnability: sense.learnability ?? null
 		}));
+	}
+
+	/** H-207: ¿content expone ya las fichas C-08? (si no, la cola queda en modo H-204). */
+	async function loadEncountersAvailable(): Promise<boolean> {
+		if (!phaveGateway) return false;
+		try {
+			return await phaveGateway.encountersAvailable();
+		} catch {
+			return false;
+		}
+	}
+
+	const FIRST_ENCOUNTER_EXAM_LABELS = ['Use of English · Part 1', 'Use of English · Part 3'];
+
+	/** H-207: vista de ficha para la UI (sin claves; `acceptedLemmas` va para comparar en cliente). */
+	async function buildFirstEncounterView(
+		senseId: string,
+		learnerItemId: string,
+		catalog: QueueCatalogSense[]
+	): Promise<FirstEncounterView | null> {
+		if (!phaveGateway) return null;
+		const card: PlanningEncounterCard | null = await phaveGateway.getEncounterCard(senseId);
+		if (!card || card.status === 'reported') return null;
+		const sense = catalog.find((candidate) => candidate.senseId === senseId);
+		return {
+			learnerItemId,
+			senseId: card.senseId,
+			cardId: card.cardId,
+			form: card.form,
+			ipa: card.ipa,
+			definition: card.definition,
+			definitionList: card.definitionList,
+			usagePct: card.usagePct,
+			exampleContext: card.exampleContext,
+			exampleOtherRegister: card.exampleOtherRegister,
+			partners: [...card.partners],
+			family: [...card.family],
+			metaphor: card.metaphor,
+			learnability: card.learnability ?? sense?.learnability ?? null,
+			otherSenses: [],
+			image: card.image ? { ...card.image, url: null } : null,
+			audioKey: card.audioKey,
+			audioUrl: null,
+			status: card.status === 'validated' ? 'validated' : 'unreviewed',
+			source: card.source,
+			examLabels: [...FIRST_ENCOUNTER_EXAM_LABELS],
+			nowYou: {
+				sentence: card.nowYou.sentence,
+				gap: card.nowYou.gap,
+				acceptedLemmas: [...card.nowYou.acceptedLemmas]
+			}
+		};
 	}
 
 	function capMinutesFor(targetMinutes: number): number {
@@ -475,12 +597,16 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		const timeZone = profile.timezone;
 		const localDay = localDateInTimezone(at, timeZone);
 		const endOfDay = localDayEndUtc(localDay, timeZone).getTime();
-		const [items, pending, placement, catalog] = await Promise.all([
+		const range = localDayRange(localDay, timeZone);
+		const [items, pending, placement, catalog, encountersOn, doneIds] = await Promise.all([
 			learner.listLearnerItems(learnerId),
 			learner.listPendingEvaluationItemIds(learnerId),
 			assessment.getPlacementInfo(learnerId),
-			loadPhaveCatalog()
+			loadPhaveCatalog(),
+			loadEncountersAvailable(),
+			learner.listFirstEncounterItemIds(learnerId, range)
 		]);
+		const catalogBySense = new Map(catalog.map((sense) => [sense.senseId, sense]));
 		const queueItems: QueueItemInput[] = [];
 		for (const item of items) {
 			const receptiveDue = item.receptiveFsrs
@@ -517,12 +643,15 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				retrievability
 			});
 		}
+		// H-207: nuevos de hoy = core creados hoy (capturados o ya completados),
+		// excluyendo fichas reportadas (no cuentan como nuevos ni ocupan cupo).
 		const seededTodayItemIds = items
 			.filter(
 				(item) =>
 					item.origin === 'core' &&
-					item.masteryState === 'captured' &&
-					localDateInTimezone(new Date(item.createdAt), timeZone) === localDay
+					localDateInTimezone(new Date(item.createdAt), timeZone) === localDay &&
+					(item.senseId === null ||
+						catalogBySense.get(item.senseId)?.encounterStatus !== 'reported')
 			)
 			.map((item) => item.id);
 		// Tope efectivo de nuevos/día: RN-01 del perfil, acotado por plan-v1 según T (10 si T≥15; 6 si T<15).
@@ -541,7 +670,9 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			pendingEvaluationItemIds: pending,
 			catalog,
 			startBand: placement?.phaveBand ?? 1,
-			seededTodayItemIds
+			seededTodayItemIds,
+			firstEncountersDoneToday: new Set(doneIds).size,
+			firstEncountersEnabled: encountersOn
 		});
 	}
 
@@ -565,7 +696,17 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				newItems.push({ ...item, newlySeeded: false });
 			}
 		}
-		return { ...queue, newItems };
+		// H-207: los turnos FirstEncounter de semillas nuevas reciben el id del
+		// LearnerItem recién sembrado; el resto ya lo trae. El servicio normaliza
+		// `newlySeeded:false` para que la segunda lectura sea idéntica.
+		const firstEncounters = queue.firstEncounters.map((turn) => {
+			if (!turn.newlySeeded) return { ...turn, newlySeeded: false };
+			const seeded = newItems.find(
+				(item) => item.senseId === turn.senseId && item.learnerItemId !== null
+			);
+			return { ...turn, newlySeeded: false, learnerItemId: seeded?.learnerItemId ?? null };
+		});
+		return { ...queue, newItems, firstEncounters };
 	}
 
 	async function movedUpToday(
@@ -723,16 +864,24 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					)
 				: 0;
 			const active = state === 'in_progress';
+			// H-207: captured pendientes reales que se servirían hoy (Today no siembra).
+			const firstEncounterCount = queue.firstEncounters.filter(
+				(turn) => !turn.newlySeeded
+			).length;
 			const session: TodaySessionView = {
 				state,
 				targetMinutes,
 				capMinutes,
 				estimatedMinutes: targetMinutes,
 				reviewCount: queue.review.length,
+				firstEncounterCount,
 				blockLabel: 'Guided tasks',
 				startedAt: sessionRow?.startedAt ?? null,
 				elapsedSeconds,
-				offerEnd: active && elapsedSeconds >= targetMinutes * 60 && queue.review.length > 0,
+				offerEnd:
+					active &&
+					elapsedSeconds >= targetMinutes * 60 &&
+					queue.review.length + firstEncounterCount > 0,
 				capReached: active && elapsedSeconds >= capSeconds
 			};
 			const tasks: TodayTaskView[] = week0.slots
@@ -789,16 +938,40 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				Math.floor((now.getTime() - new Date(session.startedAt).getTime()) / 1000)
 			);
 			const capReached = elapsedSeconds >= capSeconds;
-			const [queue, logs] = await Promise.all([
+			const range = localDayRange(localDay, profile.timezone);
+			const [queue, logs, doneIds, catalog] = await Promise.all([
 				computeAndSeedQueue(actor.userId, now, profile),
-				learner.listReviewLogs(actor.userId, localDayRange(localDay, profile.timezone))
+				learner.listReviewLogs(actor.userId, range),
+				learner.listFirstEncounterItemIds(actor.userId, range),
+				loadPhaveCatalog()
 			]);
-			const remaining = queue.review.length;
-			const attemptsToday = logs.length;
+			const reviewRemaining = queue.review.length;
+			// H-207: los FirstEncounter se sirven después de todos los repasos y
+			// antes del cierre. Se omiten fichas ausentes/reportadas (no deberían
+			// llegar por la cola).
+			let firstEncounterView: FirstEncounterView | null = null;
+			let firstEncounterRemaining = 0;
+			if (reviewRemaining === 0) {
+				for (const turn of queue.firstEncounters) {
+					if (!turn.learnerItemId) continue;
+					const view = await buildFirstEncounterView(turn.senseId, turn.learnerItemId, catalog);
+					if (!view) continue;
+					if (!firstEncounterView) firstEncounterView = view;
+					firstEncounterRemaining += 1;
+				}
+			}
+			const pendingFirstEncounters =
+				reviewRemaining > 0
+					? queue.firstEncounters.filter((turn) => turn.learnerItemId !== null).length
+					: firstEncounterRemaining;
+			const remaining = reviewRemaining + pendingFirstEncounters;
+			// H-207: attemptsToday cuenta también los primeros encuentros completados hoy.
+			const attemptsToday = logs.length + new Set(doneIds).size;
 			const total = Math.max(1, attemptsToday + remaining);
 			const sessionClosed = session.closedAt !== null;
+			const noTurns = reviewRemaining === 0 && firstEncounterView === null;
 			const isClose =
-				sessionClosed || session.reviewFinishedAt !== null || capReached || remaining === 0;
+				sessionClosed || session.reviewFinishedAt !== null || capReached || noTurns;
 			const cap: PracticeCapView = {
 				targetMinutes,
 				capMinutes,
@@ -819,6 +992,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					minutesLeft: 0,
 					cap: { ...cap, offerFinish: false },
 					turn: null,
+					firstEncounter: null,
 					close: {
 						minutes,
 						movedUp,
@@ -830,9 +1004,21 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					}
 				};
 			}
+			if (reviewRemaining === 0 && firstEncounterView) {
+				return {
+					phase: 'first_encounter',
+					sessionClosed: false,
+					progress: { current: Math.min(total, attemptsToday + 1), total },
+					minutesLeft: Math.max(0, Math.ceil((capSeconds - elapsedSeconds) / 60)),
+					cap,
+					turn: null,
+					firstEncounter: firstEncounterView,
+					close: null
+				};
+			}
 			const turn = queue.review[0];
 			if (!turn) {
-				// Sin turnos y sin cierre todavía: la próxima lectura entra en fase de cierre.
+				// Defensivo: si la cola cambió entre lecturas, se entra en cierre.
 				return {
 					phase: 'close',
 					sessionClosed,
@@ -840,6 +1026,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					minutesLeft: 0,
 					cap: { ...cap, offerFinish: false },
 					turn: null,
+					firstEncounter: null,
 					close: {
 						minutes: 1,
 						movedUp: [],
@@ -865,6 +1052,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					family: turn.family,
 					alsoReviewReceptive: turn.alsoReviewReceptive
 				},
+				firstEncounter: null,
 				close: null
 			};
 		},
@@ -921,6 +1109,52 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				lastActiveAt: now.toISOString()
 			});
 			return { chunkChoices, chosenChunkId: chosen };
+		},
+
+		/**
+		 * H-207 (CU-31; primer-encuentro.md §5.2/§5.4): `Report a problem` de una
+		 * ficha C-08. Marca `reported` vía content (idempotente; no la borra) y,
+		 * solo en el primer reporte, audita `content.encounter_reported` sin PII
+		 * (actor = aprendiz, sujeto = ficha; detalles solo con ids internos).
+		 * No crea Attempt ni cambia el `LearnerItem` (sigue `captured` pero la
+		 * cola/sesión ya no lo sirven ni lo vuelven a sembrar).
+		 */
+		async reportFirstEncounter(actor, input) {
+			ensureAllowed(actor, 'learner.data.write');
+			const learnerItemId =
+				typeof input?.learnerItemId === 'string' ? input.learnerItemId.trim() : '';
+			const explicitSenseId =
+				typeof input?.senseId === 'string' ? input.senseId.trim() : '';
+			let senseId: string | null = explicitSenseId.length > 0 ? explicitSenseId : null;
+			if (senseId === null && learnerItemId.length > 0 && PLANNING_UUID_PATTERN.test(learnerItemId)) {
+				const items = await learner.listLearnerItems(actor.userId);
+				const item = items.find((candidate) => candidate.id === learnerItemId);
+				if (item?.senseId) senseId = item.senseId;
+			}
+			if (senseId === null || !phaveGateway) {
+				return { reported: false, changed: false, senseId, cardId: null };
+			}
+			const catalog = await loadPhaveCatalog();
+			const entry = catalog.find((sense) => sense.senseId === senseId);
+			const wasReported = entry?.encounterStatus === 'reported';
+			const result = await phaveGateway.reportEncounter(senseId, { actorId: actor.userId });
+			if (result.status !== 'reported') {
+				return { reported: false, changed: false, senseId, cardId: entry?.cardId ?? null };
+			}
+			let cardId = entry?.cardId ?? null;
+			if (!cardId) {
+				const card = await phaveGateway.getEncounterCard(senseId);
+				cardId = card?.cardId ?? null;
+			}
+			if (!wasReported && auditGateway) {
+				await auditGateway.recordEncounterReported({
+					actorId: actor.userId,
+					learnerId: actor.userId,
+					senseId,
+					cardId
+				});
+			}
+			return { reported: true, changed: !wasReported, senseId, cardId };
 		},
 
 		async completeGuidedTask(actor, input) {

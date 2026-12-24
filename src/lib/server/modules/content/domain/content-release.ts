@@ -43,7 +43,8 @@ export const CONTENT_SUMMARY_KEYS = [
 	'subskills',
 	'exam_items',
 	'exam_item_subskills',
-	'exam_item_targets'
+	'exam_item_targets',
+	'encounter_cards'
 ] as const;
 
 export type ContentSummaryKey = (typeof CONTENT_SUMMARY_KEYS)[number];

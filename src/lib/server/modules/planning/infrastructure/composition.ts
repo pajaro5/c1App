@@ -1,5 +1,6 @@
 import type {
 	PlanningAssessmentGateway,
+	PlanningAuditGateway,
 	PlanningClock,
 	PlanningContentGateway,
 	PlanningIdGenerator,
@@ -16,8 +17,10 @@ import { createDrizzlePlanningRepository } from './repository';
 export interface CreatePlanningOptions {
 	assessment: PlanningAssessmentGateway;
 	learner: PlanningLearnerGateway;
-	/** H-202/H-204: catálogo PHaVE (content). Sin él, la cola no siembra nuevos. */
+	/** H-202/H-204/H-207: catálogo PHaVE + fichas C-08 (content). */
 	phave?: PlanningPhaveGateway;
+	/** H-207: auditoría del reporte de ficha (`content.encounter_reported`, sin PII). */
+	audit?: PlanningAuditGateway;
 	content?: PlanningContentGateway;
 	clock?: PlanningClock;
 	ids?: PlanningIdGenerator;
@@ -35,6 +38,7 @@ export function createPlanningFor(db: PlanningDb, options: CreatePlanningOptions
 		assessment: options.assessment,
 		learner: options.learner,
 		phave: options.phave,
+		audit: options.audit,
 		clock: options.clock ?? { now: () => new Date() },
 		ids: options.ids ?? { next: () => uuidv7() },
 		goal: options.goal

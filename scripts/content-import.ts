@@ -1,7 +1,14 @@
 /**
  * `pnpm content:import phave [--file <ruta.json>]` · H-101 (ADR-013/ADR-033).
+ * `pnpm content:import encounters [--file <dir>]` · H-207 (C-08).
  *
- * Importa la PHaVE List oficial (`docs/referencias/phave/phave-list-2014.json`;
+ * `encounters` valida y carga/actualiza `content.encounter_cards` desde
+ * `content/phave/encounters` (por defecto) de forma idempotente: conserva las
+ * fichas `status='reported'` y la `image_status='reported'`, y requiere la
+ * PHaVE List ya importada (resuelve `sense_id` por rank/sense/form). Al
+ * terminar bien registra la release, igual que `phave`.
+ *
+ * `phave` importa la PHaVE List oficial (`docs/referencias/phave/phave-list-2014.json`;
  * 150 verbos / 288 acepciones) de forma idempotente:
  * - valida TODO el archivo antes de escribir (si hay un error no se importa nada;
  *   el error nombra fila y campo);
@@ -27,11 +34,17 @@ import {
 	importPhaveFromFile,
 	PhaveImportError
 } from '../src/lib/server/modules/content/infrastructure/phave';
+import {
+	importEncountersFromDir,
+	EncounterImportError
+} from '../src/lib/server/modules/content/infrastructure/encounters';
 
 const DEFAULT_PHAVE_FILE = 'docs/referencias/phave/phave-list-2014.json';
+const DEFAULT_ENCOUNTERS_DIR = 'content/phave/encounters';
 
 function printUsage(): void {
 	console.error('Uso: pnpm content:import phave [--file <ruta.json>]');
+	console.error('     pnpm content:import encounters [--file <dir de bandas>]');
 }
 
 function parseArgs(argv: string[]): { target: string; file: string | null } | { error: string } {
@@ -56,7 +69,7 @@ function parseArgs(argv: string[]): { target: string; file: string | null } | { 
 			return { error: `argumento inesperado: ${arg}` };
 		}
 	}
-	if (!target) return { error: 'falta el destino de importación (phave)' };
+	if (!target) return { error: 'falta el destino de importación (phave o encounters)' };
 	return { target, file };
 }
 
@@ -71,8 +84,10 @@ async function main(argv: string[]): Promise<number> {
 		printUsage();
 		return 2;
 	}
-	if (parsed.target !== 'phave') {
-		console.error(`content:import · destino desconocido "${parsed.target}" (disponible: phave)`);
+	if (parsed.target !== 'phave' && parsed.target !== 'encounters') {
+		console.error(
+			`content:import · destino desconocido "${parsed.target}" (disponibles: phave, encounters)`
+		);
 		printUsage();
 		return 2;
 	}
@@ -82,16 +97,55 @@ async function main(argv: string[]): Promise<number> {
 		console.error('content:import · DATABASE_URL no está definido. Copia .env.example a .env.');
 		return 2;
 	}
-	const filePath = path.resolve(process.cwd(), parsed.file ?? DEFAULT_PHAVE_FILE);
+	const inputPath = path.resolve(
+		process.cwd(),
+		parsed.file ?? (parsed.target === 'phave' ? DEFAULT_PHAVE_FILE : DEFAULT_ENCOUNTERS_DIR)
+	);
 
 	const pool = new pg.Pool({ connectionString: databaseUrl });
 	try {
 		const db = drizzle(pool, { schema });
 		const content = createContentFor(db);
 
+		if (parsed.target === 'encounters') {
+			let result;
+			try {
+				result = await importEncountersFromDir({ db, dir: inputPath });
+			} catch (error) {
+				if (error instanceof EncounterImportError) {
+					console.error('content:import · error de validación; no se ha importado nada:');
+					for (const line of error.message.split('\n')) console.error(`  ${line}`);
+					return 1;
+				}
+				throw error;
+			}
+			// Release de contenido: se registra solo si la importación terminó bien.
+			try {
+				const release = await content.releases.ensure();
+				console.log(
+					`content:import · encounters: ${result.total} fichas ` +
+						`(insertadas ${result.inserted}, actualizadas ${result.updated}, ` +
+						`sin cambios ${result.unchanged}, reportadas conservadas ${result.skippedReported}; ` +
+						`versión ${result.contentVersion}).`
+				);
+				console.log(
+					`content:release · ${release.id} (${release.commitSha.slice(0, 7)}) registrada: ` +
+						`${JSON.stringify(release.summary)}`
+				);
+			} catch (error) {
+				console.error(
+					`content:import · el contenido se importó, pero no se pudo registrar la release: ` +
+						`${error instanceof Error ? error.message : String(error)}. ` +
+						'Reintenta la importación (es idempotente).'
+				);
+				return 1;
+			}
+			return 0;
+		}
+
 		let result;
 		try {
-			result = await importPhaveFromFile({ db, filePath });
+			result = await importPhaveFromFile({ db, filePath: inputPath });
 		} catch (error) {
 			if (error instanceof PhaveImportError) {
 				console.error('content:import · error de validación; no se ha importado nada:');

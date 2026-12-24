@@ -6,7 +6,13 @@
 import type {
 	ContentReleaseDirectory,
 	ContentRepository,
+	EncounterCard,
+	EncounterCardRow,
+	EncounterDirectory,
+	EncounterReportResult,
+	EncounterStatusRecord,
 	PhaveSenseDirectory,
+	PhaveSenseRecord,
 	PracticeCard,
 	PracticeCardSource
 } from '../../../ports/content';
@@ -30,6 +36,13 @@ export interface ContentServiceDeps {
 export interface ContentService {
 	releases: ContentReleaseDirectory;
 	phave: PhaveSenseDirectory;
+	/** H-207: fichas del primer encuentro (C-08, `content.encounter_cards`). */
+	encounters: EncounterDirectory;
+}
+
+/** `PHV-<rank3>-<sense>` (clave estable de la ficha C-08). */
+function encounterCardId(rank: number, sense: number): string {
+	return `PHV-${String(rank).padStart(3, '0')}-${sense}`;
 }
 
 export function createContentService(deps: ContentServiceDeps): ContentService {
@@ -139,5 +152,95 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}
 	};
 
-	return { releases, phave };
+	// H-207: ficha C-08 (tabla encounter_cards) + datos derivados de la acepción
+	// PHaVE (rank/sense/band/cardId, definición literal, ejemplo, usage y
+	// learnability). `report` NO escribe auditoría: la escribe la ruta de
+	// practice (identity) con action `content.encounter_reported`.
+	const buildEncounterCard = (
+		row: EncounterCardRow,
+		sensesById: Map<string, PhaveSenseRecord>
+	): EncounterCard | null => {
+		const sense = sensesById.get(row.senseId);
+		if (!sense) return null;
+		return {
+			senseId: row.senseId,
+			cardId: encounterCardId(sense.rank, sense.sense),
+			rank: sense.rank,
+			sense: sense.sense,
+			band: phaveBand(sense.rank),
+			form: row.form,
+			ipa: row.ipa,
+			definition: row.definition,
+			definitionList: sense.definition,
+			usagePct: sense.usagePct,
+			exampleContext: sense.example,
+			exampleOtherRegister: row.exampleOtherRegister,
+			partners: row.partners,
+			family: row.family,
+			metaphor: row.metaphor,
+			learnability: sense.learnability,
+			nowYou: row.nowYou,
+			image: { key: row.imageKey, alt: row.imageAlt, status: row.imageStatus },
+			audioKey: row.audioKey,
+			status: row.status,
+			source: row.source,
+			contentVersion: row.contentVersion
+		};
+	};
+
+	const loadEncounterContext = async () => {
+		const [rows, senses] = await Promise.all([
+			repository.listEncounterCards(),
+			repository.listPhaveSenses()
+		]);
+		return { rows, sensesById: new Map(senses.map((sense) => [sense.senseId, sense] as const)) };
+	};
+
+	const encounters: EncounterDirectory = {
+		list: async () => {
+			const { rows, sensesById } = await loadEncounterContext();
+			return rows
+				.flatMap((row) => {
+					const card = buildEncounterCard(row, sensesById);
+					return card ? [card] : [];
+				})
+				.sort((a, b) => a.rank - b.rank || a.sense - b.sense);
+		},
+
+		listStatuses: async (): Promise<EncounterStatusRecord[]> => {
+			const { rows, sensesById } = await loadEncounterContext();
+			return rows
+				.flatMap((row) => {
+					const sense = sensesById.get(row.senseId);
+					if (!sense) return [];
+					return [
+						{
+							senseId: row.senseId,
+							cardId: encounterCardId(sense.rank, sense.sense),
+							rank: sense.rank,
+							sense: sense.sense,
+							status: row.status
+						}
+					];
+				})
+				.sort((a, b) => a.rank - b.rank || a.sense - b.sense);
+		},
+
+		getBySenseId: async (senseId) => {
+			const { rows, sensesById } = await loadEncounterContext();
+			const row = rows.find((candidate) => candidate.senseId === senseId);
+			return row ? buildEncounterCard(row, sensesById) : null;
+		},
+
+		report: async (senseId, options): Promise<EncounterReportResult> => {
+			// La auditoría (`content.encounter_reported`) la registra la ruta de
+			// practice; aquí solo se conserva la ficha marcada para el admin y
+			// para que no se siembre ni se muestre. `actorId` se acepta por firma.
+			void options;
+			const result = await repository.reportEncounterCard(senseId);
+			return { status: result.found ? 'reported' : 'not_found' };
+		}
+	};
+
+	return { releases, phave, encounters };
 }

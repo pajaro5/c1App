@@ -32,6 +32,13 @@ export interface EncounterCard {
   sense: number;
   band: number;
   definition: string;
+  usage_pct?: number;
+  example_context?: string;
+  example_other_register?: string;
+  partners?: unknown;
+  family?: unknown;
+  metaphor?: string | null;
+  status?: string;
   now_you: {
     sentence: string;
     gap: string;
@@ -227,7 +234,7 @@ export async function answerCurrentActivity(
 
 /**
  * Avanza tras el feedback ("Next" o "Finish"). Devuelve si se llegó a la fase
- * de cierre (`close`) o hay una nueva actividad (`next`).
+ * de cierre (`close`) o hay una nueva actividad/FirstEncounter (`next`).
  */
 export async function nextAfterFeedback(
   page: Page,
@@ -241,6 +248,10 @@ export async function nextAfterFeedback(
       async () => {
         const closeTitle = page.locator('#session-close-title');
         if ((await closeTitle.count()) > 0 && (await closeTitle.first().isVisible())) return 'close';
+        // Tras el último repaso la sesión pasa a la fase FirstEncounter (H-207).
+        if ((await page.locator('main .practice[data-phase="first_encounter"]').count()) > 0) {
+          return 'next';
+        }
         const current = page.locator('article.activity');
         if ((await current.count()) === 0) return 'pending';
         const id = await current.first().locator('input[name="activityId"]').first().inputValue().catch(() => '');
@@ -261,10 +272,10 @@ export async function currentPracticeActivityId(page: Page): Promise<string | nu
   return article.first().locator('input[name="activityId"]').first().inputValue();
 }
 
-/** Topbar de práctica: "{current} of {total}" y opcionalmente "· N min left". */
+/** Topbar de práctica: "{current} of {total}" (actividad) o "New chunk · {current} of {total}". */
 export async function readPracticeProgress(page: Page): Promise<{ current: number; total: number }> {
   const text = (await page.locator('.practice__topbar').innerText()).replace(/\s+/g, ' ').trim();
-  const match = /^(\d+) of (\d+)/.exec(text);
+  const match = /(\d+) of (\d+)/.exec(text);
   if (!match) throw new Error(`Texto de progreso inesperado: "${text}"`);
   return { current: Number(match[1]), total: Number(match[2]) };
 }

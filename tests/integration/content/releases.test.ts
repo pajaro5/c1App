@@ -45,7 +45,11 @@ describe('H-101/H-104/H-106 · content_releases', () => {
 
 	afterAll(async () => {
 		try {
+			// Deja la base de tests como baseline (PHaVE importada + release) para
+			// archivos posteriores (p. ej. R1 #190 y H-207); antes quedaba vacía.
 			await resetContentTables();
+			await importPhaveFromFile({ db, filePath: PHAVE_JSON });
+			await contentService().releases.ensure();
 		} finally {
 			await closeContentTest();
 		}

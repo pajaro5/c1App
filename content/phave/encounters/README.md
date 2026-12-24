@@ -26,7 +26,44 @@ Una ficha por cada una de las 288 acepciones de la PHaVE List (Garnier y Schmitt
 - De 2 a 3 `partners`.
 - `example_other_register` no repite el ejemplo de la lista.
 
+## Validación, importación y reporte (H-207)
+
+- **Validación** (`pnpm content:validate`, 18 archivos con C-08): 6 bandas y 288
+  fichas (una por acepción PHaVE, sin duplicados); esquema §5.1 con campos
+  estrictos (un `answer`/`key` inesperado falla); `(rank, form, sense, band)`,
+  `definition_list`, `example_context` y `usage_pct` contra la PHaVE List;
+  `definition` ≤ 15 palabras; `example_other_register` distinto del contexto;
+  `partners` 2–3 únicos; `family` única; `now_you` con un solo hueco `____`,
+  lema base según `gap` (full = verbo base; verb_only = verbo sin partícula y la
+  partícula en la frase) y sin filtrar la respuesta en la frase; `metaphor`
+  obligatoria si la ficha declara `learnability: idiomatic` o la acepción PHaVE
+  es idiomática (C-08 no trae learnability: la infiere el curador); `image`
+  opcional pero coherente (prompt/search según source, key+alt, alt ≤ 15
+  palabras); `status`/`source`/`validated_by`/`validated_at` coherentes. Si una
+  copia de fixtures no incluye `content/phave/encounters`, C-08 se omite.
+- **Importación** (`pnpm content:import encounters [--file <dir>]`): valida
+  antes de escribir, resuelve `sense_id` por `(rank, sense, form)` (requiere
+  PHaVE importada) y hace upsert idempotente en `content.encounter_cards`
+  (migración `0008_content_encounters`). No pisa fichas `status='reported'` ni
+  ediciones del admin sobre ellas, y no revive `image_status='reported'`.
+  `content_version` = versión del YAML (`0.1.0`). Registra/actualiza la release.
+- **API** (`getContent().encounters`): `list()`, `listStatuses()`,
+  `getBySenseId(senseId)`, `report(senseId, { actorId? })` →
+  `{ status: 'reported' | 'not_found' }`. `report` marca `status='reported'` e
+  `image_status='reported'` sin borrar la ficha (idempotente) y **no escribe
+  auditoría**: la ruta de practice registra `content.encounter_reported` en
+  `public.audit_log` (sin PII). La cola/siembra usa `listStatuses()` para
+  saltar las `reported`; `list()`/`getBySenseId()` siguen devolviendo la ficha
+  para el admin. La ficha incluye `exampleContext`, `usagePct`,
+  `definitionList`, `rank/sense/band`, `cardId`, `learnability` (de
+  `lexical_senses`; null en baseline R1) y `image` (`key`/`alt` null y
+  `status='pending'` mientras no haya imagen).
+- C-08 sigue **sin revisión previa**: `status: unreviewed`, `source: ai`; la
+  revisión por muestreo y las correcciones son posteriores (CU-41).
+- `ipa` y `audio_key` son opcionales y hoy van vacíos; la ficha funciona sin
+  ellos.
+
 ## Pendiente
 
-- Imágenes: 163 con Nano Banana (Gemini) y 125 de Pexels, según `image.source`. Lista de trabajo en `../images/IMAGENES.md`. `image.key` y `image.alt` se llenan al importarlas (`pnpm content:images`, §5.4).
+- Imágenes: 163 con Nano Banana (Gemini) y 125 de Pexels, según `image.source`. Lista de trabajo en `../images/IMAGENES.md`. `image.key` y `image.alt` se llenan al importarlas (`pnpm content:images`, §5.4). **H-207**: `pnpm content:images` no falla sin imágenes/bucket y no sube nada; con `image.key`/`image.alt` null la ficha se muestra sin imagen.
 - `audio_key`: se llena al generar el audio con Azure (`pnpm content:audio`).
