@@ -171,6 +171,13 @@ jobs:
       # servidor dev que arranca Playwright. NUNCA se define en producción real
       # (ver docs/runbooks/operacion.md). El job `test` no lo necesita.
       ALLOW_LEARNER_RESET: 'true'
+      # H-208: par VAPID de TEST, no secreto y fijo, SOLO para el servidor dev de
+      # Playwright (qa stubeará PushManager.subscribe; no se envía push real).
+      # NUNCA son las claves de producción real: esas viven solo en el .env del
+      # Droplet y no se ponen en el repo, PR ni CI (ver docs/runbooks/worker.md).
+      VAPID_PUBLIC_KEY: BKNlhgRrB1gV7AnjQe-KXHKvnlneOHJ36sN78BhYbluHT1Zw0itcMCRCv6eUQIKPUXVFINIBV2tgb-pRrItzXXk
+      VAPID_PRIVATE_KEY: k8ybDUXp4nKIrXBux5Jlnkk5TwMvAouSATwx0BC8W_E
+      VAPID_SUBJECT: mailto:test@example.test
     steps:
       - uses: actions/checkout@v4
 

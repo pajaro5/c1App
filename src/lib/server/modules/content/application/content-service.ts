@@ -11,6 +11,8 @@ import type {
 	EncounterDirectory,
 	EncounterReportResult,
 	EncounterStatusRecord,
+	NotificationTemplateDirectory,
+	NotificationTemplateSource,
 	PhaveSenseDirectory,
 	PhaveSenseRecord,
 	PracticeCard,
@@ -28,6 +30,8 @@ export interface ContentServiceDeps {
 	repository: ContentRepository;
 	/** Fichas C-08 + contextos de práctica (infrastructure/practice-cards.ts). */
 	cardSource: PracticeCardSource;
+	/** Plantillas de aviso N-L1 (`content/notifications`, H-208). */
+	notificationSource: NotificationTemplateSource;
 	/** Release por defecto (tag `docs-v*` o constantes; ver infrastructure/release-ref.ts). */
 	releaseRef: ContentReleaseRef;
 	clock: { now(): Date };
@@ -38,6 +42,8 @@ export interface ContentService {
 	phave: PhaveSenseDirectory;
 	/** H-207: fichas del primer encuentro (C-08, `content.encounter_cards`). */
 	encounters: EncounterDirectory;
+	/** H-208: plantillas de aviso (`content/notifications`, N-L1). */
+	notifications: NotificationTemplateDirectory;
 }
 
 /** `PHV-<rank3>-<sense>` (clave estable de la ficha C-08). */
@@ -46,7 +52,7 @@ function encounterCardId(rank: number, sense: number): string {
 }
 
 export function createContentService(deps: ContentServiceDeps): ContentService {
-	const { repository, cardSource, releaseRef, clock } = deps;
+	const { repository, cardSource, notificationSource, releaseRef, clock } = deps;
 
 	const releases: ContentReleaseDirectory = {
 		current: () => repository.currentRelease(),
@@ -242,5 +248,17 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}
 	};
 
-	return { releases, phave, encounters };
+	// H-208: plantillas de aviso (N-L1) leídas de `content/notifications`.
+	// `get` devuelve la plantilla con `title`/`body`/`action` listos para in-app
+	// y push (N-L1 no tiene variables); `null` si no existe.
+	const notifications: NotificationTemplateDirectory = {
+		get: async (template) => {
+			const id = template.trim().toUpperCase();
+			const templates = await notificationSource.listTemplates();
+			return templates.find((candidate) => candidate.template === id) ?? null;
+		},
+		list: () => notificationSource.listTemplates()
+	};
+
+	return { releases, phave, encounters, notifications };
 }

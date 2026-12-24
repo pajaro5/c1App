@@ -54,9 +54,12 @@ describe('H-207 · C-08 content:validate y content:import encounters (CLI real)'
   it('content:validate valida 18 archivos, incluidas las 6 bandas C-08', () => {
     const result = runPnpm(['content:validate'], { timeoutMs: 180_000 });
     expect(result.status, result.output).toBe(0);
-    expect(result.output).toContain('18 archivo(s) validado(s)');
+    // H-208: 12 base + 6 bandas C-08 + 2 plantillas de notificaciones (N-L1 y weekly-review).
+    expect(result.output).toContain('20 archivo(s) validado(s)');
     expect(result.output).toContain('content/phave/encounters/band-1.yaml');
     expect(result.output).toContain('content/phave/encounters/band-6.yaml');
+    expect(result.output).toContain('content/notifications/n-l1-reminder.yaml');
+    expect(result.output).toContain('content/notifications/weekly-review.yaml');
   });
 
   it('content:import encounters: 288 fichas unreviewed (source ai, image pending), release con encounter_cards=288; reimportar no cambia nada', async () => {

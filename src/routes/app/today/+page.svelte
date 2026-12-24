@@ -1,10 +1,14 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import type { SubmitFunction } from '@sveltejs/kit';
+  import { tick } from 'svelte';
   import GuidedTaskCard from '$lib/components/placement/GuidedTask.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
+  import Button from '$lib/components/ui/Button.svelte';
   import Link from '$lib/components/ui/Link.svelte';
   import LinkButton from '$lib/components/ui/LinkButton.svelte';
+  import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage } from '$lib/i18n';
   import type { TodayActionData, TodayData } from '$lib/components/placement/types';
 
@@ -46,6 +50,39 @@
       : formatMessage(copy.today.session.newChunks, { count });
   });
   const blockLabel = $derived(session?.blockLabel || copy.today.session.defaultBlock);
+
+  // H-208: aviso in-app del recordatorio diario (N-L1). No se pinta si la
+  // sesión ya está terminada; el título/cuerpo vienen de la plantilla.
+  const reminderNotice = $derived(data.reminderNotice ?? null);
+  const showReminder = $derived(Boolean(reminderNotice) && sessionState !== 'done');
+  let reminderBusy = $state(false);
+  const reminderErrorMessage = $derived(
+    form?.reminderError && !reminderBusy ? copy.today.reminder.readError : null
+  );
+
+  const reminderReadSubmit: SubmitFunction = ({ cancel }) => {
+    if (reminderBusy) {
+      cancel();
+      return;
+    }
+    reminderBusy = true;
+    return async ({ result, update }) => {
+      try {
+        if (result.type === 'failure') {
+          await update({ reset: false });
+        } else {
+          await update();
+          void tick().then(() => {
+            document.getElementById('today-session-title')?.focus();
+          });
+        }
+      } finally {
+        reminderBusy = false;
+      }
+    };
+  };
+
+  const reminderReadForm = enhancedForm(reminderReadSubmit);
 
   function formatLocalDate(iso: string | null): string {
     if (!iso) return '';
@@ -99,7 +136,9 @@
         aria-labelledby="today-session-title"
       >
         <header class="today__session-head">
-          <h2 class="today__session-title" id="today-session-title">{copy.today.session.title}</h2>
+          <h2 class="today__session-title" id="today-session-title" tabindex="-1">
+            {copy.today.session.title}
+          </h2>
           {#if sessionState !== 'done' && sessionMeta}
             <p class="today__session-meta">{sessionMeta}</p>
           {/if}
@@ -121,6 +160,41 @@
               : copy.today.session.start}
           </LinkButton>
         {/if}
+      </section>
+    {/if}
+
+    {#if showReminder && reminderNotice}
+      <section
+        class="today__reminder"
+        id="today-reminder"
+        data-notice-id={reminderNotice.id ?? undefined}
+        aria-label={reminderNotice.title || copy.today.reminder.region}
+      >
+        <Alert tone="info" title={reminderNotice.title ?? undefined}>
+          <p class="today__reminder-body">{reminderNotice.body ?? ''}</p>
+        </Alert>
+        {#if reminderErrorMessage}
+          <div id="today-reminder-error">
+            <Alert tone="error">{reminderErrorMessage}</Alert>
+          </div>
+        {/if}
+        <form
+          id="reminder-read-form"
+          method="POST"
+          action="?/reminderRead"
+          {@attach reminderReadForm}
+        >
+          <input type="hidden" name="noticeId" value={reminderNotice.id ?? ''} />
+          <Button
+            id="reminder-read"
+            type="submit"
+            variant="secondary"
+            fullWidth
+            loading={reminderBusy}
+          >
+            {copy.today.reminder.read}
+          </Button>
+        </form>
       </section>
     {/if}
 
@@ -249,6 +323,17 @@
     color: var(--color-text);
     font-size: var(--text-md);
     line-height: var(--leading-snug);
+  }
+
+  .today__reminder {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .today__reminder-body {
+    overflow-wrap: anywhere;
   }
 
   .today__links {

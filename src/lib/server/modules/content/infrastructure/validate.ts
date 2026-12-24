@@ -14,6 +14,12 @@
  *   lemas/gap coherentes, `partners` 2–3, `metaphor` si `idiomatic`, imagen
  *   opcional, status/source/validación; sin campos de clave; si no hay
  *   `band-*.yaml` se omite para no romper copias de fixtures sin C-08)
+ * - `content/notifications/*.yaml` (H-208: N-L1 y plantillas de mensaje): sin
+ *   "streak"/"missed"/"lost" en claves ni valores; variables tipadas; N-L1 con
+ *   canales app/push, título ≤ 60, cuerpo ≤ 180, acción con href interno
+ *   `/app/…` y placeholders declarados; `weekly-review.yaml` con variables
+ *   tipadas, placeholders y condiciones `when` declaradas. Si no hay archivos
+ *   en `notifications/`, se omite.
  *
  * H-107: `routing-stage1.yaml` y `stage2-easy/hard.yaml` se validan además para
  * que se puedan calificar sin ambigüedad: una sola forma de respuesta por ítem
@@ -39,6 +45,7 @@ import YAML from 'yaml';
 import { z } from 'zod';
 import { normalizeAnswerForComparison } from '../domain/answers';
 import { encounterCardSchema, type EncounterYamlCard } from './encounter-schema';
+import { messageTemplateSchema, notificationTemplateSchema } from './notification-schema';
 
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -2615,6 +2622,286 @@ export function validateEncounterCardsDir(encountersDir: string): ContentValidat
 	return { errors, filesChecked };
 }
 
+// --- notifications/*.yaml (H-208 · N-L1 y plantillas de mensaje) ---
+
+/** Sin rachas ni culpa (notificaciones.md §1 y §8): se busca en claves y valores parseados. */
+const NOTIFICATION_BANNED_RE = /\b(streaks?|missed|lost)\b/gi;
+const NOTIFICATION_PLACEHOLDER_RE = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
+/** Tipos admitidos en avisos: ids/textos de plantilla, nunca contenido de aprendizaje. */
+const NOTIFICATION_SAFE_VAR_TYPES = new Set(['int', 'number', 'string', 'bool', 'time', 'date']);
+const NOTIFICATION_CONTENT_VAR_RE = /(answer|definition|example|context|translation|gloss|sense|item|word|phrase|option|prompt)/i;
+const NOTIFICATION_CONDITION_KEYWORDS = new Set(['true', 'false', 'null', 'and', 'or', 'not']);
+
+function notificationStrings(
+	value: unknown,
+	pathParts: string[] = []
+): Array<{ path: string; value: string }> {
+	if (typeof value === 'string') return [{ path: pathParts.join('.') || '(root)', value }];
+	if (Array.isArray(value)) {
+		return value.flatMap((entry, index) => notificationStrings(entry, [...pathParts, String(index)]));
+	}
+	if (isRecord(value)) {
+		return Object.entries(value).flatMap(([key, entry]) =>
+			notificationStrings(entry, [...pathParts, key])
+		);
+	}
+	return [];
+}
+
+function notificationKeys(value: unknown, pathParts: string[] = []): string[] {
+	if (Array.isArray(value)) {
+		return value.flatMap((entry, index) => notificationKeys(entry, [...pathParts, String(index)]));
+	}
+	if (isRecord(value)) {
+		return Object.entries(value).flatMap(([key, entry]) => [
+			[...pathParts, key].join('.'),
+			...notificationKeys(entry, [...pathParts, key])
+		]);
+	}
+	return [];
+}
+
+function notificationWhenConditions(
+	value: unknown,
+	pathParts: string[] = []
+): Array<{ path: string; value: string }> {
+	if (Array.isArray(value)) {
+		return value.flatMap((entry, index) =>
+			notificationWhenConditions(entry, [...pathParts, String(index)])
+		);
+	}
+	if (isRecord(value)) {
+		return Object.entries(value).flatMap(([key, entry]) => {
+			const nextPath = [...pathParts, key];
+			if (key === 'when' && typeof entry === 'string') {
+				return [{ path: nextPath.join('.'), value: entry }];
+			}
+			return notificationWhenConditions(entry, nextPath);
+		});
+	}
+	return [];
+}
+
+function validateNotificationTone(
+	doc: unknown,
+	file: string,
+	errors: ContentValidationError[]
+): void {
+	// Palabras prohibidas en TODAS las plantillas del estudiante: claves y valores.
+	const strings = notificationStrings(doc);
+	const found = new Set<string>();
+	for (const entry of strings) {
+		for (const match of entry.value.matchAll(NOTIFICATION_BANNED_RE)) {
+			const word = match[0].toLowerCase();
+			const key = `${entry.path}:${word}`;
+			if (found.has(key)) continue;
+			found.add(key);
+			errors.push({
+				file,
+				itemId: null,
+				message: `${entry.path}: must not contain "${word}" (sin rachas ni culpa; notificaciones.md §1 y §8)`
+			});
+		}
+	}
+	for (const keyPath of notificationKeys(doc)) {
+		for (const match of keyPath.matchAll(NOTIFICATION_BANNED_RE)) {
+			const word = match[0].toLowerCase();
+			const key = `key:${keyPath}:${word}`;
+			if (found.has(key)) continue;
+			found.add(key);
+			errors.push({
+				file,
+				itemId: null,
+				message: `text: must not contain "${word}" (sin rachas ni culpa; notificaciones.md §1 y §8)`
+			});
+		}
+	}
+}
+
+function validateNotificationStatus(
+	status: 'draft' | 'validated',
+	validatedBy: string | null | undefined,
+	validatedAt: string | null | undefined,
+	file: string,
+	errors: ContentValidationError[]
+): void {
+	const push = (message: string) => errors.push({ file, itemId: null, message });
+	if (status === 'validated') {
+		if (!validatedBy) push('validated_by: is required when status is "validated"');
+		if (!validatedAt) {
+			push('validated_at: is required when status is "validated"');
+		} else if (Number.isNaN(Date.parse(validatedAt))) {
+			push('validated_at: must be an ISO date when status is "validated"');
+		}
+	} else {
+		if (validatedBy !== null && validatedBy !== undefined) {
+			push('validated_by: must be empty unless status is "validated"');
+		}
+		if (validatedAt !== null && validatedAt !== undefined) {
+			push('validated_at: must be empty unless status is "validated"');
+		}
+	}
+}
+
+/**
+ * Valida un archivo de `content/notifications/`:
+ * - `template` presente → aviso N-L1 (`notificaciones.md` §2/§3.1/§6): canales,
+ *   variables tipadas sin contenido de aprendizaje, título/cuerpo/acción,
+ *   longitudes push-safe, href interno, placeholders declarados.
+ * - sin `template` → plantilla de mensaje (p. ej. `weekly-review.yaml`):
+ *   variables tipadas, placeholders declarados y condiciones `when` con
+ *   variables declaradas.
+ * En ambos casos: sin "streak"/"missed"/"lost" (claves y valores parseados).
+ */
+function validateNotificationFile(
+	doc: unknown,
+	file: string,
+	errors: ContentValidationError[]
+): void {
+	if (!isRecord(doc)) {
+		errors.push({ file, itemId: null, message: 'file must be a YAML mapping' });
+		return;
+	}
+	validateNotificationTone(doc, file, errors);
+	const push = (message: string) => errors.push({ file, itemId: null, message });
+
+	if ('template' in doc) {
+		const parsed = notificationTemplateSchema.safeParse(doc);
+		if (!parsed.success) {
+			pushZodIssues(errors, file, null, parsed.error);
+			return;
+		}
+		const tpl = parsed.data;
+		if (tpl.template !== 'N-L1') {
+			push(`template: only "N-L1" is supported in R1 (H-208), found "${tpl.template}"`);
+		}
+		validateNotificationStatus(tpl.status, tpl.validated_by, tpl.validated_at, file, errors);
+
+		const uniqueChannels = new Set(tpl.channels);
+		if (uniqueChannels.size !== tpl.channels.length) push('channels: must be unique');
+		if (!uniqueChannels.has('app')) push('channels: must include "app"');
+		if (tpl.template === 'N-L1' && uniqueChannels.has('email')) {
+			push('channels: N-L1 supports only app and push');
+		}
+
+		for (const [name, type] of Object.entries(tpl.variables)) {
+			const baseType = type.split('|')[0] ?? '';
+			if (!NOTIFICATION_SAFE_VAR_TYPES.has(baseType)) {
+				push(
+					`variables.${name}: type "${type}" is not allowed for a notification (only ids/texts: int, number, string, bool, time, date)`
+				);
+			}
+			if (NOTIFICATION_CONTENT_VAR_RE.test(name)) {
+				push(`variables.${name}: must not hold learning content (only ids/text of the template)`);
+			}
+		}
+
+		const declared = new Set(Object.keys(tpl.variables));
+		const fields: Array<[string, string]> = [
+			['title', tpl.title],
+			['body', tpl.body],
+			['action.label', tpl.action.label]
+		];
+		for (const [field, text] of fields) {
+			for (const match of text.matchAll(NOTIFICATION_PLACEHOLDER_RE)) {
+				const name = match[1] ?? '';
+				if (!declared.has(name)) {
+					push(`${field}: placeholder "{{${name}}}" is not declared in variables`);
+				}
+			}
+		}
+		for (const [field, text] of fields) {
+			if (/[\r\n]/.test(text)) push(`${field}: must be a single line`);
+		}
+		if (tpl.title.length > 60) push(`title: must be 60 characters or fewer, found ${tpl.title.length}`);
+		if (tpl.body.length > 180) push(`body: must be 180 characters or fewer, found ${tpl.body.length}`);
+		if (tpl.action.label.length > 24) {
+			push(`action.label: must be 24 characters or fewer, found ${tpl.action.label.length}`);
+		}
+		if (tpl.action.href.length > 120) {
+			push(`action.href: must be 120 characters or fewer, found ${tpl.action.href.length}`);
+		}
+		if (/\s/.test(tpl.action.href)) push('action.href: must not contain spaces');
+		if (
+			!/^\/app\//.test(tpl.action.href) ||
+			tpl.action.href.includes('://') ||
+			tpl.action.href.startsWith('//')
+		) {
+			push('action.href: must be an internal app path starting with "/app/"');
+		}
+		return;
+	}
+
+	// Plantilla de mensaje (weekly-review): variables tipadas, placeholders y `when`.
+	const parsed = messageTemplateSchema.safeParse(doc);
+	if (!parsed.success) {
+		pushZodIssues(errors, file, null, parsed.error);
+		return;
+	}
+	const tpl = parsed.data;
+	validateNotificationStatus(tpl.status, tpl.validated_by, tpl.validated_at, file, errors);
+	const declared = new Set(Object.keys(tpl.variables));
+	for (const entry of notificationStrings(doc)) {
+		for (const match of entry.value.matchAll(NOTIFICATION_PLACEHOLDER_RE)) {
+			const name = match[1] ?? '';
+			if (!declared.has(name)) {
+				push(`${entry.path}: placeholder "{{${name}}}" is not declared in variables`);
+			}
+		}
+	}
+	for (const condition of notificationWhenConditions(doc)) {
+		for (const identifier of condition.value.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []) {
+			if (NOTIFICATION_CONDITION_KEYWORDS.has(identifier)) continue;
+			if (!declared.has(identifier)) {
+				push(`${condition.path}: identifier "${identifier}" is not declared in variables`);
+			}
+		}
+	}
+}
+
+/**
+ * Valida `content/notifications/*.yaml` si el directorio existe (si no hay
+ * archivos, se omite para no romper copias de fixtures sin notifications).
+ */
+function validateNotificationsDir(params: {
+	notificationsDir: string;
+	displayFile: (fileName: string) => string;
+	errors: ContentValidationError[];
+}): string[] {
+	const { notificationsDir, displayFile, errors } = params;
+	let entries: string[];
+	try {
+		entries = fs
+			.readdirSync(notificationsDir)
+			.filter((entry) => /\.ya?ml$/.test(entry))
+			.sort();
+	} catch {
+		return [];
+	}
+	if (entries.length === 0) return [];
+	const filesChecked: string[] = [];
+	for (const entry of entries) {
+		const file = displayFile(entry);
+		let text: string;
+		try {
+			text = fs.readFileSync(path.join(notificationsDir, entry), 'utf8');
+		} catch {
+			errors.push({ file, itemId: null, message: 'file cannot be read' });
+			continue;
+		}
+		filesChecked.push(file);
+		let doc: unknown;
+		try {
+			doc = YAML.parse(text);
+		} catch (error) {
+			errors.push({ file, itemId: null, message: `invalid YAML: ${(error as Error).message}` });
+			continue;
+		}
+		validateNotificationFile(doc, file, errors);
+	}
+	return filesChecked;
+}
+
 // ---------------------------------------------------------------------------
 // Entrada principal
 // ---------------------------------------------------------------------------
@@ -2720,6 +3007,14 @@ export function validateContentDir(
 			displayFile: (fileName) => displayPath(path.join(encountersDir, fileName), displayRoot),
 			errors,
 			subskills: ctx.subskills
+		})
+	);
+	const notificationsDir = path.join(root, 'notifications');
+	filesChecked.push(
+		...validateNotificationsDir({
+			notificationsDir,
+			displayFile: (fileName) => displayPath(path.join(notificationsDir, fileName), displayRoot),
+			errors
 		})
 	);
 

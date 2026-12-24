@@ -216,6 +216,12 @@ además `learner.attempts`, `learner.review_logs` y `planning.practice_sessions`
 si el aprendiz tiene filas; el resto del procedimiento es el mismo. En
 `feat/h207-first-encounter` se añade `0008_content_encounters` y el import
 `content:import encounters` (288 fichas C-08, contenido que el reset no toca).
+En `feat/h208-reminder` se añade `0009_notifications`: el ensayo local puede
+arrancar el worker con `-p c1app-local --profile worker up -d worker` (y `app`
+recreada con el mismo `.env`, que ya lleva `VAPID_*`); `migrate` aplica 0009 y
+`pnpm reminder:scan --once --now <ISO>` dentro del contenedor permite probar el
+recordatorio sin esperar 15 min. El worker no ejecuta migraciones; ver
+[`worker.md`](./worker.md).
 - **CLI** con un aprendiz de prueba: `learner:reset: OK`, 8 filas borradas
   (1 por tabla), `auditoría: registrada (learner.progress_reset)`; cuenta, rol,
   invitación y sesiones intactos; `/app` → **Find your starting point**.
