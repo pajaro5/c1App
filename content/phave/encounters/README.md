@@ -60,10 +60,37 @@ Una ficha por cada una de las 288 acepciones de la PHaVE List (Garnier y Schmitt
   `status='pending'` mientras no haya imagen).
 - C-08 sigue **sin revisión previa**: `status: unreviewed`, `source: ai`; la
   revisión por muestreo y las correcciones son posteriores (CU-41).
-- `ipa` y `audio_key` son opcionales y hoy van vacíos; la ficha funciona sin
-  ellos.
+- `ipa` es opcional y hoy va vacío; la ficha funciona sin él.
+
+## Audio (H-210 · `pnpm content:audio`)
+
+- **Un MP3 por ficha** con la forma + el ejemplo en otro registro (`audio_key`
+  singular; si el arquitecto pidiera dos, se adaptaría). Voz Azure
+  `en-GB-SoniaNeural` (override `--voice`/`CONTENT_AUDIO_VOICE`), MP3 24 kHz /
+  48 kbps mono.
+- **Sin clave o `AI_MODE=fake`**: el comando lo dice y sale 0 sin tocar BD ni
+  archivos; la ficha sigue sin botón. Para generar: `AI_MODE=real` +
+  `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` (`AZURE_SPEECH_ENDPOINT` para un
+  HTTP falso en tests/QA). **Sin la clave real de Pablo no se ha verificado
+  Azure real**; la ruta REST está probada con `fetch` falso y la ruta sin clave
+  con el CLI.
+- `audio_key = phave/{cardId}.mp3` en `content.encounter_cards`; el MP3 se
+  guarda en local dev en `.data/content-audio/phave/{cardId}.mp3` (gitignored;
+  Spaces queda para H-003) y el manifest `.data/content-audio/manifest.json`
+  guarda el hash texto/voz/formato: repetir no regenera lo que no cambió; si
+  cambia el texto se regenera; `--only`/`--force` para fichas concretas.
+- **No revive `reported`** (ni TTS ni `audio_key` para fichas reportadas), y
+  `content:import encounters` preserva un `audio_key` ya generado si el YAML no
+  trae clave. `content:validate` exige que un `audio_key` del YAML sea
+  `phave/{cardId}.mp3`.
+- `audioUrl = /media/phave/{cardId}.mp3` en la API de content; la app sirve el
+  MP3 local en `GET /media/[...key]` (solo `phave/PHV-*.mp3`). FirstEncounter
+  pinta el botón si `audioUrl` llega (pass-through en planning/auth).
 
 ## Pendiente
 
 - Imágenes: 163 con Nano Banana (Gemini) y 125 de Pexels, según `image.source`. Lista de trabajo en `../images/IMAGENES.md`. `image.key` y `image.alt` se llenan al importarlas (`pnpm content:images`, §5.4). **H-207**: `pnpm content:images` no falla sin imágenes/bucket y no sube nada; con `image.key`/`image.alt` null la ficha se muestra sin imagen.
-- `audio_key`: se llena al generar el audio con Azure (`pnpm content:audio`).
+- **Audio real**: falta la clave de Azure Speech de Pablo (nunca en el repo) y
+  el bucket de Spaces (H-003) para producción; `content:audio` con clave real
+  no se ha ejecutado. En local, `content:audio` sin clave deja las fichas sin
+  botón (funcionan igual) y el e2e puede usar `AZURE_SPEECH_ENDPOINT` falso.

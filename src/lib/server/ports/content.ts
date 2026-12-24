@@ -204,6 +204,11 @@ export interface EncounterCard {
 		status: EncounterImageStatus;
 	};
 	audioKey: string | null;
+	/**
+	 * H-210 · URL reproducible del MP3 (`/media/phave/{cardId}.mp3` si hay
+	 * `audioKey` y la ficha no está reportada; null si no hay audio).
+	 */
+	audioUrl: string | null;
 	status: EncounterCardStatus;
 	source: 'author' | 'ai';
 	/** Versión del YAML de la ficha (p. ej. 0.1.0). */
@@ -255,6 +260,21 @@ export type EncounterImageSetResult =
 	| 'not_found';
 
 /**
+ * H-210 · Resultado de fijar el audio de una ficha (`content:audio`).
+ * - `updated`: se guardó `audio_key`.
+ * - `unchanged`: ya tenía esa misma clave (idempotente).
+ * - `reported`: ficha reportada; no se revive.
+ * - `invalid_key`: la clave no es `phave/{cardId}.mp3` de esa ficha.
+ * - `not_found`: no existe ficha para ese `cardId`.
+ */
+export type EncounterAudioSetResult =
+	| 'updated'
+	| 'unchanged'
+	| 'reported'
+	| 'invalid_key'
+	| 'not_found';
+
+/**
  * H-207 bis · Puerto de almacenamiento de imágenes (dev: adaptador local;
  * Spaces queda para H-003). `key` es la clave lógica (`phave/{id}.webp`).
  * El adaptador local no conoce URL pública: devuelve `url: null`; H-207 deberá
@@ -276,6 +296,51 @@ export interface ImageStoragePutResult {
 
 export interface ImageStorage {
 	put(input: ImageStoragePutInput): Promise<ImageStoragePutResult>;
+}
+
+/**
+ * H-210 · Puerto de almacenamiento de audio (dev: adaptador local en
+ * `.data/content-audio/`; Spaces queda para H-003). `key` es la clave lógica
+ * `phave/{cardId}.mp3`. El adaptador local devuelve `url: null`; la app sirve
+ * el MP3 en `GET /media/{key}`.
+ */
+export interface AudioStoragePutInput {
+	key: string;
+	body: Uint8Array;
+	contentType: string;
+}
+
+export interface AudioStoragePutResult {
+	key: string;
+	/** URL pública si el backend la conoce; el almacenamiento local devuelve null. */
+	url: string | null;
+	/** true si el objeto ya existía con el mismo contenido (no se reescribió). */
+	skipped: boolean;
+}
+
+export interface AudioStorage {
+	put(input: AudioStoragePutInput): Promise<AudioStoragePutResult>;
+	/** true si el objeto existe (para no dar por bueno un manifest huérfano). */
+	has?(key: string): Promise<boolean>;
+}
+
+/** H-210 · Puerto de síntesis de voz para `content:audio` (Azure TTS REST). */
+export interface ContentAudioSynthesisRequest {
+	text: string;
+	voice: string;
+	locale: string;
+}
+
+export interface ContentAudioSynthesisResult {
+	audio: Uint8Array;
+	contentType: string;
+	provider: 'azure' | 'fake';
+	voice: string;
+	chars: number;
+}
+
+export interface ContentAudioSynthesizer {
+	synthesize(input: ContentAudioSynthesisRequest): Promise<ContentAudioSynthesisResult>;
 }
 
 /**
@@ -311,6 +376,13 @@ export interface EncounterDirectory {
 	 * La conversión y subida las hace `content:images` con `ImageStorage`.
 	 */
 	setImage(cardId: string, input: { key: string }): Promise<EncounterImageSetResult>;
+	/**
+	 * H-210 · Fija el audio generado (`key` lógica `phave/{cardId}.mp3`) en una
+	 * ficha. Idempotente; nunca revive una ficha `reported`; rechaza claves que
+	 * no sean `phave/{cardId}.mp3` (`invalid_key`). La síntesis y el guardado
+	 * los hace `content:audio` con `ContentAudioSynthesizer` + `AudioStorage`.
+	 */
+	setAudio(cardId: string, input: { key: string }): Promise<EncounterAudioSetResult>;
 }
 
 /** Fila de `content.encounter_cards` tal cual (la usa el servicio, no otros módulos). */
@@ -388,4 +460,6 @@ export interface ContentRepository {
 		senseId: string;
 		imageKey: string;
 	}): Promise<{ updated: boolean }>;
+	/** H-210 · Fija `audio_key` si la ficha no está `reported`; `updated` = fila cambiada. */
+	setEncounterAudio(input: { senseId: string; audioKey: string }): Promise<{ updated: boolean }>;
 }

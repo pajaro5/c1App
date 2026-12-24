@@ -45,6 +45,7 @@ import YAML from 'yaml';
 import { z } from 'zod';
 import { normalizeAnswerForComparison } from '../domain/answers';
 import { encounterCardSchema, type EncounterYamlCard } from './encounter-schema';
+import { encounterAudioKey } from '../domain/encounter-audio';
 import { messageTemplateSchema, notificationTemplateSchema } from './notification-schema';
 
 export interface ContentValidationError {
@@ -2438,6 +2439,15 @@ function validateEncounterCard(params: {
 		}
 		if (image.alt && wordCount(image.alt) > 15) {
 			push(`image.alt: must have 15 words or fewer, found ${wordCount(image.alt)}`);
+		}
+	}
+
+	// H-210: `audio_key` opcional; si viene, es la clave lógica del MP3 de ESTA
+	// ficha (`phave/{cardId}.mp3`), nunca una URL ni una ruta arbitraria.
+	if (card.audio_key !== null && card.audio_key !== undefined) {
+		const expectedAudioKey = encounterAudioKey(expectedId);
+		if (card.audio_key !== expectedAudioKey) {
+			push(`audio_key: must be "${expectedAudioKey}" for this card (logical MP3 key, not a URL/path)`);
 		}
 	}
 
