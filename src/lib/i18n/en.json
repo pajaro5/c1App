@@ -127,6 +127,40 @@
         "turnOff": "We couldn't turn off reminders. Please try again.",
         "updateGeneric": "We couldn't update reminders. Please try again."
       }
+    },
+    "sync": {
+      "title": "Sync",
+      "intro": "Your answers are saved on this device and sent to your account when you're online.",
+      "checking": "Checking your sync status…",
+      "syncing": "Syncing your answers…",
+      "synced": "Everything is synced.",
+      "offline": "You're offline. Saved answers will sync when you reconnect.",
+      "retrying": "We couldn't sync right now. We'll try again automatically.",
+      "expired": "Your session has expired. Sign in again to sync your answers. Answers saved on this device are kept.",
+      "revoked": "Your session ended. Answers on this device were removed.",
+      "error": "We couldn't sync your answers. Please try again later.",
+      "lostTitle": "Some answers weren't sent",
+      "lostOne": "1 answer couldn't be sent.",
+      "lostMany": "{count} answers couldn't be sent.",
+      "lostText": "Your session ended on another device, so these answers were removed from this device.",
+      "dismiss": "Got it",
+      "rejectedTitle": "Answers not sent",
+      "rejectedIntro": "The server didn't accept these answers. They stay here so you keep your text.",
+      "types": {
+        "attempt.recorded": "Practice answer",
+        "first_encounter.completed": "First encounter",
+        "other": "Answer"
+      },
+      "reasons": {
+        "invalid_payload": "The server couldn't read this answer.",
+        "unsupported_type": "This answer type isn't supported yet.",
+        "item_not_found": "The item for this answer isn't available.",
+        "invalid_transition": "This answer didn't fit the item's current state.",
+        "attempt_conflict": "This answer was already saved differently.",
+        "mutation_conflict": "This answer was already sent from another account.",
+        "pending_conflict": "This answer conflicts with another answer that's waiting.",
+        "unknown": "The server didn't accept this answer."
+      }
     }
   },
   "admin": {

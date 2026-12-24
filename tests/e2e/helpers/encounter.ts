@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { loadEncounterCards, readPracticeProgress, type EncounterCard } from './practice';
+import { settleUi } from './signin';
 
 /**
  * Helpers de H-207 · FirstEncounter (ficha del primer encuentro en
@@ -68,7 +69,10 @@ export async function waitForEncounterAdvance(
         if ((await activity.count()) > 0) return 'activity';
         return 'pending';
       },
-      { timeout: 20_000 },
+      // La suite larga (H-205 PR2 + sync) puede tardar más en dev; 45 s evita
+      // falsos negativos sin ocultar un cuelgue real (mismo criterio que
+      // stage1.ts/placement).
+      { timeout: 45_000 },
     )
     .not.toBe('pending');
   if (await page.locator('#session-close-title').isVisible().catch(() => false)) return 'close';
@@ -197,6 +201,11 @@ export async function fillEncounterAnswer(page: Page, text: string): Promise<voi
 }
 
 export async function submitEncounter(page: Page): Promise<void> {
+  // En frío el primer submit puede caer antes de que Svelte hidrate: el form
+  // haría submit nativo y recargaría la misma ficha. Se espera a que la página
+  // esté asentada (networkidle + dos frames) antes de pulsar.
+  await page.waitForLoadState('networkidle').catch(() => undefined);
+  await settleUi(page);
   await page.locator('#encounter-submit').click();
 }
 

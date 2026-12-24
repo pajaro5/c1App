@@ -2,7 +2,7 @@
  * Repositorio Drizzle de planning (H-108): plan_snapshots, plan_adjustments
  * (solo lectura en R1) y slot_completions (Today mínimo).
  */
-import { and, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import type {
 	PlanAdjustmentRecord,
 	PlanSnapshotRecord,
@@ -50,7 +50,8 @@ function mapSnapshot(row: SnapshotRow): PlanSnapshotRecord {
 		writingGenre: row.writingGenre as WritingGenre,
 		guardsApplied: row.guardsApplied as GuardApplication[],
 		explanations: row.explanations as string[],
-		createdAt: row.createdAt.toISOString()
+		createdAt: row.createdAt.toISOString(),
+		serverSeq: row.serverSeq
 	};
 }
 
@@ -106,6 +107,17 @@ export function createDrizzlePlanningRepository(db: PlanningDb): PlanningReposit
 			return rows.map(mapSnapshot);
 		},
 
+		/** H-205 pull: snapshots con `server_seq > cursor`, orden ascendente. */
+		async listSnapshotsSince(learnerId, cursor, limit) {
+			const rows = await db
+				.select()
+				.from(planSnapshots)
+				.where(and(eq(planSnapshots.learnerId, learnerId), gt(planSnapshots.serverSeq, cursor)))
+				.orderBy(asc(planSnapshots.serverSeq))
+				.limit(Math.min(501, Math.max(1, limit)));
+			return rows.map(mapSnapshot);
+		},
+
 		async insertSnapshotIfAbsent(record) {
 			const inserted = await db
 				.insert(planSnapshots)
@@ -122,7 +134,9 @@ export function createDrizzlePlanningRepository(db: PlanningDb): PlanningReposit
 					writingGenre: record.writingGenre,
 					guardsApplied: record.guardsApplied,
 					explanations: record.explanations,
-					createdAt: new Date(record.createdAt)
+					createdAt: new Date(record.createdAt),
+					// H-205: marcador; el trigger 0010 asigna nextval('sync.server_seq').
+					serverSeq: 0
 				})
 				.onConflictDoNothing({
 					target: [planSnapshots.learnerId, planSnapshots.weekStart, planSnapshots.version]

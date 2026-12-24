@@ -6,7 +6,7 @@
  * acepción): sin email, nombre, definiciones, ejemplos ni frases.
  */
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
 	acquireTestLock,
 	closeAll,
@@ -39,6 +39,12 @@ describe('H-207 · audit content.encounter_reported (identity)', () => {
 		await acquireTestLock();
 	});
 	beforeEach(async () => {
+		await resetIdentityTables();
+	});
+	// Limpia también tras el último test: estos usuarios son `learner` activos y
+	// el escaneo de recordatorios (H-208) recorre todos los aprendices activos;
+	// dejar `h207-audit2@example.test` hacía fallar la suite completa.
+	afterEach(async () => {
 		await resetIdentityTables();
 	});
 	afterAll(async () => {
