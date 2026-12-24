@@ -1,0 +1,75 @@
+# Trazabilidad: lo acordado frente a lo que se va a construir
+
+**Fecha:** 2026-12-23 · **Base:** `main` en `39085ff` (docs-v0.8.42) y Kanban C1-app. Sin contar las ramas en curso de H-206 y H-207.
+
+## Cómo se hizo y qué no cubre
+
+- Se cruzaron los 72 casos de uso y las 92 reglas (RN) de `casos-de-uso.md`, las decisiones marcadas **[Pablo]** en las specs y los comandos `pnpm` que las specs nombran, con `backlog-mvp.md`, el Kanban y el código.
+- Los huecos de la sección A se confirmaron por búsqueda en backlog y código.
+- **No cubre:** comparar cada mockup con la pantalla construida; probar el comportamiento de lo ya hecho; leer cada frase de cada spec. Las reglas sin historia citada (§D) no se revisaron una por una.
+
+## Cierre (docs-v0.8.43)
+
+| Hueco | Dónde quedó |
+|---|---|
+| A1, A2 | H-209 |
+| A3 | H-210 |
+| A4 | H-305 |
+| A5 | H-411 |
+| A6 | H-304 |
+| A7 | CU-07a en H-302. **CU-06 sigue sin decidir** |
+| A8 | H-306 |
+| A9 | H-608 |
+| A10 | H-405 y C-10 |
+| A11 | H-410 |
+| A12 | H-208 (tarjeta #201) |
+| A13 | H-412 |
+| B1 a B5 | Corregidos en backlog, casos de uso y `CLAUDE.md` |
+
+Las tablas siguientes describen el estado **antes** del cierre. Sigue abierto: CU-06, la sección D y los textos sobre el tutor humano que queden en otros documentos.
+
+## A. Huecos: acordado y sin historia que lo construya
+
+| # | Acordado | Dónde | Estado real | Cuándo duele | Propuesta |
+|---|---|---|---|---|---|
+| A1 | CSP con `frame-ancestors 'none'` | pwa-seguridad.md §5 y §7 (parte de "terminado" de H-004) | No está configurada; `Caddyfile` supone que la pone SvelteKit. H-004 figura como hecha | Antes del despliegue (H-003) | Tarea para Dev |
+| A2 | Botón «cerrar sesión en todos los dispositivos» | pwa-seguridad.md §3.5 | El servidor lo hace (`?/signout-all`); no hay botón | Antes del despliegue | Misma tarea que A1 |
+| A3 | Audio de las fichas (`pnpm content:audio`, Azure) | primer-encuentro.md §5.1 y §7 | Sin historia ni script | Al usar H-207 | Historia nueva; necesita clave de Azure |
+| A4 | Marcos y estructuras C1 entran al repaso: dos olas y activación al leer o escribir (RN-93, RN-94) **[Pablo]** | funciones-estructuras.md §2, §3 y §6 | Ninguna historia los siembra; H-202 solo siembra PHaVE | R2 | Historia nueva |
+| A5 | Autoevaluarse antes de ver las bandas **[Pablo]** | evaluacion.md §7 | No está en H-411 | R2 | Añadir a H-411 |
+| A6 | Ficha generada para lo que capturas al leer (`content:draft-encounters`, trabajo en segundo plano) | primer-encuentro.md §6 | H-303 y H-304 no la piden | R2 | Añadir a H-304 o historia nueva |
+| A7 | CU-06 «Extraer y resaltar chunks C1» (**Must**) y CU-07a «Capturar a mano» (Must) | casos-de-uso.md §3 | Ninguna historia los cita | R2 | Decidir: construir, fundir en H-302 o quitar |
+| A8 | Aviso de privacidad al entrar y consentimiento `llm_transfer` (RN-69) | privacidad.md §3; modelo-datos.md §3.1 | Ni tabla `consents` ni pantalla. H-410 da por hecho que existe | Antes de conectar DeepSeek | Historia nueva |
+| A9 | Cuenta sin entrar 3 meses se borra sola **[Pablo]** | privacidad.md §7 | H-608 no lo incluye | R3 | Añadir a H-608 |
+| A10 | Reevaluación de la semana 3 con ítems nuevos; hasta entonces el resultado es provisional | reparto-papeles.md §7; puntuacion.md | Ni historia ni ítems. CU-02a está en R6 | 3 semanas después de tu evaluación | Historia y contenido nuevos |
+| A11 | Calibración mensual automática y aprobación en `/admin` **[Pablo]** | reparto-papeles.md §5 | H-410 solo pide la calibración inicial; no existe `pnpm calibrate` | R2 | Ampliar H-410 |
+| A12 | Trabajo en segundo plano (`pnpm worker`, outbox, cola de errores con botón de reintento) | arquitectura.md; api-eventos.md §4 | Lo nombra `CLAUDE.md`, pero no existe ni tiene historia propia | H-208 | Hoy va dentro de la tarjeta de H-208 |
+| A13 | Elegir acento (`en-US` / `en-GB`) en el perfil | voz.md §2 | Hay columna, sin selector | R2–R5 (voz) | Añadir a H-412 |
+
+## B. Historias que contradicen una decisión posterior
+
+| # | Problema | Corrección |
+|---|---|---|
+| B1 | Iteración 6 sigue listando H-601 a H-607 (tutor humano, anulado por ADR-041). H-611 a H-614 son una línea cada una, sin criterios de aceptación | Retirar las antiguas y escribir las cuatro nuevas |
+| B2 | Los criterios de H-402, H-403, H-404, H-410 y H-701 hablan del tutor humano («pending tutor confirmation») | Reescribirlos según tutor-ia.md §5 |
+| B3 | Impugnar (CU-18) está en H-613 (R3) y también en «después del MVP» (R7) | Dejar una |
+| B4 | RN-28, RN-35, RN-73, RN-75 a RN-78 siguen describiendo al tutor humano | Marcarlas como anuladas |
+| B5 | `CLAUDE.md`, la guía que sigue Dev, aún describe el rol tutor y dice que la nota del tutor prevalece (ADR-020) | Actualizarla según ADR-041 |
+
+## C. Con historia pero sin tarjeta
+
+Solo Phase 2 tiene tarjetas de historias (H-001 a H-208, H-003 bloqueada). **H-301 en adelante (iteraciones 3 a 7) no tienen tarjeta.** Es normal mientras no toque, pero conviene crearlas por iteración, al cerrar la anterior.
+
+Contenido pendiente: C-05 sigue en borrador (necesita revisión con DeepSeek, H-410); imágenes de fichas sin generar (tarea de Pablo).
+
+## D. Menor prioridad, a confirmar
+
+- Casos de uso *Should*/*Could* sin historia: CU-04, CU-08, CU-10a (posponer), CU-15a, CU-26, CU-33a, CU-35 (cobertura del capítulo), CU-46, CU-51b.
+- Reglas que ningún otro documento ni el código citan, y que pueden perderse: RN-05, 07, 09, 19, 20, 23, 70, 71, 72, 74, 79, 82 a 86.
+
+## E. Cómo evitar que se repita
+
+1. Una historia no está lista si no cita **cada sección de spec** que implementa, y sus criterios cubren las decisiones **[Pablo]** de esas secciones.
+2. Todo comando o pantalla que una spec nombre tiene una historia que lo crea.
+3. Al cerrar cada iteración se actualiza esta tabla y se crean las tarjetas de la siguiente.
+4. Cuando una decisión anula otra (como ADR-041), se corrigen las historias afectadas en el mismo cambio, no solo se avisa.

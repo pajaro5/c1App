@@ -787,10 +787,10 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 - **RN-51.** Un estudiante tiene como máximo **un** `TutorLink` activo. Aceptar una invitación con otro vínculo activo exige revocar el anterior en el mismo paso.
 - **RN-52.** El alcance es acumulativo: `view` siempre; `review` y `adjust` opcionales, elegidos por el estudiante al aceptar (CU-55) y modificables en cualquier momento. Cada caso de uso del tutor declara el alcance que exige: CU-49, CU-50, CU-57 → `view`; CU-52, CU-56 (paso 2), CU-60 → `review`; CU-51, CU-51a → `adjust`.
 - **RN-53.** El título y el capítulo del libro del estudiante solo se muestran al tutor si `share_book_title` es verdadero. El texto nunca.
-- **RN-75 (v0.8.16).** Una invitación de tutor caduca a los 14 días y nunca revela si el correo tiene cuenta. `adjust` exige `review` (`docs/specs/autorizacion.md` §2).
-- **RN-76 (v0.8.16).** Quitar `adjust` o revocar el vínculo deja sin efecto los ajustes del tutor en el siguiente cálculo del plan. Al revocar, el tutor pierde todo el acceso, también al historial; lo que hizo queda en el historial del estudiante.
+- **RN-75 (v0.8.16).** *(Anulada por ADR-041: no hay tutor humano.)* Una invitación de tutor caduca a los 14 días y nunca revela si el correo tiene cuenta. `adjust` exige `review` (`docs/specs/autorizacion.md` §2).
+- **RN-76 (v0.8.16).** *(Anulada por ADR-041: no hay tutor humano.)* Quitar `adjust` o revocar el vínculo deja sin efecto los ajustes del tutor en el siguiente cálculo del plan. Al revocar, el tutor pierde todo el acceso, también al historial; lo que hizo queda en el historial del estudiante.
 - **RN-77 (v0.8.16).** Sin vínculo activo, o con un recurso de otro estudiante, la API responde 404. Con vínculo pero sin alcance, responde 403 `insufficient_scope` (§4).
-- **RN-78 (v0.8.16).** El estudiante ve en `MyData` cuántos días miró su tutor cada tipo de dato en la semana (§7).
+- **RN-78 (v0.8.16).** *(Anulada por ADR-041: no hay tutor humano.)* El estudiante ve en `MyData` cuántos días miró su tutor cada tipo de dato en la semana (§7).
 - **RN-79 (v0.8.17).** La exportación se descarga solo con sesión activa, caduca a las 24 h y se permite una al día (`docs/specs/privacidad.md` §4).
 - **RN-80 (v0.8.17).** Borrar la cuenta tiene 7 días de gracia; después cada módulo borra sus datos, incluidos los intentos (excepción legal al append-only). Solo quedan consentimientos y auditoría sin correo ni nombre (§5).
 - **RN-81 (v0.8.17).** Toda restauración de copia vuelve a aplicar los borrados de `identity.erasure_log` antes de abrir la app (§5.4).
@@ -1188,7 +1188,7 @@ Escenario: Reconocer no basta para subir de estado
 - **RN-11.** Se guardan siempre las versiones de la rúbrica, del prompt y del modelo, para poder recalibrar y auditar.
 - **RN-12.** El feedback prioriza como máximo dos mejoras (carga cognitiva).
 - **RN-72 (v0.8.15).** El sistema comprueba que cada cita exista en el texto del estudiante. Una cita inventada se descarta; si un criterio se queda sin citas, su banda no se muestra (`docs/specs/evaluacion.md` §3).
-- **RN-73 (v0.8.15).** Si la combinación de prompt, rúbrica, anclas y modelo no pasó la calibración, el estudiante ve "pending tutor confirmation" y la banda no cuenta para su estimación (§6.2).
+- **RN-73 (v0.8.15).** *(Anulada por ADR-041: no hay tutor humano.)* Si la combinación de prompt, rúbrica, anclas y modelo no pasó la calibración, el estudiante ve "pending tutor confirmation" y la banda no cuenta para su estimación (§6.2).
 - **RN-74 (v0.8.15).** Para impugnar un criterio, el estudiante señala una frase de su texto que muestre la banda que pide; hay como máximo una impugnación abierta por evaluación (§8).
 
 ---
@@ -1430,7 +1430,7 @@ Escenario: Comparación entre versiones
 4. El tutor elige un estudiante → CU-50.
 
 **Reglas de negocio**
-- **RN-28.** El panel solo muestra estudiantes con `TutorLink` activo y los datos que su alcance permite (ADR-018).
+- **RN-28.** *(Anulada por ADR-041: no hay tutor humano.)* El panel solo muestra estudiantes con `TutorLink` activo y los datos que su alcance permite (ADR-018).
 - **RN-29.** Una señal nunca muestra contenido privado (lectura del libro, voz no entregada).
 
 ---
@@ -1504,7 +1504,7 @@ Escenario: Ajuste que viola una guarda
 **Reglas de negocio**
 - **RN-33.** La nota del tutor prevalece (ADR-020).
 - **RN-34.** El comentario del tutor sigue la regla de tono: primero lo logrado, luego "tienes la oportunidad de…".
-- **RN-35.** Una impugnación del estudiante (CU-18) se asigna primero a su tutor.
+- **RN-35.** *(Anulada por ADR-041: no hay tutor humano.)* Una impugnación del estudiante (CU-18) se asigna primero a su tutor.
 
 ---
 

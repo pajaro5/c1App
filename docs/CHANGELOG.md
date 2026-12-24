@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.43` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.42` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.41` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.40` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
@@ -46,6 +47,15 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## 2026-12-23 · `docs-v0.8.43` · Cierre de huecos entre specs y backlog
+
+- Nueva `docs/trazabilidad.md`: qué estaba acordado sin historia y dónde quedó.
+- `backlog-mvp.md`: historias nuevas H-209, H-210, H-305, H-306, H-405 y contenido C-10; criterios añadidos a H-302, H-304, H-410, H-411, H-412 y H-608; H-601 a H-607 retiradas; H-611 a H-614 escritas; H-402 a H-404, H-502 y H-701 a H-704 sin tutor humano.
+- `casos-de-uso.md`: RN-28, 35, 73, 75, 76 y 78 marcadas como anuladas (ADR-041).
+- `CLAUDE.md`: sin rol tutor; las historias citan sus secciones de spec.
+
+**Qué revisar (Dev):** H-209 antes del despliegue; H-306 antes de H-410; CLAUDE.md.
 
 ## 2026-12-23 · `docs-v0.8.42` · Documentación al día con R0–R1
 
