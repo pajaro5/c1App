@@ -113,7 +113,7 @@ Estas tareas bloquean historias de código. **Reparto (ADR-042, `docs/specs/repa
 
 Desde v0.8.43 una historia no está lista si no cita cada sección de spec que implementa y sus criterios cubren las decisiones **[Pablo]** de esas secciones (`docs/trazabilidad.md`).
 
-**Sin decidir:** CU-06 «Extraer y resaltar chunks C1» (Must) no tiene historia; espera a Pablo.
+CU-06 «Extraer y resaltar chunks C1» entra en H-302 (decisión de Pablo): resalta lo que está en PHaVE y en los marcos de C-07.
 
 Fuera de las historias: reinicio de pruebas, verificación de phrasal verbs (PHaVE v1.1.0, con `display_verb` para los verbos de tres palabras) y verbo completo en pantalla (PR #46).
 
@@ -610,7 +610,7 @@ Escenario: Pasaje demasiado largo (v0.8.31, RN-87)
 
 **H-302 · Lector con captura** · L
 Como estudiante, quiero tocar una palabra mientras leo y guardarla en menos de 5 segundos con una glosa breve, para no cortar la lectura.
-- CU: CU-29, CU-07, CU-07a · Pantalla: `Reader` · `ExamTarget`: indirecto (UoE 1–4) · Dependencias: H-301
+- CU: CU-06, CU-29, CU-07, CU-07a · Pantalla: `Reader` · `ExamTarget`: indirecto (UoE 1–4) · Dependencias: H-301
 - Spec: `docs/specs/primer-encuentro.md` §3–4 (v0.8.20)
 ```gherkin
 Escenario: Captura rápida (RN-13)
@@ -629,6 +629,13 @@ Escenario: Captura a mano (CU-07a, v0.8.43)
   Dado que leyó en papel
   Cuando escribe la palabra y, si quiere, la frase
   Entonces queda capturada igual que desde el lector
+
+Escenario: Chunks resaltados en el pasaje (CU-06, v0.8.43, decisión de Pablo)
+  Dado un pasaje con expresiones de PHaVE o de los marcos funcionales
+  Cuando lo abre en el lector
+  Entonces aparecen resaltadas y puede capturarlas tocándolas
+  Y el resaltado se calcula en el servidor sin LLM: el texto no sale de su cuenta (ADR-010)
+  Y puede ocultar el resaltado
 ```
 
 **H-303 · Triage y propuesta de chunk** · M

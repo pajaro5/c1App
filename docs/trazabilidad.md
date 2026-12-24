@@ -17,7 +17,7 @@
 | A4 | H-305 |
 | A5 | H-411 |
 | A6 | H-304 |
-| A7 | CU-07a en H-302. **CU-06 sigue sin decidir** |
+| A7 | CU-06 y CU-07a en H-302 (CU-06: decisión de Pablo) |
 | A8 | H-306 |
 | A9 | H-608 |
 | A10 | H-405 y C-10 |
@@ -26,7 +26,7 @@
 | A13 | H-412 |
 | B1 a B5 | Corregidos en backlog, casos de uso y `CLAUDE.md` |
 
-Las tablas siguientes describen el estado **antes** del cierre. Sigue abierto: CU-06, la sección D y los textos sobre el tutor humano que queden en otros documentos.
+Las tablas siguientes describen el estado **antes** del cierre. Sigue abierto: la sección D y los textos sobre el tutor humano que queden en otros documentos.
 
 ## A. Huecos: acordado y sin historia que lo construya
 
