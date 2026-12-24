@@ -24,6 +24,23 @@
 		-Server
 	}
 
+	# H-205: el service worker se revalida siempre para detectar versiones nuevas
+	# (su precache lo versiona el propio SW con `scripts/build-sw.mjs`). El resto
+	# de assets estáticos conserva la caché que fija SvelteKit/adapter-node.
+	header /sw.js Cache-Control "no-cache"
+
+	# H-205 (pwa-seguridad §2): no-store también en redirecciones/errores que
+	# salen por el camino de Auth.js/`/auth` o con cookies (el hook de SvelteKit
+	# cubre el resto y el desarrollo). Los assets públicos no están en esta lista.
+	header / Cache-Control "no-store"
+	header /sign-in* Cache-Control "no-store"
+	header /app* Cache-Control "no-store"
+	header /account* Cache-Control "no-store"
+	header /admin* Cache-Control "no-store"
+	header /tutor* Cache-Control "no-store"
+	header /api* Cache-Control "no-store"
+	header /auth* Cache-Control "no-store"
+
 	# La app escucha en 3000 dentro de la red de Compose; el puerto no se publica.
 	reverse_proxy app:3000
 }

@@ -8,12 +8,20 @@
     /** Misma jerarquía visual que Button: un solo primario por vista. */
     variant?: 'primary' | 'secondary' | 'ghost';
     fullWidth?: boolean;
+    /** Id opcional para selectores estables (p. ej. `#offline-retry`). */
+    id?: string;
     class?: string;
     children: Snippet;
   }
 
-  let { href, variant = 'primary', fullWidth = false, class: className = '', children }: Props =
-    $props();
+  let {
+    href,
+    variant = 'primary',
+    fullWidth = false,
+    id,
+    class: className = '',
+    children
+  }: Props = $props();
 
   const classes = $derived(
     ['link-button', `link-button--${variant}`, fullWidth && 'link-button--full', className]
@@ -23,7 +31,7 @@
 </script>
 
 <!-- Navegación real: es un <a> con la apariencia de Button (design-system §1 y §3). -->
-<a {href} class={classes}>{@render children()}</a>
+<a {id} {href} class={classes}>{@render children()}</a>
 
 <style>
   .link-button {

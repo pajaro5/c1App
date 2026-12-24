@@ -8,12 +8,21 @@
   import '@fontsource/inter/700.css';
   import '@fontsource/source-serif-4/400.css';
   import type { Snippet } from 'svelte';
+  import PwaStatus from '$lib/components/pwa/PwaStatus.svelte';
 
   let { children }: { children: Snippet } = $props();
 </script>
 
 <svelte:head>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <!-- H-205 PR1 · PWA instalable (manifest/iconos los sirve infra en /static). -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0f6e6e" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 </svelte:head>
+
+<!-- Avisos globales de la PWA (update, offline/online, aviso iOS): van antes
+     del contenido de la página y fuera de `main`. -->
+<PwaStatus />
 
 {@render children()}

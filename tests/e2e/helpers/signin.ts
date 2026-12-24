@@ -51,7 +51,11 @@ export async function submitEmailForLink(page: Page, email: string): Promise<voi
  * invitación/cuenta (RN-59), con el correo pendiente en la pantalla.
  */
 export async function expectNeutralCheckEmail(page: Page, email: string): Promise<void> {
-  await expect(page.getByRole('status').first()).toContainText(NEUTRAL_MESSAGE);
+  // H-205: los banners globales de la PWA (`#pwa-update`, `#network-status`,
+  // `#ios-install-notice`, role=status) van fuera de `main`; el estado de
+  // check-email se busca dentro de `main` para no confundirlo con el banner de
+  // "Update ready · Restart" cuando hay un SW esperando.
+  await expect(page.locator('main').getByRole('status').first()).toContainText(NEUTRAL_MESSAGE);
   await expect(page.getByText(`Check the inbox for ${email}.`)).toBeVisible();
 }
 

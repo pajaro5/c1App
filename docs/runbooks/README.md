@@ -10,10 +10,13 @@ Documentos para operar la app C1 Advanced en producción (R0/R1/R2). Referencias
 | [`restauracion.md`](./restauracion.md) | Restaurar una copia en una base vacía, reaplicar borrados, verificar y cambiar la app. Prueba mensual obligatoria. |
 | [`operacion.md`](./operacion.md) | Reset de progreso de un aprendiz de prueba (#190): CLI `pnpm learner:reset`, flag `ALLOW_LEARNER_RESET` (solo dev/ensayo local), códigos de salida y prueba en local. **Nunca en producción real.** |
 | [`worker.md`](./worker.md) | Worker de pg-boss y recordatorio diario N-L1 (H-208): `pnpm worker`, `pnpm reminder:scan --once`, cola/cron, VAPID (generar/rotar, nunca en el repo), worker en Compose/deploy y problemas frecuentes. |
+| [`pwa.md`](./pwa.md) | PWA y service worker (H-205 PR1): manifest/iconos, precache por build, shell offline `/offline-shell`, NetworkOnly de datos, CacheFirst `/content/**`, CSP con nonce (`style-src-attr` documentado), `no-store`, actualización controlada y verificación. |
 | [`produccion.env.example`](./produccion.env.example) | Plantilla del `.env` del Droplet (sin secretos reales). |
 
 El código de infraestructura está en `.github/workflows/`, `Dockerfile`,
 `docker-compose.prod.yml`, `Caddyfile`, `src/worker.ts`, `scripts/reminder-scan.ts`,
+`static/manifest.webmanifest`, `static/sw.js`, `static/icons/`,
+`scripts/build-sw.mjs`, `src/lib/client/sw.ts`, `src/lib/components/pwa/`,
 `scripts/backup-db.sh`, `scripts/restore-db.sh`, `scripts/backup/`,
 `scripts/restore/` y `scripts/smoke/`.
 
@@ -57,8 +60,18 @@ incluye `r1/h208-reminder` 8/8 y `h207-encounters-cli` actualizado a 20) y
 suite. `c1` quedó con 288 fichas C-08 `unreviewed` y las filas
 `notifications.*` de los learners e2e borradas por cascada (quedan auditorías de
 prueba sin PII, append-only). CI real en el PR #52 (run 51612550709, **success**
-en Check, Tests y E2E). El deploy es **manual** (`workflow_dispatch`; un push o
-merge a `main` no despliega) e incluye migraciones 0000–0009 +
+en Check, Tests y E2E). La rama H-205 PR1 (`feat/h205-pwa-shell`, sin conexión
+y sincronización, primera entrega) añade manifest/iconos, SW propio (`/sw.js`,
+precache por build con `scripts/build-sw.mjs`/`postbuild`, NetworkFirst con
+caída a `/offline-shell`, NetworkOnly `/api`/`/tutor`/`/admin`/`/auth`,
+CacheFirst `/content/**`, actualización con `SKIP_WAITING` y push de H-208
+conservado), CSP con nonce (`kit.csp`, `style-src-attr 'unsafe-inline'`
+documentado) y `Cache-Control: no-store` en respuestas con datos (hook +
+Caddy); runbook [`pwa.md`](./pwa.md). La UI (offline shell, registro global,
+banners) es de ui-dev y los e2e de qa-dev; verificación de infra en `pwa.md`
+§4; conteos finales y CI real de la rama pendientes de la corrida de qa. Sin
+IndexedDB/sync (PR2/PR3). El deploy es **manual** (`workflow_dispatch`; un push
+o merge a `main` no despliega) e incluye migraciones 0000–0009 +
 `content:import phave` y `content:import encounters` idempotentes.
 
 > **Pendiente de credenciales:** el workflow de despliegue (`Deploy production`,
