@@ -355,10 +355,13 @@ test.describe('H-208 · Recordatorio diario', () => {
     await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeVisible();
     await expect(page.locator('#reset-trigger')).toBeVisible();
 
-    // Nada de permiso/registro/suscripción al cargar ni al guardar hora/silencio.
+    // Nada de permiso/suscripción al cargar ni al guardar hora/silencio. El SW
+    // sí se registra 1 vez al cargar: registro global de H-205 (root layout),
+    // que "Remind me" reutiliza sin volver a llamar a register.
     let stub = await readStubState(page);
     expect(stub.calls.requestPermission, 'permiso no pedido al cargar').toBe(0);
-    expect(stub.calls.register, 'SW no registrado al cargar').toBe(0);
+    expect(stub.calls.register, 'SW registrado 1 vez al cargar (global H-205)').toBe(1);
+    expect(stub.lastRegister, 'registro global de /sw.js').toBe('/sw.js');
     expect(stub.calls.subscribe, 'sin suscripción al cargar').toBe(0);
 
     // Guardar hora y silencio.
@@ -380,7 +383,7 @@ test.describe('H-208 · Recordatorio diario', () => {
     });
     stub = await readStubState(page);
     expect(stub.calls.requestPermission, 'permiso no pedido al guardar la hora').toBe(0);
-    expect(stub.calls.register, 'SW no registrado al guardar la hora').toBe(0);
+    expect(stub.calls.register, 'el registro del SW no se repite al guardar (global, 1)').toBe(1);
     expect(stub.calls.subscribe, 'sin suscripción al guardar la hora').toBe(0);
 
     // Volver sin query: persiste; el Alert de guardado es solo con ?reminder=1.
@@ -485,7 +488,7 @@ test.describe('H-208 · Recordatorio diario', () => {
       await expect(p.locator('#reminder-enable')).toHaveCount(0);
       await expect(p.locator('#reminder-blocked')).toBeVisible();
       expect(await readStubState(p)).toMatchObject({
-        calls: { requestPermission: 0, register: 0, subscribe: 0, unsubscribe: 0 },
+        calls: { requestPermission: 0, register: 1, subscribe: 0, unsubscribe: 0 },
       });
       await p.locator('#reminder-time').fill('07:15');
       await p.locator('#reminder-save').click();
@@ -514,7 +517,7 @@ test.describe('H-208 · Recordatorio diario', () => {
       await expect(iosHelp).toBeVisible();
       await expect(iosHelp).toContainText('Home Screen');
       expect(await readStubState(p)).toMatchObject({
-        calls: { requestPermission: 0, register: 0, subscribe: 0, unsubscribe: 0 },
+        calls: { requestPermission: 0, register: 1, subscribe: 0, unsubscribe: 0 },
       });
       await context.close();
     }
@@ -534,7 +537,7 @@ test.describe('H-208 · Recordatorio diario', () => {
       await expect(help).toBeVisible();
       await expect(help).toContainText('in-app reminder');
       expect(await readStubState(p)).toMatchObject({
-        calls: { requestPermission: 0, register: 0, subscribe: 0, unsubscribe: 0 },
+        calls: { requestPermission: 0, register: 1, subscribe: 0, unsubscribe: 0 },
       });
       await context.close();
     }

@@ -224,6 +224,14 @@ Puntos que no se pueden pasar por alto:
   el deploy avisa y el recordatorio funciona solo in-app. Cambiar el par
   invalida las suscripciones: hay que reiniciar `worker` y `app` y que el
   aprendiz vuelva a pulsar **Remind me**. Ver [`worker.md`](./worker.md).
+- **PWA, CSP y `no-store` (H-205 PR1):** el deploy copia el `Caddyfile` y el
+  `manifest.webmanifest`, iconos, `/sw.js` y `/offline-shell` van en la imagen
+  de la app. SvelteKit envía la CSP con nonce (`kit.csp`; `style-src-attr
+  'unsafe-inline'` documentado); Caddy añade HSTS, `nosniff`,
+  `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` por ruta
+  con datos y `no-cache` para `/sw.js`. El smoke comprueba CSP, `no-store`,
+  `sw.js` y manifest. No hay variables nuevas en `.env`. Detalle y problemas
+  frecuentes en [`pwa.md`](./pwa.md).
 - `AI_MODE` todavía no tiene efecto (no hay adaptadores reales de IA; llegaron
   en iteraciones posteriores a R1). Los secretos de voz, LLM y DeepSeek se
   añadirán cuando existan sus historias; están listados al final de la
@@ -296,9 +304,12 @@ se ejecuta desde `/opt/c1app`; el `name: c1app` fija el nombre del proyecto.
     (learner → `/app`, admin → `/admin`; el test exige h1 visible y no acabar en
     `/sign-in`).
   - `scripts/smoke/headers.smoke.spec.ts`: HSTS, `X-Content-Type-Options`,
-    `Referrer-Policy` y `Permissions-Policy` que pone Caddy.
-- La **CSP** (SvelteKit, con nonce) no forma parte de este smoke: su test de
-  cabeceras pertenece a la suite de seguridad de la PWA (`pwa-seguridad.md` §7).
+    `Referrer-Policy` y `Permissions-Policy` que pone Caddy; y (H-205) la CSP
+    con nonce, `no-store` en `/sign-in`, `/api/health` y redirección de
+    `/app/today`, `no-cache` de `/sw.js` y el manifest.
+- La suite de seguridad de la PWA (`pwa-seguridad.md` §7) y los e2e de
+  service worker/offline/no-store de qa cubren el comportamiento en navegador;
+  este smoke solo comprueba cabeceras y disponibilidad.
 - Artifacts de Playwright si falla: pestaña *Actions* → run → `smoke-report`.
 - Una copia de seguridad que nunca se restauró no es una copia: programa la
   prueba de restauración mensual de [`restauracion.md`](./restauracion.md).
@@ -358,7 +369,7 @@ base a una copia previa ([`restauracion.md`](./restauracion.md)).
 
 ## 9. Qué está verificado y qué no (sin credenciales)
 
-Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–H-204):
+Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–H-204 + H-207 + H-208 + H-205 PR1):
 
 - **CI en GitHub Actions real:** los PR #43 (`feat/r0`) y #44 (`feat/r1`)
   ejecutaron `CI` con resultado **success** en sus tres jobs: `Check`
@@ -433,10 +444,40 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
   worker real (arranque, cola/schedule, job N-L1 → in-app, SIGTERM exit 0 con
   node directo), `--once`/`reminder:scan` (hora local, ventana, silencio,
   dedupe), sin duplicar migraciones y `src/worker.ts` fuera del bundle de la
-  app. `pnpm check` (arch **170/0**), `content:validate` **20 archivos**,
-  `pnpm test` **728/728** (64 archivos) y `pnpm test:e2e` **26 tests en 12
-  archivos → 25 passed + 1 skipped** (~6,5 min; `reminder.e2e.ts` 3/3). CI real
-  en el PR de la rama. Detalle en [`worker.md`](./worker.md).
+  app. `pnpm check` (svelte-check 0/0, eslint 0, arch **170/0**),
+  `content:validate` **20 archivos**, `pnpm test` **728/728** (64 archivos, 0
+  skipped; `r1/h208-reminder` 8/8, `h207-encounters-cli` actualizado a 20) y
+  `pnpm test:e2e` **26 tests en 12 archivos → 25 passed + 1 skipped** (~6,5 min;
+  `reminder.e2e.ts` 3/3; el skip es `@smoke` sin `E2E_STORAGE_STATE`; el poll de
+  `stage1.ts` subió a 45 s, solo test, por un flake). `c1` quedó con 288 fichas
+  C-08 `unreviewed` y las filas `notifications.*` de los learners e2e borradas
+  por cascada. CI real en el PR #52 (run 51612550709, **success** en Check,
+  Tests y E2E). Detalle en [`worker.md`](./worker.md).
+- **H-205 PR1 (PWA y shell sin conexión, rama `feat/h205-pwa-shell`), corrida
+  final de QA en solitario, todo verde:** manifest e iconos
+  (`static/manifest.webmanifest`, `static/icons/`),
+  SW propio `/sw.js` con precache por build (`scripts/build-sw.mjs` +
+  `postbuild`), NetworkFirst con caída a `/offline-shell`, NetworkOnly de
+  `/api`, `/tutor`, `/admin`, `/auth`, CacheFirst de `/content/**` (300/30
+  días), actualización con `SKIP_WAITING` (sin auto skipWaiting) y push de
+  H-208 conservado; CSP con nonce (`kit.csp`; `style-src-attr 'unsafe-inline'`
+  documentado), `paths.relative: false` para el shell offline y
+  `Cache-Control: no-store` en respuestas con datos (hook + Caddy); `/sw.js`
+  con `no-cache`. Verificado por infra-dev en build (`node build`): CSP sin
+  errores, SW activo/controller, precache 143 (142 + offline-shell), offline
+  `/app/today` y `/admin` → shell sin datos, `/api` sin caché, actualización
+  v1→v2 con `waiting`→`SKIP_WAITING`→`controllerchange`; en dev: SW registrado,
+  sin caché de `/src`/`@vite`, shell SSR offline; en dev los 303 con cookie de
+  Auth.js y los 403/404 de página de las guardas no llevan `no-store` (sí con
+  Caddy delante en producción); `caddy validate` OK. Corrida final de QA:
+  `pnpm check` (svelte-check 0/0, eslint 0, arch **171/0**), `content:validate`
+  **20**, `pnpm test` **728/728** (64 archivos, 0 skipped, 217 s) y
+  `pnpm test:e2e` **31 tests en 13 archivos → 30 passed + 1 skipped** (~10,0
+  min; `pwa.e2e.ts` **5/5**, `reminder.e2e.ts` **3/3**; skip `@smoke`); `c1`
+  con 288 C-08 `unreviewed` y 0 usuarios e2e (fixture temporal `static/content`
+  borrado). CI real en el PR #54 (pendiente de abrirse al redactar esto); el
+  smoke de cabeceras actualizado se ejecutará contra Caddy en el deploy real.
+  Detalle en [`pwa.md`](./pwa.md).
 - `actionlint` sobre los dos workflows; `caddy validate` con el `Caddyfile`
   real; `docker compose -f docker-compose.prod.yml config` con variables de
   ejemplo.
@@ -492,6 +533,7 @@ Verificado en local y en GitHub Actions real (R0 + R1 + R1.2 + fase 2 + H-201–
 | `content:import encounters` falla | PHaVE sin importar (resuelve `sense_id`), faltan los YAML de `content/phave/encounters` en la imagen o `0008_content_encounters` sin aplicar | Ejecuta `content:import phave` y después `docker compose -f docker-compose.prod.yml run --rm --no-deps app pnpm content:import encounters`; comprueba que la imagen lleva `content/phave/encounters/` (6 bandas). Es idempotente y no pisa fichas `reported`. |
 | `app` reinicia o unhealthy | Faltan variables en `.env` (`AUTH_SECRET`, `ORIGIN`, `DATABASE_URL`...) | `docker compose logs --tail=100 app`; corrige `.env` y `docker compose up -d app`. |
 | El deploy falla con "worker no está running" | `DATABASE_URL` incorrecta, `0009_notifications` sin aplicar, error de pg-boss o de la plantilla N-L1 | `docker compose --profile worker logs --tail=100 worker`; corrige y relanza; el worker **no** migra (lanza `compose --profile tools run --rm migrate`). Ver [`worker.md`](./worker.md) §5. |
+| El navegador no detecta el SW nuevo, offline sin estilos o errores CSP | `sw.js` viejo cacheado, precache parcial, o un `style=`/inline nuevo fuera de la CSP | `pnpm build` (ejecuta `build-sw`; no debe quedar `sw.js.br/.gz`); revisa `build/client/sw.js` y `CacheStorage`; en dev el shell offline es SSR (no se cachean módulos de Vite). Ver [`pwa.md`](./pwa.md) §5. |
 | Worker running pero no hay recordatorios | Ventana/hora local, silencio, sesión terminada, dedupe o nadie pendiente | `docker compose --profile worker exec -T worker pnpm reminder:scan --once --now <ISO>` y compara el resumen; ver [`worker.md`](./worker.md). |
 | `backup` no aparece en `ps` | El deploy no detectó `BACKUP_AGE_RECIPIENT`/`SPACES_*` en `.env` | Completa el `.env` y `docker compose --profile backup up -d backup`; ver `backups.md`. |
 | El smoke falla con "Falta la variable PROD_URL" | No está definida la variable de repositorio | `gh variable set PROD_URL --body "https://<dominio>"`; reejecuta el job. |

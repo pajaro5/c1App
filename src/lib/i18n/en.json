@@ -7,6 +7,21 @@
     },
     "minutes": "{minutes} min"
   },
+  "pwa": {
+    "updateReady": "Update ready",
+    "restart": "Restart",
+    "offline": "You're offline.",
+    "backOnline": "You're back online.",
+    "iosInstall": "Add to Home Screen to practise offline safely.",
+    "gotIt": "Got it"
+  },
+  "offline": {
+    "title": "Offline",
+    "heading": "You're offline",
+    "connection": "This area needs a connection.",
+    "hint": "Check your connection and try again.",
+    "retry": "Try again"
+  },
   "auth": {
     "signIn": {
       "title": "Sign in",

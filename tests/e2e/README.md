@@ -1,4 +1,4 @@
-# E2E de R0, R1, R1.1, R1.2, Phase 2, H-201–H-204, H-206, H-207, H-208 y H-207 bis (Playwright)
+# E2E de R0, R1, R1.1, R1.2, Phase 2, H-201–H-204, H-205, H-206, H-207, H-207 bis y H-208 (Playwright)
 
 Verificación de H-004 (SignIn), accesibilidad de SignIn/check-email, humo de
 despliegue (H-003), la evaluación inicial de R1 (H-104 bienvenida y estado,
@@ -11,7 +11,9 @@ H-203/H-204 (Today con sesión provisional, `/app/practice`, RN-03 y cierre), el
 repertorio H-206 (`/app/progress`: conteo por estado y enlace desde Today), el
 primer encuentro H-207 (ficha C-08, Now you con 2 intentos/copia, report y
 FirstEncounter en la sesión), el recordatorio diario H-208 (preferencias y
-push opcional en `/account`, aviso N-L1 in-app en Today y reset #190) y el
+push opcional en `/account`, aviso N-L1 in-app en Today y reset #190), la PWA
+H-205 **PR1** (service worker global, shell offline `/offline-shell`,
+NetworkOnly, `no-store`/CSP, aviso iOS y banner "Update ready · Restart") y el
 seguimiento H-207 bis (`/admin` lista las fichas C-08 `reported` como resúmenes
 seguros, solo admin). Los specs se llaman `*.e2e.ts` para que Vitest
 (`tests/**/*.test.ts`) no los recoja.
@@ -32,6 +34,7 @@ seguros, solo admin). Los specs se llaman `*.e2e.ts` para que Vitest
 | `repertoire.e2e.ts` | **H-206** (CU-19, pantalla `Progress`, sección Repertoire): learner con bloque 1 completo llega a Today y ve el enlace "View your repertoire" (`href="/app/progress"`) junto a "View your starting point" y las tareas guiadas H-108; se siembran en BD 3 ítems `noticed` + 2 `recognized` (sentidos PHaVE reales) y `/app/progress` muestra `h1` "Progress", `h2` "Repertoire", las 6 filas `li.progress__row[data-state][data-count]` en orden fijo con "3 Noticed" y "2 Recognized" (y "0 …" en el resto), `data-count` y texto exacto "N {estado}", sin mostrar lemas/ids de ítems; estado vacío (`data-empty="true"` con "Nothing in your repertoire yet" y "Items you practise will appear here by stage.") tras borrar sus ítems; sin "pass"/"fail" en el copy; reflow 320–1920 (columna de lectura ~40rem a ≥768) y axe a 390/1280/1920. Autorización: anónimo → `/sign-in`; aprendiz nuevo sin perfil/plan → `/app/progress` vacío (no exige bloque 1); tutor y admin → **403**. |
 | `admin-reported.e2e.ts` | **H-207 bis**: `/admin` lista las fichas C-08 `reported` como resúmenes seguros. **Solo admin**: anónimo → `/sign-in`; learner/tutor → 403 sin sección; admin → 200. Vacío: `section.admin__reported[aria-labelledby="reported-title"]`, `#reported-title` "Reported cards", intro, `p.admin__reported-empty[data-empty="true"]` "No reported cards." y **sin** `ul.admin__reported-list`; consola admin existente (h1 "Admin", "Signed in as", Sign out, enlace a `/account`) intacta. Con una ficha marcada `reported` en `content.encounter_cards` (seed/restore con `helpers/admin-reported-db.ts`): un `li.admin__reported-item[data-card-id][data-sense-id]` con form, meta `PHV-xxx-y · Band N`, definición y estado "Reported"; **sin** `now_you` (frase), `acceptedLemmas`, respuestas, ejemplo, metáfora ni partners en DOM/HTML hidratado ni en el texto visible; solo aparece la reportada (no las 288 unreviewed). Reflow 320–1920 y axe 390/1280/1920 (vacío y con ficha). El spec deja el catálogo sin reportadas al empezar y restaura su ficha al terminar (la auditoría append-only de reportes no se toca). |
 | `reminder.e2e.ts` | **H-208** (N-L1, notificaciones.md §2/§3.1/§5/§6/§8): `/account` muestra `section#account-reminder` (solo learner con perfil; tutor/admin sin sección; anónimo → `/sign-in`) con hora del recordatorio, horas de silencio y push. Guardado (`?/reminder` → `/account?reminder=1` + `#reminder-saved`), persistencia sin query y error `invalid_quiet` con `#reminder-error` y valores conservados. **Permiso de notificaciones solo al pulsar "Remind me"**: con `addInitScript` se instrumentan `Notification.requestPermission`, `serviceWorker.register` y `PushManager.subscribe/unsubscribe` y se cuentan llamadas (0 al cargar, al guardar y al abrir/cerrar reset; 1 al pulsar "Remind me" → `/account?push=on`, `data-push-state="on"`, suscripción en BD; `Turn off reminders` → `unsubscribe` + `?/push` off → estado off y BD limpia; bloqueado/iOS/unsupported con su ayuda y sin botón ni permiso). Today: scan N-L1 real con reloj inyectado (`tsx src/worker.ts --once --now <ISO>`, sin pg-boss) → `section#today-reminder[data-notice-id]` entre la sesión y las tareas guiadas, título/cuerpo leídos de `content/notifications/n-l1-reminder.yaml` (sin `streak/missed/lost`), "Mark as read" → `read_at` en BD y aviso fuera; con Today `done` el aviso se suprime aunque la fila siga sin leer; reset #190 borra preferencias, suscripciones y notificaciones, conserva cuenta/sesión y audita los conteos (8 claves base + `practice_sessions` + `notifications`/`notification_preferences`/`push_subscriptions`, sin PII). Reflow 320–1920 y axe 390/1280/1920. |
+| `pwa.e2e.ts` | **H-205 PR1** (PWA/SW/shell offline/NetworkOnly/no-store; `pwa-seguridad` §2/§5/§6): `helpers/pwa.ts` crea un fixture temporal `static/content/qa-cache-probe.txt` (se borra en `afterAll`; no se commitea) para probar CacheFirst `/content/**` y lee cachés/mensajes del SW real. **SW global**: `/sw.js` scope `/`, `GET_VERSION` (`dev`, `c1app-precache-dev`), `GET_CACHE_NAMES`, precache con `/offline-shell` + manifest + iconos, limpieza de un `c1app-precache-old` sembrado antes de instalar (se conserva `c1app-content-v1`), handlers push H-208 + `SKIP_WAITING` en el SW servido y `PushManager`; ninguna caché guarda `/api` ni HTML. **Manifest/head**: `link[rel=manifest]` → `/manifest.webmanifest`, `theme-color #0f6e6e`, apple-touch-icon/icon, manifest 200 (`start_url /app/today`, `standalone`, 3 iconos) e iconos PNG 200. **No-store/CSP**: `/`, `/sign-in`, `/app`, `/account`, `/api/*`, `/auth/signin` (303), `/tutor` (404), `/app/today` autenticada 200, 401 de API y 303 de `/app/today` sin perfil con `no-store`; CSP con nonce distinto por respuesta, `frame-ancestors 'none'`, `form-action 'self'`; `/offline-shell`, assets, manifest e iconos sin no-store; `/sw.js` `no-cache`. **Dev caveats** (documentados; producción los cubre Caddy + smoke): el 303 de `/app`, `/account`, `/admin` sin sesión y `/auth/signin` conservan `Set-Cookie` de Auth.js y no llevan `no-store`; el 403 de `/admin` para learner (guard con `error()`) tampoco lo lleva en dev. **Offline** (`context.setOffline`): `/app/today` → shell `/offline-shell` SSR (h1 "You're offline", copy, `#offline-retry` → `/`, URL original, sin `#network-status` en dev), `/admin`/`/tutor`/`/auth/signin` → shell; `/api/**` no responde datos ni está en caché; POST no se sirve de caché; `/content/**` e iconos salen de caché (tope 300 con 301 dummy + TTL 30 días con entrada caducada); ninguna navegación HTML en caché; online se recupera. **Today**: aviso iOS `#ios-install-notice` una vez (marca `c1app:ios-install-notice:v1`), no en `/account` ni standalone (`matchMedia` simulado), `#network-status` offline/online (~4 s), Today intacto (tareas H-108, sesión, enlaces H-206/H-207, recordatorio H-208), axe 390/1280/1920 y 320–1920. **Update** con SW falso (`controller`+`waiting`): `#pwa-update` + `#pwa-update-restart` visibles, ocultos en `/app/practice`, Restart → `SKIP_WAITING` + `controllerchange` + **una** recarga; primera instalación (`waiting` sin `controller`) sin banner ni recarga. El update real v1→v2 con build está verificado por infra en `docs/runbooks/pwa.md` §4. |
 | `placement-result.e2e.ts` | **H-108** (CU-59): flujo real perfil (20 min, "Quite well") → vocabulario/PHaVE (6 pseudo, PHaVE 9/10 y 4/10) → etapa 1 (8/12, R 9/9, UoE 3/8) → `/app/placement/result` → `/app` (bloque 1 Done, "Block 1 is complete…", CTA "View your starting point", progressbar 1/3) → `/app/today`. Comprueba rangos por destreza (enteros hacia fuera, en dash) frente a `assessment.estimates` (5 filas, todas `provisional`, L/W/S `self_assessment` con σ15 y rango más ancho, R/UoE `placement` σ11), 5 etiquetas "Provisional", 5 observaciones de autoevaluación + 2 de etapa 1 (`score_observations`), plan de 2 semanas (2 snapshots `provisional`, `plan-v1`, allocation ≥10 % y suma 100, PHaVE band 2, nuevos/día 10 con T=20, ensayo, guardas G1/G3/G5/G7, slots con `examPart`, R/L/S `self_reported`, UoE `in_app`, Writing `weekly_writing`, títulos/reflexión), UI del reparto (`role="img"` aria + leyenda), tiles de vocabulario/PHaVE, CTAs, ausencia de `pass|fail|aprobado|reprobado` en result y Today (el `/app` welcome y el resultado H-106 conservan "There is no pass or fail" de H-104); `GET /api/v1/plan/current` (learner 200 `{plan}` tras bloque 1 / `{plan:null}` sin él, anónimo 401, tutor y admin 403 `forbidden_role`); Today: tarea guiada de Listening `self_reported` con Done + reflexión (vacío → error de cliente; guarda en `planning.slot_completions`; estimaciones y observaciones sin cambios; 2 snapshots sin cambios); responsive 320/390/768/1280/1920 (result 2 columnas `.result__main` \| `.result__aside` a ≥64rem, main 896; Today 640) y axe a 1280/1920. |
 
 Los tests de placement, H-107, H-108, Phase 2 y H-203/H-204 no copian palabras,
@@ -111,10 +114,11 @@ pnpm exec playwright test tests/e2e/repertoire.e2e.ts
 pnpm exec playwright test tests/e2e/first-encounter.e2e.ts
 pnpm exec playwright test tests/e2e/admin-reported.e2e.ts
 pnpm exec playwright test tests/e2e/reminder.e2e.ts
+pnpm exec playwright test tests/e2e/pwa.e2e.ts
 pnpm exec playwright test --list
 ```
 
-Total local: **29 tests en 13 archivos → 28 passed + 1 skipped** (el skipped es
+Total local: **34 tests en 14 archivos → 33 passed + 1 skipped** (el skipped es
 `@smoke` autenticado sin `E2E_STORAGE_STATE`). En CI el job `e2e` corre lo mismo
 tras `pnpm db:migrate` (0000–0009) + `pnpm content:import phave` +
 `pnpm content:import encounters`; su `env` exporta `ALLOW_LEARNER_RESET: 'true'`
@@ -285,6 +289,20 @@ local para que el enlace del correo abra la app en los tests.
   contexto pueden contener "pass"/"fail" legítimamente). Las tareas guiadas
   H-108 (`article.guided-task`, Done + reflexión, `?saved=1`) siguen intactas y
   se comprueban antes y después de la sesión.
+- H-205 PR1: el SW se registra **globalmente** al cargar (root layout,
+  `src/lib/client/sw.ts`); "Remind me" reutiliza la registration
+  (`getRegistration`), así que `reminder.e2e.ts` espera `calls.register = 1`
+  al cargar/guardar/recargar y en los modos `blocked`/`ios`/`unsupported`
+  (permiso/subscribe/unsubscribe no cambian). `expectNeutralCheckEmail` busca
+  `role=status` dentro de `main` para no confundirse con el banner global
+  `#pwa-update[role=status]`. En dev el fallback offline es el HTML SSR de
+  `/offline-shell` sin JS/CSS (los módulos Vite no se precachean; errores de
+  consola esperados) → se asertan h1/copy/`#offline-retry`, no `#network-status`.
+  El banner de update se cubre con un SW falso; el update real v1→v2 y el
+  no-store de producción se verifican en build/Caddy (`docs/runbooks/pwa.md`,
+  `scripts/smoke/headers.smoke.spec.ts`). El fixture `/content/qa-cache-probe.txt`
+  existe solo durante el spec. `scripts/smoke/headers.smoke.spec.ts` no es
+  Vitest/Playwright de este directorio.
 - H-207 bis: `admin-reported.e2e.ts` usa la BD de la app (c1) para marcar
   `content.encounter_cards.status='reported'` e `image_status='reported'` de una
   ficha C-08 y lo restaura al terminar; lee form/definition/now_you/ejemplo/

@@ -5,13 +5,15 @@
  * - El permiso de notificaciones NO se pide al cargar: solo cuando el
  *   estudiante pulsa "Remind me" (`enableBrowserPush` se llama desde el click
  *   y llama a `Notification.requestPermission()` antes de cualquier `await`).
- * - El service worker (`/sw.js`) solo se registra dentro de ese mismo click;
- *   nunca al montar la pantalla ni al guardar preferencias.
+ * - H-205: el service worker (`/sw.js`) se registra globalmente al cargar la
+ *   app (`src/lib/client/sw.ts`); aquí solo se reutiliza esa registration (sin
+ *   un segundo `register`) para suscribir el push.
  * - La clave VAPID pública llega del load de `/account`; la privada es solo
  *   del servidor/worker.
  * - Si ya existe una suscripción local se reutiliza; si no, se crea con
  *   `applicationServerKey` (base64url → Uint8Array).
  */
+import { ensureServiceWorkerRegistration } from './sw';
 
 export type PushCapability = 'off' | 'unsupported' | 'ios' | 'blocked' | 'unavailable';
 
@@ -26,9 +28,6 @@ export type EnablePushResult =
   | { ok: false; reason: 'permission' | 'blocked' | 'unsupported' | 'error' };
 
 export type DisablePushResult = { ok: boolean; endpoint: string };
-
-const SW_URL = '/sw.js';
-const SW_SCOPE = '/';
 
 interface PushWindow extends Window {
   PushManager?: unknown;
@@ -142,7 +141,10 @@ export async function enableBrowserPush(
     if (permission === 'denied') return { ok: false, reason: 'blocked' };
     if (permission !== 'granted') return { ok: false, reason: 'permission' };
 
-    const registration = await nav.serviceWorker.register(SW_URL, { scope: SW_SCOPE });
+    // Reutiliza la registration global de H-205 (getRegistration/registro
+    // único); si aún no existe, `ensure` registra `/sw.js` una sola vez.
+    const registration = await ensureServiceWorkerRegistration();
+    if (!registration) return { ok: false, reason: 'error' };
     await nav.serviceWorker.ready;
 
     const existing = await registration.pushManager.getSubscription();
