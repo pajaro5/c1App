@@ -24,6 +24,9 @@ export const MASTERY_STATES = [
 ] as const;
 export type MasteryState = (typeof MASTERY_STATES)[number];
 
+/** H-206 · Repertoire: número de `LearnerItem` del aprendiz por estado (todos los estados presentes). */
+export type RepertoireCounts = Record<MasteryState, number>;
+
 /** Orden total de estados (srs.md §1). */
 export const MASTERY_ORDER: Record<MasteryState, number> = {
 	captured: 0,

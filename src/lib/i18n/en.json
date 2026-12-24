@@ -308,6 +308,7 @@
   "today": {
     "title": "Today",
     "accountLink": "Account",
+    "progressLink": "View your repertoire",
     "startingPointLink": "View your starting point",
     "goal": "Goal: {target} in each skill",
     "doneButton": "Done",
@@ -338,6 +339,14 @@
       "invalidTask": "This task is no longer available. Reload the page.",
       "generic": "We couldn't save your reflection. Please try again."
     }
+  },
+  "progress": {
+    "title": "Progress",
+    "accountLink": "Account",
+    "repertoireTitle": "Repertoire",
+    "count": "{count} {state}",
+    "emptyTitle": "Nothing in your repertoire yet",
+    "emptyText": "Items you practise will appear here by stage."
   },
   "practice": {
     "title": "Practice",
