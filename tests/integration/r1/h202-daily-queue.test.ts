@@ -55,6 +55,10 @@ function buildCatalog(): QueueCatalogSense[] {
         rank: verb.rank,
         sense: sense.sense,
         band: verb.band,
+        cardId: `PHV-${String(verb.rank).padStart(3, '0')}-${sense.sense}`,
+        encounterStatus: 'unreviewed',
+        hasEncounterCard: true,
+        learnability: null,
       });
     }
   }
@@ -228,13 +232,14 @@ describe('H-202 · tope del núcleo, orden rango/sense y banda activa', () => {
     expect(day1.newItems).toHaveLength(4);
     expect(new Set(day1.newItems.map((candidate) => candidate.lexicalItemId)).size).toBe(4);
 
-    // Día 2: las 4 de ayer ya existen (captured/covered); la acepción omitida
-    // del mismo verbo puede entrar (RN-64 es por día).
-    const seeded = day1.newItems.map((candidate, index) =>
+    // Día 2/3: las 4 de ayer ya se completaron (noticed); la acepción omitida
+    // del mismo verbo puede entrar (RN-64 es por día). H-207: los captured
+    // pendientes consumen el cupo diario; por eso aquí se marcan como noticed.
+    const completed = day1.newItems.map((candidate, index) =>
       item({
-        id: `seed-${index}`,
+        id: `done-${index}`,
         senseId: candidate.senseId,
-        masteryState: 'captured',
+        masteryState: 'noticed',
         origin: 'core',
         receptiveDue: false,
         productiveDue: false,
@@ -243,17 +248,16 @@ describe('H-202 · tope del núcleo, orden rango/sense y banda activa', () => {
     const day2 = buildDailyQueue(
       input({
         localDay: '2026-12-24',
-        items: seeded,
+        items: completed,
         corePacePerDay: 4,
         newItemsPerDay: 10,
-        seededTodayItemIds: seeded.map((candidate) => candidate.id),
+        seededTodayItemIds: [],
       }),
     );
-    // `seededTodayItemIds` lista las de hoy (captured); mañana se pasa sin ellas.
     const day3 = buildDailyQueue(
       input({
         localDay: '2026-12-25',
-        items: seeded,
+        items: completed,
         corePacePerDay: 4,
         newItemsPerDay: 10,
         seededTodayItemIds: [],
@@ -261,10 +265,15 @@ describe('H-202 · tope del núcleo, orden rango/sense y banda activa', () => {
     );
     const skippedSense = sameVerb[1]?.senseId;
     expect(
-      day3.newItems.some((candidate) => candidate.senseId === skippedSense),
+      day2.newItems.some((candidate) => candidate.senseId === skippedSense),
       'la acepción omitida del mismo verbo entra en un día posterior',
     ).toBe(true);
+    expect(
+      day3.newItems.some((candidate) => candidate.senseId === skippedSense),
+      'y sigue entrando en días posteriores',
+    ).toBe(true);
     expect(day2.newItems.length).toBeGreaterThan(0);
+    expect(day2.firstEncounters, 'los nuevos del día son FirstEncounter').toHaveLength(4);
   });
 });
 
@@ -402,7 +411,7 @@ describe('H-202 · presupuesto de repaso, vencidos y exclusión de pending/captu
     });
   });
 
-  it('excluye captured y pending_evaluation; pending no bloquea nuevos si el resto de vencidos cabe', () => {
+  it('excluye pending_evaluation y sirve captured como FirstEncounter (H-207); pending no bloquea nuevos si el resto cabe', () => {
     const due = item({
       id: 'pending-item',
       senseId: CATALOG[0]?.senseId ?? null,
@@ -424,14 +433,25 @@ describe('H-202 · presupuesto de repaso, vencidos y exclusión de pending/captu
     expect(pendingOnly.review, 'el intento pendiente excluye el ítem').toEqual([]);
     expect(pendingOnly.deferredReviewCount).toBe(0);
     expect(pendingOnly.newAllowed, 'no hay vencidos que no quepan').toBe(true);
-    expect(pendingOnly.newItems).toHaveLength(4);
+    // H-207: el captured pendiente ocupa 1 de los 4 huecos como FirstEncounter;
+    // los otros 3 huecos se siembran como nuevos.
+    expect(pendingOnly.firstEncounters, 'captured-core entra como turno FE').toHaveLength(4);
+    expect(
+      pendingOnly.firstEncounters.some((candidate) => candidate.senseId === captured.senseId),
+      'el captured ya existente se sirve como FirstEncounter',
+    ).toBe(true);
+    expect(
+      pendingOnly.firstEncounters.some((candidate) => candidate.senseId === due.senseId),
+      'un ítem con intento pendiente no se sirve como FirstEncounter',
+    ).toBe(false);
+    expect(pendingOnly.newItems, 'solo los 3 huecos restantes son nuevos').toHaveLength(3);
     expect(
       pendingOnly.newItems.some((candidate) => candidate.senseId === due.senseId),
       'un ítem con intento pendiente no se siembra como nuevo',
     ).toBe(false);
     expect(
       pendingOnly.newItems.some((candidate) => candidate.senseId === captured.senseId),
-      'captured ya cubierto',
+      'captured ya cubierto no se lista como nuevo (es FirstEncounter)',
     ).toBe(false);
   });
 
@@ -507,5 +527,190 @@ describe('H-202 · determinismo de la cola', () => {
     expect(first.review.every((turn) => turn.learnerItemId !== 'd-03')).toBe(true);
     expect(first.review.every((turn) => turn.learnerItemId !== 'd-07')).toBe(true);
     expect(first.newItems.length).toBeGreaterThan(0);
+  });
+});
+
+describe('H-207 · FirstEncounter en la cola (RN-01, reported, cupo diario)', () => {
+  /** Primeras `count` acepciones de la banda 1 de verbos distintos (orden rank/sense). */
+  function distinctVerbSenses(count: number): QueueCatalogSense[] {
+    const band1 = CATALOG.filter((sense) => sense.band === 1);
+    const byVerb = new Map<string, QueueCatalogSense>();
+    for (const sense of band1) {
+      if (!byVerb.has(sense.lexicalItemId)) byVerb.set(sense.lexicalItemId, sense);
+    }
+    const picked = [...byVerb.values()].slice(0, count);
+    expect(picked, `${count} acepciones de verbos distintos`).toHaveLength(count);
+    return picked;
+  }
+
+  function capturedFrom(senses: QueueCatalogSense[]): QueueItemInput[] {
+    return senses.map((sense, index) =>
+      item({
+        id: `captured-${index}`,
+        senseId: sense.senseId,
+        masteryState: 'captured',
+        origin: 'core',
+        receptiveDue: false,
+        productiveDue: false,
+      }),
+    );
+  }
+
+  it('RN-01: con 5 captured entran 4 (orden rank/sense); con 4 hechos hoy no entra ninguno; el cupo es min(ritmo, mitad de nuevos)', () => {
+    const picked = distinctVerbSenses(5);
+    const items = capturedFrom(picked);
+    const queue = buildDailyQueue(input({ items }));
+    expect(queue.firstEncounterLimit).toBe(4);
+    expect(queue.firstEncounters, 'solo 4 primeros encuentros al día').toHaveLength(4);
+    expect(queue.firstEncounters.map((candidate) => candidate.senseId)).toEqual(
+      picked.slice(0, 4).map((sense) => sense.senseId),
+    );
+    const orderKeys = queue.firstEncounters.map(
+      (candidate) => (candidate.rank ?? 0) * 100 + (candidate.sense ?? 0),
+    );
+    expect(orderKeys).toEqual([...orderKeys].sort((a, b) => a - b));
+    expect(
+      queue.firstEncounters.some((candidate) => candidate.senseId === picked[4]?.senseId),
+      'el 5.º no entra (RN-01)',
+    ).toBe(false);
+    expect(queue.newItems, 'los 5 captured ya existen: no se siembra nada').toEqual([]);
+    expect(queue.counts).toEqual({ review: 0, new: 0, deferred: 0 });
+    for (const candidate of queue.firstEncounters) {
+      expect(candidate).toMatchObject({ kind: 'first_encounter', newlySeeded: false });
+      expect(candidate.estimatedSeconds).toBe(60);
+      expect(candidate.learnerItemId).not.toBeNull();
+    }
+
+    // 4 primeros encuentros hechos hoy → no entra un quinto ni se siembra.
+    const done = buildDailyQueue(input({ items, firstEncountersDoneToday: 4 }));
+    expect(done.firstEncounters).toEqual([]);
+    expect(done.newItems).toEqual([]);
+    expect(done.counts).toEqual({ review: 0, new: 0, deferred: 0 });
+
+    // 2 hechos hoy → cupo restante 2 (los de menor rank/sense).
+    const twoDone = buildDailyQueue(input({ items, firstEncountersDoneToday: 2 }));
+    expect(twoDone.firstEncounters.map((candidate) => candidate.senseId)).toEqual(
+      picked.slice(0, 2).map((sense) => sense.senseId),
+    );
+
+    // Ritmo 2 → cupo 2.
+    const pace2 = buildDailyQueue(input({ items, corePacePerDay: 2 }));
+    expect(pace2.firstEncounterLimit).toBe(2);
+    expect(pace2.firstEncounters).toHaveLength(2);
+
+    // captured de hoy que entran en el cupo se listan en `newItems` (newlySeeded false); el 5.º no.
+    const seededIds = items.slice(0, 3).map((candidate) => candidate.id);
+    const seededToday = buildDailyQueue(input({ items, seededTodayItemIds: seededIds }));
+    expect(seededToday.firstEncounters).toHaveLength(4);
+    expect(seededToday.newItems.map((candidate) => candidate.senseId).sort()).toEqual(
+      picked.slice(0, 3).map((sense) => sense.senseId).sort(),
+    );
+    expect(seededToday.newItems.every((candidate) => candidate.newlySeeded === false)).toBe(true);
+    expect(
+      seededToday.newItems.some((candidate) => candidate.senseId === picked[3]?.senseId),
+      'el 4.º servido no estaba sembrado hoy: no es "nuevo de hoy"',
+    ).toBe(false);
+  });
+
+  it('reported no se sirve ni se siembra (se salta a la siguiente); sin ficha C-08 no es FirstEncounter; status se propaga', () => {
+    const picked = distinctVerbSenses(3);
+    const validatedSense = picked[0] as QueueCatalogSense;
+    const reportedSense = picked[1] as QueueCatalogSense;
+    const noCardSense = picked[2] as QueueCatalogSense;
+    const catalog = CATALOG.map((sense) => {
+      if (sense.senseId === validatedSense.senseId) return { ...sense, encounterStatus: 'validated' as const };
+      if (sense.senseId === reportedSense.senseId) return { ...sense, encounterStatus: 'reported' as const };
+      if (sense.senseId === noCardSense.senseId) return { ...sense, hasEncounterCard: false };
+      return { ...sense };
+    });
+    const queue = buildDailyQueue(input({ catalog, corePacePerDay: 4 }));
+    expect(queue.firstEncounters).toHaveLength(4);
+    expect(
+      queue.firstEncounters.some((candidate) => candidate.senseId === reportedSense.senseId),
+      'reported no se siembra ni se sirve',
+    ).toBe(false);
+    expect(
+      queue.firstEncounters.some((candidate) => candidate.senseId === noCardSense.senseId),
+      'sin ficha C-08 no se siembra ni se sirve',
+    ).toBe(false);
+    expect(
+      queue.newItems.some(
+        (candidate) =>
+          candidate.senseId === reportedSense.senseId ||
+          candidate.senseId === noCardSense.senseId,
+      ),
+      'tampoco se listan en newItems',
+    ).toBe(false);
+    const validated = queue.firstEncounters.find(
+      (candidate) => candidate.senseId === validatedSense.senseId,
+    );
+    expect(validated, 'el validado sí se sirve (se salta al reportado)').toBeDefined();
+    expect(validated?.status).toBe('validated');
+    expect(
+      queue.firstEncounters
+        .filter((candidate) => candidate.senseId !== validatedSense.senseId)
+        .every((candidate) => candidate.status === 'unreviewed'),
+    ).toBe(true);
+
+    // Un captured existente de una ficha reportada no se sirve nunca.
+    const reportedItem = item({
+      id: 'reported-item',
+      senseId: reportedSense.senseId,
+      masteryState: 'captured',
+      origin: 'core',
+      receptiveDue: false,
+      productiveDue: false,
+    });
+    const full = buildDailyQueue(input({ catalog, items: [reportedItem], firstEncountersDoneToday: 4 }));
+    expect(full.firstEncounters, '4 hechos hoy → no entra nada').toEqual([]);
+    expect(full.newItems).toEqual([]);
+    const withRoom = buildDailyQueue(input({ catalog, items: [reportedItem] }));
+    expect(
+      withRoom.firstEncounters.some((candidate) => candidate.senseId === reportedSense.senseId),
+      'captured reportado excluido de la cola',
+    ).toBe(false);
+    expect(withRoom.firstEncounters, 'los huecos se llenan con otras acepciones').toHaveLength(4);
+
+    // Determinismo (mismas entradas, catálogo en otro orden → misma cola).
+    const again = buildDailyQueue(input({ catalog: [...catalog].reverse(), corePacePerDay: 4 }));
+    expect(again).toEqual(queue);
+  });
+
+  it('sin nuevos si los vencidos no caben: tampoco FirstEncounter; con hueco, captured + siembra completan el cupo', () => {
+    const due = Array.from({ length: 40 }, (_, index) =>
+      item({
+        id: `due-${String(index).padStart(2, '0')}`,
+        senseId: CATALOG[index]?.senseId ?? null,
+        masteryState: 'recognized',
+        receptiveDue: true,
+        productiveDue: false,
+        retrievability: 0.9 - index * 0.01,
+      }),
+    );
+    const captured = item({
+      id: 'cap-x',
+      senseId: CATALOG[100]?.senseId ?? null,
+      masteryState: 'captured',
+      origin: 'core',
+      receptiveDue: false,
+      productiveDue: false,
+    });
+    const deferred = buildDailyQueue(input({ targetMinutes: 18, items: [...due, captured] }));
+    expect(deferred.deferredReviewCount).toBe(8);
+    expect(deferred.review).toHaveLength(32);
+    expect(deferred.firstEncounterLimit).toBe(4);
+    expect(deferred.firstEncounters, 'si no caben los vencidos no entra ningún FE').toEqual([]);
+    expect(deferred.newItems).toEqual([]);
+
+    // Justo 32 vencidos: caben todos → el captured entra y se siembran 3 (cupo 4).
+    const fits = buildDailyQueue(input({ targetMinutes: 18, items: [...due.slice(0, 32), captured] }));
+    expect(fits.deferredReviewCount).toBe(0);
+    expect(fits.firstEncounters, 'captured + 3 sembrados = cupo 4').toHaveLength(4);
+    expect(
+      fits.firstEncounters.some((candidate) => candidate.learnerItemId === 'cap-x'),
+      'el captured existente se sirve',
+    ).toBe(true);
+    expect(fits.newItems, 'se siembran los 3 huecos restantes').toHaveLength(3);
+    expect(fits.newItems.every((candidate) => candidate.newlySeeded === true)).toBe(true);
   });
 });

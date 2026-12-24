@@ -5,8 +5,9 @@
 #   1. CI completo (reutiliza ci.yml: check, tests, e2e).
 #   2. Construye y publica en GHCR la imagen de la app y la del servicio de backups.
 #   3. Copia docker-compose.prod.yml y Caddyfile al Droplet por scp y, por SSH:
-#      docker login GHCR, pull, migraciones (`migrate`), import de PHaVE
-#      (`content:import phave`, idempotente), `up -d`, espera a que app esté
+#      docker login GHCR, pull, migraciones (`migrate`), import de PHaVE y de
+#      las fichas C-08 (`content:import phave` y `content:import encounters`,
+#      idempotentes; H-101/H-106/H-207), `up -d`, espera a que app esté
 #      healthy y poda imágenes viejas. El Droplet NO construye imágenes.
 #   4. Smoke de Playwright contra la URL pública real: `@smoke` de qa-dev
 #      (tests/e2e/smoke.e2e.ts) + cabeceras de Caddy (scripts/smoke/).

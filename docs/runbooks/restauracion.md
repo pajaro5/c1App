@@ -289,7 +289,9 @@ Resultados obtenidos (2026-12-23, Windows + Docker Desktop):
   columnas; falta repetir el drill contra el esquema real de R2. La verificación
   automática de `attempts` ya se activa en cuanto la tabla existe en la copia.
   Las tablas con `learner_id` de R1/R1.2/R2 tienen FK cascade a `identity.users`.
-- Restauración de una copia real con el esquema de R2 (migraciones 0000–0007;
+- Restauración de una copia real con el esquema actual (migraciones 0000–0008;
   las de R0 no tenían `learner`/`assessment`/`content`); el
   `pg_dump`/`pg_restore` de toda la base es el mismo y las migraciones van dentro
-  de la copia.
+  de la copia. `0008_content_encounters` (H-207) añade `content.encounter_cards`:
+  es contenido y se restaura con el dump; el deploy lo reimporta con
+  `content:import encounters` si faltara.
