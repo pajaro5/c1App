@@ -4,6 +4,7 @@
   import Alert from '$lib/components/ui/Alert.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import { enhancedForm } from '$lib/client/enhance';
+  import { notifySessionEnded } from '$lib/client/sync';
   import { closeErrorText, copy, formatMessage } from '$lib/i18n';
   import type { SessionCloseData } from './types';
 
@@ -107,6 +108,8 @@
           await update({ reset: false });
         } else {
           await update();
+          // H-205 PR2: al terminar la sesión, push de la cola y pull del estado.
+          void notifySessionEnded();
         }
       } finally {
         pending = false;

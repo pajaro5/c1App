@@ -250,6 +250,12 @@ export interface PlanSnapshotRecord {
 	guardsApplied: GuardApplication[];
 	explanations: string[];
 	createdAt: string;
+	/**
+	 * H-205: `server_seq` global (trigger 0010); cursor de pull. Opcional porque
+	 * los registros construidos en memoria antes de insertar no lo conocen (la
+	 * BD lo asigna); las lecturas del repositorio siempre lo traen.
+	 */
+	serverSeq?: number;
 }
 
 /** Fila de `planning.plan_adjustments` (capa 2; R1 solo lectura). */
@@ -300,6 +306,8 @@ export interface PlanningLearnerDeletion {
 export interface PlanningRepository {
 	findLatestSnapshot(learnerId: string, weekStart: string): Promise<PlanSnapshotRecord | null>;
 	listSnapshotsForWeeks(learnerId: string, weekStarts: string[]): Promise<PlanSnapshotRecord[]>;
+	/** H-205 pull: snapshots con `server_seq > cursor`, orden ascendente por `server_seq`. */
+	listSnapshotsSince(learnerId: string, cursor: number, limit: number): Promise<PlanSnapshotRecord[]>;
 	insertSnapshotIfAbsent(record: PlanSnapshotRecord): Promise<boolean>;
 	listActiveAdjustments(learnerId: string, onDate: string): Promise<PlanAdjustmentRecord[]>;
 	listCompletions(learnerId: string, planSnapshotId: string): Promise<SlotCompletionRecord[]>;

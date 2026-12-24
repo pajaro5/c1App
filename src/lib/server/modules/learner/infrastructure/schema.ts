@@ -116,9 +116,16 @@ export const learnerItems = learnerSchema.table(
 		origin: text('origin').notNull(),
 		version: integer('version').notNull().default(1),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+		/**
+		 * H-205: número de la secuencia global `sync.server_seq` para el pull de
+		 * sync. Lo asigna el trigger `learner_items_set_server_seq` (migración
+		 * 0010) en INSERT/UPDATE; la aplicación no lo escribe.
+		 */
+		serverSeq: bigint('server_seq', { mode: 'number' }).notNull()
 	},
 	(t) => [
+		index('learner_items_learner_seq').on(t.learnerId, t.serverSeq),
 		uniqueIndex('learner_items_one_per_sense')
 			.on(t.learnerId, t.senseId)
 			.where(sql`${t.senseId} is not null`),
@@ -192,9 +199,12 @@ export const attempts = learnerSchema.table(
 		examItemId: uuid('exam_item_id'),
 		family: text('family'),
 		clockSkew: boolean('clock_skew').notNull().default(false),
+		// H-205: el cursor de pull es la secuencia global `sync.server_seq`
+		// (migración 0010); `learner.attempts_server_seq` queda solo para los
+		// intentos anteriores a 0010. El trigger de UPDATE bumpea al evaluar.
 		serverSeq: bigint('server_seq', { mode: 'number' })
 			.notNull()
-			.default(sql`nextval('learner.attempts_server_seq')`)
+			.default(sql`nextval('sync.server_seq')`)
 	},
 	(t) => [
 		index('attempts_learner_occurred').on(t.learnerId, t.occurredAt),

@@ -161,8 +161,8 @@ errores de consola en offline; sí el texto del shell y la ausencia de datos.
   `c1` quedó con 288 fichas C-08 `unreviewed` y 0 usuarios e2e; el fixture
   temporal `static/content` se borró (no queda fixture). El smoke de cabeceras
   actualizado se ejecuta contra Caddy en el deploy real (pendiente de
-  credenciales); CI real de la rama en el PR #54 (pendiente de abrirse al
-  redactar esto).
+  credenciales); CI real de la rama en el PR #54 (run 51623417009, success:
+  3/3 jobs).
 - `caddy validate` OK con las nuevas cabeceras.
 - **No verificado**: instalación real en iOS/Android, push real a través de este
   SW (H-208 cubre el payload con stubs), entrega offline hidratada en dev,

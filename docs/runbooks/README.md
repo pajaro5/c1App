@@ -74,7 +74,7 @@ arch **171/0**), `content:validate` 20, `pnpm test` **728/728** (64 archivos, 0
 skipped, 217 s) y `pnpm test:e2e` **31 tests en 13 archivos → 30 passed + 1
 skipped** (~10,0 min; `pwa.e2e.ts` **5/5**, `reminder.e2e.ts` **3/3**; skip
 `@smoke`); `c1` con 288 C-08 `unreviewed` y 0 usuarios e2e. CI real en el PR
-#54 (pendiente de abrirse al redactar esto). Caveats dev aceptados y
+#54 (run 51623417009, success: 3/3 jobs). Caveats dev aceptados y
 documentados: 303 con cookie de Auth.js y 403/404 de página de guards sin
 `no-store` en dev (Caddy/smoke lo cubren en producción). Sin IndexedDB/sync
 (PR2/PR3). El deploy es **manual** (`workflow_dispatch`; un push o merge a

@@ -9,6 +9,7 @@
   import '@fontsource/source-serif-4/400.css';
   import type { Snippet } from 'svelte';
   import PwaStatus from '$lib/components/pwa/PwaStatus.svelte';
+  import SyncBoot from '$lib/components/sync/SyncBoot.svelte';
 
   let { children }: { children: Snippet } = $props();
 </script>
@@ -24,5 +25,8 @@
 <!-- Avisos globales de la PWA (update, offline/online, aviso iOS): van antes
      del contenido de la página y fuera de `main`. -->
 <PwaStatus />
+
+<!-- H-205 PR2 · Arranque global del motor de sincronización (sin UI). -->
+<SyncBoot />
 
 {@render children()}

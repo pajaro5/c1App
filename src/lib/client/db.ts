@@ -1,0 +1,521 @@
+/**
+ * H-205 PR2 · Base local (Dexie/IndexedDB) por usuario y metadatos de sesión.
+ *
+ * - `c1app-<user_id>`: una base por aprendiz con outbox, rechazados y caché de
+ *   lo que devuelve el pull (ítems, intentos, plan, estimaciones, contenido,
+ *   cola y fichas). Otra cuenta en el mismo navegador no abre ni ve esta base.
+ * - `c1app-meta`: `user:<id>` (userId, role, displayName, lastValidatedAt,
+ *   offlineUntil), `lastUser` y `lost:<id>` (cuántas respuestas pendientes se
+ *   perdieron al revocar la sesión). Sin tokens, cookies ni correos.
+ * - No guarda respuestas `/api` ni HTML: solo hechos y estado de aprendizaje.
+ *
+ * Versión de esquema: `USER_DB_VERSION`. Las migraciones futuras se añaden con
+ * `this.version(n).stores({...}).upgrade(...)` sin editar versiones aplicadas.
+ */
+import Dexie, { type Table } from 'dexie';
+import {
+  uuidv7,
+  type OutboxMutation,
+  type RejectedAnswer,
+  type SyncAttemptRecord,
+  type SyncLearnerItemRecord,
+  type SyncPlanRecord,
+  type SyncPullPage,
+  type SyncStore
+} from './sync-core';
+
+export const USER_DB_PREFIX = 'c1app-';
+export const USER_DB_VERSION = 1;
+export const META_DB_NAME = 'c1app-meta';
+/** Ventana de sesión sin conexión (pwa-seguridad.md §3; RN-58). */
+export const OFFLINE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+export interface SyncQueueRecord {
+  id: string;
+  date?: string;
+  [key: string]: unknown;
+}
+
+export interface SyncEncounterRecord {
+  id: string;
+  [key: string]: unknown;
+}
+
+interface SyncStateRecord {
+  id: 'state';
+  cursor: number;
+  lastSyncAt: number | null;
+}
+
+interface EstimatesRecord {
+  id: 'current';
+  value: unknown;
+}
+
+interface ContentRecord {
+  id: 'current';
+  version: string | null;
+}
+
+interface UserDatabase extends Dexie {
+  outbox: Table<OutboxMutation, string>;
+  rejected: Table<RejectedAnswer, string>;
+  learnerItems: Table<SyncLearnerItemRecord, string>;
+  attempts: Table<SyncAttemptRecord, string>;
+  plans: Table<SyncPlanRecord, string>;
+  estimates: Table<EstimatesRecord, string>;
+  content: Table<ContentRecord, string>;
+  queue: Table<SyncQueueRecord, string>;
+  encounters: Table<SyncEncounterRecord, string>;
+  syncState: Table<SyncStateRecord, string>;
+}
+
+const userDbs = new Map<string, UserDatabase>();
+
+/** Nombre seguro de la base del usuario; el id viene del servidor (`/me`). */
+export function userDbName(userId: string): string {
+  const id = String(userId ?? '');
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id)) {
+    throw new Error('Invalid learner id for the local database');
+  }
+  return `${USER_DB_PREFIX}${id}`;
+}
+
+function hasIndexedDb(): boolean {
+  return typeof indexedDB !== 'undefined';
+}
+
+function createUserDatabase(name: string): UserDatabase {
+  const db = new Dexie(name) as UserDatabase;
+  db.version(USER_DB_VERSION).stores({
+    outbox: 'mutation_id, occurred_at, type',
+    rejected: 'mutation_id, rejected_at, occurred_at',
+    learnerItems: 'id, serverSeq',
+    attempts: 'id, learnerItemId, occurredAt, serverSeq',
+    plans: 'id, serverSeq, weekStart',
+    estimates: 'id',
+    content: 'id',
+    queue: 'id, date',
+    encounters: 'id',
+    syncState: 'id'
+  });
+  return db;
+}
+
+/** Abre (o reutiliza) la base local del usuario. Solo en el navegador. */
+export function getUserDb(userId: string): UserDatabase {
+  const name = userDbName(userId);
+  let db = userDbs.get(name);
+  if (!db) {
+    db = createUserDatabase(name);
+    userDbs.set(name, db);
+  }
+  return db;
+}
+
+/** Borra la base local del usuario (sin tocar `c1app-meta`). */
+export async function deleteUserDatabase(userId: string): Promise<void> {
+  const name = userDbName(userId);
+  const cached = userDbs.get(name);
+  if (cached) {
+    cached.close();
+    userDbs.delete(name);
+  }
+  if (!hasIndexedDb()) return;
+  try {
+    await Dexie.delete(name);
+  } catch {
+    /* base inexistente o bloqueada: no es un error de la UI */
+  }
+}
+
+/** `navigator.storage.persist()`: evita que el navegador borre la base. */
+export async function requestPersistentStorage(): Promise<boolean | null> {
+  if (typeof navigator === 'undefined' || !navigator.storage) return null;
+  const storage = navigator.storage as StorageManager & { persist?: () => Promise<boolean> };
+  if (typeof storage.persist !== 'function') return null;
+  try {
+    return await storage.persist();
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// c1app-meta
+// ---------------------------------------------------------------------------
+
+interface MetaUserRecord {
+  key: string;
+  kind: 'user';
+  userId: string;
+  role: string;
+  displayName: string;
+  lastValidatedAt: number;
+  offlineUntil: number;
+}
+
+interface MetaLastUserRecord {
+  key: 'lastUser';
+  kind: 'lastUser';
+  userId: string;
+}
+
+interface MetaLostRecord {
+  key: string;
+  kind: 'lost';
+  userId: string;
+  count: number;
+  recordedAt: number;
+}
+
+type MetaRecord = MetaUserRecord | MetaLastUserRecord | MetaLostRecord;
+
+interface MetaDatabase extends Dexie {
+  meta: Table<MetaRecord, string>;
+}
+
+let metaDb: MetaDatabase | null = null;
+
+function getMetaDb(): MetaDatabase {
+  if (!metaDb) {
+    const db = new Dexie(META_DB_NAME) as MetaDatabase;
+    db.version(1).stores({ meta: 'key' });
+    metaDb = db;
+  }
+  return metaDb;
+}
+
+async function readMeta(key: string): Promise<MetaRecord | undefined> {
+  if (!hasIndexedDb()) return undefined;
+  try {
+    return await getMetaDb().meta.get(key);
+  } catch {
+    return undefined;
+  }
+}
+
+async function writeMeta(record: MetaRecord): Promise<void> {
+  if (!hasIndexedDb()) return;
+  await getMetaDb().meta.put(record);
+}
+
+function isMetaUser(record: MetaRecord | undefined): record is MetaUserRecord {
+  return Boolean(record) && record?.kind === 'user';
+}
+
+function isMetaLost(record: MetaRecord | undefined): record is MetaLostRecord {
+  return Boolean(record) && record?.kind === 'lost';
+}
+
+export interface RememberedUser {
+  userId: string;
+  role: string;
+  displayName: string;
+  lastValidatedAt: number;
+  offlineUntil: number;
+}
+
+export interface LearnerIdentityInput {
+  userId: string;
+  role: string;
+  displayName: string;
+}
+
+/** Guarda la identidad validada por `/api/v1/me` (sin correo ni tokens). */
+export async function rememberLearner(input: LearnerIdentityInput, now: number): Promise<void> {
+  const name = userDbName(input.userId);
+  const id = name.slice(USER_DB_PREFIX.length);
+  const record: MetaUserRecord = {
+    key: `user:${id}`,
+    kind: 'user',
+    userId: id,
+    role: input.role,
+    displayName: input.displayName,
+    lastValidatedAt: now,
+    offlineUntil: now + OFFLINE_WINDOW_MS
+  };
+  await writeMeta(record);
+  await writeMeta({ key: 'lastUser', kind: 'lastUser', userId: id });
+}
+
+/** Renueva `lastValidatedAt`/`offlineUntil` tras una respuesta autenticada. */
+export async function renewValidation(userId: string, now: number): Promise<void> {
+  const id = userDbName(userId).slice(USER_DB_PREFIX.length);
+  const existing = await readMeta(`user:${id}`);
+  if (!isMetaUser(existing)) return;
+  await writeMeta({ ...existing, lastValidatedAt: now, offlineUntil: now + OFFLINE_WINDOW_MS });
+}
+
+export async function getUserMeta(userId: string): Promise<RememberedUser | null> {
+  const id = userDbName(userId).slice(USER_DB_PREFIX.length);
+  const record = await readMeta(`user:${id}`);
+  if (!isMetaUser(record)) return null;
+  return {
+    userId: record.userId,
+    role: record.role,
+    displayName: record.displayName,
+    lastValidatedAt: record.lastValidatedAt,
+    offlineUntil: record.offlineUntil
+  };
+}
+
+/** Último usuario validado en este navegador (o null). */
+export async function getLastUserId(): Promise<string | null> {
+  const record = await readMeta('lastUser');
+  if (!record || record.kind !== 'lastUser') return null;
+  return record.userId;
+}
+
+/**
+ * Al entrar tutor/admin no hay modo sin conexión: se olvida el último aprendiz
+ * para que un arranque offline posterior no abra su base local. Su base se
+ * conserva para cuando vuelva a entrar con conexión.
+ */
+export async function clearLastUserId(): Promise<void> {
+  if (!hasIndexedDb()) return;
+  try {
+    await getMetaDb().meta.delete('lastUser');
+  } catch {
+    /* nada */
+  }
+}
+
+/**
+ * Borra la entrada `user:<id>` y `lastUser` si coincide. Conserva `lost:<id>`
+ * para poder avisar cuántas respuestas pendientes se perdieron al revocar.
+ */
+export async function forgetUser(userId: string): Promise<void> {
+  const id = userDbName(userId).slice(USER_DB_PREFIX.length);
+  if (!hasIndexedDb()) return;
+  try {
+    const db = getMetaDb();
+    const last = await db.meta.get('lastUser');
+    await db.meta.delete(`user:${id}`);
+    if (last && last.kind === 'lastUser' && last.userId === id) {
+      await db.meta.delete('lastUser');
+    }
+  } catch {
+    /* sin meta: nada que borrar */
+  }
+}
+
+/** Suma respuestas pendientes perdidas por `session_revoked` (solo el número). */
+export async function recordLostAnswers(userId: string, count: number, now = Date.now()): Promise<void> {
+  if (count <= 0) return;
+  const id = userDbName(userId).slice(USER_DB_PREFIX.length);
+  const existing = await readMeta(`lost:${id}`);
+  const previous = isMetaLost(existing) ? existing.count : 0;
+  await writeMeta({
+    key: `lost:${id}`,
+    kind: 'lost',
+    userId: id,
+    count: previous + count,
+    recordedAt: now
+  });
+}
+
+export async function getLostAnswers(userId: string): Promise<number> {
+  const id = userDbName(userId).slice(USER_DB_PREFIX.length);
+  const record = await readMeta(`lost:${id}`);
+  return isMetaLost(record) ? record.count : 0;
+}
+
+export async function clearLostAnswers(userId: string): Promise<void> {
+  const id = userDbName(userId).slice(USER_DB_PREFIX.length);
+  if (!hasIndexedDb()) return;
+  try {
+    await getMetaDb().meta.delete(`lost:${id}`);
+  } catch {
+    /* nada */
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Outbox, rechazados y caché de pull
+// ---------------------------------------------------------------------------
+
+export interface OutboxMutationInput {
+  type: string;
+  payload: unknown;
+  /** Hora del hecho (ISO UTC); por defecto ahora. */
+  occurredAt?: string;
+  /** Solo para tests/reintentos idempotentes; por defecto UUID v7 nuevo. */
+  mutationId?: string;
+}
+
+function outboxOrder(a: OutboxMutation, b: OutboxMutation): number {
+  const ta = Date.parse(a.occurred_at);
+  const tb = Date.parse(b.occurred_at);
+  const diff = (Number.isNaN(ta) ? 0 : ta) - (Number.isNaN(tb) ? 0 : tb);
+  if (diff !== 0) return diff;
+  return a.mutation_id.localeCompare(b.mutation_id);
+}
+
+async function resolveUserId(userId?: string): Promise<string | null> {
+  if (userId) return userDbName(userId).slice(USER_DB_PREFIX.length);
+  const last = await getLastUserId();
+  return last ? userDbName(last).slice(USER_DB_PREFIX.length) : null;
+}
+
+/**
+ * Encola una mutación en la outbox del usuario (por defecto el activo).
+ * La usa PR3 al practicar sin conexión y los tests; no se envía sola: el
+ * controlador la sube en el siguiente `requestSync`.
+ */
+export async function enqueueMutation(
+  input: OutboxMutationInput,
+  userId?: string
+): Promise<OutboxMutation> {
+  if (!hasIndexedDb()) throw new Error('IndexedDB is not available');
+  if (!input || typeof input.type !== 'string' || !input.type.trim()) {
+    throw new Error('A mutation type is required');
+  }
+  const id = await resolveUserId(userId);
+  if (!id) throw new Error('No active learner');
+  const db = getUserDb(id);
+  const now = Date.now();
+  const mutationId = input.mutationId ?? uuidv7(now);
+  const occurredAt = input.occurredAt ?? new Date(now).toISOString();
+  const record: OutboxMutation = {
+    mutation_id: mutationId,
+    type: input.type,
+    payload: input.payload,
+    occurred_at: occurredAt,
+    attempts: 0,
+    created_at: now
+  };
+  const existing = await db.outbox.get(mutationId);
+  if (existing) return existing;
+  await db.outbox.add(record);
+  return record;
+}
+
+/** Outbox del usuario en orden de envío (por defecto el activo). */
+export async function listOutbox(userId?: string): Promise<OutboxMutation[]> {
+  const id = await resolveUserId(userId);
+  if (!id || !hasIndexedDb()) return [];
+  const rows = await getUserDb(id).outbox.toArray();
+  return rows.sort(outboxOrder);
+}
+
+/** Rechazados visibles del usuario, del más reciente al más antiguo. */
+export async function listRejectedAnswers(userId?: string): Promise<RejectedAnswer[]> {
+  const id = await resolveUserId(userId);
+  if (!id || !hasIndexedDb()) return [];
+  try {
+    const rows = await getUserDb(id).rejected.toArray();
+    return rows.sort((a, b) => {
+      if (b.rejected_at !== a.rejected_at) return b.rejected_at - a.rejected_at;
+      return b.mutation_id.localeCompare(a.mutation_id);
+    });
+  } catch {
+    return [];
+  }
+}
+
+export interface UserSyncCounts {
+  pending: number;
+  rejected: number;
+  lastSyncAt: number | null;
+  lost: number;
+}
+
+/** Contadores para el estado discreto de Account. */
+export async function getUserSyncCounts(userId: string): Promise<UserSyncCounts> {
+  const empty: UserSyncCounts = { pending: 0, rejected: 0, lastSyncAt: null, lost: 0 };
+  if (!hasIndexedDb()) return empty;
+  try {
+    const db = getUserDb(userId);
+    const [pending, rejected, state, lost] = await Promise.all([
+      db.outbox.count(),
+      db.rejected.count(),
+      db.syncState.get('state'),
+      getLostAnswers(userId)
+    ]);
+    return { pending, rejected, lastSyncAt: state?.lastSyncAt ?? null, lost };
+  } catch {
+    return empty;
+  }
+}
+
+/** Lectura de la caché del pull (para PR3 y verificación). */
+export async function getCachedLearnerItems(userId?: string): Promise<SyncLearnerItemRecord[]> {
+  const id = await resolveUserId(userId);
+  if (!id || !hasIndexedDb()) return [];
+  return getUserDb(id).learnerItems.toArray();
+}
+
+export async function getCachedAttempts(userId?: string): Promise<SyncAttemptRecord[]> {
+  const id = await resolveUserId(userId);
+  if (!id || !hasIndexedDb()) return [];
+  return getUserDb(id).attempts.toArray();
+}
+
+export async function getCachedContentVersion(userId?: string): Promise<string | null> {
+  const id = await resolveUserId(userId);
+  if (!id || !hasIndexedDb()) return null;
+  return (await getUserDb(id).content.get('current'))?.version ?? null;
+}
+
+/** Implementación Dexie de `SyncStore` para el motor (`sync-core.runSync`). */
+export function createDexieSyncStore(userId: string): SyncStore {
+  const db = getUserDb(userId);
+  return {
+    async listOutbox() {
+      const rows = await db.outbox.toArray();
+      return rows.sort(outboxOrder);
+    },
+    async countOutbox() {
+      return db.outbox.count();
+    },
+    async applyPushResults({ acceptedIds, rejected }) {
+      await db.transaction('rw', db.outbox, db.rejected, async () => {
+        if (acceptedIds.length > 0) await db.outbox.bulkDelete(acceptedIds);
+        if (rejected.length > 0) {
+          await db.rejected.bulkPut(rejected);
+          await db.outbox.bulkDelete(rejected.map((item) => item.mutation_id));
+        }
+      });
+    },
+    async incrementOutboxAttempts(ids) {
+      if (ids.length === 0) return;
+      await db.transaction('rw', db.outbox, async () => {
+        await db.outbox
+          .where('mutation_id')
+          .anyOf(ids)
+          .modify((row) => {
+            row.attempts = (row.attempts ?? 0) + 1;
+          });
+      });
+    },
+    async getCursor() {
+      return (await db.syncState.get('state'))?.cursor ?? 0;
+    },
+    async applyPullPage(page: SyncPullPage) {
+      await db.transaction(
+        'rw',
+        [db.learnerItems, db.attempts, db.plans, db.estimates, db.content, db.syncState],
+        async () => {
+          if (page.learnerItems.length > 0) await db.learnerItems.bulkPut(page.learnerItems);
+          if (page.attempts.length > 0) await db.attempts.bulkPut(page.attempts);
+          if (page.plans.length > 0) await db.plans.bulkPut(page.plans);
+          await db.estimates.put({ id: 'current', value: page.estimates ?? null });
+          await db.content.put({ id: 'current', version: page.contentVersion ?? null });
+          const previous = await db.syncState.get('state');
+          await db.syncState.put({
+            id: 'state',
+            cursor: page.cursor,
+            lastSyncAt: previous?.lastSyncAt ?? null
+          });
+        }
+      );
+    },
+    async markSynced(at: number) {
+      await db.transaction('rw', db.syncState, async () => {
+        const previous = await db.syncState.get('state');
+        await db.syncState.put({ id: 'state', cursor: previous?.cursor ?? 0, lastSyncAt: at });
+      });
+    }
+  };
+}

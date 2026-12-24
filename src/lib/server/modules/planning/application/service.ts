@@ -54,6 +54,7 @@ import type {
 	PlanningClock,
 	PlanningContentGateway,
 	PlanningEncounterCard,
+	PlanningEstimateRecord,
 	PlanningIdGenerator,
 	PlanningLearnerDeletion,
 	PlanningLearnerGateway,
@@ -97,6 +98,17 @@ export interface PlacementResultEstimate {
 	hi: number;
 	provisional: boolean;
 	basis: 'self_assessment' | 'placement';
+}
+
+/** H-205: snapshot para el pull de sync (vista del plan + `server_seq`). */
+export interface SyncedPlanSnapshotView extends PlanSnapshotView {
+	serverSeq: number;
+}
+
+/** H-205: página de snapshots cambiados desde un cursor. */
+export interface SyncPlansDelta {
+	plans: SyncedPlanSnapshotView[];
+	hasMore: boolean;
 }
 
 export interface PlacementResultPlan {
@@ -298,6 +310,13 @@ export interface PlanningService {
 	getCurrentPlan(actor: Actor): Promise<PlanSnapshotView | null>;
 	ensureProvisionalPlan(learnerId: string): Promise<PlanSnapshotView | null>;
 	getPlanStatusForApp(learnerId: string): Promise<PlanStatusForApp>;
+	/** H-205 pull: snapshots de plan con `server_seq > cursor` (orden asc) + `hasMore`. */
+	listChangedSnapshotsSince(
+		learnerId: string,
+		options: { cursor: number; limit: number }
+	): Promise<SyncPlansDelta>;
+	/** H-205 pull: estimaciones actuales por destreza (o null) para sync, sin actor. */
+	getEstimatesForSync(learnerId: string): Promise<Record<Skill, PlanningEstimateRecord> | null>;
 	/** #190 (reset de progreso): borra snapshots, ajustes, completions y sesiones del aprendiz. */
 	deleteLearnerData(learnerId: string): Promise<PlanningLearnerDeletion>;
 	/** H-202: cola diaria (repaso 45 %, nuevos PHaVE si caben; siembra `captured`). */
@@ -479,7 +498,9 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					writingGenre: built.writingGenre,
 					guardsApplied: built.guardsApplied,
 					explanations: built.explanations,
-					createdAt
+					createdAt,
+					// H-205: lo asigna el trigger 0010 al insertar; aquí solo es un marcador.
+					serverSeq: 0
 				};
 				const inserted = await repository.insertSnapshotIfAbsent(record);
 				if (inserted) {
@@ -759,6 +780,23 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		async ensureProvisionalPlan(learnerId) {
 			const window = await ensureWindow(learnerId);
 			return window ? toView(window.week0) : null;
+		},
+
+		async listChangedSnapshotsSince(learnerId, options) {
+			const limit = Math.min(500, Math.max(1, Math.floor(options.limit)));
+			const cursor = Math.max(0, Math.floor(options.cursor));
+			const rows = await repository.listSnapshotsSince(learnerId, cursor, limit + 1);
+			return {
+				plans: rows.slice(0, limit).map((record) => ({
+					...toView(record),
+					serverSeq: record.serverSeq ?? 0
+				})),
+				hasMore: rows.length > limit
+			};
+		},
+
+		async getEstimatesForSync(learnerId) {
+			return assessment.getEstimates(learnerId);
 		},
 
 		async getPlanStatusForApp(learnerId) {

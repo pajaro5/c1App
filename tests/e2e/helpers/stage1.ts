@@ -99,9 +99,10 @@ export async function waitForStage1Advance(
       // El submit final de etapa 1 encadena acción + carga del resultado/plan;
       // con el servidor de desarrollo bajo la suite completa (o si otro proceso
       // ejecuta check/sync a la vez) puede tardar decenas de segundos de forma
-      // esporádica (la página de resultado llega justo después). 60 s evita el
-      // falso negativo sin ocultar un cuelgue real.
-      { timeout: 60_000 },
+      // esporádica (la página de resultado llega justo después). 90 s evita el
+      // falso negativo al final de la suite larga (H-205 PR2) sin ocultar un
+      // cuelgue real.
+      { timeout: 90_000 },
     )
     .not.toBe('pending');
   const resultHeading = page.getByRole('heading', {

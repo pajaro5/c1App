@@ -621,9 +621,14 @@ test.describe('H-205 PR1 · PWA, SW, shell offline, NetworkOnly y no-store', () 
     await expect(p.locator('#account-reminder'), 'H-208 sigue').toBeVisible();
     await expect(p.locator('body')).not.toContainText('Add to Home Screen to practise offline safely.');
 
-    // Indicador offline/online en Today (página hidratada).
+    // Indicador offline/online en Today (página hidratada). Se espera a que la
+    // página esté asentada/hidratada antes de simular offline: si el evento
+    // `offline` llega antes de que `PwaStatus` registre su listener, se pierde.
     await p.goto('/app/today');
+    await p.waitForLoadState('networkidle').catch(() => undefined);
     await settleUi(p);
+    await expect(p.locator('section.today__session')).toBeVisible();
+    await p.waitForTimeout(300);
     await expect(p.locator('#network-status')).toHaveCount(0);
     await context.setOffline(true);
     const network = p.locator('#network-status');
