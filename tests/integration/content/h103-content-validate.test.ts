@@ -89,7 +89,7 @@ describe('H-103 · content:validate', () => {
 	it('el content/ actual valida sin errores (C-01, C-02 placement, C-03 y tareas guiadas)', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(24);
+		expect(result.filesChecked).toHaveLength(74); // 24 base + 50 H-410 (anclas/rúbricas/prompts/scoring/schema); 77 con H-305 en main
 		expect(result.filesChecked.every((file) => file.startsWith('content/'))).toBe(true);
 		expect(result.filesChecked).toContain('content/exam-parts.yaml');
 		expect(result.filesChecked).toContain('content/subskills/subskills.yaml');

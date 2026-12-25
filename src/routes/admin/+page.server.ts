@@ -14,6 +14,8 @@ import {
 } from '$lib/server/auth/identity';
 import { performSignOut } from '$lib/server/auth/signout';
 import { getContent } from '$lib/server/content';
+import { CalibrationError, getCalibration } from '$lib/server/calibration';
+import { getAiBudgetOverview } from '$lib/server/ai';
 
 const ROLE_VALUES = ['learner', 'tutor', 'admin'] as const;
 const CAPABILITY_VALUES = ['platform', 'curator'] as const;
@@ -75,14 +77,31 @@ function iso(date: Date): string {
 export const load: PageServerLoad = async (event) => {
 	const actor = await requireAdmin(event, 'admin.console.access');
 	const identity = getIdentity();
-	const [invitations, accounts, reportedCards] = await Promise.all([
+	const [invitations, accounts, reportedCards, calibration, aiUsage] = await Promise.all([
 		identity.listInvitations(actor),
 		identity.listAccounts(actor),
 		// H-207 bis · solo resúmenes seguros (sin nowYou/acceptedLemmas/respuestas).
-		getContent().encounters.listReportedSummaries()
+		getContent().encounters.listReportedSummaries(),
+		// H-410 · métricas/estado de la puerta de calibración (sin textos ni claves).
+		getCalibration()
+			.getAdminCalibration()
+			.catch(() => ({
+				state: 'empty' as const,
+				current: true,
+				lowConfidence: true,
+				run: null,
+				decision: null,
+				error: 'calibration_unavailable'
+			})),
+		// H-410 · aviso de presupuesto (solo conteos; sin email/id/nombre).
+		getAiBudgetOverview().catch(() => null)
 	]);
 	return {
 		user: { email: actor.email, role: actor.role, displayName: actor.displayName },
+		// H-410 · sección Calibration de /admin (task-96).
+		calibration,
+		// H-410 · aviso 80 %/100 % del presupuesto LLM por aprendiz (conteos).
+		aiUsage,
 		// H-207 bis · lista de fichas reportadas para la consola admin.
 		reportedCards: reportedCards.map((card) => ({
 			cardId: card.cardId,
@@ -111,6 +130,59 @@ export const load: PageServerLoad = async (event) => {
 		}))
 	};
 };
+
+/**
+ * H-410 · aprobar/rechazar la puerta de calibración (Pablo/admin). Solo
+ * admin+platform (mismo guard que la consola); el estado/la auditoría los
+ * escribe la aplicación correspondiente (`assessment`/identidad, sin PII).
+ * Rechazar exige motivo; si ya está decidida o la corrida no es la vigente →
+ * 409. Un run nuevo vuelve a `pending` (el estado se recalcula en el load).
+ */
+async function decideCalibrationAction(
+	event: RequestEvent,
+	decision: 'approved' | 'rejected'
+): Promise<ReturnType<typeof fail>> {
+	const actor = await requireAdmin(event, 'admin.console.access');
+	const form = await event.request.formData();
+	const rawReason = form.get('reason');
+	const reason = typeof rawReason === 'string' ? rawReason.trim() : '';
+	if (reason.length > 500) return fail(400, { calibrationError: 'invalid_input' });
+	if (decision === 'rejected' && reason.length === 0) {
+		return fail(400, { calibrationError: 'reason_required' });
+	}
+	try {
+		const calibration = await getCalibration().decideCalibration({
+			decision,
+			reason,
+			decidedBy: 'admin'
+		});
+		const run = calibration.run;
+		if (run) {
+			await getIdentity().recordCalibrationDecision({
+				actorId: actor.userId,
+				runId: run.id,
+				decision,
+				promptVersion: run.promptVersion,
+				rubricVersion: run.rubricVersion,
+				anchorSetVersion: run.anchorSetVersion,
+				model: run.model,
+				reasonPresent: reason.length > 0
+			});
+		}
+		throw redirect(303, '/admin#admin-calibration');
+	} catch (caught) {
+		if (caught instanceof CalibrationError) {
+			const status =
+				caught.code === 'already_decided' || caught.code === 'stale' || caught.code === 'no_run'
+					? 409
+					: caught.code === 'content_unavailable'
+						? 503
+						: 400;
+			return fail(status, { calibrationError: caught.code });
+		}
+		throw caught;
+	}
+}
 
 export const actions: Actions = {
 	/** `?/invite`: invitación (email, role, capabilities[] opcional). Admin `platform`. */
@@ -196,6 +268,12 @@ export const actions: Actions = {
 			return await actionFailure(actor, 'admin.role.assign', caught);
 		}
 	},
+
+	/** `?/approveCalibration`: aprueba la puerta del run vigente (admin+platform). */
+	approveCalibration: async (event) => decideCalibrationAction(event, 'approved'),
+
+	/** `?/rejectCalibration`: rechaza la puerta; exige motivo. */
+	rejectCalibration: async (event) => decideCalibrationAction(event, 'rejected'),
 
 	/** `?/signout`: cierra la sesión del admin y vuelve a SignIn. */
 	signout: async (event) => {

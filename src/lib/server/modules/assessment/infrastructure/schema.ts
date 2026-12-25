@@ -148,3 +148,47 @@ export const scoreObservations = assessmentSchema.table(
 		)
 	]
 );
+
+/**
+ * H-410 · Corridas de calibración de Writing (evaluacion.md §6; llm.md §5).
+ *
+ * Una fila por `pnpm calibrate`: guarda el combo
+ * (prompt/rúbrica/anclas/modelo), las métricas agregadas (sin textos ni bandas
+ * por ancla), si §6.1 pasa (`passed`), el disparo automático y la referencia
+ * externa (§6.4). La decisión de la puerta es de Pablo/admin: `decision`
+ * empieza `pending` y se aprueba/rechaza una sola vez; un run nuevo vuelve a
+ * `pending`. El estado vigente es el último run de la combinación actual.
+ */
+export const calibrationRuns = assessmentSchema.table(
+	'calibration_runs',
+	{
+		id: uuid('id').primaryKey(),
+		promptVersion: text('prompt_version').notNull(),
+		rubricVersion: text('rubric_version').notNull(),
+		anchorSetVersion: text('anchor_set_version').notNull(),
+		model: text('model').notNull(),
+		metrics: jsonb('metrics').notNull(),
+		passed: boolean('passed').notNull(),
+		runAt: timestamp('run_at', { withTimezone: true }).notNull(),
+		autoTrigger: jsonb('auto_trigger'),
+		externalReference: jsonb('external_reference').notNull().default(sql`'{}'::jsonb`),
+		decision: text('decision').notNull().default('pending'),
+		decidedAt: timestamp('decided_at', { withTimezone: true }),
+		decidedBy: text('decided_by'),
+		decisionReason: text('decision_reason')
+	},
+	(t) => [
+		index('calibration_runs_combo').on(
+			t.promptVersion,
+			t.rubricVersion,
+			t.anchorSetVersion,
+			t.model,
+			t.runAt
+		),
+		index('calibration_runs_run_at').on(t.runAt),
+		check(
+			'calibration_runs_decision_check',
+			sql`${t.decision} in ('pending', 'approved', 'rejected')`
+		)
+	]
+);

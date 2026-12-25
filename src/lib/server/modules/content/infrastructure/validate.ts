@@ -28,8 +28,14 @@
  * (`normalizeAnswerForComparison`: trim, colapsar espacios, minúsculas, apóstrofos
  * rectos), Part 4 con ≥2 aceptadas, pasajes referenciados y umbral de enrutamiento.
  *
- * NO valida bank/, anchors/, rubrics/, prompts/, strategies/, functions/,
- * grammar/, etc. (son de otras historias; ver `modules/content/README.md`).
+ * H-410: añade C-04/evaluación (grupos opcionales si su directorio no existe):
+ * 40 anclas + tasks + external-references + external-check (43), 3 rúbricas,
+ * 2 prompts de evaluación, scoring `conversion-v1` y schema JSON
+ * `eval-output-v1` (50). En esta rama son 24 + 50 = **74**; cuando H-305 esté
+ * mergeado en main (C-07, +3) serán **77**.
+ *
+ * NO valida bank/, strategies/, functions/, grammar/, etc. (otras historias;
+ * ver `modules/content/README.md`).
  *
  * Reglas de ExamTarget (ontología §2):
  * - Todo ítem tiene exactamente una parte y al menos una subdestreza.
@@ -52,6 +58,7 @@ import { encounterCardSchema, type EncounterYamlCard } from './encounter-schema'
 import { encounterAudioKey } from '../domain/encounter-audio';
 import { validatePrivacyNoticeDocument } from '../domain/legal';
 import { messageTemplateSchema, notificationTemplateSchema } from './notification-schema';
+import { validateEvaluationContent } from './evaluation-content';
 
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -3100,6 +3107,29 @@ export function validateContentDir(
 			errors
 		})
 	);
+
+	// H-410 · C-04/evaluación (anclas, rúbricas, prompts, scoring y schema JSON).
+	// Mismo validador que expone `getContent().evaluation`; sin volcar textos.
+	const evaluation = validateEvaluationContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot),
+		checkSubskills: (file, itemId, codes) => {
+			for (const code of codes) {
+				const def = ctx.subskills.get(code);
+				if (!def) {
+					errors.push({ file, itemId, message: `subskill ${code} does not exist` });
+				} else if (def.status !== 'validated') {
+					errors.push({
+						file,
+						itemId,
+						message: `subskill ${code} is not validated (status: ${def.status})`
+					});
+				}
+			}
+		}
+	});
+	filesChecked.push(...evaluation.filesChecked);
+	errors.push(...evaluation.errors);
 
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);

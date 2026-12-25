@@ -124,8 +124,14 @@ Decisiones:
 ## `pnpm content:validate [--content-dir <dir>]`
 
 Alcance R1/R2 (C-01, C-02 placement, C-03, tareas guiadas de H-108, práctica de
-H-203, C-08 de H-207, avisos de H-208 y textos legales de H-306/#231), **24 archivos
-por defecto** (12 + 6 bandas C-08 + 2 de notifications + 4 legales: v1 registro + v2 vigente):
+H-203, C-08 de H-207, avisos de H-208, textos legales de H-306/#231 y
+**C-04/evaluación de H-410**), **74 archivos por defecto en esta rama** (24 base:
+12 + 6 bandas C-08 + 2 de notifications + 4 legales + **50 de H-410**: 40 anclas
++ `writing/tasks.yaml` + 2 external + 3 rúbricas + 2 prompts de evaluación +
+`scoring/conversion-v1.yaml` + `schemas/eval-output-v1.json`); cuando H-305
+(C-07, +3) esté en main serán **77** (27 + 50). Los grupos de H-410 se omiten si
+su directorio no existe (fixtures que copian solo una parte de `content/`);
+`writing/_template.yaml` no se valida.
 
 - `content/exam-parts.yaml` → deriva las partes `RUE1…RUE8`, `W1`, `W2`,
   `L1…L4`, `S1…S4` y `S` (criterios transversales). Comprueba secciones,
@@ -952,8 +958,84 @@ lo consumen lo cablean en su propio composition root (p. ej.
   incluye `guided-tasks/guided-tasks.yaml`, `practice/phave-practice.yaml`,
   `phave/encounters/band-*.yaml` y `notifications/*.yaml` si quieres validar
   C-08/notifications (el validador exige los dos primeros; C-08 y notifications
-  se omiten si no hay archivos).
+  se omiten si no hay archivos). H-410 se omite por grupos si faltan
+  `anchors/`, `rubrics/`, `prompts/` (eval), `scoring/` o `schemas/`, así que
+  los helpers que copian solo una parte siguen validando su subconjunto; para
+  probar negativos de H-410 copia `content/` completo (`h410-evaluation.test.ts`).
 - `tests/integration/r1/**` (qa-dev): comandos reales y Gherkin desde fuera.
 - Comandos: `pnpm content:validate`, `pnpm content:import phave`,
   `pnpm content:import encounters`, `pnpm content:images`, `pnpm content:audio`,
   `pnpm exec vitest run tests/integration/content`.
+
+## H-410 · C-04, rúbricas, prompts, schema de salida y `getContent().evaluation`
+
+**Alcance de content (task-94).** El adaptador DeepSeek, la minimización, el
+`pnpm calibrate`, `assessment.calibration_runs`, el gate y `/admin` son de
+auth/ui/qa. Content expone los datos ya validados y el render del prompt; no
+hay migración ni import a BD en H-410: el contenido es YAML/JSON versionado y
+se lee en runtime. `evaluacion.md` §10 (`content.anchors`) queda **diferido**
+(no fue pedido en task-94 y evita el choque de migraciones con H-305/#74).
+
+- `infrastructure/evaluation-content.ts`: carga y valida `content/anchors`
+  (40 anclas + tasks + external), `rubrics`, `prompts/{writing,speaking}-eval-v1.md`,
+  `scoring/conversion-v1.yaml` y `schemas/eval-output-v1.json`; construye el
+  pack y `externalReference`; `renderPrompt` vive en
+  `domain/evaluation-render.ts` (puro) y se apoya en `domain/evaluation.ts`
+  (criterios, versiones y `prompt_version` `nombre@versión+sha8`).
+- `getContent().evaluation` (puerto `EvaluationDirectory`):
+  - `calibrationPack()`: `writing` = 32 (8 prompt [4 essay + 4 email] + 24
+    calibración [12+12], `writing-v2` con `regrades` de Content; bandas finales
+    = regrade o floor(media 2 pasadas)) y `speaking` = 8 (4+4, `speaking-v1`,
+    GR/LR/DM; se expone para H-403/H-412, no entra en la puerta H-410);
+    `prompt` (`writing-eval@v1+<sha8>` / `speaking-eval@v1+<sha8>`), `rubric`
+    (texto legible + objeto), `outputSchema` (`eval-output-v1`), `tasks` y
+    `taskTexts` (PW-1/AT-E2/AT-L1/AT-L2; PS-2), `promptAnchors`,
+    `calibrationAnchors` y digests (prompt/rúbrica/anclas/schema) para el
+    auto-disparo de calibración.
+  - `renderPrompt({kind, genre?, taskRef, learnerText, mode?, timing?})`:
+    prompt completo en orden reglas → rúbrica → **solo promptAnchors del
+    género** → schema → tarea → texto; `learnerText` llega ya minimizado (no se
+    redacta ni se registra aquí); `null` si la combinación no es válida
+    (taskRef/genre incompatible, texto vacío, Speaking sin timing). Nunca
+    incluye anclas `calibration`.
+  - `externalReference()`: 13 muestras Writing + 7 notas Speaking (solo
+    enlaces/notas/bandas, **sin textos Cambridge**) y check
+    `external-check-2026-12-23` (13 Writing, `writing-v1`/Claude) con resumen
+    calculado (Content 9/13 ±1, sesgo −1,23; total 46/52, −0,38; `passed:false`).
+    `current:false` y `currentPassing:false` mientras no haya check
+    `writing-v2`/DeepSeek; por §6.2+§6.4 la puerta Writing no puede pasar y las
+    bandas se muestran con **Low confidence** hasta que Pablo corra la
+    referencia externa real (falta `DEEPSEEK_API_KEY`). La puerta H-410 calibra
+    **Writing**; Speaking queda expuesto.
+  - `capturePrompt()` / `captureChunkPrompt()`: prompt `capture-chunk-v1` para
+    el `ChunkProposer` real; el template no lleva placeholders: la entrada va
+    como mensaje de usuario JSON `{"selection","sentence"}` y content sigue
+    validando la propuesta (`validateChunkProposal`, timeout 2 s/guard).
+- **`content:validate`**: H-410 añade 50 archivos (43 anclas/tasks/external + 3
+  rúbricas + 2 prompts + scoring + schema) → 74 en la rama; 77 con H-305 en
+  main. Reglas: 40 anclas, conteos 4+12/4+12/4+4, ids/archivo, `status:draft`,
+  `grader_type:ai`, 2 `grading_runs`, bandas finales (Content regrade; resto
+  floor(media)), `words` reales, `task_ref`, timing Speaking, banda global 2–5
+  en las 4 prompt de cada género Writing, `justification` por criterio;
+  rúbricas (criterios/subdestrezas C-03/bandas 5,3,1/`from_azure` de
+  pronunciación/`supersedes`); prompts (cabecera, refs, placeholders, orden,
+  `<learner_text>`/`<learner_transcript>`, sin anclas de calibración);
+  external con whitelist de claves (sin textos ni comentarios de examinador);
+  scoring con puntos monótonos; schema `eval-output-v1` (campos, enum de
+  criterios, bandas 0–5, 1–3 citas, 1–2 mejoras). `writing/_template.yaml` no
+  se valida.
+- **Tests**: `tests/integration/content/h410-evaluation.test.ts` (9): valida el
+  content real y 9 negativos (banda incoherente, ancla no draft, prompt con
+  ancla de calibración, rúbrica desconocida, schema incompleto, rúbrica sin
+  banda 3, external con texto en refs/check, scoring no monótono); pack (32+8,
+  sets, regrades, versiones/digests, schema, tareas); external (métricas y sin
+  textos); render Writing (32) y Speaking (8) con solo anclas prompt y orden;
+  `null` de entradas inválidas; `capturePrompt`. Los textos se leen de
+  `content/` en runtime, nunca se copian al test/PR; no se copian textos de
+  Cambridge. Tests de conteo actualizados a 74: `h103`, `h203`, `h207`, `h208`,
+  `h306` (content y r2), `r1/h207-encounters-cli` (a 77 al mergear H-305).
+- **Pendiente de Pablo/lead**: calibración real con `DEEPSEEK_API_KEY`
+  (`AI_MODE=real`, `deepseek-flash`), referencia externa §6.4 con `writing-v2`
+  y DeepSeek, y decisión sobre importar anclas a `content.anchors` (§10). Hasta
+  entonces el runner puede usar fake/HTTP falso y el gate debe quedar
+  `passed=false`/pendiente → Low confidence.

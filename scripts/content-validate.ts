@@ -39,11 +39,17 @@
  * y la auditoría R-01/R-02 (evaluación IA definitiva, sin tutor humano, sin
  * `llm_transfer` no hay evaluación IA), y rechaza afirmaciones viejas de tutor
  * humano; los mensajes no vuelcan el texto y si no hay `legal/`, se omite.
- * En total, el content/ real valida **24 archivos** (12 + 6 bandas C-08 + 2
- * notificaciones + 4 legales: v1 registro + v2 vigente).
+ * H-410 (C-04/evaluación): añade 40 anclas + `writing/tasks.yaml` +
+ * `external-references.yaml` + `external-check-2026-12-23.yaml` (43), 3
+ * rúbricas, 2 prompts de evaluación, `scoring/conversion-v1.yaml` y
+ * `schemas/eval-output-v1.json` (50). En esta rama el content/ real valida
+ * **74 archivos** (24 + 50); con H-305 (C-07) en main serán **77** (27 + 50).
+ * Los grupos de H-410 se omiten si su directorio no existe (fixtures que copian
+ * solo una parte de content/); `writing/_template.yaml` no se valida.
  *
  * `--content-dir` permite validar una copia temporal (fixtures de tests).
- * NO valida content/bank/, anchors/, rubrics/, prompts/, strategies/, etc.
+ * NO valida content/bank/, `writing/`, `strategies/`, etc. (los prompts de
+ * evaluación de H-410 sí; los demás prompts no).
  *
  * Salida: 0 válido · 1 errores de contenido · 2 uso o IO.
  */

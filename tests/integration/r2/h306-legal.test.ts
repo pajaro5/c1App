@@ -29,7 +29,7 @@ import {
  *   borrador; documento desconocido → null.
  * - `getCurrentConsentVersions()`: versiones vigentes (aviso desde content,
  *   `llm-transfer-v1`); constantes compartidas.
- * - `pnpm content:validate`: **24 archivos** (20 + 4 legales: v1 registro + v2 vigente), exit 0.
+ * - `pnpm content:validate`: **74 archivos** (20 + 4 legales + 50 H-410), exit 0.
  * - v1 (registro histórico) sigue servible en `/legal/privacy-notice-v1[.es]`.
  *
  * No se copian textos legales completos a este test ni a mensajes: se comprueba
@@ -145,7 +145,7 @@ describe('H-306 · textos legales versionados y versiones vigentes (content)', (
     expect(LLM_TRANSFER_DOCUMENT_VERSION).toBe('llm-transfer-v1');
   });
 
-  test('content:validate valida 24 archivos (20 + v1 registro y v2 vigente, EN y ES)', () => {
+  test('content:validate valida 74 archivos (20 + v1 registro y v2 vigente, EN y ES + 50 H-410)', () => {
     const result = spawnSync(
       process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
       ['content:validate'],
@@ -158,7 +158,7 @@ describe('H-306 · textos legales versionados y versiones vigentes (content)', (
     );
     expect(result.status, `content:validate falló: ${result.stderr || result.stdout}`).toBe(0);
     expect(`${result.stdout}\n${result.stderr}`, 'conteo de archivos validados').toMatch(
-      /24 archivo\(s\)/,
+      /74 archivo\(s\)/,
     );
   });
 });

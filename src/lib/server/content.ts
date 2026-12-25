@@ -14,6 +14,7 @@ import type { ContentDb } from './modules/content/infrastructure/db';
 import type { ContentService } from './modules/content/application/content-service';
 import { createContentFor } from './modules/content/infrastructure/composition';
 import { createContentTriageAdapters } from './content-triage';
+import { createRealChunkProposer } from './ai-chunk-proposer';
 
 let pool: pg.Pool | null = null;
 let database: ContentDb | null = null;
@@ -35,7 +36,16 @@ function getContentDb(): ContentDb {
 export function getContent(): ContentService {
 	// H-303: en la app se inyectan guard llm_transfer, gateway content→learner y
 	// C1+ (estimaciones); en scripts/tests, `createContentFor` usa no-op/fake.
-	if (!service) service = createContentFor(getContentDb(), createContentTriageAdapters());
+	if (!service) {
+		const adapters = createContentTriageAdapters();
+		// H-410: ChunkProposer real solo con AI_MODE=real (DeepSeek); en fake
+		// se mantiene el fake/noop determinista de content (H-303).
+		const realChunk =
+			process.env.AI_MODE?.trim() === 'real'
+				? { chunkProposer: createRealChunkProposer() }
+				: {};
+		service = createContentFor(getContentDb(), { ...adapters, ...realChunk });
+	}
 	return service;
 }
 
@@ -56,7 +66,15 @@ export type {
 	ContentSummary
 } from './modules/content/domain/content-release';
 export type {
+	CaptureChunkPromptContent,
 	ContentReleaseDirectory,
+	EvaluationAnchor,
+	EvaluationCalibrationPack,
+	EvaluationDirectory,
+	EvaluationExternalReference,
+	EvaluationGenrePack,
+	EvaluationRenderedPrompt,
+	EvaluationRenderPromptInput,
 	LegalPage,
 	PhaveSenseDirectory,
 	PhaveSenseRef,

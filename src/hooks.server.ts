@@ -5,6 +5,11 @@ import { isRedirect, redirect, type Handle } from '@sveltejs/kit';
 import { authHandle } from '$lib/server/auth/auth';
 import { authorizationHandle } from '$lib/server/auth/guards';
 import { isDirectAuthSignInPath } from '$lib/server/auth/route-access';
+import { assertAiConfig } from '$lib/server/ai-config';
+
+// H-410: con AI_MODE=real y una variable del proveedor ausente la app no
+// arranca (llm.md §6). En fake (defecto) no exige ninguna variable.
+assertAiConfig();
 
 /**
  * RN-57/RN-60: `/auth/signin/*` de Auth.js no se usa como atajo; el flujo

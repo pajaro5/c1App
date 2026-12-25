@@ -737,6 +737,39 @@ export function createIdentityService(deps: IdentityServiceDeps) {
 		});
 	}
 
+	/**
+	 * H-410: audita la decisión de la puerta de calibración (aprueba/rechaza
+	 * Pablo/admin) sin PII: solo run_id, decisión, versiones/modelo y si hubo
+	 * motivo (el texto del motivo vive en `assessment.calibration_runs`, no en
+	 * la auditoría). El texto de las anclas nunca entra.
+	 */
+	async function recordCalibrationDecision(input: {
+		actorId: string;
+		runId: string;
+		decision: 'approved' | 'rejected';
+		promptVersion: string;
+		rubricVersion: string;
+		anchorSetVersion: string;
+		model: string;
+		reasonPresent: boolean;
+	}): Promise<void> {
+		await repository.insertAudit({
+			actorId: input.actorId,
+			action: 'assessment.calibration_decided',
+			subjectType: 'calibration_run',
+			subjectId: input.runId,
+			details: {
+				decision: input.decision,
+				prompt_version: input.promptVersion,
+				rubric_version: input.rubricVersion,
+				anchor_set_version: input.anchorSetVersion,
+				model: input.model,
+				reason_present: input.reasonPresent
+			},
+			at: now()
+		});
+	}
+
 	// -----------------------------------------------------------------------
 	// H-306 · consentimientos (identity.consents)
 	// -----------------------------------------------------------------------
@@ -909,6 +942,7 @@ export function createIdentityService(deps: IdentityServiceDeps) {
 		findAccountByEmail,
 		recordLearnerProgressReset,
 		recordEncounterReported,
+		recordCalibrationDecision,
 		consents
 	};
 }

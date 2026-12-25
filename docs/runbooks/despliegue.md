@@ -155,6 +155,19 @@ workflow_dispatch (manual; un push a main no despliega)
 - `worker` queda con perfil `worker` y no se arranca todavía (aún no hay entry);
   `backup` se arranca solo si el `.env` del Droplet tiene `BACKUP_AGE_RECIPIENT`
   y `SPACES_*` (ver `backups.md`).
+- **Evaluación con rúbrica y calibración (H-410):** content suma C-04,
+  rúbricas, prompts de evaluación, scoring y schema de salida (50 archivos) y
+  los expone en runtime con `getContent().evaluation`; **no hay migración ni
+  import de anclas en H-410** (`evaluacion.md` §10 `content.anchors` queda
+  diferido). `content:validate` pasa a **74** archivos en esta rama (77 con
+  H-305 en main). El runner `pnpm calibrate`/adaptador DeepSeek, el gate y
+  `/admin` son de auth/ui; la calibración real y la referencia externa §6.4 con
+  `writing-v2`/DeepSeek quedan **pendientes de `DEEPSEEK_API_KEY`** (con
+  `AI_MODE=fake` no se llama a DeepSeek). Mientras no exista ese check vigente,
+  la puerta Writing no puede pasar y las bandas se muestran con **Low
+  confidence** (la referencia actual es `writing-v1`/Claude; ver
+  `content/anchors/README.md` y `src/lib/server/modules/content/README.md`
+  H-410). Sin textos de Cambridge en el repo: solo enlaces/notas/bandas.
 
 ## 2. Secretos y variables de GitHub Actions
 

@@ -914,6 +914,227 @@ export interface CaptureDirectory {
 	gloss(selection: string): Promise<GlossResult>;
 }
 
+/* H-410 · C-04 / evaluación con rúbrica y calibración (`evaluacion.md` §3–§6).
+ * El contenido se lee de los YAML/JSON versionados en runtime (sin BD ni
+ * migración en H-410); `evaluation` es la API que consumen el runner
+ * `pnpm calibrate` y el evaluador. Nada de textos de Cambridge: `external*`
+ * solo expone enlaces/notas/bandas. */
+export type EvaluationKind = 'writing' | 'speaking';
+export type EvaluationAnchorGenre = 'essay' | 'email_letter' | 'long_turn';
+export type EvaluationAnchorSet = 'prompt' | 'calibration';
+
+export interface EvaluationTask {
+	id: string;
+	part: number;
+	genre: EvaluationAnchorGenre;
+	instructions: string;
+	notes?: unknown;
+	words?: { min: number; max: number };
+}
+
+export interface EvaluationRegrade {
+	criterion: string;
+	rubric: string;
+	band: number;
+	previousRubric: string;
+	previousBand: number;
+	previousJustification: string;
+}
+
+export interface EvaluationAnchor {
+	id: string;
+	genre: EvaluationAnchorGenre;
+	part: number;
+	set: EvaluationAnchorSet;
+	taskRef: string;
+	rubric: string | null;
+	/** Texto del aprendiz (Writing). */
+	text?: string;
+	/** Transcripción (Speaking long turn). */
+	transcript?: string;
+	words: number;
+	durationSeconds?: number;
+	longPauses?: number;
+	wordsPerMinute?: number;
+	origin: string;
+	/** Bandas finales por criterio (Writing: Content con regrade y resto media; Speaking: media). */
+	bands: Record<string, number>;
+	/** Las dos pasadas de calificación (bandas por criterio). */
+	gradingRuns: Array<Record<string, number>>;
+	regrades?: EvaluationRegrade[];
+	justification: Record<string, string>;
+	gradedBy: string;
+	graderType: 'ai' | 'human_expert';
+	gradedAt: string;
+	status: 'draft' | 'validated' | 'retired';
+}
+
+export interface EvaluationPromptContent {
+	version: string;
+	rubricVersion: string;
+	anchorSetVersion: string;
+	outputSchema: string;
+	temperature: number;
+	runs: number;
+	status: string;
+	/** Cuerpo del prompt sin la cabecera YAML; placeholders `{{...}}`. */
+	template: string;
+	/** Archivo completo tal cual (para hashes/auditoría). */
+	raw: string;
+	digest: string;
+	/** `nombre@versión+sha256[:8]` (evaluacion.md §4). */
+	promptVersion: string;
+}
+
+export interface EvaluationRubricContent {
+	version: string;
+	status: string;
+	/** Texto legible de la rúbrica para `{{rubric}}`. */
+	text: string;
+	criteria: Record<string, unknown>;
+	raw: string;
+	digest: string;
+}
+
+export interface EvaluationOutputSchemaContent {
+	version: string;
+	jsonSchema: Record<string, unknown>;
+	/** JSON pretty para `{{schema}}`. */
+	text: string;
+	digest: string;
+}
+
+export interface EvaluationGenrePack {
+	kind: EvaluationKind;
+	anchorSetVersion: string;
+	rubricVersion: string;
+	promptVersion: string;
+	promptDigest: string;
+	rubricDigest: string;
+	anchorsDigest: string;
+	outputSchemaDigest: string;
+	prompt: EvaluationPromptContent;
+	rubric: EvaluationRubricContent;
+	outputSchema: EvaluationOutputSchemaContent;
+	/** Anclas del prompt: Writing 8 (4 essay + 4 email_letter); Speaking 4 long_turn. */
+	promptAnchors: EvaluationAnchor[];
+	/** Anclas de calibración: Writing 24 (12 + 12); Speaking 4; nunca entran al prompt. */
+	calibrationAnchors: EvaluationAnchor[];
+	tasks: Record<string, EvaluationTask>;
+	/** Texto de cada consigna ya formateado para `{{task}}`. */
+	taskTexts: Record<string, string>;
+}
+
+export interface EvaluationCalibrationPack {
+	writing: EvaluationGenrePack;
+	speaking: EvaluationGenrePack;
+	outputSchemaVersion: string;
+}
+
+export interface EvaluationMetric {
+	exact: number;
+	within1: number;
+	n: number;
+	bias: number;
+	exactPct: number;
+	within1Pct: number;
+	meanBias: number;
+}
+
+export interface EvaluationExternalCheck {
+	grader: string;
+	graderType: 'ai' | 'human_expert';
+	gradedAt: string;
+	rubric: string;
+	samples: Array<{ ref: string; pass1: number[]; pass2: number[] }>;
+	summary: {
+		perCriterion: Record<string, EvaluationMetric>;
+		total: EvaluationMetric;
+	};
+	/** ¿Cumple §6.4 para SU rúbrica? (≥80 % a ±1 y |sesgo|≤0,5 en total y por criterio). */
+	passed: boolean;
+}
+
+export interface EvaluationExternalReference {
+	present: boolean;
+	referencesVersion: string | null;
+	referencesStatus: string | null;
+	terms: string | null;
+	referenceRubric: string | null;
+	/** Enlaces y notas de Cambridge (nunca sus textos). */
+	references: {
+		writingSources: Array<{
+			source: string;
+			samples: Array<{ ref: string; genre: string; bands: number[] }>;
+		}>;
+		speakingSources: Array<{
+			source: string;
+			samples: Array<{ ref: string; bands: number[] }>;
+		}>;
+		writingSamples: number;
+		speakingSamples: number;
+		notUsed: Array<{ source: string; reason: string }>;
+	} | null;
+	check: EvaluationExternalCheck | null;
+	/** `check.rubric ===` rúbrica vigente de Writing (`writing-v2`). */
+	current: boolean;
+	/** `current && check.passed`; hoy false (check writing-v1/Claude) → Low confidence. */
+	currentPassing: boolean;
+	note: string | null;
+}
+
+export interface EvaluationRenderPromptInput {
+	kind: EvaluationKind;
+	genre?: EvaluationAnchorGenre;
+	taskRef: string;
+	/** Texto del estudiante ya minimizado/redactado por el gateway; no se loguea. */
+	learnerText: string;
+	mode?: 'monologue' | 'conversation';
+	timing?: { durationSeconds: number; longPauses: number; wordsPerMinute: number };
+}
+
+export interface EvaluationRenderedPrompt {
+	prompt: string;
+	promptVersion: string;
+	rubricVersion: string;
+	anchorSetVersion: string;
+	outputSchemaVersion: string;
+	kind: EvaluationKind;
+	genre: EvaluationAnchorGenre;
+	taskRef: string;
+}
+
+/** Prompt `capture-chunk-v1` (H-303/H-410) para el adaptador real del ChunkProposer. */
+export interface CaptureChunkPromptContent {
+	version: string;
+	promptVersion: string;
+	outputSchema: string;
+	/** Cuerpo sin cabecera YAML; placeholders `{{selection}}` y `{{sentence}}`. */
+	template: string;
+	raw: string;
+	digest: string;
+}
+
+/** API de evaluación/calibración de content (auth/activities; sin PII). */
+export interface EvaluationDirectory {
+	/** Set C-04 + rúbricas + prompts + schema de salida (Writing 32 / Speaking 8). */
+	calibrationPack(): Promise<EvaluationCalibrationPack>;
+	externalReference(): Promise<EvaluationExternalReference>;
+	/** Renderiza el prompt completo (reglas→rúbrica→anclas de prompt→schema→tarea→texto). */
+	renderPrompt(input: EvaluationRenderPromptInput): Promise<EvaluationRenderedPrompt | null>;
+	/** Prompt `capture-chunk-v1` para el ChunkProposer real (H-410). */
+	capturePrompt(): Promise<CaptureChunkPromptContent>;
+	/** Alias de `capturePrompt` para el adaptador de chunks. */
+	captureChunkPrompt(): Promise<CaptureChunkPromptContent>;
+}
+
+/** Fuente de evaluación inyectada al servicio (infrastructure/evaluation-content.ts). */
+export interface EvaluationContentSource {
+	calibrationPack(): Promise<EvaluationCalibrationPack>;
+	externalReference(): Promise<EvaluationExternalReference>;
+	capturePrompt(): Promise<CaptureChunkPromptContent>;
+}
+
 /** Persistencia que implementa el módulo content (infrastructure/releases.ts). */
 export interface ContentRepository {
 	currentRelease(): Promise<ContentRelease | null>;
