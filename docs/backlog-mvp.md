@@ -897,19 +897,22 @@ Escenario: Low confidence por calibración o dispersión (H-411)
 
 **H-401 · Bloque 2: etapa 2 y Listening** · M
 Como estudiante, quiero hacer la etapa 2 de mi nivel y dos extractos de Listening, para afinar mi punto de partida.
-- CU: CU-02d, CU-02e · Pantalla: **`PlacementStage2`** (etapa 2: UoE 1–4 y Reading 5 y 7; ruta `/app/placement/stage2`) y **`PlacementListening`** (Listening 1 y 3; ruta `/app/placement/listening`); `PlacementStart` es el hub de bloques · `ExamTarget`: UoE 1–4, Reading 5 y 7, Listening 1 y 3 · Dependencias: H-107, C-02 · Diseño: `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4
+- CU: CU-02d, CU-02e · Pantalla: **`PlacementStage2`** (etapa 2: UoE 1–4 y **Reading 5**; ruta `/app/placement/stage2`) y **`PlacementListening`** (Listening 1 y 3; ruta `/app/placement/listening`); `PlacementStart` es el hub `/app` · `ExamTarget`: UoE 1–4, Reading 5, Listening 1 y 3 · Dependencias: H-107, C-02 · Spec: `docs/specs/placement.md` (§1–6) · Diseño: `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4
 ```gherkin
 Escenario: Audio dos veces
   Cuando escucha un extracto
   Entonces puede reproducirlo como máximo 2 veces, como en el examen
+  Y la 3.ª da 409 no_plays_left y recargar no reinicia el contador
 
 Escenario: Revisión tras entregar Listening
   Cuando entrega los dos extractos de Listening
   Entonces puede leer la transcripción de cada extracto
   Y puede reproducir cada extracto con velocidad ajustable (0,75×, 1×, 1,25×)
   Y la revisión no cambia las respuestas ya entregadas
+  Y `Continue to Block 3` apunta a /app/placement/writing
 ```
-- **Revisión:** el estado `review` vive en la misma pantalla `PlacementListening` (misma ruta, `data-state="review"`), no en una pantalla nueva: tras entregar, `Block 2 saved.` + transcripción visible + audio con velocidad + respuestas en solo lectura + `Continue to Block 3`; ver `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4 y design-system §5.12.
+- **Revisión:** el estado `review` vive en la misma pantalla `PlacementListening` (misma ruta, `data-state="review"`), no en una pantalla nueva: tras entregar, `Block 2 saved.` + transcripción visible + audio con velocidad + respuestas en solo lectura + `Continue to Block 3` (→ `/app/placement/writing`, H-402); ver `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4, design-system §5.12 y `docs/specs/placement.md`.
+- **Notas H-401 (docs-v0.8.52, task-113):** C-02 existente = **partes 1–5 (UoE 1–4 + Reading 5); Reading Part 7 no está en C-02** y no se sirve ni se inventa; ítems nuevos de Part 7 serían contenido nuevo validado por Pablo, fuera de H-401 (la card se corrige a Reading 5; el renderer admite Part 7 si algún día se añade). Stage 2: una parte a la vez (5 actuales), `?/save`/`?/pause`, `?/save` final → 303 Listening; sin “Block 2 saved.”, sin score, sin review, sin timer. Listening: `?/play` atómico (2/extracto en `placement_sessions.result`; 3.ª 409 `no_plays_left`), `?/answer` autosave, `?/submit` por extracto; audio solo por `?/play`/review; sin transcripción/velocidad en bloque; review tras LX3; hub `/app` con `nextStep` `'stage2'|'listening'|'block3'` y `#placement-block2-cta`; `Continue to Block 3` → `/app/placement/writing` (H-402 no implementado aquí). **Sin migración:** `placement_sessions` block 2 `result` JSON `placement-block2-v1`, `stage2_route` easy/hard (RN-44), `in_progress→completed`; al entregar Listening se registran observaciones (Stage2 σ9, Listening σ12), estimaciones y CU-59 provisionales de forma idempotente, **sin mostrar score** (H-404 fuera); H-402–404/Speaking/H-613/H-504 fuera; content sin archivos nuevos (`content:validate` 80); loader en assessment.
 
 **H-402 · Bloque 3: Writing reducido** · M
 Como estudiante, quiero escribir un ensayo corto (150–180 palabras, 25 minutos), para que la app estime mi Writing.
