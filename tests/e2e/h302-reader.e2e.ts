@@ -445,8 +445,12 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
         selection: 'glanced',
         channel: 'manual',
         lemma: 'glance',
-        status: 'new',
-        triageSuggested: null,
+        // H-303: al sincronizar se calcula el triage sugerido (nunca final) y
+        // la captura queda `triaged`; `new` solo es el estado local sin glosa.
+        status: 'triaged',
+        triageSuggested: 'high_value',
+        triageReason: 'common_exam',
+        triageRulesVersion: 'triage-v1',
         triageFinal: null,
         proposedChunk: null,
         chunkAccepted: null,
@@ -481,7 +485,15 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
         chapterId: seeded.chapterId,
         selection: chunkText,
         channel: 'manual',
-        status: 'new',
+        status: 'triaged',
+        triageSuggested: 'high_value',
+        triageReason: 'core_list',
+        triageRulesVersion: 'triage-v1',
+        triageFinal: null,
+        // H-302 no concede `llm_transfer`: el ChunkProposer no propone nada
+        // (H-303 fake exige consentimiento activo); la regla 1 sigue siendo core_list.
+        proposedChunk: null,
+        chunkAccepted: null,
       });
       expect(chunkCapture.serverSeq).toBeGreaterThan(0);
       expect(chunkCapture.sentence, 'frase del chunk').toBeTruthy();
@@ -537,7 +549,13 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
         sentence: manualSentence,
         channel: 'manual',
         lemma: 'reluctant',
-        status: 'new',
+        status: 'triaged',
+        triageSuggested: 'high_value',
+        triageReason: 'common_exam',
+        triageRulesVersion: 'triage-v1',
+        triageFinal: null,
+        proposedChunk: null,
+        chunkAccepted: null,
       });
       expect(manualCapture.gloss, 'glosa de captura manual').toBeTruthy();
       expect(manualCapture.serverSeq).toBeGreaterThan(0);
@@ -572,10 +590,10 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
       await expect(
         page.locator('li.reader-capture[data-status="synced"] .reader-capture__gloss'),
       ).toHaveCount(3);
-      // data-capture-status refleja el estado del registro (H-302: new).
+      // data-capture-status refleja el estado del registro (H-303: triaged).
       await expect(
         page.locator('li.reader-capture[data-status="synced"]').first(),
-      ).toHaveAttribute('data-capture-status', 'new');
+      ).toHaveAttribute('data-capture-status', 'triaged');
       await expect(page.locator('#reader-rejected-notice')).toHaveCount(0);
 
       // --- Vuelta a Reading now ---
@@ -658,7 +676,13 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
         selection: 'glanced',
         channel: 'manual',
         lemma: 'glance',
-        status: 'new',
+        status: 'triaged',
+        triageSuggested: 'high_value',
+        triageReason: 'common_exam',
+        triageRulesVersion: 'triage-v1',
+        triageFinal: null,
+        proposedChunk: null,
+        chunkAccepted: null,
       });
       expect(glanced.gloss, 'glosa completada tras sync').toBeTruthy();
       expect(glanced.zipf).toBeCloseTo(3.91, 1);
@@ -669,7 +693,13 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
         selection: 'reluctant',
         channel: 'manual',
         lemma: 'reluctant',
-        status: 'new',
+        status: 'triaged',
+        triageSuggested: 'high_value',
+        triageReason: 'common_exam',
+        triageRulesVersion: 'triage-v1',
+        triageFinal: null,
+        proposedChunk: null,
+        chunkAccepted: null,
       });
       expect(manualCapture.gloss, 'glosa de la manual tras sync').toBeTruthy();
       expect(manualCapture.sentence).toContain(markerS2);
@@ -737,7 +767,14 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
         selection: markerWord,
         sentence: markerSentence,
         channel: 'manual',
-        status: 'new',
+        status: 'triaged',
+        // Palabra desconocida (sin Zipf/glosa): regla 5 → book_only/book_specific.
+        triageSuggested: 'book_only',
+        triageReason: 'book_specific',
+        triageRulesVersion: 'triage-v1',
+        triageFinal: null,
+        proposedChunk: null,
+        chunkAccepted: null,
       });
       expect(captureA.serverSeq).toBeGreaterThan(0);
 

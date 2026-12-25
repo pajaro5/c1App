@@ -50,6 +50,16 @@ export interface SyncCaptureRecord {
 	status: CaptureStatus;
 	createdAt: string;
 	serverSeq?: number | null;
+	// H-303 (los añade content en `CaptureView`; el pull es passthrough y se
+	// conservan tal cual en Dexie/`listChapterCaptures`).
+	/** Código estable del motivo de la sugerencia (`core_list`, `useful_chunk`, ...). */
+	triageReason?: string | null;
+	/** Acepciones candidatas (PHaVE + runtime; solo `{senseId, definition}`). */
+	senseCandidates?: Array<{ senseId: string; definition: string }>;
+	/** RN-14: aviso de sobrecarga (>15 high_value confirmadas en el capítulo). */
+	overloadWarning?: boolean;
+	/** RN-14: nº de capturas confirmadas high_value del capítulo (derivado). */
+	chapterHighValueCount?: number;
 	[key: string]: unknown;
 }
 
@@ -75,7 +85,8 @@ export type CaptureValidationError =
 	| 'capture_channel_invalid'
 	| 'capture_update_empty'
 	| 'capture_triage_invalid'
-	| 'capture_chunk_invalid';
+	| 'capture_chunk_invalid'
+	| 'capture_sense_invalid';
 
 /** Campos editables en local (camelCase); el payload los mapea a snake_case. */
 export interface CaptureUpdateFields {
@@ -84,7 +95,11 @@ export interface CaptureUpdateFields {
 	triageFinal?: CaptureTriage | null;
 	chunkAccepted?: boolean | null;
 	proposedChunk?: string | null;
+	/** H-303: acepción elegida (UUID|null) → `sense_id`; LWW en content. */
+	senseId?: string | null;
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isCaptureChannel(value: unknown): value is CaptureChannel {
 	return typeof value === 'string' && (CAPTURE_CHANNELS as readonly string[]).includes(value);
@@ -216,6 +231,16 @@ export function validateCaptureUpdateFields(input: CaptureUpdateFields): Capture
 		}
 		count += 1;
 	}
+	if (input.senseId !== undefined) {
+		if (input.senseId === null) {
+			out.senseId = null;
+		} else if (typeof input.senseId === 'string' && UUID_RE.test(input.senseId.trim())) {
+			out.senseId = input.senseId.trim();
+		} else {
+			return { ok: false, error: 'capture_sense_invalid' };
+		}
+		count += 1;
+	}
 	if (count === 0) return { ok: false, error: 'capture_update_empty' };
 	return { ok: true, value: out };
 }
@@ -234,6 +259,7 @@ export function buildCaptureUpdatePayload(input: {
 		triage_final?: CaptureTriage | null;
 		chunk_accepted?: boolean | null;
 		proposed_chunk?: string | null;
+		sense_id?: string | null;
 	};
 	updated_at: string;
 	device_id?: string;
@@ -244,12 +270,14 @@ export function buildCaptureUpdatePayload(input: {
 		triage_final?: CaptureTriage | null;
 		chunk_accepted?: boolean | null;
 		proposed_chunk?: string | null;
+		sense_id?: string | null;
 	} = {};
 	if (input.fields.selection !== undefined) fields.selection = input.fields.selection;
 	if (input.fields.sentence !== undefined) fields.sentence = input.fields.sentence;
 	if (input.fields.triageFinal !== undefined) fields.triage_final = input.fields.triageFinal;
 	if (input.fields.chunkAccepted !== undefined) fields.chunk_accepted = input.fields.chunkAccepted;
 	if (input.fields.proposedChunk !== undefined) fields.proposed_chunk = input.fields.proposedChunk;
+	if (input.fields.senseId !== undefined) fields.sense_id = input.fields.senseId;
 	return {
 		capture_id: input.captureId,
 		fields,
@@ -269,8 +297,77 @@ export function applyCaptureUpdate(
 		...(fields.sentence !== undefined ? { sentence: fields.sentence } : {}),
 		...(fields.triageFinal !== undefined ? { triageFinal: fields.triageFinal } : {}),
 		...(fields.chunkAccepted !== undefined ? { chunkAccepted: fields.chunkAccepted } : {}),
-		...(fields.proposedChunk !== undefined ? { proposedChunk: fields.proposedChunk } : {})
+		...(fields.proposedChunk !== undefined ? { proposedChunk: fields.proposedChunk } : {}),
+		...(fields.senseId !== undefined ? { senseId: fields.senseId } : {})
 	};
+}
+
+/**
+ * H-303 (aprobado A): reconciliación de contextos al aplicar un pull. El pull
+ * de `contexts` es delta por cursor y no tiene tombstones; los borrados se
+ * deducen de la captura actualizada:
+ * - `learnerItemId` local X → `null`: el ítem X se borró por re-triage
+ *   (prístino) → borrar el ítem local X y TODOS sus contexts.
+ * - la captura deja de ser `high_value` + sense + ítem (book_only /
+ *   low_frequency / high sin sense; ítem conservado o sin ítem) → borrar solo
+ *   el context `source=captureId`.
+ * - `high_value` + sense + ítem: no se borra nada (el context llega en el delta
+ *   y se conserva).
+ * Devuelve ids a borrar (null si no aplica); función pura para test unitario.
+ */
+export interface CaptureContextReconciliation {
+	deleteItemId: string | null;
+	removeSourceContextCaptureId: string | null;
+}
+
+export function reconcileCaptureContexts(
+	previous: Pick<SyncCaptureRecord, 'learnerItemId'> | null | undefined,
+	incoming: Pick<SyncCaptureRecord, 'id' | 'learnerItemId' | 'triageFinal' | 'senseId'>
+): CaptureContextReconciliation {
+	if (!previous) return { deleteItemId: null, removeSourceContextCaptureId: null };
+	const previousItemId =
+		typeof previous.learnerItemId === 'string' && previous.learnerItemId.length > 0
+			? previous.learnerItemId
+			: null;
+	const nextItemId =
+		typeof incoming.learnerItemId === 'string' && incoming.learnerItemId.length > 0
+			? incoming.learnerItemId
+			: null;
+	if (previousItemId && nextItemId === null) {
+		// Ítem borrado por re-triage: sus contextos caen con él (cascada).
+		return { deleteItemId: previousItemId, removeSourceContextCaptureId: null };
+	}
+	const hasSense = typeof incoming.senseId === 'string' && incoming.senseId.length > 0;
+	const keepsContext = incoming.triageFinal === 'high_value' && hasSense && nextItemId !== null;
+	return {
+		deleteItemId: null,
+		removeSourceContextCaptureId: keepsContext ? null : incoming.id
+	};
+}
+
+/**
+ * H-303: ids de contextos locales a borrar según la reconciliación anterior.
+ * - `deleteItemId`: todos los contexts de ese ítem (ítem borrado por re-triage).
+ * - `removeSourceContextCaptureId`: contexts con ese `source` (contexto retirado
+ *   de un ítem conservado; `source` NO es índice Dexie, se filtra en memoria).
+ * Función pura: la usa `applyPullPage` y se testea sin IndexedDB.
+ */
+export function selectContextRemovalIds(
+	contexts: ReadonlyArray<{ id: string; learnerItemId?: string | null; source?: string | null }>,
+	reconciliation: CaptureContextReconciliation
+): string[] {
+	const ids = new Set<string>();
+	if (reconciliation.deleteItemId) {
+		for (const context of contexts) {
+			if (context.learnerItemId === reconciliation.deleteItemId) ids.add(context.id);
+		}
+	}
+	if (reconciliation.removeSourceContextCaptureId) {
+		for (const context of contexts) {
+			if (context.source === reconciliation.removeSourceContextCaptureId) ids.add(context.id);
+		}
+	}
+	return [...ids];
 }
 
 /** Captura local nueva (sin glosa ni triage: se completan al sincronizar). */

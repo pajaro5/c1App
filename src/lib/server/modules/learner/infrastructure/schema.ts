@@ -114,6 +114,14 @@ export const learnerItems = learnerSchema.table(
 			.notNull()
 			.default(sql`'{"receptive": 0, "productive": 0}'::jsonb`),
 		origin: text('origin').notNull(),
+		/**
+		 * H-303: captura que creó este ítem (`applyCaptureTriage`); null si el
+		 * ítem preexistía o no lo creó una captura. Interno (sin texto/PII, sin
+		 * FK entre módulos); no se expone en API/pull. Se usa para decidir si un
+		 * retiro de triage puede borrar el ítem (`captured`, sin intentos, sin
+		 * otra captura/contexto que lo referencie).
+		 */
+		captureId: uuid('capture_id'),
 		version: integer('version').notNull().default(1),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -261,7 +269,45 @@ export const reviewLogs = learnerSchema.table(
 	]
 );
 
+/**
+ * H-303 · `learner.contexts` (modelo-datos §3.3; RN-02; ADR-010): frases de
+ * contexto de un `LearnerItem`. `book` = frase privada del libro (nunca sale
+ * del espacio del estudiante); `authentic`/`personal` = aportadas por el
+ * estudiante en H-304/H-403. `source` = `capture_id` (crudo) para las de
+ * captura; `now_you`/otros en H-304. `text` ≤400 (recorte determinista en
+ * límite de palabra al crear desde captura). `server_seq` lo asigna el trigger
+ * `contexts_set_server_seq` (migración 0015) en INSERT/UPDATE; la aplicación no
+ * lo escribe. `learner_id` sin FK (como el resto de learner); `learner_item_id`
+ * FK cascade (`on delete cascade`): al borrar un ítem por re-triage, sus
+ * contextos desaparecen.
+ */
+export const contexts = learnerSchema.table(
+	'contexts',
+	{
+		id: uuid('id').primaryKey(),
+		learnerId: uuid('learner_id').notNull(),
+		learnerItemId: uuid('learner_item_id')
+			.notNull()
+			.references(() => learnerItems.id, { onDelete: 'cascade' }),
+		kind: text('kind').notNull(),
+		text: text('text').notNull(),
+		source: text('source'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		serverSeq: bigint('server_seq', { mode: 'number' }).notNull()
+	},
+	(t) => [
+		index('contexts_item').on(t.learnerItemId),
+		uniqueIndex('contexts_item_source')
+			.on(t.learnerItemId, t.source)
+			.where(sql`${t.source} is not null`),
+		index('contexts_learner_seq').on(t.learnerId, t.serverSeq),
+		check('contexts_kind_check', sql`${t.kind} in ('authentic','personal','book')`),
+		check('contexts_text_length_check', sql`length(${t.text}) <= 400`)
+	]
+);
+
 export type LearnerProfileRow = typeof profiles.$inferSelect;
 export type LearnerItemRow = typeof learnerItems.$inferSelect;
+export type LearnerContextRow = typeof contexts.$inferSelect;
 export type AttemptRow = typeof attempts.$inferSelect;
 export type ReviewLogRow = typeof reviewLogs.$inferSelect;

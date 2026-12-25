@@ -11,6 +11,8 @@ import {
 	localCaptureFromDraft,
 	normalizeCaptureSentence,
 	normalizeCaptureSelection,
+	reconcileCaptureContexts,
+	selectContextRemovalIds,
 	validateCaptureDraft,
 	validateCaptureUpdateFields,
 	type CaptureUpdateFields
@@ -208,5 +210,184 @@ describe('H-302 · captures-core (cliente)', () => {
 			triageFinal: null,
 			chunkAccepted: true
 		});
+	});
+
+	it('H-303: senseId se valida (UUID|null), viaja como sense_id y se aplica en local', () => {
+		const senseId = '01900000-0000-7000-8000-000000000301';
+		expect(validateCaptureUpdateFields({ senseId })).toEqual({
+			ok: true,
+			value: { senseId }
+		});
+		expect(validateCaptureUpdateFields({ senseId: null })).toEqual({
+			ok: true,
+			value: { senseId: null }
+		});
+		expect(validateCaptureUpdateFields({ senseId: 'not-a-uuid' })).toEqual({
+			ok: false,
+			error: 'capture_sense_invalid'
+		});
+		expect(validateCaptureUpdateFields({ senseId: 42 as never })).toEqual({
+			ok: false,
+			error: 'capture_sense_invalid'
+		});
+		const fields: CaptureUpdateFields = { triageFinal: 'high_value', senseId };
+		expect(
+			buildCaptureUpdatePayload({
+				captureId: 'cap-1',
+				fields,
+				updatedAt: '2026-12-24T17:02:00.000Z',
+				deviceId: 'device-a'
+			})
+		).toMatchObject({
+			capture_id: 'cap-1',
+			fields: { triage_final: 'high_value', sense_id: senseId }
+		});
+		// `senseId: null` (quitar acepción) también viaja.
+		expect(
+			buildCaptureUpdatePayload({
+				captureId: 'cap-1',
+				fields: { senseId: null },
+				updatedAt: '2026-12-24T17:02:00.000Z'
+			}).fields
+		).toEqual({ sense_id: null });
+		const local = localCaptureFromDraft({
+			id: 'cap-1',
+			draft: { chapterId: 'ch-1', selection: 'reluctant', sentence: null, channel: 'manual' },
+			createdAt: '2026-12-24T17:00:00.000Z'
+		});
+		expect(applyCaptureUpdate(local, { triageFinal: 'high_value', senseId })).toMatchObject({
+			triageFinal: 'high_value',
+			senseId
+		});
+		expect(applyCaptureUpdate(local, { senseId: null }).senseId).toBeNull();
+		expect(applyCaptureUpdate(local, { chunkAccepted: true }).senseId).toBeNull();
+	});
+
+	it('H-303: reconciliación de contextos al aplicar el pull (aprobado A)', () => {
+		const itemA = '01900000-0000-7000-8000-000000000401';
+		const itemB = '01900000-0000-7000-8000-000000000402';
+		const senseId = '01900000-0000-7000-8000-000000000301';
+		const capId = '01900000-0000-7000-8000-000000000101';
+
+		// (i) learnerItemId local X → null: ítem borrado por re-triage → borrar X y sus contexts.
+		expect(
+			reconcileCaptureContexts(
+				{ learnerItemId: itemA },
+				{ id: capId, learnerItemId: null, triageFinal: 'book_only', senseId: null }
+			)
+		).toEqual({ deleteItemId: itemA, removeSourceContextCaptureId: null });
+		// También high_value sin sense con learnerItemId null (C-07): ítem borrado/no hay.
+		expect(
+			reconcileCaptureContexts(
+				{ learnerItemId: itemA },
+				{ id: capId, learnerItemId: null, triageFinal: 'high_value', senseId: null }
+			)
+		).toEqual({ deleteItemId: itemA, removeSourceContextCaptureId: null });
+
+		// (ii) ítem conservado con historial: book_only/low/high sin sense + learnerItemId no nulo
+		// → borrar SOLO el context source=captureId; el ítem local se queda.
+		for (const triageFinal of ['book_only', 'low_frequency', 'high_value'] as const) {
+			expect(
+				reconcileCaptureContexts(
+					{ learnerItemId: itemA },
+					{ id: capId, learnerItemId: itemA, triageFinal, senseId: null }
+				)
+			).toEqual({ deleteItemId: null, removeSourceContextCaptureId: capId });
+		}
+		// high_value con sense + ítem: el context se conserva (llega en el delta).
+		expect(
+			reconcileCaptureContexts(
+				{ learnerItemId: itemA },
+				{ id: capId, learnerItemId: itemA, triageFinal: 'high_value', senseId }
+			)
+		).toEqual({ deleteItemId: null, removeSourceContextCaptureId: null });
+		// high_value low? (no aplica) — book_only con ítem null (no había/nunca): sin ítem que borrar,
+		// se retira el context source por si quedó algo local.
+		expect(
+			reconcileCaptureContexts(
+				{ learnerItemId: null },
+				{ id: capId, learnerItemId: null, triageFinal: 'book_only', senseId: null }
+			)
+		).toEqual({ deleteItemId: null, removeSourceContextCaptureId: capId });
+		// high_value + sense pero ítem null (no esperado): conservador, retira source.
+		expect(
+			reconcileCaptureContexts(
+				{ learnerItemId: null },
+				{ id: capId, learnerItemId: null, triageFinal: 'high_value', senseId }
+			)
+		).toEqual({ deleteItemId: null, removeSourceContextCaptureId: capId });
+
+		// high→high con cambio de ítem A→B: no se borra nada (A sigue; context sigue en A;
+		// el context nuevo/actualizado de B llegará si existe).
+		expect(
+			reconcileCaptureContexts(
+				{ learnerItemId: itemA },
+				{ id: capId, learnerItemId: itemB, triageFinal: 'high_value', senseId }
+			)
+		).toEqual({ deleteItemId: null, removeSourceContextCaptureId: null });
+
+		// Captura nueva en el pull local (sin previa): no se borra nada.
+		expect(
+			reconcileCaptureContexts(undefined, {
+				id: capId,
+				learnerItemId: null,
+				triageFinal: 'book_only',
+				senseId: null
+			})
+		).toEqual({ deleteItemId: null, removeSourceContextCaptureId: null });
+	});
+
+	it('H-303: selección de contexts locales a borrar (por source=captureId con ítem conservado / por ítem borrado)', () => {
+		const itemA = 'item-a';
+		const itemB = 'item-b';
+		const cap1 = 'cap-1';
+		const cap2 = 'cap-2';
+		const contexts = [
+			{ id: 'ctx-a-cap1', learnerItemId: itemA, source: cap1 }, // contexto de esta captura en el ítem conservado
+			{ id: 'ctx-a-now-you', learnerItemId: itemA, source: 'now_you' }, // otro contexto del ítem conservado
+			{ id: 'ctx-a-null', learnerItemId: itemA, source: null }, // otro contexto (source null)
+			{ id: 'ctx-b-cap2', learnerItemId: itemB, source: cap2 }, // otro ítem/captura (no se toca)
+			{ id: 'ctx-b-cap1', learnerItemId: itemB, source: cap1 } // mismo source en otro ítem (se va con source)
+		];
+
+		// Ítem conservado (tenía intentos/preexistía): solo se borra el context source=captureId.
+		const kept = reconcileCaptureContexts(
+			{ learnerItemId: itemA },
+			{ id: cap1, learnerItemId: itemA, triageFinal: 'book_only', senseId: null }
+		);
+		expect(kept).toEqual({ deleteItemId: null, removeSourceContextCaptureId: cap1 });
+		expect(selectContextRemovalIds(contexts, kept).sort()).toEqual(['ctx-a-cap1', 'ctx-b-cap1']);
+		// El ítem NO se borra: la selección no incluye contexts de otros sources.
+		expect(selectContextRemovalIds(contexts, kept)).not.toContain('ctx-a-now-you');
+		expect(selectContextRemovalIds(contexts, kept)).not.toContain('ctx-a-null');
+		expect(selectContextRemovalIds(contexts, kept)).not.toContain('ctx-b-cap2');
+
+		// Ítem borrado por re-triage (prístino): todos sus contexts caen; los del otro ítem se quedan.
+		const deleted = reconcileCaptureContexts(
+			{ learnerItemId: itemA },
+			{ id: cap1, learnerItemId: null, triageFinal: 'book_only', senseId: null }
+		);
+		expect(deleted).toEqual({ deleteItemId: itemA, removeSourceContextCaptureId: null });
+		// Orden-independiente (el orden de `.sort()` con locale/ICU no es contrato).
+		const removedIds = selectContextRemovalIds(contexts, deleted);
+		expect(removedIds).toHaveLength(3);
+		expect(new Set(removedIds)).toEqual(new Set(['ctx-a-cap1', 'ctx-a-null', 'ctx-a-now-you']));
+		expect(removedIds).not.toContain('ctx-b-cap2');
+		expect(removedIds).not.toContain('ctx-b-cap1');
+
+		// Sin cambios que aplicar: no se borra nada.
+		expect(
+			selectContextRemovalIds(contexts, {
+				deleteItemId: null,
+				removeSourceContextCaptureId: null
+			})
+		).toEqual([]);
+		// Pull de alta (sin previa): reconciliación vacía.
+		expect(
+			selectContextRemovalIds(contexts, {
+				deleteItemId: null,
+				removeSourceContextCaptureId: null
+			})
+		).toEqual([]);
 	});
 });

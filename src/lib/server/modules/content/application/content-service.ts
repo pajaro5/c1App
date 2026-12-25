@@ -8,12 +8,18 @@ import type {
 	CaptureChannel,
 	CaptureDelta,
 	CaptureDirectory,
+	CaptureLearnerGateway,
+	CaptureLevelGateway,
 	CaptureOutcome,
 	CaptureRow,
+	CaptureSenseCandidate,
+	CaptureStatePatch,
 	CaptureStatus,
 	CaptureTriage,
 	CaptureView,
+	ChunkProposer,
 	ContentReleaseDirectory,
+	LlmTransferConsent,
 	ContentRepository,
 	EncounterAudioSetResult,
 	EncounterCard,
@@ -53,14 +59,29 @@ import {
 	PRIVACY_NOTICE_LEGAL_ES_URL
 } from '../../../../shared/legal';
 import {
+	CHUNK_PROPOSAL_TIMEOUT_MS,
+	fakeChunkProposal,
+	normalizeChunkText,
+	validateChunkProposal
+} from '../domain/capture-chunk';
+import {
+	OVERLOAD_HIGH_VALUE_PER_CHAPTER,
+	computeTriage,
+	type TriageContext,
+	type TriageResult
+} from '../domain/capture-triage';
+import {
 	applyCaptureFieldLww,
 	computeGloss,
 	findReaderChunks,
+	glossCategoryFor,
 	initialFieldVersions,
 	isCaptureChannel,
 	isUuid,
+	lemmatizeSelection,
 	normalizeSelection,
 	normalizeSentence,
+	resolveSingleLemma,
 	validateCaptureCreate,
 	validateCaptureFields,
 	type FieldVersions,
@@ -94,6 +115,16 @@ export interface ContentServiceDeps {
 	legalSource: LegalDocumentSource;
 	/** Datos C-11 + marcos C-07 del Reader (H-302). */
 	referenceSource: ReferenceSource;
+	/** H-303: puerto de propuesta de chunk (H-410 lo cablea; fake/no-op antes). */
+	chunkProposer?: ChunkProposer;
+	/** H-303: `fake` con AI_MODE=fake (determinista, sin red); `noop` si no. */
+	chunkProposerMode: 'fake' | 'noop';
+	/** H-303: guard `llm_transfer` (auth); sin consentimiento no se propone chunk. */
+	llmConsent: LlmTransferConsent;
+	/** H-303: gateway content→learner (`applyCaptureTriage`; sin outbox). */
+	captureLearner: CaptureLearnerGateway;
+	/** H-303: C1+ de la evaluación inicial (regla 4: Reading ≥180; fallback global). */
+	captureLevel: CaptureLevelGateway;
 	/** Release por defecto (tag `docs-v*` o constantes; ver infrastructure/release-ref.ts). */
 	releaseRef: ContentReleaseRef;
 	clock: { now(): Date };
@@ -133,6 +164,11 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		notificationSource,
 		legalSource,
 		referenceSource,
+		chunkProposer,
+		chunkProposerMode,
+		llmConsent,
+		captureLearner,
+		captureLevel,
 		releaseRef,
 		clock
 	} = deps;
@@ -608,11 +644,13 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}
 	};
 
-	// H-302: capturas del lector (primer-encuentro.md §3–4/§9; C-11; ADR-010).
-	// `sentence` es privada: solo se devuelve en `CaptureView` propia (pull/API
-	// online); las consultas filtran por learnerId o (solo conflictos) comparan
-	// sin devolver la fila ajena. Sin LLM; glosa/lemma/zipf con C-11.
-	const mapCapture = (row: CaptureRow): CaptureView => ({
+	// H-302/H-303: capturas del lector (primer-encuentro.md §3–4/§9; C-11;
+	// ADR-010; docs-v0.8.47). `sentence` es privada: solo se devuelve en
+	// `CaptureView` propia (pull/API online); nunca a otro learner/logs/audit.
+	const mapCaptureView = (
+		row: CaptureRow,
+		extras: { candidates: CaptureSenseCandidate[]; count: number }
+	): CaptureView => ({
 		id: row.id,
 		chapterId: row.chapterId,
 		selection: row.selection,
@@ -623,15 +661,50 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		triageSuggested: row.triageSuggested as CaptureTriage | null,
 		triageFinal: row.triageFinal as CaptureTriage | null,
 		triageRulesVersion: row.triageRulesVersion,
+		triageReason: row.triageReason,
 		proposedChunk: row.proposedChunk,
 		chunkAccepted: row.chunkAccepted,
 		senseId: row.senseId,
 		learnerItemId: row.learnerItemId,
+		senseCandidates: extras.candidates,
+		overloadWarning:
+			row.triageFinal === 'high_value' && extras.count > OVERLOAD_HIGH_VALUE_PER_CHAPTER,
+		chapterHighValueCount: extras.count,
 		gloss: row.gloss,
 		status: row.status as CaptureStatus,
 		createdAt: row.createdAt.toISOString(),
 		serverSeq: row.serverSeq
 	});
+	const viewExtras = async (
+		learnerId: string,
+		rows: readonly CaptureRow[]
+	): Promise<Map<string, { candidates: CaptureSenseCandidate[]; count: number }>> => {
+		const out = new Map<string, { candidates: CaptureSenseCandidate[]; count: number }>();
+		if (rows.length === 0) return out;
+		const chapterIds = [...new Set(rows.map((row) => row.chapterId))];
+		const counts = await repository.countHighValueByChapter(learnerId, chapterIds);
+		const candidateCache = new Map<string, CaptureSenseCandidate[]>();
+		for (const row of rows) {
+			const lemma = row.lemma ?? '';
+			let candidates = candidateCache.get(lemma);
+			if (!candidates) {
+				candidates = lemma ? await repository.listSenseCandidates(lemma) : [];
+				candidateCache.set(lemma, candidates);
+			}
+			out.set(row.id, { candidates, count: counts.get(row.chapterId) ?? 0 });
+		}
+		return out;
+	};
+	const viewMany = async (learnerId: string, rows: readonly CaptureRow[]): Promise<CaptureView[]> => {
+		const extras = await viewExtras(learnerId, rows);
+		return rows.map((row) =>
+			mapCaptureView(row, extras.get(row.id) ?? { candidates: [], count: 0 })
+		);
+	};
+	const viewOne = async (learnerId: string, row: CaptureRow): Promise<CaptureView> => {
+		const [view] = await viewMany(learnerId, [row]);
+		return view ?? mapCaptureView(row, { candidates: [], count: 0 });
+	};
 	const pgCode = (error: unknown): string | null => {
 		let current: unknown = error;
 		for (let depth = 0; depth < 4 && current && typeof current === 'object'; depth += 1) {
@@ -651,6 +724,88 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			loaded.reference,
 			senses.map((sense) => ({ verb: sense.lemma, definition: sense.definition }))
 		);
+	};
+	const loadTriageContext = async (learnerId: string): Promise<TriageContext> => {
+		const [loaded, senses, coreEntries, c1Plus] = await Promise.all([
+			referenceSource.load(),
+			repository.listPhaveSenses(),
+			repository.listCaptureCoreEntries(),
+			captureLevel.isC1Plus(learnerId).catch(() => false)
+		]);
+		const phaveVerbs = [...new Set(senses.map((sense) => sense.lemma))];
+		return {
+			reference: loaded.reference,
+			phaveVerbs,
+			coreEntries,
+			frames: loaded.frames,
+			c1Plus
+		};
+	};
+	/** Propuesta de chunk: guard llm_transfer + timeout 2 s + sin reintento; fallo → null. */
+	const proposeChunkFor = async (
+		learnerId: string,
+		selection: string,
+		sentence: string | null,
+		triageContext: TriageContext
+	): Promise<string | null> => {
+		if (!chunkProposer && chunkProposerMode === 'noop') return null;
+		let allowed: boolean;
+		try {
+			allowed = await llmConsent.hasConsent(learnerId);
+		} catch {
+			allowed = false;
+		}
+		if (!allowed) return null;
+		let raw: string | null;
+		if (chunkProposer) {
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			const timeout = new Promise<null>((resolve) => {
+				timer = setTimeout(() => resolve(null), CHUNK_PROPOSAL_TIMEOUT_MS);
+			});
+			try {
+				raw = await Promise.race([
+					chunkProposer.propose({ selection, sentence }).catch(() => null),
+					timeout
+				]);
+			} catch {
+				raw = null;
+			} finally {
+				if (timer) clearTimeout(timer);
+			}
+		} else {
+			// AI_MODE=fake: fake determinista, sin red (multi-palabra → selección
+			// normalizada; una palabra en chunk PHaVE/C-07 detectado → ese chunk).
+			raw = fakeChunkProposal(selection, sentence, {
+				phaveVerbs: triageContext.phaveVerbs,
+				frames: triageContext.frames
+			});
+		}
+		if (typeof raw !== 'string' || !raw.trim()) return null;
+		const validated = validateChunkProposal({
+			selection,
+			sentence,
+			proposal: raw,
+			reference: triageContext.reference
+		});
+		return validated.ok ? validated.chunk : null;
+	};
+	const prepareCaptureCreate = async (
+		learnerId: string,
+		selection: string,
+		sentence: string | null
+	): Promise<{
+		c11: GlossResult;
+		triage: TriageResult;
+		proposedChunk: string | null;
+	}> => {
+		const c11 = await computeGlossFor(selection);
+		const triageContext = await loadTriageContext(learnerId);
+		const proposedChunk = await proposeChunkFor(learnerId, selection, sentence, triageContext);
+		const triage = computeTriage(
+			{ selection, sentence, proposedChunk, chunkAccepted: false },
+			triageContext
+		);
+		return { c11, triage, proposedChunk };
 	};
 	const sameCreatedCapture = (
 		existing: CaptureRow,
@@ -712,7 +867,11 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			}
 			const chapter = await repository.getReadingChapter(learnerId, input.chapterId);
 			if (!chapter) return { ok: false, error: { code: 'chapter_not_found' } };
-			const gloss = await computeGlossFor(selection.value);
+			const prepared = await prepareCaptureCreate(
+				learnerId,
+				selection.value,
+				sentence.value
+			);
 			const createdAt = clock.now();
 			try {
 				const row = await repository.insertCapture({
@@ -722,13 +881,18 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					selection: selection.value,
 					sentence: sentence.value,
 					channel: input.channel,
-					lemma: gloss.lemma,
-					zipf: gloss.zipf,
-					gloss: gloss.gloss,
+					lemma: prepared.c11.lemma,
+					zipf: prepared.c11.zipf,
+					gloss: prepared.c11.gloss,
 					createdAt,
-					fieldVersions: initialFieldVersions(createdAt)
+					fieldVersions: initialFieldVersions(createdAt),
+					triageSuggested: prepared.triage.triageSuggested,
+					triageRulesVersion: prepared.triage.rulesVersion,
+					triageReason: prepared.triage.reason,
+					proposedChunk: prepared.proposedChunk,
+					status: 'triaged'
 				});
-				return { ok: true, capture: mapCapture(row) };
+				return { ok: true, capture: await viewOne(learnerId, row) };
 			} catch (error) {
 				if (pgCode(error) === '23503') {
 					return { ok: false, error: { code: 'chapter_not_found' } };
@@ -739,13 +903,13 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 
 		async listCaptures(learnerId, options) {
 			const rows = await repository.listCaptures(learnerId, options);
-			return rows.map(mapCapture);
+			return viewMany(learnerId, rows);
 		},
 
 		async getCapture(learnerId, captureId) {
 			if (!isUuid(captureId)) return null;
 			const row = await repository.getCapture(learnerId, captureId);
-			return row ? mapCapture(row) : null;
+			return row ? viewOne(learnerId, row) : null;
 		},
 
 		async applyCaptureCreated(learnerId, input): Promise<CaptureOutcome> {
@@ -760,7 +924,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			}
 			const chapter = await repository.getReadingChapter(learnerId, value.chapterId);
 			if (!chapter) return { status: 'rejected', reason: 'chapter_not_found' };
-			const gloss = await computeGlossFor(value.selection);
+			const prepared = await prepareCaptureCreate(learnerId, value.selection, value.sentence);
 			try {
 				await repository.insertCapture({
 					id: value.captureId,
@@ -769,11 +933,16 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					selection: value.selection,
 					sentence: value.sentence,
 					channel: value.channel,
-					lemma: gloss.lemma,
-					zipf: gloss.zipf,
-					gloss: gloss.gloss,
+					lemma: prepared.c11.lemma,
+					zipf: prepared.c11.zipf,
+					gloss: prepared.c11.gloss,
 					createdAt: input.occurredAt,
-					fieldVersions: initialFieldVersions(input.occurredAt)
+					fieldVersions: initialFieldVersions(input.occurredAt),
+					triageSuggested: prepared.triage.triageSuggested,
+					triageRulesVersion: prepared.triage.rulesVersion,
+					triageReason: prepared.triage.reason,
+					proposedChunk: prepared.proposedChunk,
+					status: 'triaged'
 				});
 				return { status: 'accepted' };
 			} catch (error) {
@@ -800,24 +969,242 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			if (!fields.ok) return { status: 'rejected', reason: 'invalid_payload' };
 			const existing = await repository.getCapture(learnerId, input.captureId);
 			if (!existing) return { status: 'rejected', reason: 'capture_not_found' };
-			const currentVersions = existing.fieldVersions as FieldVersions;
+			const currentVersions = (existing.fieldVersions as FieldVersions) ?? {};
 			const lww = applyCaptureFieldLww({
 				fields: fields.value,
-				existing: {
-					createdAt: existing.createdAt,
-					fieldVersions:
-						currentVersions && typeof currentVersions === 'object' ? currentVersions : {}
-				},
+				existing: { createdAt: existing.createdAt, fieldVersions: currentVersions },
 				updatedAt: input.updatedAt,
 				deviceId: input.deviceId
 			});
-			if (Object.keys(lww.applied).length === 0) return { status: 'accepted' };
+			const applied = lww.applied;
+			const nextVersions: FieldVersions = { ...lww.fieldVersions };
+			const stamp = { updatedAt: input.updatedAt.toISOString(), deviceId: input.deviceId };
+
+			// Estado efectivo tras LWW + ajustes del servidor (chunk aceptado).
+			let targetSelection = applied.selection !== undefined ? applied.selection : existing.selection;
+			const targetSentence = applied.sentence !== undefined ? applied.sentence : existing.sentence;
+			const targetProposed =
+				applied.proposedChunk !== undefined ? applied.proposedChunk : existing.proposedChunk;
+			const targetChunkAccepted =
+				applied.chunkAccepted !== undefined ? applied.chunkAccepted : existing.chunkAccepted;
+			const effectiveFinal: CaptureTriage | null =
+				applied.triageFinal !== undefined
+					? applied.triageFinal
+					: (existing.triageFinal as CaptureTriage | null);
+			let serverSelectionChanged = false;
+			if (applied.chunkAccepted === true) {
+				const chunk = targetProposed ? normalizeChunkText(targetProposed) : null;
+				if (chunk && chunk.text !== targetSelection) {
+					targetSelection = chunk.text;
+					serverSelectionChanged = true;
+				}
+			}
+
+			// C-11 + triage + candidatas con la selección/frase/propuesta efectivas.
+			const c11 = await computeGlossFor(targetSelection);
+			const triageContext = await loadTriageContext(learnerId);
+			const triage = computeTriage(
+				{
+					selection: targetSelection,
+					sentence: targetSentence,
+					proposedChunk: targetProposed,
+					chunkAccepted: targetChunkAccepted === true
+				},
+				triageContext
+			);
+			const lemmaForCandidates =
+				c11.lemma ??
+				(targetSelection.trim().split(/\s+/).length > 1
+					? lemmatizeSelection(targetSelection)
+					: resolveSingleLemma(targetSelection, triageContext.reference));
+			const candidates = lemmaForCandidates
+				? await repository.listSenseCandidates(lemmaForCandidates)
+				: [];
+
+			// Sentido pedido (explícito o el que ya tenía si sigue siendo candidato).
+			let requestedSense: string | null;
+			if (applied.senseId !== undefined) requestedSense = applied.senseId;
+			else if (existing.senseId && candidates.some((c) => c.senseId === existing.senseId)) {
+				requestedSense = existing.senseId;
+			} else {
+				requestedSense = null;
+			}
+			if (requestedSense !== null && !candidates.some((c) => c.senseId === requestedSense)) {
+				return { status: 'rejected', reason: 'invalid_payload' };
+			}
+
+			// Resolución con learner (`applyCaptureTriage` idempotente; sin outbox).
+			let targetSense: string | null;
+			let targetItem: string | null = existing.learnerItemId;
+			let targetStatus: CaptureStatus;
+			let gatewayNeeded: boolean;
+			let gatewaySenseInput: string | null;
+			const normalizedLemma = lemmaForCandidates.toLowerCase().trim();
+			const isCoreLemma =
+				normalizedLemma.length > 0 &&
+				(triageContext.phaveVerbs.some((verb) => verb.toLowerCase().trim() === normalizedLemma) ||
+					triageContext.coreEntries.some(
+						(entry) =>
+							['phrasal_verb', 'word', 'chunk', 'frame'].includes(entry.kind) &&
+							(entry.lemma.toLowerCase().trim() === normalizedLemma ||
+								lemmatizeSelection(entry.lemma).toLowerCase().trim() === normalizedLemma)
+					));
+			if (effectiveFinal === 'high_value') {
+				if (triage.frameCapture) {
+					// Marco C-07: high confirmado queda `triaged` sin ítem/acepción hasta H-305.
+					targetSense = null;
+					gatewayNeeded = true;
+					gatewaySenseInput = null;
+				} else if (requestedSense) {
+					targetSense = requestedSense;
+					gatewayNeeded = true;
+					gatewaySenseInput = requestedSense;
+				} else if (candidates.length === 1) {
+					targetSense = candidates[0].senseId;
+					gatewayNeeded = true;
+					gatewaySenseInput = targetSense;
+				} else if (candidates.length > 1) {
+					// Varias acepciones: el estudiante elige; aún no hay ítem.
+					targetSense = null;
+					gatewayNeeded = true;
+					gatewaySenseInput = null;
+				} else if (isCoreLemma || c11.gloss === null) {
+					// Núcleo sin candidatas (p. ej. todas reportadas) o sin glosa: no se crea runtime.
+					targetSense = null;
+					gatewayNeeded = true;
+					gatewaySenseInput = null;
+				} else {
+					// No-PHaVE: acepción runtime `word|chunk` (definición = glosa C-11; sin frase).
+					const kind: 'word' | 'chunk' =
+						targetSelection.trim().split(/\s+/).length > 1 ? 'chunk' : 'word';
+					const created = await repository.createRuntimeLexicalSense({
+						lemma: lemmaForCandidates,
+						kind,
+						pos:
+							kind === 'word'
+								? glossCategoryFor(targetSelection, triageContext.reference)
+								: null,
+						definition: c11.gloss
+					});
+					targetSense = created.senseId;
+					gatewayNeeded = true;
+					gatewaySenseInput = created.senseId;
+				}
+			} else {
+				// book_only / low_frequency: retiro; null (des-confirmar) con ítem: retiro también.
+				targetSense = null;
+				gatewaySenseInput = null;
+				gatewayNeeded =
+					effectiveFinal !== null ||
+					existing.learnerItemId !== null ||
+					existing.senseId !== null ||
+					applied.triageFinal !== undefined;
+			}
+
+			if (gatewayNeeded) {
+				// En ensure (high + sense) el flag es irrelevante y no hay que consultar
+				// otras capturas; en retiro, conservador si no hay hint (p. ej. fallo
+				// parcial previo: la captura aún no tiene learner_item_id pero el ítem/
+				// contexto ya existe): no se borra de más; learner conserva y retira solo
+				// el contexto de la captura.
+				let referenced =
+					effectiveFinal === 'high_value' && gatewaySenseInput !== null ? false : true;
+				if (existing.learnerItemId) {
+					try {
+						referenced = await repository.otherCapturesReferencingItem(
+							learnerId,
+							existing.learnerItemId,
+							input.captureId
+						);
+					} catch {
+						referenced = true;
+					}
+				}
+				let result: {
+					learnerItemId: string | null;
+					senseId: string | null;
+					created: boolean;
+					contextAdded: boolean;
+					removedItem: boolean;
+					removedContext: boolean;
+				};
+				try {
+					result = await captureLearner.applyCaptureTriage(learnerId, {
+						captureId: input.captureId,
+						senseId: gatewaySenseInput,
+						triageFinal: effectiveFinal,
+						selection: targetSelection,
+						sentence: targetSentence,
+						gloss: c11.gloss,
+						itemReferencedByOtherCapture: referenced,
+						learnerItemId: existing.learnerItemId
+					});
+				} catch {
+					// Sync no marca la mutación como procesada y reintenta; la captura ya
+					// guardada se reaplica (LWW) y el gateway es idempotente.
+					return { status: 'rejected', reason: 'unknown' };
+				}
+				targetItem = result.learnerItemId;
+				targetSense = result.senseId;
+				if (effectiveFinal === 'high_value') {
+					targetStatus = targetItem !== null ? 'resolved' : 'triaged';
+				} else if (effectiveFinal === 'book_only' || effectiveFinal === 'low_frequency') {
+					targetStatus = 'resolved';
+				} else {
+					targetStatus = targetItem !== null ? 'resolved' : 'triaged';
+				}
+			} else {
+				targetStatus =
+					effectiveFinal === 'high_value'
+						? targetItem !== null
+							? 'resolved'
+							: 'triaged'
+						: effectiveFinal === null
+							? 'triaged'
+							: 'resolved';
+			}
+
+			// Cambios a persistir (solo si difieren; un LWW no-op no bumpea server_seq).
+			const patch: CaptureStatePatch = {};
+			const setIfChanged = <K extends keyof CaptureStatePatch>(
+				key: K,
+				value: CaptureStatePatch[K],
+				previous: unknown
+			): void => {
+				if (value !== previous) patch[key] = value;
+			};
+			setIfChanged('selection', targetSelection, existing.selection);
+			setIfChanged('sentence', targetSentence, existing.sentence);
+			setIfChanged('lemma', c11.lemma, existing.lemma);
+			setIfChanged(
+				'zipf',
+				c11.zipf,
+				existing.zipf === null ? null : Number(existing.zipf)
+			);
+			setIfChanged('gloss', c11.gloss, existing.gloss);
+			setIfChanged('triageSuggested', triage.triageSuggested, existing.triageSuggested);
+			setIfChanged('triageFinal', effectiveFinal, existing.triageFinal);
+			setIfChanged('triageRulesVersion', triage.rulesVersion, existing.triageRulesVersion);
+			setIfChanged('triageReason', triage.reason, existing.triageReason);
+			setIfChanged('proposedChunk', targetProposed, existing.proposedChunk);
+			setIfChanged('chunkAccepted', targetChunkAccepted, existing.chunkAccepted);
+			setIfChanged('senseId', targetSense, existing.senseId);
+			setIfChanged('learnerItemId', targetItem, existing.learnerItemId);
+			setIfChanged('status', targetStatus, existing.status);
+
+			if (serverSelectionChanged) nextVersions.selection = stamp;
+			if (applied.senseId !== undefined || targetSense !== existing.senseId) {
+				nextVersions.senseId = stamp;
+			}
+			const versionsChanged =
+				JSON.stringify(nextVersions) !== JSON.stringify(currentVersions);
+			if (Object.keys(patch).length === 0 && !versionsChanged) return { status: 'accepted' };
 			try {
-				const updated = await repository.updateCaptureFields(
+				const updated = await repository.updateCaptureState(
 					learnerId,
 					input.captureId,
-					lww.applied,
-					lww.fieldVersions
+					patch,
+					versionsChanged ? nextVersions : undefined
 				);
 				if (!updated) return { status: 'rejected', reason: 'capture_not_found' };
 				return { status: 'accepted' };
@@ -834,7 +1221,8 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 				limit: limit + 1
 			});
 			const hasMore = rows.length > limit;
-			return { captures: rows.slice(0, limit).map(mapCapture), hasMore } satisfies CaptureDelta;
+			const views = await viewMany(learnerId, rows.slice(0, limit));
+			return { captures: views, hasMore } satisfies CaptureDelta;
 		}
 	};
 

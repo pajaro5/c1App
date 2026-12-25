@@ -1,4 +1,4 @@
-﻿/**
+/**
  * H-302 Â· integraciÃ³n REAL de sync de capturas con `getContent().captures` y
  * `content.captures` (migraciÃ³n `0013_captures` de content-dev).
  *
@@ -51,6 +51,7 @@ const fakeLearner: SyncLearnerGateway = {
 	applyFirstEncounter: async (): Promise<SyncApplyResult> => ({ status: 'accepted' }),
 	listChangedItems: async () => ({ items: [], hasMore: false }),
 	listChangedAttempts: async () => ({ attempts: [], hasMore: false }),
+	listChangedContexts: async () => ({ contexts: [], hasMore: false }),
 	listPendingAttempts: async () => ({ attempts: [] }),
 	applyEvaluatedAttempt: async (): Promise<SyncEvaluateResult> => 'not_found'
 };
@@ -216,7 +217,8 @@ describe.skipIf(!hasCaptures)('H-302 Â· sync de capturas con content real (001
 			selection: 'reluctant',
 			sentence,
 			channel: 'manual',
-			status: 'new'
+			// H-303: capture.created offline → triage sugerido en el servidor.
+			status: 'triaged'
 		});
 		expect(row.rows[0]!.gloss).toBeTruthy();
 		expect(row.rows[0]!.lemma).toBeTruthy();
@@ -234,13 +236,16 @@ describe.skipIf(!hasCaptures)('H-302 Â· sync de capturas con content real (001
 			selection: 'reluctant',
 			sentence,
 			channel: 'manual',
-			status: 'new',
+			status: 'triaged',
 			serverSeq
 		});
 		expect(viewA.gloss).toBeTruthy();
 		expect(viewA.lemma).toBeTruthy();
-		// Triage queda como hook de H-303 (sin triage_final en H-302).
+		// H-303: el servidor sugiere el triage al sincronizar; el estudiante
+		// confirma después (`triageFinal` null y sin ítem todavía).
+		expect(viewA.triageSuggested).toBeTruthy();
 		expect(viewA.triageFinal).toBeNull();
+		expect(viewA.learnerItemId).toBeNull();
 
 		// B no ve la captura de A ni su sentence en su pull; no puede actualizarla.
 		const pullB = await svc.pull(learnerB, 0);

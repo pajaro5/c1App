@@ -113,6 +113,7 @@ async function captureRow(id: string): Promise<{
 	triage_suggested: string | null;
 	triage_final: string | null;
 	triage_rules_version: string | null;
+	triage_reason: string | null;
 	proposed_chunk: string | null;
 	chunk_accepted: boolean | null;
 	sense_id: string | null;
@@ -125,7 +126,7 @@ async function captureRow(id: string): Promise<{
 }> {
 	const { rows } = await pool.query(
 		`select id, learner_id, chapter_id, selection, sentence, channel, lemma, zipf,
-		        triage_suggested, triage_final, triage_rules_version, proposed_chunk,
+		        triage_suggested, triage_final, triage_rules_version, triage_reason, proposed_chunk,
 		        chunk_accepted, sense_id, learner_item_id, gloss, status, created_at,
 		        field_versions, server_seq
 		   from content.captures where id = $1`,
@@ -163,12 +164,12 @@ afterAll(async () => {
 });
 
 describe('H-302 · 0013_captures: schema, trigger server_seq y restricciones', () => {
-	it('20 columnas, field_versions default {}, trigger INSERT/UPDATE, índices y FK sin cascade', async () => {
+	it('21 columnas (0013 + triage_reason de 0014), field_versions default {}, trigger INSERT/UPDATE, índices y FK sin cascade', async () => {
 		const cols = await pool.query<{ column_name: string; column_default: string | null }>(
 			`select column_name, column_default from information_schema.columns
 			  where table_schema = 'content' and table_name = 'captures' order by ordinal_position`
 		);
-		expect(cols.rows).toHaveLength(20);
+		expect(cols.rows).toHaveLength(21); // 0013 (20) + 0014 triage_reason
 		const defaults = Object.fromEntries(cols.rows.map((row) => [row.column_name, row.column_default]));
 		expect(defaults.field_versions).toContain("'{}'::jsonb");
 		expect(cols.rows.some((row) => row.column_name === 'server_seq')).toBe(true);
@@ -259,14 +260,19 @@ describe('H-302 · captura online (create/list/get) con C-11 real', () => {
 			channel: 'manual',
 			lemma: 'reluctant',
 			zipf: 3.81,
-			triageSuggested: null,
+			// H-303: triage determinista al crear (sugerido; final solo al confirmar).
+			triageSuggested: 'high_value',
 			triageFinal: null,
-			triageRulesVersion: null,
+			triageRulesVersion: 'triage-v1',
+			triageReason: 'common_exam',
 			proposedChunk: null,
 			chunkAccepted: null,
 			senseId: null,
 			learnerItemId: null,
-			status: 'new',
+			senseCandidates: [],
+			overloadWarning: false,
+			chapterHighValueCount: 0,
+			status: 'triaged',
 			createdAt: '2026-12-24T17:00:00.000Z'
 		});
 		expect(capture.gloss).toBeTruthy();
@@ -286,7 +292,9 @@ describe('H-302 · captura online (create/list/get) con C-11 real', () => {
 			selection: 'hesitated',
 			lemma: 'hesitate',
 			zipf: 3.79,
-			status: 'new'
+			triageSuggested: 'high_value',
+			triageReason: 'common_exam',
+			status: 'triaged'
 		});
 		expect(hesitated.ok && hesitated.capture.gloss).toBeTruthy();
 		const children = await captures.createCapture(learnerA.id, {
@@ -306,10 +314,12 @@ describe('H-302 · captura online (create/list/get) con C-11 real', () => {
 			lemma: 'qah302zzz',
 			zipf: null,
 			gloss: null,
-			status: 'new'
+			triageSuggested: 'book_only',
+			triageReason: 'book_specific',
+			status: 'triaged'
 		});
 
-		// Filas reales: id, dueño, capítulo, sentence privada, glosa, triage hook null.
+		// Filas reales: id, dueño, capítulo, sentence privada, glosa y triage sugerido (H-303).
 		const row = await captureRow(capture.id);
 		expect(row).toMatchObject({
 			id: capture.id,
@@ -319,14 +329,15 @@ describe('H-302 · captura online (create/list/get) con C-11 real', () => {
 			sentence: 'She was reluctant to speak in front of the class.',
 			channel: 'manual',
 			lemma: 'reluctant',
-			triage_suggested: null,
+			triage_suggested: 'high_value',
 			triage_final: null,
-			triage_rules_version: null,
+			triage_rules_version: 'triage-v1',
+			triage_reason: 'common_exam',
 			proposed_chunk: null,
 			chunk_accepted: null,
 			sense_id: null,
 			learner_item_id: null,
-			status: 'new'
+			status: 'triaged'
 		});
 		expect(row.gloss).toBeTruthy();
 		expect(Number(row.zipf)).toBe(3.81);
@@ -464,9 +475,11 @@ describe('H-302 · sync de capturas (create/update/listChanged) y LWW real', () 
 			selection: 'reluctant',
 			sentence: 'She was reluctant to speak.',
 			channel: 'manual',
-			status: 'new',
+			status: 'triaged',
 			lemma: 'reluctant',
 			zipf: 3.81,
+			triageSuggested: 'high_value',
+			triageReason: 'common_exam',
 			triageFinal: null
 		});
 		expect(view.gloss).toBeTruthy();
@@ -638,7 +651,9 @@ describe('H-302 · sync de capturas (create/update/listChanged) y LWW real', () 
 		).toEqual({ status: 'accepted' });
 		const afterSelection = await captureRow(captureId);
 		expect(afterSelection.selection).toBe('hesitated');
-		expect(afterSelection.lemma).toBe('reluctant'); // H-302: la glosa no se recalcula al editar
+		expect(afterSelection.lemma).toBe('hesitate'); // H-303: al editar selection se recalculan glosa/lema/triage
+		expect(afterSelection.triage_suggested).toBe('high_value');
+		expect(afterSelection.triage_reason).toBe('common_exam');
 
 		// Dueño: B no actualiza la captura de A; id inexistente → capture_not_found.
 		expect(

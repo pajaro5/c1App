@@ -13,6 +13,7 @@ import * as schema from './modules/content/infrastructure/schema';
 import type { ContentDb } from './modules/content/infrastructure/db';
 import type { ContentService } from './modules/content/application/content-service';
 import { createContentFor } from './modules/content/infrastructure/composition';
+import { createContentTriageAdapters } from './content-triage';
 
 let pool: pg.Pool | null = null;
 let database: ContentDb | null = null;
@@ -32,7 +33,9 @@ function getContentDb(): ContentDb {
 }
 
 export function getContent(): ContentService {
-	if (!service) service = createContentFor(getContentDb());
+	// H-303: en la app se inyectan guard llm_transfer, gateway content→learner y
+	// C1+ (estimaciones); en scripts/tests, `createContentFor` usa no-op/fake.
+	if (!service) service = createContentFor(getContentDb(), createContentTriageAdapters());
 	return service;
 }
 

@@ -128,7 +128,7 @@ jobs:
   e2e:
     name: E2E (Playwright + PostgreSQL + Mailpit)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:17-alpine

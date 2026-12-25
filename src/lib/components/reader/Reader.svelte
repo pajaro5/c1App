@@ -7,19 +7,31 @@
   import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import TextField from '$lib/components/ui/TextField.svelte';
   import { validateCaptureDraft } from '$lib/client/captures-core';
-  import { createOfflineCapture, listChapterCaptures } from '$lib/client/db';
+  import {
+    createOfflineCapture,
+    listChapterCaptures,
+    listOutbox,
+    updateCaptureOffline
+  } from '$lib/client/db';
   import { buildReaderItems, sentenceForSelection } from '$lib/client/reader';
+  import {
+    overloadVisible,
+    triageDataAttributes,
+    type TriageUpdateFields
+  } from '$lib/client/triage';
   import { countWords } from '$lib/client/reading';
   import { getSyncRejectedAnswers, requestSync, syncStatus } from '$lib/client/sync';
   import type { SyncCaptureRecord } from '$lib/client/captures-core';
   import { copy, formatMessage } from '$lib/i18n';
+  import ReaderCaptureTriage from './ReaderCaptureTriage.svelte';
   import type { ReaderChapterView, ReaderChunkView, ReaderGlossView } from './types';
 
   // H-302 · Reader: pasaje privado del capítulo, chunks PHaVE/C-07 resaltados
   // (server-side, sin LLM) con toggle, tocar palabra/chunk → glosa C-11 y
   // captura en un toque más; captura manual CU-07a; offline → Dexie/outbox sin
   // glosa (se completa al sincronizar); atribución wordfreq/WordNet visible.
-  // H-303 (triage/propuesta de chunk) queda fuera.
+  // H-303 · Triage determinista, propuesta de chunk, acepción PHaVE y aviso
+  // RN-14 se muestran en la tarjeta de cada captura del rail (ReaderCaptureTriage).
   let {
     chapter,
     passage,
@@ -70,6 +82,11 @@
   let captures = $state<SyncCaptureRecord[]>([]);
   let capturesLoaded = $state(false);
   let rejectedCount = $state(0);
+  // H-303 · Triage en el rail: solo la captura recién confirmada high puede
+  // mostrar el aviso RN-14; saving/error son por captura.
+  let justConfirmedId = $state<string | null>(null);
+  let triageSavingId = $state<string | null>(null);
+  let triageErrorId = $state<string | null>(null);
 
   const captureCountLabel = $derived(
     captures.length === 1
@@ -123,6 +140,63 @@
       rejectedCount = 0;
     }
     capturesLoaded = true;
+  }
+
+  /** ¿Sigue en la outbox el `capture.updated` de esta captura? */
+  async function hasPendingCaptureUpdate(captureId: string): Promise<boolean> {
+    try {
+      const outbox = await listOutbox();
+      return outbox.some((mutation) => {
+        if (mutation.type !== 'capture.updated') return false;
+        const payload = mutation.payload as { capture_id?: unknown } | null;
+        return payload?.capture_id === captureId;
+      });
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Fuerza a que el `capture.updated` de esta captura salga de la outbox antes
+   * de releer. `requestSync()` devuelve el run en curso si ya hay uno (p. ej.
+   * el pull del cambio anterior): si tras esperarlo nuestra mutación sigue en
+   * la outbox, pedimos otro run. Así el estado del servidor (triaged/resolved)
+   * y el pull llegan aunque se confirmen dos cambios seguidos (QA A).
+   */
+  async function flushCaptureUpdate(captureId: string): Promise<void> {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await requestSync();
+      if (!(await hasPendingCaptureUpdate(captureId))) return;
+    }
+  }
+
+  /**
+   * H-303 · Confirma/cambia el triage (o acepta/rechaza la propuesta de chunk)
+   * vía outbox: actualización optimista local + capture.updated; si hay red
+   * pide sync y el pull completa status/senseId/learnerItemId/overloadWarning.
+   * No toca selection local: al aceptar un chunk, content la actualiza y el
+   * pull la trae.
+   */
+  async function sendTriage(captureId: string, fields: TriageUpdateFields): Promise<void> {
+    if (triageSavingId) return;
+    triageSavingId = captureId;
+    triageErrorId = null;
+    if (fields.triageFinal === 'high_value') {
+      justConfirmedId = captureId;
+    } else if (fields.triageFinal && justConfirmedId === captureId) {
+      justConfirmedId = null;
+    }
+    try {
+      await updateCaptureOffline({ captureId, fields });
+      if (online && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        await flushCaptureUpdate(captureId);
+      }
+      await loadCaptures();
+    } catch {
+      triageErrorId = captureId;
+    } finally {
+      triageSavingId = null;
+    }
   }
 
   async function lookupGloss(selection: string, seq: number): Promise<void> {
@@ -330,6 +404,7 @@
               <li
                 class="reader-capture"
                 id={`reader-capture-${capture.id}`}
+                {...triageDataAttributes(capture)}
                 data-capture-id={capture.id}
                 data-status={isSynced(capture) ? 'synced' : 'pending'}
                 data-capture-status={capture.status}
@@ -345,6 +420,13 @@
                 {:else}
                   <p class="reader-capture__pending">{readerCopy.pendingGloss}</p>
                 {/if}
+                <ReaderCaptureTriage
+                  {capture}
+                  overload={overloadVisible(capture, justConfirmedId)}
+                  saving={triageSavingId === capture.id}
+                  error={triageErrorId === capture.id ? readerCopy.triage.error : null}
+                  onSend={(fields: TriageUpdateFields) => void sendTriage(capture.id, fields)}
+                />
               </li>
             {/each}
           </ul>

@@ -43,6 +43,7 @@ export type SyncLearnerSource = Pick<
 	| 'applySyncFirstEncounter'
 	| 'listChangedItemsSince'
 	| 'listChangedAttemptsSince'
+	| 'listChangedContextsSince'
 	| 'listPendingEvaluationAttempts'
 	| 'applyEvaluatedAttempt'
 >;
@@ -120,6 +121,9 @@ export function createSyncFor(db: SyncDb, options: CreateSyncForOptions): SyncSe
 				options.learner.listChangedItemsSince(learnerId, opts),
 			listChangedAttempts: (learnerId, opts) =>
 				options.learner.listChangedAttemptsSince(learnerId, opts),
+			// H-303: contextos propios (delta por cursor; `book` privado del dueño).
+			listChangedContexts: (learnerId, opts) =>
+				options.learner.listChangedContextsSince(learnerId, opts),
 			listPendingAttempts: async (learnerId, opts) => {
 				const attempts = await options.learner.listPendingEvaluationAttempts(learnerId, {
 					limit: opts.limit

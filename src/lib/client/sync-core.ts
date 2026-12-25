@@ -10,6 +10,9 @@
  * - Sin ítems ni claves del banco: los payloads son los hechos del estudiante.
  * - H-302: el pull incluye `captures` (capturas propias del lector, con su
  *   `sentence` privada y la glosa/triage que content completa al sincronizar).
+ * - H-303: el pull incluye `contexts` (contextos propios, delta por cursor;
+ *   `book` privado del dueño); la reconciliación de borrados se hace en
+ *   `applyPullPage` con la captura actualizada (ver `db.ts`).
  */
 import type { SyncCaptureRecord } from './captures-core';
 
@@ -58,6 +61,18 @@ export interface SyncPlanRecord {
   [key: string]: unknown;
 }
 
+/** H-303: contexto propio tal como llega en el pull (`book` privado del dueño). */
+export interface SyncContextRecord {
+  id: string;
+  learnerItemId: string;
+  kind: 'authentic' | 'personal' | 'book';
+  text: string;
+  source: string | null;
+  createdAt: string;
+  serverSeq?: number | null;
+  [key: string]: unknown;
+}
+
 export interface SyncPullPage {
   cursor: number;
   hasMore: boolean;
@@ -66,6 +81,8 @@ export interface SyncPullPage {
   plans: SyncPlanRecord[];
   /** H-302: capturas propias (opcional por compatibilidad con servidores PR2). */
   captures?: SyncCaptureRecord[];
+  /** H-303: contextos propios (opcional por compatibilidad con servidores previos). */
+  contexts?: SyncContextRecord[];
   estimates: unknown;
   contentVersion: string | null;
 }
@@ -136,6 +153,7 @@ function isValidPullPage(value: unknown): value is SyncPullPage {
     return false;
   }
   if (value.captures !== undefined && !Array.isArray(value.captures)) return false;
+  if (value.contexts !== undefined && !Array.isArray(value.contexts)) return false;
   if (value.contentVersion !== null && typeof value.contentVersion !== 'string') return false;
   return true;
 }
@@ -309,7 +327,8 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
       page.learnerItems.length +
       page.attempts.length +
       page.plans.length +
-      (page.captures?.length ?? 0);
+      (page.captures?.length ?? 0) +
+      (page.contexts?.length ?? 0);
     cursor = page.cursor;
     if (!page.hasMore) break;
   }

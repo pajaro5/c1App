@@ -250,6 +250,190 @@ RN-14/RN-15, RN-69; ADR-010 (la frase es **privada**); H-302/H-303. La tabla
   optimista local hasta el siguiente pull completo. H-302 no edita triage desde
   la UI; H-303 debe revisarlo si lo usa offline.
 
+## H-303 · triage, `sense_id`, contextos y pull `contexts`
+
+Referencias: `primer-encuentro.md` §4.1–4.2/§9 (v1.2, decisiones a–m; #207);
+`modelo-datos.md` §3.3; RN-14/RN-15; ADR-010; H-303 (tasks 85/86/87/88).
+La captura y su triage son de content (`0014_capture_triage`); learner es el
+único que escribe `learner_items`/`contexts` (`0015_contexts`); sync solo
+transporta. **El contrato de `pull.contexts` (aprobado A)** es delta por
+`server_seq` + reconciliación en cliente con la captura actualizada.
+
+### Capturas
+
+- **`capture.created`** (offline/sync): content calcula el triage determinista
+  al sincronizar y guarda **solo `triage_suggested`** (+`triage_rules_version`,
+  `triage_reason`), `triage_final=null`, `status='triaged'`; **no** crea ítem ni
+  contexto (decisión m). El estudiante confirma/cambia después con
+  `capture.updated`. (Sustituye al `status='new'` de H-302.)
+- **`capture.updated`** añade `sense_id` (`UUID|null`) a `fields` (estricto,
+  ≥1 campo; LWW por campo en content junto al resto; `undefined` = no tocar,
+  `null` = quitar acepción). `fields` final: `{selection?, sentence?,
+  triage_final?, chunk_accepted?, proposed_chunk?, sense_id?}`.
+- Content, tras aplicar el estado efectivo, llama **siempre** a
+  `applyCaptureTriage` (ensure si `high_value`+sense; retiro si `book_only`/
+  `low_frequency`/`high_value` sin sense; también en LWW no-op/reintentos) y
+  fija `capture.learner_item_id`/`sense_id`/`status` desde el retorno. Si
+  learner falla → `rejected reason:'unknown'`; sync no marca la mutación como
+  procesada y reintenta; la captura ya guardada se reaplica idempotente.
+- **`pull.captures`** es passthrough: añade `senseCandidates` (`{senseId,
+  definition}` solo), `triageReason`, `overloadWarning` (RN-14: >15
+  `high_value` confirmadas en el capítulo), `chapterHighValueCount`; sync no
+  valida/filtra esos campos (`serverSeq` numérico para paginar).
+
+### Learner: `applyCaptureTriage` (gateway content→learner, sin outbox)
+
+`src/lib/server/content-triage.ts` (app root) inyecta `getLearner()` en
+`createContentFor`; `CaptureLearnerGateway` (ports/content) llama a
+`LearnerService.applyCaptureTriage`. Contrato (implementado en
+`modules/learner`; tests `tests/integration/learner/contexts.test.ts`):
+
+```
+applyCaptureTriage(learnerId, {
+  captureId, senseId, triageFinal, selection, sentence, gloss?,
+  itemReferencedByOtherCapture?, learnerItemId?
+}) -> { learnerItemId, senseId, created, contextAdded, removedItem, removedContext }
+```
+
+- **Ensure** (`triageFinal='high_value'` y `senseId` no null): ítem existente del
+  learner con ese sense (cualquier `origin`/estado) → no duplica
+  (`created:false`), añade contexto `book` si no existe
+  `(learner_item_id, source=captureId)`; si no hay ítem → lo crea **`captured`**
+  `origin:'capture'` con `capture_id=captureId` (R-03: nunca `noticed`) + contexto
+  `book`. `sentence` null/vacía → ítem sin contexto (`contextAdded:false`).
+  `text` = frase recortada a ≤400 en límite de palabra (sin elipsis); `source` =
+  `captureId` crudo; `kind='book'`.
+- **High→high con contexto ya en A** (un dueño de `capture_id` por captura): si
+  el sense nuevo tiene ítem B → devuelve B/su sense, el contexto sigue en A y
+  no se duplica; si no tiene ítem → devuelve A/su sense, no crea segundo ítem.
+- **Retiro** (`book_only`, `low_frequency`, o `high_value` sin sense; C-07
+  incluido): objetivo = ítem con contexto `source=captureId`; si no, ítem con
+  `capture_id=captureId`; si no, hint `learnerItemId` (el
+  `captures.learner_item_id` actual, para reintentos de ítem conservado
+  preexistente). Borra el ítem **solo si** `itemReferencedByOtherCapture` no es
+  true **y** `capture_id=captureId` **y** `masteryState='captured'` **y** 0
+  intentos del ítem (`learner.attempts`, todas las familias) **y** 0 review_logs
+  **y** ningún otro contexto del ítem con `source` distinto de `captureId`
+  (incluido `source null`); entonces contexts en cascada (`removedItem:true`,
+  `removedContext` si existía). Si no, conserva el ítem, retira solo el contexto
+  `source=captureId` y devuelve `learnerItemId`/`senseId` del ítem conservado
+  (para el aviso de UI “ítem con historial sigue en el repaso”).
+  `itemReferencedByOtherCapture` lo calcula content (`content.captures` con
+  `learner_item_id` = objetivo e `id <> captureId`); learner no consulta
+  content.captures (H-002).
+- **Idempotencia**: repetir ensure no duplica ítem/contexto; repetir retiro no
+  falla (conservado → mismo ítem/sense; borrado/no había → `null/null`,
+  `removed*:false`). `senseId` del retorno es el `sense_id` real del ítem
+  devuelto (o null); content fija `captures.sense_id`/`learner_item_id` desde el
+  retorno (si `learnerItemId` null → ambos null).
+- **`learner.contexts`** (`0015_contexts`): `id uuid pk` (v7 server-side en
+  triage), `learner_id` (sin FK), `learner_item_id` FK cascade, `kind`, `text`
+  ≤400, `source`, `created_at`, `server_seq` + trigger
+  `contexts_set_server_seq`; índices `contexts_item`,
+  `contexts_item_source` único parcial `(learner_item_id, source) where source is
+  not null`, `contexts_learner_seq`; `capture_id` en `learner_items` (solo al
+  crear desde la captura; interno; no se expone en vistas/pull). Reset #190:
+  contexts en cascada + verificación.
+
+### Pull `contexts` (aprobado A) y cliente
+
+- **Forma**: `pull.contexts: [{id, learnerItemId, kind, text, source,
+  createdAt, serverSeq}]` (camelCase; filas completas, sin `learnerId`), **solo
+  del aprendiz autenticado**, con `text` de sus `book`; nunca a otro aprendiz,
+  admin, tutor, banco, logs ni auditoría. Comparte página ≤500, cursor,
+  `hasMore` y `serverTime` con el resto; **orden 4** (items 0, attempts 1, plans
+  2, captures 3, contexts 4). Delta por `server_seq > cursor`; `contexts` es
+  siempre array en el pull real (opcional en el tipo por dobles antiguos).
+  `SyncLearnerGateway.listChangedContexts` + `getSync` cableados; el cliente
+  solo ve contexts propios (`learner_id` filtra en learner).
+- **Sin tombstones**: al borrar un ítem por re-triage sus contexts desaparecen
+  (cascada) y un contexto retirado no genera fila; content garantiza que todo
+  cambio de resolución actualiza la captura (`learner_item_id`, `sense_id`,
+  `status`, `triage_final`) y bumpea su `server_seq` → la captura llega en el
+  pull. Reconciliación en `applyPullPage` (`reconcileCaptureContexts`,
+  `captures-core.ts`):
+  1. `learnerItemId` local X → `null`: el ítem X se borró → se elimina el ítem
+     local X y **todos** sus contexts.
+  2. Captura que deja de ser `high_value`+sense+ítem (`book_only`/
+     `low_frequency`/`high_value` sin sense), con ítem conservado o sin ítem:
+     se elimina solo el context `source=captureId` (si el ítem se borró, ya cayó
+     en 1).
+  3. `high_value`+sense+ítem: no se borra nada; los contexts nuevos/actualizados
+     llegan en el delta y se aplican (`bulkPut`); un contexto borrado y
+     recreado es fila nueva con nuevo `server_seq`.
+  La reconciliación solo se aplica si el pull trae `contexts` (servidores
+  anteriores no lo traen; no se toca lo local).
+- **Dexie v3**: v1/v2 no se editan; `version(3)` añade
+  `contexts: 'id, learnerItemId, serverSeq'`; una base v2 migra a v3 sin perder
+  captures/outbox/rechazados. `SyncPullPage.contexts?`, `SyncContextRecord`,
+  `applyPullPage` aplica contexts en la misma transacción; `pulled` cuenta
+  contexts; helpers `listLocalContexts`/`listItemContexts`; `applyPullPage`
+  aplica contexts y reconciliación. `USER_DB_VERSION=3`.
+- **`capture.updated` cliente**: `CaptureUpdateFields.senseId` →
+  `validateCaptureUpdateFields` (UUID|null; error `capture_sense_invalid`),
+  `buildCaptureUpdatePayload` → `sense_id`, `applyCaptureUpdate` local;
+  `SyncCaptureRecord` tipa opcionales `triageReason`, `senseCandidates`,
+  `overloadWarning`, `chapterHighValueCount` (el pull las conserva tal cual;
+  `listChapterCaptures` las devuelve). Al aceptar chunk, la UI envía
+  `chunkAccepted:true` y **espera al pull** para `selection`/lemma/gloss/zipf/
+  sense (content recalcula).
+- **Tests**: `tests/integration/learner/contexts.test.ts` (18; ensure/retiro/
+  des-confirmar/reglas/flag/hintMismatch/high→high/pull/reset/validación);
+  `tests/integration/sync/contexts.test.ts` (pull real con learner real, A/B,
+  delta); `tests/integration/sync/h303-contexts-content.test.ts` (cadena real
+  content→learner→pull: offline→triaged, confirmar→captured+contexto, retiro
+  prístino borra, con intentos conserva, A/B); `captures.test.ts` (fake gateway
+  H-303: `triaged`/`triageSuggested`, `sense_id` LWW); `captures-content.test.ts`
+  (H-302 real actualizado a `triaged`); unit `captures-core` (senseId +
+  `reconcileCaptureContexts`), `captures-pull` (contexts en pull/pulled/retry);
+  e2e: QA (task-88).
+
+### Cliente: carrera `requestSync` y reconciliación sin índice `source`
+
+- **`requestSync()` con run en curso** (`src/lib/client/sync.ts`): si llega una
+  petición mientras hay un sync en curso, marca `queuedSync` y devuelve el run
+  actual; al terminar, **si el run fue `synced`**, re-ejecuta `doSync()` (varias
+  peticiones se agrupan en un solo rerun; en retry/offline/expired/revoked/error
+  no hay rerun inmediato: ya tienen su manejo). `doSync()` devuelve `true` solo
+  en `synced`. Sin esto, `updateCaptureOffline` + `requestSync()` durante la
+  fase de pull del run anterior dejaba el `capture.updated` en outbox hasta el
+  siguiente disparador y el estado optimista no se confirmaba (e2e `h303` A).
+  `Reader.svelte` añade además `flushCaptureUpdate(captureId)` (espera run,
+  comprueba outbox, pide otro hasta 4) como defensa. Cubierto por QA (e2e H-303
+  A + `h205-sync-client`).
+- **Reconciliación de contexts sin índice `source`**: `contexts` v3 se indexa
+  por `id, learnerItemId, serverSeq`; `source` **no** es índice. `applyPullPage`
+  selecciona ids con la función pura `selectContextRemovalIds(contexts,
+  reconciliation)` (por `learnerItemId` del ítem borrado o por `source` del
+  contexto retirado) y `bulkDelete`; nunca usa `.where('source')` (lanzaría
+  `SchemaError` y dejaría el pull sin aplicar). Test unit en
+  `tests/unit/captures/captures-core.test.ts` (ítem conservado → solo
+  `source=captureId`; ítem borrado → todos los suyos; otros ítems intactos).
+  No se añadió índice ni bump de v3.
+
+### Deudas H-303
+
+- **Edición offline optimista**: un `capture.updated` rechazado o perdedor de
+  LWW puede dejar el valor optimista local (triageFinal/chunkAccepted/senseId)
+  hasta un pull que reemplace la captura; no hay rollback por mutación. La UI
+  muestra el aviso de rechazo (`#reader-rejected-notice`). Si se necesita
+  rollback exacto, valorar re-fetch de la captura (content API) fuera de sync.
+- **Retiro con ítem conservado pide hint**: content pasa `learnerItemId` actual;
+  si un consumidor futuro no lo pasa, un reintento de retiro sobre un ítem
+  conservado que ya no tiene contexto ni `capture_id` devolvería `null/null`
+  (content limpiaría el enlace); el ensure no usa hint.
+- **`itemReferencedByOtherCapture`**: en el edge high→high con contexto en A y
+  captura apuntando a B, content pasa `true` conservador si no puede verificar
+  que otra captura no referencia A; nunca borra de más. Además, learner aplica
+  su propio cinturón: si `learnerItemId` (pista de content) es no nulo y **no**
+  coincide con el ítem objetivo del retiro (contexto en A, pista en B), no
+  borra el objetivo aunque cumpla el resto (`hintMismatch`); conserva A y retira
+  solo el contexto. En el caso normal pista = objetivo.
+- **RN-02** (todo ítem no-`captured` con ≥1 contexto authentic/book): H-303 crea
+  `captured`; lo garantizan H-304/H-403 (deuda).
+- **Contextos `authentic`/`personal`** y `now_you`: H-304/H-403; el esquema y el
+  pull ya los soportan (`kind`, `source`), sin UI en H-303.
+
 ## Deudas / R2+
 
 - `placement.block_completed`, `profile.updated`, drafts (`LWW`), outbox de eventos.

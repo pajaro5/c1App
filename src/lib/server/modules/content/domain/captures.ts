@@ -90,6 +90,8 @@ export interface CaptureEditableFields {
 	triageFinal?: CaptureTriage | null;
 	chunkAccepted?: boolean | null;
 	proposedChunk?: string | null;
+	/** H-303: acepción elegida por el estudiante (PHaVE o runtime); null = quitar. */
+	senseId?: string | null;
 }
 
 export interface FieldVersion {
@@ -218,6 +220,16 @@ export function validateCaptureFields(raw: unknown): ValidationResult<CaptureEdi
 				return { ok: false, error: 'invalid_payload' };
 			}
 			out.proposedChunk = text || null;
+		} else {
+			return { ok: false, error: 'invalid_payload' };
+		}
+	}
+	if (Object.hasOwn(input, 'senseId')) {
+		const value = input.senseId;
+		if (value === null || value === undefined) {
+			out.senseId = null;
+		} else if (isUuid(value)) {
+			out.senseId = value;
 		} else {
 			return { ok: false, error: 'invalid_payload' };
 		}
@@ -380,7 +392,8 @@ const IRREGULAR_LEMMAS: Record<string, string> = {
 	hid: 'hide',
 	hidden: 'hide',
 	hiding: 'hide',
-	bit: 'bite',
+	// `bit` se deja como `bit` (sustantivo común y C-11 lo tiene como lema;
+	// mapearlo a `bite` rompía "a bit" / "bit"). `bitten`/`biting` sí son formas de bite.
 	bitten: 'bite',
 	biting: 'bite',
 	blew: 'blow',
@@ -537,6 +550,44 @@ export function lemmatizeSelection(selection: string): string {
 		.filter(Boolean);
 	// Colapsa tokens vacíos manteniendo el texto si no se pudo limpiar nada.
 	return tokens.length > 0 ? tokens.join(' ') : selection.trim().toLowerCase();
+}
+
+export type GlossCategory = 'n' | 'v' | 'a' | 'r';
+
+/**
+ * H-303 · lema C-11 de una palabra suelta (resuelve `-e` restaurada: hesitated
+ * → hesitate, making → make); si no hay dato, devuelve el lema base.
+ */
+export function resolveSingleLemma(word: string, reference: ReferenceData): string {
+	const lower = word.trim().toLowerCase();
+	const base = lemmatizeWord(lower);
+	const extended = `${base}e`;
+	const hasData = (candidate: string): boolean =>
+		Object.hasOwn(reference.zipf, candidate) || Object.hasOwn(reference.glosses, candidate);
+	if (!hasData(base) && base && hasData(extended)) return extended;
+	return base;
+}
+
+/**
+ * H-303 · categoría C-11 de la glosa de una **palabra suelta** (`pos` de la
+ * acepción runtime; en chunks multi-palabra el caller usa null). Misma
+ * preferencia que `computeGloss` (n→v→a→r; -ly y -ed/-ing ajustan).
+ */
+export function glossCategoryFor(selection: string, reference: ReferenceData): GlossCategory | null {
+	const normalized = selection.replace(/\s+/g, ' ').trim();
+	if (!normalized || normalized.split(' ').length > 1) return null;
+	const lower = normalized.toLowerCase();
+	const lemma = resolveSingleLemma(lower, reference);
+	const entry = reference.glosses[lemma] ?? reference.glosses[lower];
+	if (!entry) return null;
+	let order: GlossCategory[] = ['n', 'v', 'a', 'r'];
+	if (lemma.endsWith('ly')) order = ['r', 'a', 'n', 'v'];
+	else if (/(?:ed|ing)$/.test(lemma) && lemma.length > 4) order = ['v', 'n', 'a', 'r'];
+	for (const category of order) {
+		const value = entry[category];
+		if (typeof value === 'string' && value.trim()) return category;
+	}
+	return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -854,7 +905,8 @@ const EDITABLE_FIELDS = [
 	'sentence',
 	'triageFinal',
 	'chunkAccepted',
-	'proposedChunk'
+	'proposedChunk',
+	'senseId'
 ] as const;
 
 /** Versiones iniciales de una captura recién creada (createdAt; sin device). */

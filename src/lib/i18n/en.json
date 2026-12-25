@@ -688,6 +688,33 @@
     "pendingGloss": "Gloss will appear when you sync.",
     "statusPending": "On this device",
     "statusSynced": "Synced",
+    "triage": {
+      "legend": "Triage",
+      "suggested": "Suggested: {label}",
+      "pending": "Triage will appear when you sync.",
+      "options": {
+        "high_value": "High value",
+        "low_frequency": "Low frequency",
+        "book_only": "Book-only"
+      },
+      "reasons": {
+        "core_list": "Core list item.",
+        "useful_chunk": "Useful chunk.",
+        "common_exam": "Common in exam texts.",
+        "less_common": "Less common. Worth it at C1.",
+        "book_specific": "Looks specific to this book.",
+        "rare_word": "Rare word. Keep it as a gloss?"
+      },
+      "senseHeading": "Which meaning is it here?",
+      "senseHint": "Choose the meaning that fits this sentence.",
+      "chunkHeading": "Capture the chunk instead?",
+      "chunkAccept": "Use this chunk",
+      "chunkReject": "Keep my selection",
+      "overload": "This chapter now has more than 15 high-value captures. Keep going, but consider focusing on fewer words.",
+      "retriageNote": "This word stays in your review because it already has practice history.",
+      "saving": "Saving…",
+      "error": "We couldn't save the triage change. Please try again."
+    },
     "attributionTitle": "Data sources",
     "attributionIntro": "Frequency and gloss data come from:",
     "attrWordfreq": "wordfreq 3.1.1 (Robyn Speer), CC BY-SA 4.0",

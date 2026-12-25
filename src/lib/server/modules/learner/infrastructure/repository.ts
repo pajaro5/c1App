@@ -2,12 +2,15 @@
  * Implementación Drizzle del puerto `LearnerRepository` (H-102, H-105).
  * Solo toca `learner.profiles` y `learner.learner_items` (tablas propias).
  */
-import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import type {
+	ApplyCaptureTriageRepoInput,
 	AttemptListFilter,
 	AttemptRecord,
+	CaptureTriageResult,
 	EvaluateAttemptReplayInput,
 	InsertLearnerItemsResult,
+	LearnerContextRecord,
 	LearnerItemRecord,
 	LearnerItemUpdate,
 	LearnerLearningDeletion,
@@ -28,9 +31,16 @@ import {
 	type RepertoireCounts
 } from '../domain/learner';
 import { DEFAULT_SPEECH_LOCALE, isValidSpeechLocale } from '../domain/profile';
+import { isContextKind } from '../domain/contexts';
 import type { LearnerDb } from './db';
-import { attempts, learnerItems, profiles, reviewLogs } from './schema';
-import type { AttemptRow, LearnerItemRow, LearnerProfileRow, ReviewLogRow } from './schema';
+import { attempts, contexts, learnerItems, profiles, reviewLogs } from './schema';
+import type {
+	AttemptRow,
+	LearnerContextRow,
+	LearnerItemRow,
+	LearnerProfileRow,
+	ReviewLogRow
+} from './schema';
 
 /** Error interno para revertir la transacción cuando el ítem cambió de versión. */
 class StaleAttemptError extends Error {
@@ -116,9 +126,24 @@ function mapItem(row: LearnerItemRow): LearnerItemRecord {
 			productive: again.productive ?? 0
 		},
 		origin: row.origin,
+		captureId: row.captureId ?? null,
 		version: row.version,
 		createdAt: row.createdAt,
 		updatedAt: row.updatedAt,
+		serverSeq: row.serverSeq
+	};
+}
+
+function mapContext(row: LearnerContextRow): LearnerContextRecord {
+	if (!isContextKind(row.kind)) throw new Error('learner.contexts.kind inválido');
+	return {
+		id: row.id,
+		learnerId: row.learnerId,
+		learnerItemId: row.learnerItemId,
+		kind: row.kind,
+		text: row.text,
+		source: row.source,
+		createdAt: row.createdAt,
 		serverSeq: row.serverSeq
 	};
 }
@@ -260,6 +285,8 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 							advanceDays: input.advanceDays,
 							consecutiveAgain: input.consecutiveAgain,
 							origin: input.origin,
+							// H-303: solo lo fija `applyCaptureTriage`; el resto, null.
+							captureId: input.captureId ?? null,
 							version: input.version,
 							createdAt: input.createdAt,
 							updatedAt: input.updatedAt,
@@ -771,6 +798,329 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 			return rows
 				.map((row) => row.learnerItemId)
 				.filter((id): id is string => typeof id === 'string');
+		},
+
+		// ---------------------------------------------------------------------
+		// H-303 · capturas: triage → LearnerItem `captured` + contexto `book`, y
+		// retiro seguro en re-triage (idempotente; una transacción).
+		// ---------------------------------------------------------------------
+
+		async applyCaptureTriage(
+			learnerId: string,
+			input: ApplyCaptureTriageRepoInput
+		): Promise<CaptureTriageResult> {
+			return await db.transaction(async (tx) => {
+				const readItem = async (id: string): Promise<LearnerItemRecord | null> => {
+					const rows = await tx
+						.select()
+						.from(learnerItems)
+						.where(and(eq(learnerItems.learnerId, learnerId), eq(learnerItems.id, id)))
+						.limit(1);
+					return rows[0] ? mapItem(rows[0]) : null;
+				};
+				// Contexto aportado por ESTA captura (source=captureId). A lo sumo
+				// uno por captura (índice único parcial por ítem+source; el retiro
+				// borra el del ítem objetivo).
+				const sourceContextRows = await tx
+					.select()
+					.from(contexts)
+					.where(
+						and(eq(contexts.learnerId, learnerId), eq(contexts.source, input.captureId))
+					)
+					.limit(1);
+				const sourceContext = sourceContextRows[0] ?? null;
+
+				// --- Ensure: high_value + sense → ítem captured + contexto book ---
+				if (input.triageFinal === 'high_value' && input.senseId !== null) {
+					const targetRows = await tx
+						.select()
+						.from(learnerItems)
+						.where(
+							and(
+								eq(learnerItems.learnerId, learnerId),
+								eq(learnerItems.senseId, input.senseId)
+							)
+						)
+						.limit(1);
+					const target = targetRows[0] ? mapItem(targetRows[0]) : null;
+					if (sourceContext) {
+						// Ya hay contexto de esta captura en un ítem A (p. ej. high→high
+						// con otro sense): no se mueve ni se duplica.
+						const itemA = await readItem(sourceContext.learnerItemId);
+						if (!itemA) {
+							// Contexto huérfano (no debería): se ignora y se sigue el flujo normal.
+						} else if (target && target.id !== itemA.id) {
+							// El sense nuevo ya tiene ítem B: la captura se resuelve a B; el
+							// contexto sigue en A (no se duplica).
+							return {
+								learnerItemId: target.id,
+								senseId: target.senseId,
+								created: false,
+								contextAdded: false,
+								removedItem: false,
+								removedContext: false
+							};
+						} else {
+							// Mismo ítem A o el sense nuevo no tiene ítem: no se crea un
+							// segundo ítem; la captura sigue apuntando a A.
+							return {
+								learnerItemId: itemA.id,
+								senseId: itemA.senseId,
+								created: false,
+								contextAdded: false,
+								removedItem: false,
+								removedContext: false
+							};
+						}
+					}
+					if (target) {
+						let contextAdded = false;
+						if (input.contextText !== null) {
+							const existingCtx = await tx
+								.select({ id: contexts.id })
+								.from(contexts)
+								.where(
+									and(
+										eq(contexts.learnerItemId, target.id),
+										eq(contexts.source, input.captureId)
+									)
+								)
+								.limit(1);
+							if (!existingCtx[0]) {
+								await tx.insert(contexts).values({
+									id: input.newContextId,
+									learnerId,
+									learnerItemId: target.id,
+									kind: 'book',
+									text: input.contextText,
+									source: input.captureId,
+									createdAt: input.at,
+									// El trigger 0015 asigna nextval('sync.server_seq').
+									serverSeq: 0
+								});
+								contextAdded = true;
+							}
+						}
+						return {
+							learnerItemId: target.id,
+							senseId: target.senseId,
+							created: false,
+							contextAdded,
+							removedItem: false,
+							removedContext: false
+						};
+					}
+					// Ítem nuevo en `captured` (R-03; nunca noticed) con capture_id.
+					const inserted = await tx
+						.insert(learnerItems)
+						.values({
+							id: input.newItemId,
+							learnerId,
+							senseId: input.senseId,
+							structureId: null,
+							masteryState: 'captured',
+							receptiveFsrs: null,
+							productiveFsrs: null,
+							advanceDays: [],
+							consecutiveAgain: { ...ZERO_CONSECUTIVE_AGAIN },
+							origin: 'capture',
+							captureId: input.captureId,
+							version: 1,
+							createdAt: input.at,
+							updatedAt: input.at,
+							serverSeq: 0
+						})
+						.onConflictDoNothing()
+						.returning();
+					let item = inserted[0] ? mapItem(inserted[0]) : null;
+					let created = item !== null;
+					if (!item) {
+						// Carrera con otra creación del mismo sense: se reutiliza.
+						const raced = await tx
+							.select()
+							.from(learnerItems)
+							.where(
+								and(
+									eq(learnerItems.learnerId, learnerId),
+									eq(learnerItems.senseId, input.senseId)
+								)
+							)
+							.limit(1);
+						if (!raced[0]) throw new Error('No se pudo crear el LearnerItem de la captura');
+						item = mapItem(raced[0]);
+						created = false;
+					}
+					let contextAdded = false;
+					if (input.contextText !== null) {
+						const existingCtx = await tx
+							.select({ id: contexts.id })
+							.from(contexts)
+							.where(
+								and(
+									eq(contexts.learnerItemId, item.id),
+									eq(contexts.source, input.captureId)
+								)
+							)
+							.limit(1);
+						if (!existingCtx[0]) {
+							await tx.insert(contexts).values({
+								id: input.newContextId,
+								learnerId,
+								learnerItemId: item.id,
+								kind: 'book',
+								text: input.contextText,
+								source: input.captureId,
+								createdAt: input.at,
+								serverSeq: 0
+							});
+							contextAdded = true;
+						}
+					}
+					return {
+						learnerItemId: item.id,
+						senseId: item.senseId,
+						created,
+						contextAdded,
+						removedItem: false,
+						removedContext: false
+					};
+				}
+
+				// --- Retiro: book_only / low_frequency / high_value sin sense / null ---
+				// Objetivo: ítem del contexto source=captureId; si no, el que tiene
+				// capture_id=captureId; si no, la pista de `captures.learner_item_id`.
+				let target: LearnerItemRecord | null = sourceContext
+					? await readItem(sourceContext.learnerItemId)
+					: null;
+				if (!target) {
+					const byCapture = await tx
+						.select()
+						.from(learnerItems)
+						.where(
+							and(
+								eq(learnerItems.learnerId, learnerId),
+								eq(learnerItems.captureId, input.captureId)
+							)
+						)
+						.limit(1);
+					target = byCapture[0] ? mapItem(byCapture[0]) : null;
+				}
+				if (!target && input.learnerItemIdHint) {
+					const hint = await readItem(input.learnerItemIdHint);
+					if (hint) target = hint;
+				}
+				if (!target) {
+					return {
+						learnerItemId: null,
+						senseId: null,
+						created: false,
+						contextAdded: false,
+						removedItem: false,
+						removedContext: false
+					};
+				}
+				// Contexto de esta captura en el ítem objetivo (puede estar en otro
+				// ítem en el edge high→high; aquí solo cuenta el del objetivo).
+				const targetContextRows = await tx
+					.select()
+					.from(contexts)
+					.where(
+						and(
+							eq(contexts.learnerItemId, target.id),
+							eq(contexts.source, input.captureId)
+						)
+					)
+					.limit(1);
+				const targetContext = targetContextRows[0] ?? null;
+				// ¿Otro contexto del ítem con source distinto de captureId (incluido null)?
+				const otherContexts = await tx
+					.select({ id: contexts.id })
+					.from(contexts)
+					.where(
+						and(
+							eq(contexts.learnerItemId, target.id),
+							or(isNull(contexts.source), ne(contexts.source, input.captureId))
+						)
+					)
+					.limit(1);
+				const attemptCountRows = await tx
+					.select({ total: count() })
+					.from(attempts)
+					.where(
+						and(eq(attempts.learnerId, learnerId), eq(attempts.learnerItemId, target.id))
+					);
+				const attemptCount = Number(attemptCountRows[0]?.total ?? 0);
+				const logCountRows = await tx
+					.select({ total: count() })
+					.from(reviewLogs)
+					.where(eq(reviewLogs.learnerItemId, target.id));
+				const logCount = Number(logCountRows[0]?.total ?? 0);
+				// Si content nos dio una pista de OTRO ítem (edge high→high: su
+				// `captures.learner_item_id` apunta a B y el contexto está en A), su
+				// comprobación de "otra captura referencia el objetivo" se hizo sobre
+				// B, no sobre A: conservador, no se borra A (solo se retira el contexto).
+				const hintMismatch =
+					input.learnerItemIdHint !== null && input.learnerItemIdHint !== target.id;
+				const deletable =
+					!input.itemReferencedByOtherCapture &&
+					!hintMismatch &&
+					target.captureId === input.captureId &&
+					target.masteryState === 'captured' &&
+					attemptCount === 0 &&
+					logCount === 0 &&
+					otherContexts.length === 0;
+				if (deletable) {
+					const hadContext = targetContext !== null;
+					// Cascada: contexts (y review_logs/attempts, que aquí son 0).
+					await tx
+						.delete(learnerItems)
+						.where(and(eq(learnerItems.learnerId, learnerId), eq(learnerItems.id, target.id)));
+					return {
+						learnerItemId: null,
+						senseId: null,
+						created: false,
+						contextAdded: false,
+						removedItem: true,
+						removedContext: hadContext
+					};
+				}
+				// Se conserva el ítem (intentos, preexistente, otra captura/contexto):
+				// solo se retira el contexto aportado por esta captura.
+				let removedContext = false;
+				if (targetContext) {
+					await tx
+						.delete(contexts)
+						.where(
+							and(
+								eq(contexts.id, targetContext.id),
+								eq(contexts.learnerId, learnerId)
+							)
+						);
+					removedContext = true;
+				}
+				return {
+					learnerItemId: target.id,
+					senseId: target.senseId,
+					created: false,
+					contextAdded: false,
+					removedItem: false,
+					removedContext
+				};
+			});
+		},
+
+		async listContextsSince(
+			learnerId: string,
+			cursor: number,
+			limit: number
+		): Promise<LearnerContextRecord[]> {
+			const rows = await db
+				.select()
+				.from(contexts)
+				.where(and(eq(contexts.learnerId, learnerId), gt(contexts.serverSeq, cursor)))
+				.orderBy(asc(contexts.serverSeq))
+				.limit(Math.min(501, Math.max(1, limit)));
+			return rows.map(mapContext);
 		}
 	};
 }

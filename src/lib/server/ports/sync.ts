@@ -98,10 +98,21 @@ export interface SyncPullResult {
 	 * el servicio real siempre la incluye (aunque sea `[]`).
 	 */
 	captures?: unknown[];
+	/**
+	 * H-303: contextos propios cambiados (`server_seq > cursor`); `book` con su
+	 * texto solo para el dueño. Opcional por compatibilidad con dobles; el
+	 * servicio real siempre lo incluye (aunque sea `[]`).
+	 */
+	contexts?: unknown[];
 	estimates: unknown;
 	contentVersion: string | null;
 	/** H-205 PR3: hora del servidor (marcador offline del cliente). */
 	serverTime: string;
+}
+
+export interface SyncContextsDelta {
+	contexts: SyncSeqRow[];
+	hasMore: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -115,6 +126,8 @@ export interface SyncCaptureFields {
 	triageFinal?: 'high_value' | 'low_frequency' | 'book_only' | null;
 	chunkAccepted?: boolean | null;
 	proposedChunk?: string | null;
+	/** H-303: acepción elegida (UUID|null); content la guarda con LWW. */
+	senseId?: string | null;
 }
 
 /** `capture.created` ya normalizado (id UUID v7 del cliente; fechas efectivas). */
@@ -234,6 +247,11 @@ export interface SyncLearnerGateway {
 		learnerId: string,
 		options: { cursor: number; limit: number }
 	): Promise<SyncAttemptsDelta>;
+	/** H-303: contextos propios con `server_seq > cursor` (`book` privado). */
+	listChangedContexts(
+		learnerId: string,
+		options: { cursor: number; limit: number }
+	): Promise<SyncContextsDelta>;
 	/** H-205 PR3: intentos pending en orden (`occurred_at`, `id`). */
 	listPendingAttempts(
 		learnerId: string,
