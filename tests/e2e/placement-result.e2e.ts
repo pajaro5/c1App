@@ -521,20 +521,26 @@ test.describe('H-108 · PlacementResult provisional y Today', () => {
       page.getByText('Block 1 is complete. Your starting point and plan are ready.', {
         exact: true,
       }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     await expect(
       page.getByRole('progressbar', { name: 'Assessment progress', exact: true }),
     ).toHaveAttribute('aria-valuenow', '1');
     await expect(page.getByRole('link', { name: 'Continue block 1', exact: true })).toHaveCount(0);
-    const viewResult = page.getByRole('link', { name: 'View your starting point', exact: true });
-    await expect(viewResult).toHaveAttribute('href', '/app/placement/result');
-    await expect(page.getByText('Later', { exact: true })).toHaveCount(2);
+    const block2Cta = page.locator('#placement-block2-cta');
+    await expect(block2Cta).toHaveText('Start Block 2');
+    await expect(block2Cta).toHaveAttribute('href', '/app/placement/stage2');
+    await expect(block2Cta).toHaveAttribute('data-block', 'block2');
+    await expect(page.getByText('In progress', { exact: true })).toBeVisible();
+    await expect(page.getByText('Later', { exact: true })).toHaveCount(1);
+    await expect(
+      page.getByRole('link', { name: 'View your starting point', exact: true }),
+    ).toHaveCount(0);
     await expect(page.getByText('Next: Use of English and Reading stage 1 (coming next).')).toHaveCount(
       0,
     );
 
     // Vuelta al resultado y CTA "Start my plan" → Today.
-    await viewResult.click();
+    await page.goto('/app/placement/result');
     await expect(page).toHaveURL(/\/app\/placement\/result$/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Your starting point', exact: true }),

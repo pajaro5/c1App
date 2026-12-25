@@ -480,7 +480,7 @@
       },
       "tags": {
         "block1": ["UoE Parts 1–4", "Reading Part 5"],
-        "block2": ["UoE Parts 1–4", "Reading Parts 5, 7", "Listening Parts 1, 3"],
+        "block2": ["UoE Parts 1–4", "Reading Part 5", "Listening Parts 1, 3"],
         "block3": ["Writing Part 1", "Speaking Parts 2, 4"]
       },
       "statusDone": "Done",
@@ -492,6 +492,12 @@
       "blockComplete": "Block 1 is complete. Your starting point and plan are ready.",
       "complete": "Block 1 is complete. Your starting point is saved.",
       "viewResult": "View your starting point",
+      "block2": {
+        "start": "Start Block 2",
+        "continue": "Continue Block 2",
+        "review": "Review Block 2",
+        "continueBlock3": "Continue to Block 3"
+      },
       "accountCta": "Go to your account",
       "accountLink": "Account",
       "pauseNote": "You can stop anytime and continue where you left off."
@@ -580,6 +586,64 @@
         "phrasalFallback": "We'll start your phrasal verbs with the most common ones.",
         "accountCta": "Go to your account",
         "backCta": "Back to your starting point"
+      }
+    },
+    "stage2": {
+      "eyebrow": "Block 2 · Stage 2",
+      "title": "Stage 2 · Use of English and Reading",
+      "intro": "The second stage of Use of English and Reading. There is no pass or fail.",
+      "progressLabel": "Stage 2 progress",
+      "partCount": "{current} of {total} parts",
+      "back": "Back",
+      "pause": "Pause",
+      "passageLabel": "Text",
+      "optionsLabel": "Choose the best answer",
+      "answerLabel": "Your answer",
+      "save": "Save and continue",
+      "saving": "Saving your answers…",
+      "errors": {
+        "save": "We couldn't save your answers. Try again.",
+        "stale": "This part changed. Reload the page and try again.",
+        "generic": "We couldn't save your answers. Try again."
+      }
+    },
+    "listening": {
+      "eyebrow": "Block 2 · Listening",
+      "title": "Listening",
+      "reviewTitle": "Listening review",
+      "intro": "You'll hear each extract twice at most. Listen first, then answer.",
+      "reviewIntro": "You can now read the transcript and play each extract again at your own speed. This does not change your answers.",
+      "progressLabel": "Listening progress",
+      "extractCount": "{current} of {total}",
+      "playFirst": "Play extract",
+      "playAgain": "Play again",
+      "noPlays": "No plays left",
+      "playsLeft": "Plays left: {n}",
+      "onePlayLeft": "1 play left",
+      "noPlaysLeft": "No plays left",
+      "note": "Listen and choose the best answer. The transcript is not shown during the block; you can read it after you submit.",
+      "offline": "Audio needs a connection.",
+      "tryAgain": "Try again",
+      "submit": "Save and continue",
+      "saving": "Saving your answers…",
+      "transcriptTitle": "Transcript",
+      "playbackSpeed": "Playback speed",
+      "back": "Back",
+      "speed075": "0.75×",
+      "speed1": "1×",
+      "speed125": "1.25×",
+      "reviewSaved": "Block 2 saved.",
+      "continueBlock3": "Continue to Block 3",
+      "readOnly": "Your answer, read-only",
+      "savedAnswer": "Saved.",
+      "savingAnswer": "Saving…",
+      "answerError": "We couldn't save your answer. Try again.",
+      "submitError": "We couldn't submit this extract. Try again.",
+      "errors": {
+        "save": "We couldn't save your answers. Try again.",
+        "audio": "Audio needs a connection.",
+        "audioGeneric": "We couldn't play this extract. Try again.",
+        "generic": "We couldn't save your answers. Try again."
       }
     },
     "stage1": {

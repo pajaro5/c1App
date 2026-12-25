@@ -183,6 +183,12 @@ export interface PlacementEstimateInput {
 	stage1Sections?: Partial<Record<Stage1ScoreSection, PlacementSectionMarks>> | null;
 	/** Fin de la etapa 1 (occurred_at de la observación). */
 	stage1CompletedAt?: Date | null;
+	/**
+	 * H-401: observaciones extra del bloque 2 (etapa 2 σ9 en reading/UoE,
+	 * Listening σ12); se añaden a las de etapa 1 para recalcular las 5
+	 * estimaciones. Sin esto el cálculo de H-107/H-108 no cambia.
+	 */
+	extraObservations?: Partial<Record<EstimateSkill, EstimateObservation[]>> | null;
 }
 
 /**
@@ -216,6 +222,10 @@ export function computePlacementEstimates(
 					source: 'placement'
 				});
 			}
+		}
+
+		if (input.extraObservations?.[skill]?.length) {
+			observations.push(...input.extraObservations[skill]);
 		}
 
 		const kalman = kalmanEstimate({ mean: priorScore, sd: priorSigma }, observations);

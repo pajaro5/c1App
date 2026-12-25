@@ -95,6 +95,12 @@ function copyValidatedContent(): string {
 			path.join(dir, 'placement', entry)
 		);
 	}
+	// H-401: el validador de listening comprueba que el audio C-02 existe.
+	fs.cpSync(
+		path.join(CONTENT_DIR, 'placement', 'audio'),
+		path.join(dir, 'placement', 'audio'),
+		{ recursive: true }
+	);
 	for (const entry of fs.readdirSync(path.join(CONTENT_DIR, 'phave', 'encounters'))) {
 		if (!/^band-\d+\.yaml$/.test(entry)) continue;
 		fs.copyFileSync(

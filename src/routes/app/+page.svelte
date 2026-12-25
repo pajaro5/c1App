@@ -10,6 +10,7 @@
   import ReadingNow from '$lib/components/reading/ReadingNow.svelte';
   import { copy, formatMessage } from '$lib/i18n';
   import type { PlacementNextStep, PlacementStartData } from '$lib/components/placement/types';
+  import type { PlacementBlock2Hub } from '$lib/components/placement/types';
   import type { ReadingActionResult, ReadingData } from '$lib/components/reading/types';
 
   // Contrato con src/routes/app/+page.server.ts (placement-dev + content-dev):
@@ -48,7 +49,37 @@
         : resolve('/app/placement/stage1')
   );
 
-  const blocks = $derived([
+  // H-401 · bloque 2 (Stage 2 → Listening → review) y CTA de bloque 3. El
+  // load añade `placementBlock2`; sin él el hub conserva H-104/H-108 intactos.
+  const block2 = $derived<PlacementBlock2Hub | null>(data.placementBlock2 ?? null);
+  const block2State = $derived(block2?.state ?? null);
+  const block2Done = $derived(
+    block2State === 'review' || completedBlocks >= 2
+  );
+  const block2Current = $derived(
+    block2 !== null && !block2Done && (completedBlocks >= 1 || block2State !== 'not_started')
+  );
+  const block3Current = $derived(completedBlocks >= 2 || block2State === 'review');
+  const block2Label = $derived(
+    block2State === 'review'
+      ? copy.placement.start.block2.review
+      : block2State === 'not_started'
+        ? copy.placement.start.block2.start
+        : copy.placement.start.block2.continue
+  );
+  const block2Href = $derived(
+    resolve((block2?.href ?? '/app/placement/stage2') as '/app')
+  );
+
+  const blocks = $derived<
+    Array<{
+      number: number;
+      title: string;
+      description: string;
+      tags: readonly string[];
+      status: BlockStatus;
+    }>
+  >([
     {
       number: 1,
       title: copy.placement.start.blocks.block1.title,
@@ -61,21 +92,25 @@
       title: copy.placement.start.blocks.block2.title,
       description: copy.placement.start.blocks.block2.description,
       tags: copy.placement.start.tags.block2,
-      status: 'later' as BlockStatus
+      status: block2Done ? 'done' : block2Current ? 'current' : 'later'
     },
     {
       number: 3,
       title: copy.placement.start.blocks.block3.title,
       description: copy.placement.start.blocks.block3.description,
       tags: copy.placement.start.tags.block3,
-      status: 'later' as BlockStatus
+      status: completedBlocks >= 3 ? 'done' : block3Current ? 'current' : 'later'
     }
   ]);
 
   function statusText(status: BlockStatus): string {
     if (status === 'done') return copy.placement.start.statusDone;
     if (status === 'later') return copy.placement.start.statusLater;
-    return nextStep === 'stage1'
+    const inProgress =
+      nextStep === 'stage1' ||
+      nextStep === 'stage2' ||
+      nextStep === 'listening';
+    return inProgress
       ? copy.placement.start.statusInProgress
       : copy.placement.start.statusNow;
   }
@@ -145,6 +180,32 @@
                 {nextStep === 'profile'
                   ? copy.placement.start.startBlock1
                   : copy.placement.start.continueBlock1}
+              </LinkButton>
+            </div>
+          {/if}
+
+          {#if block.number === 2 && block2 && (completedBlocks >= 1 || block2State !== 'not_started')}
+            <div class="block__cta">
+              <LinkButton
+                id="placement-block2-cta"
+                dataBlock="block2"
+                href={block2Href}
+                fullWidth
+              >
+                {block2Label}
+              </LinkButton>
+            </div>
+          {/if}
+
+          {#if block.number === 3 && block3Current}
+            <div class="block__cta">
+              <LinkButton
+                id="placement-block3-cta"
+                dataBlock="block3"
+                href={resolve('/app/placement/writing' as '/app')}
+                fullWidth
+              >
+                {copy.placement.start.block2.continueBlock3}
               </LinkButton>
             </div>
           {/if}
