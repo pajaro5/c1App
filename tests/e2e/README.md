@@ -384,7 +384,30 @@ local para que el enlace del correo abra la app en los tests.
   `content:validate` 22); auth cubre `tests/integration/identity/consents.test.ts`
   (7) y `guards.test.ts` (9, con `privacy_notice` sembrado para los actores que
   pasan la guarda). `c1`/`c1_test` quedan sin filas de consentimiento de
-  cuentas e2e (`c1` conserva solo lo de cuentas no e2e si las hay).
+  cuentas e2e (`c1` conserva solo lo de cuentas no e2e si las hay). En la
+  corrida local completa de H-306 (52 tests, 22,7 min; commit `1ce2616`):
+  **45 passed + 4 skipped + 3 failed**, los 3 ajenos a H-306: `first-encounter`
+  y `h210-audio` test 1 fallan si `c1` tiene audio real (`audio_key` en 287/288
+  fichas, p. ej. tras `pnpm content:audio` en `repo/`; `repo/.data/content-audio`
+  guarda los 288 MP3 reales que QA no toca): ambos esperan el escenario "sin
+  audio" (`#encounter-audio` count 0); y `h205-sync-api` "pull paginado" agotó
+  `waitForStage1Advance` 90 s (flake de latencia del dev server). Tras limpiar
+  `audio_key` en `c1` y reintentar, los 3 pasan en targeted (`first-encounter`
+  32,8 s; `h210-audio` 1 passed; `h205-sync-api` 27,4 s); **es estado de
+  fixture, no regresión**: con audio real en `c1` (lead re-enlaza los 288
+  `audio_key` con `content:audio`, que reutiliza los MP3), `first-encounter` y
+  `h210-audio` test 1 fallan si no se limpia `audio_key` antes (en CI `c1`
+  arranca sin audio). Stopgap de ui (solo shell: `auth` + `wide="reading"` en
+  `/consent/privacy` y `/consent/llm`, `AppShell` en ≥64rem): `h306-consents`
+  targeted **2/2**, `main` **640 px a 1280 y 1920** (aserción en el spec),
+  axe/scroll horizontal 320–1920 y capturas 1280 con `H306_SCREENSHOT_DIR`
+  (`h306-consent-privacy-1280.png`, `h306-consent-llm-1280.png`,
+  `h306-account-consents-1280.png`, `…-active-1280.png`,
+  `…-revoke-confirm-1280.png`; no se commitean). En CI Linux debe dar **48
+  passed + 4 skipped**. `pnpm check` final: svelte-check 0/0, eslint 0,
+  arquitectura **211/0**; `pnpm test`: **83 archivos / 882 tests**; los 154
+  `identity.consent_*` de `public.audit_log` en `c1` son append-only (no se
+  borran; sin PII).
 - H-301: `h301-reading.e2e.ts` (2 tests, ~2,5 min en dev; sin flags ni build)
   añade la sección `#reading-now` de `/app` (solo `completedBlocks >= 1`; orden
   hero → progreso → bloques → CTA → Reading now) con `ReadingNow.svelte`
