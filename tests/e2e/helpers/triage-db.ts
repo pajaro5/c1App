@@ -91,6 +91,15 @@ export async function fetchLearnerItemsForEmail(email: string): Promise<LearnerI
   });
 }
 
+/**
+ * Ítems creados por capturas (`origin='capture'`); excluye los de la evaluación
+ * inicial (`origin='placement'`) que `completeBlock1ToToday` ya siembra.
+ */
+export async function fetchCaptureItemsForEmail(email: string): Promise<LearnerItemRow[]> {
+  const items = await fetchLearnerItemsForEmail(email);
+  return items.filter((item) => item.origin === 'capture');
+}
+
 export interface RuntimeLexicalRow {
   id: string;
   lemma: string;

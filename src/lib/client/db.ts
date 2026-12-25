@@ -35,6 +35,7 @@ import {
   buildCaptureUpdatePayload,
   localCaptureFromDraft,
   reconcileCaptureContexts,
+  selectContextRemovalIds,
   validateCaptureDraft,
   validateCaptureUpdateFields,
   type CaptureChannel,
@@ -818,19 +819,21 @@ export function createDexieSyncStore(userId: string): SyncStore {
               for (const capture of page.captures) {
                 const previous = await db.captures.get(capture.id);
                 const reconciliation = reconcileCaptureContexts(previous, capture);
+                // `source` NO es índice de `contexts` (v3: id, learnerItemId, serverSeq):
+                // un `.where('source')` lanzaría SchemaError. Se seleccionan los ids en
+                // memoria (función pura testeada) y se borran con bulkDelete; los contexts
+                // del ítem borrado caen por la misma selección (cascada lógica en cliente).
+                if (
+                  reconciliation.deleteItemId === null &&
+                  reconciliation.removeSourceContextCaptureId === null
+                ) {
+                  continue;
+                }
+                const allContexts = await db.contexts.toArray();
+                const contextIds = selectContextRemovalIds(allContexts, reconciliation);
+                if (contextIds.length > 0) await db.contexts.bulkDelete(contextIds);
                 if (reconciliation.deleteItemId) {
                   await db.learnerItems.delete(reconciliation.deleteItemId);
-                  await db.contexts
-                    .where('learnerItemId')
-                    .equals(reconciliation.deleteItemId)
-                    .delete();
-                }
-                if (reconciliation.removeSourceContextCaptureId) {
-                  const stale = await db.contexts
-                    .where('source')
-                    .equals(reconciliation.removeSourceContextCaptureId)
-                    .toArray();
-                  if (stale.length > 0) await db.contexts.bulkDelete(stale.map((row) => row.id));
                 }
               }
             }

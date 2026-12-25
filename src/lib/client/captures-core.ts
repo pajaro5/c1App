@@ -345,6 +345,31 @@ export function reconcileCaptureContexts(
 	};
 }
 
+/**
+ * H-303: ids de contextos locales a borrar según la reconciliación anterior.
+ * - `deleteItemId`: todos los contexts de ese ítem (ítem borrado por re-triage).
+ * - `removeSourceContextCaptureId`: contexts con ese `source` (contexto retirado
+ *   de un ítem conservado; `source` NO es índice Dexie, se filtra en memoria).
+ * Función pura: la usa `applyPullPage` y se testea sin IndexedDB.
+ */
+export function selectContextRemovalIds(
+	contexts: ReadonlyArray<{ id: string; learnerItemId?: string | null; source?: string | null }>,
+	reconciliation: CaptureContextReconciliation
+): string[] {
+	const ids = new Set<string>();
+	if (reconciliation.deleteItemId) {
+		for (const context of contexts) {
+			if (context.learnerItemId === reconciliation.deleteItemId) ids.add(context.id);
+		}
+	}
+	if (reconciliation.removeSourceContextCaptureId) {
+		for (const context of contexts) {
+			if (context.source === reconciliation.removeSourceContextCaptureId) ids.add(context.id);
+		}
+	}
+	return [...ids];
+}
+
 /** Captura local nueva (sin glosa ni triage: se completan al sincronizar). */
 export function localCaptureFromDraft(input: {
 	id: string;

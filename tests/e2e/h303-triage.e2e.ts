@@ -15,6 +15,7 @@ import {
   cleanupRuntimeLexical,
   countConfirmedHighValue,
   deleteAllEstimates,
+  fetchCaptureItemsForEmail,
   fetchContextsForEmail,
   fetchLearnerItemsForEmail,
   fetchRuntimeLexical,
@@ -535,7 +536,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
         triageFinal: null,
         triageRulesVersion: 'triage-v1',
       });
-      expect(await fetchLearnerItemsForEmail(email), 'sin ítem al sugerir').toHaveLength(0);
+      expect(await fetchCaptureItemsForEmail(email), 'sin ítem al sugerir').toHaveLength(0);
       expect(await fetchContextsForEmail(email), 'sin contexto al sugerir').toHaveLength(0);
 
       // --- Regla 4 sin C1+: Reading 170 → low/less_common; sin estimaciones → no C1+ ---
@@ -553,7 +554,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       card = cardById(page, id);
       await expect(card).toHaveAttribute('data-triage-suggested', 'low_frequency');
       await expect(card).toHaveAttribute('data-reason', 'less_common');
-      expect(await fetchLearnerItemsForEmail(email), 'low no crea ítem').toHaveLength(0);
+      expect(await fetchCaptureItemsForEmail(email), 'low no crea ítem').toHaveLength(0);
 
       // --- Regla 6: palabra real con glosa y Zipf < 2.5 → low/rare_word ---
       id = await submitManual(page, w6, syntheticSentence);
@@ -566,7 +567,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       await confirmLowOrBook(page, id, 'low_frequency');
       row = await captureRow(page, email, id);
       expect(row).toMatchObject({ triageFinal: 'low_frequency', triageReason: 'rare_word' });
-      expect(await fetchLearnerItemsForEmail(email), 'low no crea ítem').toHaveLength(0);
+      expect(await fetchCaptureItemsForEmail(email), 'low no crea ítem').toHaveLength(0);
 
       // --- Regla 5: desconocida (sin Zipf/glosa) → book_only/book_specific ---
       id = await submitManual(page, syntheticBook, syntheticSentence);
@@ -585,7 +586,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
         learnerItemId: null,
         senseId: null,
       });
-      expect(await fetchLearnerItemsForEmail(email), 'book no crea ítem').toHaveLength(0);
+      expect(await fetchCaptureItemsForEmail(email), 'book no crea ítem').toHaveLength(0);
 
       // --- Regla 2: multi-palabra frecuente 'quiet practice' → useful_chunk high ---
       // Con `llm_transfer` activo, el fake (AI_MODE=fake) propone la selección
@@ -660,7 +661,11 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       card = cardById(page, id);
       await expect(card).toHaveAttribute('data-triage-suggested', 'high_value');
       await expect(card).toHaveAttribute('data-reason', 'useful_chunk');
-      await expect(card.locator('.reader-chunk-proposal')).toContainText(frameChunkText);
+      // El fake normaliza la propuesta (minúsculas); la selección del chunk
+      // conserva el texto del pasaje ("While it is true that").
+      await expect(card.locator('.reader-chunk-proposal')).toContainText(frameChunkText, {
+        ignoreCase: true,
+      });
       await confirmHighPendingFramework(page, id);
       // C-07 high confirmado: triaged (no resolved), sin ítem/contexto/sense.
       await expect(card).not.toHaveAttribute('data-learner-item', /.+/);
@@ -674,7 +679,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
         learnerItemId: null,
         senseId: null,
       });
-      expect(await fetchLearnerItemsForEmail(email), 'C-07 no crea ítem').toHaveLength(0);
+      expect(await fetchCaptureItemsForEmail(email), 'C-07 no crea ítem').toHaveLength(0);
       expect(await fetchContextsForEmail(email), 'C-07 no crea contexto').toHaveLength(0);
       expect(await countConfirmedHighValue(email, seeded.chapterId), 'C-07 cuenta RN-14').toBe(1);
       await expect(page.locator('.reader-overload')).toHaveCount(0);
@@ -703,7 +708,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       await confirmLowOrBook(page, id, 'book_only');
       row = await captureRow(page, email, id);
       expect(row).toMatchObject({ triageFinal: 'book_only', learnerItemId: null, senseId: null });
-      expect(await fetchLearnerItemsForEmail(email), 'sin ítems aún').toHaveLength(0);
+      expect(await fetchCaptureItemsForEmail(email), 'sin ítems aún').toHaveLength(0);
 
       // Captura 2: aceptar → selection = chunk; re-triage regla 1 core_list.
       id = await submitManual(page, material.phaveFirstWord, phaveSentence);
@@ -726,6 +731,10 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       });
 
       // Confirmar high: selector de acepción PHaVE (≥2), ninguna marcada; elegir.
+      // La evaluación inicial (bloque 1) puede haber sembrado ya esa acepción
+      // PHaVE (origin='placement'): entonces el contexto va al ítem existente y
+      // no se crea otro; si no existía, se crea `captured`/`origin='capture'`.
+      const itemsBeforePhave = await fetchLearnerItemsForEmail(email);
       const senseB = await confirmHighWithSelector(page, phaveCaptureB);
       card = cardById(page, phaveCaptureB);
       await expect(card).toHaveAttribute('data-sense-id', senseB);
@@ -742,16 +751,34 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
         senseId: senseB,
         status: 'resolved',
       });
-      expect(row.learnerItemId, 'ítem PHaVE creado').toBeTruthy();
-      let items = await fetchLearnerItemsForEmail(email);
-      expect(items, '1 ítem captured').toHaveLength(1);
-      expect(items[0]).toMatchObject({
-        id: row.learnerItemId,
+      expect(row.learnerItemId, 'ítem PHaVE (nuevo o del repertorio)').toBeTruthy();
+      const phaveItemId = row.learnerItemId!;
+      const allAfterB = await fetchLearnerItemsForEmail(email);
+      const phaveItem = allAfterB.find((item) => item.id === phaveItemId)!;
+      expect(phaveItem, 'ítem de la acepción elegida').toMatchObject({
+        id: phaveItemId,
         senseId: senseB,
-        masteryState: 'captured',
-        origin: 'capture',
-        captureId: phaveCaptureB,
       });
+      const phaveCreated = !itemsBeforePhave.some((item) => item.id === phaveItemId);
+      if (phaveCreated) {
+        expect(phaveItem, 'ítem PHaVE nuevo').toMatchObject({
+          masteryState: 'captured',
+          origin: 'capture',
+          captureId: phaveCaptureB,
+        });
+      } else {
+        expect(phaveItem.captureId, 'ítem preexistente: capture_id null').toBeNull();
+        expect(phaveItem.origin, 'ítem preexistente no es de captura').not.toBe('capture');
+      }
+      expect(
+        allAfterB.filter((item) => item.senseId === senseB),
+        'una sola ficha por acepción',
+      ).toHaveLength(1);
+      let items = await fetchCaptureItemsForEmail(email);
+      expect(
+        items,
+        phaveCreated ? 'ítem PHaVE capturado' : 'PHaVE ya en repertorio (sin ítem captured)',
+      ).toHaveLength(phaveCreated ? 1 : 0);
       let contextsRows = await fetchContextsForEmail(email);
       expect(contextsRows, '1 contexto book').toHaveLength(1);
       expect(contextsRows[0]).toMatchObject({
@@ -785,10 +812,20 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
         senseId: senseB,
         status: 'resolved',
       });
-      expect(row.learnerItemId, 'mismo ítem reutilizado').toBe(items[0]!.id);
-      items = await fetchLearnerItemsForEmail(email);
-      expect(items, 'no duplica ítem').toHaveLength(1);
-      expect(items[0]!.captureId, 'capture_id sigue siendo la captura que creó el ítem').toBe(phaveCaptureB);
+      expect(row.learnerItemId, 'mismo ítem reutilizado').toBe(phaveItemId);
+      items = await fetchCaptureItemsForEmail(email);
+      expect(items, 'no duplica ítem').toHaveLength(phaveCreated ? 1 : 0);
+      const itemAfterC = (await fetchLearnerItemsForEmail(email)).find(
+        (item) => item.id === phaveItemId,
+      )!;
+      expect(
+        (await fetchLearnerItemsForEmail(email)).filter((item) => item.senseId === senseB),
+        'sigue habiendo una sola ficha de la acepción',
+      ).toHaveLength(1);
+      expect(
+        itemAfterC.captureId,
+        phaveCreated ? 'capture_id sigue siendo la captura que creó el ítem' : 'preexistente: null',
+      ).toBe(phaveCreated ? phaveCaptureB : null);
       contextsRows = await fetchContextsForEmail(email);
       expect(contextsRows, 'contexto añadido al ítem existente').toHaveLength(2);
       expect(contextsRows.map((context) => context.source).sort()).toEqual(
@@ -828,8 +865,9 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       expect(runtime[0]!.senseId, 'sense runtime').toBe(row.senseId);
       expect(runtime[0]!.definition, 'definición = glosa C-11').toBeTruthy();
       const reluctantSense = row.senseId;
-      items = await fetchLearnerItemsForEmail(email);
-      expect(items, '2 ítems (PHaVE + runtime)').toHaveLength(2);
+      const captureBase = phaveCreated ? 1 : 0;
+      items = await fetchCaptureItemsForEmail(email);
+      expect(items, 'ítems capture (PHaVE si es nuevo + runtime)').toHaveLength(captureBase + 1);
       const reluctantItem = items.find((item) => item.id === row.learnerItemId)!;
       expect(reluctantItem).toMatchObject({
         senseId: reluctantSense,
@@ -860,8 +898,8 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
         senseId: null,
         status: 'resolved',
       });
-      items = await fetchLearnerItemsForEmail(email);
-      expect(items, 'ítem prístino borrado').toHaveLength(1);
+      items = await fetchCaptureItemsForEmail(email);
+      expect(items, 'ítem prístino borrado').toHaveLength(captureBase);
       contextsRows = await fetchContextsForEmail(email);
       expect(contextsRows, 'contexto retirado').toHaveLength(2);
       runtime = await fetchRuntimeLexical('reluctant');
@@ -877,8 +915,8 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
         status: 'resolved',
       });
       expect(row.learnerItemId).toBeTruthy();
-      items = await fetchLearnerItemsForEmail(email);
-      expect(items, 'ítem recreado; sin duplicar').toHaveLength(2);
+      items = await fetchCaptureItemsForEmail(email);
+      expect(items, 'ítem recreado; sin duplicar').toHaveLength(captureBase + 1);
       const recreated = items.find((item) => item.id === row.learnerItemId)!;
       expect(recreated).toMatchObject({
         senseId: reluctantSense,
@@ -984,7 +1022,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
         senseId: null,
         status: 'resolved',
       });
-      expect((await fetchLearnerItemsForEmail(email)).some((item) => item.id === glanceItem), 'ítem prístino borrado').toBe(false);
+      expect((await fetchCaptureItemsForEmail(email)).some((item) => item.id === glanceItem), 'ítem prístino borrado').toBe(false);
       expect((await fetchContextsForEmail(email)).filter((context) => context.source === glancedId), 'contexto retirado').toHaveLength(0);
       expect(await fetchRuntimeLexical('glance'), 'acepción runtime se conserva').toHaveLength(1);
 
@@ -997,7 +1035,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       row = await captureRow(page, email, glancedId);
       expect(row.triageFinal).toBe('high_value');
       expect(row.learnerItemId).toBeTruthy();
-      const regeneratedItems = await fetchLearnerItemsForEmail(email);
+      const regeneratedItems = await fetchCaptureItemsForEmail(email);
       expect(regeneratedItems.filter((item) => item.senseId === row.senseId), 'ítem recreado').toHaveLength(1);
       expect((await fetchContextsForEmail(email)).filter((context) => context.source === glancedId), 'contexto recreado').toHaveLength(1);
       expect(await fetchRuntimeLexical('glance'), 'sin duplicar lexical runtime').toHaveLength(1);
@@ -1068,7 +1106,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
         senseId: null,
         status: 'triaged',
       });
-      expect(await fetchLearnerItemsForEmail(emailC), 'offline no crea ítem').toHaveLength(0);
+      expect(await fetchCaptureItemsForEmail(emailC), 'offline no crea ítem').toHaveLength(0);
       expect(await fetchContextsForEmail(emailC), 'offline no crea contexto').toHaveLength(0);
 
       // Confirmar offline: encola capture.updated; en BD no se aplica hasta online.
@@ -1077,7 +1115,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       await card.locator('.reader-triage-option[data-triage="high_value"]').click();
       await pageC.waitForTimeout(800);
       expect((await fetchCapturesForEmail(emailC)).find((entry) => entry.id === offlineId)?.triageFinal, 'sin aplicar offline').toBeNull();
-      expect(await fetchLearnerItemsForEmail(emailC), 'sin ítem offline').toHaveLength(0);
+      expect(await fetchCaptureItemsForEmail(emailC), 'sin ítem offline').toHaveLength(0);
       await contextC.setOffline(false);
       await expect(card).toHaveAttribute('data-triage-final', 'high_value', { timeout: 30_000 });
       await expect(card).toHaveAttribute('data-capture-status', 'resolved', { timeout: 30_000 });
@@ -1093,7 +1131,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       expect(row.senseId).toBeTruthy();
       const curiousItem = row.learnerItemId!;
       const curiousSense = row.senseId!;
-      let items = await fetchLearnerItemsForEmail(emailC);
+      let items = await fetchCaptureItemsForEmail(emailC);
       expect(items).toHaveLength(1);
       expect(items[0]).toMatchObject({
         id: curiousItem,
@@ -1135,7 +1173,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       });
       expect(row.learnerItemId, 'mismo ítem reutilizado').toBe(curiousItem);
       expect(row.senseId).toBe(curiousSense);
-      items = await fetchLearnerItemsForEmail(emailC);
+      items = await fetchCaptureItemsForEmail(emailC);
       expect(items, 'sin duplicar ítem').toHaveLength(1);
       expect(items[0]!.captureId, 'capture_id sigue siendo la primera captura').toBe(offlineId);
       ctxRows = await fetchContextsForEmail(emailC);

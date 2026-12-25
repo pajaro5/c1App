@@ -67,6 +67,15 @@ let activeRole: string | null = null;
 let userId: string | null = null;
 let store: SyncStore | null = null;
 let running: Promise<void> | null = null;
+/**
+ * H-303: si `requestSync()` llega mientras hay un run en curso, se encola UN
+ * rerun al terminar (p. ej. `sendTriage` encola `capture.updated` durante la
+ * fase de pull del run anterior). Sin esto, la mutación quedaba en outbox hasta
+ * el siguiente disparador (5 min / recarga) y el estado optimista no se
+ * confirmaba. El rerun solo ocurre si el run terminó en `synced` (`doSync`
+ * devuelve true); en retry/offline/expired/revoked ya hay su propio manejo.
+ */
+let queuedSync = false;
 let retryAttempt = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let intervalTimer: ReturnType<typeof setInterval> | null = null;
@@ -492,17 +501,18 @@ export async function refreshOfflineBundle(): Promise<void> {
   }
 }
 
-async function doSync(): Promise<void> {
+/** Devuelve true si el run terminó en `synced` (para decidir el rerun encolado). */
+async function doSync(): Promise<boolean> {
   if (!booted || bootOffline || !store || !userId || activeRole !== 'learner') {
     const ready = await boot();
-    if (!ready) return;
+    if (!ready) return false;
   }
-  if (!store || !userId) return;
+  if (!store || !userId) return false;
 
   resetRetry();
   if (!isOnline()) {
     await refreshFromDb({ state: 'offline', error: null });
-    return;
+    return false;
   }
 
   // Si quedó un cierre de sesión offline pendiente de revocar, se atiende antes
@@ -511,7 +521,7 @@ async function doSync(): Promise<void> {
     const signedOut = await processPendingRevokeForIdentity(userId);
     if (signedOut) {
       if (window.location.pathname !== '/sign-in') window.location.assign('/sign-in');
-      return;
+      return false;
     }
   }
 
@@ -531,11 +541,11 @@ async function doSync(): Promise<void> {
       await refreshFromDb({ state: 'synced', error: null });
       // Refresca el bundle offline (cola/fichas/Today) tras sincronizar.
       void refreshOfflineBundle();
-      return;
+      return true;
     }
     case 'offline': {
       await refreshFromDb({ state: 'offline', error: null });
-      return;
+      return false;
     }
     case 'expired': {
       // La cola y la base se conservan; al volver a entrar con la misma cuenta
@@ -557,11 +567,11 @@ async function doSync(): Promise<void> {
         lastSyncAt: counts.lastSyncAt,
         error: null
       });
-      return;
+      return false;
     }
     case 'revoked': {
       await handleRevoked();
-      return;
+      return false;
     }
     case 'retry': {
       retryAttempt += 1;
@@ -570,7 +580,7 @@ async function doSync(): Promise<void> {
         error: result.error
       });
       scheduleRetry();
-      return;
+      return false;
     }
     case 'error': {
       if (result.error === 'forbidden' || result.error === 'client') {
@@ -581,19 +591,33 @@ async function doSync(): Promise<void> {
         await refreshFromDb({ state: 'error', error: result.error });
         scheduleRetry();
       }
-      return;
+      return false;
     }
   }
 }
 
-/** Un intento de sincronización; si ya hay uno en curso, devuelve el mismo. */
+/**
+ * Un intento de sincronización; si ya hay uno en curso, devuelve el mismo y
+ * **encola un rerun** al terminar (H-303). El rerun se hace si el run terminó
+ * en `synced` y llegó alguna petición mientras tanto; así `updateCaptureOffline`
+ * + `requestSync()` durante la fase de pull del run anterior se sube sin
+ * esperar al siguiente disparador. Varias peticiones se agrupan en un rerun.
+ */
 export function requestSync(): Promise<void> {
-  if (running) return running;
+  if (running) {
+    queuedSync = true;
+    return running;
+  }
   running = (async () => {
     try {
-      await doSync();
+      let synced = false;
+      do {
+        queuedSync = false;
+        synced = await doSync();
+      } while (queuedSync && synced);
     } finally {
       running = null;
+      queuedSync = false;
     }
   })();
   return running;
@@ -737,6 +761,7 @@ export function stopSyncControllerForTests(): void {
   }
   started = false;
   running = null;
+  queuedSync = false;
   clearIdentityInMemory();
   syncStatus.set({ ...syncStatus.get(), state: 'idle' });
 }

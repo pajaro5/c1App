@@ -377,8 +377,8 @@ applyCaptureTriage(learnerId, {
   `listChapterCaptures` las devuelve). Al aceptar chunk, la UI envía
   `chunkAccepted:true` y **espera al pull** para `selection`/lemma/gloss/zipf/
   sense (content recalcula).
-- **Tests**: `tests/integration/learner/contexts.test.ts` (16; ensure/retiro/
-  reglas/flag/high→high/pull/reset/validación);
+- **Tests**: `tests/integration/learner/contexts.test.ts` (18; ensure/retiro/
+  des-confirmar/reglas/flag/hintMismatch/high→high/pull/reset/validación);
   `tests/integration/sync/contexts.test.ts` (pull real con learner real, A/B,
   delta); `tests/integration/sync/h303-contexts-content.test.ts` (cadena real
   content→learner→pull: offline→triaged, confirmar→captured+contexto, retiro
@@ -387,6 +387,29 @@ applyCaptureTriage(learnerId, {
   (H-302 real actualizado a `triaged`); unit `captures-core` (senseId +
   `reconcileCaptureContexts`), `captures-pull` (contexts en pull/pulled/retry);
   e2e: QA (task-88).
+
+### Cliente: carrera `requestSync` y reconciliación sin índice `source`
+
+- **`requestSync()` con run en curso** (`src/lib/client/sync.ts`): si llega una
+  petición mientras hay un sync en curso, marca `queuedSync` y devuelve el run
+  actual; al terminar, **si el run fue `synced`**, re-ejecuta `doSync()` (varias
+  peticiones se agrupan en un solo rerun; en retry/offline/expired/revoked/error
+  no hay rerun inmediato: ya tienen su manejo). `doSync()` devuelve `true` solo
+  en `synced`. Sin esto, `updateCaptureOffline` + `requestSync()` durante la
+  fase de pull del run anterior dejaba el `capture.updated` en outbox hasta el
+  siguiente disparador y el estado optimista no se confirmaba (e2e `h303` A).
+  `Reader.svelte` añade además `flushCaptureUpdate(captureId)` (espera run,
+  comprueba outbox, pide otro hasta 4) como defensa. Cubierto por QA (e2e H-303
+  A + `h205-sync-client`).
+- **Reconciliación de contexts sin índice `source`**: `contexts` v3 se indexa
+  por `id, learnerItemId, serverSeq`; `source` **no** es índice. `applyPullPage`
+  selecciona ids con la función pura `selectContextRemovalIds(contexts,
+  reconciliation)` (por `learnerItemId` del ítem borrado o por `source` del
+  contexto retirado) y `bulkDelete`; nunca usa `.where('source')` (lanzaría
+  `SchemaError` y dejaría el pull sin aplicar). Test unit en
+  `tests/unit/captures/captures-core.test.ts` (ítem conservado → solo
+  `source=captureId`; ítem borrado → todos los suyos; otros ítems intactos).
+  No se añadió índice ni bump de v3.
 
 ### Deudas H-303
 

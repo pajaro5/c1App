@@ -12,6 +12,7 @@ import {
 	normalizeCaptureSentence,
 	normalizeCaptureSelection,
 	reconcileCaptureContexts,
+	selectContextRemovalIds,
 	validateCaptureDraft,
 	validateCaptureUpdateFields,
 	type CaptureUpdateFields
@@ -334,5 +335,59 @@ describe('H-302 · captures-core (cliente)', () => {
 				senseId: null
 			})
 		).toEqual({ deleteItemId: null, removeSourceContextCaptureId: null });
+	});
+
+	it('H-303: selección de contexts locales a borrar (por source=captureId con ítem conservado / por ítem borrado)', () => {
+		const itemA = 'item-a';
+		const itemB = 'item-b';
+		const cap1 = 'cap-1';
+		const cap2 = 'cap-2';
+		const contexts = [
+			{ id: 'ctx-a-cap1', learnerItemId: itemA, source: cap1 }, // contexto de esta captura en el ítem conservado
+			{ id: 'ctx-a-now-you', learnerItemId: itemA, source: 'now_you' }, // otro contexto del ítem conservado
+			{ id: 'ctx-a-null', learnerItemId: itemA, source: null }, // otro contexto (source null)
+			{ id: 'ctx-b-cap2', learnerItemId: itemB, source: cap2 }, // otro ítem/captura (no se toca)
+			{ id: 'ctx-b-cap1', learnerItemId: itemB, source: cap1 } // mismo source en otro ítem (se va con source)
+		];
+
+		// Ítem conservado (tenía intentos/preexistía): solo se borra el context source=captureId.
+		const kept = reconcileCaptureContexts(
+			{ learnerItemId: itemA },
+			{ id: cap1, learnerItemId: itemA, triageFinal: 'book_only', senseId: null }
+		);
+		expect(kept).toEqual({ deleteItemId: null, removeSourceContextCaptureId: cap1 });
+		expect(selectContextRemovalIds(contexts, kept).sort()).toEqual(['ctx-a-cap1', 'ctx-b-cap1']);
+		// El ítem NO se borra: la selección no incluye contexts de otros sources.
+		expect(selectContextRemovalIds(contexts, kept)).not.toContain('ctx-a-now-you');
+		expect(selectContextRemovalIds(contexts, kept)).not.toContain('ctx-a-null');
+		expect(selectContextRemovalIds(contexts, kept)).not.toContain('ctx-b-cap2');
+
+		// Ítem borrado por re-triage (prístino): todos sus contexts caen; los del otro ítem se quedan.
+		const deleted = reconcileCaptureContexts(
+			{ learnerItemId: itemA },
+			{ id: cap1, learnerItemId: null, triageFinal: 'book_only', senseId: null }
+		);
+		expect(deleted).toEqual({ deleteItemId: itemA, removeSourceContextCaptureId: null });
+		// Orden-independiente (el orden de `.sort()` con locale/ICU no es contrato).
+		const removedIds = selectContextRemovalIds(contexts, deleted);
+		expect(removedIds).toHaveLength(3);
+		expect(new Set(removedIds)).toEqual(new Set(['ctx-a-cap1', 'ctx-a-null', 'ctx-a-now-you']));
+		expect(removedIds).not.toContain('ctx-b-cap2');
+		expect(removedIds).not.toContain('ctx-b-cap1');
+
+		// Sin cambios que aplicar: no se borra nada.
+		expect(
+			selectContextRemovalIds(contexts, {
+				deleteItemId: null,
+				removeSourceContextCaptureId: null
+			})
+		).toEqual([]);
+		// Pull de alta (sin previa): reconciliación vacía.
+		expect(
+			selectContextRemovalIds(contexts, {
+				deleteItemId: null,
+				removeSourceContextCaptureId: null
+			})
+		).toEqual([]);
 	});
 });
