@@ -161,8 +161,8 @@ workflow_dispatch (manual; un push a main no despliega)
   rúbricas, prompts de evaluación, scoring y schema de salida (50 archivos) y
   los expone en runtime con `getContent().evaluation`; **no hay migración ni
   import de anclas en H-410** (`evaluacion.md` §10 `content.anchors` queda
-  diferido). `content:validate` pasa a **79** archivos (27 base/R1/R2/C-07 + 50
-  de H-410 + 2 de H-304). El runner `pnpm calibrate`/adaptador DeepSeek, el gate y
+  diferido). `content:validate` pasa a **80** archivos (27 base/R1/R2/C-07 + 50
+  de H-410 + 2 de H-304 + 1 de H-411). El runner `pnpm calibrate`/adaptador DeepSeek, el gate y
   `/admin` son de auth/ui; la calibración real y la referencia externa §6.4 con
   `writing-v2`/DeepSeek quedan **pendientes de `DEEPSEEK_API_KEY`** (con
   `AI_MODE=fake` no se llama a DeepSeek). Mientras no exista ese check vigente,
@@ -171,7 +171,7 @@ workflow_dispatch (manual; un push a main no despliega)
   `content/anchors/README.md` y `src/lib/server/modules/content/README.md`
   H-410). Sin textos de Cambridge en el repo: solo enlaces/notas/bandas.
 - **Ficha de primer encuentro de capturas (H-304):** content añade prompt y
-  schema `capture-card-v1` (79 archivos en `content:validate`) y la API
+  schema `capture-card-v1` (80 archivos en `content:validate` con H-411) y la API
   `getContent().captureCards`; **no hay migración content** (se reutiliza
   `content.encounter_cards` con `sense_id` runtime, `source='ai'`,
   `status='unreviewed'` y SIN frase del libro). Generación worker-first: job
@@ -184,6 +184,15 @@ workflow_dispatch (manual; un push a main no despliega)
   `capture_card_generations`. La frase del libro nunca va al LLM, job, ficha
   compartida, logs ni auditoría. Detalle en `src/lib/server/modules/content/README.md`
   §H-304.
+- **Evaluación Writing asíncrona y feedback (H-411):** content añade el schema
+  `writing-feedback-v1` (80 archivos en `content:validate`) y la API
+  `getContent().evaluation.validateWritingOutput`/`writingFeedback`; **no hay
+  prompt nuevo ni recalibración** (`writing-eval-v1`/`eval-output-v1`/
+  `writing-v2` intactos) y **no hay migración content**. Auth añade migración
+  `0021` (assessment: evaluations + self-assessment) y el worker
+  `pnpm worker -- --writing-evaluations --once`; `content:validate` sigue sin
+  necesitar seed ni variables nuevas. Detalle en
+  `src/lib/server/modules/content/README.md` §H-411.
 
 ## 2. Secretos y variables de GitHub Actions
 

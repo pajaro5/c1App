@@ -1,4 +1,12 @@
-# `content/schemas/` · esquemas JSON de salida de la evaluación (H-410)
+# `content/schemas/` · esquemas JSON de salida de la evaluación (H-410) y del feedback de Writing (H-411)
+
+- `writing-feedback-v1.json` — **schema de la vista de feedback de Writing**
+  (`evaluacion.md` §7/§12, H-411). No es una salida del LLM ni se persiste: la
+  compone `getContent().evaluation.writingFeedback` desde `eval-output-v1` +
+  texto del alumno + rúbrica `writing-v2` (citas con offsets UTF-16, bandas
+  omitidas sin evidencia, strength/≤2 mejoras, Why this band?, labels/σ). Lo
+  valida `content:validate` (campos, sin texto del alumno/PII, why con
+  `describedBand`/`nextStep`/`nextBand`, sin `nextBandNextStep`).
 
 - `capture-card-v1.json` — **schema JSON de la ficha de primer encuentro generada
   para una captura sin ficha** (`primer-encuentro.md` §6, H-304). Campos §5.1

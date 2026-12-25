@@ -578,6 +578,7 @@ function loadRubrics(state: InternalState): void {
 				status,
 				text: renderRubricText(data),
 				criteria: criteria,
+				zero: nonEmpty(isRecord(data.scale) ? data.scale.zero : null),
 				raw: loaded.text,
 				digest: sha256Hex(loaded.text)
 			},

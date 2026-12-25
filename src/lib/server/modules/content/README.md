@@ -125,12 +125,13 @@ Decisiones:
 
 Alcance R1/R2 (C-01, C-02 placement, C-03, tareas guiadas de H-108, práctica de
 H-203, C-08 de H-207, avisos de H-208, textos legales de H-306/#231, C-07 de
-H-305, **C-04/evaluación de H-410** y **ficha de captura de H-304**), **79
+H-305, **C-04/evaluación de H-410**, **ficha de captura de H-304** y **feedback Writing de H-411**), **80
 archivos por defecto** (12 + 6 bandas C-08 + 3 C-07 + 2 de notifications + 4
 legales: v1 registro + v2 vigente + **50 de H-410**: 40 anclas +
 `writing/tasks.yaml` + 2 external + 3 rúbricas + 2 prompts de evaluación +
 `scoring/conversion-v1.yaml` + `schemas/eval-output-v1.json` + **2 de H-304**:
-`prompts/capture-card-v1.md` y `schemas/capture-card-v1.json`):
+`prompts/capture-card-v1.md` y `schemas/capture-card-v1.json` + **1 de H-411**:
+`schemas/writing-feedback-v1.json`):
 - C-07 (H-305): `content/functions/frames.yaml` (40 marcos = 10 funciones × 4,
   2+2 olas, `use` obligatorio RN-95, `register`, `detect`/`structure`),
   `content/grammar/structures.yaml` (19 estructuras; 3 de cohesión; grupos
@@ -138,7 +139,8 @@ legales: v1 registro + v2 vigente + **50 de H-410**: 40 anclas +
   regex). Mismas reglas que `content:import frames` (ver §H-305).
 - H-410: anclas C-04, rúbricas, prompts de evaluación, scoring y schema JSON
   (detalle en §H-410). H-304: prompt/schema `capture-card-v1` (detalle en
-  §H-304). Los grupos de H-410/H-304 se omiten si faltan sus archivos
+  §H-304) y H-411: `schemas/writing-feedback-v1.json` (detalle en §H-411). Los
+  grupos de H-410/H-304/H-411 se omiten si faltan sus archivos
   (fixtures que copian solo una parte de `content/`); `writing/_template.yaml`
   no se valida.
 
@@ -548,7 +550,7 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 79 archivos con C-08, C-07, H-410 y H-304; en H-208 eran 18/27),
+  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 80 archivos con C-08, C-07, H-410, H-304 y H-411; en H-208 eran 18/27),
   C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
@@ -885,7 +887,7 @@ estructuras por `group`/`seedOrder`; orden combinado **marcos → estructuras**.
   - La release suma `frame_details`, `grammar_structures` y
     `grammar_patterns` al `summary` (`lexical_items`/`lexical_senses` incluyen
     los marcos).
-- **`content:validate` = 27 archivos en H-305 (hoy 79 con H-410 y H-304)**: añade `functions/frames.yaml`,
+- **`content:validate` = 27 archivos en H-305 (hoy 80 con H-410, H-304 y H-411)**: añade `functions/frames.yaml`,
   `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
   es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
   patrones 0.1.0), 40 marcos = 10 funciones × 4 con **2 de ola 1 + 2 de ola 2**
@@ -1143,7 +1145,8 @@ se lee en runtime. `evaluacion.md` §10 (`content.anchors`) queda **diferido**
     validando la propuesta (`validateChunkProposal`, timeout 2 s/guard).
 - **`content:validate`**: H-410 añade 50 archivos (43 anclas/tasks/external + 3
   rúbricas + 2 prompts + scoring + schema) → **77** (27 base/R1/R2/C-07 + 50 de
-  H-410); H-304 añade 2 (prompt + schema `capture-card-v1`) → **79**. Reglas: 40 anclas, conteos 4+12/4+12/4+4, ids/archivo, `status:draft`,
+  H-410); H-304 añade 2 (prompt + schema `capture-card-v1`) → **79**; H-411 añade 1
+  (`schemas/writing-feedback-v1.json`) → **80**. Reglas: 40 anclas, conteos 4+12/4+12/4+4, ids/archivo, `status:draft`,
   `grader_type:ai`, 2 `grading_runs`, bandas finales (Content regrade; resto
   floor(media)), `words` reales, `task_ref`, timing Speaking, banda global 2–5
   en las 4 prompt de cada género Writing, `justification` por criterio;
@@ -1162,8 +1165,8 @@ se lee en runtime. `evaluacion.md` §10 (`content.anchors`) queda **diferido**
   textos); render Writing (32) y Speaking (8) con solo anclas prompt y orden;
   `null` de entradas inválidas; `capturePrompt`. Los textos se leen de
   `content/` en runtime, nunca se copian al test/PR; no se copian textos de
-  Cambridge. Tests de conteo actualizados a 79: `h103`, `h203`, `h207`, `h208`,
-  `h306` (content y r2), `r1/h207-encounters-cli`, `h305-c07` y `h304`.
+  Cambridge. Tests de conteo actualizados a 80: `h103`, `h203`, `h207`, `h208`,
+  `h306` (content y r2), `r1/h207-encounters-cli`, `h305-c07`, `h304` y `h411`.
 - **Pendiente de Pablo/lead**: calibración real con `DEEPSEEK_API_KEY`
   (`AI_MODE=real`, `deepseek-flash`), referencia externa §6.4 con `writing-v2`
   y DeepSeek, y decisión sobre importar anclas a `content.anchors` (§10). Hasta
@@ -1186,4 +1189,77 @@ se lee en runtime. `evaluacion.md` §10 (`content.anchors`) queda **diferido**
 - **App root `src/lib/server/capture-cards.ts`**: `getCaptureCardsGateway()` para planning con `getFirstEncounterCard({learnerId, senseId, learnerItemId})`, `isReported(senseId)`, `report(learnerId, senseId)`. Sin consentimiento → mínima `no_consent` (sin encolar/LLM, aunque exista ficha); con consentimiento y ficha no `reported` → ficha + frase privada de **su** captura (`bookSentence`/`exampleContext`), `cardSource:'ai'`, `generationState:'ready'`; `reported` → mínima `reported`; sin ficha → `llm_unavailable` si no hay LLM, si hay solo encola on-demand (idempotente) y devuelve mínima `not_ready` (**nunca LLM en la carga**). `enqueueCaptureCardJob(senseId)`: pg-boss `capture-card`, id estable `capture-card:<senseId>`; si el job ya existe (pendiente/completado/fallido) no reencola; payload solo `{senseId}`. La frase del dueño solo sale de `captures.listCaptures(learnerId)`; no va a la ficha compartida, LLM, job, logs ni auditoría; B ve la ficha sin la frase de A.
 - **Worker `capture-card`** (`src/lib/server/capture-cards-worker.ts`): worker-first; cola `capture-card` (on-demand) + scan `capture-card-scan` (cron `*/10 * * * *` + arranque) que encola sentidos con al menos un learner con consentimiento; handler revalida consentimiento, omite si hay ficha, `request` → LLM (fake `LLM_FAKE_PROFILE=pass|fail` o DeepSeek de H-410; `purpose='capture_card'`) → `validateGenerated` → `saveGenerated`; **máx. 2 intentos** en el job; fallo 2 no guarda ficha. Sin consentimiento: 0 llamadas. `pnpm worker -- --capture-cards --once` (QA/operación): scan + generación directa sin pg-boss; imprime `{scanned, generated, failed, skippedNoConsent, skippedNotCapturable, llmUnavailable, attempts}`; salida 0 aunque haya fallos controlados. El job estable evita reencolar; la ficha existente evita regenerar; `reported` no se regenera.
 - **Alcance**: `bookTitle` en el validador es best-effort (el worker no recibe frase/título); CU-41/H-207 bis y H-411/H-504 fuera.
-- **Tests** `tests/integration/content/h304-capture-card.test.ts` (10): validate 79 + prompt/schema; negativos de prompt/schema; request/input solo 3 campos sin frase/título/learner/PHaVE; salida válida → ficha compartida sin frase, `get`/idempotencia; `verb_only`; 10 negativos (definición >15, form, huecos, lema, título, partners, extra, ipa); `saveGenerated` inválido no guarda; `report`; mínima con/sin frase, `captureId` null, razones, no persiste/no reporta. Sin textos de libro reales ni ítems/claves.
+- **Tests** `tests/integration/content/h304-capture-card.test.ts` (10): validate 80 + prompt/schema; negativos de prompt/schema; request/input solo 3 campos sin frase/título/learner/PHaVE; salida válida → ficha compartida sin frase, `get`/idempotencia; `verb_only`; 10 negativos (definición >15, form, huecos, lema, título, partners, extra, ipa); `saveGenerated` inválido no guarda; `report`; mínima con/sin frase, `captureId` null, razones, no persiste/no reporta. Sin textos de libro reales ni ítems/claves.
+
+
+## H-411 · Validación y feedback de Writing (CU-16)
+
+**Reparto:** content-dev expone `validateWritingOutput`/`writingFeedback` y el schema
+`writing-feedback-v1`; auth posee la evaluación asíncrona
+(`assessment.evaluations`, job `writing-evaluation`, 2/3 corridas, estados
+`pending`/`partial`, autoevaluación antes de ver, Low confidence/σ); ui el
+Result de Writing; qa el e2e. **No se cambia el prompt `writing-eval-v1`, ni
+`eval-output-v1`, ni `writing-v2`, ni las anclas**: no hay recalibración. H-411
+añade **1 archivo** a `content:validate`: `content/schemas/writing-feedback-v1.json`
+→ **80 archivos** (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411).
+
+- **`getContent().evaluation.validateWritingOutput({output, text})`** →
+  `{ok:true, output, bands, partial, dropped:{quotes, improvements, strength}}
+  | {ok:false, reasons}`. `ok:false` **solo** por schema/criterios (4 criterios
+  Writing exactos, sin faltar/repetir; JSON/schema inválido) → auth reintenta
+  y a los 2 fallos deja `pending`. Cita que no aparece → se descarta; criterio
+  sin citas válidas → `bands[criterion]=null`, `partial` (RN-10, sin reintento);
+  `strength` con cita inválida → `strength:null` y `partial`; mejora con cita
+  inválida o `suggestion` que copia **6+ palabras seguidas** del texto
+  (ADR-016) → se descarta; **>2 mejoras se recortan a las 2 primeras** (no
+  `pending`); 0 mejoras permitido. `output` es la salida `eval-output-v1`
+  validada; auth la persiste (el feedback se compone al leer). `dropped.quotes`
+  cuenta citas inválidas (evidence + strength + mejoras); `dropped.improvements`
+  las mejoras descartadas (incl. sobrantes >2); `dropped.strength` bool.
+- **`getContent().evaluation.writingFeedback({output, text, selfAssessment?,
+  lowConfidence?, sigma?, lowConfidenceSource?, versions?})`** →
+  `{ok:true, feedback} | {ok:false, reasons}`; `feedback` =
+  `writing-feedback-v1`: `{schemaVersion, strength|null, improvements (0–2),
+  criteria[4], selfAssessment|null, lowConfidence, sigma,
+  lowConfidenceSource:'calibration'|'dispersion'|'both'|null,
+  labels:{aiEvaluation:'AI evaluation · not an official score',
+  lowConfidence:'Low confidence'|null}, partial, versions:{promptVersion,
+  rubricVersion, anchorSetVersion, model}}`. Orden strength → mejoras →
+  criterios; sin texto del alumno/PII.
+- **Citas/offsets (§12.4):** normalización de espacios colapsados, comillas
+  tipográficas→rectas, guiones, sin mayúsculas; la cita se busca como
+  subcadena (primera aparición). En feedback: `{quote, note, start, end}` con
+  `start`/`end` UTF-16 en el **texto original** y `quote = text.slice(start,
+  end)` (tramo original); `why.quotes` son las mismas citas verificadas. La UI
+  resalta con `text.slice(start,end)`.
+- **"Why this band?"** (sin banda visible → `why:null`; `band:null`,
+  `shown:false`): `{band, describedBand, descriptor, nextStep, nextBand,
+  quotes, reason}`. `describedBand` = banda descrita más cercana **por debajo**:
+  5→5, 4→3, 3→3, 2→1, 1→1, 0→0; `descriptor` = descriptor de `describedBand`
+  (0 → `scale.zero` de `writing-v2`); `nextStep` = `next_step` de
+  `describedBand` (0 → `next_step` de 1; 5 → null); `nextBand = band<5 ?
+  band+1 : null`. Se lee de `content/rubrics/writing-v2.yaml` en runtime
+  (`rubric.criteria` + `rubric.zero`); no se copian descriptores. Sin
+  `nextBandNextStep`.
+- **Low confidence/σ:** content **no** calcula calibración ni dispersión; auth
+  pasa `lowConfidence`, `sigma` (15 si low; 10 si pasa) y
+  `lowConfidenceSource`; content solo los refleja en la vista y en `labels`.
+  `versions`: auth pasa `model` y, si quiere, sobreescribe; por defecto
+  prompt/rúbrica/anclas salen del pack H-410 (RN-11).
+- **Autoevaluación:** la valida auth (4 criterios, enteros 0–5, todos
+  obligatorios); content la reexpone ordenada si la recibe válida y `null` si
+  falta/incompleta (no rompe la evaluación). No hay schema nuevo de
+  autoevaluación.
+- **Integración H-411:** auth permite **>2 mejoras** en el parse de la salida
+  (`allowExtraImprovements` en `ports/ai.ts`/evaluator; H-410
+  `EvaluationOutputSchema` sigue con `.max(2)` para H-410) para que content
+  las recorte sin `pending`.
+- **Tests** `tests/integration/content/h411-writing-feedback.test.ts` (10):
+  `content:validate` 80 + 6 negativos del schema; salida válida; cita inválida
+  → sin banda/partial; strength inválido → null/partial; cita de mejora
+  inválida, suggestion con 6+ palabras, >2 recortadas, 0 mejoras; schema/
+  criterios inválidos → `ok:false`; offsets UTF-16/quote original con comillas
+  tipográficas y espacios; Why this band? para bandas 0–5 contra la rúbrica
+  runtime; orden/labels/σ/self-assessment/versiones. Texto inventado; sin
+  ítems/claves ni textos del banco. H-304
+  `tests/integration/content/h304-capture-card.test.ts` actualizado a 80.

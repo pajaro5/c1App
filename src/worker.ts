@@ -44,6 +44,12 @@ import {
 import { closeContent } from './lib/server/content';
 import { closeIdentity } from './lib/server/auth/identity';
 import { closeAi } from './lib/server/ai';
+import {
+	WRITING_EVALUATION_QUEUE,
+	closeEvaluations,
+	processWritingEvaluationJob,
+	runWritingEvaluationsOnce
+} from './lib/server/evaluations';
 
 export const DEFAULT_VAPID_SUBJECT = 'mailto:admin@c1app.test';
 
@@ -51,12 +57,15 @@ export const USAGE = `Uso:
   pnpm worker                               arranca el worker (pg-boss; recordatorio N-L1 cada 15 min y job capture-card)
   pnpm worker -- --once [--now <ISO>]       ejecuta un escaneo N-L1 y sale (QA/operación)
   pnpm worker -- --capture-cards --once     scan + generación de fichas de captura y sale (QA/operación)
+  pnpm worker -- --writing-evaluations --once  procesa evaluaciones Writing en cola y sale (QA/operación)
   pnpm worker -- --help
 
 Opciones:
   --once          un solo escaneo, sin pg-boss; imprime el resumen JSON
   --capture-cards con --once: escanea acepciones runtime sin ficha y genera la ficha (máx. 2 intentos);
                   solo sentidos con algún learner con llm_transfer; sin LLM en la carga
+  --writing-evaluations con --once: evalúa producciones Writing en cola (2 corridas, 3.ª si dispersión;
+                  JSON inválido/proveedor caído → pending); imprime {processed,completed,partial,pending,notAuthorized,failed}
   --now <ISO>     hora a usar con --once de recordatorios (p. ej. 2026-12-23T23:00:00Z); requiere --once
   --help, -h      esta ayuda
 
@@ -75,13 +84,15 @@ export interface VapidConfig {
 export type WorkerArgs =
 	| { mode: 'run'; captureCards?: true }
 	| { mode: 'once'; now?: Date; captureCards?: true }
+	| { mode: 'writing' }
 	| { mode: 'help' }
 	| { mode: 'error'; message: string };
 
-/** Argumentos del worker: sin argumentos (bucle) o `--once [--now ISO]` / `--help`. */
+/** Argumentos del worker: bucle, `--once [--now ISO]`, `--capture-cards/--writing-evaluations --once` o `--help`. */
 export function parseWorkerArgs(argv: string[]): WorkerArgs {
 	let once = false;
 	let captureCards = false;
+	let writing = false;
 	let help = false;
 	let nowRaw: string | undefined;
 	const extra: string[] = [];
@@ -93,6 +104,7 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 			continue;
 		} else if (arg === '--once') once = true;
 		else if (arg === '--capture-cards') captureCards = true;
+		else if (arg === '--writing-evaluations') writing = true;
 		else if (arg === '--now') {
 			const value = argv[i + 1];
 			if (value === undefined || value.startsWith('-')) {
@@ -106,8 +118,17 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 	if (help) return { mode: 'help' };
 	if (extra.length > 0) return { mode: 'error', message: `argumento desconocido: ${extra[0]}` };
 	if (!once) {
+		if (writing) {
+			return { mode: 'error', message: '--writing-evaluations se usa con --once' };
+		}
 		if (nowRaw !== undefined) return { mode: 'error', message: '--now solo se usa con --once' };
 		return captureCards ? { mode: 'run', captureCards: true } : { mode: 'run' };
+	}
+	if (writing) {
+		if (nowRaw !== undefined) {
+			return { mode: 'error', message: '--writing-evaluations no admite --now' };
+		}
+		return { mode: 'writing' };
 	}
 	if (nowRaw !== undefined) {
 		const parsed = new Date(nowRaw);
@@ -189,6 +210,29 @@ async function runCaptureCardsOnceCli(): Promise<number> {
 	}
 }
 
+/**
+ * `--writing-evaluations --once`: procesa las evaluaciones `queued` y sale.
+ * Imprime solo el resumen JSON (recuentos; sin PII).
+ */
+export async function runWritingOnce(): Promise<number> {
+	if (!process.env.DATABASE_URL?.trim()) {
+		process.stderr.write('worker: falta DATABASE_URL en el entorno.\n');
+		return 2;
+	}
+	try {
+		const summary = await runWritingEvaluationsOnce();
+		process.stdout.write(`${JSON.stringify(summary)}\n`);
+		return 0;
+	} catch (error) {
+		process.stderr.write(
+			`worker: no se pudo procesar writing-evaluation (${errorMessage(error)}).\n`
+		);
+		return 1;
+	} finally {
+		await closeEvaluations().catch(() => undefined);
+	}
+}
+
 /** Bucle del worker: pg-boss + cola/cron/handler + parada limpia. */
 async function runWorker(): Promise<number> {
 	const databaseUrl = process.env.DATABASE_URL?.trim();
@@ -214,7 +258,7 @@ async function runWorker(): Promise<number> {
 		} catch (error) {
 			log('error', 'al parar pg-boss', { error: errorMessage(error) });
 		}
-		await Promise.allSettled([closeContent(), closeIdentity(), closeAi()]);
+		await Promise.allSettled([closeContent(), closeIdentity(), closeAi(), closeEvaluations()]);
 		await pool.end().catch(() => undefined);
 		log('info', 'worker parado');
 		process.exit(0);
@@ -294,8 +338,42 @@ async function runWorker(): Promise<number> {
 		} catch (error) {
 			log('error', 'scan capture-card inicial falló', { error: errorMessage(error) });
 		}
+		// H-411 · cola `writing-evaluation` (job `{evaluationId}`) + barrido cada
+		// 5 min por si un encolado best-effort se perdió; nunca llama al LLM en
+		// la petición del alumno.
+		await boss.createQueue(WRITING_EVALUATION_QUEUE, { retryLimit: 0, expireInSeconds: 300 });
+		await boss.schedule(WRITING_EVALUATION_QUEUE, '*/5 * * * *');
+		await boss.work<{ evaluationId?: string }>(
+			WRITING_EVALUATION_QUEUE,
+			async (jobs: Job<{ evaluationId?: string }>[]) => {
+				for (const bossJob of jobs) {
+					const evaluationId =
+						typeof bossJob.data?.evaluationId === 'string' ? bossJob.data.evaluationId : null;
+					try {
+						if (evaluationId) {
+							const status = await processWritingEvaluationJob(evaluationId);
+							log('info', 'writing-evaluation', { jobId: bossJob.id, evaluationId, status });
+						} else {
+							const summary = await runWritingEvaluationsOnce();
+							log('info', 'writing-evaluations scan', { jobId: bossJob.id, ...summary });
+						}
+					} catch (error) {
+						log('error', 'writing-evaluation falló', {
+							jobId: bossJob.id,
+							error: errorMessage(error)
+						});
+						throw error;
+					}
+				}
+			}
+		);
 		log('info', 'worker arrancado', {
-			queues: [REMINDER_QUEUE, CAPTURE_CARD_QUEUE, CAPTURE_CARD_SCAN_QUEUE],
+			queues: [
+				REMINDER_QUEUE,
+				CAPTURE_CARD_QUEUE,
+				CAPTURE_CARD_SCAN_QUEUE,
+				WRITING_EVALUATION_QUEUE
+			],
 			cron: REMINDER_CRON,
 			captureCardCron: CAPTURE_CARD_SCAN_CRON,
 			push: vapid ? 'on' : 'off',
@@ -332,6 +410,10 @@ async function main(): Promise<void> {
 		process.exitCode = parsed.captureCards
 			? await runCaptureCardsOnceCli()
 			: await runOnce(parsed.now ? { now: parsed.now } : {});
+		return;
+	}
+	if (parsed.mode === 'writing') {
+		process.exitCode = await runWritingOnce();
 		return;
 	}
 	process.exitCode = await runWorker();

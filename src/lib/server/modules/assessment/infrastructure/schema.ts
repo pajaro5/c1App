@@ -192,3 +192,54 @@ export const calibrationRuns = assessmentSchema.table(
 		)
 	]
 );
+
+/**
+ * H-411 · evaluaciones de producciones Writing (evaluacion.md §10).
+ * Una por `attempt_id` (idempotencia por entrega); el texto vive en
+ * `learner.attempts.response` (solo dueño); aquí solo feedback/versiones.
+ * `low_confidence_source`/`sigma` son snapshot de la evaluación (no se
+ * recalculan al leer); `calibrated` = la combinación pasó §6.2 al evaluar.
+ */
+export const evaluations = assessmentSchema.table(
+	'evaluations',
+	{
+		id: uuid('id').primaryKey(),
+		learnerId: uuid('learner_id').notNull(),
+		attemptId: uuid('attempt_id').notNull(),
+		kind: text('kind').notNull().default('writing'),
+		genre: text('genre'),
+		taskRef: text('task_ref').notNull(),
+		status: text('status').notNull(),
+		output: jsonb('output'),
+		runs: jsonb('runs'),
+		lowConfidence: boolean('low_confidence').notNull().default(false),
+		lowConfidenceSource: text('low_confidence_source'),
+		sigma: integer('sigma'),
+		bands: jsonb('bands'),
+		selfAssessment: jsonb('self_assessment'),
+		selfAssessmentAt: timestamp('self_assessment_at', { withTimezone: true }),
+		rubricVersion: text('rubric_version').notNull(),
+		promptVersion: text('prompt_version').notNull(),
+		anchorSetVersion: text('anchor_set_version').notNull(),
+		provider: text('provider').notNull(),
+		model: text('model').notNull(),
+		calibrated: boolean('calibrated').notNull().default(false),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+		completedAt: timestamp('completed_at', { withTimezone: true })
+	},
+	(t) => [
+		unique('evaluations_attempt_unique').on(t.attemptId),
+		index('evaluations_learner_created').on(t.learnerId, t.createdAt),
+		index('evaluations_status').on(t.status),
+		check('evaluations_kind_check', sql`${t.kind} in ('writing', 'speaking')`),
+		check(
+			'evaluations_status_check',
+			sql`${t.status} in ('queued', 'running', 'completed', 'changed', 'partial', 'pending', 'not_authorized')`
+		),
+		check(
+			'evaluations_low_confidence_source_check',
+			sql`${t.lowConfidenceSource} is null or ${t.lowConfidenceSource} in ('calibration', 'dispersion', 'both')`
+		),
+		check('evaluations_sigma_check', sql`${t.sigma} is null or ${t.sigma} in (10, 15)`)
+	]
+);

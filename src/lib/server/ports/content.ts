@@ -33,12 +33,36 @@ import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
 import type { FrameFunction, StructureGroup } from '../modules/content/domain/c07';
 import type {
+	WritingFeedbackPublicInput,
+	WritingFeedbackResult,
+	WritingOutputValidationResult
+} from '../modules/content/domain/writing-feedback';
+
+import type {
 	CaptureCardLlmInput,
 	CaptureCardValidationResult,
 	GeneratedCaptureCard,
 	MinimalCaptureCardSeed,
 	MinimalCardReason
 } from '../modules/content/domain/capture-card';
+
+export type {
+	LowConfidenceSource,
+	WritingDroppedReport,
+	WritingFeedbackCriterionView,
+	WritingFeedbackEvidence,
+	WritingFeedbackImprovement,
+	WritingFeedbackPublicInput,
+	WritingFeedbackResult,
+	WritingFeedbackSelfAssessment,
+	WritingFeedbackStrength,
+	WritingFeedbackVersions,
+	WritingFeedbackView,
+	WritingOutputData,
+	WritingOutputValidation,
+	WritingOutputValidationResult,
+	WritingWhyBand
+} from '../modules/content/domain/writing-feedback';
 
 export type {
 	CaptureChannel,
@@ -1179,6 +1203,8 @@ export interface EvaluationRubricContent {
 	/** Texto legible de la rúbrica para `{{rubric}}`. */
 	text: string;
 	criteria: Record<string, unknown>;
+	/** `scale.zero` (descriptor de banda 0; H-411 Why this band?). */
+	zero: string | null;
 	raw: string;
 	digest: string;
 }
@@ -1313,6 +1339,15 @@ export interface EvaluationDirectory {
 	capturePrompt(): Promise<CaptureChunkPromptContent>;
 	/** Alias de `capturePrompt` para el adaptador de chunks. */
 	captureChunkPrompt(): Promise<CaptureChunkPromptContent>;
+	/**
+	 * H-411 · valida la salida `eval-output-v1` de Writing contra el texto del
+	 * alumno: `ok:false` solo por schema/criterios (auth reintenta); las citas
+	 * inventadas se descartan (RN-10 → banda no visible) y las mejoras que
+	 * copian 6+ palabras se descartan (ADR-016).
+	 */
+	validateWritingOutput(input: WritingFeedbackPublicInput): Promise<WritingOutputValidationResult>;
+	/** H-411 · vista de feedback `writing-feedback-v1` (strength, ≤2 mejoras, Why this band?, citas con offsets, labels/σ/versiones). */
+	writingFeedback(input: WritingFeedbackPublicInput): Promise<WritingFeedbackResult>;
 }
 
 /** Fuente de evaluación inyectada al servicio (infrastructure/evaluation-content.ts). */

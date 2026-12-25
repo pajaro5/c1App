@@ -85,6 +85,12 @@ export interface WritingEvaluationInput {
 	learnerId?: string | null;
 	purpose?: 'writing_eval' | 'calibration' | 'external_reference';
 	/**
+	 * H-411: acepta >2 mejoras en la salida del LLM para que content las recorte
+	 * a 2 (RN-12) en lugar de fallar el schema/reintentar; H-410 (calibración)
+	 * mantiene el máximo 2 estricto por defecto.
+	 */
+	allowExtraImprovements?: boolean;
+	/**
 	 * SOLO para el evaluador fake determinista en calibración: bandas esperadas
 	 * para el perfil pass/fail. El proveedor real NO las incluye en el prompt
 	 * (la minimización es texto+consigna+rúbrica+anclas de prompt).

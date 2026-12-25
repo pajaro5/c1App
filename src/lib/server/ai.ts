@@ -73,9 +73,20 @@ function getContentEvaluation(): EvaluationContentGateway {
 }
 
 async function consentGateway(): Promise<{ hasConsent(learnerId: string): Promise<boolean> }> {
-	const { getLlmTransferGuard } = await import('./consents');
-	const guard = getLlmTransferGuard();
-	return { hasConsent: (learnerId) => guard.hasConsent(learnerId) };
+	// H-411: chequeo tsx-safe (worker) contra `identity.consents` con el pool de
+	// la app; evita `./consents` (content `?raw`) y `getIdentity()` en worker.
+	return {
+		hasConsent: async (learnerId) => {
+			const { pool } = await import('./db/client');
+			const rows = await pool.query<{ active: number }>(
+				`select 1 as active from identity.consents
+				  where user_id = $1 and kind = 'llm_transfer' and revoked_at is null
+				  limit 1`,
+				[learnerId]
+			);
+			return rows.rows.length > 0;
+		}
+	};
 }
 
 /** Evaluador de Writing (DeepSeek o fake) con guard/ledger/redacción cableados. */
@@ -85,14 +96,19 @@ export function getWritingEvaluator(): WritingEvaluator {
 		const content = getContentEvaluation();
 		const usage = getUsageRepository();
 		const useFake = config.mode === 'fake' || config.provider === 'fake';
+		const consent = {
+			hasConsent: async (learnerId: string) => (await consentGateway()).hasConsent(learnerId)
+		};
 		evaluator = useFake
-			? createFakeWritingEvaluator({ config, content, usage })
+			? // H-411: el fake también recibe `consent`; si no, `hasLearnerConsent`
+				// (fail-closed) devuelve not_authorized en toda producción con learner.
+				createFakeWritingEvaluator({ config, content, usage, consent })
 			: createWritingEvaluator({
 					config,
 					content,
 					usage,
 					client: createDeepSeekClient({ config }),
-					consent: { hasConsent: async (learnerId) => (await consentGateway()).hasConsent(learnerId) }
+					consent
 				});
 		if (useFake) {
 			// El fake también exige consentimiento si hay learner (fail-closed).
@@ -100,8 +116,7 @@ export function getWritingEvaluator(): WritingEvaluator {
 			evaluator = {
 				evaluateWriting: async (input) => {
 					if (input.learnerId) {
-						const guard = await consentGateway();
-						const allowed = await guard.hasConsent(input.learnerId).catch(() => false);
+						const allowed = await consent.hasConsent(input.learnerId).catch(() => false);
 						if (!allowed) return { status: 'not_authorized' };
 					}
 					return inner.evaluateWriting(input);

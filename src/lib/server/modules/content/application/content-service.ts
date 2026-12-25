@@ -116,6 +116,10 @@ import {
 import { normalizeContentReleaseInput } from '../domain/content-release';
 import { renderEvaluationPrompt } from '../domain/evaluation-render';
 import {
+	buildWritingFeedback as buildWritingFeedbackView,
+	validateWritingOutput as validateWritingOutputForFeedback
+} from '../domain/writing-feedback';
+import {
 	CAPTURE_CARD_CONTENT_VERSION,
 	buildMinimalCaptureCard,
 	captureCardCategory,
@@ -1685,7 +1689,33 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		capturePrompt: async (): Promise<CaptureChunkPromptContent> =>
 			evaluationSource.capturePrompt(),
 		captureChunkPrompt: async (): Promise<CaptureChunkPromptContent> =>
-			evaluationSource.capturePrompt()
+			evaluationSource.capturePrompt(),
+		validateWritingOutput: async (input) => {
+			const pack = await evaluationSource.calibrationPack();
+			return validateWritingOutputForFeedback({
+				...input,
+				rubricCriteria: pack.writing.rubric.criteria,
+				rubricZero: pack.writing.rubric.zero,
+				defaults: {
+					promptVersion: pack.writing.promptVersion,
+					rubricVersion: pack.writing.rubricVersion,
+					anchorSetVersion: pack.writing.anchorSetVersion
+				}
+			});
+		},
+		writingFeedback: async (input) => {
+			const pack = await evaluationSource.calibrationPack();
+			return buildWritingFeedbackView({
+				...input,
+				rubricCriteria: pack.writing.rubric.criteria,
+				rubricZero: pack.writing.rubric.zero,
+				defaults: {
+					promptVersion: pack.writing.promptVersion,
+					rubricVersion: pack.writing.rubricVersion,
+					anchorSetVersion: pack.writing.anchorSetVersion
+				}
+			});
+		}
 	};
 
 	return { releases, phave, encounters, notifications, reading, legal, captures, captureCards, c07, evaluation };

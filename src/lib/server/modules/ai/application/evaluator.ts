@@ -135,7 +135,9 @@ export function createWritingEvaluator(
 				temperature: 0.2,
 				timeoutMs: config.rubricTimeoutMs,
 				validate: (data) => {
-					const parsed = parseEvaluationOutput(data, WRITING_CRITERIA);
+					const parsed = parseEvaluationOutput(data, WRITING_CRITERIA, {
+						allowExtraImprovements: input.allowExtraImprovements === true
+					});
 					if (!parsed.ok) return { ok: false, issues: parsed.issues };
 					return {
 						ok: true as const,
@@ -245,7 +247,17 @@ export function createFakeWritingEvaluator(deps: WritingEvaluatorBaseDeps): Writ
 				config.fakeProfile === 'fail' ? Math.max(0, base - 2) : base;
 		}
 		const usage: LlmUsageTokens = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
-		const output: EvaluationOutput = buildEvaluationOutput(bands);
+		// H-411: en una producción real (Writing) la cita debe ser literal del
+		// texto del alumno; si no, content la descarta y todo sería `partial`.
+		// La calibración (sin learner) mantiene la cita sintética de H-410.
+		const words = input.text.trim().split(/\s+/).filter(Boolean);
+		let quote = words.slice(0, 12).join(' ');
+		if (quote.length < 3) quote = input.text.trim().slice(0, 60);
+		quote = quote.slice(0, 200).trimEnd();
+		const output: EvaluationOutput = buildEvaluationOutput(
+			bands,
+			input.learnerId ? { quote } : {}
+		);
 		await safeRecord(deps.usage, {
 			learnerId: input.learnerId ?? null,
 			purpose,
