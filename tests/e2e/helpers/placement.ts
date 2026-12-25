@@ -6,6 +6,7 @@ import {
   waitForNewMessageTo,
 } from './mailpit';
 import { loadSelfAssessmentDescriptors } from './placement-content';
+import { acceptPrivacyNoticeIfRequired } from './consents';
 import {
   expectNeutralCheckEmail,
   gotoSignIn,
@@ -33,6 +34,10 @@ export async function signInWithMagicLink(page: Page, email: string): Promise<vo
   const idleTimeout = process.env.E2E_OFFLINE_BUILD ? 1_000 : 8_000;
   await page.waitForLoadState('networkidle', { timeout: idleTimeout }).catch(() => undefined);
   await settleUi(page);
+  // H-306: cuenta sin `privacy_notice` vigente → el gate lleva a
+  // `/consent/privacy`; se acepta una vez (la fila `privacy_notice` queda en
+  // `identity.consents` y los siguientes logins ya no pasan por el aviso).
+  await acceptPrivacyNoticeIfRequired(page);
 }
 
 /** Learner nuevo: tras el login entra por `/app` (H-104). */

@@ -2,9 +2,11 @@
   import { resolve } from '$app/paths';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick } from 'svelte';
+  import PrivacyConsents from '$lib/components/account/PrivacyConsents.svelte';
   import ReminderSettings from '$lib/components/account/ReminderSettings.svelte';
   import SyncSection from '$lib/components/account/SyncSection.svelte';
   import type { ReminderData, ReminderValues } from '$lib/components/account/types';
+  import type { AccountConsents, ConsentNotice } from '$lib/components/consent/types';
   import ProfileForm from '$lib/components/placement/ProfileForm.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
@@ -40,6 +42,9 @@
     /** H-208: preferencias del recordatorio (solo learner con perfil). */
     reminder?: ReminderData | null;
     reminderSaved?: boolean;
+    /** H-306: consentimientos (todos los roles; llm solo learner). */
+    consents?: AccountConsents | null;
+    consentsNotice?: ConsentNotice;
   }
 
   interface AccountForm {
@@ -50,6 +55,9 @@
     resetError?: string;
     reminderError?: string;
     pushError?: string;
+    /** H-306: fallo de `?/revoke-llm` (fail { success:false, errorCode }). */
+    consentsError?: string;
+    errorCode?: string;
   }
 
   let { data, form }: { data: AccountData; form: AccountForm | null } = $props();
@@ -81,6 +89,10 @@
   /** Solo learner y solo si el servidor expone el flag; con flag off no se pinta. */
   const canReset = $derived(data.resetAvailable === true && role === 'learner');
   const resetError = $derived(resetPending ? null : resetErrorText(form?.resetError));
+  /** H-306: error de revocar `llm_transfer` (fail del action `?/revoke-llm`). */
+  const consentsError = $derived(
+    form?.consentsError ?? (form?.errorCode ? copy.account.privacy.errors.generic : null)
+  );
 
   const signOutSubmit: SubmitFunction = ({ cancel }) => {
     if (signOutPending) {
@@ -430,6 +442,14 @@
           </div>
         {/if}
       </section>
+      <!-- H-306 · Privacy & consents: aviso aceptado + llm_transfer (learner).
+           Va tras Security; tutor/admin solo ven la fila del aviso + legal. -->
+      <PrivacyConsents
+        consents={data.consents ?? null}
+        {role}
+        notice={data.consentsNotice ?? null}
+        error={consentsError}
+      />
       <!-- H-205 PR2 · Estado de sincronización, rechazados visibles y aviso de
            respuestas perdidas (solo learner). Va tras el reset, a todo el
            ancho, para no tocar el grid de H-208. -->

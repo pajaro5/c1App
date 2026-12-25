@@ -54,7 +54,11 @@ export type {
 } from './modules/content/domain/content-release';
 export type {
 	ContentReleaseDirectory,
+	LegalPage,
 	PhaveSenseDirectory,
 	PhaveSenseRef,
+	PrivacyNotice,
+	PrivacyNoticeLegalVersion,
+	PrivacyNoticeSection,
 	ResolvedPhaveSense
 } from './ports/content';

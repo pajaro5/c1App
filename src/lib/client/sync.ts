@@ -162,6 +162,9 @@ async function lookupIdentity(): Promise<IdentityLookup> {
  * Rutas públicas (sin sesión): no se consulta `/api/v1/me`, no se abre la base
  * ni se redirige. Evita 401 en consola en `/sign-in*`, `/auth*` y
  * `/offline-shell` (el shell offline también existe en la PWA de PR1).
+ * H-306: `/consent/privacy` y `/consent/llm` se resuelven con el load del
+ * servidor (identidad/consentimientos); no deben arrancar sync ni `/me` antes
+ * de aceptar el aviso.
  */
 export function isPublicSyncPath(pathname: string): boolean {
   return (
@@ -170,7 +173,11 @@ export function isPublicSyncPath(pathname: string): boolean {
     pathname === '/auth' ||
     pathname.startsWith('/auth/') ||
     pathname === '/offline-shell' ||
-    pathname.startsWith('/offline-shell/')
+    pathname.startsWith('/offline-shell/') ||
+    pathname === '/consent/privacy' ||
+    pathname.startsWith('/consent/privacy/') ||
+    pathname === '/consent/llm' ||
+    pathname.startsWith('/consent/llm/')
   );
 }
 

@@ -125,6 +125,24 @@ export async function cleanupE2eAccounts(): Promise<void> {
       } catch (error) {
         console.warn(`Aviso: no se pudieron limpiar libros/capítulos e2e: ${String(error)}`);
       }
+      // H-306: consentimientos del usuario (identity.consents.user_id referencia
+      // identity.users sin cascada; se conservan en el borrado de cuenta real,
+      // pero las cuentas e2e se borran del todo). Se comprueba que la tabla
+      // existe para que el helper siga valiendo antes de la migración 0012.
+      try {
+        const consentsTable = await client.query<{ consents: string | null }>(
+          `select to_regclass('identity.consents')::text as consents`,
+        );
+        if (consentsTable.rows[0]?.consents) {
+          await client.query(
+            `delete from identity.consents
+              where user_id in (select id from identity.users where lower(email) = any($1::text[]))`,
+            [emails],
+          );
+        }
+      } catch (error) {
+        console.warn(`Aviso: no se pudieron limpiar consentimientos e2e: ${String(error)}`);
+      }
       // Primero invitaciones (accepted_user_id referencia users) y después
       // usuarios (sesiones, roles y capacidades caen por on delete cascade).
       await client.query('delete from identity.invitations where lower(email) = any($1::text[])', [

@@ -5,6 +5,7 @@
 import type { ContentService, ContentReleaseRef } from '../application/content-service';
 import { createContentService } from '../application/content-service';
 import type { ContentDb } from './db';
+import { createLegalDocumentSource } from './legal';
 import { createNotificationTemplateSource } from './notification-templates';
 import { createPracticeCardSource } from './practice-cards';
 import { createDrizzleContentRepository } from './releases';
@@ -20,6 +21,8 @@ export interface CreateContentOptions {
 	practiceFile?: string;
 	/** Directorio de plantillas de aviso (por defecto `content/notifications`). */
 	notificationsDir?: string;
+	/** Directorio de textos legales (por defecto `content/legal`, H-306). */
+	legalDir?: string;
 }
 
 export function createContentFor(db: ContentDb, options: CreateContentOptions = {}): ContentService {
@@ -32,6 +35,7 @@ export function createContentFor(db: ContentDb, options: CreateContentOptions = 
 		notificationSource: createNotificationTemplateSource({
 			notificationsDir: options.notificationsDir
 		}),
+		legalSource: createLegalDocumentSource({ legalDir: options.legalDir }),
 		releaseRef: options.releaseRef ?? resolveContentReleaseRef(),
 		clock: options.clock ?? { now: () => new Date() }
 	});

@@ -5,6 +5,7 @@ import {
   expireVerificationTokens,
   uniqueEmail,
 } from './helpers/accounts';
+import { acceptPrivacyNoticeIfRequired } from './helpers/consents';
 import {
   extractCode,
   extractMagicLink,
@@ -53,9 +54,11 @@ test.describe('H-004 · SignIn con Mailpit', () => {
     const link = extractMagicLink(message, origin);
 
     // Abrir el enlace del correo: sesión activa y entrada del rol. En R1 el
-    // learner entra por `/app` (evaluación inicial); `/account` sigue siendo
-    // accesible para metas y cierre de sesión.
+    // learner entra por `/app` (evaluación inicial); antes, H-306 pide aceptar
+    // el aviso de privacidad obligatorio (`/consent/privacy`). `/account` sigue
+    // siendo accesible para metas y cierre de sesión tras aceptarlo.
     await openMagicLink(page, link);
+    await acceptPrivacyNoticeIfRequired(page);
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
@@ -123,6 +126,8 @@ test.describe('H-004 · SignIn con Mailpit', () => {
     // El código real del mismo correo sigue siendo válido.
     await codeInput.fill(code);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    // Tutor: si el gate de aviso le aplicara, se acepta aquí (no-op si no).
+    await acceptPrivacyNoticeIfRequired(page);
     await expect(page).toHaveURL(/\/account$/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Account', exact: true }),
@@ -141,6 +146,8 @@ test.describe('H-004 · SignIn con Mailpit', () => {
     const summary = await waitForNewMessageTo(email, known);
     const link = extractMagicLink(await getMessage(summary.ID), new URL(page.url()).origin);
     await page.goto(link);
+    // H-306: el aviso obligatorio aplica también a admin (`/consent/privacy`).
+    await acceptPrivacyNoticeIfRequired(page);
 
     await expect(page).toHaveURL(/\/admin$/);
     await expect(

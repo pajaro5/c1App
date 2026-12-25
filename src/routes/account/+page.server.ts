@@ -11,6 +11,8 @@ import {
 	type DenialDecision
 } from '$lib/server/auth/identity';
 import { performSignOut } from '$lib/server/auth/signout';
+import { getConsentFlows } from '$lib/server/consents';
+import { PRIVACY_NOTICE_LEGAL_ES_URL } from '$lib/shared/legal';
 import {
 	getLearnerReset,
 	isLearnerResetAllowed,
@@ -53,6 +55,26 @@ export const load: PageServerLoad = async (event) => {
 	const pushParam = event.url.searchParams.get('push');
 	const pushSaved: 'on' | 'off' | null =
 		pushParam === 'on' || pushParam === 'off' ? pushParam : null;
+	// H-306 · Privacy & consents: estado de los consentimientos del propio
+	// usuario (sin PII: solo versión/fecha), versión vigente y enlace legal ES.
+	// `llm_transfer` solo aplica a learner (la evaluación IA de sus textos);
+	// el aviso de privacidad aplica a toda cuenta autenticada (gate).
+	const flows = getConsentFlows();
+	const versions = await flows.getVersions();
+	const consentRows = await getIdentity().consents.list(actor.userId);
+	const activePrivacy =
+		consentRows.find((row) => row.kind === 'privacy_notice' && row.revokedAt === null) ?? null;
+	const activeLlm =
+		consentRows.find((row) => row.kind === 'llm_transfer' && row.revokedAt === null) ?? null;
+	const revokedLlmAt =
+		consentRows
+			.filter((row) => row.kind === 'llm_transfer' && row.revokedAt !== null)
+			.map((row) => row.revokedAt as string)
+			.sort()
+			.at(-1) ?? null;
+	const noticeForUrl = await flows.getPrivacyNotice();
+	const consentsNotice: 'llm_revoked' | null =
+		event.url.searchParams.get('consents') === 'llm_revoked' ? 'llm_revoked' : null;
 	const base = {
 		user: { email: actor.email, role: actor.role, displayName: actor.displayName },
 		saved,
@@ -62,7 +84,22 @@ export const load: PageServerLoad = async (event) => {
 		resetDone,
 		// H-208: avisos de guardado de recordatorio/push (PRG).
 		reminderSaved,
-		pushSaved
+		pushSaved,
+		// H-306: consentimientos (Privacy & consents).
+		consents: {
+			privacyNotice: activePrivacy
+				? { version: activePrivacy.documentVersion, grantedAt: activePrivacy.grantedAt }
+				: null,
+			llmTransfer:
+				actor.role === 'learner' && activeLlm
+					? { version: activeLlm.documentVersion, grantedAt: activeLlm.grantedAt }
+					: null,
+			llmTransferRevokedAt: actor.role === 'learner' ? revokedLlmAt : null,
+			currentPrivacyVersion: versions.privacyNotice,
+			currentLlmVersion: versions.llmTransfer,
+			legalEsUrl: flows.getLegalEsUrl(noticeForUrl) || PRIVACY_NOTICE_LEGAL_ES_URL
+		},
+		consentsNotice
 	};
 	// Metas y preferencias (CU-03): solo el aprendiz las tiene; admin/tutor no
 	// ven datos de aprendizaje (autorizacion.md §6). El recordatorio (H-208)
@@ -255,6 +292,29 @@ export const actions: Actions = {
 			throw caught;
 		}
 		throw redirect(303, enabled ? '/account?push=on' : '/account?push=off');
+	},
+
+	/**
+	 * H-306 · `?/revoke-llm`: el learner revoca `llm_transfer` (privacidad.md
+	 * §3; RN-69). Solo pone `revoked_at` en la fila activa (la fila anterior
+	 * queda intacta como historial) y audita sin PII; volver a darlo se hace
+	 * desde `/consent/llm` y crea una fila nueva. La confirmación es de UI; el
+	 * POST es la confirmación. Solo learner; sin `llm_transfer` activo es
+	 * idempotente (`not_active`) y también redirige con el aviso.
+	 */
+	'revoke-llm': async (event) => {
+		const actor = await getActor(event);
+		if (!actor) throw redirect(303, '/sign-in');
+		if (actor.role !== 'learner') {
+			return fail(403, { success: false as const, errorCode: 'forbidden' });
+		}
+		try {
+			await getConsentFlows().revokeLlmTransfer(actor.userId);
+		} catch {
+			console.error('[account] no se pudo revocar llm_transfer');
+			return fail(400, { success: false as const, errorCode: 'unknown' });
+		}
+		throw redirect(303, '/account?consents=llm_revoked');
 	},
 
 	/**

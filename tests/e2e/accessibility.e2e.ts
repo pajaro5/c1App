@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAxeViolations, expectNoHorizontalScrollAt320 } from './helpers/a11y';
 import { cleanupE2eAccounts, createInvitedAccount } from './helpers/accounts';
+import { acceptPrivacyNoticeIfRequired } from './helpers/consents';
 import { extractCode, getMessage, knownMessageIds, waitForNewMessageTo } from './helpers/mailpit';
 import {
   expectNeutralCheckEmail,
@@ -101,6 +102,9 @@ test.describe('H-004 · accesibilidad de SignIn y check-email', () => {
     await page.keyboard.type(code);
     await tabUntilFocused(page, 'text:Sign in');
     await page.keyboard.press('Enter');
+    // H-306: el tutor también pasa por el aviso obligatorio (`/consent/privacy`)
+    // antes de `/account`; el teclado de SignIn/check-email ya está ejercitado.
+    await acceptPrivacyNoticeIfRequired(page);
     await expect(page).toHaveURL(/\/account$/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Account', exact: true }),

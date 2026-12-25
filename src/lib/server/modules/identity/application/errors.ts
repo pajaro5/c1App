@@ -21,7 +21,10 @@ export type IdentityRuleErrorCode =
 	| 'user_not_found'
 	| 'cannot_disable_self'
 	| 'cannot_change_own_role'
-	| 'bootstrap_admin_exists';
+	| 'bootstrap_admin_exists'
+	| 'invalid_consent_kind'
+	| 'invalid_document_version'
+	| 'invalid_consent_subject';
 
 /** Violación de una regla de identidad; las rutas la traducen a un error de formulario. */
 export class IdentityRuleError extends Error {

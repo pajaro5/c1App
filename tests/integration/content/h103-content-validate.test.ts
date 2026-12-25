@@ -89,7 +89,7 @@ describe('H-103 · content:validate', () => {
 	it('el content/ actual valida sin errores (C-01, C-02 placement, C-03 y tareas guiadas)', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(20);
+		expect(result.filesChecked).toHaveLength(22);
 		expect(result.filesChecked.every((file) => file.startsWith('content/'))).toBe(true);
 		expect(result.filesChecked).toContain('content/exam-parts.yaml');
 		expect(result.filesChecked).toContain('content/subskills/subskills.yaml');
@@ -97,6 +97,8 @@ describe('H-103 · content:validate', () => {
 		expect(result.filesChecked).toContain('content/practice/phave-practice.yaml');
 		expect(result.filesChecked).toContain('content/notifications/n-l1-reminder.yaml');
 		expect(result.filesChecked).toContain('content/notifications/weekly-review.yaml');
+		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.md');
+		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.es.md');
 		for (const band of [1, 2, 3, 4, 5, 6]) {
 			expect(result.filesChecked).toContain(`content/phave/encounters/band-${band}.yaml`);
 		}

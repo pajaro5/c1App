@@ -25,7 +25,18 @@ const blockDirectAuthSignIn: Handle = async ({ event, resolve }) => {
  * manifest, `/content/**`) no pasan por aquí o quedan fuera de la lista y
  * pueden cachearse. Ver docs/specs/pwa-seguridad.md §2 y docs/runbooks/pwa.md.
  */
-const NO_STORE_PREFIXES = ['/sign-in', '/app', '/account', '/admin', '/tutor', '/api', '/auth'];
+// H-306: `/consent` (aviso y prompt de transferencia) también es dato de
+// usuario autenticado: no-store. `/legal` es público y puede cachearse.
+const NO_STORE_PREFIXES = [
+	'/sign-in',
+	'/app',
+	'/account',
+	'/admin',
+	'/tutor',
+	'/api',
+	'/auth',
+	'/consent'
+];
 const NO_STORE_EXACT = new Set(['/']);
 
 const noStoreResponse: Handle = async ({ event, resolve }) => {

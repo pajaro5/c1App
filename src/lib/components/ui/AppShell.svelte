@@ -134,6 +134,13 @@
       --shell-max: var(--content-max);
     }
 
+    /* H-306 stopgap: aviso de privacidad y prompt LLM (auth + reading) a
+       40rem solo en escritorio; móvil/tablet conservan auth 26rem y sus
+       paddings. La política final de escritorio es task-72. */
+    .shell--auth.shell--wide-reading {
+      --shell-max: var(--content-max);
+    }
+
     .shell--learner.shell--wide-account {
       --shell-max: var(--account-max);
     }
