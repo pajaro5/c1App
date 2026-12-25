@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.48` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.47` | 2026-12-24 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.46` | 2026-12-24 | v0.8.8 | v0.8.24 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.45` | 2026-12-24 | v0.8.8 | v0.8.24 | v0.4.13 | v0.2 | 24 |
@@ -51,6 +52,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.48 (2026-12-25)
+
+**Qué cambió:** **H-305 (task-93/#209)**, spec mínima del turno nuevo C-07 en Practice, sin código. `funciones-estructuras.md` v1.1 §7: dos actividades **nuevas** de familia `recognition` (receptiva), `frame_recognition` y `structure_recognition`, ambas **Multiple Choice** de 4 opciones (sin C-08, sin Drag/gap, sin pistas ni respuesta correcta en la vista); `frame` muestra función/etiqueta y elige marco; `structure` muestra `name`+`pattern` y elige ejemplo de otro tema; `use`/`register`/ejemplo/`note`/`common_error` se muestran tras responder; orden combinado **marcos→estructuras** y noticing solo marcos; estados RN-04/RN-61; H-305 no añade producción C-07 (H-504) y no toca H-206/H-410; online; a11y MC real; H-203 se extiende con los kinds/`ActivityView` (`itemType`/`c07Id`/`cardId:null`). `srs.md` §3.3 y backlog H-203/H-305 actualizados (Gherkin y notas). Contrato con content (task-89): `getContent().c07.recognitionItem({itemType, senseId?|structureId?})` → `C07RecognitionItem | null`; `instruction` kind-specific en activities/UI ("Choose the frame that fits." / "Choose the sentence that uses it."), no en content; la vista antes de responder solo lleva `prompt`/`options`/metadatos y nunca `correctIndex`/`correctOption`/`example`/`note`/`commonError`/`use`/`register`/`explanation`.
+
+**Qué revisar:** H-305 antes de cerrarlo (auth/ui/qa/content): contrato §7.1–§7.3, campos C-07 que aporta content (task-89) y alcance online/sin producción hasta H-504.
 
 ## docs-v0.8.47 (2026-12-24)
 
