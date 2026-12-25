@@ -2,13 +2,19 @@
  * Implementación Drizzle del puerto `IdentityRepository`.
  * Acceso a las tablas de `identity` y a `public.audit_log` (dueño: identity).
  */
-import { and, asc, desc, eq, gt, gte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, isNull, sql } from 'drizzle-orm';
 import type {
+	ConsentRecord,
+	GrantConsentInput,
+	GrantConsentResult,
 	IdentityRepository,
 	InvitationRecord,
+	RevokeConsentInput,
+	RevokeConsentResult,
 	UserRecord,
 	VerificationTokenRecord
 } from '../../../ports/identity';
+import { isConsentKind, type ConsentKind } from '../domain/consents';
 import type { AdminCapability, Role } from '../domain/identity';
 import {
 	isAdminCapability,
@@ -24,6 +30,7 @@ import { uuidv7 } from './ids';
 import {
 	adminCapabilities,
 	auditLog,
+	consents,
 	invitations,
 	sessions,
 	userRoles,
@@ -32,6 +39,7 @@ import {
 } from './schema';
 import type {
 	AuditLogRow,
+	ConsentRow,
 	InvitationRow,
 	UserRow,
 	VerificationTokenRow
@@ -479,6 +487,154 @@ async function deleteVerificationToken(
 		);
 }
 
+// ---------------------------------------------------------------------------
+// H-306 · consentimientos (`identity.consents`)
+// ---------------------------------------------------------------------------
+
+function narrowConsent(row: ConsentRow): ConsentRecord {
+	if (!isConsentKind(row.kind)) throw new Error('identity.consents.kind inválido');
+	return {
+		id: row.id,
+		userId: row.userId,
+		kind: row.kind,
+		subjectId: row.subjectId,
+		documentVersion: row.documentVersion,
+		grantedAt: row.grantedAt,
+		revokedAt: row.revokedAt
+	};
+}
+
+/** Condición de sujeto: `null` se compara con IS NULL (coherente con el índice `coalesce`). */
+function consentSubject(subjectId: string | null) {
+	return subjectId === null ? isNull(consents.subjectId) : eq(consents.subjectId, subjectId);
+}
+
+function consentActiveWhere(userId: string, kind: ConsentKind, subjectId: string | null) {
+	return and(
+		eq(consents.userId, userId),
+		eq(consents.kind, kind),
+		consentSubject(subjectId),
+		isNull(consents.revokedAt)
+	);
+}
+
+async function listConsents(db: IdentityDb, userId: string): Promise<ConsentRecord[]> {
+	const rows = await db
+		.select()
+		.from(consents)
+		.where(eq(consents.userId, userId))
+		.orderBy(desc(consents.grantedAt), desc(consents.id));
+	return rows.map(narrowConsent);
+}
+
+async function findActiveConsent(
+	db: IdentityDb,
+	userId: string,
+	kind: ConsentKind,
+	subjectId: string | null
+): Promise<ConsentRecord | null> {
+	const rows = await db
+		.select()
+		.from(consents)
+		.where(consentActiveWhere(userId, kind, subjectId))
+		.limit(1);
+	return rows[0] ? narrowConsent(rows[0]) : null;
+}
+
+/** Código SQLSTATE de una violación de unicidad (pg o DrizzleQueryError). */
+function uniqueViolationCode(caught: unknown): string | null {
+	if (!caught || typeof caught !== 'object') return null;
+	const record = caught as { code?: unknown; cause?: { code?: unknown } };
+	if (typeof record.code === 'string') return record.code;
+	if (record.cause && typeof record.cause.code === 'string') return record.cause.code;
+	return null;
+}
+
+async function grantConsent(db: IdentityDb, input: GrantConsentInput): Promise<GrantConsentResult> {
+	try {
+		return await db.transaction(async (tx) => {
+			// `FOR UPDATE` serializa dos concesiones del mismo (user, kind, subject):
+			// la segunda ve la fila recién insertada y no choca con el índice parcial.
+			const activeRows = await tx
+				.select()
+				.from(consents)
+				.where(consentActiveWhere(input.userId, input.kind, input.subjectId))
+				.limit(1)
+				.for('update');
+			const active = activeRows[0];
+			if (active && active.documentVersion === input.documentVersion) {
+				return {
+					status: 'already_active' as const,
+					consent: narrowConsent(active),
+					supersededVersion: null
+				};
+			}
+			let supersededVersion: string | null = null;
+			if (active) {
+				// Versión nueva del documento: se revoca la fila activa anterior
+				// (solo `revoked_at`; el resto de la fila queda intacto) y se inserta
+				// la nueva. El historial es la prueba de qué versión se aceptó.
+				await tx
+					.update(consents)
+					.set({ revokedAt: input.grantedAt })
+					.where(and(eq(consents.id, active.id), isNull(consents.revokedAt)));
+				supersededVersion = active.documentVersion;
+			}
+			const rows = await tx
+				.insert(consents)
+				.values({
+					id: uuidv7(),
+					userId: input.userId,
+					kind: input.kind,
+					subjectId: input.subjectId,
+					documentVersion: input.documentVersion,
+					grantedAt: input.grantedAt,
+					revokedAt: null
+				})
+				.returning();
+			const inserted = rows[0];
+			if (!inserted) throw new Error('identity.consents: no se insertó la fila');
+			return {
+				status: 'granted' as const,
+				consent: narrowConsent(inserted),
+				supersededVersion
+			};
+		});
+	} catch (caught) {
+		// Carrera con otra concesión: si ya hay una activa con la misma versión,
+		// la petición es idempotente (`already_active`); si no, se propaga.
+		if (uniqueViolationCode(caught) === '23505') {
+			const active = await findActiveConsent(db, input.userId, input.kind, input.subjectId);
+			if (active && active.documentVersion === input.documentVersion) {
+				return { status: 'already_active', consent: active, supersededVersion: null };
+			}
+		}
+		throw caught;
+	}
+}
+
+async function revokeConsent(db: IdentityDb, input: RevokeConsentInput): Promise<RevokeConsentResult> {
+	return await db.transaction(async (tx) => {
+		const activeRows = await tx
+			.select()
+			.from(consents)
+			.where(consentActiveWhere(input.userId, input.kind, input.subjectId))
+			.limit(1)
+			.for('update');
+		const active = activeRows[0];
+		if (!active) return { status: 'not_active' as const, consent: null };
+		const rows = await tx
+			.update(consents)
+			.set({ revokedAt: input.revokedAt })
+			.where(and(eq(consents.id, active.id), isNull(consents.revokedAt)))
+			.returning();
+		const updated = rows[0];
+		return updated
+			? { status: 'revoked' as const, consent: narrowConsent(updated) }
+			: { status: 'not_active' as const, consent: null };
+	});
+}
+
 async function ping(db: IdentityDb): Promise<void> {
 	await db.execute(sql`select 1`);
 }
@@ -504,7 +660,11 @@ export function createDrizzleIdentityRepository(db: IdentityDb): IdentityReposit
 		incrementVerificationAttempts: (identifier, token) =>
 			incrementVerificationAttempts(db, identifier, token),
 		deleteVerificationToken: (identifier, token) =>
-			deleteVerificationToken(db, identifier, token)
+			deleteVerificationToken(db, identifier, token),
+		listConsents: (userId) => listConsents(db, userId),
+		findActiveConsent: (userId, kind, subjectId) => findActiveConsent(db, userId, kind, subjectId),
+		grantConsent: (input) => grantConsent(db, input),
+		revokeConsent: (input) => revokeConsent(db, input)
 	};
 }
 

@@ -165,6 +165,53 @@ export const verificationTokens = identitySchema.table(
 );
 
 /**
+ * H-306 · Consentimientos (privacidad.md §3; modelo-datos §3.1; RN-69;
+ * CU-01/CU-24). Una fila = una concesión con la versión exacta del documento;
+ * nunca se edita: revocar pone `revoked_at` y volver a dar crea otra fila.
+ *
+ * - Índice único parcial `consents_one_active`: como máximo una fila activa
+ *   (`revoked_at is null`) por (user, kind, subject); el `coalesce` trata
+ *   `subject_id null` como el mismo sujeto.
+ * - `user_id` referencia `identity.users(id)` **sin cascade**: los
+ *   consentimientos son prueba y se conservan; el borrado de cuenta (R3)
+ *   decidirá su retención y, si aplica, deberá borrarlos antes que el usuario.
+ * - La inmutabilidad de las columnas de la concesión y el paso único
+ *   null→fecha de `revoked_at` se refuerzan con un trigger en la migración
+ *   `0012_consents` (no editable desde el servicio).
+ */
+export const consents = identitySchema.table(
+	'consents',
+	{
+		id: uuid('id').primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id),
+		kind: text('kind').notNull(),
+		subjectId: uuid('subject_id'),
+		documentVersion: text('document_version').notNull(),
+		grantedAt: timestamp('granted_at', { withTimezone: true }).notNull(),
+		revokedAt: timestamp('revoked_at', { withTimezone: true })
+	},
+	(t) => [
+		uniqueIndex('consents_one_active')
+			.on(
+				t.userId,
+				t.kind,
+				sql`coalesce(${t.subjectId}, '00000000-0000-0000-0000-000000000000'::uuid)`
+			)
+			.where(sql`${t.revokedAt} is null`),
+		check(
+			'consents_kind_check',
+			sql`${t.kind} in ('privacy_notice','llm_transfer','voice_recording')`
+		),
+		check(
+			'consents_revoked_check',
+			sql`${t.revokedAt} is null or ${t.revokedAt} >= ${t.grantedAt}`
+		)
+	]
+);
+
+/**
  * `public.audit_log` (arquitectura §7): solo inserción, sin datos personales en
  * claro; un correo va como HMAC. Lo escribe identity.
  */
@@ -183,6 +230,7 @@ export const auditLog = pgTable(
 );
 
 export type UserRow = typeof users.$inferSelect;
+export type ConsentRow = typeof consents.$inferSelect;
 export type InvitationRow = typeof invitations.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type VerificationTokenRow = typeof verificationTokens.$inferSelect;

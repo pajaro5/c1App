@@ -15,8 +15,12 @@ import type {
 	EncounterReportResult,
 	EncounterReportedSummary,
 	EncounterStatusRecord,
+	LegalDirectory,
+	LegalDocumentSource,
+	LegalPage,
 	NotificationTemplateDirectory,
 	NotificationTemplateSource,
+	PrivacyNotice,
 	PhaveSenseDirectory,
 	PhaveSenseRecord,
 	PracticeCard,
@@ -33,8 +37,17 @@ import type {
 	ReadingChapterSummaryRow,
 	ReadingDirectory
 } from '../../../ports/content';
+import {
+	PRIVACY_NOTICE_DOCUMENT_VERSION,
+	PRIVACY_NOTICE_DRAFT_NOTICE,
+	PRIVACY_NOTICE_LEGAL_ES_URL
+} from '../../../../shared/legal';
 import { normalizeContentReleaseInput } from '../domain/content-release';
 import { encounterAudioKey, encounterAudioPublicUrl } from '../domain/encounter-audio';
+import {
+	LegalDocumentError,
+	renderLegalHtmlDocument
+} from '../domain/legal';
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
 import {
 	validateBookValues,
@@ -53,6 +66,8 @@ export interface ContentServiceDeps {
 	cardSource: PracticeCardSource;
 	/** Plantillas de aviso N-L1 (`content/notifications`, H-208). */
 	notificationSource: NotificationTemplateSource;
+	/** Textos legales versionados (`content/legal`, H-306). */
+	legalSource: LegalDocumentSource;
 	/** Release por defecto (tag `docs-v*` o constantes; ver infrastructure/release-ref.ts). */
 	releaseRef: ContentReleaseRef;
 	clock: { now(): Date };
@@ -67,7 +82,16 @@ export interface ContentService {
 	notifications: NotificationTemplateDirectory;
 	/** H-301: lectura privada del estudiante (`content.books`/`chapters`; ADR-010). */
 	reading: ReadingDirectory;
+	/** H-306: textos legales versionados (aviso de privacidad EN + versión legal ES). */
+	legal: LegalDirectory;
 }
+
+export type {
+	LegalPage,
+	PrivacyNotice,
+	PrivacyNoticeLegalVersion,
+	PrivacyNoticeSection
+} from '../../../ports/content';
 
 /** `PHV-<rank3>-<sense>` (clave estable de la ficha C-08). */
 function encounterCardId(rank: number, sense: number): string {
@@ -75,7 +99,14 @@ function encounterCardId(rank: number, sense: number): string {
 }
 
 export function createContentService(deps: ContentServiceDeps): ContentService {
-	const { repository, cardSource, notificationSource, releaseRef, clock } = deps;
+	const {
+		repository,
+		cardSource,
+		notificationSource,
+		legalSource,
+		releaseRef,
+		clock
+	} = deps;
 
 	const releases: ContentReleaseDirectory = {
 		current: () => repository.currentRelease(),
@@ -495,5 +526,62 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}
 	};
 
-	return { releases, phave, encounters, notifications, reading };
+	// H-306: textos legales versionados (privacidad.md §3; ADR-041/H-410/H-306).
+	// El aviso EN se expone estructurado (sin markdown/HTML) para la UI y el
+	// gate de auth; la versión legal ES se sirve como HTML en `/legal/...`.
+	// `documentVersion` es el valor que se guarda en identity.consents.
+	const legal: LegalDirectory = {
+		privacyNotice: async (): Promise<PrivacyNotice> => {
+			const docs = await legalSource.readPrivacyNotice();
+			if (!docs) {
+				throw new LegalDocumentError(
+					`content:legal · aviso de privacidad no disponible (${PRIVACY_NOTICE_DOCUMENT_VERSION})`
+				);
+			}
+			return {
+				documentVersion: PRIVACY_NOTICE_DOCUMENT_VERSION,
+				status: 'draft',
+				language: 'en',
+				title: docs.english.title,
+				intro: docs.english.intro.join('\n\n'),
+				sections: docs.english.sections.map((section) => ({
+					heading: section.heading,
+					paragraphs: [...section.paragraphs]
+				})),
+				draftNotice: docs.english.draftLine ?? PRIVACY_NOTICE_DRAFT_NOTICE,
+				legalVersion: {
+					language: 'es',
+					title: docs.spanish.title,
+					url: PRIVACY_NOTICE_LEGAL_ES_URL,
+					format: 'html',
+					status: 'draft'
+				},
+				pdfUrl: null
+			};
+		},
+
+		page: async (documentId: string): Promise<LegalPage | null> => {
+			const docs = await legalSource.readPrivacyNotice();
+			if (!docs) return null;
+			if (documentId === PRIVACY_NOTICE_DOCUMENT_VERSION) {
+				return {
+					documentId,
+					language: 'en',
+					title: docs.english.title,
+					html: renderLegalHtmlDocument(docs.english, 'en')
+				};
+			}
+			if (documentId === `${PRIVACY_NOTICE_DOCUMENT_VERSION}.es`) {
+				return {
+					documentId,
+					language: 'es',
+					title: docs.spanish.title,
+					html: renderLegalHtmlDocument(docs.spanish, 'es')
+				};
+			}
+			return null;
+		}
+	};
+
+	return { releases, phave, encounters, notifications, reading, legal };
 }

@@ -168,16 +168,18 @@ function messagesFor(result: { errors: ContentValidationError[] }, id: string): 
 }
 
 describe('H-203 · contenido de práctica actual', () => {
-	it('el content/ actual valida (20 archivos: 12 + 6 de C-08 + 2 de notifications) y las fichas C-08 cubren las 288 acepciones', () => {
+	it('el content/ actual valida (22 archivos: 12 + 6 de C-08 + 2 de notifications + 2 legales) y las fichas C-08 cubren las 288 acepciones', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(20);
+		expect(result.filesChecked).toHaveLength(22);
 		expect(result.filesChecked).toContain('content/practice/phave-practice.yaml');
 		expect(result.filesChecked).toContain('content/placement/phave-recognition.yaml');
 		expect(result.filesChecked).toContain('content/phave/encounters/band-1.yaml');
 		expect(result.filesChecked).toContain('content/phave/encounters/band-6.yaml');
 		expect(result.filesChecked).toContain('content/notifications/n-l1-reminder.yaml');
 		expect(result.filesChecked).toContain('content/notifications/weekly-review.yaml');
+		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.md');
+		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.es.md');
 
 		const official = readRef();
 		const refByKey = new Map(

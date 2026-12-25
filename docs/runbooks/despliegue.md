@@ -80,6 +80,19 @@ workflow_dispatch (manual; un push a main no despliega)
   los formularios `?/addBook`/`?/addChapter` usan la API `reading` de content.
   `sync` pull de books/chapters y el reset #190 / borrado de cuenta (H-604)
   quedan para R2; H-301 solo deja el esquema con `server_seq` + trigger.
+- **Aviso de privacidad (H-306):** los textos viajan en la imagen
+  (`content/legal/privacy-notice-v1.md` y `.es.md`; `content:validate` pasa a
+  **22 archivos**); el deploy no necesita seed ni variables nuevas. Son
+  **borrador para revisión de Pablo** (no es asesoría legal ni están aprobados)
+  y reflejan la auditoría R-01/R-02: evaluación IA definitiva, sin tutor
+  humano, sin `llm_transfer` no hay evaluación IA ni banda, DeepSeek (China) no
+  puede borrar lo ya enviado. La versión legal en español se sirve como HTML
+  público en `GET /legal/privacy-notice-v1.es` (sin PDF: `pdfUrl: null`); el
+  aviso EN, en `GET /legal/privacy-notice-v1`; auth exime `/legal/*` del gate.
+  La API `getContent().legal.privacyNotice()` da `documentVersion`
+  (`privacy-notice-v1`) para `identity.consents` (migración `0012_consents`,
+  de auth) y el enlace ES. Pendiente: revisión legal/contacto de privacidad y
+  posibles cambios de texto (pregunta en #210); si cambia, `privacy-notice-v2`.
 - **Worker y recordatorio (H-208):** `worker` es la misma imagen que `app` con
   el entry `src/worker.ts` (pg-boss). El deploy lo arranca con
   `--profile worker`, espera a que `app` esté healthy y comprueba que `worker`

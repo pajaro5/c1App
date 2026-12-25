@@ -1,0 +1,322 @@
+/**
+ * H-306 · Textos legales versionados (privacidad.md §3; CU-01/CU-24; ADR-041/
+ * H-410/H-306). Sin consultas a BD: los textos viven en `content/legal/`.
+ *
+ * Cubre: `content:validate` en 22 archivos (20 + 2 legales) y que ambos textos
+ * existen; `getContent().legal.privacyNotice()` (versión, borrador, shape
+ * estructurado EN, enlace ES, pdfUrl null, temas de privacidad §3 y auditoría
+ * R-01/R-02); `legal.page()` (HTML autónomo EN/ES, sin scripts, 404 para ids
+ * desconocidos/traversal); validación negativa (tema que falta, línea de
+ * borrador ausente, afirmaciones viejas de tutor humano) y fallback cuando
+ * faltan los textos (privacyNotice lanza; page null). Sin ítems/claves; no se
+ * copia el texto de los avisos a este archivo (solo se comprueban temas).
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+	LLM_TRANSFER_DOCUMENT_VERSION,
+	PRIVACY_NOTICE_DOCUMENT_VERSION,
+	PRIVACY_NOTICE_DRAFT_NOTICE,
+	PRIVACY_NOTICE_ENGLISH_URL,
+	PRIVACY_NOTICE_LEGAL_ES_URL
+} from '../../../src/lib/shared/legal';
+import {
+	validatePrivacyNoticeDocument,
+	parseLegalMarkdown,
+	renderLegalHtmlDocument
+} from '../../../src/lib/server/modules/content/domain/legal';
+import { validateContentDir } from '../../../src/lib/server/modules/content/infrastructure/validate';
+import { createContentFor } from '../../../src/lib/server/modules/content/infrastructure/composition';
+import { closeContent, getContent } from '../../../src/lib/server/content';
+import {
+	CONTENT_DIR,
+	REPO_ROOT,
+	closeContentTest,
+	contentService,
+	db
+} from './helpers';
+
+const LEGAL_DIR = path.join(CONTENT_DIR, 'legal');
+const EN_PATH = path.join(LEGAL_DIR, `${PRIVACY_NOTICE_DOCUMENT_VERSION}.md`);
+const ES_PATH = path.join(LEGAL_DIR, `${PRIVACY_NOTICE_DOCUMENT_VERSION}.es.md`);
+
+afterAll(async () => {
+	await closeContent();
+	await closeContentTest();
+});
+
+function noticeText(notice: {
+	title: string;
+	intro: string;
+	sections: Array<{ heading: string; paragraphs: string[] }>;
+}): string {
+	return [
+		notice.title,
+		notice.intro,
+		...notice.sections.flatMap((section) => [section.heading, ...section.paragraphs])
+	].join('\n');
+}
+
+describe('H-306 · content:validate con textos legales (22 archivos)', () => {
+	it('el content/ actual valida sin errores y cuenta los dos textos legales', () => {
+		const result = validateContentDir(CONTENT_DIR, { displayRoot: REPO_ROOT });
+		expect(result.errors).toEqual([]);
+		expect(result.filesChecked).toHaveLength(22);
+		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.md');
+		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.es.md');
+		// 12 base + 6 bandas C-08 + 2 notificaciones + 2 legales = 22.
+		expect(result.filesChecked).toHaveLength(12 + 6 + 2 + 2);
+	});
+
+	it('los textos legales están versionados y marcados como borrador (EN y ES)', () => {
+		const en = fs.readFileSync(EN_PATH, 'utf8');
+		const es = fs.readFileSync(ES_PATH, 'utf8');
+		expect(EN_PATH.endsWith(`${PRIVACY_NOTICE_DOCUMENT_VERSION}.md`)).toBe(true);
+		expect(ES_PATH.endsWith(`${PRIVACY_NOTICE_DOCUMENT_VERSION}.es.md`)).toBe(true);
+		expect(validatePrivacyNoticeDocument('en', en)).toEqual([]);
+		expect(validatePrivacyNoticeDocument('es', es)).toEqual([]);
+		// Borrador explícito; no se afirma aprobación legal.
+		expect(en).toMatch(/draft for review/i);
+		expect(en).toMatch(/not legal advice/i);
+		expect(en).toMatch(/not been legally approved/i);
+		expect(es).toMatch(/borrador para revisión/i);
+		expect(es).toMatch(/no es asesoría legal/i);
+		expect(es).toMatch(/no ha sido aprobado/i);
+		expect(en).not.toMatch(/legally approved by|aprobado por el abogado|aprobado legalmente por/i);
+	});
+});
+
+describe('H-306 · getContent().legal.privacyNotice (API para auth/ui)', () => {
+	it('devuelve versión, borrador, EN estructurado (sin markdown), enlace ES y pdfUrl null', async () => {
+		const notice = await getContent().legal.privacyNotice();
+		expect(notice.documentVersion).toBe(PRIVACY_NOTICE_DOCUMENT_VERSION);
+		expect(notice.documentVersion).toBe('privacy-notice-v1');
+		expect(LLM_TRANSFER_DOCUMENT_VERSION).toBe('llm-transfer-v1');
+		expect(notice.status).toBe('draft');
+		expect(notice.language).toBe('en');
+		expect(notice.title).toBeTruthy();
+		expect(notice.intro.length).toBeGreaterThan(40);
+		expect(notice.sections.length).toBeGreaterThanOrEqual(6);
+		for (const section of notice.sections) {
+			expect(section.heading.length).toBeGreaterThan(0);
+			expect(section.paragraphs.length).toBeGreaterThan(0);
+			for (const paragraph of section.paragraphs) {
+				// Estructura lista para pintar en <p>: sin markdown ni HTML.
+				expect(paragraph).not.toMatch(/\*\*|`|^\s*#|^\s*-\s/);
+				expect(paragraph).not.toMatch(/<[a-z]/i);
+			}
+		}
+		expect(notice.draftNotice).toBe(PRIVACY_NOTICE_DRAFT_NOTICE);
+		expect(notice.draftNotice).toMatch(/draft for review/i);
+		expect(notice.draftNotice).toMatch(/not legal advice/i);
+		expect(notice.draftNotice).toMatch(/not approved/i);
+		expect(notice.pdfUrl).toBeNull();
+		expect(notice.legalVersion).toMatchObject({
+			language: 'es',
+			url: PRIVACY_NOTICE_LEGAL_ES_URL,
+			format: 'html',
+			status: 'draft'
+		});
+		expect(notice.legalVersion.title).toMatch(/^Aviso de privacidad/);
+		expect(notice.legalVersion.url).toBe('/legal/privacy-notice-v1.es');
+		expect(PRIVACY_NOTICE_ENGLISH_URL).toBe('/legal/privacy-notice-v1');
+	});
+
+	it('el aviso EN cubre privacidad §3 y auditoría R-01/R-02 (sin afirmar aprobación legal)', async () => {
+		const notification = await getContent().legal.privacyNotice();
+		const text = `${noticeText(notification)}\n${notification.draftNotice}`;
+		// Proveedores y países.
+		for (const provider of ['DigitalOcean', 'Azure', 'DeepSeek', 'China', 'Google']) {
+			expect(text, provider).toContain(provider);
+		}
+		expect(text).toMatch(/only if/i); // Google condicional
+		// Datos/fines; retención.
+		for (const topic of [
+			'email address',
+			'timezone',
+			'passage',
+			'voice recordings',
+			'consent records',
+			'encrypted backups',
+			'90 days',
+			'30 days',
+			'5 years',
+			'24 months',
+			'13 months',
+			'3 months',
+			'7 days',
+			'72 hours',
+			'automatically and without notice'
+		]) {
+			expect(text, topic).toContain(topic);
+		}
+		// Derechos.
+		for (const right of ['export', 'delete', 'rectify', 'withdraw']) {
+			expect(text.toLowerCase(), right).toContain(right);
+		}
+		// Auditoría R-01/R-02: IA definitiva, sin tutor humano, sin llm_transfer no hay evaluación IA;
+		// DeepSeek no puede borrar lo ya enviado.
+		expect(text).toMatch(/no human tutor/i);
+		expect(text).toMatch(/final evaluation/i);
+		expect(text).toMatch(/not evaluated by AI/i);
+		expect(text).toMatch(/do not receive a band/i);
+		expect(text).toMatch(/llm_transfer/);
+		expect(text).toMatch(/cannot delete/i);
+		expect(text).toMatch(/China/);
+		// No quedan afirmaciones del modelo antiguo de tutor humano.
+		expect(text).not.toMatch(/pending\s+(the\s+|your\s+)?tutor|awaiting\s+tutor|tutor\s+confirmation/i);
+		expect(text).not.toMatch(/tutor\s+(will|would|should)\s+(review|confirm|grade)/i);
+		expect(text).not.toMatch(/your\s+tutor/i);
+		// Borrador.
+		expect(text).toMatch(/draft for review/i);
+		expect(text).toMatch(/not legal advice/i);
+		expect(text).toMatch(/not been legally approved/i);
+	});
+
+	it('la versión legal ES cubre los mismos puntos y el enlace es su URL', async () => {
+		const notice = await contentService().legal.privacyNotice();
+		expect(notice.legalVersion.url).toBe('/legal/privacy-notice-v1.es');
+		const page = await getContent().legal.page('privacy-notice-v1.es');
+		expect(page).not.toBeNull();
+		expect(page!.language).toBe('es');
+		expect(page!.documentId).toBe('privacy-notice-v1.es');
+		expect(page!.html).toContain('<html lang="es">');
+		expect(page!.html).toContain('Aviso de privacidad');
+		expect(page!.html).toMatch(/Borrador para revisión de Pablo/);
+		expect(page!.html).toMatch(/no es asesoría legal/);
+		for (const topic of [
+			'DigitalOcean',
+			'Azure',
+			'DeepSeek',
+			'China',
+			'Google',
+			'LOPDP',
+			'Ecuador',
+			'90 días',
+			'30 días',
+			'5 años',
+			'24 meses',
+			'13 meses',
+			'3 meses',
+			'7 días',
+			'72 horas',
+			'no se evalúan con IA',
+			'no reciben banda',
+			'no puede borrar',
+			'Exportar',
+			'Borrar',
+			'Rectificar',
+			'Revocar'
+		]) {
+			expect(page!.html, topic).toContain(topic);
+		}
+		expect(page!.html).toMatch(/no hay tutor humano/i);
+		expect(page!.html).toContain('privacy-notice-v1');
+		expect(page!.html).not.toMatch(/pendiente de confirmación del tutor|tu tutor|su tutor/i);
+	});
+});
+
+describe('H-306 · páginas /legal (HTML autónomo, público)', () => {
+	it('page(): EN y ES devuelven HTML sin scripts; ids desconocidos/traversal → null', async () => {
+		const app = getContent();
+		const en = await app.legal.page('privacy-notice-v1');
+		expect(en).not.toBeNull();
+		expect(en!.language).toBe('en');
+		expect(en!.html.startsWith('<!doctype html>')).toBe(true);
+		expect(en!.html).toContain('<html lang="en">');
+		expect(en!.html).toContain('<meta charset="utf-8">');
+		expect(en!.html).toMatch(/Draft for review by Pablo/);
+		expect(en!.html).toMatch(/<h1>/);
+		expect(en!.html).toMatch(/<h2>/);
+		expect(en!.html).not.toMatch(/<script|onclick=|javascript:/i);
+
+		const es = await app.legal.page('privacy-notice-v1.es');
+		expect(es).not.toBeNull();
+		expect(es!.language).toBe('es');
+		expect(es!.html).toContain('<html lang="es">');
+		expect(es!.html).toMatch(/<h1>Aviso de privacidad/);
+		expect(es!.html).not.toMatch(/<script|onclick=|javascript:/i);
+
+		for (const bad of [
+			'',
+			'privacy-notice-v2',
+			'privacy-notice-v2.es',
+			'privacy-notice-v1.es.md',
+			'../content/legal/privacy-notice-v1.es.md',
+			'../../package.json',
+			'legal/privacy-notice-v1.es'
+		]) {
+			expect(await app.legal.page(bad), JSON.stringify(bad)).toBeNull();
+		}
+	});
+
+	it('render escapa HTML del contenido y mantiene la estructura parseada', () => {
+		const parsed = parseLegalMarkdown(
+			'# Título\n\n_Borrador._\n\nIntro con <b>etiqueta</b>.\n\n## Sección\n\nTexto & más.\n\n- Viñeta **uno**\n- Viñeta dos\n'
+		);
+		expect(parsed.title).toBe('Título');
+		expect(parsed.draftLine).toBe('Borrador.');
+		expect(parsed.sections[0]?.paragraphs).toEqual(['Texto & más.', 'Viñeta uno', 'Viñeta dos']);
+		const html = renderLegalHtmlDocument(parsed, 'es');
+		expect(html).toContain('Intro con &lt;b&gt;etiqueta&lt;/b&gt;.');
+		expect(html).toContain('Texto &amp; más.');
+		expect(html).not.toContain('<b>etiqueta</b>');
+		expect(html).toContain('<strong>Borrador.</strong>');
+	});
+});
+
+describe('H-306 · validación negativa y fallback si faltan los textos', () => {
+	it('detecta temas ausentes, falta de borrador y afirmaciones viejas de tutor humano (sin volcar el texto)', () => {
+		const en = fs.readFileSync(EN_PATH, 'utf8');
+		const es = fs.readFileSync(ES_PATH, 'utf8');
+
+		const noDigitalOcean = validatePrivacyNoticeDocument('en', en.replaceAll('DigitalOcean', 'Proveedor'));
+		expect(noDigitalOcean.some((message) => message.includes('DigitalOcean'))).toBe(true);
+
+		const oldTutor = validatePrivacyNoticeDocument(
+			'en',
+			`${en}\n\nYour tutor will review your essay and confirm the band.\n`
+		);
+		expect(oldTutor.some((message) => message.includes('outdated human-tutor claim'))).toBe(true);
+		// El mensaje no incluye la frase ni el texto.
+		expect(oldTutor.join('\n')).not.toContain('Your tutor will review');
+		expect(oldTutor.join('\n')).not.toContain('DigitalOcean');
+
+		const noDraft = validatePrivacyNoticeDocument(
+			'en',
+			en.replace(/_Draft for review by Pablo[^\n]*_/, '')
+		);
+		expect(noDraft.some((message) => message.includes('missing draft line'))).toBe(true);
+		expect(noDraft.some((message) => message.includes('must state that it is a draft'))).toBe(true);
+
+		const noHuman = validatePrivacyNoticeDocument(
+			'es',
+			es.replace(/no hay tutor humano/gi, 'el equipo')
+		);
+		expect(noHuman.some((message) => message.includes('sin tutor humano'))).toBe(true);
+
+		const oldTutorEs = validatePrivacyNoticeDocument(
+			'es',
+			`${es}\n\nTu tutor revisará el ensayo y confirmará la banda.\n`
+		);
+		expect(oldTutorEs.some((message) => message.includes('outdated human-tutor claim'))).toBe(true);
+		expect(oldTutorEs.join('\n')).not.toContain('Tu tutor revisará');
+
+		const noGoogle = validatePrivacyNoticeDocument('es', es.replaceAll('Google', 'Proveedor'));
+		expect(noGoogle.some((message) => message.includes('Google'))).toBe(true);
+	});
+
+	it('sin textos legales: privacyNotice() lanza LegalDocumentError y page() → null', async () => {
+		const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'c1-legal-empty-'));
+		try {
+			const svc = createContentFor(db, { legalDir: emptyDir });
+			await expect(svc.legal.privacyNotice()).rejects.toThrow(/no disponible/);
+			expect(await svc.legal.page('privacy-notice-v1.es')).toBeNull();
+			expect(await svc.legal.page('privacy-notice-v1')).toBeNull();
+		} finally {
+			fs.rmSync(emptyDir, { recursive: true, force: true });
+		}
+	});
+});

@@ -66,6 +66,41 @@
       "openApp": "Open the app"
     }
   },
+  "consent": {
+    "privacy": {
+      "title": "Privacy notice",
+      "version": "Version {version}",
+      "legalLink": "Read the legal version in Spanish",
+      "legalNewTab": "Read the legal version in Spanish (opens in a new tab)",
+      "acceptLabel": "I have read and accept the privacy notice.",
+      "acceptSubmit": "I accept and continue",
+      "signOut": "Sign out",
+      "loading": "We couldn't load the privacy notice. Check your connection and try again.",
+      "errors": {
+        "acceptRequired": "Please tick the box to accept the privacy notice.",
+        "generic": "We couldn't save your choice. Please try again."
+      }
+    },
+    "llm": {
+      "title": "Can we use AI to check your writing?",
+      "version": "Version {version}",
+      "intro": "Some writing tasks can be checked by an AI evaluator. If you agree, the writing you submit for those tasks is sent to DeepSeek, based in China, for evaluation. The result can give your writing a band.",
+      "final": "The AI evaluation is final for your writing. You can challenge a band, and a panel of AI evaluators decides. No tutor reviews your writing.",
+      "without": "If you don't agree, your writing won't be checked with AI and won't get a band. You can still write and save your work.",
+      "alreadySent": "Anything already sent to DeepSeek can't be deleted from it. If you withdraw this consent later, we stop sending new texts.",
+      "withdraw": "You can withdraw this consent at any time in Account.",
+      "legalLink": "Read the legal version in Spanish",
+      "legalNewTab": "Read the legal version in Spanish (opens in a new tab)",
+      "accept": "I agree",
+      "decline": "Not now",
+      "activeTitle": "AI checking is on",
+      "activeText": "You agreed to let DeepSeek check your writing. You can withdraw this consent at any time in Account.",
+      "continue": "Continue",
+      "errors": {
+        "generic": "We couldn't save your choice. Please try again."
+      }
+    }
+  },
   "auth": {
     "signIn": {
       "title": "Sign in",
@@ -128,6 +163,31 @@
       "confirmText": "This signs you out on every device, including this one. You'll need a new sign-in link to come back in.",
       "confirmCta": "Yes, sign out everywhere",
       "cancel": "Cancel"
+    },
+    "privacy": {
+      "title": "Privacy & consents",
+      "intro": "You choose whether your writing can be checked with AI. You can withdraw this consent at any time. Your privacy notice acceptance stays on record.",
+      "noticeLabel": "Privacy notice",
+      "accepted": "Accepted",
+      "version": "Version {version}",
+      "acceptedOn": "Accepted on {date}",
+      "legalLink": "Read the legal version in Spanish",
+      "legalNewTab": "Read the legal version in Spanish (opens in a new tab)",
+      "llmLabel": "AI checking of writing",
+      "llmOn": "On",
+      "llmOff": "Not given",
+      "givenOn": "Given on {date}",
+      "withdrawnOn": "Withdrawn on {date}",
+      "llmGrant": "Review and give consent",
+      "llmRevoke": "Withdraw consent",
+      "revokeTitle": "Withdraw AI checking consent?",
+      "revokeText": "Your future writing won't be checked with AI and won't get a band. Anything already sent to DeepSeek can't be deleted from it.",
+      "revokeCta": "Withdraw consent",
+      "revokeCancel": "Keep consent",
+      "revokedNotice": "Your consent was withdrawn. Your future writing won't be checked with AI.",
+      "errors": {
+        "generic": "We couldn't update your consent. Please try again."
+      }
     },
     "goals": {
       "title": "Goals and preferences",

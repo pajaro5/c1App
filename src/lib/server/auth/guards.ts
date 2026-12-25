@@ -17,6 +17,12 @@ import { getIdentity } from './identity';
 import { missingSessionProblem, problemForDecision } from './problem';
 import { policyForRequest } from './route-access';
 import { readSessionToken } from './session-cookie';
+import {
+	PRIVACY_CONSENT_PATH,
+	getConsentFlows,
+	isGatedConsentPath,
+	isSignOutAction
+} from '../consents';
 
 /**
  * Audita una denegación de un usuario autenticado (autorizacion.md §7).
@@ -72,6 +78,21 @@ export const authorizationHandle: Handle = async ({ event, resolve }) => {
 		// Página: 403 por rol/capacidad (404 solo saldría de una política de dueño,
 		// que no se aplica a nivel de grupo de rutas).
 		throw error(decision.status === 404 ? 404 : 403, decision.status === 404 ? 'Not Found' : 'Forbidden');
+	}
+
+	// H-306 · gate de aviso de privacidad (lead): toda cuenta autenticada
+	// (learner, admin y tutor) sin `privacy_notice` activo con la versión
+	// vigente es redirigida a `/consent/privacy` desde cualquier página de app
+	// (`/app*`, `/account`, `/admin*`). Las APIs no se bloquean; sign-out de
+	// `/account` queda exento para no atrapar a la cuenta en el aviso.
+	if (
+		access.kind === 'page' &&
+		isGatedConsentPath(event.url.pathname) &&
+		!isSignOutAction(event.url)
+	) {
+		if (await getConsentFlows().needsPrivacyNotice(actor.userId)) {
+			throw redirect(303, PRIVACY_CONSENT_PATH);
+		}
 	}
 
 	const response = await resolve(event);

@@ -43,9 +43,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { z } from 'zod';
+import { PRIVACY_NOTICE_DOCUMENT_VERSION } from '../../../../shared/legal';
 import { normalizeAnswerForComparison } from '../domain/answers';
 import { encounterCardSchema, type EncounterYamlCard } from './encounter-schema';
 import { encounterAudioKey } from '../domain/encounter-audio';
+import { validatePrivacyNoticeDocument } from '../domain/legal';
 import { messageTemplateSchema, notificationTemplateSchema } from './notification-schema';
 
 export interface ContentValidationError {
@@ -2945,6 +2947,59 @@ function displayPath(absolute: string, displayRoot: string): string {
 }
 
 /**
+ * H-306 · Valida los textos legales versionados de `content/legal`: aviso de
+ * privacidad EN sencillo (`privacy-notice-v1.md`) y su versión legal ES
+ * (`privacy-notice-v1.es.md`). Exige ambos, la versión vigente
+ * (`PRIVACY_NOTICE_DOCUMENT_VERSION`), la línea de borrador (no es asesoría
+ * legal ni está aprobado), los temas de privacidad §3 y la auditoría
+ * R-01/R-02 (IA definitiva, sin tutor humano, sin `llm_transfer` no hay
+ * evaluación IA), y rechaza afirmaciones viejas de tutor humano. Los mensajes
+ * no vuelcan el texto. Si `legal/` no existe se omite (fixtures de content).
+ */
+function validateLegalDir(params: {
+	legalDir: string;
+	displayFile: (fileName: string) => string;
+	errors: ContentValidationError[];
+}): string[] {
+	const { legalDir, displayFile, errors } = params;
+	if (!fs.existsSync(legalDir)) return [];
+	const filesChecked: string[] = [];
+	const expected: Array<{ name: string; kind: 'en' | 'es' }> = [
+		{ name: `${PRIVACY_NOTICE_DOCUMENT_VERSION}.md`, kind: 'en' },
+		{ name: `${PRIVACY_NOTICE_DOCUMENT_VERSION}.es.md`, kind: 'es' }
+	];
+	const known = new Set(expected.map((entry) => entry.name));
+	for (const { name, kind } of expected) {
+		const absolute = path.join(legalDir, name);
+		const file = displayFile(name);
+		if (!fs.existsSync(absolute)) {
+			errors.push({ file, itemId: null, message: 'file is missing' });
+			continue;
+		}
+		let text: string;
+		try {
+			text = fs.readFileSync(absolute, 'utf8');
+		} catch {
+			errors.push({ file, itemId: null, message: 'file cannot be read' });
+			continue;
+		}
+		filesChecked.push(file);
+		for (const message of validatePrivacyNoticeDocument(kind, text)) {
+			errors.push({ file, itemId: null, message });
+		}
+	}
+	for (const entry of fs.readdirSync(legalDir).sort()) {
+		if (entry === 'README.md' || known.has(entry)) continue;
+		errors.push({
+			file: displayFile(entry),
+			itemId: null,
+			message: `no validation schema for this legal file (expected ${PRIVACY_NOTICE_DOCUMENT_VERSION}.md and ${PRIVACY_NOTICE_DOCUMENT_VERSION}.es.md; a new version needs code + validation)`
+		});
+	}
+	return filesChecked;
+}
+
+/**
  * Valida los archivos de content/ en alcance de R1. No lanza por errores de
  * contenido: los devuelve en `errors` (el CLI decide el código de salida).
  */
@@ -3024,6 +3079,14 @@ export function validateContentDir(
 		...validateNotificationsDir({
 			notificationsDir,
 			displayFile: (fileName) => displayPath(path.join(notificationsDir, fileName), displayRoot),
+			errors
+		})
+	);
+	const legalDir = path.join(root, 'legal');
+	filesChecked.push(
+		...validateLegalDir({
+			legalDir,
+			displayFile: (fileName) => displayPath(path.join(legalDir, fileName), displayRoot),
 			errors
 		})
 	);

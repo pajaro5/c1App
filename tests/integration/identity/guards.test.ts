@@ -22,6 +22,18 @@ import {
 	resetIdentityTables
 } from './helpers';
 import { authorizationHandle } from '../../../src/lib/server/auth/guards';
+import { PRIVACY_NOTICE_DOCUMENT_VERSION } from '../../../src/lib/shared/legal';
+
+/**
+ * H-306: el gate de aviso de privacidad redirige a `/consent/privacy` a toda
+ * cuenta autenticada que aún no tiene `privacy_notice` vigente. Estos tests
+ * son de H-005 (autorización por rol/capacidad), así que los actores que deben
+ * **pasar** la guarda reciben antes el aviso vigente; el gate en sí se prueba
+ * en `consents.test.ts`.
+ */
+async function acceptPrivacyNotice(actor: { userId: string }): Promise<void> {
+	await identity.consents.grant(actor.userId, 'privacy_notice', PRIVACY_NOTICE_DOCUMENT_VERSION);
+}
 
 async function runGuard(
 	input: Parameters<typeof fakeEvent>[0]
@@ -112,6 +124,7 @@ describe('H-005 · guardas de servidor', () => {
 			role: 'admin',
 			capabilities: ['platform']
 		});
+		await acceptPrivacyNotice(admin);
 		const result = await runGuard({ path: '/admin', actor: admin });
 		expect(result.thrown).toBeNull();
 		expect(result.resolved).toBe(true);
@@ -131,6 +144,7 @@ describe('H-005 · guardas de servidor', () => {
 			role: 'admin',
 			capabilities: ['platform']
 		});
+		await acceptPrivacyNotice(curator);
 		const a = await runGuard({ path: '/admin', actor: curator });
 		expect(isHttpError(a.thrown)).toBe(true);
 		expect(a.thrown).toMatchObject({ status: 403 });
@@ -182,6 +196,7 @@ describe('H-005 · guardas de servidor', () => {
 			capabilities: ['platform']
 		});
 		const tutor = await insertUser({ email: 't@example.test', role: 'tutor' });
+		await acceptPrivacyNotice(learner);
 		expect((await runGuard({ path: '/app', actor: learner })).resolved).toBe(true);
 		const adminDenied = await runGuard({ path: '/app', actor: admin });
 		expect(isHttpError(adminDenied.thrown)).toBe(true);
@@ -244,6 +259,7 @@ describe('H-005 · guardas de servidor', () => {
 		expect((await runGuard({ path: '/sign-in/check-email' })).resolved).toBe(true);
 		expect((await runGuard({ path: '/auth/complete' })).resolved).toBe(true);
 		const tutor = await insertUser({ email: 't@example.test', role: 'tutor' });
+		await acceptPrivacyNotice(tutor);
 		const account = await runGuard({ path: '/account', actor: tutor });
 		expect(account.resolved).toBe(true);
 		expect((await runGuard({ path: '/account', actor: null })).thrown).toMatchObject({

@@ -23,11 +23,18 @@ import {
 	normalizeEmail
 } from '../domain/identity';
 import type { AdminCapability, Role } from '../domain/identity';
+import {
+	isConsentKind,
+	normalizeConsentSubjectId,
+	normalizeDocumentVersion,
+	type ConsentKind
+} from '../domain/consents';
 import { authorize, type Action, type Actor, type Resource } from './authorization';
 import { AuthorizationError, IdentityRuleError } from './errors';
 import type {
 	AuditEntry,
 	Clock,
+	ConsentRecord,
 	IdentityRepository,
 	InvitationRecord,
 	TokenHasher,
@@ -135,6 +142,62 @@ export interface EncounterReportedAudit {
 	actorId?: string | null;
 	senseId: string;
 	cardId?: string | null;
+}
+
+/**
+ * H-306: vista de un consentimiento (sin PII: ni correo ni nombre; solo la
+ * evidencia de qué se aceptó y cuándo). Fechas en ISO 8601.
+ */
+export interface ConsentView {
+	id: string;
+	kind: ConsentKind;
+	subjectId: string | null;
+	documentVersion: string;
+	grantedAt: string;
+	revokedAt: string | null;
+}
+
+export interface GetConsentOptions {
+	/** Reservado (MVP: null). */
+	subjectId?: string | null;
+}
+
+export interface HasConsentOptions extends GetConsentOptions {
+	/** Si viene, exige además que la versión activa sea exactamente esta. */
+	documentVersion?: string;
+}
+
+export type GrantConsentOutcome =
+	| { status: 'already_active'; consent: ConsentView; supersededVersion: null }
+	| { status: 'granted'; consent: ConsentView; supersededVersion: string | null };
+
+export type RevokeConsentOutcome =
+	| { status: 'revoked'; consent: ConsentView }
+	| { status: 'not_active'; consent: null };
+
+/**
+ * H-306: consentimientos del propio usuario (privacidad.md §3, RN-69,
+ * CU-01/CU-24). `grant` es idempotente para la misma versión activa; aceptar
+ * una versión nueva revoca la activa anterior e inserta otra fila; `revoke`
+ * solo pone `revoked_at`; nunca se edita una fila. Auditoría sin PII:
+ * `identity.consent_granted` / `identity.consent_revoked` con solo
+ * `{kind, document_version, replaces_version?}` y actor/sujeto = userId.
+ */
+export interface IdentityConsentsService {
+	hasActive(userId: string, kind: ConsentKind, options?: HasConsentOptions): Promise<boolean>;
+	getActive(
+		userId: string,
+		kind: ConsentKind,
+		options?: GetConsentOptions
+	): Promise<ConsentView | null>;
+	list(userId: string): Promise<ConsentView[]>;
+	grant(
+		userId: string,
+		kind: ConsentKind,
+		documentVersion: string,
+		options?: GetConsentOptions
+	): Promise<GrantConsentOutcome>;
+	revoke(userId: string, kind: ConsentKind, options?: GetConsentOptions): Promise<RevokeConsentOutcome>;
 }
 
 export interface IdentityServiceDeps {
@@ -674,6 +737,155 @@ export function createIdentityService(deps: IdentityServiceDeps) {
 		});
 	}
 
+	// -----------------------------------------------------------------------
+	// H-306 · consentimientos (identity.consents)
+	// -----------------------------------------------------------------------
+
+	function toConsentView(record: ConsentRecord): ConsentView {
+		return {
+			id: record.id,
+			kind: record.kind,
+			subjectId: record.subjectId,
+			documentVersion: record.documentVersion,
+			grantedAt: record.grantedAt.toISOString(),
+			revokedAt: record.revokedAt ? record.revokedAt.toISOString() : null
+		};
+	}
+
+	function parseConsentKind(kind: unknown): ConsentKind {
+		if (!isConsentKind(kind)) throw new IdentityRuleError('invalid_consent_kind');
+		return kind;
+	}
+
+	function parseConsentSubjectId(raw: unknown): string | null {
+		const normalized = normalizeConsentSubjectId(raw);
+		if (normalized === undefined) throw new IdentityRuleError('invalid_consent_subject');
+		return normalized;
+	}
+
+	function parseConsentVersion(raw: unknown): string {
+		const normalized = normalizeDocumentVersion(raw);
+		if (!normalized) throw new IdentityRuleError('invalid_document_version');
+		return normalized;
+	}
+
+	async function hasActiveConsent(
+		userId: string,
+		kind: ConsentKind,
+		options?: HasConsentOptions
+	): Promise<boolean> {
+		const consentKind = parseConsentKind(kind);
+		const subjectId = parseConsentSubjectId(options?.subjectId);
+		const active = await repository.findActiveConsent(String(userId ?? ''), consentKind, subjectId);
+		if (!active) return false;
+		if (options?.documentVersion !== undefined) {
+			return active.documentVersion === options.documentVersion;
+		}
+		return true;
+	}
+
+	async function getActiveConsent(
+		userId: string,
+		kind: ConsentKind,
+		options?: GetConsentOptions
+	): Promise<ConsentView | null> {
+		const consentKind = parseConsentKind(kind);
+		const subjectId = parseConsentSubjectId(options?.subjectId);
+		const active = await repository.findActiveConsent(String(userId ?? ''), consentKind, subjectId);
+		return active ? toConsentView(active) : null;
+	}
+
+	async function listConsents(userId: string): Promise<ConsentView[]> {
+		const rows = await repository.listConsents(String(userId ?? ''));
+		return rows.map(toConsentView);
+	}
+
+	async function grantConsent(
+		userId: string,
+		kind: ConsentKind,
+		documentVersion: string,
+		options?: GetConsentOptions
+	): Promise<GrantConsentOutcome> {
+		const consentKind = parseConsentKind(kind);
+		const version = parseConsentVersion(documentVersion);
+		const subjectId = parseConsentSubjectId(options?.subjectId);
+		const userIdSafe = typeof userId === 'string' ? userId : '';
+		const user = await repository.findUserById(userIdSafe);
+		if (!user) throw new IdentityRuleError('user_not_found');
+		const at = now();
+		const result = await repository.grantConsent({
+			userId: user.id,
+			kind: consentKind,
+			subjectId,
+			documentVersion: version,
+			grantedAt: at
+		});
+		if (result.status === 'granted') {
+			await repository.insertAudit({
+				actorId: user.id,
+				action: 'identity.consent_granted',
+				subjectType: 'user',
+				subjectId: user.id,
+				details: {
+					kind: consentKind,
+					document_version: version,
+					...(result.supersededVersion ? { replaces_version: result.supersededVersion } : {})
+				},
+				at
+			});
+		}
+		return result.status === 'already_active'
+			? {
+					status: 'already_active',
+					consent: toConsentView(result.consent),
+					supersededVersion: null
+				}
+			: {
+					status: 'granted',
+					consent: toConsentView(result.consent),
+					supersededVersion: result.supersededVersion
+				};
+	}
+
+	async function revokeConsent(
+		userId: string,
+		kind: ConsentKind,
+		options?: GetConsentOptions
+	): Promise<RevokeConsentOutcome> {
+		const consentKind = parseConsentKind(kind);
+		const subjectId = parseConsentSubjectId(options?.subjectId);
+		const at = now();
+		const result = await repository.revokeConsent({
+			userId: String(userId ?? ''),
+			kind: consentKind,
+			subjectId,
+			revokedAt: at
+		});
+		if (result.status === 'revoked' && result.consent) {
+			await repository.insertAudit({
+				actorId: result.consent.userId,
+				action: 'identity.consent_revoked',
+				subjectType: 'user',
+				subjectId: result.consent.userId,
+				details: {
+					kind: consentKind,
+					document_version: result.consent.documentVersion
+				},
+				at
+			});
+			return { status: 'revoked', consent: toConsentView(result.consent) };
+		}
+		return { status: 'not_active', consent: null };
+	}
+
+	const consents: IdentityConsentsService = {
+		hasActive: hasActiveConsent,
+		getActive: getActiveConsent,
+		list: listConsents,
+		grant: grantConsent,
+		revoke: revokeConsent
+	};
+
 	return {
 		ping,
 		prepareSignInLink,
@@ -696,7 +908,8 @@ export function createIdentityService(deps: IdentityServiceDeps) {
 		defaultDisplayName,
 		findAccountByEmail,
 		recordLearnerProgressReset,
-		recordEncounterReported
+		recordEncounterReported,
+		consents
 	};
 }
 

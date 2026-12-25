@@ -18,6 +18,7 @@ import type {
 	ContentReleaseInput,
 	ContentSummary
 } from '../modules/content/domain/content-release';
+import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
 
 /** Qué versión de `content/` está cargada (tabla `content.content_releases`). */
@@ -545,6 +546,81 @@ export interface ReadingDirectory {
 		chapterId: string,
 		input: { passage: string }
 	): Promise<ReadingChapterResult>;
+}
+
+/* -------------------------------------------------------------------------- */
+/* H-306 · textos legales versionados (aviso de privacidad; privacidad.md §3) */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Fuente de los textos legales (infrastructure/legal.ts): lee y parsea
+ * `content/legal/privacy-notice-v1.md` (EN sencillo) y `.es.md` (legal ES).
+ * Devuelve `null` si falta/cualquiera no se puede leer (el servicio decide:
+ * `privacyNotice()` lanza; `page()` devuelve null → 404).
+ */
+export interface LegalDocumentSource {
+	readPrivacyNotice(): Promise<{
+		english: ParsedLegalDocument;
+		spanish: ParsedLegalDocument;
+	} | null>;
+}
+
+export interface PrivacyNoticeSection {
+	heading: string;
+	paragraphs: string[];
+}
+
+export interface PrivacyNoticeLegalVersion {
+	language: 'es';
+	title: string;
+	/** URL pública que sirve la versión legal en español (HTML). */
+	url: string;
+	format: 'html';
+	status: 'draft';
+}
+
+/**
+ * H-306 · Aviso de privacidad vigente para la UI y el gate de auth. Texto EN
+ * sencillo ya estructurado (sin markdown ni HTML: `intro` + `sections`), con
+ * enlace a la versión legal ES. **Borrador para revisión de Pablo**: `status`
+ * es `draft` y `draftNotice` lo dice; no afirma aprobación legal. `pdfUrl` es
+ * null: la versión legal ES se sirve como HTML (no hay PDF sin herramientas
+ * nuevas). `documentVersion` es el valor que se guarda en
+ * `identity.consents.document_version` al aceptar `privacy_notice`.
+ */
+export interface PrivacyNotice {
+	documentVersion: string;
+	status: 'draft';
+	language: 'en';
+	title: string;
+	intro: string;
+	sections: PrivacyNoticeSection[];
+	draftNotice: string;
+	legalVersion: PrivacyNoticeLegalVersion;
+	pdfUrl: string | null;
+}
+
+/** Página HTML de un documento legal servible (`/legal/privacy-notice-v1[.es]`). */
+export interface LegalPage {
+	documentId: string;
+	language: 'en' | 'es';
+	title: string;
+	html: string;
+}
+
+export interface LegalDirectory {
+	/**
+	 * Aviso vigente (EN + enlace ES). Lanza `LegalDocumentError` si los textos
+	 * no están disponibles; el contenido va en la imagen y `content:validate`
+	 * los valida. Auth puede usar `PRIVACY_NOTICE_DOCUMENT_VERSION` como
+	 * fallback de versión si esto fallara.
+	 */
+	privacyNotice(): Promise<PrivacyNotice>;
+	/**
+	 * Página HTML de la versión legal ES (`privacy-notice-v1.es`) o del aviso EN
+	 * (`privacy-notice-v1`); null para cualquier otro id (404). Público.
+	 */
+	page(documentId: string): Promise<LegalPage | null>;
 }
 
 /** Persistencia que implementa el módulo content (infrastructure/releases.ts). */

@@ -6,7 +6,7 @@
  * por invariantes, no por literales).
  *
  * Cubre:
- * - `content:validate` real = 20 archivos (18 + N-L1 + weekly-review);
+ * - `content:validate` real = 22 archivos (18 + N-L1 + weekly-review + 2 legales H-306);
  * - N-L1: `template`, `version`, `status`, `source`, `channels: [app, push]`,
  *   `variables: {}`, título ≤ 60, cuerpo ≤ 180, acción con href `/app/…` y
  *   label ≤ 24; in-app y push usan los mismos textos;
@@ -131,13 +131,15 @@ function parsedStrings(value: unknown, out: string[] = []): string[] {
 }
 
 describe('H-208 · N-L1 actual', () => {
-	it('content:validate valida 20 archivos (incluye N-L1 y weekly-review) y N-L1 cumple el contrato', () => {
+	it('content:validate valida 22 archivos (incluye N-L1, weekly-review y los textos legales) y N-L1 cumple el contrato', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(20);
+		expect(result.filesChecked).toHaveLength(22);
 		for (const file of [
 			'content/notifications/n-l1-reminder.yaml',
-			'content/notifications/weekly-review.yaml'
+			'content/notifications/weekly-review.yaml',
+			'content/legal/privacy-notice-v1.md',
+			'content/legal/privacy-notice-v1.es.md'
 		]) {
 			expect(result.filesChecked).toContain(file);
 		}

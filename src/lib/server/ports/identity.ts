@@ -2,6 +2,7 @@
  * Puertos del módulo identity. Son interfaces: no implementan nada ni importan
  * infrastructure, adapters, db ni rutas.
  */
+import type { ConsentKind } from '../modules/identity/domain/consents';
 import type {
 	AdminCapability,
 	InvitationStatus,
@@ -92,6 +93,45 @@ export interface RevokeSessionsInput {
 	reason: 'sign_out_all' | 'account_disabled' | 'role_changed' | 'admin_action';
 }
 
+/** H-306: fila de `identity.consents` (una concesión; nunca se edita). */
+export interface ConsentRecord {
+	id: string;
+	userId: string;
+	kind: ConsentKind;
+	subjectId: string | null;
+	documentVersion: string;
+	grantedAt: Date;
+	revokedAt: Date | null;
+}
+
+export interface GrantConsentInput {
+	userId: string;
+	kind: ConsentKind;
+	subjectId: string | null;
+	documentVersion: string;
+	grantedAt: Date;
+}
+
+export interface GrantConsentResult {
+	/** `already_active` si ya había una fila activa con la misma versión (no se inserta). */
+	status: 'granted' | 'already_active';
+	consent: ConsentRecord;
+	/** Versión de la fila activa anterior que se revocó al aceptar una versión nueva. */
+	supersededVersion: string | null;
+}
+
+export interface RevokeConsentInput {
+	userId: string;
+	kind: ConsentKind;
+	subjectId: string | null;
+	revokedAt: Date;
+}
+
+export interface RevokeConsentResult {
+	status: 'revoked' | 'not_active';
+	consent: ConsentRecord | null;
+}
+
 export interface IdentityRepository {
 	/** Sonda operativa: comprueba que la conexión a la base responde. */
 	ping(): Promise<void>;
@@ -123,6 +163,22 @@ export interface IdentityRepository {
 	/** Incrementa `failed_attempts` y devuelve el nuevo valor (null si el token ya no existe). */
 	incrementVerificationAttempts(identifier: string, token: string): Promise<number | null>;
 	deleteVerificationToken(identifier: string, token: string): Promise<void>;
+
+	// H-306 · consentimientos (identity.consents). Solo el propio userId.
+	listConsents(userId: string): Promise<ConsentRecord[]>;
+	findActiveConsent(
+		userId: string,
+		kind: ConsentKind,
+		subjectId: string | null
+	): Promise<ConsentRecord | null>;
+	/**
+	 * Concede en transacción: si hay fila activa con la misma versión devuelve
+	 * `already_active`; si es de otra versión la revoca (`revoked_at=grantedAt`)
+	 * y devuelve `supersededVersion`; inserta la fila nueva (id uuid v7).
+	 */
+	grantConsent(input: GrantConsentInput): Promise<GrantConsentResult>;
+	/** Revoca la fila activa (solo pone `revoked_at`); `not_active` si no hay. */
+	revokeConsent(input: RevokeConsentInput): Promise<RevokeConsentResult>;
 }
 
 export interface TokenHasher {
