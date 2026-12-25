@@ -163,6 +163,51 @@
 </section>
 
 <section class="board">
+  <h2>PlacementListening · review state after submitting (same screen, 1280)</h2>
+  <p class="note"><strong>Where the transcript + speed promise lives:</strong> not a new screen or modal. After “Save and continue” on extract 2, the same route <code>/app/placement/listening</code> renders <code>data-state="review"</code>: <em>Block 2 saved.</em> (<code>role="status"</code>), <code>Listening review</code>, each extract with a <strong>visible transcript</strong>, <strong>Play again</strong> + <strong>Playback speed</strong> (0.75× / 1× / 1.25×), unlimited replays and answers shown read-only. Reloading in <code>review</code> keeps transcript + answers. No Pause in review (nothing left to save). CTA: <em>Continue to Block 3</em>. Acceptance: Gherkin “Revisión tras entregar Listening” de H-401; axe/teclado 390/1280/1920; 320 sin scroll horizontal; la revisión no cambia respuestas.</p>
+  <div class="frame">
+    <div class="topbar"><span><button class="ghost" type="button">← Back</button></span><span class="brand">C1 Advanced</span><span></span></div>
+    <div class="focus">
+      <div class="wrap">
+        <header style="display:flex;flex-direction:column;gap:6px">
+          <span class="exam" style="align-self:flex-start">Block 2 · Listening</span>
+          <h1>Listening review</h1>
+          <p class="muted">You can now read the transcript and play each extract again at your own speed. This does not change your answers.</p>
+        </header>
+        <div class="alert alert--info" role="status">Block 2 saved.</div>
+        <section class="card" aria-labelledby="review-extract-1">
+          <h2 id="review-extract-1">Extract 1 · Part 1</h2>
+          <h3>Transcript</h3>
+          <p class="muted" style="line-height:1.6">Transcript placeholder: the full text of the extract is shown as plain text; no hidden disclosure and no HTML from user content.</p>
+          <div class="audio">
+            <button class="btn btn--secondary" type="button">▶ Play again</button>
+            <label style="display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px">Playback speed
+              <select aria-label="Playback speed" style="min-height:44px;border:1px solid var(--border-control);border-radius:10px;padding:6px 10px;font:inherit">
+                <option>0.75×</option><option selected>1×</option><option>1.25×</option>
+              </select>
+            </label>
+          </div>
+          <div class="q" aria-label="Your answer, read-only">
+            <strong>Question 1 (placeholder)</strong>
+            <div class="structures" style="grid-template-columns:1fr 1fr 1fr">
+              <span class="opt" aria-disabled="true"><input type="radio" name="lr1" disabled> Option A</span>
+              <span class="opt" aria-disabled="true"><input type="radio" name="lr1" checked disabled> Option B · your answer</span>
+              <span class="opt" aria-disabled="true"><input type="radio" name="lr1" disabled> Option C</span>
+            </div>
+            <p class="annot">Answers are read-only in review; they cannot be changed or resubmitted.</p>
+          </div>
+          <p class="annot">Extract 2 uses the same card; at 390 transcript, audio+speed and answers stack. In <code>review</code> the 2-play counter no longer applies.</p>
+        </section>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+          <button class="btn" type="button">Continue to Block 3</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="callout">This is the concrete screen/state behind design-system §5.12 and the H-401 Gherkin: no transcript/speed during the assessment block (max 2 plays); transcript + adjustable speed after submitting; FirstEncounter and the rest of audio keep both at all times.</p>
+</section>
+
+<section class="board">
   <h2>PlacementWriting · 1280 · focus + reading (40 rem)</h2>
   <p class="note">Writing is a new screen (not the <code>Creative</code> / <code>WritingPlan</code> flow): a 150–180-word essay with a visible 25-minute timer, word count, draft persistence and a <strong>definitive AI band</strong> (“AI evaluation · not an official score”; <em>Low confidence</em> if it applies) with C1 structures used/avoided. No pass/fail language and no “Provisional” badge (provisional is the starting point/plan until week 3). <strong>Pause lives only in the topbar</strong>; it saves the draft and stops the clock, and resuming continues with the remaining time.</p>
   <div class="frame">
@@ -208,7 +253,7 @@
           <button class="btn btn--secondary" type="button">Back to placement</button>
           <button class="btn" type="button">Go to your starting point</button>
         </div>
-        <p class="annot">Transitions: Stage 2 → Listening (same block, no “Block 2 saved”); after Listening extract 2 → <em>Block 2 saved.</em> + <em>Continue to Block 3</em>; after Writing → <em>Block 3 saved.</em> + <em>Go to your starting point</em> (PlacementResult). No new intermediate summary screen.</p>
+        <p class="annot">Transitions: Stage 2 → Listening (same block, no “Block 2 saved”); after Listening extract 2 → <strong>review state</strong> (<code>data-state="review"</code>, same route) with <em>Block 2 saved.</em> + transcript/speed + <em>Continue to Block 3</em>; after Writing → <em>Block 3 saved.</em> + <em>Go to your starting point</em> (PlacementResult). No new intermediate summary screen.</p>
       </div>
     </div>
   </div>

@@ -815,7 +815,14 @@ Como estudiante, quiero hacer la etapa 2 de mi nivel y dos extractos de Listenin
 Escenario: Audio dos veces
   Cuando escucha un extracto
   Entonces puede reproducirlo como máximo 2 veces, como en el examen
+
+Escenario: Revisión tras entregar Listening
+  Cuando entrega los dos extractos de Listening
+  Entonces puede leer la transcripción de cada extracto
+  Y puede reproducir cada extracto con velocidad ajustable (0,75×, 1×, 1,25×)
+  Y la revisión no cambia las respuestas ya entregadas
 ```
+- **Revisión:** el estado `review` vive en la misma pantalla `PlacementListening` (misma ruta, `data-state="review"`), no en una pantalla nueva: tras entregar, `Block 2 saved.` + transcripción visible + audio con velocidad + respuestas en solo lectura + `Continue to Block 3`; ver `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4 y design-system §5.12.
 
 **H-402 · Bloque 3: Writing reducido** · M
 Como estudiante, quiero escribir un ensayo corto (150–180 palabras, 25 minutos), para que la app estime mi Writing.
