@@ -54,6 +54,8 @@
     rail?: Snippet;
     /** En <64rem el rail va debajo de main (Reader: "panel debajo"). */
     railAfter?: boolean;
+    /** Nombre accesible del aside del rail (p. ej. "Captures in this chapter"). */
+    railLabel?: string;
   }
 
   let {
@@ -67,7 +69,8 @@
     sidebar,
     band,
     rail,
-    railAfter = false
+    railAfter = false,
+    railLabel
   }: Props = $props();
 
   // #233 · El menú lateral del aprendiz solo existe en ≥64rem: se monta bajo
@@ -138,7 +141,7 @@
     </main>
 
     {#if rail}
-      <aside class="shell__rail">{@render rail()}</aside>
+      <aside class="shell__rail" aria-label={railLabel}>{@render rail()}</aside>
     {/if}
 
     {#if hasBottomNav}
@@ -557,6 +560,34 @@
 
     .shell--has-rail .shell__bottom {
       grid-area: bottom;
+    }
+  }
+
+  /* 64–79.99rem con sidebar + rail (Reader): no caben 40 + 20 + sidebar; el
+     rail baja debajo de main y main conserva 40rem (sin scroll horizontal). */
+  @media (min-width: 64rem) and (max-width: 79.99rem) {
+    .shell--learner.shell--has-sidebar.shell--has-rail .shell__column {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .shell--learner.shell--has-sidebar.shell--has-rail .shell__topbar {
+      order: 0;
+    }
+
+    .shell--learner.shell--has-sidebar.shell--has-rail .shell__main {
+      order: 1;
+      max-inline-size: var(--content-max);
+      margin-inline: auto;
+      padding-inline: var(--space-4);
+    }
+
+    .shell--learner.shell--has-sidebar.shell--has-rail .shell__rail {
+      order: 3;
+      position: static;
+      max-inline-size: var(--content-max);
+      margin-inline: auto;
+      padding: var(--space-4) var(--space-4) var(--space-8);
     }
   }
 
