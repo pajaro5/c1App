@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick } from 'svelte';
+  import ActivityRail from '$lib/components/ui/ActivityRail.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Button from '$lib/components/ui/Button.svelte';
@@ -38,6 +39,8 @@
   const examTags = copy.placement.stage1.examTags as Record<string, string>;
   const partInstructions = copy.placement.stage1.instructions as Record<string, string>;
   const examTag = $derived(part ? (examTags[String(part)] ?? '') : '');
+  // #233 · panel de actividad solo con pregunta y progreso cargados.
+  const hasRail = $derived(Boolean(item && progress));
   const instruction = $derived(
     item?.instructions?.trim() || (part ? (partInstructions[String(part)] ?? '') : '')
   );
@@ -129,7 +132,16 @@
   <title>Use of English and Reading · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="focus" wide="reading">
+  {#snippet activityRail()}
+    <ActivityRail
+      examLabel={examTag || null}
+      instruction={instruction || null}
+      {current}
+      {total}
+    />
+  {/snippet}
+
+<AppShell variant="focus" wide={hasRail ? 'wide' : 'reading'} rail={hasRail ? activityRail : undefined}>
   {#snippet topbar()}
     <Link href={resolve('/app')} standalone>{copy.placement.stage1.pause}</Link>
     {#if progress}
@@ -138,6 +150,7 @@
       </span>
     {/if}
   {/snippet}
+
 
   {#if item && progress}
     <div class="stage1">

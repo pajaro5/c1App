@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick } from 'svelte';
+  import ActivityRail from '$lib/components/ui/ActivityRail.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Button from '$lib/components/ui/Button.svelte';
@@ -38,6 +39,11 @@
   );
   const result = $derived<VocabResult | null>(
     phase === 'result' ? (data.result ?? null) : null
+  );
+  // #233 · panel de actividad solo en las fases de preguntas (no en el resultado).
+  const hasRail = $derived(
+    Boolean(progress) &&
+      ((phase === 'words' && Boolean(wordItem)) || (phase === 'phrases' && Boolean(phrasalItem)))
   );
 
   /** Valor de `answer` del botón que está enviando (`yes`, `no` o índice). */
@@ -127,7 +133,22 @@
 
 <!-- Lectura: en escritorio se queda en columna de ~40rem (608 px de contenido),
      nunca en los 416 px de móvil; la barra superior usa el mismo ancho. -->
-<AppShell variant="focus" wide="reading">
+  {#snippet activityRail()}
+    {#if progress}
+      <ActivityRail
+        examLabel={phase === 'words'
+          ? copy.placement.vocab.examTagWords
+          : phase === 'phrases'
+            ? copy.placement.vocab.examTagPhrases
+            : null}
+        instruction={phase === 'words' ? copy.placement.vocab.wordHelp : null}
+        current={progress.current}
+        total={progress.total}
+      />
+    {/if}
+  {/snippet}
+
+<AppShell variant="focus" wide={hasRail ? 'wide' : 'reading'} rail={hasRail ? activityRail : undefined}>
   {#snippet topbar()}
     {#if phase === 'words' || phase === 'phrases'}
       <Link href={resolve('/app')} standalone>{copy.placement.vocab.pause}</Link>
@@ -139,6 +160,7 @@
       <span class="vocab__brand">{copy.app.name}</span>
     {/if}
   {/snippet}
+
 
   {#if phase === 'words' && wordItem && progress}
     <div class="vocab">

@@ -8,16 +8,20 @@
      * `auth`: pantallas públicas de acceso (fondo surface-alt, columna estrecha).
      * `focus`: actividades de evaluación o práctica (barra superior compacta,
      *   sin barra inferior para dar foco, design-system §4.1).
-     * `learner`: aprendiz (sin barra lateral; barra inferior si se pasa `bottomNav`).
+     * `learner`: aprendiz (menú lateral si se pasa `sidebar` y ≥64rem; barra
+     *   inferior si se pasa `bottomNav`).
      * `tutor` / `admin`: web (barra lateral si se pasa `sidebar`).
      */
     variant?: 'auth' | 'focus' | 'learner' | 'tutor' | 'admin';
     /**
      * Ancho de la columna en escritorio (≥64rem) para `focus` y `learner`:
-     * `wide` = hub, `form` = perfil, `reading` = lectura, `account` = Account.
-     * En móvil/tablet `focus` sigue en columna estrecha y `learner` en 40rem.
+     * `wide` = hub, `form` = perfil, `reading` = lectura, `account` = Account,
+     * `dashboard` = páginas del aprendiz con menú lateral (#233: Today,
+     * Progress, Result, Account/Perfil; shell 80rem = 14 sidebar + 4 padding +
+     * 62 contenido). En móvil/tablet `focus` sigue en columna estrecha y
+     * `learner` en 40rem.
      */
-    wide?: 'wide' | 'form' | 'reading' | 'account';
+    wide?: 'wide' | 'form' | 'reading' | 'account' | 'dashboard';
     children: Snippet;
     /**
      * Si se pasa, la marca es un enlace interno ya resuelto con `resolve()`
@@ -33,8 +37,21 @@
     topbar?: Snippet;
     /** Barra inferior del aprendiz (5 destinos: Today · Read · Practice · Write · Progress, R1). */
     bottomNav?: Snippet;
-    /** Barra lateral de tutor/admin (R1). */
+    /** Barra lateral de tutor/admin (R1) o menú lateral del aprendiz (≥64rem, #233). */
     sidebar?: Snippet;
+    /**
+     * #233 · Banda de marca para la pantalla partida de acceso (SignIn,
+     * check-email): a la izquierda en ≥64rem y arriba en móvil/tablet. La
+     * tarjeta de acceso conserva la columna de --auth-max.
+     */
+    band?: Snippet;
+    /**
+     * #233 · Panel lateral de 20rem para actividades (sin sidebar, tarjeta de
+     * actividad de 40rem) y Reader (con sidebar). En ≥64rem va a la derecha de
+     * `main`; en <64rem queda debajo (el contenido de la actividad sigue en
+     * `main`). Nunca debe contener pistas ni respuestas.
+     */
+    rail?: Snippet;
   }
 
   let {
@@ -45,18 +62,36 @@
     topbarEnd,
     topbar,
     bottomNav,
-    sidebar
+    sidebar,
+    band,
+    rail
   }: Props = $props();
 
-  const hasSidebar = $derived(Boolean(sidebar) && (variant === 'tutor' || variant === 'admin'));
+  const hasSidebar = $derived(
+    Boolean(sidebar) && (variant === 'tutor' || variant === 'admin' || variant === 'learner')
+  );
   const hasBottomNav = $derived(Boolean(bottomNav) && variant === 'learner');
 </script>
 
 <a class="skip-link" href="#main-content">{copy.app.skipToContent}</a>
 
-<div class="shell shell--{variant} shell--wide-{wide}">
+<div
+  class={`shell shell--${variant} shell--wide-${wide}${hasSidebar ? ' shell--has-sidebar' : ''}${topbar ? ' shell--has-topbar' : ''}${band ? ' shell--has-band' : ''}${rail ? ' shell--has-rail' : ''}`}
+>
+  {#if band}
+    <aside class="shell__band">{@render band()}</aside>
+  {/if}
   {#if hasSidebar}
-    <aside class="shell__sidebar">{@render sidebar?.()}</aside>
+    <aside
+      class="shell__sidebar"
+      id={variant === 'learner'
+        ? 'learner-sidebar'
+        : variant === 'admin'
+          ? 'admin-sidebar'
+          : undefined}
+    >
+      {@render sidebar?.()}
+    </aside>
   {/if}
 
   <div class="shell__column">
@@ -80,6 +115,10 @@
       {@render children()}
     </main>
 
+    {#if rail}
+      <aside class="shell__rail">{@render rail()}</aside>
+    {/if}
+
     {#if hasBottomNav}
       <nav class="shell__bottom" aria-label="Primary">{@render bottomNav?.()}</nav>
     {/if}
@@ -99,6 +138,47 @@
     background: var(--color-surface-alt);
   }
 
+  /* #233 · Pantalla partida de acceso: banda de marca + tarjeta de 26rem. */
+  .shell__band {
+    display: flex;
+    align-items: center;
+    min-block-size: 7rem;
+    padding-block: var(--space-6);
+    padding-inline: var(--space-5);
+    background: var(--color-primary);
+    color: var(--color-bg);
+  }
+
+  .shell--auth.shell--has-band {
+    flex-direction: column;
+    background: var(--color-bg);
+  }
+
+  .shell--auth.shell--has-band .shell__topbar {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .shell--auth.shell--has-band {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .shell--auth.shell--has-band .shell__band {
+      min-block-size: 100dvh;
+      align-items: flex-start;
+      padding: var(--space-8);
+    }
+
+    .shell--auth.shell--has-band .shell__column {
+      justify-content: center;
+    }
+
+    .shell--auth.shell--has-band .shell__main {
+      padding-block: var(--space-8);
+    }
+  }
+
   /* Ancho de la columna según variante y breakpoint. `--shell-max` incluye el
      padding lateral; la barra superior y el contenido comparten el mismo eje. */
   .shell--auth {
@@ -111,6 +191,11 @@
 
   .shell--learner {
     --shell-max: var(--content-max);
+  }
+
+  /* El menú lateral del aprendiz solo existe en ≥64rem (ver media query). */
+  .shell--learner .shell__sidebar {
+    display: none;
   }
 
   /* Tablet (48–63.99rem): las actividades ganan algo de aire (40rem). */
@@ -143,6 +228,53 @@
 
     .shell--learner.shell--wide-account {
       --shell-max: var(--account-max);
+    }
+
+    .shell--learner.shell--wide-form {
+      --shell-max: var(--form-max);
+    }
+
+    /* #233 · Shell del aprendiz con menú lateral: 80rem = 14 sidebar + 4
+       padding + 62 contenido (40 + 20 + 32). Las páginas colocan sus columnas
+       dentro; el texto corrido nunca supera 40rem. */
+    .shell--learner.shell--wide-dashboard {
+      --shell-max: var(--dashboard-max);
+    }
+
+    .shell--learner.shell--has-sidebar {
+      max-inline-size: var(--dashboard-max);
+      margin-inline: auto;
+      background: var(--color-surface-alt);
+    }
+
+    .shell--learner.shell--has-sidebar .shell__sidebar {
+      display: flex;
+      flex: 0 0 var(--sidebar-learner);
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      align-self: flex-start;
+      block-size: 100dvh;
+      max-block-size: 100dvh;
+      overflow: auto;
+      padding: var(--space-5) var(--space-3);
+      border-inline-end: var(--border-width) solid var(--color-border);
+      background: var(--color-bg);
+    }
+
+    .shell--learner.shell--has-sidebar .shell__main {
+      padding-block: var(--space-7) var(--space-8);
+      padding-inline: var(--space-8);
+    }
+
+    .shell--learner.shell--has-sidebar .shell__topbar {
+      padding-inline: var(--space-8);
+    }
+
+    /* En el escritorio la marca y Account viven en la sidebar; si la página
+       necesita una topbar propia (p. ej. Back de Result) se conserva. */
+    .shell--learner.shell--has-sidebar:not(.shell--has-topbar) .shell__topbar {
+      display: none;
     }
   }
 
@@ -275,6 +407,127 @@
     margin-inline: auto;
     padding-block: var(--space-2) var(--space-8);
     padding-inline: var(--space-4);
+  }
+
+  /* #233 · Admin: sidebar de 16rem + contenido de hasta 64rem (con padding de
+     2×32px: 60rem reales a 1280 y 64rem desde 84rem de viewport). */
+  .shell--admin {
+    max-inline-size: calc(var(--sidebar-width) + 2 * var(--space-8) + var(--admin-content-max));
+    margin-inline: auto;
+    background: var(--color-surface-alt);
+  }
+
+  .shell--admin .shell__sidebar {
+    flex: 0 0 var(--sidebar-width);
+    padding: var(--space-5) var(--space-3);
+    border-inline-end: var(--border-width) solid var(--color-border);
+    background: var(--color-bg);
+  }
+
+  .shell--admin .shell__column {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  .shell--admin .shell__topbar {
+    display: none;
+  }
+
+  .shell--admin .shell__main {
+    max-inline-size: calc(var(--admin-content-max) + 2 * var(--space-8));
+    padding-block: var(--space-7) var(--space-8);
+    padding-inline: var(--space-8);
+  }
+
+  @media (max-width: 63.99rem) {
+    .shell--admin {
+      flex-direction: column;
+    }
+
+    .shell--admin .shell__sidebar {
+      flex: 0 0 auto;
+      inline-size: 100%;
+      overflow-x: auto;
+      padding: var(--space-3) var(--space-4);
+      border-inline-end: 0;
+      border-block-end: var(--border-width) solid var(--color-border);
+    }
+
+    .shell--admin .shell__main {
+      max-inline-size: calc(var(--admin-content-max) + 2 * var(--space-4));
+      padding-block: var(--space-5) var(--space-8);
+      padding-inline: var(--space-4);
+    }
+  }
+
+  /* #233 · Panel lateral de 20rem (actividades y Reader): en <64rem queda
+     debajo de la topbar y encima del contenido (equivale a la cabecera del
+     panel); en ≥64rem va a la derecha de main, que conserva 40rem. */
+  .shell--has-rail .shell__column {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shell--has-rail .shell__topbar {
+    order: 0;
+  }
+
+  .shell--has-rail .shell__rail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    order: 1;
+    min-inline-size: 0;
+    padding: var(--space-4) var(--space-4) var(--space-6);
+  }
+
+  .shell--has-rail .shell__main {
+    order: 2;
+  }
+
+  @media (min-width: 64rem) {
+    .shell--has-rail .shell__column {
+      display: grid;
+      grid-template-columns: minmax(0, var(--content-max)) minmax(0, var(--rail-width));
+      grid-template-areas:
+        'topbar topbar'
+        'main rail'
+        'bottom bottom';
+      column-gap: var(--space-8);
+      align-content: start;
+      justify-content: center;
+    }
+
+    .shell--has-rail .shell__topbar {
+      grid-area: topbar;
+      max-inline-size: none;
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+
+    .shell--has-rail .shell__main {
+      grid-area: main;
+      max-inline-size: none;
+      margin-inline: 0;
+      padding-inline: var(--space-4);
+    }
+
+    .shell--learner.shell--has-sidebar.shell--has-rail .shell__main {
+      padding-inline: var(--space-4);
+    }
+
+    .shell--has-rail .shell__rail {
+      grid-area: rail;
+      order: 0;
+      position: sticky;
+      top: var(--space-8);
+      align-self: start;
+      padding: var(--space-5) 0 var(--space-8);
+    }
+
+    .shell--has-rail .shell__bottom {
+      grid-area: bottom;
+    }
   }
 
   /* Barra inferior del aprendiz: en el flujo (no fija), así nunca tapa el foco. */

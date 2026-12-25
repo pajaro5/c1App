@@ -87,7 +87,11 @@
   <title>Sign in · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="auth">
+{#snippet authBand()}
+  <p class="signin-band__brand">{copy.app.name}</p>
+{/snippet}
+
+<AppShell variant="auth" band={authBand}>
   <div class="signin">
     <header class="signin__intro">
       <h1>{copy.auth.signIn.title}</h1>
@@ -141,6 +145,13 @@
 </AppShell>
 
 <style>
+  .signin-band__brand {
+    color: var(--color-bg);
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--leading-tight);
+  }
+
   .signin {
     display: flex;
     flex-direction: column;

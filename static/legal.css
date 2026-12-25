@@ -8,13 +8,13 @@
   --legal-max: 58rem;
   --legal-measure: 40rem;
   --legal-toc: 16rem;
-  --legal-text: #16181d;
+  --legal-text: #323338;
   --legal-muted: #555b66;
   --legal-bg: #ffffff;
-  --legal-surface: #f6f7f8;
-  --legal-border: #e3e6ea;
-  --legal-primary-strong: #0a4f4f;
-  --legal-focus: #0f6e6e;
+  --legal-surface: #eceff8;
+  --legal-border: #e1e4ee;
+  --legal-primary-strong: #00478f;
+  --legal-focus: #0060c4;
   --legal-warn: #8a4500;
   --legal-warn-soft: #fdf0e1;
 }

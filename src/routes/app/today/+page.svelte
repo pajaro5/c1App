@@ -6,10 +6,12 @@
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Button from '$lib/components/ui/Button.svelte';
+  import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import Link from '$lib/components/ui/Link.svelte';
   import LinkButton from '$lib/components/ui/LinkButton.svelte';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage } from '$lib/i18n';
+  import { skillToneClass } from '$lib/skill-tone';
   import type { TodayActionData, TodayData } from '$lib/components/placement/types';
 
   // Contrato con src/routes/app/today/+page.server.ts (auth-dev):
@@ -50,6 +52,35 @@
       : formatMessage(copy.today.session.newChunks, { count });
   });
   const blockLabel = $derived(session?.blockLabel || copy.today.session.defaultBlock);
+
+  // #233 · Plan de la semana por destreza (rail de 20rem en ≥80rem): agrupa
+  // las tareas guiadas de la semana por destreza, con su color fijo y el
+  // nombre escrito. No inventa datos: sale de `tasks` del load de Today.
+  const SKILL_ORDER = ['reading', 'use_of_english', 'writing', 'listening', 'speaking'] as const;
+  const SKILL_LABELS = copy.placement.result.skills as Record<string, string>;
+  const weekSkills = $derived.by(() => {
+    const groups: Record<string, { skill: string; label: string; tone: string; done: number; total: number }> = {};
+    for (const task of tasks) {
+      const skill = task.skill || 'other';
+      const current =
+        groups[skill] ??
+        {
+          skill,
+          label: SKILL_LABELS[skill] ?? skill,
+          tone: skillToneClass(skill),
+          done: 0,
+          total: 0
+        };
+      current.total += 1;
+      if (task.done) current.done += 1;
+      groups[skill] = current;
+    }
+    const order = (skill: string): number => {
+      const index = (SKILL_ORDER as readonly string[]).indexOf(skill);
+      return index === -1 ? SKILL_ORDER.length : index;
+    };
+    return Object.values(groups).sort((a, b) => order(a.skill) - order(b.skill));
+  });
 
   // H-208: aviso in-app del recordatorio diario (N-L1). No se pinta si la
   // sesión ya está terminada; el título/cuerpo vienen de la plantilla.
@@ -101,13 +132,18 @@
   <title>Today · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="learner" wide="reading">
+<AppShell variant="learner" wide="dashboard">
+  {#snippet sidebar()}
+    <LearnerSidebar />
+  {/snippet}
   {#snippet topbarEnd()}
     <Link href={resolve('/account')} standalone>{copy.today.accountLink}</Link>
   {/snippet}
 
   <div class="today">
-    <header class="today__intro">
+    <div class="today__layout">
+      <div class="today__main">
+        <header class="today__intro">
       {#if dateLabel}
         <p class="today__date">{dateLabel}</p>
       {/if}
@@ -212,11 +248,54 @@
       <p class="today__empty">{copy.today.empty}</p>
     {/if}
 
-    <div class="today__links">
-      <Link href={resolve('/app/progress')} standalone>{copy.today.progressLink}</Link>
-      <Link href={resolve('/app/placement/result')} standalone>
-        {copy.today.startingPointLink}
-      </Link>
+      </div>
+
+      <!-- #233 · Rail de 20rem en ≥80rem (debajo en pantallas menores). -->
+      <aside class="today__rail" id="today-rail" aria-label={copy.today.rail.region}>
+        <section class="rail-card" aria-labelledby="today-week-title">
+          <h2 class="rail-card__title" id="today-week-title">{copy.today.rail.weekTitle}</h2>
+          {#if weekSkills.length > 0}
+            <ul class="week-plan" id="today-week-plan">
+              {#each weekSkills as group (group.skill)}
+                <li class={`week-plan__item ${group.tone}`} data-skill={group.skill}>
+                  <span class="week-plan__dot" aria-hidden="true"></span>
+                  <span class="week-plan__name">{group.label}</span>
+                  <span class="week-plan__count">
+                    {formatMessage(copy.today.rail.weekProgress, {
+                      done: group.done,
+                      total: group.total
+                    })}
+                  </span>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="rail-card__text">{copy.today.rail.weekEmpty}</p>
+          {/if}
+        </section>
+
+        <section class="rail-card" aria-labelledby="today-rail-reminder-title">
+          <h2 class="rail-card__title" id="today-rail-reminder-title">
+            {copy.today.rail.reminderTitle}
+          </h2>
+          {#if reminderNotice?.title}
+            <p class="rail-card__text">{reminderNotice.title}</p>
+          {:else}
+            <p class="rail-card__text">{copy.today.rail.reminderEmpty}</p>
+          {/if}
+          <Link href={resolve('/account')} standalone>{copy.today.rail.reminderManage}</Link>
+        </section>
+
+        <section class="rail-card" aria-labelledby="today-links-title">
+          <h2 class="rail-card__title" id="today-links-title">{copy.today.rail.linksTitle}</h2>
+          <div class="today__links" id="today-links">
+            <Link href={resolve('/app/progress')} standalone>{copy.today.progressLink}</Link>
+            <Link href={resolve('/app/placement/result')} standalone>
+              {copy.today.startingPointLink}
+            </Link>
+          </div>
+        </section>
+      </aside>
     </div>
   </div>
 </AppShell>
@@ -336,9 +415,119 @@
     overflow-wrap: anywhere;
   }
 
-  .today__links {
+  .today__layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+
+  .today__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    inline-size: 100%;
+    max-inline-size: var(--content-max);
+    min-inline-size: 0;
+  }
+
+  .today__rail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    inline-size: 100%;
+    max-inline-size: var(--content-max);
+    min-inline-size: 0;
+  }
+
+  .rail-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+    min-inline-size: 0;
+  }
+
+  .rail-card__title {
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .rail-card__text {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .week-plan {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .week-plan__item {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3);
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target-min);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .week-plan__dot {
+    flex: 0 0 auto;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border-radius: var(--radius-round);
+    background: var(--skill-accent);
+  }
+
+  .week-plan__name {
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .week-plan__count {
+    margin-inline-start: auto;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+
+  .today__links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+
+  /* ≥80rem: main 40rem + rail 20rem + gap 32 = 62rem (shell de 80rem). */
+  @media (min-width: 80rem) {
+    .today__layout {
+      display: grid;
+      grid-template-columns: minmax(0, var(--content-max)) minmax(0, var(--rail-width));
+      gap: var(--space-8);
+      align-items: start;
+    }
+
+    .today__main,
+    .today__rail {
+      max-inline-size: none;
+    }
+
+    .today__rail {
+      position: sticky;
+      top: var(--space-8);
+    }
   }
 </style>
