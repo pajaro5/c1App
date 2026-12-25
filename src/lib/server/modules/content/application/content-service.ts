@@ -14,6 +14,9 @@ import type {
 	C07StructureCatalogEntry,
 	C07StructureRecord,
 	CaptureChannel,
+	CaptureCardContentSource,
+	CaptureCardDirectory,
+	CaptureCardView,
 	CaptureChunkPromptContent,
 	CaptureDelta,
 	CaptureDirectory,
@@ -112,6 +115,12 @@ import {
 } from '../domain/captures';
 import { normalizeContentReleaseInput } from '../domain/content-release';
 import { renderEvaluationPrompt } from '../domain/evaluation-render';
+import {
+	CAPTURE_CARD_CONTENT_VERSION,
+	buildMinimalCaptureCard,
+	captureCardCategory,
+	validateCaptureCardOutput
+} from '../domain/capture-card';
 import { encounterAudioKey, encounterAudioPublicUrl } from '../domain/encounter-audio';
 import {
 	LegalDocumentError,
@@ -141,6 +150,8 @@ export interface ContentServiceDeps {
 	referenceSource: ReferenceSource;
 	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
 	evaluationSource: EvaluationContentSource;
+	/** H-304: prompt/schema de la ficha de captura generada (`capture-card-v1`). */
+	captureCardSource: CaptureCardContentSource;
 	/** H-303: puerto de propuesta de chunk (H-410 lo cablea; fake/no-op antes). */
 	chunkProposer?: ChunkProposer;
 	/** H-303: `fake` con AI_MODE=fake (determinista, sin red); `noop` si no. */
@@ -169,6 +180,8 @@ export interface ContentService {
 	legal: LegalDirectory;
 	/** H-302: capturas del lector, Reader (pasaje/chunks/glosa C-11) y sync de capturas. */
 	captures: CaptureDirectory;
+	/** H-304: ficha de primer encuentro generada para una captura sin ficha / mínima. */
+	captureCards: CaptureCardDirectory;
 	/** H-410: C-04/evaluación (pack de calibración, prompt renderizado, referencia externa, prompt de chunk). */
 	evaluation: EvaluationDirectory;
 	/** H-305: C-07 (catálogo, detección de marcos en el pasaje y turno de reconocimiento). */
@@ -338,6 +351,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		legalSource,
 		referenceSource,
 		evaluationSource,
+		captureCardSource,
 		chunkProposer,
 		chunkProposerMode,
 		llmConsent,
@@ -489,6 +503,30 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			contentVersion: row.contentVersion
 		};
 	};
+
+	const toCaptureCardView = (row: EncounterCardRow): CaptureCardView => ({
+		senseId: row.senseId,
+		form: row.form,
+		ipa: null,
+		definition: row.definition,
+		exampleOtherRegister: row.exampleOtherRegister ?? '',
+		partners: row.partners,
+		family: row.family,
+		metaphor: row.metaphor,
+		nowYou: row.nowYou,
+		source: row.source === 'author' ? 'author' : 'ai',
+		status: row.status,
+		contentVersion: row.contentVersion,
+		minimal: false,
+		cardSource: 'ai',
+		cardStatus: row.status,
+		cardId: null,
+		usagePct: null,
+		image: null,
+		audioKey: null,
+		audioUrl: null,
+		learnability: 'none'
+	});
 
 	const loadEncounterContext = async () => {
 		const [rows, senses] = await Promise.all([
@@ -1525,6 +1563,114 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}
 	};
 
+	// H-304 · ficha de primer encuentro generada para capturas sin ficha.
+	// La ficha compartida vive en content.encounter_cards con sense_id runtime,
+	// status 'unreviewed' y source 'ai', SIN frase del libro; la mínima solo se
+	// construye para el dueño (la frase privada la aporta auth/learner) y no se
+	// persiste en content. El LLM recibe SOLO chunk, definition y category.
+	const captureCards: CaptureCardDirectory = {
+		prompt: () => captureCardSource.prompt(),
+
+		input: async (senseId) => {
+			const sense = await repository.getCaptureCardSense(senseId);
+			if (!sense) return null;
+			return {
+				chunk: sense.lemma,
+				definition: sense.definition,
+				category: captureCardCategory(sense.pos, sense.kind)
+			};
+		},
+
+		request: async (senseId) => {
+			const prompt = await captureCardSource.prompt();
+			const sense = await repository.getCaptureCardSense(senseId);
+			if (!sense) return null;
+			const input = {
+				chunk: sense.lemma,
+				definition: sense.definition,
+				category: captureCardCategory(sense.pos, sense.kind)
+			};
+			return {
+				systemPrompt: prompt.template,
+				userPrompt: JSON.stringify(input),
+				input,
+				promptVersion: prompt.promptVersion,
+				contentVersion: prompt.contentVersion,
+				outputSchema: prompt.outputSchema
+			};
+		},
+
+		validateGenerated: async ({ senseId, output, bookTitle }) => {
+			const sense = await repository.getCaptureCardSense(senseId);
+			if (!sense) return { ok: false, reasons: ['not_capturable'] };
+			return validateCaptureCardOutput({
+				output,
+				input: {
+					chunk: sense.lemma,
+					definition: sense.definition,
+					category: captureCardCategory(sense.pos, sense.kind)
+				},
+				bookTitle: bookTitle ?? null
+			});
+		},
+
+		saveGenerated: async ({ senseId, output, bookTitle }) => {
+			const sense = await repository.getCaptureCardSense(senseId);
+			if (!sense) return { ok: false, reasons: ['not_capturable'] };
+			const existing = (await repository.listEncounterCards()).find(
+				(candidate) => candidate.senseId === senseId
+			);
+			if (existing) return { ok: true, card: toCaptureCardView(existing), created: false };
+			const validation = validateCaptureCardOutput({
+				output,
+				input: {
+					chunk: sense.lemma,
+					definition: sense.definition,
+					category: captureCardCategory(sense.pos, sense.kind)
+				},
+				bookTitle: bookTitle ?? null
+			});
+			if (!validation.ok) return { ok: false, reasons: validation.reasons };
+			const inserted = await repository.insertGeneratedCaptureCard({
+				senseId,
+				card: validation.card,
+				contentVersion: CAPTURE_CARD_CONTENT_VERSION
+			});
+			return { ok: true, card: toCaptureCardView(inserted.row), created: inserted.created };
+		},
+
+		pending: () => repository.listPendingCaptureCardSenses(),
+
+		get: async (senseId) => {
+			const sense = await repository.getCaptureCardSense(senseId);
+			if (!sense) return null;
+			const row = (await repository.listEncounterCards()).find(
+				(candidate) => candidate.senseId === senseId
+			);
+			return row ? toCaptureCardView(row) : null;
+		},
+
+		buildMinimal: async ({ senseId, captureId, minimalReason, sentence, selection }) => {
+			const sense = await repository.getCaptureCardSense(senseId);
+			if (!sense) return { ok: false, reason: 'not_capturable' };
+			const normalizedCaptureId =
+				typeof captureId === 'string' && captureId.trim().length > 0 ? captureId : null;
+			const seed = buildMinimalCaptureCard({
+				form: sense.lemma,
+				definition: sense.definition,
+				minimalReason,
+				sentence: sentence ?? null,
+				selection: selection ?? null
+			});
+			return { ok: true, card: { ...seed, senseId, captureId: normalizedCaptureId } };
+		},
+
+		report: async (senseId) => {
+			const result = await repository.reportEncounterCard(senseId);
+			return { status: result.found ? 'reported' : 'not_found' };
+		}
+	};
+
 	// H-410 · C-04/evaluación: el pack se lee/valida en la fuente (YAML/JSON
 	// versionado); aquí solo se orquesta y se renderiza el prompt.
 	const evaluation: EvaluationDirectory = {
@@ -1542,6 +1688,6 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			evaluationSource.capturePrompt()
 	};
 
-	return { releases, phave, encounters, notifications, reading, legal, captures, c07, evaluation };
+	return { releases, phave, encounters, notifications, reading, legal, captures, captureCards, c07, evaluation };
 
 }

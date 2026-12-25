@@ -23,9 +23,11 @@ import { getContent } from '$lib/server/content';
 import { getLearner } from '$lib/server/learner';
 import * as schema from '$lib/server/modules/planning/infrastructure/schema';
 import { createPlanningFor } from '$lib/server/modules/planning/infrastructure/composition';
+import { getCaptureCardsGateway } from '../capture-cards';
 import type {
 	PlanningAssessmentGateway,
 	PlanningAuditGateway,
+	PlanningCaptureCardsGateway,
 	PlanningEncounterCard,
 	PlanningFramesGateway,
 	PlanningLearnerGateway,
@@ -253,6 +255,53 @@ const learnerGateway: PlanningLearnerGateway = {
 	},
 	async listBookContextItemIds(learnerId) {
 		return getLearner().listBookContextItemIds(learnerId);
+	},
+	async listPendingFirstEncounterItemIds(learnerId) {
+		const rows = await getLearner().listPendingFirstEncounters(learnerId);
+		return rows.map((row) => row.learnerItemId);
+	},
+	async recordFirstEncounter(learnerId, input) {
+		const result = await getLearner().recordFirstEncounter(learnerId, input);
+		return {
+			duplicate: result.duplicate,
+			pendingTomorrow: result.pendingTomorrow,
+			pendingFor: result.pendingFor,
+			item: { id: result.item.id, masteryState: result.item.masteryState }
+		};
+	},
+	async promotePendingFirstEncounters(learnerId, input) {
+		return getLearner().promotePendingFirstEncounters(learnerId, {
+			localDay: input.localDay,
+			maxCount: input.maxCount,
+			...(input.now ? { now: input.now } : {})
+		});
+	}
+};
+
+/**
+ * H-304: gateway de fichas de captura (app root de content-dev:
+ * `src/lib/server/capture-cards.ts` → `getCaptureCardsGateway()`). Import
+ * estático: el `import()` dinámico con ruta variable no lo resuelve Vite SSR
+ * en el dev server (y la vista de captura quedaba en null). Sin ciclo:
+ * `capture-cards.ts` no importa `auth/planning`.
+ */
+const captureCardsGateway: PlanningCaptureCardsGateway = {
+	async getFirstEncounterCard(input) {
+		// Sin fallback silencioso: si content no expone `captureCards`, el
+		// gateway es null (modo H-207) y, si falla la ficha, el error se ve.
+		const gateway = getCaptureCardsGateway();
+		if (!gateway) return null;
+		return gateway.getFirstEncounterCard(input);
+	},
+	async isReported(senseId) {
+		const gateway = getCaptureCardsGateway();
+		if (!gateway) return false;
+		return gateway.isReported(senseId);
+	},
+	async report(learnerId, senseId) {
+		const gateway = getCaptureCardsGateway();
+		if (!gateway) return { status: 'not_found' as const, changed: false };
+		return gateway.report(learnerId, senseId);
 	}
 };
 
@@ -435,6 +484,7 @@ export function getPlanning(): PlanningService {
 			learner: learnerGateway,
 			phave: phaveGateway,
 			frames: framesGateway,
+			captureCards: captureCardsGateway,
 			audit: auditGateway,
 			clock: { now: () => new Date() }
 		});

@@ -1,5 +1,14 @@
 # `content/schemas/` · esquemas JSON de salida de la evaluación (H-410)
 
+- `capture-card-v1.json` — **schema JSON de la ficha de primer encuentro generada
+  para una captura sin ficha** (`primer-encuentro.md` §6, H-304). Campos §5.1
+  que puede generar el LLM: `form`, `definition`, `example_other_register`,
+  `partners` (2–3), `family`, `metaphor?` y `now_you`; **sin** `example_context`
+  (frase del libro), `usage_pct`, `status`, `source`, imagen ni audio; `ipa` no
+  se pide (`ipa=null`). Lo valida `content:validate` (schema y prompt) y el
+  validador determinista §6 (`getContent().captureCards.validateGenerated`:
+  definición ≤15 palabras, `now_you` hueco+lema, `form` = chunk, sin título
+  del libro, motivos por código sin texto privado).
 - `eval-output-v1.json` — **schema JSON de salida** del evaluador con rúbrica
   (`docs/specs/evaluacion.md` §3). Es la versión JSON Schema (draft 2020-12) del
   `EvaluationOutput` Zod de la spec: `schema_version`, `task_fulfilled`,

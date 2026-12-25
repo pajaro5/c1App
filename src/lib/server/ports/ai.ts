@@ -12,7 +12,12 @@
  */
 import type { EvaluationOutput, WritingCriterion } from '../modules/ai/domain/eval';
 
-export type LlmPurpose = 'writing_eval' | 'calibration' | 'external_reference' | 'chunk';
+export type LlmPurpose =
+	| 'writing_eval'
+	| 'calibration'
+	| 'external_reference'
+	| 'chunk'
+	| 'capture_card';
 
 export interface LlmUsageTokens {
 	promptTokens: number;

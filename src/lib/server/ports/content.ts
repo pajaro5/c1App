@@ -32,6 +32,13 @@ import type {
 import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
 import type { FrameFunction, StructureGroup } from '../modules/content/domain/c07';
+import type {
+	CaptureCardLlmInput,
+	CaptureCardValidationResult,
+	GeneratedCaptureCard,
+	MinimalCaptureCardSeed,
+	MinimalCardReason
+} from '../modules/content/domain/capture-card';
 
 export type {
 	CaptureChannel,
@@ -1315,8 +1322,147 @@ export interface EvaluationContentSource {
 	capturePrompt(): Promise<CaptureChunkPromptContent>;
 }
 
+/* H-304 · Ficha de primer encuentro generada para una captura sin ficha
+ * (`primer-encuentro.md` §6). La ficha compartida vive en `content.encounter_cards`
+ * con `sense_id` runtime, `status='unreviewed'`, `source='ai'` y SIN la frase
+ * del libro; la mínima solo se construye para el dueño y no se persiste aquí. */
+export interface CaptureCardPromptContent {
+	version: 'capture-card-v1';
+	promptVersion: string;
+	contentVersion: 'capture-card-v1';
+	outputSchema: 'capture-card-v1';
+	/** Cuerpo del prompt sin la cabecera YAML; el input va como JSON de usuario. */
+	template: string;
+	raw: string;
+	digest: string;
+	/** JSON Schema `capture-card-v1` y su texto pretty. */
+	outputSchemaJson: Record<string, unknown>;
+	outputSchemaText: string;
+}
+
+export interface CaptureCardLlmRequest {
+	/** Prompt de sistema (cuerpo del archivo). */
+	systemPrompt: string;
+	/** Mensaje de usuario: JSON con SOLO chunk, definition y category. */
+	userPrompt: string;
+	input: CaptureCardLlmInput;
+	promptVersion: string;
+	contentVersion: 'capture-card-v1';
+	outputSchema: 'capture-card-v1';
+}
+
+export interface CaptureCardView extends GeneratedCaptureCard {
+	senseId: string;
+	source: 'ai' | 'author';
+	status: 'unreviewed' | 'validated' | 'reported';
+	contentVersion: string;
+	minimal: false;
+	/** Alias para FirstEncounter (ficha generada de captura = `ai`; PHaVE va por H-207). */
+	cardSource: 'ai';
+	cardStatus: 'unreviewed' | 'validated' | 'reported';
+	cardId: null;
+	usagePct: null;
+	image: null;
+	audioKey: null;
+	audioUrl: null;
+	learnability: 'none';
+}
+
+export interface MinimalCaptureCard extends MinimalCaptureCardSeed {
+	senseId: string;
+	captureId: string | null;
+}
+
+export type CaptureCardSaveResult =
+	| { ok: true; card: CaptureCardView; created: boolean }
+	| { ok: false; reasons: string[] };
+
+export type CaptureCardMinimalResult =
+	| { ok: true; card: MinimalCaptureCard }
+	| { ok: false; reason: 'not_capturable' };
+
+export interface CaptureCardPendingSense {
+	senseId: string;
+	/** Learners con captura de esa acepción (solo para comprobar consentimiento; no va a la ficha). */
+	learnerIds: string[];
+}
+
+/** Ficha generada compartida o mínima para una acepción runtime de H-303. */
+export interface CaptureCardDirectory {
+	/** Prompt `capture-card-v1` y schema JSON (sin datos del learner). */
+	prompt(): Promise<CaptureCardPromptContent>;
+	/** Entrada del LLM para una acepción runtime: SOLO chunk, definition, category. */
+	input(senseId: string): Promise<CaptureCardLlmInput | null>;
+	/** systemPrompt + userPrompt ya compuestos (input = solo 3 campos) o null. */
+	request(senseId: string): Promise<CaptureCardLlmRequest | null>;
+	/** Valida la salida del LLM (§6) sin guardar; motivos estables sin texto privado. */
+	validateGenerated(input: {
+		senseId: string;
+		output: unknown;
+		bookTitle?: string | null;
+	}): Promise<CaptureCardValidationResult>;
+	/**
+	 * Valida y guarda la ficha compartida (`unreviewed`, `source='ai'`, sin frase
+	 * del libro). Idempotente: si ya existe, devuelve la existente (`created:false`).
+	 */
+	saveGenerated(input: {
+		senseId: string;
+		output: unknown;
+		bookTitle?: string | null;
+	}): Promise<CaptureCardSaveResult>;
+	/** Ficha compartida de la acepción runtime (incluye `reported` para que UI oculte); PHaVE → null. */
+	get(senseId: string): Promise<CaptureCardView | null>;
+	/**
+	 * Acepciones runtime `origin='capture'` sin ficha compartida y learners con
+	 * captura de cada una (para el scan del worker y el consentimiento; sin PII
+	 * en la ficha). No incluye acepciones con ficha `reported` (sí tienen fila).
+	 */
+	pending(): Promise<CaptureCardPendingSense[]>;
+	/**
+	 * Ficha mínima (§6): definición + frase del libro (privada, solo dueño) +
+	 * `now_you` con hueco y lema. No se guarda en `content.encounter_cards`.
+	 */
+	buildMinimal(input: {
+		senseId: string;
+		/** Captura privada del dueño (solo se usa para la mínima; no se comparte). */
+		captureId?: string | null;
+		minimalReason: MinimalCardReason;
+		/** Frase del libro del dueño; null/ausente → frase genérica de §6.2. */
+		sentence?: string | null;
+		selection?: string | null;
+	}): Promise<CaptureCardMinimalResult>;
+	/** Report a problem de la ficha compartida: `reported` (idempotente); la auditoría es de auth. */
+	report(senseId: string): Promise<{ status: 'reported' | 'not_found' }>;
+}
+
+/** Fuente del prompt/schema `capture-card-v1` (infrastructure/capture-card-content.ts). */
+export interface CaptureCardContentSource {
+	prompt(): Promise<CaptureCardPromptContent>;
+}
+
+/** Acepción runtime `origin='capture'` de H-303 tal como la ve la ficha de captura. */
+export interface CaptureCardSenseRecord {
+	senseId: string;
+	lemma: string;
+	kind: 'word' | 'chunk';
+	pos: string | null;
+	definition: string;
+}
+
+export type {
+	CaptureCardGap,
+	CaptureCardLlmInput,
+	CaptureCardNowYou,
+	CaptureCardValidationResult,
+	GeneratedCaptureCard,
+	MinimalCaptureCardSeed,
+	MinimalCardReason
+} from '../modules/content/domain/capture-card';
+
 /** Persistencia que implementa el módulo content (infrastructure/releases.ts). */
 export interface ContentRepository {
+	/** H-304 · acepciones runtime sin ficha de captura y learners con captura (scan/consentimiento). */
+	listPendingCaptureCardSenses(): Promise<CaptureCardPendingSense[]>;
 	/** H-305 · catálogo C-07 leído de BD (ordenado por seedOrder). */
 	listC07Frames(): Promise<C07FrameRecord[]>;
 	listC07Structures(): Promise<C07StructureRecord[]>;
@@ -1327,6 +1473,20 @@ export interface ContentRepository {
 	countContentSummary(): Promise<ContentSummary>;
 	listPhaveSenses(): Promise<PhaveSenseRecord[]>;
 	listEncounterCards(): Promise<EncounterCardRow[]>;
+	/**
+	 * H-304 · acepción runtime `origin='capture'` (no PHaVE, sin `source_list_id`)
+	 * con su definición; null si no existe o no es capturable.
+	 */
+	getCaptureCardSense(senseId: string): Promise<CaptureCardSenseRecord | null>;
+	/**
+	 * H-304 · inserta la ficha generada compartida si no existe (`on conflict do
+	 * nothing`); devuelve la fila y si la creó. Sin frase del libro.
+	 */
+	insertGeneratedCaptureCard(input: {
+		senseId: string;
+		card: GeneratedCaptureCard;
+		contentVersion: string;
+	}): Promise<{ row: EncounterCardRow; created: boolean }>;
 	/** Marca `reported` (e imagen `reported`); `alreadyReported` = ya lo estaba. */
 	reportEncounterCard(senseId: string): Promise<{ found: boolean; alreadyReported: boolean }>;
 	/**

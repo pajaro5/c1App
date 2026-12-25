@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick } from 'svelte';
+  import { SvelteDate } from 'svelte/reactivity';
   import Alert from '$lib/components/ui/Alert.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import ExamTag from '$lib/components/ui/ExamTag.svelte';
@@ -25,10 +26,16 @@
   let {
     encounter,
     errorCode = null,
-    offline = null
+    offline = null,
+    pendingTomorrow = false,
+    pendingFor = null
   }: {
     encounter: FirstEncounterItem;
     errorCode?: string | null;
+    /** H-304 · RN-01: la completion quedó pendiente para otro día. */
+    pendingTomorrow?: boolean;
+    /** Día local en que el pending entra al repaso (forma de la acción). */
+    pendingFor?: string | null;
     /** H-205 PR3: modo offline; completa el FE en cliente sin llamar al servidor. */
     offline?: {
       onComplete: (input: {
@@ -47,10 +54,71 @@
   const learnerItemId = $derived(encounter.learnerItemId ?? '');
   const cardId = $derived(encounter.cardId ?? '');
   const senseId = $derived(encounter.senseId ?? '');
+  // H-304 · origen y tipo de ficha: PHaVE (H-207) o captura (IA compartida /
+  // mínima privada). La frase del libro solo llega al dueño en `bookSentence`.
+  const encounterSource = $derived<'capture' | 'phave'>(
+    encounter.origin ??
+      encounter.encounterSource ??
+      (encounter.captureId || encounter.cardSource === 'minimal' || encounter.bookSentence
+        ? 'capture'
+        : 'phave')
+  );
+  const isCapture = $derived(encounterSource === 'capture');
+  const rawCardSource = $derived(encounter.cardSource ?? null);
+  const cardSource = $derived<'author' | 'ai' | 'minimal'>(
+    !isCapture
+      ? rawCardSource === 'author'
+        ? 'author'
+        : 'ai'
+      : rawCardSource === 'minimal'
+        ? 'minimal'
+        : 'ai'
+  );
+  const isMinimal = $derived(cardSource === 'minimal');
+  const cardStatus = $derived(
+    isMinimal ? null : (encounter.cardStatus ?? encounter.status ?? null)
+  );
+  const generationState = $derived(
+    encounter.generationState ?? (isMinimal ? 'minimal' : 'ready')
+  );
+  // H-304 · RN-01: la acción `?/first-encounter` puede devolver
+  // `{pendingTomorrow:true,pendingFor}` sin redirect; el estado local conserva
+  // el aviso aunque el load ya no sirva la captura (pasa a la siguiente
+  // actividad). Sin `update()` no se pierde el aviso ni la completion.
+  let localPending = $state(false);
+  let localPendingFor = $state<string | null>(null);
+  const pending = $derived(
+    pendingTomorrow || encounter.pendingTomorrow === true || localPending
+  );
+  const pendingDay = $derived(localPendingFor ?? pendingFor ?? encounter.pendingFor ?? '');
+  const pendingText = $derived.by(() => {
+    if (!pending) return '';
+    return pendingDay && pendingDay > localDay(1) ? fe.pendingNextDay : fe.pendingTomorrow;
+  });
+
+  /** H-304 · resultado de la acción que deja la completion pendiente (RN-01). */
+  function pendingResult(data: unknown): { pendingFor: string | null } | null {
+    if (!data || typeof data !== 'object') return null;
+    if ((data as { pendingTomorrow?: unknown }).pendingTomorrow !== true) return null;
+    const raw = (data as { pendingFor?: unknown }).pendingFor;
+    return { pendingFor: typeof raw === 'string' ? raw : null };
+  }
+
+  /** Fecha local YYYY-MM-DD a `offset` días (para distinguir mañana/otro día). */
+  function localDay(offset: number): string {
+    const date = new SvelteDate();
+    date.setDate(date.getDate() + offset);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+      date.getDate()
+    ).padStart(2, '0')}`;
+  }
   const formText = $derived((encounter.form ?? '').trim());
   const definition = $derived((encounter.definition ?? '').trim());
   const ipa = $derived((encounter.ipa ?? '').trim());
-  const contextSentence = $derived((encounter.exampleContext ?? '').trim());
+  const contextSentence = $derived(
+    (isCapture ? (encounter.bookSentence ?? encounter.exampleContext) : encounter.exampleContext)?.trim() ?? ''
+  );
+  const contextKind = $derived(isCapture ? 'book' : 'phave');
   const otherRegister = $derived((encounter.exampleOtherRegister ?? '').trim());
   const metaphor = $derived((encounter.metaphor ?? '').trim());
   const nowYou = $derived(encounter.nowYou ?? {});
@@ -58,7 +126,21 @@
   const gap = $derived(nowYou.gap === 'verb_only' ? 'verb_only' : 'full');
   const acceptedLemmas = $derived(nowYou.acceptedLemmas ?? []);
   const expected = $derived(revealAnswer(acceptedLemmas, gap));
-  const aiGenerated = $derived(encounter.status === 'unreviewed');
+  // La ficha mínima no es una ficha IA compartida: no lleva “AI-generated
+  // card” ni “Report a problem”. PHaVE conserva su comportamiento H-207.
+  const aiGenerated = $derived(
+    !isMinimal &&
+      (isCapture
+        ? cardSource === 'ai' && cardStatus === 'unreviewed'
+        : encounter.status === 'unreviewed')
+  );
+  // PHaVE conserva H-207 (report disponible salvo offline); captura solo
+  // reporta la ficha generada `unreviewed`; la mínima y `validated` no.
+  const canReport = $derived(
+    !offline &&
+      !isMinimal &&
+      (isCapture ? cardSource === 'ai' && cardStatus === 'unreviewed' : true)
+  );
   const examLabels = $derived(
     [...(encounter.examLabels ?? []), ...(encounter.examLabel ? [encounter.examLabel] : [])]
       .map((label) => String(label ?? '').trim())
@@ -70,7 +152,11 @@
     (encounter.otherSenses ?? []).map((entry) => String(entry ?? '').trim()).filter(Boolean)
   );
   const directional = $derived(encounter.learnability === 'directional');
-  const hasMoreDetails = $derived(directional && (family.length > 0 || Boolean(otherRegister)));
+  // La ficha mínima solo enseña definición, frase del libro y Now You.
+  const showRichCard = $derived(!isMinimal);
+  const hasMoreDetails = $derived(
+    showRichCard && directional && (family.length > 0 || Boolean(otherRegister))
+  );
   const imageUrl = $derived(
     encounter.image?.url && encounter.image?.alt && encounter.image?.status !== 'reported'
       ? encounter.image.url
@@ -112,6 +198,25 @@
 
   $effect(() => {
     if (!attemptId) attemptId = crypto.randomUUID();
+  });
+
+  // H-304 · RN-01: si la completion queda pendiente para mañana, se anuncia y
+  // se enfoca el aviso (no se pierde la completion ni se bloquea la sesión).
+  $effect(() => {
+    if (pending) {
+      void tick().then(() => document.getElementById('encounter-pending')?.focus());
+    } else if (isMinimal) {
+      void tick().then(() => document.getElementById('encounter-minimal')?.focus());
+    }
+  });
+
+  // H-304 · al reportar una ficha AI de captura, la misma ruta re-sirve el
+  // ítem como mínima `reported`: SvelteKit reutiliza el componente. Si la
+  // ficha deja de ser reportable (o cambia), se cierra el confirm para que no
+  // quede encima de la mínima. PHaVE H-207 no cambia (allí el ítem sale de la
+  // cola y el componente se remonta con otra ficha).
+  $effect(() => {
+    if (!canReport && reportOpen) reportOpen = false;
   });
 
   const revealed = $derived(attempts >= 2);
@@ -318,8 +423,19 @@
         if (result.type === 'failure') {
           await update({ reset: false });
         } else {
-          await update();
-          focusNext(previousCardId);
+          const pendingResultData =
+            result.type === 'success'
+              ? pendingResult((result as { data?: unknown }).data)
+              : null;
+          if (pendingResultData) {
+            // RN-01 lleno: no se recarga la práctica (el load ya pasa a la
+            // siguiente actividad); se pinta el aviso y se enfoca.
+            localPending = true;
+            localPendingFor = pendingResultData.pendingFor;
+          } else {
+            await update();
+            focusNext(previousCardId);
+          }
         }
       } finally {
         submitPending = false;
@@ -349,6 +465,7 @@
             document.getElementById('encounter-report')?.focus();
           });
         } else {
+          reportOpen = false;
           await update();
           focusNext(previousCardId);
         }
@@ -402,18 +519,29 @@
   class="first-encounter"
   data-card-id={cardId || undefined}
   data-sense-id={senseId || undefined}
+  data-learner-item={learnerItemId || undefined}
+  data-capture-id={encounter.captureId ?? undefined}
+  data-encounter-source={encounterSource}
+  data-card-source={cardSource}
+  data-card-status={cardStatus ?? ''}
+  data-pending-tomorrow={pending ? 'true' : 'false'}
+  data-generation-state={generationState}
+  data-minimal-reason={isMinimal ? (encounter.minimalReason ?? '') : undefined}
+  data-pending-for={pending ? pendingDay : undefined}
   data-status={encounter.status ?? undefined}
 >
   <header class="first-encounter__meta">
     <div class="first-encounter__tags">
-      {#if aiGenerated}
+      {#if isMinimal}
+        <span class="first-encounter__ai" id="encounter-minimal" tabindex="-1">{fe.minimal}</span>
+      {:else if aiGenerated}
         <span class="first-encounter__ai" id="encounter-ai">{fe.aiGenerated}</span>
       {/if}
       {#each examLabels as label (label)}
         <ExamTag {label} />
       {/each}
     </div>
-    {#if !offline}
+    {#if canReport}
       <Button
         id="encounter-report"
         type="button"
@@ -433,7 +561,7 @@
     </div>
   {/if}
 
-  {#if reportOpen}
+  {#if reportOpen && canReport}
     <div
       class="first-encounter__report-confirm"
       id="encounter-report-confirm"
@@ -451,6 +579,9 @@
       >
         <input type="hidden" name="learnerItemId" value={learnerItemId} />
         <input type="hidden" name="cardId" value={cardId} />
+        {#if senseId}
+          <input type="hidden" name="senseId" value={senseId} />
+        {/if}
         <div class="first-encounter__report-actions">
           <Button
             id="encounter-report-cancel"
@@ -476,7 +607,7 @@
 
   <div class="first-encounter__title-row">
     <h1 class="first-encounter__heading" id="encounter-form" tabindex="-1">{formText}</h1>
-    {#if audioSrc}
+    {#if showRichCard && audioSrc}
       <button
         type="button"
         class="first-encounter__audio"
@@ -507,11 +638,11 @@
   <p class="first-encounter__definition" id="encounter-definition">
     {#if ipa}<span class="first-encounter__ipa" id="encounter-ipa">{ipa}</span> ·{/if} {definition}
   </p>
-  {#if usagePercent !== null}
+  {#if showRichCard && usagePercent !== null}
     <p class="first-encounter__usage" id="encounter-usage">{usageText}</p>
   {/if}
 
-  {#if imageUrl}
+  {#if showRichCard && imageUrl}
     <figure class="first-encounter__figure">
       <img src={imageUrl} alt={imageAlt} loading="lazy" decoding="async" />
     </figure>
@@ -521,6 +652,7 @@
     <section
       class="first-encounter__section first-encounter__section--context"
       id="encounter-context"
+      data-context-kind={contextKind}
       aria-labelledby="encounter-context-title"
     >
       <h2 class="first-encounter__h2" id="encounter-context-title">{fe.contextTitle}</h2>
@@ -528,7 +660,7 @@
     </section>
   {/if}
 
-  {#if partners.length > 0}
+  {#if showRichCard && partners.length > 0}
     <section
       class="first-encounter__section"
       id="encounter-partners"
@@ -563,17 +695,17 @@
         </div>
       {/if}
     </div>
-  {:else}
+  {:else if showRichCard}
     {@render detailSections()}
   {/if}
 
-  {#if otherSenses.length > 0}
+  {#if showRichCard && otherSenses.length > 0}
     <p class="first-encounter__other-senses" id="encounter-other-senses">
       {formatMessage(fe.otherSenses, { list: otherSenses.join(', ') })}
     </p>
   {/if}
 
-  {#if metaphor}
+  {#if showRichCard && metaphor}
     <section
       class="first-encounter__section first-encounter__section--metaphor"
       id="encounter-metaphor"
@@ -584,6 +716,26 @@
     </section>
   {/if}
 
+  {#if pending}
+    <section
+      class="first-encounter__pending"
+      id="encounter-pending"
+      role="status"
+      tabindex="-1"
+      aria-labelledby="encounter-pending-title"
+    >
+      <h2 class="first-encounter__h2" id="encounter-pending-title">{fe.pendingTitle}</h2>
+      <p class="first-encounter__pending-text">{pendingText}</p>
+      <Button
+        id="encounter-continue"
+        type="button"
+        fullWidth
+        onclick={() => window.location.reload()}
+      >
+        {fe.continue}
+      </Button>
+    </section>
+  {:else}
   <section class="first-encounter__now" id="now-you" aria-labelledby="now-you-title">
     <h2 class="first-encounter__h2" id="now-you-title">{fe.nowYouTitle}</h2>
     <p class="first-encounter__sentence" id="now-you-sentence">
@@ -661,6 +813,7 @@
       </Button>
     </form>
   </section>
+  {/if}
 </article>
 
 <style>
@@ -859,6 +1012,37 @@
     color: var(--color-text-muted);
     font-size: var(--text-sm);
     line-height: var(--leading-snug);
+  }
+
+  .first-encounter__ai:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-sm);
+  }
+
+  .first-encounter__pending {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border-control);
+    border-inline-start: var(--border-width-accent) solid var(--color-primary);
+    border-radius: var(--radius-lg);
+    background: var(--color-primary-soft);
+  }
+
+  .first-encounter__pending:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--space-1);
+  }
+
+  .first-encounter__pending-text {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
   }
 
   .first-encounter__now {

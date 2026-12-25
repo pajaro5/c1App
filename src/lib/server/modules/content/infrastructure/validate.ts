@@ -37,8 +37,14 @@
  * H-410: añade C-04/evaluación (grupos opcionales si su directorio no existe):
  * 40 anclas + tasks + external-references + external-check (43), 3 rúbricas,
  * 2 prompts de evaluación, scoring `conversion-v1` y schema JSON
- * `eval-output-v1` (50). En total **77 archivos** (27 base/R1/R2/C-07 + 50 de
- * H-410); `writing/_template.yaml` no se valida.
+ * `eval-output-v1` (50): en total 77 con H-410 (27 base/R1/R2/C-07 + 50).
+ * `writing/_template.yaml` no se valida.
+ *
+ * H-304: añade el prompt y el schema JSON de la ficha de captura
+ * (`prompts/capture-card-v1.md` + `schemas/capture-card-v1.json`; 2 archivos,
+ * grupo opcional si faltan ambos) → en total **79 archivos**. El prompt no
+ * lleva placeholders: el input JSON es solo `{chunk, definition, category}` y
+ * la salida no incluye `example_context` (la frase del libro es privada).
  *
  * NO valida bank/, strategies/, etc. (otras historias; ver
  * `modules/content/README.md`).
@@ -65,6 +71,7 @@ import { encounterAudioKey } from '../domain/encounter-audio';
 import { validatePrivacyNoticeDocument } from '../domain/legal';
 import { messageTemplateSchema, notificationTemplateSchema } from './notification-schema';
 import { loadC07Content } from './c07-content';
+import { validateCaptureCardContent } from './capture-card-content';
 import { validateEvaluationContent } from './evaluation-content';
 
 export interface ContentValidationError {
@@ -3156,6 +3163,14 @@ export function validateContentDir(
 	});
 	filesChecked.push(...evaluation.filesChecked);
 	errors.push(...evaluation.errors);
+	// H-304 · prompt/schema de la ficha de captura generada (grupo opcional si
+	// faltan ambos archivos en fixtures que copian solo una parte de content/).
+	const captureCard = validateCaptureCardContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...captureCard.filesChecked);
+	errors.push(...captureCard.errors);
 
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);

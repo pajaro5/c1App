@@ -11,6 +11,7 @@ import type {
 	LlmTransferConsent
 } from '../../../ports/content';
 import type { ContentDb } from './db';
+import { createCaptureCardContentSource } from './capture-card-content';
 import { createEvaluationSource } from './evaluation-content';
 import { createLegalDocumentSource } from './legal';
 import { createNotificationTemplateSource } from './notification-templates';
@@ -81,6 +82,7 @@ export function createContentFor(db: ContentDb, options: CreateContentOptions = 
 			contentDir: options.readerContentDir
 		}),
 		evaluationSource: createEvaluationSource({ contentDir: options.evaluationContentDir }),
+		captureCardSource: createCaptureCardContentSource({ contentDir: options.evaluationContentDir }),
 		chunkProposerMode:
 			options.chunkProposerMode ?? (process.env.AI_MODE === 'fake' ? 'fake' : 'noop'),
 		...(options.chunkProposer ? { chunkProposer: options.chunkProposer } : {}),

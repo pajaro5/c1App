@@ -125,17 +125,20 @@ Decisiones:
 
 Alcance R1/R2 (C-01, C-02 placement, C-03, tareas guiadas de H-108, práctica de
 H-203, C-08 de H-207, avisos de H-208, textos legales de H-306/#231, C-07 de
-H-305 y **C-04/evaluación de H-410**), **77 archivos por defecto** (12 + 6
-bandas C-08 + 3 C-07 + 2 de notifications + 4 legales: v1 registro + v2 vigente
-+ **50 de H-410**: 40 anclas + `writing/tasks.yaml` + 2 external + 3 rúbricas +
-2 prompts de evaluación + `scoring/conversion-v1.yaml` + `schemas/eval-output-v1.json`):
+H-305, **C-04/evaluación de H-410** y **ficha de captura de H-304**), **79
+archivos por defecto** (12 + 6 bandas C-08 + 3 C-07 + 2 de notifications + 4
+legales: v1 registro + v2 vigente + **50 de H-410**: 40 anclas +
+`writing/tasks.yaml` + 2 external + 3 rúbricas + 2 prompts de evaluación +
+`scoring/conversion-v1.yaml` + `schemas/eval-output-v1.json` + **2 de H-304**:
+`prompts/capture-card-v1.md` y `schemas/capture-card-v1.json`):
 - C-07 (H-305): `content/functions/frames.yaml` (40 marcos = 10 funciones × 4,
   2+2 olas, `use` obligatorio RN-95, `register`, `detect`/`structure`),
   `content/grammar/structures.yaml` (19 estructuras; 3 de cohesión; grupos
   7/4/4/4; `seed_order`) y `content/grammar/patterns.yaml` (13 patrones con
   regex). Mismas reglas que `content:import frames` (ver §H-305).
 - H-410: anclas C-04, rúbricas, prompts de evaluación, scoring y schema JSON
-  (detalle en §H-410). Los grupos de H-410 se omiten si su directorio no existe
+  (detalle en §H-410). H-304: prompt/schema `capture-card-v1` (detalle en
+  §H-304). Los grupos de H-410/H-304 se omiten si faltan sus archivos
   (fixtures que copian solo una parte de `content/`); `writing/_template.yaml`
   no se valida.
 
@@ -545,7 +548,7 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 77 archivos con C-08, C-07 y H-410; en H-208 eran 18/27),
+  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 79 archivos con C-08, C-07, H-410 y H-304; en H-208 eran 18/27),
   C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
@@ -882,7 +885,7 @@ estructuras por `group`/`seedOrder`; orden combinado **marcos → estructuras**.
   - La release suma `frame_details`, `grammar_structures` y
     `grammar_patterns` al `summary` (`lexical_items`/`lexical_senses` incluyen
     los marcos).
-- **`content:validate` = 27 archivos en H-305 (hoy 77 con H-410)**: añade `functions/frames.yaml`,
+- **`content:validate` = 27 archivos en H-305 (hoy 79 con H-410 y H-304)**: añade `functions/frames.yaml`,
   `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
   es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
   patrones 0.1.0), 40 marcos = 10 funciones × 4 con **2 de ola 1 + 2 de ola 2**
@@ -1140,7 +1143,7 @@ se lee en runtime. `evaluacion.md` §10 (`content.anchors`) queda **diferido**
     validando la propuesta (`validateChunkProposal`, timeout 2 s/guard).
 - **`content:validate`**: H-410 añade 50 archivos (43 anclas/tasks/external + 3
   rúbricas + 2 prompts + scoring + schema) → **77** (27 base/R1/R2/C-07 + 50 de
-  H-410). Reglas: 40 anclas, conteos 4+12/4+12/4+4, ids/archivo, `status:draft`,
+  H-410); H-304 añade 2 (prompt + schema `capture-card-v1`) → **79**. Reglas: 40 anclas, conteos 4+12/4+12/4+4, ids/archivo, `status:draft`,
   `grader_type:ai`, 2 `grading_runs`, bandas finales (Content regrade; resto
   floor(media)), `words` reales, `task_ref`, timing Speaking, banda global 2–5
   en las 4 prompt de cada género Writing, `justification` por criterio;
@@ -1159,10 +1162,28 @@ se lee en runtime. `evaluacion.md` §10 (`content.anchors`) queda **diferido**
   textos); render Writing (32) y Speaking (8) con solo anclas prompt y orden;
   `null` de entradas inválidas; `capturePrompt`. Los textos se leen de
   `content/` en runtime, nunca se copian al test/PR; no se copian textos de
-  Cambridge. Tests de conteo actualizados a 77: `h103`, `h203`, `h207`, `h208`,
-  `h306` (content y r2), `r1/h207-encounters-cli` y `h305-c07`.
+  Cambridge. Tests de conteo actualizados a 79: `h103`, `h203`, `h207`, `h208`,
+  `h306` (content y r2), `r1/h207-encounters-cli`, `h305-c07` y `h304`.
 - **Pendiente de Pablo/lead**: calibración real con `DEEPSEEK_API_KEY`
   (`AI_MODE=real`, `deepseek-flash`), referencia externa §6.4 con `writing-v2`
   y DeepSeek, y decisión sobre importar anclas a `content.anchors` (§10). Hasta
   entonces el runner puede usar fake/HTTP falso y el gate debe quedar
   `passed=false`/pendiente → Low confidence.
+
+## H-304 · Ficha de primer encuentro generada para capturas (content + app root + worker)
+
+**Reparto (lead H-304):** content-dev posee prompt/schema `capture-card-v1`, validador §6, ficha compartida/mínima y API `getContent().captureCards`, además del app root `src/lib/server/capture-cards.ts` (gateway para planning, consentimiento, encolado on-demand) y el worker `capture-card` (`src/lib/server/capture-cards-worker.ts` + `src/worker.ts`). Auth posee learner/planning/rutas/`first_encounter_pending` (migración 0020 learner); ui el FirstEncounter de captura; qa el e2e. **Sin migración de content ni tabla de generación** (contrato `docs/h304-capture-card`): el estado vive en el job pg-boss y la ficha existe o no. H-207/PHaVE y H-305/C-07 intactos.
+
+- **Prompt/schema**: `content/prompts/capture-card-v1.md` + `content/schemas/capture-card-v1.json`; input LLM **solo** `{chunk, definition, category}` (categoría legible derivada de `pos`/kind); salida §5.1 (`form`, `definition` ≤15 palabras, `example_other_register`, `partners` 2–3, `family`, `metaphor?`, `now_you {sentence, gap, accepted_lemmas}`); **sin** `ipa` (`ipa:null`), `example_context`, `usage_pct`, `status`, `source`, imagen ni audio. `content:validate` valida cabecera, sin placeholders, Input con solo 3 campos, sin campos prohibidos en la salida y schema estricto → **79 archivos** (77 + prompt + schema).
+- **Validador determinista §6** (`domain/capture-card.ts`, Zod estricto + comprobaciones): esquema; `form` = chunk; definición ≤15 palabras; `now_you` con un solo hueco `____` y lema aceptado (`full` = chunk; `verb_only` = verbo y partícula después); sin título del libro (si se pasa `bookTitle`, que no va al LLM/BD/motivos); motivos por código (`schema.*`, `form_mismatch`, `definition_too_long`, `now_you_no_gap`, `now_you_multiple_gaps`, `now_you_lemma_mismatch`, `book_title_in_output`), sin texto privado.
+- **API `getContent().captureCards`**:
+  - `prompt()` → `{version:'capture-card-v1', promptVersion:'capture-card@v1+<sha8>', contentVersion:'capture-card-v1', outputSchema:'capture-card-v1', template, raw, digest, outputSchemaJson, outputSchemaText}`.
+  - `input(senseId)` → `{chunk, definition, category} | null` (solo acepción runtime `origin='capture'`, no PHaVE); `request(senseId)` → `{systemPrompt, userPrompt(JSON de 3 campos), input, promptVersion, contentVersion, outputSchema} | null`; el gateway usa `request`.
+  - `validateGenerated({senseId, output, bookTitle?})` → `{ok:true, card} | {ok:false, reasons}`; `saveGenerated(...)` valida y guarda en `content.encounter_cards` con `sense_id` runtime, `status='unreviewed'`, `source='ai'`, `content_version='capture-card-v1'`, sin `example_context`, imagen/audio null; idempotente (`created:false` si existe; no revive `reported`).
+  - `get(senseId)` → `CaptureCardView | null` (incluye `reported`; PHaVE → null): `{senseId, minimal:false, cardSource:'ai', cardStatus, cardId:null, source, status, form, ipa:null, definition, exampleOtherRegister, partners, family, metaphor, nowYou, usagePct:null, image:null, audioKey:null, audioUrl:null, learnability:'none', contentVersion}`; sin `exampleContext`/`captureId`/frase (los pone el dueño desde su captura/contexto).
+  - `buildMinimal({senseId, captureId?, minimalReason, sentence?, selection?})` → `{ok:true, card} | {ok:false, reason:'not_capturable'}`; campos exactos `{minimal:true, cardSource:'minimal', cardStatus:null, minimalReason, form, definition, exampleContext, nowYou, cardId:null, senseId, captureId, learnability:'none'}`; `minimalReason` ∈ `no_consent|reported|llm_unavailable|not_ready`; sin frase → `exampleContext:null` y `nowYou.sentence='Write the word or chunk that matches the definition above: ____.'`; no se persiste; no se reporta.
+  - `pending()` → acepciones runtime sin ficha + learnerIds (solo consentimiento del scan); `report(senseId)` → `{status:'reported'|'not_found'}` (idempotente; `reported` no regenera; mínima → not_found).
+- **App root `src/lib/server/capture-cards.ts`**: `getCaptureCardsGateway()` para planning con `getFirstEncounterCard({learnerId, senseId, learnerItemId})`, `isReported(senseId)`, `report(learnerId, senseId)`. Sin consentimiento → mínima `no_consent` (sin encolar/LLM, aunque exista ficha); con consentimiento y ficha no `reported` → ficha + frase privada de **su** captura (`bookSentence`/`exampleContext`), `cardSource:'ai'`, `generationState:'ready'`; `reported` → mínima `reported`; sin ficha → `llm_unavailable` si no hay LLM, si hay solo encola on-demand (idempotente) y devuelve mínima `not_ready` (**nunca LLM en la carga**). `enqueueCaptureCardJob(senseId)`: pg-boss `capture-card`, id estable `capture-card:<senseId>`; si el job ya existe (pendiente/completado/fallido) no reencola; payload solo `{senseId}`. La frase del dueño solo sale de `captures.listCaptures(learnerId)`; no va a la ficha compartida, LLM, job, logs ni auditoría; B ve la ficha sin la frase de A.
+- **Worker `capture-card`** (`src/lib/server/capture-cards-worker.ts`): worker-first; cola `capture-card` (on-demand) + scan `capture-card-scan` (cron `*/10 * * * *` + arranque) que encola sentidos con al menos un learner con consentimiento; handler revalida consentimiento, omite si hay ficha, `request` → LLM (fake `LLM_FAKE_PROFILE=pass|fail` o DeepSeek de H-410; `purpose='capture_card'`) → `validateGenerated` → `saveGenerated`; **máx. 2 intentos** en el job; fallo 2 no guarda ficha. Sin consentimiento: 0 llamadas. `pnpm worker -- --capture-cards --once` (QA/operación): scan + generación directa sin pg-boss; imprime `{scanned, generated, failed, skippedNoConsent, skippedNotCapturable, llmUnavailable, attempts}`; salida 0 aunque haya fallos controlados. El job estable evita reencolar; la ficha existente evita regenerar; `reported` no se regenera.
+- **Alcance**: `bookTitle` en el validador es best-effort (el worker no recibe frase/título); CU-41/H-207 bis y H-411/H-504 fuera.
+- **Tests** `tests/integration/content/h304-capture-card.test.ts` (10): validate 79 + prompt/schema; negativos de prompt/schema; request/input solo 3 campos sin frase/título/learner/PHaVE; salida válida → ficha compartida sin frase, `get`/idempotencia; `verb_only`; 10 negativos (definición >15, form, huecos, lema, título, partners, extra, ipa); `saveGenerated` inválido no guarda; `report`; mínima con/sin frase, `captureId` null, razones, no persiste/no reporta. Sin textos de libro reales ni ítems/claves.

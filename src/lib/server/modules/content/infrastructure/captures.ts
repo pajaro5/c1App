@@ -19,8 +19,9 @@
  * - `sentence` es privada: solo en filas propias; nunca se registra.
  */
 import { randomUUID } from 'node:crypto';
-import { and, asc, count, desc, eq, gt, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type {
+	CaptureCardPendingSense,
 	CaptureCoreEntry,
 	CaptureRow,
 	CaptureSenseCandidate,
@@ -29,7 +30,7 @@ import type {
 } from '../../../ports/content';
 import type { FieldVersions } from '../domain/captures';
 import type { ContentDb } from './db';
-import { captures, lexicalItems, lexicalSenses } from './schema';
+import { captures, encounterCards, lexicalItems, lexicalSenses } from './schema';
 
 export type CapturesRepository = Pick<
 	ContentRepository,
@@ -46,6 +47,7 @@ export type CapturesRepository = Pick<
 	| 'countHighValueCaptures'
 	| 'countHighValueByChapter'
 	| 'otherCapturesReferencingItem'
+	| 'listPendingCaptureCardSenses'
 >;
 
 function parseFieldVersions(value: unknown): FieldVersions {
@@ -339,6 +341,25 @@ export function createCapturesRepository(db: ContentDb): CapturesRepository {
 				.groupBy(captures.chapterId);
 			for (const row of rows) result.set(row.chapterId, row.value);
 			return result;
+		},
+
+		async listPendingCaptureCardSenses(): Promise<CaptureCardPendingSense[]> {
+			const rows = await db
+				.select({
+					senseId: lexicalSenses.id,
+					learnerIds: sql<string[]>`coalesce(array_agg(distinct ${captures.learnerId}) filter (where ${captures.learnerId} is not null), '{}'::uuid[])`
+				})
+				.from(lexicalSenses)
+				.innerJoin(lexicalItems, eq(lexicalSenses.lexicalItemId, lexicalItems.id))
+				.leftJoin(encounterCards, eq(encounterCards.senseId, lexicalSenses.id))
+				.leftJoin(captures, eq(captures.senseId, lexicalSenses.id))
+				.where(and(eq(lexicalItems.origin, 'capture'), isNull(encounterCards.senseId)))
+				.groupBy(lexicalSenses.id)
+				.orderBy(asc(lexicalSenses.id));
+			return rows.map((row) => ({
+				senseId: row.senseId,
+				learnerIds: Array.isArray(row.learnerIds) ? row.learnerIds.map(String) : []
+			}));
 		},
 
 		async otherCapturesReferencingItem(learnerId, itemId, excludeCaptureId) {

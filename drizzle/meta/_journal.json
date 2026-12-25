@@ -141,6 +141,13 @@
       "when": 1798191615946,
       "tag": "0019_h410_llm",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798196648407,
+      "tag": "0020_h304_capture_first_encounter",
+      "breakpoints": true
     }
   ]
 }

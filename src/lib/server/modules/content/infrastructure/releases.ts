@@ -9,10 +9,12 @@ import type {
 	C07ExamTarget,
 	C07FrameRecord,
 	C07StructureRecord,
+	CaptureCardSenseRecord,
 	EncounterCardRow,
 	EncounterCardStatus,
 	EncounterImageStatus,
 	EncounterNowYou,
+	GeneratedCaptureCard,
 	PhaveSenseRecord
 } from '../../../ports/content';
 import type { ContentRelease, ContentSummary } from '../domain/content-release';
@@ -223,6 +225,80 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 		async listEncounterCards(): Promise<EncounterCardRow[]> {
 			const rows = await db.select().from(encounterCards);
 			return rows.map(toEncounterCardRow);
+		},
+
+		// H-304 · acepción runtime de H-303 (item `origin='capture'`, sin lista
+		// PHaVE ni `source_list_id`): solo esas pueden tener ficha generada.
+		async getCaptureCardSense(senseId: string): Promise<CaptureCardSenseRecord | null> {
+			const [row] = await db
+				.select({
+					senseId: lexicalSenses.id,
+					lemma: lexicalItems.lemma,
+					kind: lexicalItems.kind,
+					pos: lexicalItems.pos,
+					origin: lexicalItems.origin,
+					definition: lexicalSenses.definition,
+					sourceListId: lexicalSenses.sourceListId
+				})
+				.from(lexicalSenses)
+				.innerJoin(lexicalItems, eq(lexicalSenses.lexicalItemId, lexicalItems.id))
+				.where(eq(lexicalSenses.id, senseId))
+				.limit(1);
+			if (!row || row.origin !== 'capture' || row.sourceListId !== null) return null;
+			return {
+				senseId: row.senseId,
+				lemma: row.lemma,
+				kind: row.kind === 'chunk' ? 'chunk' : 'word',
+				pos: row.pos ?? null,
+				definition: row.definition
+			};
+		},
+
+		// H-304 · ficha compartida: se inserta solo si no existe; la frase del
+		// libro no forma parte de `encounter_cards` (nunca llega aquí).
+		async insertGeneratedCaptureCard(input: {
+			senseId: string;
+			card: GeneratedCaptureCard;
+			contentVersion: string;
+		}): Promise<{ row: EncounterCardRow; created: boolean }> {
+			const values = {
+				senseId: input.senseId,
+				form: input.card.form,
+				ipa: input.card.ipa,
+				definition: input.card.definition,
+				exampleOtherRegister: input.card.exampleOtherRegister,
+				partners: input.card.partners,
+				family: input.card.family,
+				metaphor: input.card.metaphor,
+				nowYou: {
+					sentence: input.card.nowYou.sentence,
+					gap: input.card.nowYou.gap,
+					accepted_lemmas: input.card.nowYou.acceptedLemmas
+				},
+				imageKey: null,
+				imageAlt: null,
+				imageStatus: 'pending',
+				audioKey: null,
+				status: 'unreviewed',
+				source: 'ai',
+				contentVersion: input.contentVersion,
+				validatedBy: null,
+				validatedAt: null
+			};
+			const inserted = await db
+				.insert(encounterCards)
+				.values(values)
+				.onConflictDoNothing({ target: encounterCards.senseId })
+				.returning();
+			const createdRow = inserted[0];
+			if (createdRow) return { row: toEncounterCardRow(createdRow), created: true };
+			const [existing] = await db
+				.select()
+				.from(encounterCards)
+				.where(eq(encounterCards.senseId, input.senseId))
+				.limit(1);
+			if (!existing) throw new Error('content · no se pudo guardar la ficha de captura');
+			return { row: toEncounterCardRow(existing), created: false };
 		},
 
 		async reportEncounterCard(senseId: string): Promise<{ found: boolean; alreadyReported: boolean }> {

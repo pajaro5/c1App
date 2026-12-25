@@ -47,9 +47,10 @@
  * H-410 (C-04/evaluación): añade 40 anclas + `writing/tasks.yaml` +
  * `external-references.yaml` + `external-check-2026-12-23.yaml` (43), 3
  * rúbricas, 2 prompts de evaluación, `scoring/conversion-v1.yaml` y
- * `schemas/eval-output-v1.json` (50). En total, el content/ real valida **77
- * archivos** (12 + 6 bandas C-08 + 3 C-07 + 2 notificaciones + 4 legales + 50
- * de H-410). Los grupos de H-410 se omiten si su directorio no existe
+ * `schemas/eval-output-v1.json` (50) → 77 con H-410. H-304 (C-04/ficha de
+ * captura) añade el prompt `capture-card-v1` y su schema JSON (2 archivos) →
+ * **79 archivos** (12 + 6 bandas C-08 + 3 C-07 + 2 notificaciones + 4 legales
+ * + 50 de H-410 + 2 de H-304). Los grupos de H-410/H-304 se omiten si faltan
  * (fixtures que copian solo una parte de content/); `writing/_template.yaml`
  * no se valida.
  *

@@ -90,6 +90,7 @@ import type {
 	LearnerRepository,
 	NewLearnerAttempt,
 	NewLearnerItemInput,
+	PendingFirstEncounterRecord,
 	ReviewLogFilter,
 	ReviewLogRecord,
 	SeedNoticedC07RepoInput,
@@ -315,6 +316,12 @@ export interface FirstEncounterAttemptInput {
 	/** Frase propia opcional (RN-02); se guarda como contexto personal en response/result. */
 	personalSentence?: string | null;
 	latencyMs?: number | null;
+	/**
+	 * H-304: si viene (YYYY-MM-DD, día local), el primer encuentro se registra
+	 * pero el ítem sigue `captured` y queda pending RN-01 para ese día (Attempt
+	 * `first_encounter`, sin FSRS); se promueve al día siguiente con cupo.
+	 */
+	pendingFor?: string | null;
 	/** Solo tests/inyección de reloj. */
 	now?: Date;
 	/** H-205 sync: hora efectiva del intento (puede ser `receivedAt` por clock skew). */
@@ -477,6 +484,9 @@ export interface FirstEncounterOutcome {
 	nowYouAttempts: number;
 	copied: boolean;
 	personalSentence: string | null;
+	/** H-304: RN-01 lleno → completado pero pending para `pendingFor` (ítem sigue captured). */
+	pendingTomorrow: boolean;
+	pendingFor: string | null;
 }
 
 interface ParsedAttemptInput {
@@ -1466,6 +1476,7 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		duplicate: boolean
 	): FirstEncounterOutcome {
 		const result = attempt.result;
+		const pendingTomorrow = result?.pendingTomorrow === true;
 		return {
 			duplicate,
 			attemptId: attempt.id,
@@ -1473,10 +1484,13 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 			attempt: toAttemptView(attempt),
 			reviewLog: null,
 			stateBefore: 'captured',
-			stateAfter: 'noticed',
+			stateAfter: pendingTomorrow ? 'captured' : 'noticed',
 			nowYouAttempts: typeof result?.nowYouAttempts === 'number' ? result.nowYouAttempts : 1,
 			copied: result?.copied === true,
-			personalSentence: result?.personalSentence ?? null
+			personalSentence: result?.personalSentence ?? null,
+			pendingTomorrow,
+			pendingFor:
+				pendingTomorrow && typeof result?.pendingFor === 'string' ? result.pendingFor : null
 		};
 	}
 
@@ -1515,6 +1529,74 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 			const item = await repository.findItemById(learner, parsed.learnerItemId);
 			if (!item) throw new LearnerRuleError('item_not_found');
 			return toFirstEncounterOutcome(existing.attempt, item, true);
+		}
+		// H-304 · RN-01 lleno: se registra el primer encuentro (Attempt
+		// `first_encounter`) pero el ítem sigue `captured` y queda pending para
+		// `pendingFor`; sin FSRS ni `noticed` hasta la promoción con cupo.
+		const pendingFor = typeof input.pendingFor === 'string' ? input.pendingFor.trim() : '';
+		if (pendingFor.length > 0) {
+			if (!isValidIsoDate(pendingFor)) throw new LearnerRuleError('invalid_attempt');
+			const existingPending = await repository.findPendingFirstEncounter(learner, parsed.learnerItemId);
+			if (existingPending) {
+				const pendingAttempt = await repository.findAttemptById(learner, existingPending.attemptId);
+				const pendingItem = await repository.findItemById(learner, parsed.learnerItemId);
+				if (pendingAttempt && pendingItem) {
+					return toFirstEncounterOutcome(pendingAttempt.attempt, pendingItem, true);
+				}
+			}
+			const pendingItem = await repository.findItemById(learner, parsed.learnerItemId);
+			if (!pendingItem) throw new LearnerRuleError('item_not_found');
+			if (pendingItem.masteryState !== 'captured') {
+				throw new LearnerRuleError('invalid_state_transition');
+			}
+			const receivedAt = input.receivedAt ?? now();
+			const at = input.occurredAt ?? input.now ?? receivedAt;
+			const result = {
+				firstEncounter: true,
+				stateBefore: 'captured',
+				stateAfter: 'captured',
+				nowYouAttempts: parsed.nowYouAttempts,
+				copied: parsed.copied,
+				personalSentence: parsed.personalSentence,
+				pendingEvaluation: false,
+				pendingTomorrow: true,
+				pendingFor
+			} as LearnerAttemptResult;
+			const attempt: NewLearnerAttempt = {
+				id: parsed.attemptId,
+				learnerId: learner,
+				learnerItemId: pendingItem.id,
+				taskId: null,
+				activityType: FIRST_ENCOUNTER_ACTIVITY,
+				track: 'productive',
+				examPart: 'RUE1',
+				subskillCodes: ['RUE1.PHRV'],
+				verb: 'encountered',
+				response: { nowYou: parsed.nowYou, personalSentence: parsed.personalSentence },
+				result,
+				occurredAt: at,
+				receivedAt,
+				examItemId: null,
+				family: 'production',
+				clockSkew: input.clockSkew === true
+			};
+			const recorded = await repository.recordAttempt({
+				attempt,
+				reviewLog: null,
+				itemUpdate: null
+			});
+			if (recorded.status === 'conflict') throw new LearnerRuleError('attempt_conflict');
+			if (recorded.status === 'stale') throw new LearnerRuleError('invalid_state_transition');
+			await repository.insertPendingFirstEncounter({
+				learnerItemId: pendingItem.id,
+				learnerId: learner,
+				attemptId: parsed.attemptId,
+				pendingFor,
+				createdAt: at
+			});
+			const current = await repository.findItemById(learner, pendingItem.id);
+			if (!current) throw new LearnerRuleError('item_not_found');
+			return toFirstEncounterOutcome(recorded.attempt, current, recorded.status === 'duplicate');
 		}
 		for (let loop = 0; loop < 3; loop += 1) {
 			const item = await repository.findItemById(learner, parsed.learnerItemId);
@@ -1589,6 +1671,59 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 			);
 		}
 		throw new LearnerRuleError('attempt_conflict');
+	}
+
+	/** H-304: pendientes RN-01 del aprendiz (orden `pending_for`, `created_at`). */
+	async function listPendingFirstEncounters(
+		learnerId: string
+	): Promise<PendingFirstEncounterRecord[]> {
+		const learner = assertLearnerId(learnerId);
+		return repository.listPendingFirstEncounters(learner);
+	}
+
+	/**
+	 * H-304: promueve los primeros encuentros pending cuyo `pending_for <=
+	 * localDay`, como máximo `maxCount` (cupo RN-01 del día): `captured →
+	 * noticed` + tarjeta receptiva `good` (FSRS) en `at`, y borra la fila
+	 * pending. Idempotente: si el ítem ya no está `captured`, limpia la fila.
+	 */
+	async function promotePendingFirstEncounters(
+		learnerId: string,
+		options: { localDay: string; maxCount: number; now?: Date }
+	): Promise<{ promoted: number; itemIds: string[] }> {
+		const learner = assertLearnerId(learnerId);
+		const localDay = typeof options.localDay === 'string' ? options.localDay : '';
+		if (!isValidIsoDate(localDay)) throw new LearnerRuleError('invalid_attempt');
+		const at = options.now ?? now();
+		const pending = await repository.listPendingFirstEncounters(learner);
+		const due = pending.filter((row) => row.pendingFor <= localDay);
+		const itemIds: string[] = [];
+		for (const row of due) {
+			if (itemIds.length >= Math.max(0, Math.floor(options.maxCount))) break;
+			const item = await repository.findItemById(learner, row.learnerItemId);
+			if (!item || item.masteryState !== 'captured') {
+				await repository.deletePendingFirstEncounter(learner, row.learnerItemId);
+				continue;
+			}
+			const fresh = await newFsrsCard(at, {
+				cardId: cardIdFor(item.id, 'receptive'),
+				...fsrsOptions
+			});
+			const receptiveFsrs = await reviewFsrsCard(fresh, 'good', at, fsrsOptions);
+			const updated = await repository.updateItem(learner, item.id, {
+				masteryState: 'noticed',
+				receptiveFsrs,
+				productiveFsrs: item.productiveFsrs,
+				advanceDays: [],
+				consecutiveAgain: { ...ZERO_CONSECUTIVE_AGAIN },
+				version: item.version + 1,
+				updatedAt: at
+			});
+			if (!updated) continue;
+			await repository.deletePendingFirstEncounter(learner, row.learnerItemId);
+			itemIds.push(item.id);
+		}
+		return { promoted: itemIds.length, itemIds };
 	}
 
 	// -----------------------------------------------------------------------
@@ -2682,6 +2817,9 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		finishChapter,
 		seedNoticedC07,
 		listBookContextItemIds,
+		// H-304 · RN-01 pending de primeros encuentros
+		listPendingFirstEncounters,
+		promotePendingFirstEncounters,
 		// H-205 PR3 · pending evaluation y preview de outcomes offline
 		listPendingEvaluationAttempts,
 		applyEvaluatedAttempt,

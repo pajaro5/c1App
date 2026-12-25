@@ -22,6 +22,7 @@ import type {
 	LearnerProfileRecord,
 	LearnerRepository,
 	NewLearnerItemInput,
+	PendingFirstEncounterRecord,
 	RecordAttemptTransactionInput,
 	RecordAttemptTransactionResult,
 	ReplayAttemptTransactionInput,
@@ -39,10 +40,19 @@ import {
 import { DEFAULT_SPEECH_LOCALE, isValidSpeechLocale } from '../domain/profile';
 import { isContextKind } from '../domain/contexts';
 import type { LearnerDb } from './db';
-import { attempts, chapterFinishes, contexts, learnerItems, profiles, reviewLogs } from './schema';
+import {
+	attempts,
+	chapterFinishes,
+	contexts,
+	firstEncounterPending,
+	learnerItems,
+	profiles,
+	reviewLogs
+} from './schema';
 import type {
 	AttemptRow,
 	ChapterFinishRow,
+	FirstEncounterPendingRow,
 	LearnerContextRow,
 	LearnerItemRow,
 	LearnerProfileRow,
@@ -365,6 +375,10 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 					.returning({ id: reviewLogs.id });
 				// H-305: el fin de capítulo/Spot it se borra con el reset (#190).
 				await tx.delete(chapterFinishes).where(eq(chapterFinishes.learnerId, learnerId));
+				// H-304: pendientes RN-01 (FK cascade con items; se borran explícitamente).
+				await tx
+					.delete(firstEncounterPending)
+					.where(eq(firstEncounterPending.learnerId, learnerId));
 				const attemptRows = await tx
 					.delete(attempts)
 					.where(eq(attempts.learnerId, learnerId))
@@ -1326,6 +1340,75 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 				.from(contexts)
 				.where(and(eq(contexts.learnerId, learnerId), eq(contexts.kind, 'book')));
 			return rows.map((row) => row.learnerItemId);
+		},
+
+		async findPendingFirstEncounter(learnerId, learnerItemId) {
+			const rows = await db
+				.select()
+				.from(firstEncounterPending)
+				.where(
+					and(
+						eq(firstEncounterPending.learnerId, learnerId),
+						eq(firstEncounterPending.learnerItemId, learnerItemId)
+					)
+				)
+				.limit(1);
+			return rows[0] ? mapPending(rows[0]) : null;
+		},
+
+		async listPendingFirstEncounters(learnerId) {
+			const rows = await db
+				.select()
+				.from(firstEncounterPending)
+				.where(eq(firstEncounterPending.learnerId, learnerId))
+				.orderBy(asc(firstEncounterPending.pendingFor), asc(firstEncounterPending.createdAt));
+			return rows.map(mapPending);
+		},
+
+		async insertPendingFirstEncounter(input) {
+			await db
+				.insert(firstEncounterPending)
+				.values({
+					learnerItemId: input.learnerItemId,
+					learnerId: input.learnerId,
+					attemptId: input.attemptId,
+					pendingFor: input.pendingFor,
+					createdAt: input.createdAt
+				})
+				.onConflictDoNothing();
+			const existing = await db
+				.select()
+				.from(firstEncounterPending)
+				.where(
+					and(
+						eq(firstEncounterPending.learnerId, input.learnerId),
+						eq(firstEncounterPending.learnerItemId, input.learnerItemId)
+					)
+				)
+				.limit(1);
+			if (!existing[0]) throw new Error('No se pudo guardar first_encounter_pending');
+			return mapPending(existing[0]);
+		},
+
+		async deletePendingFirstEncounter(learnerId, learnerItemId) {
+			await db
+				.delete(firstEncounterPending)
+				.where(
+					and(
+						eq(firstEncounterPending.learnerId, learnerId),
+						eq(firstEncounterPending.learnerItemId, learnerItemId)
+					)
+				);
 		}
+	};
+}
+
+function mapPending(row: FirstEncounterPendingRow): PendingFirstEncounterRecord {
+	return {
+		learnerItemId: row.learnerItemId,
+		learnerId: row.learnerId,
+		attemptId: row.attemptId,
+		pendingFor: row.pendingFor,
+		createdAt: row.createdAt
 	};
 }

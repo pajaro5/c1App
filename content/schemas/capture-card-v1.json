@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "capture-card-v1",
+  "title": "CaptureCard",
+  "description": "Salida JSON de la ficha de primer encuentro generada para una captura sin ficha (primer-encuentro.md §5.1 y §6). Solo campos §5.1 que puede generar el LLM: la frase del libro, usage_pct, image, audio, status y source no forman parte de la salida (la frase es privada y los campos de app los fija content). El validador de content comprueba aparte: definición ≤15 palabras, form = chunk de entrada, now_you con un solo hueco y lema correcto, y que no aparezca el título del libro.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["form", "definition", "example_other_register", "partners", "family", "now_you"],
+  "properties": {
+    "form": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Canonical form: exactly the input chunk."
+    },
+    "definition": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "description": "Simple English, at most 15 words."
+    },
+    "example_other_register": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One original sentence in another register; never a book sentence."
+    },
+    "partners": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Two or three frequent partners (collocations)."
+    },
+    "family": {
+      "type": "array",
+      "maxItems": 6,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Real word-family forms; empty if none exist."
+    },
+    "metaphor": {
+      "type": ["string", "null"],
+      "description": "Optional mental image in one English sentence, or null."
+    },
+    "now_you": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sentence", "gap", "accepted_lemmas"],
+      "properties": {
+        "sentence": {
+          "type": "string",
+          "minLength": 1,
+          "description": "New sentence with exactly one gap written ____ (four underscores)."
+        },
+        "gap": {
+          "type": "string",
+          "enum": ["full", "verb_only"],
+          "description": "full: the gap carries the chunk; verb_only: the gap carries only the verb and the particle is already after the gap."
+        },
+        "accepted_lemmas": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Lower-case lemmas accepted in the gap; must include the chunk (full) or its verb (verb_only)."
+        }
+      }
+    }
+  }
+}
