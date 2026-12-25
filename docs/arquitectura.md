@@ -3,8 +3,10 @@
 **Autor:** Claude (arquitecto de software)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.4.12
+**Estado:** Borrador v0.4.13
 **Documentos relacionados:** `propuesta.md` (producto y pedagogía), `casos-de-uso.md` (requisitos funcionales), `backlog-mvp.md` (orden de construcción), `CLAUDE.md` (guía para programar con Claude Code).
+
+**Cambios en v0.4.13 (docs-v0.8.45, auditoría #232, R-04–R-07):** R-06: §0/§1/§2, diagramas de contexto/contenedores, seed, DDL de roles y origen, §11.1 y §15 quedan solo con `learner`/`admin`, sin rol `tutor`, `TutorLink` ni `/tutor`; RN-56 limita el rol de la invitación. R-04: la evaluación IA es definitiva y la baja confianza se rige por `evaluacion.md` §4/§11 y `tutor-ia.md` §5. R-07: sin restos de consola de tutor ni escenario D12 alternativo.
 
 **Cambios en v0.4.12 (ADR-042, decisión de Pablo):** la IA juzga el inglés y Pablo decide lo pedagógico (`docs/specs/reparto-papeles.md`). Los bancos con clave los valida la IA sin que Pablo los vea; las impugnaciones que siguen en desacuerdo van a un panel IA de 3 corridas (`panel_kept`, `panel_changed`); la calibración es automática y Pablo la aprueba con las métricas; la aprendibilidad la asigna una regla.
 
@@ -57,14 +59,14 @@
 | Decisión | Elección |
 |---|---|
 | Estilo | **Monolito modular** con puertos y adaptadores |
-| Aplicación | **SvelteKit** (PWA del aprendiz + consola del tutor), **TypeScript** de punta a punta |
+| Aplicación | **SvelteKit** (PWA del aprendiz + consola de administración), **TypeScript** de punta a punta |
 | Datos | **PostgreSQL** (un esquema por módulo) + **IndexedDB** en el cliente |
 | Trabajos en segundo plano | Cola sobre PostgreSQL (pg-boss) en un proceso *worker* |
 | SRS | `ts-fsrs` compartido entre cliente y servidor, dos pistas por ítem |
 | Autenticación | OpenID Connect (Google) + enlace mágico por correo; sin contraseñas propias |
 | Desarrollo | PC de Pablo con Docker Compose |
 | Producción | **DigitalOcean**: un Droplet Linux con Docker Compose, Caddy (HTTPS), Spaces para archivos y copias de seguridad |
-| Escala objetivo del año 1 | ~20 estudiantes y 1–2 tutores |
+| Escala objetivo del año 1 | ~20 estudiantes; Pablo como admin (no hay tutores humanos, ADR-041) |
 | Integraciones futuras | LTI 1.3 como adaptador (entrar desde Moodle o Canvas) |
 
 La regla de diseño que guía todo: **la complejidad va donde está el valor pedagógico** (SRS, plan en capas, evaluación, mapa de conocimiento). Todo lo demás se resuelve con piezas estándar y aburridas.
@@ -74,8 +76,8 @@ La regla de diseño que guía todo: **la complejidad va donde está el valor ped
 ## 1. Contexto y restricciones
 
 - **Equipo:** Pablo + Claude Code. La arquitectura debe ser comprensible por una persona y fácil de modificar con un agente de código.
-- **Usuarios:** adultos (D9), ~20 estudiantes y 1–2 tutores el primer año.
-- **Uso:** sesiones diarias de 15–20 minutos en el móvil, a veces sin conexión; el tutor trabaja en el computador.
+- **Usuarios:** adultos (D9), ~20 estudiantes; una cuenta admin (Pablo) para la consola. No hay tutores humanos ni `/tutor` (ADR-041: el tutor es la IA).
+- **Uso:** sesiones diarias de 15–20 minutos en el móvil, a veces sin conexión; el admin trabaja en el computador.
 - **Datos sensibles:** producciones escritas, grabaciones de voz entregadas, progreso. Normativa: uso privado y no comercial, sin obligación legal hoy; si se abre a terceros, la referencia es la LOPDP de Ecuador, con revisión legal previa (decisión de Pablo, `docs/specs/privacidad.md` §1).
 - **Costo:** infraestructura mínima; el gasto variable principal es la IA (LLM y voz).
 
@@ -86,7 +88,7 @@ La regla de diseño que guía todo: **la complejidad va donde está el valor ped
 | Prioridad | Atributo | Escenario medible |
 |---|---|---|
 | 1 | **Fiabilidad del aprendizaje** | Ningún intento se pierde: un intento hecho sin conexión aparece en el servidor tras sincronizar, exactamente una vez |
-| 2 | **Seguridad y privacidad** | Un tutor sin `TutorLink` activo recibe 403 en cualquier dato del estudiante; probado con tests automáticos |
+| 2 | **Seguridad y privacidad** | Un aprendiz no ve datos de otro (403/404) y un admin no lee datos de aprendizaje individuales; probado con tests automáticos |
 | 3 | **Mantenibilidad** | Un módulo nuevo o un cambio de proveedor de LLM no toca otros módulos |
 | 4 | **Eficiencia** | Respuesta determinista < 200 ms; evaluación LLM < 4 s p95 (asíncrona para textos largos) |
 | 5 | **Usabilidad** | Sesión completa usable a 375 px de ancho; WCAG 2.2 AA |
@@ -100,7 +102,7 @@ La regla de diseño que guía todo: **la complejidad va donde está el valor ped
 ```mermaid
 flowchart LR
     A["Aprendiz<br/>(móvil, PWA)"] --> S["App C1"]
-    T["Tutor<br/>(computador, web)"] --> S
+    ADM["Admin<br/>(computador, web)"] --> S
     S --> LLM["Proveedor LLM"]
     S --> ASR["Servicio de voz (ASR)"]
     S --> MAIL["Correo transaccional"]
@@ -117,8 +119,8 @@ flowchart TB
     subgraph Cliente["Navegador del aprendiz"]
         PWA["PWA SvelteKit<br/>Service Worker + IndexedDB<br/>FSRS local"]
     end
-    subgraph Navegador2["Navegador del tutor"]
-        CON["Consola del tutor<br/>(rutas SvelteKit)"]
+    subgraph Navegador2["Navegador del admin"]
+        CON["Consola de administración<br/>(rutas SvelteKit)"]
     end
     subgraph Droplet["DigitalOcean Droplet (Docker Compose)"]
         CADDY["Caddy<br/>HTTPS + proxy"]
@@ -143,8 +145,7 @@ flowchart TB
 | Contenedor | Responsabilidad |
 |---|---|
 | **PWA** | Interfaz del aprendiz; repaso sin conexión con la última cola y el último `PlanSnapshot`; guarda intentos en IndexedDB y los sincroniza |
-| **Consola del tutor** | Rutas `/tutor` del mismo proyecto SvelteKit, solo para cuentas con rol tutor; requiere conexión |
-| **Consola de administración** *(v0.3)* | Rutas `/admin`, solo para cuentas con rol admin: cuentas, roles, vínculos y gasto de IA (ADR-035); requiere conexión |
+| **Consola de administración** *(v0.3; sin `/tutor` desde ADR-041)* | Rutas `/admin` (y `/admin/content` para curador), solo para cuentas con rol `admin`: cuentas, roles, contenido reportado y gasto de IA (ADR-035); requiere conexión. No lee datos de aprendizaje individuales |
 | **App** | API (endpoints de SvelteKit), autenticación, autorización, casos de uso síncronos |
 | **Worker** | Mismo código, otro punto de entrada: evaluación LLM, ASR, dominio nocturno, `MasterySnapshot` semanal, alertas, correos, copias |
 | **PostgreSQL** | Fuente de verdad; un esquema por módulo; cola de trabajos |
@@ -239,14 +240,14 @@ sequenceDiagram
     W->>W: Valida esquema y guarda Evaluation provisional
     W->>W: Publica EvaluationCompleted
     W-->>P: Notificación (o la PWA consulta)
-    Note over W: La revisión del tutor (CU-52) la vuelve definitiva
+    Note over W: La evaluación IA es definitiva (ADR-041); no hay revisión humana
 ```
 
-### 6.3 Ajuste del tutor y nuevo plan
+### 6.3 Ajuste del tutor IA y nuevo plan
 
 ```mermaid
 sequenceDiagram
-    participant T as Tutor
+    participant T as Tutor IA
     participant A as App
     participant PL as planning
     participant P as PWA del estudiante
@@ -266,7 +267,7 @@ sequenceDiagram
 ### 6.4 Evaluación inicial y plan inicial
 1. Cada bloque completado publica `PlacementBlockCompleted`.
 2. `assessment` actualiza las estimaciones; `planning` genera un `PlanSnapshot` provisional (CU-59).
-3. `tutoring` crea la primera `WeeklyReview` en modo "evaluación inicial" (CU-60) cuando se cumplen las dos condiciones, en cualquier orden: bloque 3 completo (`PlacementBlockCompleted`) y un `TutorLink` activo (`TutorLinked`). Sin tutor no se crea (RN-54). *(v0.3.9, P0-15)*
+3. `coaching` crea la primera `WeeklyReview` en modo "evaluación inicial" (CU-60) cuando se cumple el bloque 3 completo (`PlacementBlockCompleted`) y hay plan inicial; no requiere `TutorLink` (ADR-041; RN-54 anulada). *(v0.3.9, P0-15)*
 
 
 ### 6.5 Importación de PHaVE y aprendibilidad (v0.3.2, ADR-013 y ADR-036)
@@ -305,7 +306,7 @@ create unique index users_email_lower on identity.users (lower(email));
 -- v0.3 (ADR-035): el modelo admite varios roles por persona.
 create table identity.user_roles (
   user_id uuid not null references identity.users(id) on delete cascade,
-  role text not null check (role in ('learner','tutor','admin')),
+  role text not null check (role in ('learner','admin')),  -- ADR-041: no existe 'tutor'
   granted_by uuid references identity.users(id),
   granted_at timestamptz not null default now(),
   primary key (user_id, role)
@@ -326,7 +327,7 @@ create table identity.admin_capabilities (
 create table identity.invitations (
   id uuid primary key,
   email text not null,
-  role text not null check (role in ('learner','tutor','admin')),
+  role text not null check (role in ('learner','admin')),  -- ADR-041: no existe 'tutor'
   capabilities text[] not null default '{}',  -- solo si role = 'admin'
   invited_by uuid references identity.users(id),  -- nulo solo para pnpm admin:bootstrap
   status text not null default 'pending' check (status in ('pending','accepted','revoked')),
@@ -478,7 +479,7 @@ create table learner.learner_items (
   productive_fsrs jsonb,         -- nula hasta 'recognized'
   advance_days date[] not null default '{}',   -- días locales con éxito en el estado actual (RN-61)
   consecutive_again jsonb not null default '{"receptive": 0, "productive": 0}',  -- RN-62
-  origin text not null check (origin in ('capture','core','placement','tutor')),
+  origin text not null check (origin in ('capture','core','placement')),  -- sin origen 'tutor' (ADR-041)
   version int not null default 1,
   check ((sense_id is null) <> (structure_id is null)),
   check (mastery_state = 'captured' or receptive_fsrs is not null),
@@ -540,7 +541,7 @@ create table public.audit_log (
   id uuid primary key,
   actor_id uuid,                 -- v0.3.5: nulo para eventos sin sesión (p. ej. pedir un enlace)
   action text not null,          -- '<módulo>.<verbo>': identity.sign_in, identity.link_requested,
-                                 -- identity.role_granted, identity.invitation_created, tutor.plan_adjusted…
+                                 -- identity.role_granted, identity.invitation_created, coaching.plan_adjusted…
   subject_type text,             -- v0.3.5: 'user', 'invitation', 'tutor_link'…
   subject_id uuid,
   details jsonb not null default '{}',  -- sin datos personales: un correo va como hash (HMAC con AUTH_SECRET)
@@ -579,7 +580,7 @@ c1-app/
 │  │     │  ├─ activities/…
 │  │     │  ├─ assessment/…
 │  │     │  ├─ planning/  …
-│  │     │  ├─ tutoring/  …
+│  │     │  ├─ coaching/  …
 │  │     │  └─ analytics/ …
 │  │     ├─ ports/               # LlmEvaluator, SpeechRecognizer, Mailer…
 │  │     ├─ adapters/            # implementaciones reales y falsas
@@ -587,7 +588,7 @@ c1-app/
 │  │     └─ auth/                # sesión, políticas de acceso
 │  ├─ routes/
 │  │  ├─ (learner)/              # hoy, leer, practicar, escribir, progreso, evaluación inicial
-│  │  ├─ (tutor)/                # estudiantes, plan, mapa, revisiones
+│  │  ├─ (admin)/                # consola admin; no hay /tutor (ADR-041)
 │  │  └─ api/                    # sync, evaluación, etc.
 │  └─ worker.ts                  # punto de entrada del worker (pg-boss)
 ├─ tests/
@@ -641,7 +642,7 @@ En local se trabaja **sin ninguna credencial real**. Las de Google, SMTP y Digit
 - **Correo:** Auth.js con el proveedor Nodemailer apunta a **Mailpit** (en `docker-compose.dev.yml`): SMTP en `localhost:1025`, sin usuario ni contraseña. Los enlaces mágicos y los códigos se leen en `http://localhost:8025`.
 - **Google:** el proveedor se registra **solo si** existen `AUTH_GOOGLE_ID` y `AUTH_GOOGLE_SECRET`. Si faltan, `SignIn` no muestra el botón. No hay Google simulado: el enlace mágico cubre el flujo completo.
 - **Sin atajos:** no hay inicio de sesión sin correo ni usuario "de desarrollo" que salte la autenticación (RN-60). Los tests e2e entran leyendo el enlace desde la API de Mailpit.
-- **Datos de prueba:** `pnpm seed` crea invitaciones para `learner@example.test`, `tutor@example.test` y `admin@example.test` (dominio `.test`, reservado), con un `TutorLink` entre las dos primeras. `pnpm admin:bootstrap` usa `BOOTSTRAP_ADMIN_EMAIL`.
+- **Datos de prueba:** `pnpm seed` crea invitaciones para `learner@example.test` y `admin@example.test` (dominio `.test`, reservado); no hay `tutor@example.test` ni `TutorLink` (ADR-041). `pnpm admin:bootstrap` usa `BOOTSTRAP_ADMIN_EMAIL`.
 - **Código para la PWA:** el token de verificación es el código de 6 dígitos (`generateVerificationToken`); la pantalla de código arma la URL de verificación. El límite de intentos (RN-57) lo controla la app, porque Auth.js no lo trae.
 - **`.env.example`** en el repositorio, con valores locales y sin secretos. `.env` va en `.gitignore`.
 
@@ -699,12 +700,12 @@ flowchart LR
 *v0.4.2:* seguridad de la PWA, caché, sesión sin conexión y cabeceras en `docs/specs/pwa-seguridad.md` (ADR-040).
 
 - *v0.4.7:* el detalle (ciclo del vínculo, códigos de error, matriz de autorización y tests) está en `docs/specs/autorizacion.md`.
-- **Autorización en una capa de políticas** del servidor: cada caso de uso declara quién puede ejecutarlo; el acceso del tutor exige `TutorLink` activo y alcance suficiente (`view`, `review` o `adjust`, RN-52). El título del libro solo sale de la API si `share_book_title` es verdadero (RN-53). Tests de integración para cada política.
+- **Autorización en una capa de políticas** del servidor: cada caso de uso declara quién puede ejecutarlo (el aprendiz, dueño de sus datos; el admin, por capacidad). No hay `TutorLink` ni acceso de un tutor humano (ADR-041); el admin no lee datos de aprendizaje individuales. Tests de integración para cada política.
 - **Datos mínimos:** el texto del libro del estudiante es privado (ADR-010); el audio solo se guarda si el estudiante lo entrega para revisión, y se borra según una política de retención.
 - **Proveedores de IA:** configuración sin entrenamiento con los datos enviados; nunca se envían nombre ni correo, solo el texto a evaluar.
 - **Secretos** en variables de entorno del Droplet, fuera del repositorio.
 - **Exportar y borrar datos** (CU-24, CU-24a) implementados desde el MVP. *v0.4.8:* detalle, inventario y retención en `docs/specs/privacidad.md`.
-- **Registro auditable** de ajustes, revisiones y accesos del tutor, y de los cambios de cuentas, roles y vínculos hechos por el admin.
+- **Registro auditable** de los ajustes del tutor IA, las revisiones, las decisiones de impugnación/panel IA y los cambios de cuentas y roles hechos por el admin. Sin PII en los detalles.
 
 ### 11.1 Identidad, roles y administración (v0.3, ADR-035)
 
@@ -712,20 +713,18 @@ flowchart LR
 
 | Rol | Rutas | Puede | No puede |
 |---|---|---|---|
-| **Aprendiz** (`learner`) | `/app` | Estudiar, autoevaluarse, ver su progreso, aceptar o revocar un tutor, exportar y borrar sus datos | Ver la vista del tutor (bandas estimadas, notas internas) |
-| ~~**Tutor** (`tutor`)~~ **Sale del MVP (ADR-041)** | ~~`/tutor`~~ | Con `TutorLink` activo y según su alcance: ver progreso, revisar producciones, ajustar el plan (con apoyo del LLM). Inferir la aprendibilidad de una acepción (ADR-036) | Ver estudiantes sin vínculo; ver el texto privado del libro (ADR-010) |
-| **Admin · plataforma** (`admin` + `platform`) | `/admin` | Invitar y desactivar cuentas, asignar roles, crear y revocar `TutorLink`, recibir la escalada del día 10, ver el gasto de IA, atender solicitudes de exportación y borrado | Leer producciones, respuestas o progreso individual de los estudiantes |
+| **Aprendiz** (`learner`) | `/app` | Estudiar, autoevaluarse, ver su progreso, consentir/revocar IA y voz, exportar y borrar sus datos | Ver datos de otro aprendiz; no existe vista de tutor humano |
+| **Admin · plataforma** (`admin` + `platform`) | `/admin` | Invitar y desactivar cuentas, asignar roles (`learner`/`admin`), ver el gasto de IA, moderar contenido reportado, atender solicitudes de exportación y borrado | Leer producciones, respuestas o progreso individual de los estudiantes |
 | **Admin · curador** (`admin` + `curator`) | `/admin/content` y scripts | Importar listas (CU-47), validar el banco (CU-41), calibrar el evaluador e impugnaciones (CU-25, CU-25a), gestionar el banco léxico (CU-26) | Lo mismo que plataforma |
 
 **Reglas:**
 - **Una cuenta, un rol (MVP).** Una política de aplicación rechaza asignar un segundo rol a una cuenta. Para levantarla en el futuro basta cambiar la política; el esquema ya lo soporta.
-- **Pablo durante el MVP (v0.4.11, ADR-041):** una cuenta de aprendiz y una de admin. No hay cuenta de tutor: el tutor es la IA.
-- **Sin autotutoría en una misma cuenta:** restricción `tutor_id <> learner_id`.
-- **Razón pedagógica:** el tutor aporta una mirada externa, y el aprendiz no ve la vista del tutor antes de autoevaluarse, para no saltarse la reflexión sobre su propio desempeño.
+- **Pablo durante el MVP (v0.4.11, ADR-041):** una cuenta de aprendiz y una de admin. **No hay cuenta de tutor ni ruta `/tutor`**: el tutor es la IA. El rol lo fija la invitación y solo puede ser `learner` o `admin` (RN-56).
+- **Sin vista de tutor humano:** el aprendiz ve la evaluación de la IA, su propia autoevaluación y el panel IA de impugnación; no hay notas internas de un tutor que ocultar.
 - **Mínimo privilegio para el admin:** administra cuentas y contenido, no lee datos de aprendizaje. Los totales agregados (gasto de IA, número de sesiones) sí son visibles.
 - **Registro cerrado:** no hay alta pública. Las cuentas se crean por invitación del admin; la invitación se acepta con Google o enlace mágico.
 - **Arranque del primer admin:** comando `pnpm admin:bootstrap` que lee `BOOTSTRAP_ADMIN_EMAIL` del entorno, solo funciona si no existe ningún admin y queda en el registro auditable.
-- **UI o scripts:** en el MVP la consola `/admin` cubre cuentas, roles, vínculos y gasto de IA. Importar listas y calibrar se hace con scripts versionados en `content/` (ADR-033); una pantalla para curador se reconsidera si hay más de un autor de contenido.
+- **UI o scripts:** en el MVP la consola `/admin` cubre cuentas, roles, contenido reportado y gasto de IA; no hay vínculos ni `/tutor`. Importar listas, validar el banco y calibrar se hace con scripts versionados en `content/` (ADR-033); una pantalla para curador se reconsidera si hay más de un autor de contenido.
 
 ---
 
@@ -781,7 +780,7 @@ flowchart LR
 
 ## 15. Plan técnico por iteraciones (2 semanas cada una, v0.2)
 
-Sigue `backlog-mvp.md`, que tiene las historias (H-xxx) con sus criterios de aceptación. Aplica D12, **cerrada en v0.8.5: lectura antes que la consola del tutor**.
+Sigue `backlog-mvp.md`, que tiene las historias (H-xxx) con sus criterios de aceptación y manda en el orden de construcción. Aplica D12, cerrada en v0.8.5 (lectura primero); no hay consola del tutor (ADR-041).
 
 | Iteración | Entregable | Casos de uso | Módulos principales | Release |
 |---|---|---|---|---|
@@ -791,11 +790,11 @@ Sigue `backlog-mvp.md`, que tiene las historias (H-xxx) con sus criterios de ace
 | 3 | Libro y pasaje privado, lector con captura, triage y chunk, primer encuentro de capturas; **conexión del adaptador de LLM** (v0.4.1, `docs/specs/primer-encuentro.md` §8) | CU-36, CU-05, CU-29, CU-30, CU-31 | content, learner | — |
 | 4 | Calibración del LLM (ADR-039) y adaptadores de voz (ADR-034), evaluación con rúbrica asíncrona, bloques 2 y 3, resultado de la evaluación | CU-16, CU-02 (bloques 2 y 3), CU-59 | assessment, planning | — |
 | 5 | Preguntas del capítulo, planificar antes de escribir, producción creativa, pasada de mejora | CU-32, CU-15b, CU-33, CU-44 | activities, assessment | **R2 · Ciclo del capítulo** (sem. 12) |
-| 6 | Vínculo tutor–estudiante, panel, detalle, revisión de producción, revisión semanal, validación del plan inicial, exportar y borrar | CU-55, CU-49, CU-50, CU-52, CU-56, CU-60, CU-24 | identity, tutoring, assessment | **R3 · Listo para otros estudiantes** (sem. 14) |
-| 7 | Ajustes con guardas, práctica UoE 1–4, mapa de conocimiento, progreso y trayectoria | CU-51, CU-51c, CU-37, CU-57, CU-48 | planning, analytics | **R4 · MVP completo** (sem. 16) |
+| 6 | Revisión semanal del tutor IA, plan inicial del estudiante, exportar y borrar, impugnaciones/panel IA, aprendibilidad automática, consentimientos | CU-56, CU-60, CU-53, CU-24, CU-24a, CU-18, CU-25a, CU-01 (consentimientos) | identity, assessment, planning, notifications | **R3 · Listo para otros estudiantes** (sem. 14) |
+| 7 | Ajustes con guardas, práctica UoE 1–4, mapa de conocimiento, progreso y trayectoria | CU-51, CU-51a, CU-51c, CU-37, CU-37a, CU-41, CU-57, CU-57a, CU-20, CU-48 | planning, activities, analytics | **R4 · MVP completo** (sem. 16) |
 | 8–9 | Audio auténtico, dictogloss, club de lectura con IA, shadowing | CU-43, CU-12, CU-34, CU-13 | activities, assessment | R5 (sem. 20) |
-| 10–11 | Simulacros, reevaluación, estimación por paper, planificador por brechas | CU-38, CU-02a, CU-39, CU-40 | assessment, planning | R6 (sem. 24) |
+| 10–11 | Simulacros, estimación por paper, planificador por brechas | CU-38, CU-39, CU-40 | assessment, planning | R6 (sem. 24) |
 
-**Si Pablo elige la consola del tutor primero (D12):** el orden de las iteraciones 3 a 6 pasa a ser 3 = evaluación con rúbrica y bloques 2 y 3 (la actual 4, porque la revisión de producción del tutor necesita bandas del LLM), 4 = tutor y privacidad (la actual 6), 5 = lectura y captura (la actual 3) y 6 = comprensión y escritura (la actual 5). R3 llegaría hacia la semana 10 y R2 hacia la semana 14. Es el orden de la arquitectura v0.1.
+**D12 está cerrada (v0.8.5):** no hay escenario alternativo de "consola del tutor primero"; el orden vigente es el de `backlog-mvp.md` y la correspondencia CU↔H de `casos-de-uso.md` §4.1.
 
-Al final de R1 ya hay un producto usable por Pablo como estudiante; al final de R3, por un estudiante y un tutor reales. **R1 es el MVP-0 y R4 el MVP-1** (`propuesta.md` §14.0, P0-01).
+Al final de R1 ya hay un producto usable por Pablo como estudiante; al final de R3, por varios estudiantes con el admin y el tutor IA. **R1 es el MVP-0 y R4 el MVP-1** (`propuesta.md` §14.0, P0-01).

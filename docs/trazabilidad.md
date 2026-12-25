@@ -50,11 +50,11 @@ Las tablas siguientes describen el estado **antes** del cierre. Sigue abierto: l
 
 | # | Problema | Corrección |
 |---|---|---|
-| B1 | Iteración 6 sigue listando H-601 a H-607 (tutor humano, anulado por ADR-041). H-611 a H-614 son una línea cada una, sin criterios de aceptación | Retirar las antiguas y escribir las cuatro nuevas |
-| B2 | Los criterios de H-402, H-403, H-404, H-410 y H-701 hablan del tutor humano («pending tutor confirmation») | Reescribirlos según tutor-ia.md §5 |
-| B3 | Impugnar (CU-18) está en H-613 (R3) y también en «después del MVP» (R7) | Dejar una |
-| B4 | RN-28, RN-35, RN-73, RN-75 a RN-78 siguen describiendo al tutor humano | Marcarlas como anuladas |
-| B5 | `CLAUDE.md`, la guía que sigue Dev, aún describe el rol tutor y dice que la nota del tutor prevalece (ADR-020) | Actualizarla según ADR-041 |
+| B1 | Iteración 6 sigue listando H-601 a H-607 (tutor humano, anulado por ADR-041). H-611 a H-614 son una línea cada una, sin criterios de aceptación | Retirar las antiguas y escribir las cuatro nuevas. **Resuelto (docs-v0.8.43/v0.8.45):** H-601–H-607 retiradas; H-611–H-614 con Gherkin; `casos-de-uso.md` §4.1 y §6 regeneradas en R-05 y comprobadas con `scripts/check-docs-cu-h.mjs` |
+| B2 | Los criterios de H-402, H-403, H-404, H-410 y H-701 hablan del tutor humano («pending tutor confirmation») | Reescribirlos según tutor-ia.md §5. **Resuelto (docs-v0.8.44):** H-402/H-403/H-404/H-410/H-701 sin «pending tutor confirmation»; banda IA definitiva y `low_confidence` (R-04) |
+| B3 | Impugnar (CU-18) está en H-613 (R3) y también en «después del MVP» (R7) | Dejar una. **Resuelto (docs-v0.8.44):** solo H-613 (R3) |
+| B4 | RN-28, RN-35, RN-73, RN-75 a RN-78 siguen describiendo al tutor humano | Marcarlas como anuladas. **Resuelto (docs-v0.8.44):** anuladas por ADR-041; RN-54 también |
+| B5 | `CLAUDE.md`, la guía que sigue Dev, aún describe el rol tutor y dice que la nota del tutor prevalece (ADR-020) | Actualizarla según ADR-041. **Resuelto (docs-v0.8.44):** `CLAUDE.md` con `tutor-ia.md`/`reparto-papeles.md` como autoridad y sin ADR-020 |
 
 ## C. Con historia pero sin tarjeta
 

@@ -35,6 +35,7 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 | `specs/consola-tutor.md` | Señales y orden del panel, detalle del estudiante, tareas del tutor, decisión propuesta de la revisión semanal y tabla de spec y Gherkin por CU (P0-22) |
 | `specs/modelo-datos.md` | Modelo de datos físico v1: convenciones, inventario de tablas con su spec, DDL que faltaba para R1, versionado, ER y tests de migración (P0-14) |
 | `ux/design-system.md` | Design system mínimo: tokens, componentes base, navegación por rol y lista de accesibilidad WCAG 2.2 AA (P0-29). Manda sobre los mockups |
+| `../scripts/check-docs-cu-h.mjs` | Comprueba la consistencia CU↔H entre `backlog-mvp.md` y `casos-de-uso.md` §4.1 (R-05): `node scripts/check-docs-cu-h.mjs` desde la raíz |
 | `mockups/` | Mockups de pantallas (24 vigentes; los 5 del tutor humano están en `mockups/_obsoletos/` por ADR-041, y `TutorLearnability` pasó a `CuratorLearnability`). Los históricos se abren en cualquier navegador gracias a `support.js`; los tres anexos v0.8.44 (`Desktop`, `ConsentLegal`, `PlacementBlock2`) son HTML estático sin `support.js` y se abren igual |
 
 ## Supuestos y decisiones abiertas
@@ -50,7 +51,7 @@ https://claude.ai/artifact/PsFCHNDi4cxKhNGYfs3sYw
 
 | # | Archivo | Pantalla | Historias |
 |---|---|---|---|
-| 1 | `Main.dc.html` | Today | H-204, H-607 |
+| 1 | `Main.dc.html` | Today | H-204, H-208 |
 | 2 | `Reader.dc.html` | Reader + capture | H-302, H-303 |
 | 3 | `FirstEncounter.dc.html` | First encounter | H-304 |
 | 4 | `Practice.dc.html` | Practice (UoE Part 3) | H-203, H-702 |

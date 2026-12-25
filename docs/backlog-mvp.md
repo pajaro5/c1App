@@ -782,7 +782,7 @@ Escenario: Tope de voz
 
 **H-411 · Evaluar producción con rúbrica (asíncrono)** · L
 Como estudiante, quiero bandas por criterio con evidencia citada de mi texto, para saber qué hice bien y qué mejorar.
-- CU: CU-16 · ADR-004, ADR-041 · Spec: `docs/specs/evaluacion.md` (v0.8.44) · `ExamTarget`: Writing · Dependencias: H-410, C-04
+- CU: CU-16 · ADR-004, ADR-041 · Spec: `docs/specs/evaluacion.md` (v0.8.45) · `ExamTarget`: Writing · Dependencias: H-410, C-04
 ```gherkin
 Escenario: Respuesta inválida
   Dado que el LLM devuelve un JSON que no cumple el esquema dos veces
