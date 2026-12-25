@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.47` | 2026-12-24 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.46` | 2026-12-24 | v0.8.8 | v0.8.24 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.45` | 2026-12-24 | v0.8.8 | v0.8.24 | v0.4.13 | v0.2 | 24 |
 | `docs-v0.8.44` | 2026-12-24 | v0.8.8 | v0.8.23 | v0.4.12 | v0.2 | 21 |
@@ -50,6 +51,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.47 (2026-12-24)
+
+**Qué cambió:** decisiones de **H-303 (task-84/#207)**, sin código. `primer-encuentro.md` v1.2: regla 2 "chunk frecuente" definida (PHaVE/C-07/`lexical_items` **o** todas las palabras de contenido con Zipf ≥3,5); regla 4 C1+ = Reading media ≥180 (fallback global ≥180; sin estimación no); H-303 crea/reutiliza `lexical_items`/`lexical_senses` runtime para no-PHaVE `high_value` confirmadas (`origin='capture'`, sin frase del libro) y H-304 solo genera la ficha; RN-14 cuenta `triage_final='high_value'` confirmadas, umbral 15 en `triage-v1`, aviso al confirmar la 16.ª; LearnerItem `captured` al **confirmar** (nunca al sugerir); offline solo `triage_suggested` (sin auto-final); re-triage a book_only borra solo ítem `captured` sin intentos, `learner_items.capture_id` de la captura y sin otra captura/contexto que lo referencie; si tiene historial se conserva y `captures.learner_item_id`/`sense_id` siguen apuntando a él; `chunk_accepted` actualiza `selection` al chunk; `ChunkProposer` no-op/fake hasta H-410 (síncrono, timeout 2 s, sin reintento), gateway content→learner idempotente sin outbox; `triage_reason` código+i18n; `senseCandidates` solo definiciones; C-07 en runtime; contexts en pull del dueño (k); 0014 content (`triage_reason`, `lexical_items.origin`) + 0015 learner (`contexts`, `learner_items.capture_id`); la regla 2 exige varias palabras (una palabra con propuesta se triagea por 3–6; al aceptar el chunk, re-triage por regla 2); `pos` runtime = código C-11 `n|v|a|r` o null. `casos-de-uso` v0.8.25 (RN-13/14/15), `backlog-mvp` H-303 y `modelo-datos`.
+
+**Qué revisar:** H-303 antes de implementarlo (va después de #233; **no toca H-410**); H-304/H-305 reciben acepciones/fichas; contenido de `primer-encuentro.md` §4/§9/§10.
 
 ## docs-v0.8.46 (2026-12-24)
 
