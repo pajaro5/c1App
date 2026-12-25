@@ -115,7 +115,7 @@ test.describe('H-205 PR1 · PWA, SW, shell offline, NetworkOnly y no-store', () 
       'href',
       '/manifest.webmanifest',
     );
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0f6e6e');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0060c4');
     expect(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href')).toMatch(
       /\/icons\/apple-touch-icon\.png$/,
     );
@@ -133,7 +133,7 @@ test.describe('H-205 PR1 · PWA, SW, shell offline, NetworkOnly y no-store', () 
     expect(manifest, 'manifest instalable').toMatchObject({
       start_url: '/app/today',
       display: 'standalone',
-      theme_color: '#0f6e6e',
+      theme_color: '#0060c4',
     });
     expect(manifest.icons?.length, '3 iconos en el manifest').toBe(3);
     for (const icon of [
