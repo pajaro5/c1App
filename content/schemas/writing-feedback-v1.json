@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "writing-feedback-v1",
+  "title": "WritingFeedback",
+  "description": "Vista de feedback de Writing para el alumno (evaluacion.md §7/§12, H-411). Se compone al leer desde la salida validada eval-output-v1 + el texto del alumno + la rúbrica writing-v2; no es una salida del LLM y no se persiste. El texto del alumno no se incluye: solo citas verificadas con offsets UTF-16 en el texto original. Sin bandas si no hay citas válidas (RN-10), strength primero, 0-2 mejoras (RN-12), Why this band? con descriptor/next_step de la banda descrita más cercana por debajo y citas.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "strength",
+    "improvements",
+    "criteria",
+    "selfAssessment",
+    "lowConfidence",
+    "sigma",
+    "lowConfidenceSource",
+    "labels",
+    "partial",
+    "versions"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "writing-feedback-v1" },
+    "strength": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/strength" }
+      ]
+    },
+    "improvements": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 2,
+      "description": "0-2 mejoras tras validar cita y que la sugerencia no copie 6+ palabras seguidas del texto (ADR-016/RN-12).",
+      "items": { "$ref": "#/$defs/improvement" }
+    },
+    "criteria": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Los 4 criterios de Writing, en orden de rúbrica. band=null y shown=false si no quedan citas válidas (RN-10).",
+      "items": { "$ref": "#/$defs/criterion" }
+    },
+    "selfAssessment": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/selfAssessment" }
+        }
+      ]
+    },
+    "lowConfidence": { "type": "boolean" },
+    "sigma": { "type": "number", "description": "15 si lowConfidence; 10 si la combinación pasa calibración (puntuacion.md §3)." },
+    "lowConfidenceSource": {
+      "oneOf": [
+        { "type": "null" },
+        { "enum": ["calibration", "dispersion", "both"] }
+      ],
+      "description": "Origen de Low confidence (lo calcula auth/H-410); null si no aplica."
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aiEvaluation", "lowConfidence"],
+      "properties": {
+        "aiEvaluation": { "const": "AI evaluation · not an official score" },
+        "lowConfidence": {
+          "oneOf": [
+            { "type": "null" },
+            { "const": "Low confidence" }
+          ]
+        }
+      }
+    },
+    "partial": {
+      "type": "boolean",
+      "description": "true si alguna banda se omite por falta de evidencia o si strength se omite por cita inválida."
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["promptVersion", "rubricVersion", "anchorSetVersion", "model"],
+      "description": "Trazabilidad RN-11; prompt/rúbrica/anclas de content, modelo de auth.",
+      "properties": {
+        "promptVersion": { "type": "string" },
+        "rubricVersion": { "type": "string" },
+        "anchorSetVersion": { "type": "string" },
+        "model": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quote", "note", "start", "end"],
+      "properties": {
+        "quote": { "type": "string", "minLength": 1, "description": "Tramo original: text.slice(start,end)." },
+        "note": { "type": "string" },
+        "start": { "type": "integer", "minimum": 0, "description": "Offset UTF-16 inicial en el texto original." },
+        "end": { "type": "integer", "minimum": 0, "description": "Offset UTF-16 final exclusivo en el texto original." }
+      }
+    },
+    "strength": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["criterion", "quote", "note", "start", "end"],
+      "properties": {
+        "criterion": { "type": "string" },
+        "quote": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" },
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "improvement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["criterion", "quote", "suggestion", "start", "end"],
+      "properties": {
+        "criterion": { "type": "string" },
+        "quote": { "type": "string", "minLength": 1 },
+        "suggestion": { "type": "string" },
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "why": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["band", "describedBand", "descriptor", "nextStep", "nextBand", "quotes", "reason"],
+      "properties": {
+        "band": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "describedBand": { "type": "integer", "enum": [0, 1, 3, 5], "description": "Banda descrita más cercana por debajo: 5→5, 4→3, 3→3, 2→1, 1→1, 0→0." },
+        "descriptor": { "type": "string", "minLength": 1, "description": "Descriptor de describedBand; para 0, scale.zero de la rúbrica." },
+        "nextStep": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "minLength": 1 }
+          ],
+          "description": "next_step de describedBand; 0→next_step de 1; 5→null."
+        },
+        "nextBand": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "integer", "minimum": 1, "maximum": 5 }
+          ]
+        },
+        "quotes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/evidence" } },
+        "reason": { "type": "string" }
+      }
+    },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["criterion", "band", "shown", "why", "evidence"],
+      "properties": {
+        "criterion": {
+          "enum": ["content", "communicative_achievement", "organisation", "language"]
+        },
+        "band": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "integer", "minimum": 0, "maximum": 5 }
+          ]
+        },
+        "shown": { "type": "boolean" },
+        "why": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/why" }
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "selfAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["criterion", "band"],
+      "properties": {
+        "criterion": {
+          "enum": ["content", "communicative_achievement", "organisation", "language"]
+        },
+        "band": { "type": "integer", "minimum": 0, "maximum": 5 }
+      }
+    }
+  }
+}

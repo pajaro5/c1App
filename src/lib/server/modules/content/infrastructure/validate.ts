@@ -42,9 +42,11 @@
  *
  * H-304: añade el prompt y el schema JSON de la ficha de captura
  * (`prompts/capture-card-v1.md` + `schemas/capture-card-v1.json`; 2 archivos,
- * grupo opcional si faltan ambos) → en total **79 archivos**. El prompt no
- * lleva placeholders: el input JSON es solo `{chunk, definition, category}` y
- * la salida no incluye `example_context` (la frase del libro es privada).
+ * grupo opcional si faltan ambos) → 79 con H-304. H-411 añade
+ * `schemas/writing-feedback-v1.json` (+1) → en total **80 archivos**. El prompt
+ * de captura no lleva placeholders: el input JSON es solo
+ * `{chunk, definition, category}` y la salida no incluye `example_context`
+ * (la frase del libro es privada).
  *
  * NO valida bank/, strategies/, etc. (otras historias; ver
  * `modules/content/README.md`).
@@ -73,6 +75,7 @@ import { messageTemplateSchema, notificationTemplateSchema } from './notificatio
 import { loadC07Content } from './c07-content';
 import { validateCaptureCardContent } from './capture-card-content';
 import { validateEvaluationContent } from './evaluation-content';
+import { validateWritingFeedbackContent } from './writing-feedback-content';
 
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -3171,6 +3174,14 @@ export function validateContentDir(
 	});
 	filesChecked.push(...captureCard.filesChecked);
 	errors.push(...captureCard.errors);
+	// H-411 · schema de la vista de feedback de Writing (grupo opcional si falta
+	// el archivo en fixtures que copian solo una parte de content/).
+	const writingFeedback = validateWritingFeedbackContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...writingFeedback.filesChecked);
+	errors.push(...writingFeedback.errors);
 
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);

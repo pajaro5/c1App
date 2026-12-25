@@ -472,6 +472,16 @@ export interface AttemptOutcomePreview {
 	};
 }
 
+/** H-411: entrega de una producción Writing (Attempt sin LearnerItem/FSRS). */
+export interface WritingAttemptInput {
+	attemptId: string;
+	text: string;
+	taskRef: string;
+	genre: 'essay' | 'email_letter';
+	wordCount: number;
+	now?: Date;
+}
+
 export interface FirstEncounterOutcome {
 	duplicate: boolean;
 	attemptId: string;
@@ -2769,6 +2779,63 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 	 * aprendiz en una transacción. No es un caso de uso HTTP directo: lo llama
 	 * el orquestador `learner-reset` tras comprobar flag, rol y propiedad.
 	 */
+	/**
+	 * H-411: registra la producción Writing como Attempt `writing` /
+	 * `free_production` / `W1` (sin LearnerItem, sin FSRS ni ReviewLog).
+	 * Idempotente por `attemptId`; si ya existe un Attempt con ese id de otro
+	 * tipo → `attempt_conflict`.
+	 */
+	async function recordWritingAttempt(
+		learnerId: string,
+		input: WritingAttemptInput
+	): Promise<{ id: string; duplicate: boolean }> {
+		const learner = assertLearnerId(learnerId);
+		const attemptId = typeof input.attemptId === 'string' ? input.attemptId.trim() : '';
+		if (!UUID_PATTERN.test(attemptId)) throw new LearnerRuleError('invalid_attempt');
+		const text = typeof input.text === 'string' ? input.text.trim() : '';
+		if (text.length === 0) throw new LearnerRuleError('invalid_attempt');
+		const existing = await repository.findAttemptById(learner, attemptId);
+		if (existing) {
+			if (existing.attempt.activityType !== 'writing') {
+				throw new LearnerRuleError('attempt_conflict');
+			}
+			return { id: attemptId, duplicate: true };
+		}
+		const at = input.now ?? now();
+		const attempt: NewLearnerAttempt = {
+			id: attemptId,
+			learnerId: learner,
+			learnerItemId: null,
+			taskId: null,
+			activityType: 'writing',
+			track: 'productive',
+			examPart: 'W1',
+			subskillCodes: ['W1.CONTENT', 'W1.CA', 'W1.ORG', 'W1.LANG'],
+			verb: 'write',
+			response: {
+				text,
+				taskRef: input.taskRef,
+				genre: input.genre,
+				wordCount: input.wordCount
+			},
+			result: null,
+			occurredAt: at,
+			receivedAt: at,
+			examItemId: null,
+			family: 'free_production',
+			clockSkew: false
+		};
+		const recorded = await repository.recordAttempt({
+			attempt,
+			reviewLog: null,
+			itemUpdate: null
+		});
+		if (recorded.status === 'conflict' || recorded.status === 'stale') {
+			throw new LearnerRuleError('attempt_conflict');
+		}
+		return { id: attemptId, duplicate: recorded.status === 'duplicate' };
+	}
+
 	async function deleteLearnerData(learnerId: string): Promise<LearnerLearningDeletion> {
 		const learner = assertLearnerId(learnerId);
 		return repository.deleteAllForLearner(learner);
@@ -2795,6 +2862,8 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		// H-201
 		getItemSchedule,
 		recordAttempt,
+		// H-411 · producción Writing (Attempt writing/free_production sin ítem)
+		recordWritingAttempt,
 		// H-207 (primer encuentro; alias para UI/QA)
 		recordFirstEncounter,
 		submitFirstEncounter: recordFirstEncounter,

@@ -43,7 +43,13 @@ const CriterionResultSchema = z.object({
 	reason: z.string().max(300)
 });
 
-export const EvaluationOutputSchema = z.object({
+const ImprovementSchema = z.object({
+	criterion: z.string(),
+	quote: z.string(),
+	suggestion: z.string().max(300)
+});
+
+const outputBase = {
 	schema_version: z.literal('eval-output-v1'),
 	task_fulfilled: z.boolean(),
 	off_topic: z.boolean(),
@@ -52,17 +58,22 @@ export const EvaluationOutputSchema = z.object({
 		criterion: z.string(),
 		quote: z.string(),
 		note: z.string().max(200)
-	}),
-	improvements: z
-		.array(
-			z.object({
-				criterion: z.string(),
-				quote: z.string(),
-				suggestion: z.string().max(300)
-			})
-		)
-		.min(1)
-		.max(2)
+	})
+};
+
+export const EvaluationOutputSchema = z.object({
+	...outputBase,
+	improvements: z.array(ImprovementSchema).min(1).max(2)
+});
+
+/**
+ * H-411: el evaluador de una producción puede recibir >2 mejoras del LLM; el
+ * recorte a 2 es responsabilidad de content (`validateWritingOutput`), no un
+ * fallo de schema (RN-12). H-410/calibración sigue usando el schema estricto.
+ */
+const EvaluationOutputSchemaLoose = z.object({
+	...outputBase,
+	improvements: z.array(ImprovementSchema).min(1)
 });
 
 export interface EvaluationOutput {
@@ -91,9 +102,12 @@ export type ParseEvaluationResult =
  */
 export function parseEvaluationOutput(
 	data: unknown,
-	expected?: readonly string[]
+	expected?: readonly string[],
+	options?: { allowExtraImprovements?: boolean }
 ): ParseEvaluationResult {
-	const parsed = EvaluationOutputSchema.safeParse(data);
+	const schema =
+		options?.allowExtraImprovements === true ? EvaluationOutputSchemaLoose : EvaluationOutputSchema;
+	const parsed = schema.safeParse(data);
 	if (!parsed.success) {
 		return {
 			ok: false,
