@@ -1398,3 +1398,69 @@ describe('H-303 · reintento, LWW de senseId y A/B', () => {
 		expect(learner.items.size).toBe(1);
 	});
 });
+
+describe('H-303 · regresión QA: single word en chunk PHaVE, rechazar propuesta y book_only → resolved', () => {
+	it('go + go on: rechazar → propuesta conservada; book_only → resolved sin ítem/contexto', async () => {
+		const { chapterId } = await bookAndChapter(learnerA.id);
+		const { captures, learner } = makeService({ mode: 'fake', consent: true });
+		const created = await captures.createCapture(learnerA.id, {
+			chapterId,
+			selection: 'go',
+			sentence: 'They tried to go on qah303p after the meeting.',
+			channel: 'manual'
+		});
+		expect(created.ok).toBe(true);
+		if (!created.ok) return;
+		expect(created.capture).toMatchObject({
+			selection: 'go',
+			proposedChunk: 'go on',
+			chunkAccepted: null,
+			triageSuggested: 'high_value',
+			triageReason: 'common_exam',
+			status: 'triaged'
+		});
+		await captures.applyCaptureUpdated(learnerA.id, {
+			captureId: created.capture.id,
+			fields: { chunkAccepted: false },
+			updatedAt: at(5),
+			deviceId: 'device-a',
+			receivedAt: new Date(),
+			clockSkew: false
+		});
+		let row = await captureRow(created.capture.id);
+		expect(row).toMatchObject({
+			selection: 'go',
+			proposed_chunk: 'go on',
+			chunk_accepted: false,
+			triage_suggested: 'high_value',
+			triage_reason: 'common_exam',
+			triage_final: null,
+			status: 'triaged'
+		});
+		await confirm(captures, learnerA.id, created.capture.id, { triageFinal: 'book_only' }, 6);
+		row = await captureRow(created.capture.id);
+		expect(row).toMatchObject({
+			selection: 'go',
+			proposed_chunk: 'go on',
+			chunk_accepted: false,
+			triage_final: 'book_only',
+			status: 'resolved',
+			sense_id: null,
+			learner_item_id: null
+		});
+		const view = await captureView(captures, learnerA.id, created.capture.id);
+		expect(view).toMatchObject({
+			triageFinal: 'book_only',
+			status: 'resolved',
+			learnerItemId: null,
+			senseId: null,
+			overloadWarning: false,
+			chapterHighValueCount: 0
+		});
+		expect(learner.items.size).toBe(0);
+		expect(learner.calls.at(-1)).toMatchObject({
+			triageFinal: 'book_only',
+			learnerItemId: null
+		});
+	});
+});

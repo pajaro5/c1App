@@ -1102,7 +1102,13 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			}
 
 			if (gatewayNeeded) {
-				let referenced = false;
+				// En ensure (high + sense) el flag es irrelevante y no hay que consultar
+				// otras capturas; en retiro, conservador si no hay hint (p. ej. fallo
+				// parcial previo: la captura aún no tiene learner_item_id pero el ítem/
+				// contexto ya existe): no se borra de más; learner conserva y retira solo
+				// el contexto de la captura.
+				let referenced =
+					effectiveFinal === 'high_value' && gatewaySenseInput !== null ? false : true;
 				if (existing.learnerItemId) {
 					try {
 						referenced = await repository.otherCapturesReferencingItem(
