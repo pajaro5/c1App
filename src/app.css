@@ -121,6 +121,7 @@
   --account-max: 64rem; /* Account en escritorio (2 columnas) */
   --form-max: 56rem; /* perfil en escritorio (2 columnas) */
   --content-max: 40rem; /* columna de lectura / aprendiz */
+  --toc-width: 18rem; /* H-306b · TOC sticky de privacidad en escritorio */
   --auth-max: 26rem; /* 416 px · SignIn/check-email y columna móvil */
   --sidebar-width: 16rem;
   --topbar-min-height: 3.5rem;

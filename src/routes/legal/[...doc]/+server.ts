@@ -15,7 +15,7 @@ import { getContent } from '$lib/server/content';
 export const GET = async ({ params }: RequestEvent): Promise<Response> => {
 	const documentId = params.doc ?? '';
 	const page = await getContent().legal.page(documentId);
-	if (!page) throw error(404, 'Not found');
+	if (!page) throw error(404, "This page isn't available.");
 	return new Response(page.html, {
 		status: 200,
 		headers: {
