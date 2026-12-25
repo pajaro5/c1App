@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.45` | 2026-12-24 | v0.8.8 | v0.8.24 | v0.4.13 | v0.2 | 24 |
 | `docs-v0.8.44` | 2026-12-24 | v0.8.8 | v0.8.23 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.43` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.42` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
@@ -48,6 +49,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.45 (2026-12-24)
+
+**Qué cambió:** auditoría #232 (R-04–R-07), docs-v0.8.44 como base. **R-04:** `evaluacion.md` §4/§11 y CU-16/H-411 con dos corridas, media redondeada, tercera corrida/mediana y `low_confidence` (σ 15) cuando las corridas siguen dispersas; la autoevaluación antes de ver queda en CU-16/EVAL; 3f ya no remite al panel IA (solo impugnación, RN-93); H-411 sin ADR-020. **R-05:** `casos-de-uso.md` §4.1 regenerada desde el backlog (sin H-601/H-607; con H-207, H-209, H-305, H-306, H-405, H-613 y H-614; CU-02a a R2; CU-53 en H-612), hilo y MoSCoW revisados, §6 ampliada (CU-01, CU-02a, CU-03, CU-08/22, CU-25a, CU-60; nota de H-614) y script `scripts/check-docs-cu-h.mjs`. **R-06:** CU-01, §1 y `arquitectura` §0/§1/§11.1 solo `learner`/`admin`, sin rol `tutor` ni `/tutor`; RN-56 lo fija; seed y DDL de roles/origen sin tutor; §15 sin consola del tutor. **R-07:** §0 ordenada (S6/S7/S8), §7 al día, alternativas `*b`/`*c` de CU-01 desdobladas.
+
+**Qué revisar:** H-411 (R-04, antes de implementarlo), §4.1/§6 de casos de uso, roles de `arquitectura` §11.1 y `node scripts/check-docs-cu-h.mjs`; el PR es solo docs y no cambia código.
 
 ## docs-v0.8.44 (2026-12-24)
 

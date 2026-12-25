@@ -50,11 +50,11 @@ Las tablas siguientes describen el estado **antes** del cierre. Sigue abierto: l
 
 | # | Problema | Corrección |
 |---|---|---|
-| B1 | Iteración 6 sigue listando H-601 a H-607 (tutor humano, anulado por ADR-041). H-611 a H-614 son una línea cada una, sin criterios de aceptación | Retirar las antiguas y escribir las cuatro nuevas |
-| B2 | Los criterios de H-402, H-403, H-404, H-410 y H-701 hablan del tutor humano («pending tutor confirmation») | Reescribirlos según tutor-ia.md §5 |
-| B3 | Impugnar (CU-18) está en H-613 (R3) y también en «después del MVP» (R7) | Dejar una |
-| B4 | RN-28, RN-35, RN-73, RN-75 a RN-78 siguen describiendo al tutor humano | Marcarlas como anuladas |
-| B5 | `CLAUDE.md`, la guía que sigue Dev, aún describe el rol tutor y dice que la nota del tutor prevalece (ADR-020) | Actualizarla según ADR-041 |
+| B1 | Iteración 6 sigue listando H-601 a H-607 (tutor humano, anulado por ADR-041). H-611 a H-614 son una línea cada una, sin criterios de aceptación | Retirar las antiguas y escribir las cuatro nuevas. **Resuelto (docs-v0.8.43/v0.8.45):** H-601–H-607 retiradas; H-611–H-614 con Gherkin; `casos-de-uso.md` §4.1 y §6 regeneradas en R-05 y comprobadas con `scripts/check-docs-cu-h.mjs` |
+| B2 | Los criterios de H-402, H-403, H-404, H-410 y H-701 hablan del tutor humano («pending tutor confirmation») | Reescribirlos según tutor-ia.md §5. **Resuelto (docs-v0.8.44):** H-402/H-403/H-404/H-410/H-701 sin «pending tutor confirmation»; banda IA definitiva y `low_confidence` (R-04) |
+| B3 | Impugnar (CU-18) está en H-613 (R3) y también en «después del MVP» (R7) | Dejar una. **Resuelto (docs-v0.8.44):** solo H-613 (R3) |
+| B4 | RN-28, RN-35, RN-73, RN-75 a RN-78 siguen describiendo al tutor humano | Marcarlas como anuladas. **Resuelto (docs-v0.8.44):** anuladas por ADR-041; RN-54 también |
+| B5 | `CLAUDE.md`, la guía que sigue Dev, aún describe el rol tutor y dice que la nota del tutor prevalece (ADR-020) | Actualizarla según ADR-041. **Resuelto (docs-v0.8.44):** `CLAUDE.md` con `tutor-ia.md`/`reparto-papeles.md` como autoridad y sin ADR-020 |
 
 ## C. Con historia pero sin tarjeta
 
@@ -62,12 +62,24 @@ Solo Phase 2 tiene tarjetas de historias (H-001 a H-208, H-003 bloqueada). **H-3
 
 Contenido pendiente: C-05 sigue en borrador (necesita revisión con DeepSeek, H-410); imágenes de fichas sin generar (tarea de Pablo).
 
-## D. Menor prioridad, a confirmar
+## D. Restos históricos de tutor humano tras #62 (R-07, docs-v0.8.45)
+
+Se revisaron `arquitectura.md`, `backlog-mvp.md` y `specs/` tras #62. Lo que sigue es **historia del diseño** (marcado obsoleto por ADR-041), no requisito y no se testea:
+
+- `propuesta.md` §9D.5 y ADR-020: diseño original de revisión humana; reemplazados por ADR-041 (`tutor-ia.md`).
+- Cuerpos de `specs/autorizacion.md` (vínculo, alcance, comentarios, notas), `specs/consola-tutor.md` (§2–§5 panel/detalle humano), `specs/notificaciones.md` (N-T1–N-T7, alertas del día 10) y `specs/privacidad.md` (referencias al tutor): cabecera ADR-041. Lo vigente es la política `authorize()` para el dueño/capacidades del admin, la auditoría, los avisos al estudiante y `coaching` (tutor IA).
+- `docs/mockups/_obsoletos/` y `TutorLearnability` → `CuratorLearnability`; no se construyen.
+- Runbooks (`pwa.md`, `despliegue.md`, `operacion.md`, `README.md`) aún mencionan `/tutor` en listas de rutas/caché/operación: no es rol ni ruta del producto; pendiente de limpiar cuando se toquen (R-07 lo deja anotado, sin cambiar código).
+- `docs/referencias/phave/README.md` conserva la decisión histórica «el rol de tutor infiere la aprendibilidad»; la vigente es la regla de `tutor-ia.md` §6 (RN-55, H-614).
+
+No quedan requisitos vigentes con rol `tutor` ni ruta `/tutor` en `casos-de-uso.md`, `arquitectura.md` (§0/§1/§11.1/§15), `backlog-mvp.md` ni `evaluacion.md`; `scripts/check-docs-cu-h.mjs` comprueba la correspondencia CU↔H.
+
+## E. Menor prioridad, a confirmar
 
 - Casos de uso *Should*/*Could* sin historia: CU-04, CU-08, CU-10a (posponer), CU-15a, CU-26, CU-33a, CU-35 (cobertura del capítulo), CU-46, CU-51b.
 - Reglas que ningún otro documento ni el código citan, y que pueden perderse: RN-05, 07, 09, 19, 20, 23, 70, 71, 72, 74, 79, 82 a 86.
 
-## E. Cómo evitar que se repita
+## F. Cómo evitar que se repita
 
 1. Una historia no está lista si no cita **cada sección de spec** que implementa, y sus criterios cubren las decisiones **[Pablo]** de esas secciones.
 2. Todo comando o pantalla que una spec nombre tiene una historia que lo crea.
