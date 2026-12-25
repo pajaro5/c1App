@@ -1,6 +1,6 @@
 # Especificación: captura, triage, propuesta de chunk y primer encuentro (P0-28)
 
-**Tarjeta:** P0-28 (#60) · **Casos de uso:** CU-29, CU-30, CU-30a, CU-30b, CU-31, CU-45 · **Historias:** H-207 (R1), H-302 a H-305 (R2) · **Estado:** v1.4 (2026-12-25; H-304/task-102: ficha generada compartida, mínima privada, report, RN-01 `new_day`, Now You/contexto/familia)
+**Tarjeta:** P0-28 (#60) · **Casos de uso:** CU-29, CU-30, CU-30a, CU-30b, CU-31, CU-45 · **Historias:** H-207 (R1), H-302 a H-305 (R2) · **Estado:** v1.4 (2026-12-25; H-304/task-102: ficha generada compartida, mínima privada, report, RN-01 `first_encounter_pending`, Now You/contexto/familia)
 **Relacionado:** `specs/srs.md` §5.5 (primer encuentro desde R1), `specs/ontologia.md` (LexicalItem, acepciones), `specs/llm.md` (DeepSeek, RN-69), `specs/voz.md` (TTS), propuesta §9.3 y §9A.
 
 > **[Pablo]** marca lo que decidió Pablo. **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.

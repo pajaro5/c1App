@@ -682,11 +682,12 @@ Escenario: Del primer encuentro al SRS
   Y la familia de palabras de la ficha compartida queda disponible para UoE Part 3
   Y la frase del libro no está en la ficha compartida ni se envía al LLM
 
-Escenario: Límite diario (RN-01) con new_day
-  Dado que ya hay 10 ítems nuevos con "new_day" = hoy (PHaVE, C-07 o capturas)
+Escenario: Límite diario (RN-01) con first_encounter_pending
+  Dado que ya hay 10 nuevos hoy (PHaVE, C-07 o capturas; tope efectivo 10 si T≥15, 6 si T<15)
   Cuando completa otro primer encuentro
-  Entonces el ítem pasa a "noticed" con "new_day" = mañana y se le avisa "Pending for tomorrow" sin bloquearlo
-  Y no entra en la cola de hoy; mañana cuenta para el tope de mañana y no se pierde
+  Entonces el ítem sigue "captured", el intento queda registrado y se guarda en learner.first_encounter_pending para mañana
+  Y se le avisa "Pending for tomorrow" sin bloquearlo; no hay "noticed" ni FSRS hasta que mañana haya cupo
+  Y si no hay cupo sigue pending sin perderse
 
 Escenario: Ficha de una captura sin ficha (primer-encuentro.md §6, v0.8.49)
   Dado una acepción runtime capturada que no tiene ficha
@@ -707,7 +708,7 @@ Escenario: Aviso de pending solo al completar
   Entonces ve "Saved. Today's new-item limit is full, so this item joins your review tomorrow." (o "next available day" si es posterior) con role=status
   Y no se le bloquea la completion
 ```
-- **Notas (docs-v0.8.49, H-304/task-102; ver spec §6):** ficha generada **compartida** en `content.encounter_cards` con `sense_id` runtime (`source='ai'`, `status='unreviewed'`, `content_version='capture-card-v1'`, sin `example_context`/frase, sin `learned`); generación por job `capture-card` (worker H-208 + H-410; input solo forma/definición/categoría; 1 reintento; fallo 2 o sin consentimiento → mínima); estado en `content.capture_card_generations` (`0020`), no en `captures`/`learner_items`; **mínima privada** no persistida, con `form`/`definition`/`exampleContext` (frase del dueño)/`nowYou` y sin AI/report/familia/partners; report solo en generada `unreviewed` (reutiliza H-207/CU-41; `reported`→todos mínima; mínima no se reporta; `not_found`); **RN-01** con `learner_items.new_day` (`0021`): nuevo del día = `new_day=D` (PHaVE+C-07+capturas), tope 10, primer día libre; si `new_day>hoy` → `noticed` + `pendingTomorrow:true`/`newDay`, contexto/familia ya creados, recepción con revisión en `new_day`; sin estado `pending`; **Now You** reutiliza H-207, `first_encounter`/production, no FSRS, contexto `book` `source=captureId` (reutiliza el de H-303 sin duplicar), idempotente; PHaVE C-08 intacto; H-411/H-504 fuera; online.
+- **Notas (docs-v0.8.49, H-304/task-102; ver spec §6):** ficha generada **compartida** en `content.encounter_cards` con `sense_id` runtime (`source='ai'`, `status='unreviewed'`, `content_version='capture-card-v1'`, sin `example_context`/frase, sin `learned`); generación **worker-first** por job `capture-card` (worker H-208 + H-410; input solo forma/definición/categoría; 1 reintento; fallo 2 o sin consentimiento → mínima); **sin tabla de generación ni migración content** (intentos en el job); on-demand solo encola y sirve mínima, **nunca espera al LLM**; `generationState:'ready'|'minimal'`; **mínima privada** no persistida, con `form`/`definition`/`exampleContext` (frase del dueño)/`nowYou` y sin AI/report/familia/partners; report solo en generada `unreviewed` (`?/report` con `learnerItemId`; `reported`→todos mínima; mínima no se reporta/`not_found`; audit sin PII); **RN-01**: nueva **`learner.first_encounter_pending`** (`0020` learner, `0019` intacta): si no hay cupo (10/6 según T), el ítem **sigue `captured`**, intento `first_encounter` registrado, `pending_for`; sin FSRS/noticed; al día siguiente con cupo se **promueve primero** a `noticed`+receptiva `good` y se borra; si no, sigue pending; sin `new_day`/estado `pending`; **Now You** reutiliza H-207, `first_encounter`/production, contexto `book` `source=captureId` (reutiliza el de H-303 sin duplicar), familia desde `captureCards.get(senseId).family` (UoE 3; no persistida), idempotente; PHaVE C-08 intacto (`cardSource` = su `source` real, hoy `ai`); H-411/H-504 fuera; online.
 
 ---
 
