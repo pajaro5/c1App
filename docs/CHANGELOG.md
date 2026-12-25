@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.49` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.48` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.47` | 2026-12-24 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.46` | 2026-12-24 | v0.8.8 | v0.8.24 | v0.4.13 | v0.2 | 25 |
@@ -52,6 +53,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.49 (2026-12-25)
+
+**Qué cambió:** **H-304 (task-102/#208)**, contrato de ficha de captura/FirstEncounter, sin código. `primer-encuentro.md` v1.4 §6: ficha generada **compartida** en `content.encounter_cards` con `sense_id` runtime (`source='ai'`, `status='unreviewed'`, `content_version='capture-card-v1'`, **sin `example_context`/frase del libro**, sin `learned`); job `capture-card` + estado en `content.capture_card_generations` (`0020`); validador, 1 reintento, 2 fallos → mínima; **ficha mínima privada** no persistida (`form`/`definition`/`exampleContext` del dueño/`nowYou`, sin AI/report/familia/partners); `AI-generated card`+`Report a problem` solo en generada `unreviewed`, report reutiliza H-207/CU-41 y pasa a `reported`→todos mínima; **RN-01** con `learner_items.new_day` (`0021`): nuevo del día = `new_day=D` (PHaVE+C-07+capturas), tope 10, `noticed` + `pendingTomorrow`/`newDay` cuando es mañana, sin estado `pending`; Now You reutiliza H-207, `first_encounter`/production, sin FSRS, contexto `book` `source=captureId` sin duplicar, `family` de la ficha compartida (UoE Part 3; H-411/H-504 fuera); generación online/worker, fake/HTTP falso para tests; PHaVE C-08 intacto. `backlog-mvp` H-304 y `modelo-datos`.
+
+**Qué revisar:** H-304 antes de cerrarlo (content/auth/ui/qa): §6.1–§6.5, migraciones `0020`/`0021`, `new_day`/`pendingTomorrow`, selector/estados de UI y A/B/privacidad; sin clave DeepSeek en tests.
 
 ## docs-v0.8.48 (2026-12-25)
 
