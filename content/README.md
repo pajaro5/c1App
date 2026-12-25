@@ -12,7 +12,7 @@ Contenido pedagógico como datos: lo redacta Claude; el inglés lo juzga la IA y
 | `scoring/` | Tabla de conversión a la Cambridge English Scale (`conversion-v1`, P0-19) | Borrador (puntos 142–200 oficiales; 210 y reglas de la evaluación inicial por revisar) |
 | `score-bands/` | **C-09** Catálogo de `ScoreBand` | **Validado** v1.0.0 (Pablo, 2026-12-23) |
 | `rubrics/` | Rúbricas de Writing y Speaking con descriptores originales (P0-18) | **Validadas** (Pablo, 2026-12-23); `writing-v2` en `draft` (solo cambia Content) |
-| `prompts/` | Prompts versionados: evaluación de Writing y Speaking, comprensión del capítulo y su verificación, mensaje semanal del tutor IA, impugnación y revisión de ítems | Borrador |
+| `prompts/` | Prompts versionados: evaluación de Writing y Speaking, comprensión del capítulo y su verificación, mensaje semanal del tutor IA, impugnación, revisión de ítems y **propuesta de chunk (`capture-chunk-v1.md`, H-303; solo `selection`+`sentence`; fake determinista con `AI_MODE=fake` hasta que H-410 cablee el LLM)** | Borrador |
 | `anchors/` | **C-04** Muestras ancla: 32 de Writing y 8 de Speaking (ver `anchors/README.md`) | 40 muestras calificadas por IA (2026-12-23), `draft` hasta pasar la referencia externa (`evaluacion.md` §6.4) |
 | `exam-parts.yaml` | Formato de cada parte y duración recomendada para la práctica con tiempo | Borrador v0.1.0 |
 | `writing/genres.yaml` | Plantillas de los 5 géneros de Writing (párrafos y función) | Borrador v0.1.0 |

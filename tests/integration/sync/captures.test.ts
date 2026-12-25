@@ -148,15 +148,18 @@ class FakeCaptures implements SyncCaptureGateway {
 			channel: input.channel,
 			lemma,
 			zipf: 4.2,
-			triageSuggested: null,
+			// H-303: al sincronizar, content sugiere triage (solo `triageSuggested`;
+			// `triageFinal` queda null hasta que el estudiante confirme).
+			triageSuggested: 'high_value',
 			triageFinal: null,
-			triageRulesVersion: null,
+			triageRulesVersion: 'triage-v1',
+			triageReason: 'core_list',
 			proposedChunk: null,
 			chunkAccepted: null,
 			senseId: null,
 			learnerItemId: null,
 			gloss: `gloss:${lemma}`,
-			status: 'new',
+			status: 'triaged',
 			createdAt: input.occurredAt.toISOString(),
 			serverSeq: this.nextSeq()
 		};
@@ -205,6 +208,9 @@ class FakeCaptures implements SyncCaptureGateway {
 		applyField('proposedChunk', (value) => {
 			stored.view.proposedChunk = value;
 		});
+		applyField('senseId', (value) => {
+			stored.view.senseId = value as string | null;
+		});
 		if (changed) stored.view.serverSeq = this.nextSeq();
 		return { status: 'accepted' };
 	}
@@ -231,6 +237,7 @@ const fakeLearner: SyncLearnerGateway = {
 	applyFirstEncounter: async (): Promise<SyncApplyResult> => ({ status: 'accepted' }),
 	listChangedItems: async () => ({ items: [], hasMore: false }),
 	listChangedAttempts: async () => ({ attempts: [], hasMore: false }),
+	listChangedContexts: async () => ({ contexts: [], hasMore: false }),
 	listPendingAttempts: async () => ({ attempts: [] }),
 	applyEvaluatedAttempt: async (): Promise<SyncEvaluateResult> => 'not_found'
 };
@@ -343,7 +350,13 @@ describe('H-302 Â· sync de capturas', () => {
 			sentence: 'She was reluctant to speak in front of the class.',
 			channel: 'manual',
 			gloss: 'gloss:reluctant',
-			status: 'new',
+			// H-303: al sincronizar se sugiere el triage; `triageFinal` sigue null
+			// hasta que el estudiante confirme.
+			triageSuggested: 'high_value',
+			triageFinal: null,
+			triageRulesVersion: 'triage-v1',
+			triageReason: 'core_list',
+			status: 'triaged',
 			createdAt: NOW
 		});
 		expect(typeof pulledRows[0]!.serverSeq).toBe('number');
@@ -480,8 +493,9 @@ describe('H-302 Â· sync de capturas', () => {
 		const captureId = randomUUID();
 		await push(svc, learnerId, [captureCreated(learnerId, chapterId, captureId)]);
 
-		// ActualizaciÃ³n mÃ¡s nueva: frase + triage + chunk aceptado.
+		// ActualizaciÃ³n mÃ¡s nueva: frase + triage + chunk aceptado + sense_id (H-303).
 		const updatedAt = '2026-12-24T17:02:00.000Z';
+		const senseId = '01900000-0000-7000-8000-000000000301';
 		expect(
 			(
 				await push(svc, learnerId, [
@@ -489,9 +503,10 @@ describe('H-302 Â· sync de capturas', () => {
 						captureId,
 						{
 							sentence: 'A corrected private sentence.',
-							triage_final: 'book_only',
+							triage_final: 'high_value',
 							chunk_accepted: true,
-							proposed_chunk: 'the odds are in someone\'s favour'
+							proposed_chunk: 'the odds are in someone\'s favour',
+							sense_id: senseId
 						},
 						{ updatedAt, deviceId: 'device-a' }
 					)
@@ -501,10 +516,12 @@ describe('H-302 Â· sync de capturas', () => {
 		const afterUpdate = captures.capture(learnerId, captureId)!;
 		expect(afterUpdate).toMatchObject({
 			sentence: 'A corrected private sentence.',
-			triageFinal: 'book_only',
+			triageFinal: 'high_value',
 			chunkAccepted: true,
-			proposedChunk: "the odds are in someone's favour"
+			proposedChunk: "the odds are in someone's favour",
+			senseId
 		});
+		expect(captures.updated[0]!.fields).toMatchObject({ senseId });
 
 		// Escritura mÃ¡s antigua: no pisa (LWW), resultado accepted sin cambio.
 		expect(
@@ -549,9 +566,10 @@ describe('H-302 Â· sync de capturas', () => {
 		expect(pulled.captures![0]).toMatchObject({
 			id: captureId,
 			sentence: 'Tie winner sentence.',
-			triageFinal: 'book_only',
+			triageFinal: 'high_value',
 			chunkAccepted: true,
-			proposedChunk: "the odds are in someone's favour"
+			proposedChunk: "the odds are in someone's favour",
+			senseId
 		});
 
 		// `updated_at` ausente: usa el occurred_at del sobre (LWW con esa hora).

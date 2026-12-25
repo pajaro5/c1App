@@ -54,14 +54,22 @@ export const lexicalItems = contentSchema.table(
 		id: uuid('id').primaryKey(),
 		lemma: text('lemma').notNull(),
 		kind: text('kind').notNull(),
-		pos: text('pos')
+		pos: text('pos'),
+		/**
+		 * H-303: `list` = núcleo/importado (PHaVE, listas, C-05…); `capture` =
+		 * acepción runtime creada al confirmar `high_value` una captura no-PHaVE.
+		 * Solo `list` cuenta como núcleo en reglas 1/2(ii); las runtime se
+		 * reutilizan en §4.2 pero no dan `core_list`/`useful_chunk` por existir.
+		 */
+		origin: text('origin').notNull().default('list')
 	},
 	(t) => [
 		uniqueIndex('lexical_items_lemma_kind_unique').on(t.lemma, t.kind),
 		check(
 			'lexical_items_kind_check',
 			sql`${t.kind} in ('word','chunk','phrasal_verb','frame')`
-		)
+		),
+		check('lexical_items_origin_check', sql`${t.origin} in ('list','capture')`)
 	]
 );
 
@@ -493,6 +501,8 @@ export const captures = contentSchema.table(
 		triageSuggested: text('triage_suggested'),
 		triageFinal: text('triage_final'),
 		triageRulesVersion: text('triage_rules_version'),
+		/** H-303: código estable de la regla que ganó (`triage-v1`); la UI lo traduce. */
+		triageReason: text('triage_reason'),
 		proposedChunk: text('proposed_chunk'),
 		chunkAccepted: boolean('chunk_accepted'),
 		senseId: uuid('sense_id').references(() => lexicalSenses.id),
@@ -514,6 +524,10 @@ export const captures = contentSchema.table(
 		check(
 			'captures_triage_final_check',
 			sql`${t.triageFinal} is null or ${t.triageFinal} in ('high_value','low_frequency','book_only')`
+		),
+		check(
+			'captures_triage_reason_check',
+			sql`${t.triageReason} is null or ${t.triageReason} in ('core_list','useful_chunk','common_exam','less_common','book_specific','rare_word')`
 		),
 		check('captures_status_check', sql`${t.status} in ('new','triaged','resolved')`)
 	]

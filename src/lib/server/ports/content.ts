@@ -676,6 +676,7 @@ export interface CaptureRow {
 	triageSuggested: string | null;
 	triageFinal: string | null;
 	triageRulesVersion: string | null;
+	triageReason: string | null;
 	proposedChunk: string | null;
 	chunkAccepted: boolean | null;
 	senseId: string | null;
@@ -685,6 +686,12 @@ export interface CaptureRow {
 	createdAt: Date;
 	fieldVersions: unknown;
 	serverSeq: number;
+}
+
+/** H-303 · candidata a acepción para la captura (solo definición; sin claves). */
+export interface CaptureSenseCandidate {
+	senseId: string;
+	definition: string;
 }
 
 /**
@@ -702,10 +709,17 @@ export interface CaptureView {
 	triageSuggested: CaptureTriage | null;
 	triageFinal: CaptureTriage | null;
 	triageRulesVersion: string | null;
+	/** H-303: código de la regla que ganó (`triage-v1`); la UI lo traduce. */
+	triageReason: string | null;
 	proposedChunk: string | null;
 	chunkAccepted: boolean | null;
 	senseId: string | null;
 	learnerItemId: string | null;
+	/** H-303: `{senseId, definition}` de PHaVE + runtime; sin marcar ni claves. */
+	senseCandidates: CaptureSenseCandidate[];
+	/** H-303/RN-14: la captura high_value confirmada en capítulo con >15 confirmadas. */
+	overloadWarning: boolean;
+	chapterHighValueCount: number;
 	gloss: string | null;
 	status: CaptureStatus;
 	createdAt: string;
@@ -741,6 +755,89 @@ export interface CaptureEditInput {
 	triageFinal?: CaptureTriage | null;
 	chunkAccepted?: boolean | null;
 	proposedChunk?: string | null;
+	/** H-303: acepción elegida (UUID) o null. */
+	senseId?: string | null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* H-303 · triage, propuesta de chunk (puerto) y gateway content→learner      */
+/* -------------------------------------------------------------------------- */
+
+/** H-303 · puerto `ChunkProposer` (CU-30a). Hasta H-410: fake/no-op. */
+export interface ChunkProposer {
+	propose(input: { selection: string; sentence: string | null }): Promise<string | null>;
+}
+
+/** H-303 · consentimiento `llm_transfer` (guard de auth inyectado en app root). */
+export interface LlmTransferConsent {
+	hasConsent(learnerId: string): Promise<boolean>;
+}
+
+/** H-303 · C1+ para la regla 4 (estimaciones de la evaluación inicial). */
+export interface CaptureLevelGateway {
+	isC1Plus(learnerId: string): Promise<boolean>;
+}
+
+/**
+ * H-303 · gateway content→learner (`applyCaptureTriage` en learner; sin
+ * outbox; idempotente). `itemReferencedByOtherCapture` = otra captura apunta
+ * al ítem objetivo (content lo comprueba; learner nunca borra si es true).
+ */
+export interface CaptureLearnerGatewayInput {
+	captureId: string;
+	senseId: string | null;
+	triageFinal: CaptureTriage | null;
+	selection: string;
+	sentence: string | null;
+	gloss?: string | null;
+	itemReferencedByOtherCapture?: boolean;
+	/**
+	 * Hint de idempotencia: `captures.learner_item_id` actual antes del update
+	 * (para que un retiro/reintento con ítem conservado preexistente devuelva
+	 * el ítem/su sense en vez de null). En ensure se ignora.
+	 */
+	learnerItemId?: string | null;
+}
+
+export interface CaptureLearnerGatewayResult {
+	learnerItemId: string | null;
+	/** `sense_id` real del ítem resuelto/conservado; null si no hay ítem. */
+	senseId: string | null;
+	created: boolean;
+	contextAdded: boolean;
+	removedItem: boolean;
+	removedContext: boolean;
+}
+
+export interface CaptureLearnerGateway {
+	applyCaptureTriage(
+		learnerId: string,
+		input: CaptureLearnerGatewayInput
+	): Promise<CaptureLearnerGatewayResult>;
+}
+
+/** H-303 · entrada de núcleo para el triage (`origin='list'`). */
+export interface CaptureCoreEntry {
+	lemma: string;
+	kind: string;
+}
+
+/** H-303 · patch de estado de la captura (servidor/LWW ya resuelto). */
+export interface CaptureStatePatch {
+	selection?: string;
+	sentence?: string | null;
+	lemma?: string | null;
+	zipf?: number | null;
+	gloss?: string | null;
+	triageSuggested?: CaptureTriage | null;
+	triageFinal?: CaptureTriage | null;
+	triageRulesVersion?: string | null;
+	triageReason?: string | null;
+	proposedChunk?: string | null;
+	chunkAccepted?: boolean | null;
+	senseId?: string | null;
+	learnerItemId?: string | null;
+	status?: CaptureStatus;
 }
 
 export type CaptureOutcome =
@@ -903,6 +1000,12 @@ export interface ContentRepository {
 		gloss: string | null;
 		createdAt: Date;
 		fieldVersions: FieldVersions;
+		/** H-303: triage y propuesta calculados al crear (defaults: null/new). */
+		triageSuggested?: CaptureTriage | null;
+		triageRulesVersion?: string | null;
+		triageReason?: string | null;
+		proposedChunk?: string | null;
+		status?: CaptureStatus;
 	}): Promise<CaptureRow>;
 	updateCaptureFields(
 		learnerId: string,
@@ -910,4 +1013,33 @@ export interface ContentRepository {
 		patch: CaptureEditableFields,
 		fieldVersions: FieldVersions
 	): Promise<CaptureRow | null>;
+	/** H-303: actualiza estado de la captura (LWW + campos derivados del servidor). */
+	updateCaptureState(
+		learnerId: string,
+		captureId: string,
+		patch: CaptureStatePatch,
+		fieldVersions?: FieldVersions
+	): Promise<CaptureRow | null>;
+
+	/* H-303 · núcleo/acepciones runtime y RN-14 (solo content). */
+	listCaptureCoreEntries(): Promise<CaptureCoreEntry[]>;
+	listSenseCandidates(lemma: string): Promise<CaptureSenseCandidate[]>;
+	/**
+	 * Crea o reutiliza `(lemma, kind)` y una acepción runtime con `definition`
+	 * (sin ejemplo/frase; `origin='capture'` si crea el ítem; reutiliza si
+	 * existe). Devuelve el `senseId` a usar.
+	 */
+	createRuntimeLexicalSense(input: {
+		lemma: string;
+		kind: 'word' | 'chunk';
+		pos: string | null;
+		definition: string;
+	}): Promise<{ senseId: string }>;
+	countHighValueCaptures(learnerId: string, chapterId: string): Promise<number>;
+	countHighValueByChapter(learnerId: string, chapterIds: readonly string[]): Promise<Map<string, number>>;
+	otherCapturesReferencingItem(
+		learnerId: string,
+		itemId: string,
+		excludeCaptureId: string
+	): Promise<boolean>;
 }

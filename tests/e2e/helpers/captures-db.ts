@@ -51,6 +51,8 @@ export interface CaptureRow {
   triageSuggested: CaptureTriage | null;
   triageFinal: CaptureTriage | null;
   triageRulesVersion: string | null;
+  /** Código de razón del triage (H-303): core_list, useful_chunk, … */
+  triageReason: string | null;
   proposedChunk: string | null;
   chunkAccepted: boolean | null;
   senseId: string | null;
@@ -100,6 +102,7 @@ export async function fetchCapturesForEmail(email: string): Promise<CaptureRow[]
       triage_suggested: CaptureTriage | null;
       triage_final: CaptureTriage | null;
       triage_rules_version: string | null;
+      triage_reason: string | null;
       proposed_chunk: string | null;
       chunk_accepted: boolean | null;
       sense_id: string | null;
@@ -110,7 +113,7 @@ export async function fetchCapturesForEmail(email: string): Promise<CaptureRow[]
       server_seq: string | number | null;
     }>(
       `select id, learner_id, chapter_id, selection, sentence, channel, lemma, zipf,
-              triage_suggested, triage_final, triage_rules_version, proposed_chunk,
+              triage_suggested, triage_final, triage_rules_version, triage_reason, proposed_chunk,
               chunk_accepted, sense_id, learner_item_id, gloss, status, created_at, server_seq
          from content.captures
         where learner_id = $1
@@ -129,6 +132,7 @@ export async function fetchCapturesForEmail(email: string): Promise<CaptureRow[]
       triageSuggested: row.triage_suggested,
       triageFinal: row.triage_final,
       triageRulesVersion: row.triage_rules_version,
+      triageReason: row.triage_reason,
       proposedChunk: row.proposed_chunk,
       chunkAccepted: row.chunk_accepted,
       senseId: row.sense_id,

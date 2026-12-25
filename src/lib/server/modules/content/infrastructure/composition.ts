@@ -4,6 +4,12 @@
  */
 import type { ContentService, ContentReleaseRef } from '../application/content-service';
 import { createContentService } from '../application/content-service';
+import type {
+	CaptureLearnerGateway,
+	CaptureLevelGateway,
+	ChunkProposer,
+	LlmTransferConsent
+} from '../../../ports/content';
 import type { ContentDb } from './db';
 import { createLegalDocumentSource } from './legal';
 import { createNotificationTemplateSource } from './notification-templates';
@@ -28,7 +34,33 @@ export interface CreateContentOptions {
 	referenceDir?: string;
 	/** Directorio raíz de content/ para marcos C-07 (por defecto `content`). */
 	readerContentDir?: string;
+	/** H-303: puerto de propuesta de chunk (tests/H-410; si falta, fake/no-op). */
+	chunkProposer?: ChunkProposer;
+	/** H-303: `fake` con AI_MODE=fake; `noop` si no (default según entorno). */
+	chunkProposerMode?: 'fake' | 'noop';
+	/** H-303: guard llm_transfer (app root lo inyecta; tests pueden simularlo). */
+	llmConsent?: LlmTransferConsent;
+	/** H-303: gateway content→learner (app root; tests inyectan fake). */
+	captureLearner?: CaptureLearnerGateway;
+	/** H-303: C1+ (app root desde estimaciones; tests inyectan). */
+	captureLevel?: CaptureLevelGateway;
 }
+
+const NOOP_CAPTURE_LEARNER: CaptureLearnerGateway = {
+	async applyCaptureTriage() {
+		return {
+			learnerItemId: null,
+			senseId: null,
+			created: false,
+			contextAdded: false,
+			removedItem: false,
+			removedContext: false
+		};
+	}
+};
+
+const NO_CONSENT: LlmTransferConsent = { hasConsent: async () => false };
+const NO_LEVEL: CaptureLevelGateway = { isC1Plus: async () => false };
 
 export function createContentFor(db: ContentDb, options: CreateContentOptions = {}): ContentService {
 	return createContentService({
@@ -45,6 +77,12 @@ export function createContentFor(db: ContentDb, options: CreateContentOptions = 
 			referenceDir: options.referenceDir,
 			contentDir: options.readerContentDir
 		}),
+		chunkProposerMode:
+			options.chunkProposerMode ?? (process.env.AI_MODE === 'fake' ? 'fake' : 'noop'),
+		...(options.chunkProposer ? { chunkProposer: options.chunkProposer } : {}),
+		llmConsent: options.llmConsent ?? NO_CONSENT,
+		captureLearner: options.captureLearner ?? NOOP_CAPTURE_LEARNER,
+		captureLevel: options.captureLevel ?? NO_LEVEL,
 		releaseRef: options.releaseRef ?? resolveContentReleaseRef(),
 		clock: options.clock ?? { now: () => new Date() }
 	});

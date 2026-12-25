@@ -16,6 +16,7 @@ import type {
 	SelfAssessmentSkill
 } from '../modules/learner/domain/self-assessment';
 import type { SpeechLocale } from '../modules/learner/domain/profile';
+import type { CaptureTriageFinal, ContextKind } from '../modules/learner/domain/contexts';
 
 /** Fila de `learner.profiles` (incluye las columnas extra de R1 documentadas en el schema). */
 export interface LearnerProfileRecord {
@@ -46,6 +47,8 @@ export interface LearnerItemRecord {
 	advanceDays: string[];
 	consecutiveAgain: ConsecutiveAgain;
 	origin: ItemOrigin;
+	/** H-303: captura que creó el ítem (null si preexistía); interno. */
+	captureId: string | null;
 	version: number;
 	createdAt: Date;
 	updatedAt: Date;
@@ -64,6 +67,8 @@ export interface NewLearnerItemInput {
 	advanceDays: string[];
 	consecutiveAgain: ConsecutiveAgain;
 	origin: ItemOrigin;
+	/** H-303: captura que crea el ítem (solo `applyCaptureTriage` la fija). */
+	captureId?: string | null;
 	version: number;
 	createdAt: Date;
 	updatedAt: Date;
@@ -359,6 +364,78 @@ export interface LearnerRepository {
 	listReviewLogs(learnerId: string, filter?: ReviewLogFilter): Promise<ReviewLogRecord[]>;
 	/** H-202: ids de LearnerItem con algún intento `pending_evaluation` (se excluyen de la cola). */
 	listPendingEvaluationItemIds(learnerId: string): Promise<string[]>;
+
+	/**
+	 * H-303 · aplica el triage confirmado de una captura en UNA transacción:
+	 * ensure (`high_value`+sense → ítem existente o `captured` `origin:'capture'`
+	 * + contexto `book`) o retiro (`book_only`/`low_frequency`/high sin sense:
+	 * retira contexto y borra el ítem solo si lo creó esta captura, está
+	 * `captured`, sin intentos y sin otra captura/contexto). Idempotente.
+	 */
+	applyCaptureTriage(
+		learnerId: string,
+		input: ApplyCaptureTriageRepoInput
+	): Promise<CaptureTriageResult>;
+	/** H-303 pull: contextos con `server_seq > cursor`, orden asc por `server_seq`. */
+	listContextsSince(learnerId: string, cursor: number, limit: number): Promise<LearnerContextRecord[]>;
+}
+
+// ---------------------------------------------------------------------------
+// H-303 · contextos y triage de capturas
+// ---------------------------------------------------------------------------
+
+/** Fila de `learner.contexts` (modelo-datos §3.3). `book` es privada. */
+export interface LearnerContextRecord {
+	id: string;
+	learnerId: string;
+	learnerItemId: string;
+	kind: ContextKind;
+	text: string;
+	source: string | null;
+	createdAt: Date;
+	serverSeq: number;
+}
+
+/**
+ * H-303 · `applyCaptureTriage` ya validado/normalizado por la aplicación:
+ * `contextText` = frase truncada ≤400 (null si la captura no tiene frase),
+ * `newItemId`/`newContextId` = uuid v7 generados, `at` = ahora.
+ * `learnerItemIdHint` = `captures.learner_item_id` actual (para que el retiro
+ * idempotente encuentre un ítem conservado que ya no tiene contexto ni
+ * `capture_id`); `itemReferencedByOtherCapture` = content vio otra captura
+ * apuntando al ítem (nunca se borra).
+ */
+export interface ApplyCaptureTriageRepoInput {
+	captureId: string;
+	senseId: string | null;
+	/** `null` = des-confirmar (sin triage final) con ítem/contexto → retiro. */
+	triageFinal: CaptureTriageFinal | null;
+	contextText: string | null;
+	itemReferencedByOtherCapture: boolean;
+	learnerItemIdHint: string | null;
+	at: Date;
+	newItemId: string;
+	newContextId: string;
+}
+
+/**
+ * Resultado de `applyCaptureTriage`:
+ * - `learnerItemId`/`senseId`: ítem resuelto/conservado y su sense real (null
+ *   si no hay ítem o se borró);
+ * - `created`: esta llamada creó el ítem (`captured`, `origin:'capture'`);
+ * - `contextAdded`: añadió un contexto `book` nuevo (dedupe por ítem+source);
+ * - `removedItem`: borró el ítem (solo si lo creó esta captura, estaba
+ *   `captured`, sin intentos y sin otra captura/contexto);
+ * - `removedContext`: retiró el contexto `source=captureId` (incluido el
+ *   cascada al borrar el ítem; false si ya no estaba).
+ */
+export interface CaptureTriageResult {
+	learnerItemId: string | null;
+	senseId: string | null;
+	created: boolean;
+	contextAdded: boolean;
+	removedItem: boolean;
+	removedContext: boolean;
 }
 
 export interface Clock {

@@ -665,11 +665,11 @@ C-08 (H-207/H-301) y C-07 (`content/functions/frames.yaml`).
     `CaptureView` propia (pull/API online); un id de otro learner se comporta
     como inexistente/conflicto sin revelar; nunca en logs/audit/listados
     ajenos; los tests no imprimen pasajes ni frases.
-  - **Hook H-303**: `triage_suggested`/`triage_final`/
-    `triage_rules_version`/`proposed_chunk`/`chunk_accepted`/`sense_id`/
-    `learner_item_id` quedan null al crear y son editables por
-    `capture.updated`; el triage determinista y la propuesta de chunk son
-    H-303. `status` `new` en H-302.
+  - **H-303**: el triage determinista, la propuesta de chunk y la aplicación al
+    ítem se implementan en H-303 (sección siguiente): al crear se calculan
+    `triage_suggested`/`triage_rules_version`/`triage_reason`/`proposed_chunk`
+    y `status` pasa a `triaged`; `triage_final` y el ítem `captured` se crean
+    solo al confirmar. En H-302 el resto de campos quedaban null.
   - **UI**: la captura (palabra, chunk, manual o offline) se encola con
     `createOfflineCapture` (auth) y se sincroniza; el pull completa
     glosa/lemma/zipf. Canal `manual` para Reader y captura manual (enum
@@ -680,11 +680,153 @@ C-08 (H-207/H-301) y C-07 (`content/functions/frames.yaml`).
   límites, LWW, chunks); `h302-captures.test.ts` (BD: 0013 schema/trigger/FK,
   online, sync create/update/listChanged, LWW real, A/B y `sentence` privada,
   `readerChapter`/chunks, glosa); auth cubre `tests/integration/sync/captures*.test.ts`;
-  QA `h302-reader.e2e.ts`. `content:validate` no cambia por H-302: **24** (20 +
-  v1 registro + v2 vigente).
+  QA `h302-reader.e2e.ts`. `content:validate` no cambia por H-302/H-303: **24**
+  (20 + v1 registro + v2 vigente; el prompt de H-303 no se valida ahí).
 - **Sin migración de otros módulos**; solo `0013_captures` (content). Sin
   seed; los datos C-11 y C-07 viajan en la imagen. `tests/integration/content/helpers.ts`
   trunca `content.captures` antes que `chapters`/`books`.
+
+### H-303 · Triage determinista, propuesta de chunk y acepción runtime
+
+`primer-encuentro.md` §4 (v1.3, docs-v0.8.47; task-84/#207; CU-30/30a/30b),
+RN-13/14/15/17/69; H-410 **no** se toca (fake/no-op hasta que H-410 cablee el
+LLM). Ver también H-302 (capturas/chunks/glosa) y C-11/C-07.
+
+- **Migraciones**: `0014_capture_triage` (content): `captures.triage_reason`
+  (check de los 6 códigos o null) y `lexical_items.origin` (default `list`;
+  check `list|capture`). `0015_contexts` es de **auth/learner** (`learner.contexts`
+  + `learner_items.capture_id`; H-303 no consulta tablas de learner: solo su
+  gateway). Sin seed ni variables nuevas; los datos C-11/C-07 ya viajan en la
+  imagen.
+- **Triage `triage-v1`** (`domain/capture-triage.ts`, puro): reglas 1–6 en
+  orden; constantes `TRIAGE_RULES_VERSION='triage-v1'`, Zipf 3,5/2,5 y
+  `OVERLOAD_HIGH_VALUE_PER_CHAPTER=15` (constante versionada, no env);
+  `triage_reason`: `core_list|useful_chunk|common_exam|less_common|book_specific|rare_word`
+  (código; la UI traduce con i18n; no se guarda texto inglés).
+  - Regla 1: forma/lema en PHaVE o en `content.lexical_items` con
+    **`origin='list'`**; las runtime `origin='capture'` **no** cuentan como
+    núcleo. Regla 2: solo selección multi-palabra con propuesta válida o
+    `chunk_accepted`; frecuente si el chunk es/contiene verbo PHaVE o marco
+    C-07 detectado en la frase (detección de H-302), o coincide con una
+    entrada de núcleo `origin='list'` (chunk/frame/word), o **todas** sus
+    palabras de contenido (lematizadas C-11; se ignoran función) tienen Zipf
+    ≥3,5 (si falta dato → no frecuente). Multi-palabra sin propuesta: reglas
+    3–4 con el **mínimo** Zipf de sus palabras de contenido. Regla 3: Zipf del
+    lema ≥3,5 → high/`common_exam`. Regla 4: 2,5–3,5 → high si C1+ (Reading
+    media ≥180; si no hay Reading, media global de destrezas con estimación
+    ≥180; sin estimaciones → no C1+) si no low; `less_common`. Regla 5:
+    sin dato/<2,5 y (mayúscula en la selección o sin glosa C-11) →
+    book_only/`book_specific`. Regla 6: resto → low/`rare_word`.
+  - `frameCapture`: la selección o el chunk aceptado es/contiene un marco C-07
+    detectado en la frase; si el triage final es `high_value` la captura queda
+    `triaged` sin ítem/acepción hasta H-305.
+  - Cómputo en `createCapture`/`applyCaptureCreated` (offline: al sincronizar):
+    guarda `triage_suggested`, `triage_rules_version`, `triage_reason` y
+    `proposed_chunk`; **no fija `triage_final` ni crea ítem** (decisión m).
+    `status`: `new` sin glosa/triage; `triaged` con sugerencia o final sin
+    cerrar (falta acepción, C-07 pendiente H-305, high sin sense); `resolved`
+    con ítem/contexto enlazado o final `book_only`/`low_frequency` con glosa.
+- **Propuesta de chunk (CU-30a)**:
+  - Prompt `content/prompts/capture-chunk-v1.md` (solo `selection`+`sentence`;
+    sin título/capítulo/learner/ids; JSON `{proposed_chunk: string|null}`;
+    2–8 palabras canónicas; contiene el lema; no >8 palabras seguidas
+    copiadas RN-17; inglés; si no, null). H-410 lo consumirá; H-303 **no**.
+  - Puerto `ChunkProposer` + `chunkProposerMode`: **`AI_MODE=fake`** (dev/CI/e2e)
+    → fake determinista sin red: (1) selección multi-palabra 2–8 que contiene
+    el lema → la selección normalizada; (2) una palabra dentro de un chunk
+    PHaVE/C-07 detectado en la frase → ese chunk; (3) si no → null.
+    **`AI_MODE=real`** → no-op hasta H-410. Sin flag extra. En tests se puede
+    inyectar un `ChunkProposer` (mapping/9 palabras/timeout/fake espía).
+  - Guard `llm_transfer`: `LlmTransferConsent.hasConsent(learnerId)` inyectado
+    desde el app root (`getLlmTransferGuard`, `src/lib/server/consents.ts`);
+    **sin consentimiento no se llama al puerto ni se propone**. Timeout
+    síncrono 2 s, sin reintento; error/timeout/invalid → null y la captura
+    sigue. Nunca se registran `sentence` ni `selection`; la propuesta no se
+    impone.
+  - Validación `domain/capture-chunk.ts`: 2–8 palabras; normalización
+    canónica (minúsculas, espacios, sin puntuación de borde; apóstrofos
+    internos); contiene el lema C-11 de la selección (con `-e` restaurada);
+    RN-17 (secuencia copiada máxima ≤8; un chunk de 8 palabras copiadas es
+    válido, 9 no). Si falla, `proposedChunk=null`.
+  - `capture.updated`: aceptar (`chunk_accepted=true`) pone `selection` = chunk
+    normalizado (≤8), conserva `proposed_chunk`, recalcula
+    lemma/gloss/zipf/triage/`senseCandidates` y **no fija `triage_final`**
+    (si ya estaba confirmado se conserva). Rechazar (`false`) deja
+    `selection` y no recalcula; `proposed_chunk` se conserva. Un chunk C-07
+    aceptado con high confirmado queda `triaged` (H-305).
+- **Acepción (CU-30b)**: `CaptureView.senseCandidates` = `[{senseId, definition}]`
+  de PHaVE + runtime del lema, excluyendo acepciones con ficha C-08
+  `reported`; solo definición (sin `now_you`, respuestas, ejemplo ni claves),
+  sin marcar. `capture.updated` admite `sense_id` (UUID|null; LWW y
+  `field_versions`; candidata inválida → `invalid_payload`). Con una sola
+  candidata se elige sola; con varias, sin `senseId` la captura queda
+  `triaged` hasta que el estudiante elija; `high_value` de marco C-07 no crea
+  ítem/acepción.
+- **Acepción runtime no-PHaVE** (decisión c): solo `high_value` **confirmada**
+  sin candidatas y con glosa; se crea/reutiliza `content.lexical_items`
+  (`lemma` C-11 normalizado; `kind` `word` si 1 palabra / `chunk` si varias;
+  `pos` = código C-11 `'n'|'v'|'a'|'r'` en palabra suelta, `null` en chunk;
+  `origin='capture'`; `unique(lemma,kind)` reutiliza) y `lexical_senses`
+  (`definition` = glosa C-11 ≤15; `example`/`source_*`/`learnability` null;
+  **sin frase del libro**). Las filas runtime se **conservan** en re-triage y
+  no cuentan como núcleo; en capturas posteriores se reutiliza su acepción si
+  el triage confirmado es high_value.
+- **Confirmación y gateway content→learner** (`CaptureLearnerGateway` en
+  ports; adaptador `src/lib/server/content-triage.ts` en app root con
+  `getLearner().applyCaptureTriage`, sin outbox):
+  `applyCaptureTriage(learnerId, {captureId, senseId, triageFinal, selection,
+  sentence, gloss?, itemReferencedByOtherCapture?, learnerItemId?})` →
+  `{learnerItemId, senseId, created, contextAdded, removedItem, removedContext}`.
+  Content lo llama tras `capture.updated` cuando el estado efectivo es
+  `high_value` con sense (ensure) o `book_only`/`low_frequency`/high sin
+  sense/null (retiro), **incluido LWW no-op y reintentos**; si learner falla
+  → `rejected unknown` (sync no marca processed y reintenta; captura ya
+  guardada se reaplica; learner idempotente). `learnerItemId` = hint de
+  `captures.learner_item_id` actual; `itemReferencedByOtherCapture` =
+  content comprueba si otra captura apunta al ítem (si no puede resolverlo,
+  conservador true). Learner es el único que escribe `learner_items`/
+  `contexts` (0015): `captured` (nunca `noticed`; R-03) + contexto `book`
+  (`text` frase ≤400 por palabra, `source=captureId`) si no existía; ítem
+  existente por `senseId` → no duplica, añade contexto. `senseId` devuelto =
+  sense real del ítem; content fija `captures.sense_id`/`learner_item_id` y
+  `status` con ese retorno. Re-triage: high→book/low borra el ítem solo si
+  lo creó esta captura (`learner_items.capture_id`), está `captured`, sin
+  intentos/review_logs y sin otra captura/contexto que lo referencie; si no,
+  conserva ítem y retira solo el contexto `source=captureId`; si se conserva,
+  la captura mantiene `learner_item_id`/`sense_id` (UI avisa “item with
+  practice history stays in review”); si se borra o no había ítem, limpia
+  ambos. `triage_final=null` con ítem también retira (des-confirmar).
+- **RN-14**: cuentan solo `triage_final='high_value'` confirmadas del capítulo;
+  aviso no bloqueante al confirmar la 16.ª (capítulo >15); no al sugerir;
+  cambiar a book_only/low descuenta. `CaptureView.overloadWarning` = derivado
+  (`triageFinal==='high_value'` y `chapterHighValueCount>15`);
+  `chapterHighValueCount` = confirmadas high_value del capítulo. La UI muestra
+  el aviso solo en la captura recién confirmada; no hay columna/estado extra.
+- **Privacidad**: `sentence` y `contexts` son privados del dueño (ADR-010);
+  nunca en logs/audit/URL/`__data.json`/vistas ajenas; los tests no imprimen
+  pasajes/frases/definiciones. `senseCandidates` solo definiciones; sin
+  `now_you`/respuestas/claves. La propuesta de chunk no se registra.
+- **Dependencias inyectadas** (app root `src/lib/server/content.ts`):
+  `llmConsent` (`getLlmTransferGuard`), `captureLearner`
+  (`getLearner().applyCaptureTriage`), `captureLevel.isC1Plus`
+  (`getPlanning().getEstimatesForSync`: Reading media ≥180; si no, global).
+  En scripts/tests, `createContentFor` usa no-op por defecto (consent=false,
+  gateway no-op, C1+ false, `AI_MODE=fake` → fake proposer) y los tests
+  inyectan dobles. `CaptureCoreEntry` = `lexical_items` con `origin='list'`.
+- **Tests**: `h303-triage.test.ts` (sin BD: reglas 1–6, motivos, orden,
+  C1+/no C1+, mayúscula/diccionario, runtime no núcleo, `frameCapture`);
+  `h303-chunk.test.ts` (sin BD: prompt, normalización, 2–8, lema, RN-17,
+  fake multi-palabra/palabra en PHaVE-C-07, validación de la salida);
+  `h303-captures.test.ts` (BD + gateway learner fake en memoria: 0014,
+  create/sync, propuesta/guard/validación, aceptar/rechazar, PHaVE multi/una
+  candidata/reported, runtime word/chunk, C-07, RN-14 15→16 y bajar, re-triage
+  borrar/conservar, hint/reintento/LWW, A/B y `sentence`); `h302-reference`/
+  `h302-captures` actualizados a H-303; auth cubre `h303-contexts-content`,
+  `learner/contexts` y sync; QA `h303-triage.e2e.ts`. `content:validate`
+  sigue **24** (el prompt no entra). Sin migración de otros módulos en content
+  (0015 es de learner). `tests/integration/content/helpers.ts` trunca
+  `content.captures`/`lexical_items` y restaura PHaVE; los tests borran los
+  usuarios temporales.
 
 ### H-306 / #231 · aviso de privacidad versionado (EN sencillo + legal ES) y `/legal/...`
 
@@ -791,14 +933,16 @@ lo consumen lo cablean en su propio composition root (p. ej.
   shared=dominio, límites, fragmento, parseo, título/autor/number). H-306:
   `h301-reading.test.ts`/`h301-reading-validation.test.ts` (H-301) y
   `h302-reference.test.ts` (sin BD: C-11, chunks, LWW, límites) +
-  `h302-captures.test.ts` (BD: 0013, capturas online/sync, Reader, glosa;
-  trunca `content.captures` antes que capítulos/libros). `h306-legal.test.ts`
-  (sin consultas a BD: `content:validate` 22 con los dos
-  textos legales; `getContent().legal.privacyNotice()` versión/borrador/EN
+  `h302-captures.test.ts` (BD: 0013/0014, capturas online/sync, Reader, glosa;
+  trunca `content.captures` antes que capítulos/libros); H-303:
+  `h303-triage.test.ts`, `h303-chunk.test.ts` (sin BD) y
+  `h303-captures.test.ts` (BD + gateway learner fake). `h306-legal.test.ts`
+  (sin consultas a BD: `content:validate` 24 con los cuatro
+  textos legales (v1 registro + v2); `getContent().legal.privacyNotice()` versión/borrador/EN
   estructurado/enlace ES/`pdfUrl:null`/temas §3 y R-01/R-02; `legal.page()`
   HTML autónomo EN/ES y 404 para ids desconocidos; validación negativa y
   fallback si faltan textos) y `h103-content-validate.test.ts` actualizado a
-  22. Los
+  24. Los
   que tocan BD usan solo `TEST_DATABASE_URL` y el advisory lock
   `c1app-r1-integration` (mismo que QA); truncan únicamente tablas `content`
   (con CASCADE; `vitest` corre con `fileParallelism: false`). `h202`, `h207`,

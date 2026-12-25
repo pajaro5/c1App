@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Servicio de aplicaciÃ³n de sync (H-205; sync.md Â§3.2ï¿½3.3, Â§4, Â§6;
  * api-eventos Â§2.1).
  *
@@ -145,7 +145,9 @@ const captureUpdateFieldsSchema = z
 		sentence: z.string().nullable().optional(),
 		triage_final: z.enum(CAPTURE_TRIAGE).nullable().optional(),
 		chunk_accepted: z.boolean().nullable().optional(),
-		proposed_chunk: z.string().nullable().optional()
+		proposed_chunk: z.string().nullable().optional(),
+		// H-303: acepción elegida (UUID|null); content la guarda con LWW.
+		sense_id: uuidSchema.nullable().optional()
 	})
 	.strict();
 
@@ -479,6 +481,10 @@ export function createSyncService(deps: SyncServiceDeps) {
 				}
 				fieldCount += 1;
 			}
+			if (rawFields.sense_id !== undefined) {
+				fields.senseId = rawFields.sense_id;
+				fieldCount += 1;
+			}
 			if (fieldCount === 0) return rejected(mutationId, 'invalid_payload');
 			// LWW: `updated_at` del cliente (o el occurred_at del sobre si falta),
 			// clampado por clock skew; el empate lo resuelve content con deviceId.
@@ -566,21 +572,30 @@ export function createSyncService(deps: SyncServiceDeps) {
 			const serverTime = clock.now().toISOString();
 			const limit = SYNC_PAGE_SIZE;
 			const options = { cursor, limit };
-			const [itemsDelta, attemptsDelta, plansDelta, capturesDelta, estimates, contentVersion] =
-				await Promise.all([
-					learner.listChangedItems(learnerId, options),
-					learner.listChangedAttempts(learnerId, options),
-					planning.listChangedSnapshots(learnerId, options),
-					captures
-						? captures.listChangedCaptures(learnerId, options)
-						: Promise.resolve({ captures: [], hasMore: false }),
-					planning.getEstimates(learnerId),
-					content.getVersion()
-				]);
+			const [
+				itemsDelta,
+				attemptsDelta,
+				plansDelta,
+				capturesDelta,
+				contextsDelta,
+				estimates,
+				contentVersion
+			] = await Promise.all([
+				learner.listChangedItems(learnerId, options),
+				learner.listChangedAttempts(learnerId, options),
+				planning.listChangedSnapshots(learnerId, options),
+				captures
+					? captures.listChangedCaptures(learnerId, options)
+					: Promise.resolve({ captures: [], hasMore: false }),
+				// H-303: contextos propios (delta por cursor; `book` privado del dueño).
+				learner.listChangedContexts(learnerId, options),
+				planning.getEstimates(learnerId),
+				content.getVersion()
+			]);
 			type Entry = {
 				seq: number;
 				order: number;
-				kind: 'item' | 'attempt' | 'plan' | 'capture';
+				kind: 'item' | 'attempt' | 'plan' | 'capture' | 'context';
 				row: unknown;
 			};
 			const entries: Entry[] = [
@@ -597,6 +612,12 @@ export function createSyncService(deps: SyncServiceDeps) {
 					order: 3,
 					kind: 'capture' as const,
 					row
+				})),
+				...contextsDelta.contexts.map((row) => ({
+					seq: row.serverSeq,
+					order: 4,
+					kind: 'context' as const,
+					row
 				}))
 			].sort((a, b) => (a.seq !== b.seq ? a.seq - b.seq : a.order - b.order));
 			const page = entries.slice(0, limit);
@@ -606,7 +627,8 @@ export function createSyncService(deps: SyncServiceDeps) {
 				itemsDelta.hasMore ||
 				attemptsDelta.hasMore ||
 				plansDelta.hasMore ||
-				capturesDelta.hasMore;
+				capturesDelta.hasMore ||
+				contextsDelta.hasMore;
 			return {
 				cursor: nextCursor,
 				hasMore,
@@ -614,6 +636,7 @@ export function createSyncService(deps: SyncServiceDeps) {
 				attempts: page.filter((e) => e.kind === 'attempt').map((e) => e.row),
 				plans: page.filter((e) => e.kind === 'plan').map((e) => e.row),
 				captures: page.filter((e) => e.kind === 'capture').map((e) => e.row),
+				contexts: page.filter((e) => e.kind === 'context').map((e) => e.row),
 				estimates,
 				contentVersion,
 				serverTime

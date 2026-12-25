@@ -1,24 +1,35 @@
 /**
- * H-302 · Repositorio Drizzle de `content.captures`.
+ * H-302/H-303 · Repositorio Drizzle de `content.captures` y apoyo de
+ * triage/acepciones runtime (solo content).
  *
  * - Todas las lecturas/escrituras de capturas filtran por `learner_id` salvo
- *   `findCaptureById` (solo la usa el servicio para detectar conflictos sin
- *   devolver la fila ajena).
+ *   `findCaptureById` (conflictos sin revelar la fila ajena).
  * - `insertCapture` no escribe `server_seq`: lo asigna el trigger
  *   `captures_set_server_seq` (INSERT/UPDATE) con `sync.server_seq`.
- * - `updateCaptureFields` actualiza solo los campos ganadores del LWW y
- *   `field_versions`; el trigger bumpea `server_seq` en cualquier UPDATE.
- * - `listChangedCaptures` ordena por `server_seq` asc y pagina con `limit`
- *   (el servicio pide limit+1 para `hasMore`); `listCaptures` ordena por
- *   `created_at` desc (lista del capítulo/lector).
- * - `sentence` es privada: se devuelve solo en filas propias (el servicio no
- *   la expone a otros); nunca se registra.
+ * - `updateCaptureFields` aplica el LWW ya resuelto; `updateCaptureState`
+ *   escribe además los campos derivados del servidor (triage, chunk, sense,
+ *   learner_item, status) y `field_versions`; el trigger bumpea `server_seq`.
+ * - `listCaptureCoreEntries` solo devuelve `origin='list'` (las runtime
+ *   `origin='capture'` no cuentan como núcleo en reglas 1/2).
+ * - `listSenseCandidates` = PHaVE + runtime (`word`/`chunk`) del lema,
+ *   excluyendo acepciones cuya ficha C-08 esté `reported`; solo definición.
+ * - `createRuntimeLexicalSense` reutiliza `(lemma, kind)` y su primera acepción
+ *   existente; si no, crea ítem `origin='capture'` (si falta) y acepción con
+ *   `definition`, sin ejemplo/frase, `source_*`/`learnability` null.
+ * - `sentence` es privada: solo en filas propias; nunca se registra.
  */
-import { and, asc, desc, eq, gt } from 'drizzle-orm';
-import type { CaptureRow, ContentRepository } from '../../../ports/content';
+import { randomUUID } from 'node:crypto';
+import { and, asc, count, desc, eq, gt, inArray, ne, sql } from 'drizzle-orm';
+import type {
+	CaptureCoreEntry,
+	CaptureRow,
+	CaptureSenseCandidate,
+	CaptureStatePatch,
+	ContentRepository
+} from '../../../ports/content';
 import type { FieldVersions } from '../domain/captures';
 import type { ContentDb } from './db';
-import { captures } from './schema';
+import { captures, lexicalItems, lexicalSenses } from './schema';
 
 export type CapturesRepository = Pick<
 	ContentRepository,
@@ -28,6 +39,13 @@ export type CapturesRepository = Pick<
 	| 'listChangedCaptures'
 	| 'insertCapture'
 	| 'updateCaptureFields'
+	| 'updateCaptureState'
+	| 'listCaptureCoreEntries'
+	| 'listSenseCandidates'
+	| 'createRuntimeLexicalSense'
+	| 'countHighValueCaptures'
+	| 'countHighValueByChapter'
+	| 'otherCapturesReferencingItem'
 >;
 
 function parseFieldVersions(value: unknown): FieldVersions {
@@ -58,6 +76,7 @@ function mapCapture(row: typeof captures.$inferSelect): CaptureRow {
 		triageSuggested: row.triageSuggested,
 		triageFinal: row.triageFinal,
 		triageRulesVersion: row.triageRulesVersion,
+		triageReason: row.triageReason,
 		proposedChunk: row.proposedChunk,
 		chunkAccepted: row.chunkAccepted,
 		senseId: row.senseId,
@@ -120,15 +139,16 @@ export function createCapturesRepository(db: ContentDb): CapturesRepository {
 				channel: row.channel,
 				lemma: row.lemma,
 				zipf: row.zipf === null ? null : row.zipf.toFixed(2),
-				triageSuggested: null,
+				triageSuggested: row.triageSuggested ?? null,
 				triageFinal: null,
-				triageRulesVersion: null,
-				proposedChunk: null,
+				triageRulesVersion: row.triageRulesVersion ?? null,
+				triageReason: row.triageReason ?? null,
+				proposedChunk: row.proposedChunk ?? null,
 				chunkAccepted: null,
 				senseId: null,
 				learnerItemId: null,
 				gloss: row.gloss,
-				status: 'new',
+				status: row.status ?? 'new',
 				createdAt: row.createdAt,
 				fieldVersions: row.fieldVersions
 			} as unknown as typeof captures.$inferInsert;
@@ -150,12 +170,190 @@ export function createCapturesRepository(db: ContentDb): CapturesRepository {
 			if (Object.hasOwn(editable, 'proposedChunk')) {
 				set.proposedChunk = editable.proposedChunk ?? null;
 			}
+			if (Object.hasOwn(editable, 'senseId')) set.senseId = editable.senseId ?? null;
 			const updated = await db
 				.update(captures)
 				.set(set)
 				.where(and(eq(captures.id, captureId), eq(captures.learnerId, learnerId)))
 				.returning();
 			return updated[0] ? mapCapture(updated[0]) : null;
+		},
+
+		async updateCaptureState(learnerId, captureId, patch: CaptureStatePatch, fieldVersions) {
+			const set: Record<string, unknown> = {};
+			if (fieldVersions) set.fieldVersions = fieldVersions;
+			const assign = <K extends keyof CaptureStatePatch>(key: K, column: string): void => {
+				if (Object.hasOwn(patch, key)) set[column] = patch[key] ?? null;
+			};
+			assign('selection', 'selection');
+			assign('sentence', 'sentence');
+			assign('lemma', 'lemma');
+			if (Object.hasOwn(patch, 'zipf')) {
+				set.zipf = patch.zipf === null || patch.zipf === undefined ? null : patch.zipf.toFixed(2);
+			}
+			assign('gloss', 'gloss');
+			assign('triageSuggested', 'triageSuggested');
+			assign('triageFinal', 'triageFinal');
+			assign('triageRulesVersion', 'triageRulesVersion');
+			assign('triageReason', 'triageReason');
+			assign('proposedChunk', 'proposedChunk');
+			assign('chunkAccepted', 'chunkAccepted');
+			assign('senseId', 'senseId');
+			assign('learnerItemId', 'learnerItemId');
+			assign('status', 'status');
+			if (Object.keys(set).length === 0) {
+				return this.getCapture(learnerId, captureId);
+			}
+			const updated = await db
+				.update(captures)
+				.set(set)
+				.where(and(eq(captures.id, captureId), eq(captures.learnerId, learnerId)))
+				.returning();
+			return updated[0] ? mapCapture(updated[0]) : null;
+		},
+
+		async listCaptureCoreEntries(): Promise<CaptureCoreEntry[]> {
+			const rows = await db
+				.select({ lemma: lexicalItems.lemma, kind: lexicalItems.kind })
+				.from(lexicalItems)
+				.where(eq(lexicalItems.origin, 'list'));
+			return rows;
+		},
+
+		async listSenseCandidates(lemma: string): Promise<CaptureSenseCandidate[]> {
+			const rows = await db
+				.select({
+					senseId: lexicalSenses.id,
+					definition: lexicalSenses.definition,
+					rank: lexicalSenses.sourceRank,
+					senseNo: lexicalSenses.sourceSenseNo,
+					itemKind: lexicalItems.kind
+				})
+				.from(lexicalSenses)
+				.innerJoin(lexicalItems, eq(lexicalSenses.lexicalItemId, lexicalItems.id))
+				.where(
+					and(
+						eq(lexicalItems.lemma, lemma),
+						inArray(lexicalItems.kind, ['phrasal_verb', 'word', 'chunk']),
+						sql`not exists (select 1 from content.encounter_cards ec where ec.sense_id = ${lexicalSenses.id} and ec.status = 'reported')`
+					)
+				)
+				.orderBy(
+					sql`case when ${lexicalItems.kind} = 'phrasal_verb' then 0 else 1 end`,
+					asc(lexicalSenses.sourceRank),
+					asc(lexicalSenses.sourceSenseNo),
+					asc(lexicalSenses.id)
+				);
+			const seen = new Set<string>();
+			const out: CaptureSenseCandidate[] = [];
+			for (const row of rows) {
+				if (seen.has(row.senseId)) continue;
+				seen.add(row.senseId);
+				const definition = row.definition.trim();
+				if (!definition) continue;
+				out.push({ senseId: row.senseId, definition });
+			}
+			return out;
+		},
+
+		async createRuntimeLexicalSense(input): Promise<{ senseId: string }> {
+			let item = (
+				await db
+					.select()
+					.from(lexicalItems)
+					.where(and(eq(lexicalItems.lemma, input.lemma), eq(lexicalItems.kind, input.kind)))
+					.limit(1)
+			)[0];
+			if (!item) {
+				const inserted = await db
+					.insert(lexicalItems)
+					.values({
+						id: randomUUID(),
+						lemma: input.lemma,
+						kind: input.kind,
+						pos: input.pos,
+						origin: 'capture'
+					})
+					.onConflictDoNothing({ target: [lexicalItems.lemma, lexicalItems.kind] })
+					.returning();
+				item =
+					inserted[0] ??
+					(
+						await db
+							.select()
+							.from(lexicalItems)
+							.where(and(eq(lexicalItems.lemma, input.lemma), eq(lexicalItems.kind, input.kind)))
+							.limit(1)
+					)[0];
+			}
+			if (!item) throw new Error('content · no se pudo crear el lexical_item runtime');
+			const existingSense = (
+				await db
+					.select()
+					.from(lexicalSenses)
+					.where(eq(lexicalSenses.lexicalItemId, item.id))
+					.orderBy(asc(lexicalSenses.id))
+					.limit(1)
+			)[0];
+			if (existingSense) return { senseId: existingSense.id };
+			const insertedSense = await db
+				.insert(lexicalSenses)
+				.values({
+					id: randomUUID(),
+					lexicalItemId: item.id,
+					definition: input.definition
+				})
+				.returning();
+			const createdSense = insertedSense[0];
+			if (!createdSense) throw new Error('content · no se pudo crear la acepción runtime');
+			return { senseId: createdSense.id };
+		},
+
+		async countHighValueCaptures(learnerId, chapterId) {
+			const rows = await db
+				.select({ value: count() })
+				.from(captures)
+				.where(
+					and(
+						eq(captures.learnerId, learnerId),
+						eq(captures.chapterId, chapterId),
+						eq(captures.triageFinal, 'high_value')
+					)
+				);
+			return rows[0]?.value ?? 0;
+		},
+
+		async countHighValueByChapter(learnerId, chapterIds) {
+			const result = new Map<string, number>();
+			if (chapterIds.length === 0) return result;
+			const rows = await db
+				.select({ chapterId: captures.chapterId, value: count() })
+				.from(captures)
+				.where(
+					and(
+						eq(captures.learnerId, learnerId),
+						inArray(captures.chapterId, [...chapterIds]),
+						eq(captures.triageFinal, 'high_value')
+					)
+				)
+				.groupBy(captures.chapterId);
+			for (const row of rows) result.set(row.chapterId, row.value);
+			return result;
+		},
+
+		async otherCapturesReferencingItem(learnerId, itemId, excludeCaptureId) {
+			const rows = await db
+				.select({ id: captures.id })
+				.from(captures)
+				.where(
+					and(
+						eq(captures.learnerId, learnerId),
+						eq(captures.learnerItemId, itemId),
+						ne(captures.id, excludeCaptureId)
+					)
+				)
+				.limit(1);
+			return rows.length > 0;
 		}
 	};
 }

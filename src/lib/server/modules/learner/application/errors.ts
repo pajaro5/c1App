@@ -14,7 +14,10 @@ export type LearnerRuleErrorCode =
 	// H-201 (intentos): intento mal formado, conflicto de id/versión o ítem no practicable.
 	| 'invalid_attempt'
 	| 'attempt_conflict'
-	| 'item_not_practicable';
+	| 'item_not_practicable'
+	// H-303 (capturas): captura/triage mal formados.
+	| 'invalid_capture'
+	| 'invalid_triage';
 
 export class LearnerRuleError extends Error {
 	readonly code: LearnerRuleErrorCode;

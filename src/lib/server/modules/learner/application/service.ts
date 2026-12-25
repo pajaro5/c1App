@@ -65,6 +65,12 @@ import {
 	normalizeInterests,
 	type SpeechLocale
 } from '../domain/profile';
+import {
+	isCaptureTriageFinal,
+	truncateBookContextText,
+	type CaptureTriageFinal,
+	type ContextKind
+} from '../domain/contexts';
 import { LearnerRuleError } from './errors';
 import type {
 	AttemptListFilter,
@@ -74,6 +80,7 @@ import type {
 	EvaluationCategory,
 	IdGenerator,
 	LearnerAttemptResult,
+	LearnerContextRecord,
 	LearnerItemRecord,
 	LearnerItemUpdate,
 	LearnerLearningDeletion,
@@ -334,6 +341,55 @@ export interface SyncAttemptsDelta {
 /** H-205: resultado de aplicar una mutación de intento/primer encuentro. */
 export interface SyncApplyOutcome {
 	duplicate: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// H-303 · contextos y triage de capturas
+// ---------------------------------------------------------------------------
+
+/** Contexto para el pull (camelCase; `book` privado del dueño). */
+export interface SyncedContextView {
+	id: string;
+	learnerItemId: string;
+	kind: ContextKind;
+	text: string;
+	source: string | null;
+	createdAt: string;
+	serverSeq: number;
+}
+
+/** H-303 pull: contextos con `server_seq > cursor` + `hasMore`. */
+export interface SyncContextsDelta {
+	contexts: SyncedContextView[];
+	hasMore: boolean;
+}
+
+/**
+ * H-303 · entrada de `applyCaptureTriage` (la llama el gateway content→learner;
+ * sin outbox). `selection`/`gloss` se aceptan por contrato pero learner no los
+ * usa (el contexto `book` sale de `sentence`). `learnerItemId` es la pista de
+ * `captures.learner_item_id` para que un retiro repetido sobre un ítem
+ * conservado (preexistente, ya sin contexto) sea idempotente.
+ */
+export interface ApplyCaptureTriageInput {
+	captureId: string;
+	senseId: string | null;
+	/** `high_value` = ensure; `book_only`/`low_frequency` = retiro; `null` = des-confirmar (retiro). */
+	triageFinal: CaptureTriageFinal | null;
+	selection?: string;
+	sentence?: string | null;
+	gloss?: string | null;
+	itemReferencedByOtherCapture?: boolean;
+	learnerItemId?: string | null;
+}
+
+export interface AppliedCaptureTriage {
+	learnerItemId: string | null;
+	senseId: string | null;
+	created: boolean;
+	contextAdded: boolean;
+	removedItem: boolean;
+	removedContext: boolean;
 }
 
 /** H-205 PR3: resultado de evaluar un intento pending (idempotente). */
@@ -2058,6 +2114,85 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 	}
 
 	// -----------------------------------------------------------------------
+	// H-303 · contextos y triage de capturas
+	// -----------------------------------------------------------------------
+
+	function toSyncedContextView(context: LearnerContextRecord): SyncedContextView {
+		return {
+			id: context.id,
+			learnerItemId: context.learnerItemId,
+			kind: context.kind,
+			text: context.text,
+			source: context.source,
+			createdAt: context.createdAt.toISOString(),
+			serverSeq: context.serverSeq
+		};
+	}
+
+	/** H-303 pull: contextos con `server_seq > cursor` (solo del aprendiz). */
+	async function listChangedContextsSince(
+		learnerId: string,
+		options: { cursor: number; limit: number }
+	): Promise<SyncContextsDelta> {
+		const learner = assertLearnerId(learnerId);
+		const limit = Math.min(500, Math.max(1, Math.floor(options.limit)));
+		const cursor = Math.max(0, Math.floor(options.cursor));
+		const rows = await repository.listContextsSince(learner, cursor, limit + 1);
+		return {
+			contexts: rows.slice(0, limit).map(toSyncedContextView),
+			hasMore: rows.length > limit
+		};
+	}
+
+	/**
+	 * H-303 · aplica el triage confirmado de una captura (ensure o retiro) de
+	 * forma idempotente. `high_value`+sense: ítem existente del sense (no
+	 * duplica; contexto `book` solo si falta `(item, source)`) o ítem `captured`
+	 * `origin:'capture'` + `capture_id` + contexto. `book_only`/`low_frequency`/
+	 * `high_value` sin sense/`null` (des-confirmar): retira contexto
+	 * `source=captureId` y borra el ítem solo si lo creó esta captura, sigue
+	 * `captured`, sin intentos y sin otra captura/contexto. Devuelve `senseId` =
+	 * sense real del ítem devuelto.
+	 */
+	async function applyCaptureTriage(
+		learnerId: string,
+		input: ApplyCaptureTriageInput
+	): Promise<AppliedCaptureTriage> {
+		const learner = assertLearnerId(learnerId);
+		if (!input || typeof input !== 'object') throw new LearnerRuleError('invalid_capture');
+		const captureId = typeof input.captureId === 'string' ? input.captureId.trim() : '';
+		if (!UUID_PATTERN.test(captureId)) throw new LearnerRuleError('invalid_capture');
+		if (input.triageFinal !== null && !isCaptureTriageFinal(input.triageFinal)) {
+			throw new LearnerRuleError('invalid_triage');
+		}
+		let senseId: string | null = null;
+		if (input.senseId !== null && input.senseId !== undefined) {
+			const candidate = typeof input.senseId === 'string' ? input.senseId.trim() : '';
+			if (!UUID_PATTERN.test(candidate)) throw new LearnerRuleError('invalid_target');
+			senseId = candidate;
+		}
+		let learnerItemIdHint: string | null = null;
+		if (input.learnerItemId !== null && input.learnerItemId !== undefined) {
+			const candidate =
+				typeof input.learnerItemId === 'string' ? input.learnerItemId.trim() : '';
+			if (!UUID_PATTERN.test(candidate)) throw new LearnerRuleError('invalid_target');
+			learnerItemIdHint = candidate;
+		}
+		const at = now();
+		return await repository.applyCaptureTriage(learner, {
+			captureId,
+			senseId,
+			triageFinal: input.triageFinal,
+			contextText: truncateBookContextText(input.sentence ?? null),
+			itemReferencedByOtherCapture: input.itemReferencedByOtherCapture === true,
+			learnerItemIdHint,
+			at,
+			newItemId: ids.v7(at),
+			newContextId: ids.v7(at)
+		});
+	}
+
+	// -----------------------------------------------------------------------
 	// H-205 PR3 · pending evaluation y preview de outcomes offline
 	// -----------------------------------------------------------------------
 
@@ -2310,6 +2445,9 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		applySyncFirstEncounter,
 		listChangedItemsSince,
 		listChangedAttemptsSince,
+		// H-303 · contextos y triage de capturas
+		applyCaptureTriage,
+		listChangedContextsSince,
 		// H-205 PR3 · pending evaluation y preview de outcomes offline
 		listPendingEvaluationAttempts,
 		applyEvaluatedAttempt,

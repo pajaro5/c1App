@@ -90,11 +90,41 @@ workflow_dispatch (manual; un push a main no despliega)
   y la glosa (`POST /api/v1/reading/gloss`) son sin LLM; el pasaje y `sentence`
   son privados del learner (ADR-010; `sentence` solo en su pull/API). Las
   capturas se sincronizan por `capture.created`/`capture.updated` y `captures`
-  en el pull; al sincronizar se calculan `lemma/zipf/gloss` C-11. Triage y
-  propuesta de chunk son H-303 (hook: `triage_*`/`proposed_chunk` null).
+  en el pull; al sincronizar se calculan `lemma/zipf/gloss` C-11. El triage
+  determinista y la propuesta de chunk son H-303 (ver bullet siguiente).
   Limpieza/borrado: borrar capturas antes que capítulos/libros (FK sin cascade).
   Atribución visible: wordfreq 3.1.1 CC BY-SA 4.0; Open English WordNet 2026
   CC BY 4.0 (`content/reference/README.md`).
+- **Triage y propuesta de chunk (H-303):** migración `0014_capture_triage`
+  (content: `captures.triage_reason` + `lexical_items.origin` default `list`/
+  `capture`) y `0015_contexts` (learner: `learner.contexts` +
+  `learner_items.capture_id`; auth), aplicadas por el `migrate` del deploy;
+  sin seed ni variables nuevas. El deploy hereda `AI_MODE` (por defecto
+  `fake`): con `AI_MODE=fake` el `ChunkProposer` es un **fake determinista
+  sin red** (multi-palabra 2–8 → selección normalizada; una palabra dentro de
+  un chunk PHaVE/C-07 detectado en la frase → ese chunk; si no, null); con
+  `AI_MODE=real` es **no-op hasta H-410** (el LLM no está cableado en H-303).
+  La propuesta exige `llm_transfer` activo (guard de auth) y timeout 2 s sin
+  reintento; sin consentimiento/error → sin propuesta. El triage
+  (`triage-v1`: Zipf 3,5/2,5; C1+ por Reading ≥180 o global; C-07/PHaVE/
+  `lexical_items origin=list`; `overloadHighValuePerChapter=15` constante) se
+  calcula al crear/sincronizar; offline solo deja `triage_suggested` (sin
+  `triage_final` ni ítem). El ítem `captured` + contexto `book` (`source=
+  captureId`, `text ≤400` por palabra) los crea **learner** vía gateway
+  content→learner (`applyCaptureTriage`, sin outbox, idempotente) **al
+  confirmar** `high_value`; las no-PHaVE crean/reutilizan `lexical_items`
+  `origin='capture'` + `lexical_senses` runtime (definición=glosa C-11, sin
+  frase; se conservan en re-triage y no cuentan como núcleo). C-07 `high_value`
+  de marco queda `triaged` sin ítem hasta H-305. RN-14 cuenta
+  `triage_final='high_value'` confirmadas: aviso no bloqueante al confirmar
+  la 16.ª (`overloadWarning`/`chapterHighValueCount` derivados); cambiar a
+  book_only/low lo descuenta. Re-triage high→book/low borra el ítem solo si lo
+  creó la captura (`learner_items.capture_id`), está `captured`, sin intentos
+  ni otro contexto/captura que lo referencie; si no, lo conserva y retira solo
+  el contexto de la captura (la captura mantiene `learner_item_id`/`sense_id`
+  para el aviso de UI). `learner.contexts` entra en el pull del dueño (nunca
+  ajeno/admin/logs); `sentence`/contextos privados (ADR-010). Nota: el enlace
+  `learner_items.capture_id` es interno (no se expone). Sin tocar H-410.
 - **Aviso de privacidad (H-306/#231):** los textos viajan en la imagen
   (`content/legal/privacy-notice-v1{,.es}.md` como registro histórico y
   `privacy-notice-v2{,.es}.md` como **versión vigente**; `content:validate` pasa

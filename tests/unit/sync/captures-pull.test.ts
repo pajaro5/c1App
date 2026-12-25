@@ -145,3 +145,71 @@ describe('H-302 · pull de capturas en runSync', () => {
 		expect(store.pages).toHaveLength(0);
 	});
 });
+
+describe('H-303 · pull de contextos en runSync', () => {
+	const context = {
+		id: '01900000-0000-7000-8000-000000000501',
+		learnerItemId: '01900000-0000-7000-8000-000000000401',
+		kind: 'book' as const,
+		text: 'Frase privada del dueño.',
+		source: '01900000-0000-7000-8000-000000000101',
+		createdAt: '2026-12-24T17:00:00.000Z',
+		serverSeq: 9
+	};
+
+	it('pull con contexts: se aplica la página, se cuenta en pulled y se entrega al store', async () => {
+		const store = new MemoryStore();
+		const fetchFn: typeof fetch = async (input) => {
+			const url = fetchUrl(input);
+			if (url.startsWith('/api/v1/sync/pull')) {
+				return json({ ...page(), contexts: [context] });
+			}
+			return json({ results: [], serverTime: '2026-12-24T17:00:00.000Z' });
+		};
+		const result = await runSync({ store, fetch: fetchFn, online: true, now: () => 1 });
+		expect(result).toMatchObject({ kind: 'synced', pushed: 0, pulled: 1, cursor: 7 });
+		expect(store.pages).toHaveLength(1);
+		expect(store.pages[0]!.contexts).toEqual([context]);
+	});
+
+	it('servidor previo sin contexts: la página es válida y pulled no cuenta contextos', async () => {
+		const store = new MemoryStore();
+		const fetchFn: typeof fetch = async (input) => {
+			const url = fetchUrl(input);
+			if (url.startsWith('/api/v1/sync/pull')) {
+				return json({ ...page({ cursor: 3 }), learnerItems: [{ id: 'i1', serverSeq: 3 }] });
+			}
+			return json({ results: [], serverTime: '2026-12-24T17:00:00.000Z' });
+		};
+		const result = await runSync({ store, fetch: fetchFn, online: true, now: () => 1 });
+		expect(result).toMatchObject({ kind: 'synced', pushed: 0, pulled: 1, cursor: 3 });
+		expect(store.pages[0]!.contexts).toBeUndefined();
+	});
+
+	it('contexts mal formado (no array) → retry server sin aplicar la página', async () => {
+		const store = new MemoryStore();
+		const fetchFn: typeof fetch = async (input) => {
+			const url = fetchUrl(input);
+			if (url.startsWith('/api/v1/sync/pull')) {
+				return json({ ...page(), contexts: 'no-es-array' });
+			}
+			return json({ results: [], serverTime: '2026-12-24T17:00:00.000Z' });
+		};
+		const result = await runSync({ store, fetch: fetchFn, online: true, now: () => 1 });
+		expect(result).toMatchObject({ kind: 'retry', error: 'server', pending: 0 });
+		expect(store.pages).toHaveLength(0);
+	});
+
+	it('captures + contexts en la misma página: pulled cuenta ambos', async () => {
+		const store = new MemoryStore();
+		const fetchFn: typeof fetch = async (input) => {
+			const url = fetchUrl(input);
+			if (url.startsWith('/api/v1/sync/pull')) {
+				return json({ ...page(), captures: [capture()], contexts: [context] });
+			}
+			return json({ results: [], serverTime: '2026-12-24T17:00:00.000Z' });
+		};
+		const result = await runSync({ store, fetch: fetchFn, online: true, now: () => 1 });
+		expect(result).toMatchObject({ kind: 'synced', pushed: 0, pulled: 2, cursor: 7 });
+	});
+});

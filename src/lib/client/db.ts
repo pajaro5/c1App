@@ -18,6 +18,7 @@ import {
   type OutboxMutation,
   type RejectedAnswer,
   type SyncAttemptRecord,
+  type SyncContextRecord,
   type SyncLearnerItemRecord,
   type SyncPlanRecord,
   type SyncPullPage,
@@ -33,6 +34,7 @@ import {
   buildCaptureCreatedPayload,
   buildCaptureUpdatePayload,
   localCaptureFromDraft,
+  reconcileCaptureContexts,
   validateCaptureDraft,
   validateCaptureUpdateFields,
   type CaptureChannel,
@@ -41,8 +43,12 @@ import {
 } from './captures-core';
 
 export const USER_DB_PREFIX = 'c1app-';
-/** v2 (H-302): añade la tabla `captures` (v1 no se edita). */
-export const USER_DB_VERSION = 2;
+/**
+ * v2 (H-302): añade `captures`; v3 (H-303): añade `contexts`. Las versiones
+ * anteriores no se editan; una base v2 existente migra a v3 añadiendo la tabla
+ * sin perder captures/outbox/rechazados.
+ */
+export const USER_DB_VERSION = 3;
 export const META_DB_NAME = 'c1app-meta';
 /** Ventana de sesión sin conexión (pwa-seguridad.md §3; RN-58). */
 export const OFFLINE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -87,6 +93,8 @@ interface UserDatabase extends Dexie {
   syncState: Table<SyncStateRecord, string>;
   /** H-302: capturas del lector (propias; incluye `sentence` privada del dueño). */
   captures: Table<SyncCaptureRecord, string>;
+  /** H-303: contextos propios (delta por cursor; `book` privado del dueño). */
+  contexts: Table<SyncContextRecord, string>;
 }
 
 const userDbs = new Map<string, UserDatabase>();
@@ -132,8 +140,13 @@ function createUserDatabase(name: string): UserDatabase {
     syncState: 'id'
   });
   // v2 (H-302): capturas del lector (se indexan por capítulo y serverSeq).
-  db.version(USER_DB_VERSION).stores({
+  db.version(2).stores({
     captures: 'id, chapterId, serverSeq'
+  });
+  // v3 (H-303): contextos propios (por ítem y serverSeq). Sin pérdida de datos:
+  // Dexie añade la tabla al abrir una base v2 existente.
+  db.version(3).stores({
+    contexts: 'id, learnerItemId, serverSeq'
   });
   return db;
 }
@@ -710,6 +723,33 @@ export async function saveLocalCapture(
   await getUserDb(id).captures.put(plainClone(capture));
 }
 
+/** H-303: contextos locales del usuario (orden por `serverSeq`/creación). */
+export async function listLocalContexts(userId?: string): Promise<SyncContextRecord[]> {
+  const id = await resolveUserId(userId);
+  if (!id || !hasIndexedDb()) return [];
+  const rows = await getUserDb(id).contexts.toArray();
+  return rows.sort((a, b) => {
+    const sa = typeof a.serverSeq === 'number' ? a.serverSeq : 0;
+    const sb = typeof b.serverSeq === 'number' ? b.serverSeq : 0;
+    if (sa !== sb) return sa - sb;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+/** H-303: contextos locales de un `LearnerItem` (p. ej. `book` para H-304). */
+export async function listItemContexts(
+  learnerItemId: string,
+  userId?: string
+): Promise<SyncContextRecord[]> {
+  const id = await resolveUserId(userId);
+  if (!id || !hasIndexedDb()) return [];
+  const rows = await getUserDb(id).contexts.where('learnerItemId').equals(learnerItemId).toArray();
+  return rows.sort((a, b) => {
+    if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+    return a.id.localeCompare(b.id);
+  });
+}
+
 /** Implementación Dexie de `SyncStore` para el motor (`sync-core.runSync`). */
 export function createDexieSyncStore(userId: string): SyncStore {
   const db = getUserDb(userId);
@@ -747,15 +787,58 @@ export function createDexieSyncStore(userId: string): SyncStore {
     async applyPullPage(page: SyncPullPage) {
       await db.transaction(
         'rw',
-        [db.learnerItems, db.attempts, db.plans, db.captures, db.estimates, db.content, db.syncState],
+        [
+          db.learnerItems,
+          db.attempts,
+          db.plans,
+          db.captures,
+          db.contexts,
+          db.estimates,
+          db.content,
+          db.syncState
+        ],
         async () => {
           if (page.learnerItems.length > 0) await db.learnerItems.bulkPut(page.learnerItems);
           if (page.attempts.length > 0) await db.attempts.bulkPut(page.attempts);
           if (page.plans.length > 0) await db.plans.bulkPut(page.plans);
           // H-302: el servidor manda; la captura creada offline (mismo id) recibe
           // aquí su glosa/triage y `serverSeq`.
+          //
+          // H-303 (aprobado A): `contexts` es delta por cursor sin tombstones; los
+          // borrados se reconcilian con la captura actualizada:
+          // - `learnerItemId` local X → null: el ítem X se borró por re-triage
+          //   (prístino); fuera el ítem local y TODOS sus contexts.
+          // - captura que deja de ser `high_value` con sense (book_only /
+          //   low_frequency / high sin sense) e ítem conservado: fuera solo el
+          //   context `source=captureId` (si el ítem se borró, ya cayó arriba).
+          // - `high_value` + sense + ítem: el context llega en el delta y se
+          //   conserva; un context nuevo/actualizado se aplica por `bulkPut`.
           if (page.captures && page.captures.length > 0) {
+            if (page.contexts !== undefined) {
+              for (const capture of page.captures) {
+                const previous = await db.captures.get(capture.id);
+                const reconciliation = reconcileCaptureContexts(previous, capture);
+                if (reconciliation.deleteItemId) {
+                  await db.learnerItems.delete(reconciliation.deleteItemId);
+                  await db.contexts
+                    .where('learnerItemId')
+                    .equals(reconciliation.deleteItemId)
+                    .delete();
+                }
+                if (reconciliation.removeSourceContextCaptureId) {
+                  const stale = await db.contexts
+                    .where('source')
+                    .equals(reconciliation.removeSourceContextCaptureId)
+                    .toArray();
+                  if (stale.length > 0) await db.contexts.bulkDelete(stale.map((row) => row.id));
+                }
+              }
+            }
             await db.captures.bulkPut(page.captures);
+          }
+          // H-303: contexts propios (delta por cursor; `book` privado del dueño).
+          if (page.contexts !== undefined && page.contexts.length > 0) {
+            await db.contexts.bulkPut(page.contexts);
           }
           await db.estimates.put({ id: 'current', value: page.estimates ?? null });
           await db.content.put({ id: 'current', version: page.contentVersion ?? null });
