@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.52` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.51` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.50` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.49` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
@@ -55,6 +56,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.52 (2026-12-25)
+
+**Qué cambió:** **H-401 (task-113)**, contrato del bloque 2 de la evaluación inicial, sin código. Nuevo `specs/placement.md` v0.1: C-02 existente **partes 1–5 (UoE 1–4 + Reading 5)**; **Reading 7 no está en C-02 y no se sirve/inventa** (fuera de H-401; card corregida); `/app/placement/stage2` una parte a la vez (`?/save`/`?/pause`, 303 a Listening, sin “Block 2 saved.”, sin score/timer/review); `/app/placement/listening` (`?/play` atómico 2/extracto en `placement_sessions.result`, 3.ª 409 `no_plays_left`, `?/answer`, `?/submit`, sin transcripción/velocidad en bloque); review en misma ruta (`data-state="review"`, `Block 2 saved.`, transcripción, velocidad 0.75/1/1.25, respuestas read-only, `#placement-continue-block3` → `/app/placement/writing`, H-402); hub `/app` con `nextStep` `stage2|listening|block3` y `#placement-block2-cta`; **sin migración**: `placement_sessions` block 2 `result` JSON `placement-block2-v1`, `stage2_route` easy/hard (RN-44), `in_progress→completed`, observaciones Stage2 σ9/Listening σ12 + estimaciones/CU-59 idempotentes sin mostrar score (H-404 fuera); content sin archivos (`validate` 80), loader en assessment; H-402–404/Speaking/H-613/H-504 fuera. `backlog-mvp` H-401 y `README`.
+
+**Qué revisar:** H-401 antes de cerrarlo (auth/ui/qa/content): `placement.md` §1–6, IDs/acciones/copys, contador de reproducciones, review, hub y cálculo idempotente sin UI de score; Reading 7 fuera; sin migración.
 
 ## docs-v0.8.51 (2026-12-25)
 
