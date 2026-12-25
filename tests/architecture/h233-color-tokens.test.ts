@@ -41,9 +41,16 @@ function cssTokens(css: string): Map<string, string> {
   return tokens;
 }
 
-/** Pares `--token` → `#hex` de la tabla de §2.1 (columna Token | Valor). */
+/**
+ * Pares `--token` → `#hex` de §2.1:
+ * - tabla base: `| \`--color-x\` | \`#hex\` | uso | contraste |`
+ * - tabla de destrezas: `| reading | #0060C4 | #FFFFFF | #0060C4 | #E6F1FD |`
+ *   (columnas: relleno, -on, -strong, -soft; los nombres de token están en la
+ *   cabecera, no en cada fila).
+ */
 function documentedTokens(markdown: string): Map<string, string> {
   const tokens = new Map<string, string>();
+  const skills = new Set(['reading', 'uoe', 'writing', 'listening', 'speaking']);
   for (const line of markdown.split(/\r?\n/)) {
     if (!line.startsWith('|')) continue;
     const cells = line
@@ -53,7 +60,18 @@ function documentedTokens(markdown: string): Map<string, string> {
     if (cells.length < 2) continue;
     const name = /^`(--(?:color|skill)-[a-z0-9-]+)`$/.exec(cells[0] ?? '')?.[1];
     const value = /^`(#[0-9a-fA-F]{3,8})`$/.exec(cells[1] ?? '')?.[1];
-    if (name && value) tokens.set(name, value.toLowerCase());
+    if (name && value) {
+      tokens.set(name, value.toLowerCase());
+      continue;
+    }
+    const skill = (cells[0] ?? '').replace(/`/g, '').trim();
+    if (skills.has(skill) && cells.length >= 5) {
+      const suffixes = ['', '-on', '-strong', '-soft'];
+      suffixes.forEach((suffix, index) => {
+        const hex = /^`?(#[0-9a-fA-F]{3,8})`?$/.exec(cells[index + 1] ?? '')?.[1];
+        if (hex) tokens.set(`--skill-${skill}${suffix}`, hex.toLowerCase());
+      });
+    }
   }
   return tokens;
 }
@@ -126,10 +144,14 @@ describe('#233 · tokens de color, contraste y sin colores sueltos', () => {
     for (const [name, value] of documented) {
       expect(tokens.get(name), `${name} en app.css`).toBe(value);
     }
-    expect(tokens.get('--dashboard-max')).toBe('80rem');
-    expect(tokens.get('--sidebar-learner')).toBe('14rem');
-    expect(tokens.get('--rail-width')).toBe('20rem');
-    expect(tokens.get('--sidebar-width')).toBe('16rem');
+    // Tokens de escritorio (no son colores): shell 80rem, sidebar 14rem, rail
+    // 20rem, admin 16rem (design-system v0.3 §4.1/§4.2/§4.4).
+    const layoutToken = (name: string): string | undefined =>
+      new RegExp(`--${name}\\s*:\\s*([^;]+);`).exec(css)?.[1]?.trim();
+    expect(layoutToken('dashboard-max')).toBe('80rem');
+    expect(layoutToken('sidebar-learner')).toBe('14rem');
+    expect(layoutToken('rail-width')).toBe('20rem');
+    expect(layoutToken('sidebar-width')).toBe('16rem');
   });
 
   it('contraste WCAG de los pares documentados (texto ≥4.5, borde de control ≥3, destrezas ≥4.5)', () => {
