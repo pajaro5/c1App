@@ -822,7 +822,7 @@ Escenario: Tope de voz
 
 **H-411 · Evaluar producción con rúbrica (asíncrono)** · L
 Como estudiante, quiero bandas por criterio con evidencia citada de mi texto, para saber qué hice bien y qué mejorar.
-- CU: CU-16 · ADR-004, ADR-041 · Spec: `docs/specs/evaluacion.md` (v0.8.45) · `ExamTarget`: Writing · Dependencias: H-410, C-04
+- CU: CU-16 · ADR-004, ADR-041 · Spec: `docs/specs/evaluacion.md` (v0.8.50; §12) · `ExamTarget`: Writing · Dependencias: H-410, C-04
 ```gherkin
 Escenario: Respuesta inválida
   Dado que el LLM devuelve un JSON que no cumple el esquema dos veces
@@ -859,7 +859,33 @@ Escenario: Tercera corrida y baja confianza (tutor-ia.md §5, v0.8.44)
   Cuando se evalúa
   Entonces se hace una tercera corrida y la banda final es la mediana de las tres
   Y si las tres siguen dispersas, la evaluación se marca "Low confidence" y cuenta con σ 15
+
+Escenario: Entrega Writing y evaluación asíncrona (H-411, docs-v0.8.50)
+  Cuando el estudiante escribe en /app/writing la consigna PW-1 (150–180 palabras) y envía con attemptId
+  Entonces se guarda el Attempt "writing" y la evaluación queda "queued"
+  Y es redirigido a /app/result/[evaluationId]; el load no llama al LLM
+  Y con el worker (pnpm worker -- --writing-evaluations --once) pasa a "completed"
+
+Escenario: Autoevaluación oculta el feedback (H-411)
+  Dado una evaluación completed sin self_assessment
+  Cuando el estudiante abre /app/result/[id]
+  Entonces el HTML, el DOM y __data.json no contienen bandas, citas, strength, mejoras ni Low confidence
+  Y elige 0–5 por criterio con ?/self-assessment; después ve self y IA lado a lado
+  Y no puede cambiarla (self_assessment_locked si envía otras)
+
+Escenario: Pending con reintento (H-411)
+  Dado que el LLM devuelve JSON inválido dos veces o el proveedor cae
+  Cuando termina la evaluación
+  Entonces queda "pending", sin bandas, con aviso y "Try again"
+  Y ?/retry-evaluation la reencola sin llamar al LLM en la acción
+
+Escenario: Low confidence por calibración o dispersión (H-411)
+  Dado que la calibración H-410 no está aprobada o las tres corridas siguen dispersas
+  Cuando se muestra el feedback
+  Entonces aparece "Low confidence" y σ 15 (data-low-confidence-source calibration|dispersion|both)
+  Y si no, solo "AI evaluation · not an official score" con σ 10
 ```
+- **Notas H-411 (docs-v0.8.50, task-103/#213; ver `evaluacion.md` §12):** entrada mínima `/app/writing` (`WritingSubmit`, PW-1, 150–180 palabras, sin timer) `?/submit` con `attemptId`+`text` → Attempt `writing` + evaluation `queued` → 303 `/app/result/[evaluationId]`; H-401–H-404/H-412/H-504 fuera; H-402 reutiliza el servicio. Job `writing-evaluation`, worker `pnpm worker -- --writing-evaluations --once`, load nunca LLM; 2 corridas (cada una 1 reintento), 3.ª si diff ≥2, pending si inválido 2×/proveedor caído; `?/retry-evaluation`; autoevaluación 0–5 **inmutable** y el servidor **oculta todo feedback IA** (load/HTML/`__data.json`) hasta `?/self-assessment`; evidencia `{quote,note,start,end}` UTF-16, cita inválida se descarta, criterio sin citas → banda omitida/`partial`; `strength` inválido → null/partial; mejoras 0–2 (se recortan a 2; inválidas o que copian 6+ palabras se descartan); "Why this band?" descriptor de banda descrita ≤ banda (4→3, 2→1, 0→zero), `nextStep` de esa banda (0→next_step de 1), citas/reason; Low confidence = calibración H-410 **o** dispersión, σ 15/10; **"I disagree" fuera (H-413)**; migración **0021** `assessment.evaluations` (+`task_ref`, `self_assessment_at`; sin `challenges`), 0019/0020 intactas; texto solo dueño; `#result-*`/`#feedback-*`/data-* y copys en §12.5; content sin prompt nuevo (`writing-feedback-v1`, `validateWritingOutput`/`writingFeedback`), auth persiste/worker; fake/HTTP falso sin clave.
 - **Notas (v0.8.44, ADR-041):** la evaluación IA es definitiva y no espera a ningún tutor; no se reactiva `ADR-020` ni "el tutor manda". La confianza baja viene de la dispersión entre corridas o de una calibración no aprobada (`tutor-ia.md` §5, `evaluacion.md` §6.2). El panel IA (RN-93, CU-25a) es la vía de impugnación de H-613, no una revisión automática de CU-16.
 
 **H-401 · Bloque 2: etapa 2 y Listening** · M
