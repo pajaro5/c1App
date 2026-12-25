@@ -51,7 +51,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 ## docs-v0.8.44 (2026-12-24)
 
-**Qué cambió:** auditoría #224. Casos de uso v0.8.23 sin tutor humano en lo vigente (actores, diagramas, catálogo, CU-51, CU-56, CU-60); R-03: la captura queda en `captured` y el dominio sigue `specs/srs.md`; el panel IA es **RN-93** (RN-54 queda anulada). `llm.md`, `voz.md`, `evaluacion.md` y `plan.md` sin restos normativos del tutor. `CLAUDE.md`: `tutor-ia.md` y `reparto-papeles.md` mandan sobre cualquier texto con tutor humano. Nuevo **C-11** (Zipf y WordNet) del que dependen H-302 y H-303. Textos `content/legal/privacy-notice-v2*` (aún no activos).
+**Qué cambió:** auditoría #224. Casos de uso v0.8.23 sin tutor humano en lo vigente (actores, diagramas, catálogo, CU-51, CU-56, CU-60); R-03: la captura queda en `captured` y el dominio sigue `specs/srs.md`; el panel IA es **RN-93** (RN-54 queda anulada). `llm.md`, `voz.md`, `evaluacion.md` y `plan.md` sin restos normativos del tutor. `CLAUDE.md`: `tutor-ia.md` y `reparto-papeles.md` mandan sobre cualquier texto con tutor humano. Nuevo **C-11** (Zipf y WordNet) del que dependen H-302 y H-303. Textos `docs/legal/privacy-notice-v2*` (aún no activos; al activarlos pasan a `content/legal/`).
 
 **Qué revisar:** H-302, H-410 y H-411 (casos de uso y reglas); activar el aviso v2 en el código.
 
