@@ -1,6 +1,6 @@
 # Especificación: captura, triage, propuesta de chunk y primer encuentro (P0-28)
 
-**Tarjeta:** P0-28 (#60) · **Casos de uso:** CU-29, CU-30, CU-30a, CU-30b, CU-31, CU-45 · **Historias:** H-207 (R1), H-302 a H-305 (R2) · **Estado:** v1.2 (2026-12-24; H-303/task-84: reglas 2 y 4, RN-14, acepción runtime, creación al confirmar, offline solo sugerido, contexts en pull)
+**Tarjeta:** P0-28 (#60) · **Casos de uso:** CU-29, CU-30, CU-30a, CU-30b, CU-31, CU-45 · **Historias:** H-207 (R1), H-302 a H-305 (R2) · **Estado:** v1.3 (2026-12-24; H-303/task-84: reglas 2 y 4, RN-14, acepción runtime, creación al confirmar, offline solo sugerido, contexts en pull, `ChunkProposer` fake con `AI_MODE=fake`)
 **Relacionado:** `specs/srs.md` §5.5 (primer encuentro desde R1), `specs/ontologia.md` (LexicalItem, acepciones), `specs/llm.md` (DeepSeek, RN-69), `specs/voz.md` (TTS), propuesta §9.3 y §9A.
 
 > **[Pablo]** marca lo que decidió Pablo. **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
@@ -86,7 +86,7 @@ Se ignoran las palabras de función (determinantes, preposiciones, pronombres, c
 
 ### 4.3 Propuesta de chunk (CU-30a)
 
-- **H-303** define el puerto `ChunkProposer`. Hasta H-410 el adaptador es **no-op/fake** (no llama a la red): no hay propuesta real en R2; H-410 cablea el LLM (ver §8). El contrato queda listo y se prueba con un fake inyectado.
+- **H-303** define el puerto `ChunkProposer`. **Con `AI_MODE=fake` (dev, CI y e2e)** el adaptador fake es determinista y **no llama a la red**: si la selección es multi-palabra (2–8) y contiene el lema, propone la **selección normalizada**; si es de una palabra y la frase contiene un chunk PHaVE/C-07 detectado por H-302 (`findReaderChunks`) que incluye esa palabra, propone ese chunk; si no, `null`. Así el e2e de QA prueba propuesta + aceptar/rechazar sin LLM y sin fixture en BD. **Con `AI_MODE=real`, hasta H-410 el adaptador es no-op** (no hay propuesta real; H-410 cablea el LLM; ver §8). No hay variable `CAPTURE_CHUNK_PROPOSER` ni otro flag: el modo lo decide `AI_MODE`, como en el resto de adaptadores. Las propuestas del fake son triviales y solo validan el contrato/UI; no simulan un LLM.
 - Con LLM (cuando H-410 lo cablee): el LLM recibe **solo la frase y la selección**; nunca el título, el capítulo, el lema del estudiante ni otro dato. Es una llamada **síncrona** dentro de la petición de captura, con **timeout corto de 2 s**, **sin reintento** y sin bloquear la captura. Devuelve en JSON el chunk mínimo que contiene la palabra, en forma canónica: *"may the odds be ever in your favour"* → `the odds are in someone's favour`.
 - Validación de la respuesta:
   - el chunk contiene el lema de la selección;
@@ -192,7 +192,7 @@ La glosa, la propuesta de chunk y las fichas de captura (H-302, H-303) son de la
 - Se adelanta **la conexión** del adaptador de DeepSeek (H-410, primera parte: gateway, minimización, JSON y presupuesto) a la **iteración 3**.
 - La **calibración con anclas** (H-410, segunda parte) sigue en la 4, porque solo afecta a las bandas de evaluación **[Pablo]** (2026-12-23). Las anclas ya las calificó la IA (docs-v0.8.36); Pablo no califica anclas (ADR-042).
 - C-08 se redacta con el script en la iteración 1. No depende del adaptador de la app.
-- **H-303 (v0.8.47):** el puerto `ChunkProposer` se implementa con un adaptador no-op/fake; H-303 **no toca H-410**. Cuando H-410 cablee el LLM, la propuesta se hará síncrona, con timeout de 2 s y sin reintento; si falla, la captura sigue sin propuesta. No hay outbox para la propuesta de chunk ni para el triage: el gateway content→learner es una llamada de aplicación idempotente (ver §4.2).
+- **H-303 (v0.8.47):** el puerto `ChunkProposer` usa el adaptador **fake determinista con `AI_MODE=fake`** (multi-palabra → selección normalizada; una palabra dentro de un chunk PHaVE/C-07 detectado → ese chunk; si no, `null`) y **no-op con `AI_MODE=real` hasta H-410**; H-303 **no toca H-410**. Cuando H-410 cablee el LLM, la propuesta se hará síncrona, con timeout de 2 s y sin reintento; si falla, la captura sigue sin propuesta. No hay outbox para la propuesta de chunk ni para el triage: el gateway content→learner es una llamada de aplicación idempotente (ver §4.2).
 
 ## 9. Datos
 
