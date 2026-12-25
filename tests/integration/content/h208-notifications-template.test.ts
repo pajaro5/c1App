@@ -6,7 +6,7 @@
  * por invariantes, no por literales).
  *
  * Cubre:
- * - `content:validate` real = 24 archivos (18 + N-L1 + weekly-review + 4 legales H-306/#231: v1 registro + v2 vigente);
+ * - `content:validate` real = 27 archivos (18 + N-L1 + weekly-review + 4 legales H-306/#231: v1 registro + v2 vigente + 3 C-07);
  * - N-L1: `template`, `version`, `status`, `source`, `channels: [app, push]`,
  *   `variables: {}`, título ≤ 60, cuerpo ≤ 180, acción con href `/app/…` y
  *   label ≤ 24; in-app y push usan los mismos textos;
@@ -106,6 +106,21 @@ function copyValidatedContent(): string {
 		if (!/\.ya?ml$/.test(entry)) continue;
 		fs.copyFileSync(path.join(NOTIFICATIONS_DIR, entry), path.join(dir, 'notifications', entry));
 	}
+	// H-305: C-07 (marcos, estructuras y patrones).
+	fs.mkdirSync(path.join(dir, 'functions'), { recursive: true });
+	fs.mkdirSync(path.join(dir, 'grammar'), { recursive: true });
+	fs.copyFileSync(
+		path.join(CONTENT_DIR, 'functions', 'frames.yaml'),
+		path.join(dir, 'functions', 'frames.yaml')
+	);
+	fs.copyFileSync(
+		path.join(CONTENT_DIR, 'grammar', 'structures.yaml'),
+		path.join(dir, 'grammar', 'structures.yaml')
+	);
+	fs.copyFileSync(
+		path.join(CONTENT_DIR, 'grammar', 'patterns.yaml'),
+		path.join(dir, 'grammar', 'patterns.yaml')
+	);
 	return dir;
 }
 
@@ -131,10 +146,10 @@ function parsedStrings(value: unknown, out: string[] = []): string[] {
 }
 
 describe('H-208 · N-L1 actual', () => {
-	it('content:validate valida 24 archivos (incluye N-L1, weekly-review y los textos legales v1+v2) y N-L1 cumple el contrato', () => {
+	it('content:validate valida 27 archivos (incluye N-L1, weekly-review y los textos legales v1+v2) y N-L1 cumple el contrato', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(24);
+		expect(result.filesChecked).toHaveLength(27);
 		for (const file of [
 			'content/notifications/n-l1-reminder.yaml',
 			'content/notifications/weekly-review.yaml',
@@ -387,7 +402,8 @@ describe('H-208 · validador de notifications (fixtures)', () => {
 		fs.rmSync(path.join(dir, 'notifications'), { recursive: true, force: true });
 		const result = validateContentDir(dir);
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(18);
+		// 12 base + 6 bandas C-08 + 3 C-07 (sin notifications ni legales en la copia).
+		expect(result.filesChecked).toHaveLength(21);
 	});
 });
 

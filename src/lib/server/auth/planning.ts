@@ -27,6 +27,8 @@ import type {
 	PlanningAssessmentGateway,
 	PlanningAuditGateway,
 	PlanningEncounterCard,
+	PlanningFramesGateway,
+	PlanningLearnerGateway,
 	PlanningPhaveGateway,
 	PlanningProfileRecord
 } from '$lib/server/ports/planning';
@@ -150,7 +152,7 @@ const assessmentGateway: PlanningAssessmentGateway = {
 	}
 };
 
-const learnerGateway = {
+const learnerGateway: PlanningLearnerGateway = {
 	async getProfile(learnerId: string): Promise<PlanningProfileRecord> {
 		const profile = await getLearner().getProfileForLearner(learnerId);
 		return {
@@ -238,6 +240,38 @@ const learnerGateway = {
 			ids.add(attempt.learnerItemId);
 		}
 		return [...ids];
+	},
+	// H-305 · fin de capítulo / noticing C-07 / fallback
+	async listChapterFinishes(learnerId) {
+		return getLearner().listChapterFinishes(learnerId);
+	},
+	async finishChapter(learnerId, input) {
+		return getLearner().finishChapter(learnerId, input);
+	},
+	async seedNoticedC07(learnerId, input) {
+		return getLearner().seedNoticedC07(learnerId, [input], { now: input.now });
+	},
+	async listBookContextItemIds(learnerId) {
+		return getLearner().listBookContextItemIds(learnerId);
+	}
+};
+
+/**
+ * H-305: C-07 (content `getContent().c07`): catálogo + detección en el pasaje.
+ * Se resuelve en runtime; sin `c07` en content la app sigue en modo H-202/H-207.
+ */
+const framesGateway: PlanningFramesGateway = {
+	async catalog() {
+		const { getContentFramesGateway } = await import('../content-frames');
+		const gateway = getContentFramesGateway();
+		if (!gateway) throw new Error('planning: content.c07 no está disponible');
+		return gateway.catalog();
+	},
+	async detectInChapter(learnerId, chapterId) {
+		const { getContentFramesGateway } = await import('../content-frames');
+		const gateway = getContentFramesGateway();
+		if (!gateway) throw new Error('planning: content.c07 no está disponible');
+		return gateway.detectInChapter(learnerId, chapterId);
 	}
 };
 
@@ -400,6 +434,7 @@ export function getPlanning(): PlanningService {
 			assessment: assessmentGateway,
 			learner: learnerGateway,
 			phave: phaveGateway,
+			frames: framesGateway,
 			audit: auditGateway,
 			clock: { now: () => new Date() }
 		});

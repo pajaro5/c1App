@@ -1,0 +1,1 @@
+ALTER TABLE "content"."frame_details" ADD COLUMN "note" text;

@@ -10,7 +10,7 @@
  */
 import type { ContentService } from '../../content/application/content-service';
 import type { PracticeCard as ContentPracticeCard } from '../../../ports/content';
-import type { PracticeContentGateway } from '../../../ports/activities';
+import type { PracticeContentGateway, PracticeC07Item } from '../../../ports/activities';
 import type { PracticeCard } from '../domain/activity';
 
 function toPracticeCard(card: ContentPracticeCard): PracticeCard {
@@ -35,7 +35,7 @@ function toPracticeCard(card: ContentPracticeCard): PracticeCard {
 }
 
 export function createPracticeContentGateway(options: {
-	content: Pick<ContentService, 'phave'>;
+	content: Pick<ContentService, 'phave'> & { c07?: ContentService['c07'] };
 }): PracticeContentGateway {
 	let cardsPromise: Promise<readonly PracticeCard[]> | null = null;
 
@@ -64,6 +64,17 @@ export function createPracticeContentGateway(options: {
 		async findCardBySenseId(senseId) {
 			const card = await options.content.phave.findCardBySenseId(senseId);
 			return card ? toPracticeCard(card) : null;
+		},
+		// H-305 C-07: ítem MC de reconocimiento (marco/estructura); null → not_practicable.
+		async recognitionItem(input): Promise<PracticeC07Item | null> {
+			const c07 = options.content.c07;
+			if (!c07 || typeof c07.recognitionItem !== 'function') return null;
+			const item = await c07.recognitionItem({
+				itemType: input.itemType,
+				senseId: input.senseId ?? null,
+				structureId: input.structureId ?? null
+			});
+			return item ?? null;
 		}
 	};
 }

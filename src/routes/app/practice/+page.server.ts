@@ -143,6 +143,9 @@ export const load: PageServerLoad = async (event) => {
 			state: turn.masteryState,
 			track: turn.track,
 			attemptNumber: 1,
+			...(turn.itemType ? { itemType: turn.itemType } : {}),
+			...(turn.senseId !== null ? { senseId: turn.senseId } : {}),
+			...(turn.structureId ? { structureId: turn.structureId } : {}),
 			...(previous ? { previous } : {})
 		});
 	} catch (caught) {
@@ -301,7 +304,25 @@ export const actions: Actions = {
 				expected: outcome.feedback.expected,
 				explanation: outcome.feedback.explanation,
 				state: outcome.feedback.state,
-				movedUp: outcome.feedback.movedUp
+				movedUp: outcome.feedback.movedUp,
+				// H-305 C-07: feedback propio (solo tras responder; PHaVE no los manda).
+				...(outcome.feedback.example !== undefined ? { example: outcome.feedback.example } : {}),
+				...(outcome.feedback.note !== undefined ? { note: outcome.feedback.note } : {}),
+				...(outcome.feedback.commonError !== undefined
+					? { commonError: outcome.feedback.commonError }
+					: {}),
+				...(outcome.feedback.use !== undefined ? { use: outcome.feedback.use } : {}),
+				...(outcome.feedback.register !== undefined
+					? { register: outcome.feedback.register }
+					: {}),
+				...(outcome.feedback.name !== undefined ? { name: outcome.feedback.name } : {}),
+				...(outcome.feedback.pattern !== undefined
+					? { pattern: outcome.feedback.pattern }
+					: {}),
+				...(outcome.feedback.frame !== undefined ? { frame: outcome.feedback.frame } : {}),
+				...(outcome.feedback.itemType !== undefined
+					? { itemType: outcome.feedback.itemType }
+					: {})
 			}
 		};
 	},

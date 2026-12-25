@@ -20,7 +20,11 @@ export type ActivityKind =
   | 'drag_words'
   | 'multiple_choice'
   | 'fill_blanks'
-  | 'write_definition';
+  | 'write_definition'
+  /** H-305 · turno nuevo C-07: MC de 4 marcos (sin C-08/PHaVE). */
+  | 'frame_recognition'
+  /** H-305 · turno nuevo C-07: MC de 4 ejemplos de estructura. */
+  | 'structure_recognition';
 
 export interface ActivityExamTarget {
   examPart?: string;
@@ -38,6 +42,10 @@ export interface ActivityItem {
   itemId?: string | null;
   /** Card/sense de PHaVE (p. ej. PHV-xxx-y; no es una clave; para e2e). */
   cardId?: string | null;
+  /** H-305 · C-07: `frame`/`structure`; `cardId` es null (no hay C-08). */
+  itemType?: 'frame' | 'structure' | null;
+  /** H-305 · C-07: `frameId` (`fr-…`) o `structureCode`; no es la respuesta. */
+  c07Id?: string | null;
   kind?: ActivityKind;
   family?: string | null;
   state?: MasteryState | null;
@@ -69,6 +77,18 @@ export interface ActivityFeedback {
   expected?: string | null;
   /** Explicación/definición; solo después de enviar. */
   explanation?: string | null;
+  /**
+   * H-305 · feedback C-07 (solo después de enviar): ejemplo de otro tema,
+   * `note` (marco) / `common_error` (estructura), `use`/`register` y, para
+   * estructura, `name`/`pattern`. `expected` es la opción correcta.
+   */
+  example?: string | null;
+  note?: string | null;
+  use?: string[] | string | null;
+  register?: string[] | string | null;
+  commonError?: string | null;
+  name?: string | null;
+  pattern?: string | null;
   state?: string;
   movedUp?: boolean;
   /**

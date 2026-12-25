@@ -172,9 +172,76 @@ y puede quedar por debajo del total mostrado en la sesión. Es coherente con
 (b) diferir al día siguiente las tarjetas productivas creadas hoy (cambia
 cola/vectores). No se hace en este hito (sin 0008 ni cambios de cola).
 
+## H-305 · marcos y estructuras C-07 (seeding, noticing, RN-93/RN-01, Spot it)
+
+Referencias: `funciones-estructuras.md` §2–6/§7; `srs.md` §5.3; RN-01/RN-93/RN-94;
+`modelo-datos` §3.3; ADR-010. Content importa C-07 (`0016`, `0018`; `getContent().c07`:
+`catalog`, `detectInChapter`, `recognitionItem`) y es dueño de `frame_details`/
+`grammar_structures`/`lexical_items kind='frame'`; planning/auth no leen tablas
+de content (`content-frames.ts` es el adaptador app root; sin `c07` la cola
+sigue en modo H-202/H-207).
+
+- **Ítems**: marcos = `learner_items.sense_id` (acepción del marco); estructuras =
+  `structure_id`; `origin='core'`; `mastery_state='noticed'`; `productive_fsrs=null`;
+  `receptive_fsrs` = tarjeta FSRS **nueva** (`reps=0`; no es repaso vencido ni
+  due mañana de repaso); `capture_id=null`; nunca `produced_*` en H-305. No hay
+  columnas nuevas en `learner_items`. El `noticed` C-07 con `reps=0` se excluye
+  del repaso (`QueueItemInput.c07New`) y entra por `newItems`.
+- **Fin de capítulo / noticing** (`completeChapter(learnerId, chapterId, {now?})`;
+  `POST /api/v1/reading/chapters/[chapterId]/finish`): content detecta marcos en
+  el pasaje (solo dueño; `detectInChapter` null → `chapter_not_found` → 404).
+  Se filtran **desbloqueados y sin sembrar**: sin `LearnerItem` para el sense y
+  RN-93 (ola 1; ola 2 solo si los 2 marcos de ola 1 de la función están en
+  `produced_free`/`transferred`). **Todos los elegibles** se notician (sin tope
+  de admisión; sin FirstEncounter): `noticed` + contexto `book` (`text`=frase
+  ≤400 en límite de palabra, `source`=chapterId crudo) + snapshot en
+  `learner.chapter_finishes` (`0017`; `frames` jsonb con `frameId fr-…`,
+  `senseId`, `functionId`, `functionLabel`, `phrase`, `match`, `wave`,
+  `noticedAt`; único learner+chapter; sin FK cross-módulo; privado del dueño;
+  no sync/logs/audit/LLM). Repetir finish → `alreadyFinished:true` y mismo
+  snapshot, sin re-detectar ni duplicar. `getReaderChapterFrames` alimenta
+  `chapterFinished`/`spotIt` del Reader; `listFinishedChapterIds` alimenta
+  `finished` en `/app`. Orden del snapshot: `seedOrder` de catálogo. Noticing
+  **solo marcos**; estructuras por orden.
+- **Cola / RN-01**: la cola de mañana incluye los C-07 `noticed` creados antes
+  del día local y no practicados como **nuevos** en `newItems` (`QueueC07NewItem`:
+  `itemType:'frame'|'structure'`, `learnerItemId`, `senseId`/`structureId`,
+  `frameId`/`code`, `label`, `functionId`/`functionLabel`, `wave`/`group`,
+  `origin:'noticing'|'seed_order'`, `unserved`; también campos de compatibilidad
+  PHaVE). Orden: PHaVE primero (reserva `min(ritmo, mitad)` intacta); C-07
+  después: **noticing antes que seed_order**; marcos por `seedOrder` y luego
+  estructuras por `group`/`seedOrder`. RN-01 = tope efectivo de nuevos
+  (`min(newItemsPerDay, 10 si T≥15 / 6 si T<15)`) compartido PHaVE+C-07; los
+  `newItems` ya practicados hoy (`unserved:false`) ocupan cupo; el exceso queda
+  `noticed` para días siguientes. `getPracticeState` sirve el primer C-07
+  `unserved` como fase `activity` (turno `noticed`, `track:'receptive'`,
+  `family:'recognition'`, `itemType`+`senseId`/`structureId`) después de
+  repasos y FirstEncounter; actividad MC C-07 es de activities/UI (H-305
+  online; sin FirstEncounter). `GET /api/v1/plan/queue` expone la cola
+  (learner; sin frase privada).
+- **Fallback 7 días**: en `computeAndSeedQueue`, si no hay ítems C-07 o el
+  último tiene `created_at` ≥7 días, se siembra **1** siguiente elegible del
+  orden (marcos `seedOrder` con RN-93; luego estructuras `group`/`seedOrder`)
+  como `noticed` con contexto `authentic` del ejemplo C-07 (público;
+  `source='frame-example:<senseId>'`/`'structure-example:<structureId>'`) para
+  RN-02; entra mañana como nuevo; máximo 1/día; el noticing o el fallback
+  reinician el reloj. No notifica estructuras por lectura. `getDailyQueue`/
+  `getTodayView` admiten `{now}` (reloj inyectado para tests).
+- **Privacidad**: `chapter_finishes.frames[*].phrase` y las frases de
+  `contexts book` son del dueño; nunca a admin/tutor/otros, logs, auditoría,
+  LLM ni `__data.json` ajeno; `detectInChapter` valida pertenencia y solo lee
+  el pasaje del dueño. `chapter_finishes` no viaja por sync; `items`/`contexts`
+  sí (pull H-205/H-303). Reset #190 borra `chapter_finishes` (además de
+  items/contexts).
+- **Tests**: `tests/integration/planning/h305-c07.test.ts` (learner+planning
+  reales, gateway C-07 falso: noticing+contextos+snapshot idempotente, RN-93,
+  A/B/404, todos notician/RN-01/orden/exceso, fallback 7d+estructuras+reloj);
+  e2e/real `getContent().c07`: QA (task-92). `content:validate` 27.
+
 ## Pruebas
 
 - `tests/integration/planning/queue.test.ts` (pura + servicio con siembra),
   `tests/integration/planning/practice.test.ts` (sesión/reloj/cierre/BD).
+- `tests/integration/planning/h305-c07.test.ts` (H-305, auth; ver arriba).
 - `tests/integration/r1/h202-daily-queue.test.ts` (QA, pura) y
   `tests/e2e/session.e2e.ts` (QA, sesión real).

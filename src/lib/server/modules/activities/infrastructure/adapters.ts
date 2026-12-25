@@ -21,6 +21,7 @@ export function createLearnerGateway(learner: LearnerService): PracticeLearnerGa
 			return {
 				learnerItemId: schedule.item.id,
 				senseId: schedule.item.senseId,
+				structureId: schedule.item.structureId,
 				masteryState: schedule.item.masteryState,
 				localDay: schedule.localDay,
 				dueTracks: [...schedule.dueTracks],

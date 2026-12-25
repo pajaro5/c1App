@@ -144,8 +144,15 @@ export async function expectFirstEncounterCard(
     );
   }
 
-  // R1: sin audio, imagen, IPA, More ni otras acepciones.
-  await expect(article.locator('#encounter-audio'), 'R1 sin audio').toHaveCount(0);
+  // R1 sin imagen, IPA, More ni otras acepciones. H-210: `#encounter-audio` es
+  // un botón real cuando la ficha C-08 tiene audio provisionado (p. ej. `c1`
+  // local con audio 288); en CI sin audio no aparece. El botón (y el 404 sin
+  // audio) se cubren en `h210-audio.e2e.ts`; aquí solo se exige que, si está,
+  // sea visible (no un hueco/placeholder).
+  const audioButton = article.locator('#encounter-audio');
+  if ((await audioButton.count()) > 0) {
+    await expect(audioButton, 'audio H-210 visible si la ficha tiene audio').toBeVisible();
+  }
   await expect(article.locator('figure.first-encounter__figure'), 'R1 sin imagen').toHaveCount(0);
   await expect(article.locator('#encounter-ipa'), 'R1 sin IPA').toHaveCount(0);
   await expect(article.locator('#encounter-more'), 'sin panel More').toHaveCount(0);

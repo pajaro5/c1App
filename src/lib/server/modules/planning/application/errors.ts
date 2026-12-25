@@ -13,7 +13,10 @@ export type PlanningRuleErrorCode =
 	| 'plan_build_failed'
 	// H-204 (cierre de sesión): chunk obligatorio si hubo ítems que subieron; inválido si no está entre ellos.
 	| 'chunk_required'
-	| 'invalid_chunk';
+	| 'invalid_chunk'
+	// H-305 (fin de capítulo / C-07): capítulo inexistente o ajeno; C-07 no disponible.
+	| 'chapter_not_found'
+	| 'c07_unavailable';
 
 export class PlanningRuleError extends Error {
 	readonly code: PlanningRuleErrorCode;

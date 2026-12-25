@@ -31,6 +31,7 @@ import type {
 } from '../modules/content/domain/captures';
 import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
+import type { FrameFunction, StructureGroup } from '../modules/content/domain/c07';
 
 export type {
 	CaptureChannel,
@@ -914,8 +915,190 @@ export interface CaptureDirectory {
 	gloss(selection: string): Promise<GlossResult>;
 }
 
+/* H-305 · C-07: catálogo, detección determinista de marcos y turno de
+ * reconocimiento. Sin PII; el pasaje solo se usa en servidor y nunca se
+ * devuelve. `frameId` es el id C-07 (`fr-…`); `senseId` la acepción del
+ * `LexicalItem` kind frame; `structureId` el id de `grammar_structures`. */
+export interface C07ExamTarget {
+	part: string;
+	subskills: string[];
+}
+
+export interface C07FrameRecord {
+	frameId: string;
+	itemId: string;
+	senseId: string;
+	/** Texto canónico del marco (`frame`, con elipsis). */
+	frame: string;
+	functionId: FrameFunction;
+	functionOrder: number;
+	seedOrder: number;
+	wave: 1 | 2;
+	use: string[];
+	register: string[];
+	example: string;
+	note: string | null;
+	/** Regex determinista resuelta (sin flags; se compila `gi`) o null. */
+	detect: string | null;
+	structureCode: string | null;
+	detectVia: string | null;
+	alsoIn: string[];
+	examTarget: C07ExamTarget | null;
+}
+
+export interface C07StructureRecord {
+	structureId: string;
+	code: string;
+	name: string;
+	pattern: string;
+	status: string;
+	group: StructureGroup;
+	seedOrder: number;
+	layer: string | null;
+	detect: string | null;
+	detectPatternId: string | null;
+	checkMode: string | null;
+	register: string[];
+	frames: string[];
+	alsoIn: string[];
+	examTarget: C07ExamTarget | null;
+	commonError: string | null;
+	note: string | null;
+	cefrLevel: string | null;
+	egpRef: string | null;
+	examples: string[];
+}
+
+/** Catálogo C-07 para auth/planning/activities (ordenado por `seedOrder`). */
+export interface C07FrameCatalogEntry {
+	frameId: string;
+	itemId: string;
+	senseId: string;
+	frame: string;
+	lemma: string;
+	functionId: FrameFunction;
+	/** Copy “Spot it”: “this writer ….” (la UI antepone “Spot it: ”). */
+	functionLabel: string;
+	functionOrder: number;
+	seedOrder: number;
+	wave: 1 | 2;
+	use: string[];
+	register: string[];
+	example: string;
+	note: string | null;
+	detect: string | null;
+	structureCode: string | null;
+	detectVia: string | null;
+	alsoIn: string[];
+	examTarget: C07ExamTarget | null;
+}
+
+export interface C07StructureCatalogEntry {
+	structureId: string;
+	code: string;
+	name: string;
+	group: StructureGroup;
+	seedOrder: number;
+	layer: string | null;
+	checkMode: string | null;
+	patternId: string | null;
+	detect: string | null;
+	pattern: string;
+	cefrLevel: string | null;
+	egpRef: string | null;
+	examples: string[];
+	status: string;
+	register: string[];
+	frames: string[];
+	alsoIn: string[];
+	examTarget: C07ExamTarget | null;
+	commonError: string | null;
+	note: string | null;
+}
+
+export interface C07Catalog {
+	frames: C07FrameCatalogEntry[];
+	structures: C07StructureCatalogEntry[];
+}
+
+/** Marco detectado en el pasaje (solo dueño; `phrase` es la frase del pasaje). */
+export interface C07DetectedFrame {
+	frameId: string;
+	itemId: string;
+	senseId: string;
+	functionId: FrameFunction;
+	/** Copy “Spot it”: “this writer ….” (la UI antepone “Spot it: ”). */
+	functionLabel: string;
+	functionOrder: number;
+	seedOrder: number;
+	wave: 1 | 2;
+	phrase: string;
+	match: { start: number; end: number };
+	matchedText: string;
+}
+
+/**
+ * Turno nuevo C-07 (`funciones-estructuras.md` §7): ítem de reconocimiento MC
+ * ya armado por content (4 opciones fijas y correcta/índice en servidor).
+ * `options` y `correctIndex` son SOLO servidor: la vista que se envía al
+ * cliente no incluye `correctIndex`/`correctOption` ni marca la correcta antes
+ * de responder. `cardId` es null (no hay C-08).
+ */
+export interface C07RecognitionItem {
+	itemType: 'frame' | 'structure';
+	kind: 'frame_recognition' | 'structure_recognition';
+	c07Id: string;
+	cardId: null;
+	senseId: string | null;
+	structureId: string | null;
+	itemId: string | null;
+	/** Marco: etiqueta de función (“Concede a point before arguing”); estructura: `name: pattern`. */
+	prompt: string;
+	options: [string, string, string, string];
+	correctIndex: 0 | 1 | 2 | 3;
+	correctOption: string;
+	/** Ejemplo de otro tema: el del marco o el ejemplo correcto de la estructura. */
+	example: string;
+	/** Explicación breve: `note` (marco) o `commonError` (estructura); puede ser null. */
+	explanation: string | null;
+	frame: string | null;
+	name: string | null;
+	pattern: string | null;
+	functionId: FrameFunction | null;
+	/** Etiqueta de función del turno (“Concede a point before arguing”), no la de Spot it. */
+	functionLabel: string | null;
+	note: string | null;
+	commonError: string | null;
+	use: string[];
+	register: string[];
+	examTarget: C07ExamTarget | null;
+}
+
+/** API C-07 de content para la app (auth/planning/activities). */
+export interface C07Directory {
+	catalog(): Promise<C07Catalog>;
+	/**
+	 * Detección determinista de marcos en el capítulo (solo dueño; sin LLM;
+	 * el pasaje no sale). `null` si el capítulo no existe o no es del learner.
+	 * Devuelve todos los marcos detectados (la elegibilidad es de auth).
+	 */
+	detectInChapter(learnerId: string, chapterId: string): Promise<C07DetectedFrame[] | null>;
+	/**
+	 * Ítem de reconocimiento por `senseId` (marco) o `structureId` (estructura);
+	 * `null` = no practicable (no existe o faltan datos C-07 para 4 opciones).
+	 */
+	recognitionItem(input: {
+		itemType: 'frame' | 'structure';
+		senseId?: string | null;
+		structureId?: string | null;
+	}): Promise<C07RecognitionItem | null>;
+}
+
 /** Persistencia que implementa el módulo content (infrastructure/releases.ts). */
 export interface ContentRepository {
+	/** H-305 · catálogo C-07 leído de BD (ordenado por seedOrder). */
+	listC07Frames(): Promise<C07FrameRecord[]>;
+	listC07Structures(): Promise<C07StructureRecord[]>;
 	currentRelease(): Promise<ContentRelease | null>;
 	getRelease(id: string): Promise<ContentRelease | null>;
 	upsertRelease(release: ContentRelease): Promise<ContentRelease>;

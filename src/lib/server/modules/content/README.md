@@ -124,8 +124,14 @@ Decisiones:
 ## `pnpm content:validate [--content-dir <dir>]`
 
 Alcance R1/R2 (C-01, C-02 placement, C-03, tareas guiadas de H-108, práctica de
-H-203, C-08 de H-207, avisos de H-208 y textos legales de H-306/#231), **24 archivos
-por defecto** (12 + 6 bandas C-08 + 2 de notifications + 4 legales: v1 registro + v2 vigente):
+H-203, C-08 de H-207, avisos de H-208, textos legales de H-306/#231 y C-07 de
+H-305), **27 archivos por defecto** (12 + 6 bandas C-08 + 2 de notifications +
+4 legales: v1 registro + v2 vigente + 3 C-07):
+- C-07 (H-305): `content/functions/frames.yaml` (40 marcos = 10 funciones × 4,
+  2+2 olas, `use` obligatorio RN-95, `register`, `detect`/`structure`),
+  `content/grammar/structures.yaml` (19 estructuras; 3 de cohesión; grupos
+  7/4/4/4; `seed_order`) y `content/grammar/patterns.yaml` (13 patrones con
+  regex). Mismas reglas que `content:import frames` (ver §H-305).
 
 - `content/exam-parts.yaml` → deriva las partes `RUE1…RUE8`, `W1`, `W2`,
   `L1…L4`, `S1…S4` y `S` (criterios transversales). Comprueba secciones,
@@ -533,8 +539,8 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (24 archivos con C-08 y
-  los textos legales de H-306/#231: v1 registro + v2 vigente).
+  `content:validate` valida N-L1 y `weekly-review.yaml` (27 archivos con C-08,
+  C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
   preferencias ("Remind me", iOS, silencio) va en i18n.
@@ -681,7 +687,8 @@ C-08 (H-207/H-301) y C-07 (`content/functions/frames.yaml`).
   online, sync create/update/listChanged, LWW real, A/B y `sentence` privada,
   `readerChapter`/chunks, glosa); auth cubre `tests/integration/sync/captures*.test.ts`;
   QA `h302-reader.e2e.ts`. `content:validate` no cambia por H-302/H-303: **24**
-  (20 + v1 registro + v2 vigente; el prompt de H-303 no se valida ahí).
+  entonces (20 + v1 registro + v2 vigente; el prompt de H-303 no se valida ahí);
+  H-305 añade C-07 y lo sube a **27**.
 - **Sin migración de otros módulos**; solo `0013_captures` (content). Sin
   seed; los datos C-11 y C-07 viajan en la imagen. `tests/integration/content/helpers.ts`
   trunca `content.captures` antes que `chapters`/`books`.
@@ -823,10 +830,129 @@ LLM). Ver también H-302 (capturas/chunks/glosa) y C-11/C-07.
   borrar/conservar, hint/reintento/LWW, A/B y `sentence`); `h302-reference`/
   `h302-captures` actualizados a H-303; auth cubre `h303-contexts-content`,
   `learner/contexts` y sync; QA `h303-triage.e2e.ts`. `content:validate`
-  sigue **24** (el prompt no entra). Sin migración de otros módulos en content
+  sigue **24** entonces (el prompt no entra); H-305 lo sube a **27**. Sin migración de otros módulos en content
   (0015 es de learner). `tests/integration/content/helpers.ts` trunca
   `content.captures`/`lexical_items` y restaura PHaVE; los tests borran los
   usuarios temporales.
+
+### H-305 · C-07: import de marcos/estructuras, detección en el pasaje y turno de reconocimiento
+
+`funciones-estructuras.md` §1–7 (v1.1; CU-45, RN-93/94/95/96/RN-01), task-89;
+H-410/H-504 fuera (sin LLM; producción fuera). Noticing **solo marcos**;
+estructuras por `group`/`seedOrder`; orden combinado **marcos → estructuras**.
+
+- **Migraciones (content)**: `0016_c07_frames` (tabla `content.grammar_patterns`
+  de 13 patrones; columnas nuevas de `frame_details`: `frame_id` C-07 unique,
+  `function_order`, `seed_order`, `detect` regex resuelta, `structure_code`,
+  `detect_via`, `example`, `also_in`, `exam_target`, y `register` pasa de
+  `text` a `text[]`; columnas nuevas de `grammar_structures`: `group_no`,
+  `seed_order`, `layer`, `detect`, `detect_pattern_id`, `check_mode`,
+  `register[]`, `frames[]`, `also_in[]`, `exam_target`, `common_error`,
+  `note`). `0018_c07_frame_note` añade `frame_details.note` (feedback de
+  reconocimiento). `0017_chapter_finishes` es de **auth**; `0016`/`0018` son
+  de content. Sin seed de datos: el deploy ejecuta `pnpm content:import frames`
+  (idempotente).
+- **Import `pnpm content:import frames [--file <dir content>]`** (C-07 completo
+  y atómico): valida los 3 YAML antes de escribir (si hay un error no importa
+  nada; errores con archivo + id/campo) y escribe, con ids UUID deterministas
+  (SHA-256; estables entre c1/c1_test y reimports):
+  - **40 marcos**: `lexical_items` kind `frame` (id = `itemId` determinista;
+    `lemma` = texto canónico del marco, p. ej. con `…`; `pos` null;
+    `origin='list'`), `lexical_senses` (id = `senseId`; `definition` = texto
+    del marco, `example` = ejemplo; `source_*` null; `learnability` null al
+    insertar y **no se pisa** en reimport), `frame_details` (PK `sense_id`;
+    `frame_id` = C-07 `fr-…`; `function`, `function_order`, `use[]`, `wave`,
+    `register[]`, `seed_order` 1–40, `detect` regex resuelta, `structure_code`,
+    `detect_via`, `example`, `note`, `also_in[]`, `exam_target`).
+  - **19 estructuras**: `grammar_structures` (id = `structureId` determinista;
+    `code` `GS.…`, `name`, `pattern`, `cefr_level`, `egp_ref`, `examples[]`,
+    `status`; `group_no` 1–4, `seed_order` 1–19, `layer` (`cohesion` en las 3
+    de cohesión), `detect` regex resuelta del patrón o null, `detect_pattern_id`,
+    `check_mode` (`llm` o null), `register[]`, `frames[]` (ids `fr-…`),
+    `also_in[]`, `exam_target`, `common_error`, `note`). Reimportar **no pisa**
+    un `status` `validated`/`retired`.
+  - **13 patrones**: `grammar_patterns` (id text, `name`, `register[]`,
+    `detect` regex, `example`, `hint`, `exclude`, `not_example`, `seed_order`).
+  - La release suma `frame_details`, `grammar_structures` y
+    `grammar_patterns` al `summary` (`lexical_items`/`lexical_senses` incluyen
+    los marcos).
+- **`content:validate` = 27 archivos**: añade `functions/frames.yaml`,
+  `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
+  es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
+  patrones 0.1.0), 40 marcos = 10 funciones × 4 con **2 de ola 1 + 2 de ola 2**
+  por función y `seed_order` de funciones aprobado, `use` obligatorio no vacío
+  (RN-95; error con id del marco: `use is required (RN-95)`), `register`
+  1–3 de `formal|neutral|informal`, `exam_target` contra C-03/C-01, `detect`
+  o `structure` con patrón resoluble y regex compilable; 19 estructuras con
+  `seed_order` 1–19, grupos **7/4/4/4** no decrecientes, exactamente
+  `GS.COH.REF`/`GS.COH.SUBST`/`GS.COH.ELLIPSIS` con `layer: cohesion` +
+  `check: llm` + `detect: null`, `frames` enlazados existentes y coherentes,
+  marcos que usan estructuras de grupo 3/4 solo en ola 2; 13 patrones con
+  `detect` compilable y todos los `detect` de estructura resolviendo a un
+  patrón existente.
+- **Catálogo `getContent().c07.catalog()`** (auth/planning): frames ordenados
+  por `seedOrder` 1–40 (función `functionOrder` 1–10 y, dentro, ola 1 antes que
+  ola 2 en orden YAML) y estructuras por `seedOrder` 1–19. `frameId` = C-07
+  `fr-…`; `itemId` = `lexical_items.id`; `senseId` = `lexical_senses.id`
+  (`learner_items.sense_id`); `structureId` = `grammar_structures.id`
+  (`learner_items.structure_id`). `functionLabel` = copy **Spot it** (“this
+  writer concedes a point before arguing.”); el turno de reconocimiento usa
+  `FRAME_FUNCTION_PROMPTS` (“Concede a point before arguing”). No hay
+  `seed_order` combinado C-07: la cola compone marcos 1–40 → estructuras 1–19;
+  RN-93 (ola 2 tras 2 de ola 1 en `produced_free`) es de auth/planning.
+- **Detección `getContent().c07.detectInChapter(learnerId, chapterId)`**:
+  determinista en servidor, **solo dueño** (`null` si el capítulo no existe o
+  es ajeno; la ruta de auth responde 404/403 sin revelar), sin LLM, sin
+  devolver el pasaje y sin logging. Aplica el `detect` resuelto de los 40
+  marcos al pasaje del capítulo (incluidos los `detect_via`/`structure`:
+  cleft y `much as`/`not only`); **solo marcos** (estructuras/patrones/cohesión
+  no se detectan; `patterns` solo resuelven regex de marcos). Resultado:
+  `{frameId, itemId, senseId, functionId, functionLabel, functionOrder,
+  seedOrder, wave, phrase, match:{start,end}, matchedText}`; **`phrase`** = la
+  frase del pasaje que contiene el match (corte en `.`/`!`/`?`/salto de
+  línea, recortada; sin campo `sentence`), `match` relativo a la frase;
+  **un resultado por marco** (primera aparición), dos marcos distintos en la
+  misma frase → dos resultados; orden estable por posición del match (empate
+  `seedOrder`). `detectInChapter` devuelve **todos** los detectados: auth
+  filtra desbloqueado/sin sembrar, persiste `chapter_finishes`/`contexts`
+  (`kind: book`, `source=chapterId` crudo, texto = `phrase` ≤400), marca los
+  marcos `noticed` y mañana entran como nuevos (RN-01; sin FirstEncounter);
+  nunca `produced_*` (H-504) y las estructuras no tienen noticing por regex.
+- **Turno nuevo C-07 `getContent().c07.recognitionItem({itemType:'frame'|
+  'structure', senseId?|structureId?})`** (activities; `null` =
+  `not_practicable`, sin MC incompleto): ítem MC **armado por content**, 4
+  opciones fijas y deterministas (hash de `c07Id`; sin RNG; mismo orden/índice
+  en cada llamada; índice correcto no siempre en la misma posición). Marco:
+  `prompt` = etiqueta de función, opciones = 4 marcos canónicos (correcto + 3
+  de **otras funciones distintas**); estructura: `prompt` = `name: pattern`,
+  opciones = 4 **ejemplos** (correcto + 3 de **otras estructuras**). Devuelve
+  `itemType`, `kind` (`frame_recognition`/`structure_recognition`), `c07Id`
+  (`fr-…`/`GS.…`), `cardId: null`, `senseId`/`structureId`/`itemId`, `prompt`,
+  `options[4]`, `correctIndex` 0–3, `correctOption`, `example` (marco: su
+  ejemplo; estructura: el ejemplo correcto), `explanation` (`note` |
+  `commonError`), `frame`/`name`/`pattern`, `functionId`/`functionLabel`
+  (etiqueta del turno), `note`, `commonError`, `use[]`, `register[]`,
+  `examTarget`. **Sin** `wave`/`group`/`detect`/regex/C-08/PHaVE/`now_you`/
+  `acceptedLemmas`/texto del libro. `correctIndex`/`correctOption` son **solo
+  servidor** (la vista de activities no los envía antes de responder; tampoco
+  `example`/`note`/`commonError`/`use`/`register`/`name`/`pattern`/
+  `explanation`); `instruction` es de activities/UI y específica de §7.1
+  (“Choose the frame that fits.” / “Choose the sentence that uses it.”); el
+  feedback añade `correct`/`expected` y usa los campos estructurados. Online
+  en H-305; offline C-07 no (H-504/H-205).
+- **Tests**: `h305-c07.test.ts` (BD + puro: 0016/0018 columnas; import
+  40/40/40/19/13, idempotencia/ids estables, preservación de `status` y
+  `learnability`, release summary, fixture sin `use` no escribe; validate 27 y
+  negativos de olas/cohesión/regex; detección pura —un resultado por marco,
+  dos marcos en una frase, orden/offsets, negativos, `sentenceAround`— y de
+  servicio —los 40 ejemplos, `fr-contrast-whereas`/`fr-cause-given-that`,
+  A/B/ajeno/inexistente, sin pasaje/`sentence`—; catálogo 40/19, olas/grupos/
+  cohesión; recognition de los 40 marcos y 19 estructuras con distractores de
+  otras funciones/estructuras, índice estable/no posicional, sin claves
+  internas; `null`/`not_practicable`). `h103-content-validate`,
+  `h306-legal` y `r2/h306-legal` actualizados a **27**. Auth cubre
+  capítulo/noticing/cola; QA `h305-frames.e2e.ts`; `tests/e2e/README.md` QA.
+  Helpers truncan `content.grammar_patterns` además de las tablas C-07.
 
 ### H-306 / #231 · aviso de privacidad versionado (EN sencillo + legal ES) y `/legal/...`
 
@@ -859,8 +985,8 @@ const record = await getContent().legal.page('privacy-notice-v1.es'); // registr
   URLs v2 (`PRIVACY_NOTICE_ENGLISH_URL`, `PRIVACY_NOTICE_LEGAL_ES_URL`),
   `LEGAL_PAGE_DOCUMENTS` (v1/v2 × EN/ES) y
   `LLM_TRANSFER_DOCUMENT_VERSION = 'llm-transfer-v1'` (el texto v2 no cambia el
-  prompt de transferencia; sigue `llm-transfer-v1`). `content:validate` pasa a
-  **24** (20 + 4 legales): valida **v1 y v2** (EN/ES), línea de borrador,
+  prompt de transferencia; sigue `llm-transfer-v1`). `content:validate` pasó a
+  **24** con H-306 (20 + 4 legales; H-305 lo sube a **27**): valida **v1 y v2** (EN/ES), línea de borrador,
   temas §3, auditoría R-01/R-02 y rechaza afirmaciones viejas de tutor humano;
   un `privacy-notice-vN` no registrado falla (nueva versión = código +
   validación + registro); si `legal/` no existe se omite (fixtures). Mensajes
@@ -936,13 +1062,14 @@ lo consumen lo cablean en su propio composition root (p. ej.
   `h302-captures.test.ts` (BD: 0013/0014, capturas online/sync, Reader, glosa;
   trunca `content.captures` antes que capítulos/libros); H-303:
   `h303-triage.test.ts`, `h303-chunk.test.ts` (sin BD) y
-  `h303-captures.test.ts` (BD + gateway learner fake). `h306-legal.test.ts`
-  (sin consultas a BD: `content:validate` 24 con los cuatro
-  textos legales (v1 registro + v2); `getContent().legal.privacyNotice()` versión/borrador/EN
+  `h303-captures.test.ts` (BD + gateway learner fake); H-305:
+  `h305-c07.test.ts` (BD + puro). `h306-legal.test.ts`
+  (sin consultas a BD: `content:validate` 27 con los cuatro
+  textos legales (v1 registro + v2) y C-07; `getContent().legal.privacyNotice()` versión/borrador/EN
   estructurado/enlace ES/`pdfUrl:null`/temas §3 y R-01/R-02; `legal.page()`
   HTML autónomo EN/ES y 404 para ids desconocidos; validación negativa y
   fallback si faltan textos) y `h103-content-validate.test.ts` actualizado a
-  24. Los
+  27. Los
   que tocan BD usan solo `TEST_DATABASE_URL` y el advisory lock
   `c1app-r1-integration` (mismo que QA); truncan únicamente tablas `content`
   (con CASCADE; `vitest` corre con `fileParallelism: false`). `h202`, `h207`,

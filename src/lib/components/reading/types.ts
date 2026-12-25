@@ -8,6 +8,8 @@ export interface ReadingChapter {
   bookId?: string;
   number: number;
   title: string | null;
+  /** H-305: capítulo terminado (solo booleano; sin frase/marcos en `/app`). */
+  finished?: boolean;
 }
 
 export interface ReadingBook {

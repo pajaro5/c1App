@@ -106,6 +106,7 @@ export async function resetContentTables(): Promise<void> {
 			content.subskills,
 			content.exam_parts,
 			content.content_releases,
+			content.grammar_patterns,
 			content.grammar_structures
 		RESTART IDENTITY CASCADE`
 	);

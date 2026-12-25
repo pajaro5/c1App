@@ -618,6 +618,7 @@
     "chaptersOne": "1 chapter",
     "chaptersMany": "{count} chapters",
     "readChapter": "Read",
+    "chapterFinished": "Finished",
     "fragment": {
       "title": "Choose a fragment",
       "intro": "Your passage has {count} words. Choose a fragment of up to 3,000 words; your full passage is kept while you decide.",
@@ -688,6 +689,20 @@
     "pendingGloss": "Gloss will appear when you sync.",
     "statusPending": "On this device",
     "statusSynced": "Synced",
+    "finish": {
+      "action": "Finish chapter",
+      "lead": "Finished reading? Spot the useful frames in this chapter. They join your review as new tomorrow.",
+      "finishing": "Finishing…",
+      "finished": "Chapter finished",
+      "finishedStatus": "Chapter finished.",
+      "hintOffline": "Connect to finish this chapter.",
+      "error": "We couldn't finish this chapter. Please try again.",
+      "spotItTitle": "Spot it",
+      "spotItEmpty": "No frames spotted in this chapter.",
+      "spotItLabel": "Spot it: {label}",
+      "whenBadge": "New tomorrow",
+      "whenNote": "Joins your review as new tomorrow."
+    },
     "triage": {
       "legend": "Triage",
       "suggested": "Suggested: {label}",
@@ -728,6 +743,12 @@
     "progressLabel": "Session progress",
     "promptCount": "Question {current} of {total}.",
     "hintLabel": "Hint",
+    "c07": {
+      "use": "Use",
+      "register": "Register",
+      "example": "Example",
+      "commonError": "Common error"
+    },
     "answerLabel": "Your answer",
     "optionsLabel": "Answer options",
     "check": "Check",
@@ -739,7 +760,9 @@
       "drag_words": "Drag the words into the gaps.",
       "multiple_choice": "Choose the best answer.",
       "fill_blanks": "Fill in the blanks.",
-      "write_definition": "Write it from the definition."
+      "write_definition": "Write it from the definition.",
+      "frame_recognition": "Choose the frame that fits.",
+      "structure_recognition": "Choose the sentence that uses it."
     },
     "drag": {
       "help": "Select a word to put it in the next gap. Select a word in a gap to take it back.",

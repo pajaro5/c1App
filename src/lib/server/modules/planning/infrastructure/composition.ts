@@ -3,6 +3,7 @@ import type {
 	PlanningAuditGateway,
 	PlanningClock,
 	PlanningContentGateway,
+	PlanningFramesGateway,
 	PlanningIdGenerator,
 	PlanningLearnerGateway,
 	PlanningPhaveGateway
@@ -21,6 +22,8 @@ export interface CreatePlanningOptions {
 	phave?: PlanningPhaveGateway;
 	/** H-207: auditoría del reporte de ficha (`content.encounter_reported`, sin PII). */
 	audit?: PlanningAuditGateway;
+	/** H-305: catálogo C-07 y detección de marcos en el pasaje (content). */
+	frames?: PlanningFramesGateway;
 	content?: PlanningContentGateway;
 	clock?: PlanningClock;
 	ids?: PlanningIdGenerator;
@@ -38,6 +41,7 @@ export function createPlanningFor(db: PlanningDb, options: CreatePlanningOptions
 		assessment: options.assessment,
 		learner: options.learner,
 		phave: options.phave,
+		frames: options.frames,
 		audit: options.audit,
 		clock: options.clock ?? { now: () => new Date() },
 		ids: options.ids ?? { next: () => uuidv7() },

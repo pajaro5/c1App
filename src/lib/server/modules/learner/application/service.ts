@@ -76,6 +76,8 @@ import type {
 	AttemptListFilter,
 	AttemptRecord,
 	AttemptEvaluation,
+	ChapterFinishFrame,
+	ChapterFinishRecord,
 	Clock,
 	EvaluationCategory,
 	IdGenerator,
@@ -90,6 +92,7 @@ import type {
 	NewLearnerItemInput,
 	ReviewLogFilter,
 	ReviewLogRecord,
+	SeedNoticedC07RepoInput,
 	SelfAssessmentInstrument,
 	SelfAssessmentSource
 } from '../../../ports/learner';
@@ -390,6 +393,46 @@ export interface AppliedCaptureTriage {
 	contextAdded: boolean;
 	removedItem: boolean;
 	removedContext: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// H-305 · fin de capítulo / noticing C-07 / fallback 7 días
+// ---------------------------------------------------------------------------
+
+export interface ChapterFinishView {
+	chapterId: string;
+	finishedAt: string;
+	frames: ChapterFinishFrame[];
+}
+
+export interface FinishChapterInput {
+	chapterId: string;
+	/** Marcos elegibles (ya filtrados por planning: desbloqueados y sin sembrar). */
+	frames: Array<{
+		frameId: string;
+		senseId: string;
+		functionId: string;
+		functionLabel: string;
+		phrase: string;
+		match: { start: number; end: number };
+		wave: 1 | 2;
+	}>;
+	now?: Date;
+}
+
+export interface FinishChapterOutcome {
+	alreadyFinished: boolean;
+	frames: ChapterFinishFrame[];
+	noticedItemIds: string[];
+}
+
+export interface SeedNoticedC07InputItem {
+	senseId?: string | null;
+	structureId?: string | null;
+	/** Texto del contexto: ejemplo C-07 (público) truncado ≤400. */
+	contextText: string;
+	/** `frame-example:<senseId>` o `structure-example:<structureId>`. */
+	contextSource: string;
 }
 
 /** H-205 PR3: resultado de evaluar un intento pending (idempotente). */
@@ -2401,6 +2444,191 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		return previews;
 	}
 
+	// -----------------------------------------------------------------------
+	// H-305 · fin de capítulo / noticing C-07 / fallback 7 días
+	// -----------------------------------------------------------------------
+
+	function toChapterFinishView(record: ChapterFinishRecord): ChapterFinishView {
+		return {
+			chapterId: record.chapterId,
+			finishedAt: record.finishedAt.toISOString(),
+			frames: record.frames
+		};
+	}
+
+	/** H-305: fin de capítulo del aprendiz (null si no terminó). Solo dueño. */
+	async function getChapterFinish(
+		learnerId: string,
+		chapterId: string
+	): Promise<ChapterFinishView | null> {
+		const learner = assertLearnerId(learnerId);
+		const chapter = typeof chapterId === 'string' ? chapterId.trim() : '';
+		if (!UUID_PATTERN.test(chapter)) throw new LearnerRuleError('invalid_target');
+		const record = await repository.findChapterFinish(learner, chapter);
+		return record ? toChapterFinishView(record) : null;
+	}
+
+	/** H-305: capítulos terminados del aprendiz (ids + snapshot; solo suyos). */
+	async function listChapterFinishes(learnerId: string): Promise<ChapterFinishView[]> {
+		const learner = assertLearnerId(learnerId);
+		const records = await repository.listChapterFinishes(learner);
+		return records.map(toChapterFinishView);
+	}
+
+	/**
+	 * H-305: termina un capítulo y noticia los marcos recibidos (ya filtrados por
+	 * planning). Idempotente por (learner, chapter): si ya estaba terminado,
+	 * devuelve el snapshot guardado sin crear ítems/contextos. Crea `noticed`
+	 * con `origin:'core'`, contexto `book` (frase ≤400, `source=chapterId`) y
+	 * tarjeta FSRS nueva (sin `produced_*`; sin FirstEncounter). Los ítems nuevos
+	 * C-07 entran mañana como nuevos dentro de RN-01 (lo decide la cola).
+	 */
+	async function finishChapter(
+		learnerId: string,
+		input: FinishChapterInput
+	): Promise<FinishChapterOutcome> {
+		const learner = assertLearnerId(learnerId);
+		const chapterId = typeof input?.chapterId === 'string' ? input.chapterId.trim() : '';
+		if (!UUID_PATTERN.test(chapterId)) throw new LearnerRuleError('invalid_target');
+		const at = input.now ?? now();
+		const frames = Array.isArray(input.frames) ? input.frames : [];
+		const prepared: Array<{
+			frameId: string;
+			senseId: string;
+			functionId: string;
+			functionLabel: string;
+			phrase: string;
+			match: { start: number; end: number };
+			wave: 1 | 2;
+			itemId: string;
+			receptiveFsrs: Awaited<ReturnType<typeof newFsrsCard>>;
+			contextText: string;
+			contextSource: string;
+		}> = [];
+		for (const frame of frames) {
+			const frameId = typeof frame?.frameId === 'string' ? frame.frameId.trim() : '';
+			const senseId = typeof frame?.senseId === 'string' ? frame.senseId.trim() : '';
+			const functionId = typeof frame?.functionId === 'string' ? frame.functionId.trim() : '';
+			const functionLabel =
+				typeof frame?.functionLabel === 'string' ? frame.functionLabel.trim() : '';
+			const phrase = typeof frame?.phrase === 'string' ? frame.phrase.trim() : '';
+			const start = frame?.match?.start;
+			const end = frame?.match?.end;
+			if (
+				frameId.length === 0 ||
+				!UUID_PATTERN.test(senseId) ||
+				functionId.length === 0 ||
+				functionLabel.length === 0 ||
+				phrase.length === 0 ||
+				!Number.isInteger(start) ||
+				!Number.isInteger(end) ||
+				start < 0 ||
+				end <= start ||
+				end > phrase.length ||
+				(frame.wave !== 1 && frame.wave !== 2)
+			) {
+				throw new LearnerRuleError('invalid_target');
+			}
+			const contextText = truncateBookContextText(phrase);
+			if (!contextText) throw new LearnerRuleError('invalid_target');
+			const itemId = ids.v7(at);
+			const receptiveFsrs = await newFsrsCard(at, {
+				cardId: cardIdFor(itemId, 'receptive'),
+				...fsrsOptions
+			});
+			prepared.push({
+				frameId,
+				senseId,
+				functionId,
+				functionLabel,
+				phrase,
+				match: { start, end },
+				wave: frame.wave,
+				itemId,
+				receptiveFsrs,
+				contextText,
+				contextSource: chapterId
+			});
+		}
+		const result = await repository.finishChapterWithNoticing(learner, {
+			finishId: ids.v7(at),
+			chapterId,
+			at,
+			frames: prepared
+		});
+		return {
+			alreadyFinished: result.alreadyFinished,
+			frames: result.finish.frames,
+			noticedItemIds: result.noticedItemIds
+		};
+	}
+
+	/**
+	 * H-305 fallback 7 días: siembra 1 nuevo C-07 (marco por `senseId` o
+	 * estructura por `structureId`) en `noticed`, con contexto `authentic` del
+	 * ejemplo C-07 (público), tarjeta FSRS nueva, `origin:'core'`. Idempotente
+	 * por sense/structure (si ya hay ítem, no crea).
+	 */
+	async function seedNoticedC07(
+		learnerId: string,
+		inputs: SeedNoticedC07InputItem[],
+		options: { now?: Date } = {}
+	): Promise<{ createdItemIds: string[] }> {
+		const learner = assertLearnerId(learnerId);
+		const at = options.now ?? now();
+		if (!Array.isArray(inputs) || inputs.length === 0) return { createdItemIds: [] };
+		const prepared: SeedNoticedC07RepoInput[] = [];
+		for (const input of inputs) {
+			const senseId =
+				typeof input?.senseId === 'string' && input.senseId.trim().length > 0
+					? input.senseId.trim()
+					: null;
+			const structureId =
+				typeof input?.structureId === 'string' && input.structureId.trim().length > 0
+					? input.structureId.trim()
+					: null;
+			if ((senseId === null) === (structureId === null)) {
+				throw new LearnerRuleError('invalid_target');
+			}
+			if (
+				(senseId !== null && !UUID_PATTERN.test(senseId)) ||
+				(structureId !== null && !UUID_PATTERN.test(structureId))
+			) {
+				throw new LearnerRuleError('invalid_target');
+			}
+			const contextSource =
+				typeof input.contextSource === 'string' ? input.contextSource.trim() : '';
+			const contextText =
+				typeof input.contextText === 'string'
+					? input.contextText.trim().slice(0, 400).trimEnd()
+					: '';
+			if (contextSource.length === 0 || contextText.length === 0) {
+				throw new LearnerRuleError('invalid_target');
+			}
+			const itemId = ids.v7(at);
+			const receptiveFsrs = await newFsrsCard(at, {
+				cardId: cardIdFor(itemId, 'receptive'),
+				...fsrsOptions
+			});
+			prepared.push({
+				itemId,
+				senseId,
+				structureId,
+				at,
+				receptiveFsrs,
+				contextText,
+				contextSource
+			});
+		}
+		return await repository.seedNoticedC07(learner, prepared);
+	}
+
+	/** H-305: LearnerItem ids con contexto `book` (noticing C-07 vs fallback). */
+	async function listBookContextItemIds(learnerId: string): Promise<string[]> {
+		const learner = assertLearnerId(learnerId);
+		return repository.listBookContextItemIds(learner);
+	}
+
 	/**
 	 * #190 (reset de progreso): borra attempts, review_logs, ítems y perfil del
 	 * aprendiz en una transacción. No es un caso de uso HTTP directo: lo llama
@@ -2448,6 +2676,12 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		// H-303 · contextos y triage de capturas
 		applyCaptureTriage,
 		listChangedContextsSince,
+		// H-305 · fin de capítulo / noticing C-07 / fallback 7 días
+		getChapterFinish,
+		listChapterFinishes,
+		finishChapter,
+		seedNoticedC07,
+		listBookContextItemIds,
 		// H-205 PR3 · pending evaluation y preview de outcomes offline
 		listPendingEvaluationAttempts,
 		applyEvaluatedAttempt,
