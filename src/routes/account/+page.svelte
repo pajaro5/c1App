@@ -5,6 +5,7 @@
   import PrivacyConsents from '$lib/components/account/PrivacyConsents.svelte';
   import ReminderSettings from '$lib/components/account/ReminderSettings.svelte';
   import SyncSection from '$lib/components/account/SyncSection.svelte';
+  import VoiceLocaleSettings from '$lib/components/account/VoiceLocaleSettings.svelte';
   import type { ReminderData, ReminderValues } from '$lib/components/account/types';
   import type { AccountConsents, ConsentNotice } from '$lib/components/consent/types';
   import ProfileForm from '$lib/components/placement/ProfileForm.svelte';
@@ -38,6 +39,9 @@
     goals?: GoalsValues | null;
     interestsOptions?: InterestOption[] | null;
     saved?: boolean;
+    /** H-412 · variedad de inglés del perfil (solo learner). */
+    speechLocale?: 'en-US' | 'en-GB' | null;
+    voiceSaved?: boolean;
     resetAvailable?: boolean;
     resetDone?: boolean;
     /** H-208: preferencias del recordatorio (solo learner con perfil). */
@@ -50,6 +54,11 @@
 
   interface AccountForm {
     goalsError?: string;
+    /** H-412 · fallo al guardar la variedad de inglés. */
+    voiceError?: string;
+    voiceSaved?: boolean;
+    /** Locale confirmado por la acción parcial (sin redirect). */
+    speechLocale?: 'en-US' | 'en-GB';
     /** Valores de metas o de la hora/silencio del recordatorio segÃºn el error. */
     values?: PlacementFormValues | ReminderValues | null;
     signoutError?: string;
@@ -81,6 +90,18 @@
   );
   const goals = $derived(data.goals ?? null);
   const reminder = $derived(data.reminder ?? null);
+  // H-412 · el acento se guarda con `?/goals` (actualización parcial); su
+  // error no se mezcla con los de validación de Goals (esos traen `values`).
+  const speechLocale = $derived(
+    (form?.voiceSaved ? form.speechLocale : null) ??
+      data.speechLocale ??
+      data.goals?.speechLocale ??
+      (isLearner ? 'en-US' : null)
+  );
+  const voiceError = $derived(
+    form?.voiceError ?? (form?.goalsError && !form?.values ? form.goalsError : null)
+  );
+  const voiceSaved = $derived(data.voiceSaved === true || form?.voiceSaved === true);
   /** Valores de metas solo si el fallo es de metas (evita mezclar con recordatorio). */
   const goalsValues = $derived(
     form?.goalsError ? ((form.values ?? null) as PlacementFormValues | null) : null
@@ -290,6 +311,16 @@
               bind:dirty={goalsDirty}
             />
           </section>
+        {/if}
+
+        <!-- H-412 · Variety of English: form propio con actualización parcial
+             de `?/goals`; solo learner. No toca el form de Goals. -->
+        {#if speechLocale}
+          <VoiceLocaleSettings
+            speechLocale={speechLocale}
+            saved={voiceSaved}
+            errorCode={voiceError}
+          />
         {/if}
 
         <form class="account__signout" method="POST" action="?/signout" {@attach signOutForm}>

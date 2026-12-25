@@ -243,3 +243,76 @@ export const evaluations = assessmentSchema.table(
 		check('evaluations_sigma_check', sql`${t.sigma} is null or ${t.sigma} in (10, 15)`)
 	]
 );
+
+/**
+ * H-412 · evaluaciones de pronunciación (voz.md §7; H-403 las consume).
+ * `audio_data` es retención staging de H-412 (base64; 90 días) mientras no
+ * hay Spaces/H-403; `audio_key` queda para el almacenamiento definitivo.
+ * `prosody` es siempre null si `locale='en-GB'` (check).
+ */
+export const speechAssessments = assessmentSchema.table(
+	'speech_assessments',
+	{
+		id: uuid('id').primaryKey(),
+		attemptId: uuid('attempt_id').notNull(),
+		learnerId: uuid('learner_id').notNull(),
+		locale: text('locale').notNull(),
+		scripted: boolean('scripted').notNull().default(false),
+		context: text('context').notNull(),
+		referenceText: text('reference_text'),
+		status: text('status').notNull().default('pending'),
+		accuracy: numeric('accuracy', { precision: 5, scale: 2 }),
+		fluency: numeric('fluency', { precision: 5, scale: 2 }),
+		completeness: numeric('completeness', { precision: 5, scale: 2 }),
+		prosody: numeric('prosody', { precision: 5, scale: 2 }),
+		transcript: text('transcript'),
+		words: jsonb('words'),
+		audioKey: text('audio_key'),
+		audioData: text('audio_data'),
+		audioMime: text('audio_mime'),
+		audioDeleteAfter: timestamp('audio_delete_after', { withTimezone: true }),
+		provider: text('provider'),
+		providerVersion: text('provider_version'),
+		failureCode: text('failure_code'),
+		retryCount: integer('retry_count').notNull().default(0),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+		completedAt: timestamp('completed_at', { withTimezone: true })
+	},
+	(t) => [
+		unique('speech_assessments_attempt_unique').on(t.attemptId),
+		index('speech_assessments_learner_created').on(t.learnerId, t.createdAt),
+		index('speech_assessments_status').on(t.status),
+		check('speech_assessments_locale_check', sql`${t.locale} in ('en-US', 'en-GB')`),
+		check(
+			'speech_assessments_context_check',
+			sql`${t.context} in ('speaking_eval', 'shadowing')`
+		),
+		check(
+			'speech_assessments_status_check',
+			sql`${t.status} in ('pending', 'done', 'unavailable')`
+		),
+		check(
+			'speech_assessments_prosody_check',
+			sql`${t.locale} = 'en-US' or ${t.prosody} is null`
+		)
+	]
+);
+
+/**
+ * H-412 · outbox de `SpeechAssessed` (sin audio, transcripción ni palabras;
+ * solo ids/estado/puntuaciones/versiones) para coaching/analytics (H-403+).
+ */
+export const speechOutbox = assessmentSchema.table(
+	'speech_outbox',
+	{
+		id: uuid('id').primaryKey(),
+		eventType: text('event_type').notNull(),
+		assessmentId: uuid('assessment_id').notNull(),
+		learnerId: uuid('learner_id').notNull(),
+		payload: jsonb('payload').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+		processedAt: timestamp('processed_at', { withTimezone: true })
+	},
+	(t) => [index('speech_outbox_created').on(t.createdAt)]
+);

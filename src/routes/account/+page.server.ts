@@ -50,6 +50,7 @@ export const load: PageServerLoad = async (event) => {
 	const actor = await requireActor(event);
 	await authorizeOrDeny(actor, 'account.read');
 	const saved = event.url.searchParams.get('saved') === '1';
+	const voiceSaved = event.url.searchParams.get('voice') === '1';
 	const resetDone = event.url.searchParams.get('reset') === '1';
 	const reminderSaved = event.url.searchParams.get('reminder') === '1';
 	const pushParam = event.url.searchParams.get('push');
@@ -78,6 +79,9 @@ export const load: PageServerLoad = async (event) => {
 	const base = {
 		user: { email: actor.email, role: actor.role, displayName: actor.displayName },
 		saved,
+		// H-412 · solo lo usa el bloque Voice (learner); admin/tutor no lo ven.
+		speechLocale: null as 'en-US' | 'en-GB' | null,
+		voiceSaved,
 		// #190: el reset de progreso solo existe para el propio learner y con
 		// ALLOW_LEARNER_RESET=true; admin/tutor y flag off no lo ven.
 		resetAvailable: actor.role === 'learner' && isLearnerResetAllowed(),
@@ -112,16 +116,19 @@ export const load: PageServerLoad = async (event) => {
 	// Sin fila de perfil (aprendiz nuevo o tras el reset #190) no hay metas que
 	// editar: la UI no pinta la sección y el CTA correcto está en /app.
 	if (!profile.exists) {
-		return { ...base, goals: null, interestsOptions: null, reminder: null };
+		return { ...base, speechLocale: null, goals: null, interestsOptions: null, reminder: null };
 	}
 	const reminder = await getNotifications().getReminderSettings(actor);
 	return {
 		...base,
+		// H-412 · variedad de inglés del perfil (default en-US del perfil).
+		speechLocale: profile.speechLocale,
 		goals: {
 			examDate: profile.examDate,
 			horizonMonths: profile.horizonMonths,
 			minutes: profile.sessionTargetMinutes,
-			interests: profile.interests
+			interests: profile.interests,
+			speechLocale: profile.speechLocale
 		},
 		interestsOptions: learner.getInterestOptions(),
 		reminder: {
@@ -177,12 +184,49 @@ export const actions: Actions = {
 		const actor = await getActor(event);
 		if (!actor) throw redirect(303, '/sign-in');
 		const form = await event.request.formData();
+		// H-412 · actualización parcial: el form de Voice solo manda speechLocale;
+		// el de Goals manda sus campos (y puede incluir speechLocale).
+		const localeRaw = form.get('speechLocale');
+		const speechLocale: 'en-US' | 'en-GB' | null =
+			localeRaw === 'en-US' || localeRaw === 'en-GB' ? localeRaw : null;
+		const hasLocaleField = form.has('speechLocale');
+		if (hasLocaleField && speechLocale === null) {
+			return fail(400, { voiceError: 'invalid_speech_locale' as const });
+		}
+		const hasGoals = ['examMode', 'examDate', 'minutes', 'interests', 'answers'].some((key) =>
+			form.has(key)
+		);
+
+		// --- Solo variedad de inglés: guarda SOLO speechLocale (no toca metas). ---
+		if (!hasGoals) {
+			if (!speechLocale) return fail(400, { voiceError: 'invalid_speech_locale' as const });
+			if (actor.role !== 'learner') return fail(403, { voiceError: 'forbidden' as const });
+			try {
+				const profile = await getLearner().getProfile(actor);
+				if (!profile.exists) return fail(400, { voiceError: 'forbidden' as const });
+				await getLearner().saveSpeechLocale(actor, speechLocale);
+			} catch (caught) {
+				if (caught instanceof LearnerRuleError) {
+					return fail(400, { voiceError: caught.code });
+				}
+				if (caught instanceof AuthorizationError) {
+					await auditDenial(actor, 'learner.data.write', caught.decision);
+					return fail(caught.decision.status, { voiceError: 'forbidden' as const });
+				}
+				throw caught;
+			}
+			// Éxito parcial sin redirect: el form de Voice recibe {voiceSaved, speechLocale}.
+			return { voiceSaved: true as const, speechLocale };
+		}
+
+		// --- Metas (con o sin locale): camino existente, añadiendo locale si viene. ---
 		const parsed = readProfileForm(form, { withSelfAssessment: false });
 		try {
 			await getLearner().saveProfile(actor, {
 				examDate: parsed.examDate,
 				sessionTargetMinutes: parsed.sessionTargetMinutes,
-				interests: parsed.interests
+				interests: parsed.interests,
+				...(speechLocale ? { speechLocale } : {})
 			});
 		} catch (caught) {
 			if (caught instanceof LearnerRuleError) {
@@ -197,7 +241,12 @@ export const actions: Actions = {
 			}
 			throw caught;
 		}
-		throw redirect(303, '/account?saved=1');
+		// `voice=1` solo con locale: Goals+acento muestra “Saved.” en Voice; Goals solo
+		// conserva el redirect histórico /account?saved=1.
+		throw redirect(
+			303,
+			speechLocale ? '/account?saved=1&voice=1#account-voice' : '/account?saved=1'
+		);
 	},
 
 	/**
