@@ -798,7 +798,7 @@ Escenario: Calibración automática (v0.8.43)
 
 **H-412 · Adaptadores de voz y gateway de IA** · M *(v0.8.19, P0-27)*
 Como estudiante, quiero que mi grabación se evalúe aunque el servicio principal falle, sin que el costo se dispare, para confiar en el feedback de Speaking.
-- Spec: `docs/specs/voz.md` · ADR-034 · Dependencias: — · Lo usan H-403, CU-13 y CU-43
+- Spec: `docs/specs/voz.md` §1–11 (v1.1, docs-v0.8.51) · ADR-034 · Dependencias: — · Lo usan H-403, CU-13 y CU-43 · Pantalla: Account (`#account-voice`) y `/admin` (`#admin-voice-usage`); sin UI de Speaking/shadowing
 ```gherkin
 Escenario: Prosodia solo en inglés americano
   Dado un estudiante con speech_locale "en-GB"
@@ -818,7 +818,14 @@ Escenario: Tope de voz
   Dado que un estudiante llegó al tope del mes
   Cuando abre shadowing
   Entonces se ofrece sin evaluación, pero su Speaking evaluado sigue funcionando
+
+Escenario: Acento y prosodia (H-412)
+  Dado que el estudiante elige "British English" en Account (`?/goals`, `#account-voice`)
+  Cuando se evalúa su Speaking
+  Entonces la evaluación no tiene prosodia (`prosody:null`, `prosodyScored:false`)
+  Y ve "Prosody isn't scored for British English."
 ```
+- **Notas H-412 (docs-v0.8.51, task-108; ver `voz.md` §11):** H-412 entrega puertos/adaptadores (Azure principal TTS/ASR/assess; Google fallback TTS/transcribe, `assess`→`AssessmentUnavailable`; fake; ElevenLabs solo scripts), gateway (timeout 10 s/60 s, 2 reintentos 0.5/2 s solo transitorios, fallback TTS/transcribe, `assess` sin fallback→`pending` con 5 reintentos→DLQ/aviso/reproceso, cortacircuitos 5 fallos/5 min→10 min, ledger), `assessment.speech_assessments` + extensión `ai.usage_ledger` (`0022`; `speech_locale` ya existe; 0019–0021 intactas), `speech.assess`/`speech.retention`, APIs `/api/v1/voice/*`, `SpeechAssessed` outbox, **Account `#account-voice` con form `?/goals`** (`speechLocale`; radios en-US/en-GB; helper "Prosody isn't scored for British English."; `#voice-locale-save`, `#voice-locale-status`, `#voice-locale-error`, `data-speech-locale`), **`/admin` `#admin-voice-usage`** (`?/reprocess-speech`, pendientes/avisos 80/100), tope `AI_VOICE_BUDGET_USD_PER_LEARNER=3` (shadowing/TTS dinámico pausados al 100%, **Speaking evaluado siempre**), `voice_recording` para audio/assess (no `llm_transfer`; audio nunca al LLM), retención 90 d/revocación <24 h, sin UI Speaking/shadowing (H-403/CU-13), H-210 `/media` intacto, sin cambios content (validate 80); H-411 errata H-413→H-613.
 
 **H-411 · Evaluar producción con rúbrica (asíncrono)** · L
 Como estudiante, quiero bandas por criterio con evidencia citada de mi texto, para saber qué hice bien y qué mejorar.
@@ -885,7 +892,7 @@ Escenario: Low confidence por calibración o dispersión (H-411)
   Entonces aparece "Low confidence" y σ 15 (data-low-confidence-source calibration|dispersion|both)
   Y si no, solo "AI evaluation · not an official score" con σ 10
 ```
-- **Notas H-411 (docs-v0.8.50, task-103/#213; ver `evaluacion.md` §12):** entrada mínima `/app/writing` (`WritingSubmit`, PW-1, 150–180 palabras, sin timer) `?/submit` con `attemptId`+`text` → Attempt `writing` + evaluation `queued` → 303 `/app/result/[evaluationId]`; H-401–H-404/H-412/H-504 fuera; H-402 reutiliza el servicio. Job `writing-evaluation`, worker `pnpm worker -- --writing-evaluations --once`, load nunca LLM; 2 corridas (cada una 1 reintento), 3.ª si diff ≥2, pending si inválido 2×/proveedor caído; `?/retry-evaluation`; autoevaluación 0–5 **inmutable** y el servidor **oculta todo feedback IA** (load/HTML/`__data.json`) hasta `?/self-assessment`; evidencia `{quote,note,start,end}` UTF-16, cita inválida se descarta, criterio sin citas → banda omitida/`partial`; `strength` inválido → null/partial; mejoras 0–2 (se recortan a 2; inválidas o que copian 6+ palabras se descartan); "Why this band?" descriptor de banda descrita ≤ banda (4→3, 2→1, 0→zero), `nextStep` de esa banda (0→next_step de 1), citas/reason; Low confidence = calibración H-410 **o** dispersión, σ 15/10; **"I disagree" fuera (H-413)**; migración **0021** `assessment.evaluations` (+`task_ref`, `self_assessment_at`; sin `challenges`), 0019/0020 intactas; texto solo dueño; `#result-*`/`#feedback-*`/data-* y copys en §12.5; content sin prompt nuevo (`writing-feedback-v1`, `validateWritingOutput`/`writingFeedback`), auth persiste/worker; fake/HTTP falso sin clave.
+- **Notas H-411 (docs-v0.8.50, task-103/#213; ver `evaluacion.md` §12):** entrada mínima `/app/writing` (`WritingSubmit`, PW-1, 150–180 palabras, sin timer) `?/submit` con `attemptId`+`text` → Attempt `writing` + evaluation `queued` → 303 `/app/result/[evaluationId]`; H-401–H-404/H-412/H-504 fuera; H-402 reutiliza el servicio. Job `writing-evaluation`, worker `pnpm worker -- --writing-evaluations --once`, load nunca LLM; 2 corridas (cada una 1 reintento), 3.ª si diff ≥2, pending si inválido 2×/proveedor caído; `?/retry-evaluation`; autoevaluación 0–5 **inmutable** y el servidor **oculta todo feedback IA** (load/HTML/`__data.json`) hasta `?/self-assessment`; evidencia `{quote,note,start,end}` UTF-16, cita inválida se descarta, criterio sin citas → banda omitida/`partial`; `strength` inválido → null/partial; mejoras 0–2 (se recortan a 2; inválidas o que copian 6+ palabras se descartan); "Why this band?" descriptor de banda descrita ≤ banda (4→3, 2→1, 0→zero), `nextStep` de esa banda (0→next_step de 1), citas/reason; Low confidence = calibración H-410 **o** dispersión, σ 15/10; **"I disagree" fuera (H-613)**; migración **0021** `assessment.evaluations` (+`task_ref`, `self_assessment_at`; sin `challenges`), 0019/0020 intactas; texto solo dueño; `#result-*`/`#feedback-*`/data-* y copys en §12.5; content sin prompt nuevo (`writing-feedback-v1`, `validateWritingOutput`/`writingFeedback`), auth persiste/worker; fake/HTTP falso sin clave.
 - **Notas (v0.8.44, ADR-041):** la evaluación IA es definitiva y no espera a ningún tutor; no se reactiva `ADR-020` ni "el tutor manda". La confianza baja viene de la dispersión entre corridas o de una calibración no aprobada (`tutor-ia.md` §5, `evaluacion.md` §6.2). El panel IA (RN-93, CU-25a) es la vía de impugnación de H-613, no una revisión automática de CU-16.
 
 **H-401 · Bloque 2: etapa 2 y Listening** · M

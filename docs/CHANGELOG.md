@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.51` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.50` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.49` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.48` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
@@ -54,6 +55,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.51 (2026-12-25)
+
+**Qué cambió:** **H-412 (task-108)**, contrato de adaptadores de voz, gateway, acento y tope, sin código. `voz.md` v1.1 **§11**: Azure principal (TTS/ASR/assess) / Google fallback (TTS/transcribe; `assess`→`AssessmentUnavailable`) / fake / ElevenLabs solo scripts; prosodia solo en-US (en-GB `prosody:null` + "Prosody isn't scored for British English."); gateway (timeout 10/60 s, 2 reintentos, fallback solo TTS/transcribe, cortacircuitos 5/5 min→10 min, ledger; **assess sin fallback**→`pending` + `speech.assess` 5 reintentos→DLQ/aviso/reproceso, audio primero y no se pierde); tope `AI_VOICE_BUDGET_USD_PER_LEARNER=3` (80% aviso admin; 100% shadowing sin evaluación y TTS dinámico pausado; **Speaking evaluado siempre**); `voice_recording` para audio/assess (`llm_transfer` no; audio nunca al LLM); retención 90 d y borrado por revocación <24 h (`speech.retention`); migración **0022** `assessment.speech_assessments` + extensión `ai.usage_ledger` (`fake` incluido; `speech_locale` ya existe; 0019–0021 intactas); APIs `/api/v1/voice/*`, `SpeechAssessed` outbox; **Account `#account-voice` con form `?/goals`** (`speechLocale`, radios, `#voice-locale-save`, `#voice-locale-status`, `#voice-locale-error`, `data-speech-locale`) y **`/admin` `#admin-voice-usage`** (`#admin-voice-pending`, `#admin-voice-retry-{id}`, `?/reprocess-speech`, `data-voice-spend`, `data-voice-state`, `#admin-voice-status`); sin UI Speaking/shadowing (H-403/CU-13), H-210 `/media` intacto, content sin cambios (validate 80); harness HTTP falso con `AZURE_SPEECH_ENDPOINT`/`GOOGLE_SPEECH_ENDPOINT` solo test/dev; `pnpm voice:smoke` manual Azure real. **Errata H-411:** H-413→**H-613**. `backlog-mvp` H-412, H-411 y `modelo-datos`.
+
+**Qué revisar:** H-412 antes de cerrarlo (auth/ui/qa/content): §11.1–§11.3, `0022`, `?/goals` parcial y IDs Account/admin, tope 80/100 con Speaking siempre, pending/DLQ/retención, consentimiento `voice_recording`, harness HTTP falso y smoke Azure sin claves; sin cambios content.
 
 ## docs-v0.8.50 (2026-12-25)
 
