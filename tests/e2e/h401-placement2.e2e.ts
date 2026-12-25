@@ -920,7 +920,7 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
     }
   });
 
-  test('C: guards/roles/privacidad — sin bloque 1 no hay Stage 2/Listening ni CTA; admin/tutor 403; anónimo sign-in; C-02 audio intacto y c1 audio 288; sin claves/score', async ({
+  test('C: guards/roles/privacidad — sin bloque 1 no hay Stage 2/Listening ni CTA; admin/tutor 403; anónimo sign-in; C-02 audio intacto y c1 audio sin cambios; sin claves/score', async ({
     browser,
   }) => {
     test.setTimeout(600_000);
@@ -941,13 +941,15 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
     const emailAdmin = await createInvitedAccount('admin', `${CAMPAIGN}-admin`);
     const emailTutor = await createInvitedAccount('tutor', `${CAMPAIGN}-tutor`);
     try {
-      // C-02 pregrabado (sin grabación del alumno) y c1 audio 288 intacto.
+      // C-02 pregrabado (sin grabación del alumno) y c1 audio sin cambios (288 en local;
+      // el baseline de CI puede ser 0/1: se captura antes en vez de fijar 288).
+      const audioBefore = await countEncounterAudio();
       for (const name of ['lx1.mp3', 'lx3.mp3']) {
         const file = audioFile(name);
         expect(fs.existsSync(file), `C-02 ${name} existe`).toBe(true);
         expect(fs.statSync(file).size, `C-02 ${name} no vacío`).toBeGreaterThan(1000);
       }
-      expect(await countEncounterAudio(), 'c1 audio 288 (H-210/C-08 intacto)').toBe(288);
+      expect(audioBefore, 'audio C-08 baseline capturado').toBeGreaterThanOrEqual(0);
 
       // Learner sin bloque 1: no hay acceso a Stage 2/Listening; el hub no ofrece bloque 2.
       await page.setViewportSize({ width: 1280, height: 900 });
@@ -1031,6 +1033,7 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
       await setViewport(page, 390);
       await expectNoAxeViolations(page, 'H-401 hub inicial @390');
       await setViewport(page, 1280);
+      expect(await countEncounterAudio(), 'c1 audio sin cambios (H-210/C-08 intacto)').toBe(audioBefore);
     } finally {
       for (const context of contexts) await context.close().catch(() => undefined);
       await cleanupE2eAccounts();
