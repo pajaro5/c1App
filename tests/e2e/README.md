@@ -94,7 +94,7 @@ práctica en `helpers/practice-db.ts`.
    `content/guided-tasks/guided-tasks.yaml`, `content/practice/phave-practice.yaml`)
    se leen del repo; C-08 (`content/phave/encounters/band-*.yaml`) se valida en
    el repo y se importa a `content.encounter_cards` para la app.
-   `pnpm content:validate` valida **22** archivos (12 + 6 bandas C-08 + 2
+   `pnpm content:validate` valida **24** archivos (12 + 6 bandas C-08 + 2
    plantillas de notificaciones H-208: `content/notifications/n-l1-reminder.yaml`
    y `weekly-review.yaml`).
 5. **H-208 (recordatorio)**: el e2e de `/account` + push necesita
@@ -375,13 +375,14 @@ local para que el enlace del correo abra la app en los tests.
   `identity.consent_granted` (`{kind, document_version, replaces_version?}`) e
   `identity.consent_revoked` (`{kind, document_version}`), `actor_id` =
   `subject_id` = user, `subject_type='user'`, sin correo/nombre/textos.
-  `content:validate` = **22** (aviso EN + legal ES); el texto legal es público
-  en `/legal/privacy-notice-v1` y `/legal/privacy-notice-v1.es` (HTML, sin PDF).
+  `content:validate` = **24** (v1 registro + v2 vigente, EN/ES); el texto legal es público
+  en `/legal/privacy-notice-v2` y `/legal/privacy-notice-v2.es` (HTML, sin PDF); v1 sigue
+  servible como registro en `/legal/privacy-notice-v1[.es]`.
   La integración QA está en `tests/integration/r2/h306-consents.test.ts` (8:
   schema/0012, índice parcial, inmutabilidad, servicio/versiones/revoke+regrant,
   A/B, `voice_recording`, auditoría sin PII, gate/returnTo y guard de LLM con
   espía 0/1/0 llamadas + real) y `h306-legal.test.ts` (3: aviso/versiones/
-  `content:validate` 22); auth cubre `tests/integration/identity/consents.test.ts`
+  `content:validate` 24); auth cubre `tests/integration/identity/consents.test.ts`
   (7) y `guards.test.ts` (9, con `privacy_notice` sembrado para los actores que
   pasan la guarda). `c1`/`c1_test` quedan sin filas de consentimiento de
   cuentas e2e (`c1` conserva solo lo de cuentas no e2e si las hay). En la

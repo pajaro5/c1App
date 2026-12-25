@@ -38,6 +38,7 @@ import type {
 	ReadingDirectory
 } from '../../../ports/content';
 import {
+	LEGAL_PAGE_DOCUMENTS,
 	PRIVACY_NOTICE_DOCUMENT_VERSION,
 	PRIVACY_NOTICE_DRAFT_NOTICE,
 	PRIVACY_NOTICE_LEGAL_ES_URL
@@ -526,13 +527,14 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}
 	};
 
-	// H-306: textos legales versionados (privacidad.md §3; ADR-041/H-410/H-306).
-	// El aviso EN se expone estructurado (sin markdown/HTML) para la UI y el
-	// gate de auth; la versión legal ES se sirve como HTML en `/legal/...`.
-	// `documentVersion` es el valor que se guarda en identity.consents.
+	// H-306 / #231: textos legales versionados (privacidad.md §3; ADR-041/H-410/
+	// H-306). `privacyNotice()` devuelve la versión VIGENTE (v2) estructurada
+	// (sin markdown/HTML) para la UI y el gate de auth; `page()` sirve v2 y el
+	// registro v1 como HTML en `/legal/...`. `documentVersion` es el valor que se
+	// guarda en identity.consents (aceptar v2 revoca la fila v1 activa y crea v2).
 	const legal: LegalDirectory = {
 		privacyNotice: async (): Promise<PrivacyNotice> => {
-			const docs = await legalSource.readPrivacyNotice();
+			const docs = await legalSource.readPrivacyNotice(PRIVACY_NOTICE_DOCUMENT_VERSION);
 			if (!docs) {
 				throw new LegalDocumentError(
 					`content:legal · aviso de privacidad no disponible (${PRIVACY_NOTICE_DOCUMENT_VERSION})`
@@ -561,25 +563,18 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		},
 
 		page: async (documentId: string): Promise<LegalPage | null> => {
-			const docs = await legalSource.readPrivacyNotice();
+			if (!(LEGAL_PAGE_DOCUMENTS as readonly string[]).includes(documentId)) return null;
+			const language: 'en' | 'es' = documentId.endsWith('.es') ? 'es' : 'en';
+			const documentVersion = language === 'es' ? documentId.slice(0, -3) : documentId;
+			const docs = await legalSource.readPrivacyNotice(documentVersion);
 			if (!docs) return null;
-			if (documentId === PRIVACY_NOTICE_DOCUMENT_VERSION) {
-				return {
-					documentId,
-					language: 'en',
-					title: docs.english.title,
-					html: renderLegalHtmlDocument(docs.english, 'en')
-				};
-			}
-			if (documentId === `${PRIVACY_NOTICE_DOCUMENT_VERSION}.es`) {
-				return {
-					documentId,
-					language: 'es',
-					title: docs.spanish.title,
-					html: renderLegalHtmlDocument(docs.spanish, 'es')
-				};
-			}
-			return null;
+			const document = language === 'es' ? docs.spanish : docs.english;
+			return {
+				documentId,
+				language,
+				title: document.title,
+				html: renderLegalHtmlDocument(document, language)
+			};
 		}
 	};
 

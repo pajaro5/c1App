@@ -1,6 +1,6 @@
 /**
  * H-306 · `GET /legal/[...doc]`: versión legal en español del aviso de
- * privacidad (`privacy-notice-v1.es`) y aviso en inglés (`privacy-notice-v1`),
+ * privacidad vigente (`privacy-notice-v2.es`) y aviso en inglés (`privacy-notice-v2`); v1 (registro) sigue servible (`privacy-notice-v1[.es]`),
  * servidos como HTML autónomo sin scripts (renderizado desde
  * `content/legal/*.md`; sin PDF: `pdfUrl: null`).
  *

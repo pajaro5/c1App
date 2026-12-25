@@ -3,7 +3,7 @@
  * versión legal en español; privacidad.md §3; CU-01/CU-24; ADR-041/H-410/
  * H-306; RN-69). Dominio puro: parser Markdown mínimo, validación de contenido
  * y render HTML sin dependencias (el PDF no es viable sin herramientas nuevas:
- * la versión legal ES se sirve como HTML en `GET /legal/privacy-notice-v1.es`).
+ * la versión legal ES se sirve como HTML en `GET /legal/privacy-notice-v2.es`; v1 queda como registro).
  *
  * - **Borrador para revisión de Pablo**: ambos textos llevan una línea de
  *   borrador; la validación exige que digan que son borrador, que no son

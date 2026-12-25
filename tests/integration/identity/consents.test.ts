@@ -187,7 +187,7 @@ describe('H-306 · consentimientos', () => {
 		const row = granted.consent;
 		expect(
 			await sqlErrorCode(
-				pool.query(`update identity.consents set document_version = 'privacy-notice-v2' where id = $1`, [
+				pool.query(`update identity.consents set document_version = 'privacy-notice-v9' where id = $1`, [
 					row.id
 				])
 			)
@@ -239,7 +239,7 @@ describe('H-306 · consentimientos', () => {
 		const first = await identity.consents.grant(
 			a.userId,
 			'privacy_notice',
-			PRIVACY_NOTICE_DOCUMENT_VERSION
+			'privacy-notice-v1'
 		);
 		expect(first).toMatchObject({
 			status: 'granted',
@@ -254,7 +254,7 @@ describe('H-306 · consentimientos', () => {
 		const again = await identity.consents.grant(
 			a.userId,
 			'privacy_notice',
-			PRIVACY_NOTICE_DOCUMENT_VERSION
+			'privacy-notice-v1'
 		);
 		expect(again).toMatchObject({ status: 'already_active', supersededVersion: null });
 		expect(await consentRows(a.userId)).toHaveLength(1);
@@ -437,28 +437,28 @@ describe('H-306 · consentimientos', () => {
 		expect(llmRows[1]!.revoked_at).toBeNull();
 	});
 
-	it('versiones reales: content legal (privacy-notice-v1) y shared legal (llm-transfer-v1); aviso con URL legal ES', async () => {
+	it('versiones reales: content legal (privacy-notice-v2 vigente) y shared legal (llm-transfer-v1); aviso con URL legal ES', async () => {
 		expect(await getCurrentConsentVersions()).toEqual({
-			privacyNotice: 'privacy-notice-v1',
+			privacyNotice: 'privacy-notice-v2',
 			llmTransfer: 'llm-transfer-v1'
 		});
 		const flows = getConsentFlows();
 		const notice = await flows.getPrivacyNotice();
 		expect(notice).not.toBeNull();
 		expect(notice).toMatchObject({
-			documentVersion: 'privacy-notice-v1',
+			documentVersion: 'privacy-notice-v2',
 			status: 'draft',
 			language: 'en',
 			legalVersion: {
 				language: 'es',
-				url: '/legal/privacy-notice-v1.es',
+				url: '/legal/privacy-notice-v2.es',
 				format: 'html',
 				status: 'draft'
 			},
 			pdfUrl: null
 		});
-		expect(flows.getLegalEsUrl(notice)).toBe('/legal/privacy-notice-v1.es');
-		expect(flows.getLegalEsUrl(null)).toBe('/legal/privacy-notice-v1.es');
+		expect(flows.getLegalEsUrl(notice)).toBe('/legal/privacy-notice-v2.es');
+		expect(flows.getLegalEsUrl(null)).toBe('/legal/privacy-notice-v2.es');
 		expect(notice?.draftNotice).toMatch(/draft/i);
 	});
 
@@ -560,7 +560,7 @@ describe('H-306 · consentimientos', () => {
 
 		// Versión antigua aceptada: vuelve a pedirse; aceptar la vigente desbloquea
 		// y revoca la fila antigua (sin editarla).
-		await identity.consents.grant(learner.userId, 'privacy_notice', 'privacy-notice-v0');
+		await identity.consents.grant(learner.userId, 'privacy_notice', 'privacy-notice-v1');
 		expect(redirectLocation((await runGuard({ path: '/app', actor: learner })).thrown)).toEqual({
 			status: 303,
 			location: '/consent/privacy'
@@ -572,9 +572,9 @@ describe('H-306 · consentimientos', () => {
 		expect((await runGuard({ path: '/app', actor: learner })).resolved).toBe(true);
 		const rows = await consentRows(learner.userId);
 		expect(rows).toHaveLength(2);
-		expect(rows[0]).toMatchObject({ document_version: 'privacy-notice-v0' });
+		expect(rows[0]).toMatchObject({ document_version: 'privacy-notice-v1' });
 		expect(rows[0]!.revoked_at).not.toBeNull();
-		expect(rows[1]).toMatchObject({ document_version: 'privacy-notice-v1' });
+		expect(rows[1]).toMatchObject({ document_version: 'privacy-notice-v2' });
 		expect(rows[1]!.revoked_at).toBeNull();
 
 		// Admin y tutor: aceptar el aviso vigente desbloquea /admin y /account.
