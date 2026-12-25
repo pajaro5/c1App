@@ -22,6 +22,7 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 | `specs/plan.md` | Plan en capas: reparto por brechas entre las 5 destrezas, slots, género de escritura, capas, vigencias y guardas, con ejemplos numéricos (P0-20) |
 | `specs/puntuacion.md` | Conversión a la Cambridge English Scale, estimaciones con intervalo (Kalman), global y grado, trayectoria y alerta, dominio por subdestreza, `ScoreBand` y métricas (P0-19) |
 | `specs/evaluacion.md` | Rúbricas, esquema JSON con citas verificadas, prompts versionados, anclas y set de calibración, métricas y puerta, feedback y "¿por qué?", impugnación (P0-18) |
+| `specs/placement.md` | Evaluación inicial, bloque 2 (H-401): etapa 2 UoE 1–4 + Reading 5, Listening 1/3 con máximo 2 reproducciones, review en la misma pantalla y transición a bloque 3 |
 | `specs/autorizacion.md` | Vínculo tutor–estudiante (ciclo, alcance, revocación), códigos 401/403/404, comentarios CU-53, matriz de autorización, auditoría y tests (P0-08) |
 | `specs/privacidad.md` | Ley aplicable, inventario y retención de datos, consentimientos, exportar, borrar (gracia, módulos, copias), cuentas inactivas, operador e incidentes (P0-09) |
 | `specs/notificaciones.md` | Canales, catálogo de avisos por rol, recordatorio diario, ciclo de la revisión semanal (días 7 y 10), modo evaluación inicial, sin tutor, preferencias y entrega (P0-10) |
