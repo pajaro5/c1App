@@ -1,6 +1,6 @@
 # Design system mínimo, navegación y accesibilidad (P0-29)
 
-**Autor:** Claude (arquitecto) · **Fecha:** 2026-12-22 · **Estado:** v0.2 (2026-12-24), alcance R0 + R1.1; añade la política de escritorio (§4.4), consentimientos/legal (H-306) y admin web; quita el tutor humano (ADR-041)
+**Autor:** Claude (arquitecto) · **Fecha:** 2026-12-22 · **Estado:** v0.3 (2026-12-24: paleta de color y escritorio a todo el ancho); v0.2, alcance R0 + R1.1; añade la política de escritorio (§4.4), consentimientos/legal (H-306) y admin web; quita el tutor humano (ADR-041)
 **Fuente:** los mockups de `docs/mockups/` (incl. `Desktop`, `ConsentLegal`, `PlacementBlock2`) + WCAG 2.2 AA. Contrastes calculados con la fórmula de WCAG.
 **Decisión de escritorio:** #225 (task-69, 2026-12-24), a raíz de la captura de `/consent/privacy` a 1280 de Pablo. **Sustituye al stopgap** de H-306 (auth + `wide="reading"`, 40 rem): ese ancho era provisional, no la política.
 
@@ -14,7 +14,7 @@ Este documento manda sobre los mockups cuando no coinciden: los mockups son ilus
 2. **La interfaz está en inglés** (D4). Sin texto en español, ni siquiera en errores.
 3. **Accesible desde el primer componente:** WCAG 2.2 AA no se "agrega" al final.
 4. **El estado nunca se comunica solo con color:** siempre texto o icono además del color.
-5. **Móvil primero para el aprendiz** (390 de ancho de referencia, funciona a 320) **y escritorio cuando hay sitio**: en PC el aprendiz aprovecha el ancho en dashboards, consentimientos y legal, sin estirar el texto de lectura (política en §4.4). El **admin** es consola web (1280 de referencia); no hay tutor humano (ADR-041).
+5. **Móvil y escritorio son dos diseños, no uno estirado.** Móvil: una columna (390 de referencia, funciona a 320). PC: menú lateral y paneles que usan el ancho (§4.4). El texto de lectura mantiene una medida cómoda. El **admin** es consola web.
 
 ---
 
@@ -24,21 +24,37 @@ Se implementan como variables CSS en `src/app.css` (`--color-…`, `--space-…`
 
 ### 2.1 Color
 
+**v0.3 (decisión de Pablo, 2026-12-24):** interfaz colorida, con la paleta de su Kanban (Boardly). Reemplaza la paleta verde azulada. Los tonos se oscurecen donde hace falta para cumplir contraste.
+
 | Token | Valor | Uso | Contraste |
 |---|---|---|---|
-| `--color-text` | `#16181D` | Texto principal | 17,8:1 sobre blanco |
-| `--color-text-muted` | `#555B66` | Texto secundario, metadatos | 6,8:1 sobre blanco; 6,4:1 sobre `surface-alt` |
-| `--color-bg` | `#FFFFFF` | Fondo | — |
-| `--color-surface-alt` | `#F6F7F8` | Fondo de secciones y tarjetas | — |
-| `--color-primary` | `#0F6E6E` | Botón primario, enlaces, foco | 6,0:1 (texto blanco encima: 6,0:1) |
-| `--color-primary-strong` | `#0A4F4F` | Hover y pulsado del primario; texto sobre `primary-soft` | 9,4:1 con blanco; 8,1:1 sobre `primary-soft` |
-| `--color-primary-soft` | `#E2F1F1` | Fondo de chips y selección | — |
-| `--color-exam` | `#8A4500` | Etiqueta ámbar de parte del examen (ADR-012) | 7,2:1 sobre blanco; 6,4:1 sobre `exam-soft` |
+| `--color-text` | `#323338` | Texto principal | 12,6:1 sobre blanco |
+| `--color-text-muted` | `#555B66` | Texto secundario | 6,8:1 sobre blanco; 5,9:1 sobre `surface-alt` |
+| `--color-bg` | `#FFFFFF` | Tarjetas y paneles | — |
+| `--color-surface-alt` | `#ECEFF8` | Fondo de página (lila grisáceo) | — |
+| `--color-primary` | `#0060C4` | Botón primario, enlaces, foco | 6,1:1 |
+| `--color-primary-strong` | `#00478F` | Hover y pulsado; texto sobre `primary-soft` | 8,0:1 sobre `primary-soft` |
+| `--color-primary-soft` | `#E6F1FD` | Selección, destino activo | — |
+| `--color-exam` | `#8A4500` | Etiqueta de parte del examen (ADR-012) | 6,4:1 sobre `exam-soft` |
 | `--color-exam-soft` | `#FDF0E1` | Fondo de la etiqueta de examen | — |
-| `--color-border` | `#E3E6EA` | Divisores decorativos | Decorativo, sin requisito |
-| `--color-border-control` | `#767E89` | **Borde de campos, casillas y controles** | 4,1:1 (WCAG 1.4.11 pide 3:1) |
+| `--color-border` | `#E1E4EE` | Divisores decorativos | Decorativo |
+| `--color-border-control` | `#767E89` | **Borde de campos y controles** | 4,1:1 |
 | `--color-danger` | `#B3261E` | Errores | 6,5:1 |
 | `--color-success` | `#1E6B3A` | Confirmaciones | 6,5:1 |
+
+**Color por destreza.** Cada destreza tiene siempre el mismo color en tarjetas, barras, gráficos y plan. El nombre va siempre escrito (principio 4).
+
+| Destreza | `--skill-X` (relleno) | `--skill-X-on` (texto encima) | `--skill-X-strong` (barra o texto sobre blanco) | `--skill-X-soft` |
+|---|---|---|---|---|
+| `reading` | `#0060C4` | `#FFFFFF` | `#0060C4` | `#E6F1FD` |
+| `uoe` | `#FDAB3D` | `#3A2400` | `#9A5B00` | `#FFF1DD` |
+| `writing` | `#7A3DB8` | `#FFFFFF` | `#7A3DB8` | `#F2E9FB` |
+| `listening` | `#00C875` | `#00331E` | `#007A49` | `#DDF7EB` |
+| `speaking` | `#C22F47` | `#FFFFFF` | `#C22F47` | `#FCE8EB` |
+
+Todas las combinaciones de texto de esta tabla cumplen 4,5:1.
+
+**Dónde va el color:** cabecera de tarjeta, barra o borde superior de 4 px, gráficos y navegación activa. El texto corrido va sobre blanco. Las etiquetas de examen siguen en ámbar y llevan texto.
 
 **Corrección a los mockups:** varios campos usan bordes `#C9CFD6` o `#C9CED6` (1,6:1). No cumplen 1.4.11. En la app, todo borde que identifica un control usa `--color-border-control`.
 
@@ -93,9 +109,9 @@ Viven en `src/lib/components/ui/`. Cada uno con su historia de Playwright para t
 
 ### 4.1 Aprendiz (móvil y escritorio)
 
-- **Barra inferior con 5 destinos**, en este orden: **Today · Read · Practice · Write · Progress** (como en los mockups).
+- **Móvil: barra inferior con 5 destinos**, en este orden: **Today · Read · Practice · Write · Progress**. Solo se muestran los que ya están construidos.
 - **Cuenta y ajustes:** no van en la barra inferior. Se abren desde **Account**, arriba a la derecha de **Today** y de **Progress**: en R1.1 es un enlace de texto *Account* (como en `Today`/`Progress`); si se usa un icono de perfil, lleva `aria-label="Account"`. Allí están: *My data* (evaluación con IA, exportar, borrar; mockup 20), *Privacy & consents*, preferencias (tamaño de texto, recordatorios) y *Sign out*.
-- **Escritorio (≥64 rem):** el aprendiz no se queda en la columna de 40 rem en dashboards, consentimientos ni legal; Today y Progress usan 64 rem con dos columnas (o rejilla de 2), Account ya usa 64 rem, y la privacidad usa 72 rem con TOC lateral. Las actividades y la lectura mantienen la columna de lectura. Detalle y matriz por ruta en §4.4.
+- **Escritorio (≥64 rem):** la barra inferior se convierte en **menú lateral** (`--sidebar-learner`, 14 rem) con los mismos destinos y *Account* abajo. Las páginas usan paneles en varias columnas (§4.4).
 - **Dentro de una actividad o sesión** (práctica, evaluación, escritura): la barra inferior se oculta para dar foco. La barra superior tiene **Back** a la izquierda, que vuelve al destino de origen, y **Pause** cuando hay progreso que guardar. Pause guarda y vuelve a Today, sin preguntas; salir nunca pierde trabajo (CU-02 \*a).
 - Primera vez: tras CU-01, el aprendiz entra a la evaluación inicial (CU-02) y no ve la barra inferior hasta terminar el bloque 1.
 
@@ -121,7 +137,7 @@ Viven en `src/lib/components/ui/`. Cada uno con su historia de Playwright para t
 
 ### 4.4 Escritorio: política de anchos y composición
 
-**Decisión (2026-12-24, #225/task-69).** La app es móvil primero, pero no solo móvil: en PC el aprendiz tiene layout de escritorio donde aporta (dashboards, consentimientos, legal) y las actividades mantienen una columna de lectura cómoda. **Ninguna página usa `variant="auth"` sin justificar**; a partir de esta política solo la usan SignIn/check-email y el shell de sin conexión.
+**Decisión v0.3 (Pablo, 2026-12-24): en PC la app no puede verse como un móvil ensanchado.** Sustituye a la matriz de #225. Antecedente (#225/task-69): La app es móvil primero, pero no solo móvil: en PC el aprendiz tiene layout de escritorio donde aporta (dashboards, consentimientos, legal) y las actividades mantienen una columna de lectura cómoda. **Ninguna página usa `variant="auth"` sin justificar**; a partir de esta política solo la usan SignIn/check-email y el shell de sin conexión.
 
 **Breakpoints (CSS no admite `var()` en `@media`):** `< 48rem` móvil · `48–63.99rem` tablet · `≥ 64rem` escritorio (referencia 1280; se prueba 1920). Se verifican 320, 390, 768, 1024, 1280 y 1920.
 
@@ -132,7 +148,8 @@ Viven en `src/lib/components/ui/`. Cada uno con su historia de Playwright para t
 | `--auth-max` | 26 rem | SignIn, check-email, offline-shell (decisión única; justificado abajo) |
 | `--content-max` | 40 rem | Columna de lectura y actividades; **nunca** se estira el texto por encima |
 | `--form-max` | 56 rem | Perfil, resultado de placement, formularios anchos |
-| `--dashboard-max` *(nuevo)* | 64 rem | Today, Progress, Reader (R2) y contenido de admin |
+| `--dashboard-max` | 80 rem | Contenido de las páginas del aprendiz y del admin junto al menú lateral |
+| `--sidebar-learner` | 14 rem | Menú lateral del aprendiz (≥64 rem) |
 | `--account-max` | 64 rem | Account (rejilla de 2 columnas; se conserva) |
 | `--wide-max` | 72 rem | Hub `/app`, consentimiento de privacidad (H-306) |
 | `--sidebar-width` | 16 rem | Sidebar de admin (≥64 rem) |
@@ -142,25 +159,21 @@ Viven en `src/lib/components/ui/`. Cada uno con su historia de Playwright para t
 
 `AppShell`: se añade `wide="dashboard"` (64 rem) a la unión de `wide` y `.shell--learner.shell--wide-dashboard`; `focus`+`wide="wide"` y `focus`+`wide="reading"` ya existen. No hace falta una variante nueva de `AppShell`: consentimiento usa `focus`+`wide="wide"`; legal no usa `AppShell`; admin usa la variante `admin` existente con `sidebar`.
 
-**Matriz por ruta (R1.1):**
+**Matriz por ruta (v0.3).** En ≥64 rem, todas las páginas del aprendiz con sesión llevan el menú lateral, salvo las marcadas. Mockup: `DesktopLearner`.
 
-| Pantalla / rutas | `variant` | `wide` | ≥64 rem | <64 rem |
-|---|---|---|---|---|
-| Hub `/app` | `focus` | `wide` (72) | Columna del hub (existente) | 26→40 rem (focus) |
-| **Today** `/app/today` | `learner` | **`dashboard`** (64) | Intro/alertas a todo el ancho; rejilla **main 40 rem + rail 20 rem**, gap 32 px. Main: sesión, recordatorio (H-208), tareas guiadas/vacío. Rail: enlaces *View your repertoire*, *View your starting point* (y futuros). El DOM mantiene main antes que rail | Una columna (40 rem); mismo orden |
-| **Progress** `/app/progress` | `learner` | **`dashboard`** (64) | Rejilla de estados en **2 columnas** (`repeat(2, minmax(0, 1fr))`, gap 12 px); título y vacío a todo el ancho | Una columna |
-| Account `/account` | `learner` | `account` (64) | Rejilla existente: datos/sign out 18 rem + metas `1fr`; reminder, reset, Security, Privacy & consents a todo el ancho | Una columna |
-| Perfil `/app/placement/profile`, Resultado `/app/placement/result` | `focus` | `form` (56) | Formulario/rejilla de 2 columnas (existente) | Una columna (26→40) |
-| Práctica `/app/practice`, Review, FirstEncounter, Stage 1 `/app/placement/stage1`, Vocab `/app/placement/vocab`, **Stage 2 `/app/placement/stage2`**, **Listening `/app/placement/listening`** (R2, H-401) | `focus` | `reading` (40) | **Se mantiene la columna de lectura/actividad de 40 rem**, centrada; el espacio libre es intencional (foco, medida de línea, teclado). No se añaden columnas | Una columna (26→40) |
-| Writing reducido `/app/placement/writing` (R2, H-402) | `focus` | `reading` (40) | Enunciado + editor + timer en 40 rem; el texto del ensayo nunca supera la medida de lectura | Una columna |
-| Reader `/app/read/...` (R2, H-302; **ruta provisional**, se concreta al implementar H-302) | **`learner`** (no `focus`) | `dashboard` (64) | **Cuerpo 40 rem + rail 20 rem** (preguntas/notas); el cuerpo nunca se estira; si no hay rail, 40 rem centrado. La regla existente `.shell--learner.shell--wide-dashboard` lo cubre | Una columna; rail debajo |
-| Consentimiento de privacidad `/consent/privacy` | `focus` | `wide` (72) | **Main 40 rem + aside sticky 18 rem** (TOC + decisión), gap 32 px; rejilla interior **60 rem centrada** dentro del shell de 72 rem (sin hueco muerto a un lado); ver §4.4.1 | Una columna; TOC en `<details>`; decisión al final (aside estático) |
-| Consentimiento LLM `/consent/llm` | `focus` | `reading` (40) | Una columna de lectura de 40 rem, centrada; sin TOC | Una columna (26→40) |
-| Legal `/legal/[...doc]` | — (HTML autónomo) | — | `/legal.css`: **cuerpo 40 rem + TOC 16 rem**, contenedor **58 rem** (40 + 16 + gap 32 px, sin hueco muerto); ver §4.4.2 | Una columna; TOC arriba en 1 columna |
-| Admin `/admin` (y `/admin/content`) | **`admin`** + `sidebar` | — | Sidebar 16 rem + contenido **máx 64 rem**; a 1280 el ancho útil es **60 rem** (1280 − 256 − 64 de padding); a ≥1440 llega a 64 rem. Nunca `auth` | Sidebar como fila superior; contenido en columna |
-| SignIn `/sign-in`, `/sign-in/check-email`, `/offline-shell` | `auth` | — | **26 rem justificado**: una sola decisión (correo/código) o un solo aviso con reintento; sin contenido de lectura ni rail; centrado sobre `surface-alt`; ensanchar no añade información | 26 rem |
+| Pantalla | ≥64 rem | <64 rem |
+|---|---|---|
+| Today | Principal (sesión y tareas) + panel de 20 rem (plan de la semana por color, recordatorio, enlaces) | Una columna |
+| Progress | Cinco tarjetas de destreza en una fila + mapa y repertorio en 2 columnas | Tarjetas apiladas |
+| Resultado de evaluación | Cinco tarjetas de destreza en una fila; debajo, plan (2/3) + vocabulario y phrasal verbs (1/3) | Una columna |
+| Perfil, Account | Rejilla de 2 columnas a todo el ancho | Una columna |
+| Actividades (práctica, repaso, primer encuentro, evaluación, escritura) | **Sin menú lateral** (foco, se sale con Back). Tarjeta de actividad de hasta 48 rem + panel de 20 rem: parte del examen, progreso, instrucciones y tiempo. El panel **nunca** muestra pistas ni respuestas | Una columna; el panel pasa a la cabecera |
+| Reader | Pasaje (40 rem de texto) + panel de 20 rem: capturas y preguntas | Panel debajo |
+| Consentimiento, Legal | Como en §4.4.1 y §4.4.2, con los colores nuevos | Igual |
+| Admin | Como en §4.4.3, hasta 80 rem | Igual |
+| Sign in, check email, sin conexión | Pantalla partida: banda de color con la marca + tarjeta de acceso de 26 rem | Solo la tarjeta, con la banda arriba |
 
-**Regla de lectura:** ningún párrafo de texto corrido supera `--content-max` (40 rem) aunque su tarjeta/contenedor sea más ancho; en Today/Reader/privacidad el contenedor crece con una columna lateral, no estirando el texto.
+**Regla de lectura:** ningún párrafo corrido supera 40 rem. El ancho se llena con tarjetas y paneles, no estirando el texto. De 48 a 64 rem se usa el diseño móvil con rejillas de 2 columnas donde quepan.
 
 #### 4.4.1 Consentimiento de privacidad y LLM (H-306, #226/task-70)
 
@@ -195,18 +208,15 @@ Viven en `src/lib/components/ui/`. Cada uno con su historia de Playwright para t
 - La tarjeta *Reported cards* (H-207 bis) y las secciones futuras usan el ancho de contenido (máx 64 rem); listas/definiciones con `overflow-wrap:anywhere`; en 320–1920 sin scroll horizontal, axe y foco visibles. Los roles y la autorización no cambian (H-005). **Curador:** la sidebar añade *Content* (`/admin/content`) cuando la cuenta tiene la capacidad; el mockup muestra el estado admin (`platform`) y anota el de curador.
 - `variant="admin"` ya existe en `AppShell`; no se crea una variante nueva. ui-dev añade la sidebar y el ancho; el contenido de la consola no cambia de datos.
 
-#### 4.4.4 Lista priorizada de cambios de UI (para ui-dev)
+#### 4.4.4 Orden de trabajo para ui-dev (v0.3)
 
-| Prioridad | Cambio | Criterios de aceptación |
+| Prioridad | Cambio | Se acepta si |
 |---|---|---|
-| **P0** | H-306 consentimientos (task-72): privacidad 2 col + TOC (2 TOC, uno `display:none` por breakpoint) + aside sticky con decisión + sign out en topbar; LLM `wide="reading"`; `/legal.css` + TOC + print | 1280/1920: privacidad ya no es una columna de 26/40 rem; rejilla interior 60 rem centrada; TOC y decisión visibles sin recorrer 5000 px; LLM a 40 rem; legal 58 rem legible con TOC; 320/390/768/1024 sin regresiones; axe 390/1280/1920; teclado/foco; sin ids duplicados; CSP sin scripts/inline; e2e H-306 verdes |
-| **P0** | `/admin` con `variant="admin"` + sidebar y contenido máx 64 rem; quitar `auth` | 1280: sidebar 16 rem + contenido real 60 rem; 1440/1920: hasta 64 rem; 320/390: fila superior sin scroll de página; Reported cards y consola intactas; roles anónimo/learner/tutor/admin sin cambios; curador con Content; axe |
-| **P1** | Today `wide="dashboard"` + rejilla main 40/rail 20; enlaces al rail; H-208 recordatorio en main | 1280/1920: 64 rem, 2 columnas, enlaces en rail; <64: una columna y mismo orden DOM; H-208/H-204/H-206/H-207 sin romper; axe 390/1280/1920 |
-| **P1** | Progress `wide="dashboard"` + estados en 2 columnas | 1280/1920: 64 rem y 2 columnas; 320/390: una columna; vacío/copys H-206 intactos; axe |
-| **P2** | Reader/Stage 2/Listening/Writing (R2, H-301/H-401/H-402) según §4.4 y `PlacementBlock2` | Cuando existan esas pantallas: mismas medidas; 40 rem de lectura; audio/timer accesibles |
-| **P2** | `AppShell`: `wide="dashboard"`, tokens nuevos; sidebar admin colapsable; `TOC` | `pnpm check`; e2e existentes verdes; design-system §4.4 como fuente |
-
-**Fuera de alcance de esta decisión:** cambiar funcionalidad, datos, copy legal, roles o navegación de contenido; el stopgap de H-306 se sustituye por P0 en task-72.
+| **P0** | Tokens de color de §2.1 en `src/app.css` y colores por destreza | `pnpm check`; axe sin fallos de contraste; ningún color suelto en componentes |
+| **P0** | `AppShell` del aprendiz con menú lateral en ≥64 rem | 1280 y 1920 con menú; 320/390 con barra inferior; teclado y foco |
+| **P0** | Today, Progress y Resultado según la matriz | Capturas a 390, 1280 y 1920 |
+| **P1** | Actividades con panel lateral; Account y Perfil | Igual; el panel no revela respuestas |
+| **P2** | Sign in; admin a 80 rem; Reader (al construir H-302) | Igual |
 
 ---
 
@@ -226,7 +236,7 @@ Se verifica en cada PR de interfaz; las marcadas con (auto) van en CI con `@axe-
 10. **Idioma:** `<html lang="en">`.
 11. **Movimiento reducido** respetado.
 12. **Audio** (desde R1): transcripción y velocidad ajustable (propuesta §10). **Excepción documentada (H-401, #227):** en `PlacementListening` (bloque de evaluación con **máximo 2 reproducciones**) no hay transcripción ni control de velocidad **durante** el bloque, para no invalidar la medición; al **entregar**, se muestra el estado **`review` en la misma pantalla** `PlacementListening` (§4.4/`PlacementBlock2`): transcripción visible de cada extracto y reproducción con velocidad ajustable (0,75×, 1×, 1,25×), sin límite de reproducciones y sin cambiar las respuestas. FirstEncounter, dictogloss, práctica de Listening y el resto de audio sí mantienen transcripción + velocidad. La excepción está cubierta por el Gherkin *«Revisión tras entregar Listening»* de H-401 (`backlog-mvp.md`) y por `estados-y-copy` §2/§4; no aplica a otras pantallas.
-13. **Escritorio (auto):** a 1280 y 1920 se aplica la matriz §4.4 (sin columnas de móvil sin justificar, texto corrido ≤40 rem, 2 columnas donde toca); sin scroll horizontal; el foco no queda tapado por el aside sticky; 320/390/768/1024 siguen pasando axe y reflow.
+13. **Escritorio (auto):** a 1280 y 1920 se aplica la matriz §4.4 (menú lateral y paneles; texto corrido ≤40 rem); sin scroll horizontal; 320/390/768/1024 siguen pasando axe y reflow.
 
 ---
 
