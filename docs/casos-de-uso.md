@@ -937,19 +937,19 @@ Escenario: Desarrollo local sin credenciales
 2. **Bloque 1:** el aprendiz completa perfil y metas, la autoevaluación CEFR, la prueba de vocabulario, la prueba de PHaVE y la etapa 1 de Use of English y Reading (CU-02b, CU-02c, CU-02d).
 3. El sistema calcula una primera estimación provisional y ejecuta CU-59: el aprendiz ya puede practicar.
 4. **Bloque 2:** según la etapa 1, el sistema asigna la etapa 2 fácil o difícil; el aprendiz la completa junto con Listening (CU-02d, CU-02e). Se ejecuta CU-59 de nuevo.
-5. **Bloque 3:** el aprendiz escribe el ensayo reducido y graba el speaking (CU-02f, CU-02g). El sistema evalúa con CU-16 (bandas provisionales) y detecta las estructuras C1 usadas y evitadas.
-6. El sistema muestra "Tu punto de partida": estimación por destreza con su intervalo, la meta, la trayectoria y el plan de las próximas 2 semanas, marcado como "pendiente de validación del tutor".
+5. **Bloque 3:** el aprendiz escribe el ensayo reducido y graba el speaking (CU-02f, CU-02g). El sistema evalúa con CU-16 (bandas de IA definitivas, marcadas "AI evaluation · not an official score"; "Low confidence" si aplica) y detecta las estructuras C1 usadas y evitadas.
+6. El sistema muestra "Tu punto de partida": estimación por destreza con su intervalo, la meta, la trayectoria y el plan de las próximas 2 semanas, provisional hasta la reevaluación de la semana 3 (tutor-ia §4; H-404).
 
 **Flujos alternativos**
 - **\*a.** El aprendiz sale a mitad de un bloque: al volver, continúa donde lo dejó.
 - **2a.** El aprendiz no conoce su fecha de examen: se usa el horizonte configurado (RN-48) y se le recuerda definirla cada 4 semanas (D6).
-- **5a.** El aprendiz no puede grabar audio: el bloque de Speaking queda pendiente y la estimación de Speaking usa solo la autoevaluación, con intervalo muy amplio y una señal para el tutor.
+- **5a.** El aprendiz no puede grabar audio: el bloque de Speaking queda pendiente y la estimación de Speaking usa solo la autoevaluación, con intervalo muy amplio y una señal de evidencia insuficiente.
 
 **Reglas de negocio**
 - **RN-43.** La prueba de vocabulario incluye pseudopalabras; si el aprendiz marca demasiadas como conocidas, la estimación se corrige a la baja.
 - **RN-44.** La etapa 2 se elige con un umbral fijo sobre la etapa 1 (por defecto, 8 de 12 aciertos) hasta que haya calibración (ADR-019).
 - **RN-45.** Ninguna pantalla muestra "aprobado" o "reprobado"; los resultados se presentan como punto de partida.
-- **RN-46.** Las bandas de Writing y Speaking de la evaluación son provisionales hasta que el tutor las confirma (CU-60).
+- **RN-46 (v0.8.43, ADR-041).** Las bandas de Writing y Speaking de la evaluación son **definitivas**: las produce la IA (CU-16), se muestran como "AI evaluation · not an official score" (y "Low confidence" si aplica) y **no** esperan confirmación de un tutor (tutor-ia §5). "Provisional" aplica al punto de partida y al plan hasta la reevaluación de la semana 3 (H-404).
 - **RN-48 (v0.8).** El horizonte por defecto, cuando no hay fecha de examen, es configurable por estudiante (por defecto 12 meses). El tutor puede cambiarlo como ajuste de ritmo y fecha (CU-51).
 
 **Criterio de aceptación**

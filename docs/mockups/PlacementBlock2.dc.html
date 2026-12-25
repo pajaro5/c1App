@@ -75,8 +75,8 @@
   <p>Annex to <code>docs/ux/design-system.md</code> §4.4, <code>estados-y-copy.md</code> §2/§4 and the H-401/H-402 screens (#227 / task-71, 2026-12-24). All three screens are <strong>new focus screens</strong> following stage 1's pattern (<code>variant="focus" wide="reading"</code>, 40 rem), not the <code>PlacementStart</code> hub. The mockup uses structure placeholders only: no real exam items, answer keys or passages are copied.</p>
   <ul class="legend">
     <li><code>PlacementStage2</code> — UoE 1–4 + Reading 5, 7 · 40 rem · no pass/fail</li>
-    <li><code>PlacementListening</code> — 2 extracts, max 2 plays each, no transcript before submit</li>
-    <li><code>PlacementWriting</code> — 150–180 words, 25 min timer, provisional bands + structures</li>
+    <li><code>PlacementListening</code> — 2 extracts, max 2 plays each; no transcript/speed during the block; transcript + speed after submit</li>
+    <li><code>PlacementWriting</code> — 150–180 words, 25 min timer, definitive AI band + structures; no tutor, no “Provisional” badge</li>
     <li>H-401/H-402 are blocked by #224 (R-01…R-04); this annex fixes screen/states, not data</li>
   </ul>
 </header>
@@ -121,7 +121,7 @@
 
 <section class="board">
   <h2>PlacementListening · 1280 · focus + reading (40 rem), max 2 plays</h2>
-  <p class="note">One extract at a time. The play counter is server-side per extract and survives reload; after two plays the button is disabled with the visible text <em>No plays left</em> (not colour alone). No transcript is available during the block. Offline shows an Alert and does not consume a play.</p>
+  <p class="note">One extract at a time. The play counter is server-side per extract and survives reload; after two plays the button is disabled with the visible text <em>No plays left</em> (not colour alone). <strong>Exam exception (§5.12):</strong> no transcript or speed control <em>during</em> the block; after submitting, the review offers the transcript and playback with speed. Offline shows an Alert and does not consume a play.</p>
   <div class="frame">
     <div class="topbar"><span><button class="ghost" type="button">← Back</button></span><span class="brand">C1 Advanced</span><button class="ghost" type="button">Pause</button></div>
     <div class="focus">
@@ -141,7 +141,7 @@
             <span class="plays" role="status" aria-live="polite">Plays left: 2</span>
             <span class="muted">Audio needs a connection.</span>
           </div>
-          <p class="muted">Listen and choose the best answer. The transcript is not shown during the block.</p>
+          <p class="muted">Listen and choose the best answer. The transcript is not shown during the block; you can read it after you submit.</p>
           <div class="q" aria-labelledby="q1-title">
             <strong id="q1-title">Question 1 (placeholder)</strong>
             <div class="structures" style="grid-template-columns:1fr 1fr 1fr">
@@ -150,10 +150,7 @@
               <span class="opt"><input type="radio" name="l1"> Option C</span>
             </div>
           </div>
-          <div class="audio">
-            <button class="btn btn--secondary" type="button">Play again</button>
-            <span class="plays" role="status" aria-live="polite">Plays left: 1</span>
-          </div>
+          <p class="annot" role="note">Single audio button states: before any play → <em>Play extract</em> + <em>Plays left: 2</em>; after the 1st play → same button reads <em>Play again</em> + <em>Plays left: 1</em>; after the 2nd → disabled + <em>No plays left</em>. Never two play buttons at once.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between">
             <button class="btn btn--secondary" type="button">Previous</button>
             <button class="btn" type="button">Save and continue</button>
@@ -167,7 +164,7 @@
 
 <section class="board">
   <h2>PlacementWriting · 1280 · focus + reading (40 rem)</h2>
-  <p class="note">Writing is a new screen (not the <code>Creative</code> / <code>WritingPlan</code> flow): a 150–180-word essay with a visible 25-minute timer, word count, draft persistence and provisional AI bands with C1 structures used/avoided. No pass/fail language. “Pause” saves the draft and stops the clock; resuming continues with the remaining time.</p>
+  <p class="note">Writing is a new screen (not the <code>Creative</code> / <code>WritingPlan</code> flow): a 150–180-word essay with a visible 25-minute timer, word count, draft persistence and a <strong>definitive AI band</strong> (“AI evaluation · not an official score”; <em>Low confidence</em> if it applies) with C1 structures used/avoided. No pass/fail language and no “Provisional” badge (provisional is the starting point/plan until week 3). <strong>Pause lives only in the topbar</strong>; it saves the draft and stops the clock, and resuming continues with the remaining time.</p>
   <div class="frame">
     <div class="topbar"><span><button class="ghost" type="button">← Back</button></span><span class="brand">C1 Advanced</span><button class="ghost" type="button">Pause</button></div>
     <div class="focus">
@@ -187,31 +184,31 @@
           <textarea id="essay" placeholder="Write your essay here…" aria-describedby="essay-hint essay-count">This is placeholder draft text for the mockup. The learner's own words are shown as text; the timer shows the remaining time.</textarea>
           <div class="wordcount" id="essay-count">
             <span>Words: 152 of 150–180</span>
-            <span id="essay-hint">Write at least 150 words.</span>
+            <span id="essay-hint">Within the target length.</span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center">
-            <button class="btn btn--secondary" type="button">Pause</button>
+            <p class="muted">Length hint: <em>Write at least 150 words.</em> below 150; <em>Within the target length.</em> 150–180; <em>Over the target length. You can still submit.</em> above 180.</p>
             <button class="btn" type="button">Submit essay</button>
           </div>
           <p class="annot">At 00:00 the timer stops and an Alert <code>role="status"</code> says <em>Time's up. You can keep writing and submit when you're ready.</em> It never cuts or deletes the text. Submitting without <code>llm_transfer</code>: <em>AI evaluation is off. You can still save your essay.</em> and no band.</p>
         </section>
 
         <section class="card" aria-labelledby="writing-result-title">
-          <h2 id="writing-result-title">After submitting · pending / provisional result</h2>
+          <h2 id="writing-result-title">After submitting · pending / definitive AI result</h2>
           <div class="alert alert--info">Your feedback is on its way.</div>
-          <div class="band"><span class="badge">Writing</span><span class="badge">AI evaluation · not an official score</span><span class="badge">Provisional</span></div>
+          <div class="band"><span class="badge">Writing</span><span class="badge">AI evaluation · not an official score</span><span class="badge">Low confidence (if applicable)</span></div>
           <div class="structures">
             <div><h3>Structures you used</h3><ul><li>Structure placeholder (used)</li><li>Structure placeholder (used)</li></ul></div>
             <div><h3>Structures you avoided</h3><ul><li>Structure placeholder (avoided)</li><li>Structure placeholder (avoided)</li></ul></div>
           </div>
-          <p class="muted">If there is not enough evidence: <em>Not enough evidence yet</em>. Bands are always labelled “AI evaluation · not an official score”; never “pass” or “fail”.</p>
+          <p class="muted">If there is not enough evidence: <em>Not enough evidence yet</em>. Bands are always labelled “AI evaluation · not an official score” (+ “Low confidence” if it applies); never “pass” or “fail”, never “Provisional” (ADR-041/tutor-ia §5: the AI band is definitive; “provisional” is the starting point/plan until week 3).</p>
         </section>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center">
           <button class="btn btn--secondary" type="button">Back to placement</button>
           <button class="btn" type="button">Go to your starting point</button>
         </div>
-        <p class="annot">Transition: <em>Block 3 saved.</em> → CTA <em>Go to your starting point</em> (PlacementResult), or <em>Continue to Block 3</em> from block 2. No new intermediate summary screen.</p>
+        <p class="annot">Transitions: Stage 2 → Listening (same block, no “Block 2 saved”); after Listening extract 2 → <em>Block 2 saved.</em> + <em>Continue to Block 3</em>; after Writing → <em>Block 3 saved.</em> + <em>Go to your starting point</em> (PlacementResult). No new intermediate summary screen.</p>
       </div>
     </div>
   </div>

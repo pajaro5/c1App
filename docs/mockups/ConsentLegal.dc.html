@@ -10,7 +10,7 @@
     --primary: #0f6e6e; --primary-strong: #0a4f4f; --primary-soft: #e2f1f1;
     --exam: #8a4500; --exam-soft: #fdf0e1; --border: #e3e6ea; --border-control: #767e89;
     --danger: #b3261e; --success: #1e6b3a;
-    --content: 40rem; --wide: 72rem; --toc: 18rem; --auth: 26rem; --legal-max: 60rem; --legal-toc: 16rem;
+    --content: 40rem; --wide: 72rem; --toc: 18rem; --auth: 26rem; --legal-max: 58rem; --legal-toc: 16rem;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: #e9ecef; color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
@@ -29,7 +29,7 @@
   .topbar .ghost { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .shell-focus { background: var(--alt); padding: 28px 0 40px; }
   .wrap { width: var(--wide); max-width: calc(100% - 48px); margin: 0 auto; }
-  .privacy-grid { display: grid; grid-template-columns: minmax(0, var(--content)) minmax(0, var(--toc)); gap: 32px; align-items: start; }
+  .privacy-grid { display: grid; grid-template-columns: minmax(0, var(--content)) minmax(0, var(--toc)); gap: 32px; align-items: start; max-inline-size: 60rem; margin-inline: auto; }
   .main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .aside { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100dvh - 48px); overflow: auto; }
   h1 { font-size: 24px; line-height: 1.2; margin: 0; }
@@ -55,7 +55,7 @@
   .decision { display: flex; flex-direction: column; gap: 10px; }
   .mobile .shell-focus { padding: 16px 0 28px; }
   .mobile .wrap { width: 100%; max-width: calc(100% - 32px); }
-  .mobile .privacy-grid { display: flex; flex-direction: column; }
+  .mobile .privacy-grid { display: flex; flex-direction: column; max-inline-size: none; margin-inline: 0; }
   .mobile .aside { position: static; max-height: none; overflow: visible; width: 100%; }
   .mobile details { border: 1px solid var(--border); border-radius: 12px; background: #fff; }
   .mobile summary { display: flex; align-items: center; min-height: 44px; padding: 0 14px; font-weight: 600; cursor: pointer; }
@@ -85,7 +85,7 @@
   <ul class="legend">
     <li>Privacy: <code>focus</code> + <code>wide="wide"</code> (72 rem) · main 40 + aside 18</li>
     <li>LLM: <code>focus</code> + <code>wide="reading"</code> (40 rem) · single column</li>
-    <li>Legal: standalone HTML + <code>/legal.css</code> · 60 rem max · body 40 + TOC 16</li>
+    <li>Legal: standalone HTML + <code>/legal.css</code> · 58 rem exactos · body 40 + TOC 16 + gap 32</li>
     <li>No scripts · no inline styles in the app pages · sign out always in the topbar</li>
   </ul>
 </header>
@@ -116,7 +116,7 @@
               <section id="privacy-section-8" style="display:flex;flex-direction:column;gap:6px"><h2>Changes and versions</h2><p>Section text…</p></section>
               <section id="privacy-section-9" style="display:flex;flex-direction:column;gap:6px"><h2>About this draft</h2><p>Section text…</p></section>
             </div>
-            <p class="annot">Mobile: this column becomes the whole page and the decision card moves below the sections; see the 390 frame.</p>
+            <p class="annot">Production DOM: <code>main</code> (mobile-only <code>&lt;details&gt;</code> TOC + content) then <code>aside</code> (desktop-only TOC nav + legal link + decision). Each TOC is hidden at the other breakpoint; section ids live once in main. Mobile frame: main full page, aside static after it; see 390.</p>
           </main>
           <aside class="aside" aria-label="On this page and your decision">
             <nav class="toc" aria-label="On this page">
@@ -144,12 +144,12 @@
       </div>
     </div>
   </div>
-  <p class="callout">Reset at 320/390: <strong>no</strong> aside; TOC is a native <code>&lt;details&gt;</code> (“Contents”, summary ≥44 px, no JS); content, legal link and decision card follow in that order; Sign out stays in the topbar.</p>
+  <p class="callout">At 320/390: the <code>aside</code> is <strong>static after main</strong> (not removed); the desktop TOC is <code>display:none</code> and main's native <code>&lt;details&gt;</code> (“Contents”, summary ≥44 px, no JS) is shown; legal link + decision stay in the aside (end of page). Sign out stays in the topbar. Inner desktop grid is 60 rem centred in the 72 rem shell.</p>
 </section>
 
 <section class="board">
   <h2>Privacy notice · 390 · single column, TOC in &lt;details&gt;, decision at the end</h2>
-  <p class="note">Same DOM as desktop: main content first, aside second. Only CSS changes the aside from sticky rail to end-of-page card; on mobile the TOC is wrapped in a native disclosure so the long list does not push the notice down. No sticky bottom bar (it would cover content and focus at 320).</p>
+  <p class="note"><strong>Implementable DOM (same as desktop):</strong> <code>main</code> first (with a mobile-only <code>&lt;details&gt;</code> TOC at the top; on desktop that element is <code>display:none</code>), then <code>aside</code> (desktop-only <code>&lt;nav&gt;</code> TOC, hidden on mobile, plus legal link + decision). CSS only switches which TOC is visible and makes the aside static after main; it does not move nodes or wrap the desktop nav in <code>&lt;details&gt;</code>. No duplicate ids: TOC links carry only <code>href="#privacy-section-N"</code>; the section ids exist once in main; the checkbox/form id exists once in the aside. No JS, no sticky bottom bar.</p>
   <div class="frame frame--mobile mobile">
     <div class="topbar"><span class="brand">C1 Advanced</span><button class="ghost" type="button">Sign out</button></div>
     <div class="shell-focus">
@@ -182,12 +182,14 @@
               <section id="m3" style="display:flex;flex-direction:column;gap:4px"><h2>Who processes your data, and where</h2><p>Section text…</p></section>
               <p class="annot">…sections 4–9 continue…</p>
             </div>
-            <a class="link" href="#">Read the legal version in Spanish (opens in a new tab)</a>
+          </main>
+          <aside class="aside" aria-label="Your decision">
             <div class="decision-card">
+              <a class="link" href="#">Read the legal version in Spanish (opens in a new tab)</a>
               <label class="check"><input type="checkbox"><span>I have read and accept the privacy notice.</span></label>
               <button class="btn" type="button">I accept and continue</button>
             </div>
-          </main>
+          </aside>
         </div>
       </div>
     </div>
@@ -227,7 +229,7 @@
 </section>
 
 <section class="board">
-  <h2>Legal version · 1280 · standalone HTML + /legal.css (60 rem: body 40 + TOC 16)</h2>
+  <h2>Legal version · 1280 · standalone HTML + /legal.css (58 rem: body 40 + TOC 16 + gap 32)</h2>
   <p class="note"><code>GET /legal/privacy-notice-v1.es</code> and <code>/legal/privacy-notice-v1</code> do <strong>not</strong> use AppShell and load <strong>no scripts</strong>: same-origin external <code>/legal.css</code>, no inline style, no <code>style=</code>, no external fonts. The TOC is generated from the document's <code>h2</code> ids; the “C1 Advanced” link returns to <code>/</code>. The same document at 390 is a single column with the TOC above the body; <code>@media print</code> hides the TOC/back link and uses black text on white.</p>
   <div class="frame">
     <div class="legal-page">

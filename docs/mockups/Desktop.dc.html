@@ -55,7 +55,7 @@
   .admin__side a { display: flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 14px; font-weight: 600; }
   .admin__side a[aria-current="page"] { background: var(--primary-soft); color: var(--primary-strong); }
   .admin__main { flex: 1; min-width: 0; padding: 24px 32px 32px; }
-  .admin__content { width: 64rem; max-width: 100%; display: flex; flex-direction: column; gap: 16px; }
+  .admin__content { width: 60rem; max-width: 100%; display: flex; flex-direction: column; gap: 16px; } /* 1280 − sidebar 16rem − 4rem padding = 60rem; max 64rem desde 1344px */
   .admin__card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
   .reported-item { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
   .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--exam-soft); color: var(--exam); font-size: 12px; font-weight: 600; }
@@ -158,14 +158,15 @@
 </section>
 
 <section class="board">
-  <h2>Admin · 1280 · sidebar 16 rem + content 64 rem</h2>
-  <p class="note"><code>/admin</code> leaves <code>variant="auth"</code>. It is a web console: fixed 16 rem sidebar at <code>≥64rem</code>, content up to 64 rem. Below 64 rem the sidebar becomes a top navigation row. Roles and data are unchanged; the reported-card row is generic placeholder data (no C-08 content copied).</p>
+  <h2>Admin · 1280 · sidebar 16 rem + content 60 rem (max 64 rem)</h2>
+  <p class="note"><code>/admin</code> leaves <code>variant="auth"</code>. It is a web console: fixed 16 rem sidebar at <code>≥64rem</code>; content <code>max-inline-size:64rem</code>, which at 1280 is <strong>60 rem</strong> (1280 − 256 − 64 padding) and reaches 64 rem from 1344 px. Below 64 rem the sidebar becomes a top navigation row. Roles/data unchanged; the reported-card row is generic placeholder data (no C-08 content copied). The sidebar shows the admin state (<em>Overview · Reported cards · Account</em>); a curator also sees <em>Content</em> (<code>/admin/content</code>).</p>
   <div class="frame">
     <div class="admin">
       <aside class="admin__side" aria-label="Admin">
         <span class="brand">C1 Advanced</span>
         <a href="#" aria-current="page">Overview</a>
         <a href="#">Reported cards</a>
+        <a href="#" title="Curator capability only">Content <span class="muted" style="font-weight:400">(curator)</span></a>
         <a href="#">Account</a>
       </aside>
       <div class="admin__main">
@@ -195,7 +196,7 @@
       </div>
     </div>
   </div>
-  <p class="callout callout--warn"><strong>Before / after:</strong> before, <code>/admin</code> was <code>AppShell variant="auth"</code> → 26 rem (416 px) at 1280. After, <code>variant="admin"</code> + <code>sidebar</code> → 16 rem sidebar + 64 rem content. No authorization changes (H-005); only the shell and composition.</p>
+  <p class="callout callout--warn"><strong>Before / after:</strong> before, <code>/admin</code> was <code>AppShell variant="auth"</code> → 26 rem (416 px) at 1280. After, <code>variant="admin"</code> + <code>sidebar</code> → 16 rem sidebar + 60 rem content at 1280 (64 rem from 1344 px), no horizontal scroll. Acceptance: 1280 → 60 rem; 1440/1920 → 64 rem. No authorization changes (H-005); only the shell and composition.</p>
 </section>
 
 <section class="board">

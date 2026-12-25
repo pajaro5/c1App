@@ -810,7 +810,7 @@ Escenario: Autoevaluarse antes de ver (evaluacion.md §7, v0.8.43)
 
 **H-401 · Bloque 2: etapa 2 y Listening** · M
 Como estudiante, quiero hacer la etapa 2 de mi nivel y dos extractos de Listening, para afinar mi punto de partida.
-- CU: CU-02d, CU-02e · Pantalla: **`PlacementStage2`** (etapa 2: UoE 1–4 y Reading 5 y 7) y **`PlacementListening`** (Listening 1 y 3); `PlacementStart` es el hub de bloques · `ExamTarget`: UoE 1–4, Reading 5 y 7, Listening 1 y 3 · Dependencias: H-107, C-02 · Diseño: `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4
+- CU: CU-02d, CU-02e · Pantalla: **`PlacementStage2`** (etapa 2: UoE 1–4 y Reading 5 y 7; ruta `/app/placement/stage2`) y **`PlacementListening`** (Listening 1 y 3; ruta `/app/placement/listening`); `PlacementStart` es el hub de bloques · `ExamTarget`: UoE 1–4, Reading 5 y 7, Listening 1 y 3 · Dependencias: H-107, C-02 · Diseño: `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4
 ```gherkin
 Escenario: Audio dos veces
   Cuando escucha un extracto
@@ -819,13 +819,14 @@ Escenario: Audio dos veces
 
 **H-402 · Bloque 3: Writing reducido** · M
 Como estudiante, quiero escribir un ensayo corto (150–180 palabras, 25 minutos), para que la app estime mi Writing.
-- CU: CU-02f · Pantalla: **`PlacementWriting`** · `ExamTarget`: Writing 1 · Dependencias: H-411 · Diseño: `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4
+- CU: CU-02f · Pantalla: **`PlacementWriting`** (ruta `/app/placement/writing`) · `ExamTarget`: Writing 1 · Dependencias: H-411 · Diseño: `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4
 ```gherkin
-Escenario: Bandas provisionales (RN-46)
+Escenario: Bandas de IA (RN-46)
   Cuando entrega el ensayo
   Entonces recibe bandas marcadas "AI evaluation · not an official score"
   Y se detectan las estructuras C1 que usó y las que evitó
 ```
+- **RN-46 (ADR-041/tutor-ia §5):** la banda de Writing/Speaking de la IA es **definitiva** y no espera confirmación de ningún tutor; se muestra con *"AI evaluation · not an official score"* y *"Low confidence"* si aplica. **Provisional** es el punto de partida/plan hasta la reevaluación de la semana 3 (H-404), no la banda.
 
 **H-403 · Bloque 3: Speaking grabado** · M
 Como estudiante, quiero grabar un long turn de 1 minuto y 2 respuestas de Part 4, para que la app estime mi Speaking.
