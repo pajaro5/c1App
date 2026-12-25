@@ -54,6 +54,8 @@ import type {
 	PlanSnapshotRecord,
 	PlanningAssessmentGateway,
 	PlanningAuditGateway,
+	PlanningCaptureCard,
+	PlanningCaptureCardsGateway,
 	PlanningC07Catalog,
 	PlanningC07Frame,
 	PlanningC07Structure,
@@ -290,7 +292,20 @@ export interface FirstEncounterImageView {
 export interface FirstEncounterView {
 	learnerItemId: string;
 	senseId: string;
-	cardId: string;
+	/** H-304: `phave` (C-08) o `capture` (ficha generada/mínima). */
+	origin: 'phave' | 'capture';
+	captureId: string | null;
+	/** H-304: frase privada del libro (solo dueño; null en PHaVE). */
+	bookSentence: string | null;
+	/** H-304: `author`/`ai` de la ficha C-08, `ai` (compartida) o `minimal`. */
+	cardSource: 'author' | 'ai' | 'minimal';
+	cardStatus: 'unreviewed' | 'validated' | null;
+	generationState: 'ready' | 'minimal';
+	minimalReason: 'no_consent' | 'reported' | 'llm_unavailable' | 'not_ready' | null;
+	/** true solo tras completar un FE que quedó pending RN-01 (la vista normal es false). */
+	pendingTomorrow: boolean;
+	pendingFor: string | null;
+	cardId: string | null;
 	form: string;
 	ipa: string | null;
 	definition: string;
@@ -301,17 +316,25 @@ export interface FirstEncounterView {
 	partners: string[];
 	family: string[];
 	metaphor: string | null;
-	learnability: 'directional' | 'aspectual' | 'idiomatic' | null;
+	learnability: 'directional' | 'aspectual' | 'idiomatic' | 'none' | null;
 	/** R1: [] (la línea "You already know" de aspectual queda como deuda). */
 	otherSenses: string[];
 	image: FirstEncounterImageView | null;
 	audioKey: string | null;
 	/** R1: sin audio → null; la UI solo pinta botón si hay URL. */
 	audioUrl: string | null;
-	status: 'unreviewed' | 'validated';
-	source: 'author' | 'ai';
+	/** H-304: en mínima no hay `source`/`status` (null). */
+	status: 'unreviewed' | 'validated' | null;
+	source: 'author' | 'ai' | null;
 	examLabels: string[];
 	nowYou: { sentence: string; gap: 'full' | 'verb_only'; acceptedLemmas: string[] };
+}
+
+/** H-304: resultado de completar un FirstEncounter (cuando viene de la ruta). */
+export interface CompleteFirstEncounterResult {
+	pendingTomorrow: boolean;
+	pendingFor: string | null;
+	duplicate: boolean;
 }
 
 export interface PracticeStateView {
@@ -444,6 +467,24 @@ export interface PlanningService {
 		actor: Actor,
 		input: ReportFirstEncounterInput
 	): Promise<ReportFirstEncounterResult>;
+	/**
+	 * H-304: completa un FirstEncounter (PHaVE o captura). Si el cupo RN-01
+	 * efectivo (10/6) está lleno, el ítem queda pending para mañana sin perder
+	 * la completion (`pendingTomorrow:true`, `pendingFor`).
+	 */
+	completeFirstEncounter(
+		actor: Actor,
+		input: {
+			attemptId: string;
+			learnerItemId: string;
+			nowYou: string;
+			nowYouAttempts: 1 | 2 | 3;
+			copied: boolean;
+			personalSentence?: string | null;
+			latencyMs?: number | null;
+			now?: Date;
+		}
+	): Promise<CompleteFirstEncounterResult>;
 }
 
 export interface PlanningServiceDeps {
@@ -455,6 +496,8 @@ export interface PlanningServiceDeps {
 	phave?: PlanningPhaveGateway;
 	/** H-305: catálogo C-07 y detección de marcos en el pasaje (content). */
 	frames?: PlanningFramesGateway;
+	/** H-304: ficha de captura (generada/mínima) y report (app root de content-dev). */
+	captureCards?: PlanningCaptureCardsGateway;
 	/** H-207: auditoría de reportes (la escribe la app vía identity; sin PII). */
 	audit?: PlanningAuditGateway;
 	clock: PlanningClock;
@@ -499,6 +542,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 	const goal = deps.goal ?? GOAL_DEFAULT;
 	const phaveGateway = deps.phave;
 	const framesGateway = deps.frames;
+	const captureCardsGateway = deps.captureCards;
 	const auditGateway = deps.audit;
 	const planningFsrsOptions = { enableFuzz: false };
 
@@ -663,10 +707,21 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 
 	/** H-207: vista de ficha para la UI (sin claves; `acceptedLemmas` va para comparar en cliente). */
 	async function buildFirstEncounterView(
+		learnerId: string,
 		senseId: string,
 		learnerItemId: string,
 		catalog: QueueCatalogSense[]
 	): Promise<FirstEncounterView | null> {
+		// H-304: captura runtime (sin C-08): ficha generada o mínima privada.
+		if (captureCardsGateway && !catalog.some((candidate) => candidate.senseId === senseId)) {
+			const capture = await captureCardsGateway.getFirstEncounterCard({
+				learnerId,
+				senseId,
+				learnerItemId
+			});
+			if (!capture) return null;
+			return captureView(capture, learnerItemId);
+		}
 		if (!phaveGateway) return null;
 		const card: PlanningEncounterCard | null = await phaveGateway.getEncounterCard(senseId);
 		if (!card || card.status === 'reported') return null;
@@ -674,6 +729,15 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		return {
 			learnerItemId,
 			senseId: card.senseId,
+			origin: 'phave',
+			captureId: null,
+			bookSentence: null,
+			cardSource: card.source,
+			cardStatus: card.status === 'validated' ? 'validated' : 'unreviewed',
+			generationState: 'ready',
+			minimalReason: null,
+			pendingTomorrow: false,
+			pendingFor: null,
 			cardId: card.cardId,
 			form: card.form,
 			ipa: card.ipa,
@@ -701,6 +765,155 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				acceptedLemmas: [...card.nowYou.acceptedLemmas]
 			}
 		};
+	}
+
+	/** H-304: vista a partir de la ficha de captura (compartida o mínima). */
+	function captureView(capture: PlanningCaptureCard, learnerItemId: string): FirstEncounterView {
+		const minimal = capture.cardSource === 'minimal';
+		return {
+			learnerItemId,
+			senseId: capture.senseId,
+			origin: 'capture',
+			captureId: capture.captureId,
+			bookSentence: capture.bookSentence,
+			cardSource: capture.cardSource,
+			cardStatus: minimal ? null : capture.cardStatus,
+			generationState: capture.generationState,
+			minimalReason: minimal ? capture.minimalReason : null,
+			pendingTomorrow: false,
+			pendingFor: null,
+			cardId: null,
+			form: capture.form,
+			ipa: minimal ? null : capture.ipa,
+			definition: capture.definition,
+			definitionList: null,
+			usagePct: null,
+			exampleContext: capture.bookSentence ?? capture.exampleContext,
+			exampleOtherRegister: minimal ? null : capture.exampleOtherRegister,
+			partners: minimal ? [] : [...capture.partners],
+			family: minimal ? [] : [...capture.family],
+			metaphor: minimal ? null : capture.metaphor,
+			learnability: 'none',
+			otherSenses: [],
+			image: null,
+			audioKey: null,
+			audioUrl: null,
+			status: minimal ? null : capture.cardStatus,
+			source: minimal ? null : 'ai',
+			examLabels: [...FIRST_ENCOUNTER_EXAM_LABELS],
+			nowYou: {
+				sentence: capture.nowYou.sentence,
+				gap: capture.nowYou.gap,
+				acceptedLemmas: [...capture.nowYou.acceptedLemmas]
+			}
+		};
+	}
+
+	/** H-304: turnos FirstEncounter de capturas (después de PHaVE; sin `coreMax`). */
+	async function appendCaptureFirstEncounters(
+		learnerId: string,
+		queue: DailyQueue,
+		items: PlanningLearnerItem[],
+		catalogBySense: Map<string, QueueCatalogSense>
+	): Promise<DailyQueue> {
+		if (!captureCardsGateway) return queue;
+		// Sin try/catch silencioso: un fallo real de content/gateway debe verse
+		// (antes se tragaba y la captura desaparecía → cierre "Well done").
+		{
+			const pendingIds = new Set(await learner.listPendingFirstEncounterItemIds(learnerId));
+			const seen = new Set(queue.firstEncounters.map((turn) => turn.senseId));
+			const captureItems = items
+				.filter(
+					(item) =>
+						item.origin === 'capture' &&
+						item.masteryState === 'captured' &&
+						item.senseId !== null &&
+						!pendingIds.has(item.id) &&
+						!catalogBySense.has(item.senseId)
+				)
+				.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+			const turns: DailyQueue['firstEncounters'] = [];
+			for (const item of captureItems) {
+				const senseId = item.senseId as string;
+				if (seen.has(senseId)) continue;
+				// H-304 §6.2/§6.4: si la ficha compartida está `reported`, la
+				// captura NO se omite: buildFirstEncounterView pide la mínima
+				// privada con `minimalReason:'reported'` (todos pasan a mínima).
+				// El skip de reportadas es solo para PHaVE/C-08 (H-207 intacto).
+				seen.add(senseId);
+				turns.push({
+					kind: 'first_encounter',
+					learnerItemId: item.id,
+					senseId,
+					lexicalItemId: senseId,
+					rank: null,
+					sense: null,
+					band: null,
+					cardId: null,
+					status: null,
+					newlySeeded: false,
+					estimatedSeconds: 60
+				});
+			}
+			return turns.length > 0
+				? { ...queue, firstEncounters: [...queue.firstEncounters, ...turns] }
+				: queue;
+		}
+	}
+
+	/** H-304: tope efectivo RN-01 (10 si T≥15; 6 si T<15). */
+	function effectiveMaxNew(profile: { sessionTargetMinutes: number; newItemsPerDay: number }): number {
+		return Math.max(
+			0,
+			Math.min(
+				profile.newItemsPerDay,
+				profile.sessionTargetMinutes >= HIGH_T_THRESHOLD_MINUTES
+					? NEW_ITEMS_PER_DAY_HIGH_T
+					: NEW_ITEMS_PER_DAY_LOW_T
+			)
+		);
+	}
+
+	/** H-304: capturas (origin capture) que ya entraron hoy (noticed con FE/promoción hoy). */
+	function enteredCaptureToday(
+		items: PlanningLearnerItem[],
+		localDay: string,
+		timeZone: string
+	): number {
+		return items.filter((item) => {
+			if (item.origin !== 'capture' || item.masteryState === 'captured') return false;
+			const reviewAt = item.receptiveFsrs?.lastReviewAt;
+			return (
+				reviewAt != null && localDateInTimezone(new Date(reviewAt), timeZone) === localDay
+			);
+		}).length;
+	}
+
+	/**
+	 * H-304: promueve pending con `pending_for <= localDay` si hay cupo RN-01
+	 * hoy (`newItems` PHaVE+C-07 + capturas entradas hoy). Se llama tras
+	 * construir la cola (no cambia `newItems`: las capturas no son PHaVE/C-07).
+	 */
+	async function promoteDuePendingFirstEncounters(
+		learnerId: string,
+		at: Date,
+		profile: Awaited<ReturnType<PlanningLearnerGateway['getProfile']>>,
+		queue: DailyQueue
+	): Promise<void> {
+		try {
+			const localDay = localDateInTimezone(at, profile.timezone);
+			const items = await learner.listLearnerItems(learnerId);
+			const used = queue.newItems.length + enteredCaptureToday(items, localDay, profile.timezone);
+			const capacity = Math.max(0, effectiveMaxNew(profile) - used);
+			if (capacity <= 0) return;
+			await learner.promotePendingFirstEncounters(learnerId, {
+				localDay,
+				maxCount: capacity,
+				now: at
+			});
+		} catch {
+			/* no rompe la cola H-207/H-305 */
+		}
 	}
 
 	function capMinutesFor(targetMinutes: number): number {
@@ -1140,10 +1353,17 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			firstEncountersDoneToday: new Set(doneIds).size,
 			firstEncountersEnabled: encountersOn
 		});
+		// H-304: FirstEncounter de capturas (después de PHaVE; sin coreMax).
+		const withCapture = await appendCaptureFirstEncounters(
+			learnerId,
+			baseQueue,
+			items,
+			catalogBySense
+		);
 		// H-305: C-07 como nuevos (después de PHaVE; RN-01 compartido; sin
 		// FSRS de repaso; los creados hoy entran mañana). Si content aún no
 		// expone C-07, la cola H-202/H-207 queda intacta.
-		if (!framesGateway) return baseQueue;
+		if (!framesGateway) return withCapture;
 		try {
 			const [bookItemIds, logsToday] = await Promise.all([
 				learner.listBookContextItemIds(learnerId),
@@ -1157,9 +1377,9 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				localDay,
 				timeZone
 			});
-			return appendC07NewItems(baseQueue, state, newItemsPerDay);
+			return appendC07NewItems(withCapture, state, newItemsPerDay);
 		} catch {
-			return baseQueue;
+			return withCapture;
 		}
 	}
 
@@ -1177,6 +1397,8 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			/* content C-07 no disponible: no rompe H-202/H-207 */
 		}
 		const queue = await computeQueue(learnerId, at, profile);
+		// H-304: promoción de primeros encuentros pending con cupo RN-01 de hoy.
+		await promoteDuePendingFirstEncounters(learnerId, at, profile, queue);
 		const newItems: DailyQueue['newItems'] = [];
 		for (const item of queue.newItems) {
 			if (item.newlySeeded) {
@@ -1577,7 +1799,12 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			if (reviewRemaining === 0) {
 				for (const turn of queue.firstEncounters) {
 					if (!turn.learnerItemId) continue;
-					const view = await buildFirstEncounterView(turn.senseId, turn.learnerItemId, catalog);
+					const view = await buildFirstEncounterView(
+						actor.userId,
+						turn.senseId,
+						turn.learnerItemId,
+						catalog
+					);
 					if (!view) continue;
 					if (!firstEncounterView) firstEncounterView = view;
 					firstEncounterRemaining += 1;
@@ -1764,7 +1991,14 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				}
 				for (const turn of queue.firstEncounters) {
 					if (!turn.learnerItemId) continue;
-					const view = await buildFirstEncounterView(turn.senseId, turn.learnerItemId, catalog);
+					// H-304: FirstEncounter de captura es online; el plan offline solo PHaVE/C-08.
+					if (!catalog.some((candidate) => candidate.senseId === turn.senseId)) continue;
+					const view = await buildFirstEncounterView(
+						actor.userId,
+						turn.senseId,
+						turn.learnerItemId,
+						catalog
+					);
 					if (view) encounters.push(view);
 				}
 			}
@@ -1913,6 +2147,43 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		 * No crea Attempt ni cambia el `LearnerItem` (sigue `captured` pero la
 		 * cola/sesión ya no lo sirven ni lo vuelven a sembrar).
 		 */
+		async completeFirstEncounter(actor, input) {
+			ensureAllowed(actor, 'learner.data.write');
+			const now = input.now ?? clock.now();
+			const profile = await learner.getProfile(actor.userId);
+			const localDay = localDateInTimezone(now, profile.timezone);
+			const queue = await computeAndSeedQueue(actor.userId, now, profile);
+			const items = await learner.listLearnerItems(actor.userId);
+			const item = items.find((candidate) => candidate.id === input.learnerItemId);
+			if (!item) throw new PlanningRuleError('item_not_found');
+			if (item.masteryState !== 'captured') {
+				throw new PlanningRuleError('invalid_state_transition');
+			}
+			const used =
+				queue.newItems.length + enteredCaptureToday(items, localDay, profile.timezone);
+			// H-304 §6.5: el pending RN-01 es solo del FirstEncounter de CAPTURA.
+			// PHaVE/H-207 intacto (su tope 4/día ya lo aplica la cola) y C-07/H-305
+			// tampoco pasan por aquí.
+			const full = item.origin === 'capture' && used >= effectiveMaxNew(profile);
+			const pendingFor = full ? isoDateAddDays(localDay, 1) : null;
+			const outcome = await learner.recordFirstEncounter(actor.userId, {
+				attemptId: input.attemptId,
+				learnerItemId: input.learnerItemId,
+				nowYou: input.nowYou,
+				nowYouAttempts: input.nowYouAttempts,
+				copied: input.copied,
+				personalSentence: input.personalSentence ?? null,
+				latencyMs: input.latencyMs ?? null,
+				...(pendingFor ? { pendingFor } : {}),
+				now
+			});
+			return {
+				pendingTomorrow: outcome.pendingTomorrow,
+				pendingFor: outcome.pendingFor,
+				duplicate: outcome.duplicate
+			};
+		},
+
 		async reportFirstEncounter(actor, input) {
 			ensureAllowed(actor, 'learner.data.write');
 			const learnerItemId =
@@ -1925,11 +2196,32 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				const item = items.find((candidate) => candidate.id === learnerItemId);
 				if (item?.senseId) senseId = item.senseId;
 			}
-			if (senseId === null || !phaveGateway) {
+			if (senseId === null) {
 				return { reported: false, changed: false, senseId, cardId: null };
 			}
 			const catalog = await loadPhaveCatalog();
 			const entry = catalog.find((sense) => sense.senseId === senseId);
+			if (!entry && captureCardsGateway) {
+				// H-304: report de ficha de captura (solo compartida AI; mínima →
+				// not_found). Deja de mostrarse/sembrarse; auditoría sin PII.
+				const wasReported = await captureCardsGateway.isReported(senseId);
+				const result = await captureCardsGateway.report(actor.userId, senseId);
+				if (result.status !== 'reported') {
+					return { reported: false, changed: false, senseId, cardId: null };
+				}
+				if (!wasReported && auditGateway) {
+					await auditGateway.recordEncounterReported({
+						actorId: actor.userId,
+						learnerId: actor.userId,
+						senseId,
+						cardId: null
+					});
+				}
+				return { reported: true, changed: !wasReported, senseId, cardId: null };
+			}
+			if (!phaveGateway) {
+				return { reported: false, changed: false, senseId, cardId: null };
+			}
 			const wasReported = entry?.encounterStatus === 'reported';
 			const result = await phaveGateway.reportEncounter(senseId, { actorId: actor.userId });
 			if (result.status !== 'reported') {

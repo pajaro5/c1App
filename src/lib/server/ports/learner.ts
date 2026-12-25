@@ -168,6 +168,9 @@ export interface LearnerAttemptResult {
 	personalSentence?: string | null;
 	stateBefore?: MasteryState;
 	stateAfter?: MasteryState;
+	/** H-304: FirstEncounter completado con RN-01 lleno (ítem sigue captured). */
+	pendingTomorrow?: boolean;
+	pendingFor?: string | null;
 	/**
 	 * H-205: el intento productivo revisó también la pista receptiva (ambas
 	 * vencían). Se guarda true para que el replay §4 sea determinista; los
@@ -399,7 +402,30 @@ export interface LearnerRepository {
 	): Promise<{ createdItemIds: string[] }>;
 	/** H-305: ids de LearnerItem con algún contexto `kind='book'` (noticing vs fallback). */
 	listBookContextItemIds(learnerId: string): Promise<string[]>;
+
+	// H-304 · RN-01 pending de primeros encuentros (0020)
+	findPendingFirstEncounter(
+		learnerId: string,
+		learnerItemId: string
+	): Promise<PendingFirstEncounterRecord | null>;
+	listPendingFirstEncounters(learnerId: string): Promise<PendingFirstEncounterRecord[]>;
+	/** Inserta la fila pending (idempotente por learner_item_id; devuelve la existente si ya estaba). */
+	insertPendingFirstEncounter(
+		input: PendingFirstEncounterInput
+	): Promise<PendingFirstEncounterRecord>;
+	deletePendingFirstEncounter(learnerId: string, learnerItemId: string): Promise<void>;
 }
+
+/** H-304: primer encuentro completado con RN-01 lleno; `pending_for` es día local. */
+export interface PendingFirstEncounterRecord {
+	learnerItemId: string;
+	learnerId: string;
+	attemptId: string;
+	pendingFor: string;
+	createdAt: Date;
+}
+
+export type PendingFirstEncounterInput = PendingFirstEncounterRecord;
 
 // ---------------------------------------------------------------------------
 // H-303 · contextos y triage de capturas

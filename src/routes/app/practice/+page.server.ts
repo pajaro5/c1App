@@ -207,7 +207,9 @@ async function completeFirstEncounterAction(event: RequestEvent) {
 		return fail(400, { error: 'invalid_attempt' as const });
 	}
 	try {
-		await getLearner().recordFirstEncounter(actor.userId, {
+		// H-304: planning decide el cupo RN-01; si está lleno devuelve pending
+		// (ítem sigue captured) y la ruta responde sin redirect.
+		const outcome = await getPlanning().completeFirstEncounter(actor, {
 			attemptId,
 			learnerItemId,
 			nowYou,
@@ -216,8 +218,14 @@ async function completeFirstEncounterAction(event: RequestEvent) {
 			personalSentence: personalSentenceRaw.trim().length > 0 ? personalSentenceRaw : null,
 			latencyMs
 		});
+		if (outcome.pendingTomorrow) {
+			return {
+				pendingTomorrow: true as const,
+				pendingFor: outcome.pendingFor
+			};
+		}
 	} catch (caught) {
-		if (caught instanceof LearnerRuleError) {
+		if (caught instanceof PlanningRuleError || caught instanceof LearnerRuleError) {
 			return fail(400, { error: firstEncounterErrorCode(caught.code) });
 		}
 		if (caught instanceof AuthorizationError) {
@@ -239,11 +247,12 @@ async function reportFirstEncounterAction(event: RequestEvent) {
 	const actor = await requireLearner(event);
 	const form = await event.request.formData();
 	const learnerItemId = formString(form, 'learnerItemId').trim();
-	if (learnerItemId.length > 0) {
+	const senseIdRaw = formString(form, 'senseId').trim();
+	if (learnerItemId.length > 0 || senseIdRaw.length > 0) {
 		try {
 			await getPlanning().reportFirstEncounter(actor, {
-				learnerItemId,
-				senseId: null
+				learnerItemId: learnerItemId.length > 0 ? learnerItemId : null,
+				senseId: senseIdRaw.length > 0 ? senseIdRaw : null
 			});
 		} catch (caught) {
 			if (caught instanceof AuthorizationError) {

@@ -145,6 +145,33 @@ export interface PlanningLearnerGateway {
 	): Promise<{ createdItemIds: string[] }>;
 	/** Ids de LearnerItem con contexto `book` (noticing C-07 vs fallback seed_order). */
 	listBookContextItemIds(learnerId: string): Promise<string[]>;
+	// --- H-304 · primeros encuentros de captura y RN-01 pending ---
+	listPendingFirstEncounterItemIds(learnerId: string): Promise<string[]>;
+	/** H-304: completa el FirstEncounter (deferred si `pendingFor` viene). */
+	recordFirstEncounter(
+		learnerId: string,
+		input: {
+			attemptId: string;
+			learnerItemId: string;
+			nowYou: string;
+			nowYouAttempts: 1 | 2 | 3;
+			copied: boolean;
+			personalSentence?: string | null;
+			latencyMs?: number | null;
+			pendingFor?: string | null;
+			now?: Date;
+		}
+	): Promise<{
+		duplicate: boolean;
+		pendingTomorrow: boolean;
+		pendingFor: string | null;
+		item: { id: string; masteryState: string };
+	}>;
+	/** H-304: promueve pending con `pending_for <= localDay` hasta `maxCount`. */
+	promotePendingFirstEncounters(
+		learnerId: string,
+		input: { localDay: string; maxCount: number; now?: Date }
+	): Promise<{ promoted: number }>;
 }
 
 /** H-305 · marco notificado en un capítulo (snapshot Spot it; `phrase` privada). */
@@ -284,6 +311,41 @@ export interface PlanningEncounterCard {
 	status: 'unreviewed' | 'validated' | 'reported';
 	source: 'author' | 'ai';
 	contentVersion: string;
+}
+
+/** H-304 · vista de FirstEncounter de captura que entrega el gateway app-root. */
+export interface PlanningCaptureCard {
+	senseId: string;
+	form: string;
+	ipa: string | null;
+	definition: string;
+	exampleOtherRegister: string | null;
+	partners: string[];
+	family: string[];
+	metaphor: string | null;
+	nowYou: { sentence: string; gap: 'full' | 'verb_only'; acceptedLemmas: string[] };
+	bookSentence: string | null;
+	exampleContext: string | null;
+	cardSource: 'ai' | 'minimal';
+	cardId: null;
+	cardStatus: 'unreviewed' | 'validated' | null;
+	generationState: 'ready' | 'minimal';
+	minimalReason: 'no_consent' | 'reported' | 'llm_unavailable' | 'not_ready' | null;
+	captureId: string | null;
+}
+
+/** H-304 · ficha de captura (compartida/mínima) y report (content-dev app root). */
+export interface PlanningCaptureCardsGateway {
+	getFirstEncounterCard(input: {
+		learnerId: string;
+		senseId: string;
+		learnerItemId: string;
+	}): Promise<PlanningCaptureCard | null>;
+	isReported(senseId: string): Promise<boolean>;
+	report(
+		learnerId: string,
+		senseId: string
+	): Promise<{ status: 'reported' | 'not_found'; changed: boolean }>;
 }
 
 export interface PlanningPhaveGateway {

@@ -1,6 +1,7 @@
 import type {
 	PlanningAssessmentGateway,
 	PlanningAuditGateway,
+	PlanningCaptureCardsGateway,
 	PlanningClock,
 	PlanningContentGateway,
 	PlanningFramesGateway,
@@ -24,6 +25,8 @@ export interface CreatePlanningOptions {
 	audit?: PlanningAuditGateway;
 	/** H-305: catálogo C-07 y detección de marcos en el pasaje (content). */
 	frames?: PlanningFramesGateway;
+	/** H-304: ficha de captura (generada/mínima) y report (app root content-dev). */
+	captureCards?: PlanningCaptureCardsGateway;
 	content?: PlanningContentGateway;
 	clock?: PlanningClock;
 	ids?: PlanningIdGenerator;
@@ -42,6 +45,7 @@ export function createPlanningFor(db: PlanningDb, options: CreatePlanningOptions
 		learner: options.learner,
 		phave: options.phave,
 		frames: options.frames,
+		captureCards: options.captureCards,
 		audit: options.audit,
 		clock: options.clock ?? { now: () => new Date() },
 		ids: options.ids ?? { next: () => uuidv7() },

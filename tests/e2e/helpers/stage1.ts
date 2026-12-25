@@ -131,7 +131,20 @@ async function submitCurrentAnswer(
       page.locator(`form.stage1__form input[name="answer"][value="${response}"]`),
     ).toBeChecked();
   } else {
-    await page.getByLabel('Your answer', { exact: true }).fill(response);
+    // La hidratación de Svelte puede resetear el input si se rellena antes de
+    // tiempo (bajo carga): esperar a que la página asiente, rellenar y
+    // verificar que el valor permanece antes de pulsar Next (H-304 e2e).
+    const input = page.getByLabel('Your answer', { exact: true });
+    await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
+    await settleUi(page);
+    await expect(input).toBeEditable();
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await input.fill(response);
+      if ((await input.inputValue()) === response) break;
+      await page.waitForTimeout(150);
+      await settleUi(page);
+    }
+    await expect(input, 'respuesta escrita antes de Next').toHaveValue(response);
   }
 
   const next = page.getByRole('button', { name: 'Next', exact: true });

@@ -145,6 +145,20 @@ export interface SessionCloseData {
 export type FirstEncounterGap = 'full' | 'verb_only';
 export type FirstEncounterLearnability = 'none' | 'directional' | 'aspectual' | 'idiomatic';
 export type FirstEncounterStatus = 'unreviewed' | 'validated';
+/** H-304 · PHaVE (H-207) o captura high_value. */
+export type FirstEncounterSource = 'capture' | 'phave';
+/** H-304 · ficha de autor, generada compartida o mínima privada (contrato v1.4). */
+export type FirstEncounterCardSource = 'author' | 'ai' | 'minimal';
+/** H-304 · la carga nunca bloquea: ficha lista o mínima (no hay pending/error). */
+export type FirstEncounterGenerationState = 'ready' | 'minimal';
+/** H-304 · origen de la ficha (`origin` del contrato). */
+export type FirstEncounterOrigin = 'phave' | 'capture';
+/** H-304 · motivo de la ficha mínima (sin PII). */
+export type FirstEncounterMinimalReason =
+  | 'no_consent'
+  | 'reported'
+  | 'llm_unavailable'
+  | 'not_ready';
 /** C-08 trae strings; se tolera también la forma de objeto de la spec §9. */
 export type FirstEncounterPartner = string | { text?: string | null; position?: string | null };
 export type FirstEncounterFamily = string | { word?: string | null; pos?: string | null };
@@ -168,6 +182,22 @@ export interface FirstEncounterItem {
   learnerItemId?: string | null;
   senseId?: string | null;
   cardId?: string | null;
+  /** H-304 · captura high_value: origen, ficha y frase privada del dueño. */
+  origin?: FirstEncounterOrigin | null;
+  captureId?: string | null;
+  encounterSource?: FirstEncounterSource | null;
+  cardSource?: FirstEncounterCardSource | null;
+  /** Ficha compartida: `unreviewed`/`validated`; mínima: null. */
+  cardStatus?: 'unreviewed' | 'validated' | null;
+  minimalReason?: FirstEncounterMinimalReason | null;
+  /** Frase del libro (solo dueño; nunca en la ficha compartida ni en URL). */
+  bookSentence?: string | null;
+  /** RN-01: la completion quedó pendiente (ítem sigue `captured`; no bloquea). */
+  pendingTomorrow?: boolean | null;
+  /** Día local en que el pending entra al repaso (ISO date); solo tras completar. */
+  pendingFor?: string | null;
+  /** La carga devuelve ficha lista (`ready`) o mínima (`minimal`). */
+  generationState?: FirstEncounterGenerationState | null;
   form?: string | null;
   ipa?: string | null;
   definition?: string | null;
@@ -207,6 +237,10 @@ export interface PracticeActionData {
   /** Fallo de `?/answer` (`invalid_answer` | `stale_item` | `unknown`) o de
    * `?/first-encounter` / `?/report` (H-207; los códigos los mapea la UI). */
   error?: string;
+  /** H-304 · RN-01: el ítem queda pendiente para otro día (sigue capturado). */
+  pendingTomorrow?: boolean;
+  /** Día local en que el pending entra al repaso (ISO date). */
+  pendingFor?: string | null;
   /** Éxito de `?/answer`: feedback que se pinta y luego "Next"/"Finish". */
   feedback?: ActivityFeedback | null;
   /** Fallo de `?/close` (`chunk_required` | `invalid_chunk` | `unknown`). */

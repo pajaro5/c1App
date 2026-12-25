@@ -329,6 +329,25 @@ export const chapterFinishes = learnerSchema.table(
 	]
 );
 
+/**
+ * H-304 · Primer encuentro completado con RN-01 lleno: el ítem sigue
+ * `captured` (Attempt `first_encounter` ya registrado, sin FSRS) hasta que haya
+ * cupo en `pending_for` (día local) y se promueva a `noticed` + receptiva.
+ */
+export const firstEncounterPending = learnerSchema.table(
+	'first_encounter_pending',
+	{
+		learnerItemId: uuid('learner_item_id')
+			.primaryKey()
+			.references(() => learnerItems.id, { onDelete: 'cascade' }),
+		learnerId: uuid('learner_id').notNull(),
+		attemptId: uuid('attempt_id').notNull(),
+		pendingFor: date('pending_for', { mode: 'string' }).notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull()
+	},
+	(t) => [index('first_encounter_pending_learner_for').on(t.learnerId, t.pendingFor)]
+);
+
 export type ChapterFinishFrame = {
 	frameId: string;
 	senseId: string;
@@ -346,3 +365,4 @@ export type LearnerContextRow = typeof contexts.$inferSelect;
 export type AttemptRow = typeof attempts.$inferSelect;
 export type ReviewLogRow = typeof reviewLogs.$inferSelect;
 export type ChapterFinishRow = typeof chapterFinishes.$inferSelect;
+export type FirstEncounterPendingRow = typeof firstEncounterPending.$inferSelect;

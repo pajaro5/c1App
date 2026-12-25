@@ -198,7 +198,12 @@
         {/key}
       {:else if phase === 'first_encounter' && firstEncounter}
         {#key encounterKey}
-          <FirstEncounter encounter={firstEncounter} errorCode={form?.error ?? null} />
+          <FirstEncounter
+            encounter={firstEncounter}
+            errorCode={form?.error ?? null}
+            pendingTomorrow={form?.pendingTomorrow === true}
+            pendingFor={form?.pendingFor ?? null}
+          />
         {/key}
       {/if}
 

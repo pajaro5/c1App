@@ -264,6 +264,21 @@ export function createHarness(options: {
 		},
 		async listBookContextItemIds() {
 			return [];
+		},
+		// H-304 stubs (los tests con capturas usan el learner real)
+		async listPendingFirstEncounterItemIds() {
+			return [];
+		},
+		async recordFirstEncounter() {
+			return {
+				duplicate: false,
+				pendingTomorrow: false,
+				pendingFor: null,
+				item: { id: '00000000-0000-4000-8000-000000000000', masteryState: 'noticed' }
+			};
+		},
+		async promotePendingFirstEncounters() {
+			return { promoted: 0 };
 		}
 	};
 	const service = createPlanningFor(db, {

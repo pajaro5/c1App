@@ -151,6 +151,26 @@ function makeLearnerGateway(): PlanningLearnerGateway {
 		},
 		async listBookContextItemIds(learnerId) {
 			return learner.listBookContextItemIds(learnerId);
+		},
+		async listPendingFirstEncounterItemIds(learnerId) {
+			const rows = await learner.listPendingFirstEncounters(learnerId);
+			return rows.map((row) => row.learnerItemId);
+		},
+		async recordFirstEncounter(learnerId, input) {
+			const result = await learner.recordFirstEncounter(learnerId, input);
+			return {
+				duplicate: result.duplicate,
+				pendingTomorrow: result.pendingTomorrow,
+				pendingFor: result.pendingFor,
+				item: { id: result.item.id, masteryState: result.item.masteryState }
+			};
+		},
+		async promotePendingFirstEncounters(learnerId, input) {
+			return learner.promotePendingFirstEncounters(learnerId, {
+				localDay: input.localDay,
+				maxCount: input.maxCount,
+				...(input.now ? { now: input.now } : {})
+			});
 		}
 	};
 }

@@ -33,21 +33,37 @@ import {
 	REMINDER_QUEUE,
 	createReminderJobFor
 } from './lib/server/reminder-job';
+import {
+	CAPTURE_CARD_QUEUE,
+	CAPTURE_CARD_SCAN_CRON,
+	CAPTURE_CARD_SCAN_QUEUE,
+	enqueuePendingCaptureCards,
+	processCaptureCardJob,
+	runCaptureCardsOnce
+} from './lib/server/capture-cards-worker';
+import { closeContent } from './lib/server/content';
+import { closeIdentity } from './lib/server/auth/identity';
+import { closeAi } from './lib/server/ai';
 
 export const DEFAULT_VAPID_SUBJECT = 'mailto:admin@c1app.test';
 
 export const USAGE = `Uso:
-  pnpm worker                               arranca el worker (pg-boss; recordatorio N-L1 cada 15 min)
+  pnpm worker                               arranca el worker (pg-boss; recordatorio N-L1 cada 15 min y job capture-card)
   pnpm worker -- --once [--now <ISO>]       ejecuta un escaneo N-L1 y sale (QA/operación)
+  pnpm worker -- --capture-cards --once     scan + generación de fichas de captura y sale (QA/operación)
   pnpm worker -- --help
 
 Opciones:
-  --once          un solo escaneo de recordatorios, sin pg-boss; imprime el resumen JSON
-  --now <ISO>     hora a usar con --once (p. ej. 2026-12-23T23:00:00Z); requiere --once
+  --once          un solo escaneo, sin pg-boss; imprime el resumen JSON
+  --capture-cards con --once: escanea acepciones runtime sin ficha y genera la ficha (máx. 2 intentos);
+                  solo sentidos con algún learner con llm_transfer; sin LLM en la carga
+  --now <ISO>     hora a usar con --once de recordatorios (p. ej. 2026-12-23T23:00:00Z); requiere --once
   --help, -h      esta ayuda
 
 Entorno: DATABASE_URL (obligatoria); VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY /
 VAPID_SUBJECT (opcionales; sin VAPID no se envía push, el aviso in-app sí).
+Para capture-card: AI_MODE=fake|real, LLM_PROVIDER, DEEPSEEK_API_KEY/BASE_URL,
+LLM_MODEL, LLM_FAKE_PROFILE (pass|fail); nunca se imprimen claves ni frases.
 `;
 
 export interface VapidConfig {
@@ -57,21 +73,26 @@ export interface VapidConfig {
 }
 
 export type WorkerArgs =
-	| { mode: 'run' }
-	| { mode: 'once'; now?: Date }
+	| { mode: 'run'; captureCards?: true }
+	| { mode: 'once'; now?: Date; captureCards?: true }
 	| { mode: 'help' }
 	| { mode: 'error'; message: string };
 
 /** Argumentos del worker: sin argumentos (bucle) o `--once [--now ISO]` / `--help`. */
 export function parseWorkerArgs(argv: string[]): WorkerArgs {
 	let once = false;
+	let captureCards = false;
 	let help = false;
 	let nowRaw: string | undefined;
 	const extra: string[] = [];
 	for (let i = 0; i < argv.length; i += 1) {
 		const arg = argv[i];
 		if (arg === '--help' || arg === '-h') help = true;
-		else if (arg === '--once') once = true;
+		else if (arg === '--') {
+			// Separador que algunos shells/pnpm dejan pasar a tsx (`pnpm worker -- --capture-cards --once`).
+			continue;
+		} else if (arg === '--once') once = true;
+		else if (arg === '--capture-cards') captureCards = true;
 		else if (arg === '--now') {
 			const value = argv[i + 1];
 			if (value === undefined || value.startsWith('-')) {
@@ -86,14 +107,16 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 	if (extra.length > 0) return { mode: 'error', message: `argumento desconocido: ${extra[0]}` };
 	if (!once) {
 		if (nowRaw !== undefined) return { mode: 'error', message: '--now solo se usa con --once' };
-		return { mode: 'run' };
+		return captureCards ? { mode: 'run', captureCards: true } : { mode: 'run' };
 	}
-	if (nowRaw === undefined) return { mode: 'once' };
-	const parsed = new Date(nowRaw);
-	if (Number.isNaN(parsed.getTime())) {
-		return { mode: 'error', message: '--now no es una fecha ISO 8601 válida' };
+	if (nowRaw !== undefined) {
+		const parsed = new Date(nowRaw);
+		if (Number.isNaN(parsed.getTime())) {
+			return { mode: 'error', message: '--now no es una fecha ISO 8601 válida' };
+		}
+		return captureCards ? { mode: 'once', now: parsed, captureCards: true } : { mode: 'once', now: parsed };
 	}
-	return { mode: 'once', now: parsed };
+	return captureCards ? { mode: 'once', captureCards: true } : { mode: 'once' };
 }
 
 /** Lee VAPID del entorno; sin público o privado devuelve null (push desactivado). */
@@ -143,6 +166,29 @@ export async function runOnce(args: { now?: Date }): Promise<number> {
 	}
 }
 
+/**
+ * `--capture-cards --once`: scan + generación de fichas de captura, sin
+ * pg-boss. Imprime SOLO el resumen JSON (recuentos, sin PII); los errores van
+ * a stderr. Cierra content/identity/ai para que el proceso termine limpio.
+ */
+async function runCaptureCardsOnceCli(): Promise<number> {
+	const databaseUrl = process.env.DATABASE_URL?.trim();
+	if (!databaseUrl) {
+		process.stderr.write('worker: falta DATABASE_URL en el entorno.\n');
+		return 2;
+	}
+	try {
+		const summary = await runCaptureCardsOnce();
+		process.stdout.write(`${JSON.stringify(summary)}\n`);
+		return 0;
+	} catch (error) {
+		process.stderr.write(`worker: no se pudo ejecutar capture-cards (${errorMessage(error)}).\n`);
+		return 1;
+	} finally {
+		await Promise.allSettled([closeContent(), closeIdentity(), closeAi()]);
+	}
+}
+
 /** Bucle del worker: pg-boss + cola/cron/handler + parada limpia. */
 async function runWorker(): Promise<number> {
 	const databaseUrl = process.env.DATABASE_URL?.trim();
@@ -168,6 +214,7 @@ async function runWorker(): Promise<number> {
 		} catch (error) {
 			log('error', 'al parar pg-boss', { error: errorMessage(error) });
 		}
+		await Promise.allSettled([closeContent(), closeIdentity(), closeAi()]);
 		await pool.end().catch(() => undefined);
 		log('info', 'worker parado');
 		process.exit(0);
@@ -208,9 +255,49 @@ async function runWorker(): Promise<number> {
 				}
 			}
 		});
+		// H-304 · worker-first de fichas de captura: cola `capture-card` (on-demand),
+		// scan `capture-card-scan` (cron + arranque) y generación con 2 intentos.
+		await boss.createQueue(CAPTURE_CARD_QUEUE, { retryLimit: 0, expireInSeconds: 180 });
+		await boss.createQueue(CAPTURE_CARD_SCAN_QUEUE, { retryLimit: 0, expireInSeconds: 120 });
+		await boss.schedule(CAPTURE_CARD_SCAN_QUEUE, CAPTURE_CARD_SCAN_CRON);
+		await boss.work(CAPTURE_CARD_SCAN_QUEUE, async (jobs: Job<Record<string, never>>[]) => {
+			for (const bossJob of jobs) {
+				try {
+					const summary = await enqueuePendingCaptureCards(boss);
+					log('info', 'scan capture-card', { jobId: bossJob.id, ...summary });
+				} catch (error) {
+					log('error', 'scan capture-card falló', {
+						jobId: bossJob.id,
+						error: errorMessage(error)
+					});
+					throw error;
+				}
+			}
+		});
+		await boss.work<{ senseId?: string }>(CAPTURE_CARD_QUEUE, async (jobs: Job<{ senseId?: string }>[]) => {
+			for (const bossJob of jobs) {
+				const senseId = typeof bossJob.data?.senseId === 'string' ? bossJob.data.senseId : null;
+				if (!senseId) continue;
+				try {
+					const outcome = await processCaptureCardJob(senseId);
+					log('info', 'capture-card', { jobId: bossJob.id, senseId, ...outcome });
+				} catch (error) {
+					// Fallo inesperado (BD/config); el job no se reintenta solo: el
+					// siguiente scan/on-demand verá si hay ficha y no duplicará. Sin PII.
+					log('error', 'capture-card falló', { jobId: bossJob.id, error: errorMessage(error) });
+				}
+			}
+		});
+		try {
+			const initial = await enqueuePendingCaptureCards(boss);
+			log('info', 'scan capture-card inicial', { ...initial });
+		} catch (error) {
+			log('error', 'scan capture-card inicial falló', { error: errorMessage(error) });
+		}
 		log('info', 'worker arrancado', {
-			queue: REMINDER_QUEUE,
+			queues: [REMINDER_QUEUE, CAPTURE_CARD_QUEUE, CAPTURE_CARD_SCAN_QUEUE],
 			cron: REMINDER_CRON,
+			captureCardCron: CAPTURE_CARD_SCAN_CRON,
 			push: vapid ? 'on' : 'off',
 			schema: 'pgboss'
 		});
@@ -242,7 +329,9 @@ async function main(): Promise<void> {
 		return;
 	}
 	if (parsed.mode === 'once') {
-		process.exitCode = await runOnce(parsed.now ? { now: parsed.now } : {});
+		process.exitCode = parsed.captureCards
+			? await runCaptureCardsOnceCli()
+			: await runOnce(parsed.now ? { now: parsed.now } : {});
 		return;
 	}
 	process.exitCode = await runWorker();

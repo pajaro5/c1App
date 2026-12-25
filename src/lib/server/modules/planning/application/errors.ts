@@ -16,7 +16,10 @@ export type PlanningRuleErrorCode =
 	| 'invalid_chunk'
 	// H-305 (fin de capítulo / C-07): capítulo inexistente o ajeno; C-07 no disponible.
 	| 'chapter_not_found'
-	| 'c07_unavailable';
+	| 'c07_unavailable'
+	// H-304 (FirstEncounter de captura/PHaVE): ítem inexistente o no `captured`.
+	| 'item_not_found'
+	| 'invalid_state_transition';
 
 export class PlanningRuleError extends Error {
 	readonly code: PlanningRuleErrorCode;
