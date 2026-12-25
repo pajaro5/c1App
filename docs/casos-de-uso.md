@@ -5,6 +5,8 @@
 **Fecha:** 2026-12-21
 **Estado:** Borrador v0.8.22. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
 
+**Cambios en v0.8.23 (docs-v0.8.44, auditoría #224):** se reescriben las partes vigentes que aún suponían un tutor humano (actores, diagramas, catálogo, reglas, CU-51, CU-56, CU-60). La captura queda en `captured` y el dominio sigue `specs/srs.md` (CU-07, RN-04, RN-36). El panel IA de impugnaciones es **RN-93**.
+
 **Cambios en v0.8.22 (ADR-041, decisión de Pablo):** no hay tutor humano; el tutor es la IA. Salen el actor Tutor y CU-49, CU-50, CU-52, CU-54, CU-55 y CU-58. CU-51, CU-51a y CU-56 pasan al tutor IA, disparados por el reloj del sistema; CU-60 pasa al estudiante; CU-57 lo ve el estudiante. Ver `docs/specs/tutor-ia.md` §2 y §8.
 
 **Cambios en v0.8.21 (P0-33, P0-34):**
@@ -88,7 +90,6 @@
 | **Evaluador LLM** | Secundario, sistema externo | Evalúa producción abierta con rúbrica y muestras ancla. | — |
 | **Servicio de voz (ASR)** | Secundario, sistema externo | Transcribe con marcas de tiempo por palabra y evalúa pronunciación; prosodia solo en inglés americano. Azure AI Speech, con Google de respaldo solo para transcribir (ADR-034). | — |
 | **Banco léxico de referencia** | Secundario, sistema externo | EVP, Academic Collocation List, PHRASE List (uso libre, D8 cerrada; cita obligatoria). | — |
-| ~~**Tutor**~~ *(v0.4; sale en v0.8.22, ADR-041)* | ~~Primario, humano~~ Reemplazado por el **tutor IA**: comportamiento del sistema disparado por el reloj (tutor-ia.md) | Ve el progreso de sus estudiantes vinculados, ajusta el plan de cada uno dentro de las guardas y revisa producciones. | Que cada estudiante llegue a su meta con el menor tiempo de tutor posible. |
 
 ```plantuml
 @startuml actores
@@ -96,11 +97,9 @@ left to right direction
 actor "Aprendiz" as A
 actor "Administrador/\nCurador" as ADM
 actor "Reloj del sistema" as R <<temporal>>
-actor "Tutor" as DOC
 actor "Usuario" as U
 U <|-- A
 U <|-- ADM
-U <|-- DOC
 note right of U
   Actor abstracto:
   todo usuario puede
@@ -122,7 +121,6 @@ skinparam packageStyle rectangle
 actor "Aprendiz" as A
 actor "Administrador/\nCurador" as ADM
 actor "Reloj del sistema" as R <<temporal>>
-actor "Tutor" as DOC
 actor "Evaluador LLM" as LLM <<sistema>>
 actor "Servicio de voz\n(ASR)" as ASR <<sistema>>
 actor "Banco léxico\nde referencia" as LEX <<sistema>>
@@ -138,7 +136,7 @@ rectangle "App C1" {
   package "H. Lectura extensa" as PH
   package "I. Preparación de examen" as PI
   package "J. Núcleo y producción" as PJ
-  package "K. Tutor" as PK
+  package "K. Tutor IA" as PK
 }
 
 A --> PA
@@ -150,7 +148,6 @@ A --> PF
 R --> PC
 R --> PD
 ADM --> PG
-DOC --> PK
 A --> PH
 A --> PI
 R --> PI
@@ -184,7 +181,6 @@ PA --> LLM
 @startuml A-incorporacion
 left to right direction
 actor "Aprendiz" as A
-actor "Tutor" as T
 actor "Evaluador LLM" as LLM <<sistema>>
 actor "Servicio de voz\n(ASR)" as ASR <<sistema>>
 
@@ -206,7 +202,7 @@ rectangle "App C1" {
 
 A --> UC01
 A --> UC02
-T --> UC60
+A --> UC60
 UC02 ..> UC02b : <<include>>
 UC02 ..> UC02c : <<include>>
 UC02 ..> UC02d : <<include>>
@@ -227,10 +223,6 @@ note right of UC02
   2 · etapa 2, Listening
   3 · Writing, Speaking
   Se puede practicar desde el bloque 1.
-end note
-note bottom of UC60
-  Parte de la primera revisión
-  semanal (CU-56).
 end note
 @enduml
 ```
@@ -410,7 +402,6 @@ UC22a ..> UC22 : <<extend>>\n[el mismo ítem cambió\nen dos dispositivos]
 @startuml G-admin-docencia
 left to right direction
 actor "Administrador/\nCurador" as ADM
-actor "Tutor" as DOC
 actor "Evaluador LLM" as LLM <<sistema>>
 actor "Banco léxico\nde referencia" as LEX <<sistema>>
 
@@ -600,88 +591,36 @@ end note
 @enduml
 ```
 
-### K. Tutor (nuevo v0.4)
+### K. Tutor IA (v0.8.44, ADR-041)
 
-> **⚠ v0.8.22 (ADR-041):** no hay tutor humano. El diagrama se conserva como historia del diseño; los casos vigentes y su nuevo actor están en `docs/specs/tutor-ia.md` §2.
+No hay tutor humano. El diagrama anterior queda en el historial de git. Las reglas están en `docs/specs/tutor-ia.md`.
 
 ```plantuml
-@startuml K-tutor
+@startuml K-tutor-ia
 left to right direction
-actor "Tutor" as T
 actor "Aprendiz" as A
 actor "Reloj del sistema" as R <<temporal>>
 actor "Evaluador LLM" as LLM <<sistema>>
 
 rectangle "App C1" {
-  usecase "CU-55 Vincular tutor\ny estudiante" as UC55
-  usecase "CU-49 Ver panel de\nestudiantes por excepción" as UC49
-  usecase "CU-50 Ver progreso de\nun estudiante" as UC50
-  usecase "CU-48 Ver trayectoria\nhacia la meta" as UC48
-  usecase "CU-51 Ajustar el plan\ndel estudiante" as UC51
-  usecase "CU-51a Asignar tarea\no texto" as UC51a
-  usecase "CU-51b Fijar ítems o\nestructuras prioritarias" as UC51b
+  usecase "CU-56 Revisión semanal\ndel tutor IA" as UC56
+  usecase "CU-51 Ajustar el plan" as UC51
   usecase "CU-51c Validar guardas\ndel plan" as UC51c
-  usecase "CU-52 Revisar producción\ny confirmar bandas" as UC52
-  usecase "CU-53 Comentar al\nestudiante" as UC53
-  usecase "CU-54 Recibir alertas" as UC54
-  usecase "CU-56 Realizar la\nrevisión semanal" as UC56
+  usecase "CU-60 Aceptar el plan\ninicial" as UC60
+  usecase "CU-48 Ver trayectoria" as UC48
   usecase "CU-57 Ver mapa de\nconocimiento" as UC57
-  usecase "CU-57a Ver evidencia\nde una celda" as UC57a
-  usecase "CU-58 Ver mapa\ndel grupo" as UC58
-  usecase "CU-40 Planificar la semana\nsegún brechas" as UC40
-  usecase "CU-16 Evaluar producción\ncon rúbrica C1" as UC16
-  usecase "CU-25 Calibrar evaluador\ncon muestras ancla" as UC25
 }
 
-T --> UC55
-T --> UC56
-T --> UC57
-T --> UC58
-A --> UC57
-UC56 ..> UC57 : <<include>>
-UC57a ..> UC57 : <<extend>>\n[toca una celda]
-UC51b ..> UC57a : <<extend>>\n[fijar desde la evidencia]
-UC56 ..> UC50 : <<include>>
-UC52 ..> UC56 : <<extend>>\n[hay producciones\nde la semana]
-UC51 ..> UC56 : <<extend>>\n[decisión = ajustar]
-A --> UC55
-T --> UC49
-T --> UC51
-T --> UC52
-T --> UC53
+R --> UC56
+A --> UC56
+A --> UC60
 A --> UC48
-A --> UC53
-R --> UC54
-UC54 --> T
-UC50 ..> UC49 : <<extend>>\n[el tutor elige\nun estudiante]
-UC50 ..> UC48 : <<include>>
+A --> UC57
+UC51 ..> UC56 : <<extend>>\n[decisión = ajustar o asignar]
 UC51 ..> UC51c : <<include>>
-UC51 ..> UC40 : <<include>>\n[recalcula el PlanSnapshot]
-UC51a ..> UC51 : <<extend>>
-UC51b ..> UC51 : <<extend>>
-UC52 ..> UC16 : <<include>>\n[muestra las bandas del LLM]
-UC25 ..> UC52 : <<extend>>\n[tutor y LLM difieren]
-UC16 -- LLM
-
-note right of UC51c
-  Guardas: ninguna destreza < 10 %,
-  motivación ≤ 10 %, ExamTarget
-  obligatorio, la IA no escribe por
-  el estudiante, tope de ítems nuevos.
-end note
-note bottom of UC56
-  Obligatoria cada semana por
-  estudiante. "Mantener" también
-  es una decisión registrada.
-end note
-note bottom of UC55
-  Requiere aceptación del estudiante
-  Revocable.
-end note
+UC56 -- LLM
 @enduml
 ```
-
-> **Sobre la flecha UC54 → Tutor:** el Reloj dispara la alerta y el tutor la recibe. Es el único caso de uso del modelo donde el sistema inicia la comunicación hacia un actor humano.
 
 ---
 
@@ -763,54 +702,34 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 
 | ID | Caso de uso | Actor primario | Paquete | ExamTarget | Prioridad MVP |
 |---|---|---|---|---|---|
-| CU-48 | Ver trayectoria hacia la meta | Aprendiz / Tutor | K / E | Las 5 destrezas | **Must** (v0.8.21: está en el hilo del MVP, R4) |
-| CU-49 | Ver panel de estudiantes por excepción | Tutor | K | — | **Must** |
-| CU-50 | Ver progreso de un estudiante | Tutor | K | Las 5 destrezas | **Must** |
-| CU-51 | Ajustar el plan del estudiante | Tutor | K | Cambia el reparto por paper | **Must** (peso, ritmo, tarea) |
-| CU-51a | Asignar tarea o texto | Tutor | K | El de la tarea (obligatorio) | **Must** |
-| CU-51b | Fijar ítems o estructuras prioritarias | Tutor | K | El de los ítems | Could |
+| CU-48 | Ver trayectoria hacia la meta | Aprendiz | K / E | Las 5 destrezas | **Must** (v0.8.21: está en el hilo del MVP, R4) |
+| CU-51 | Ajustar el plan | Reloj (tutor IA) | K | Cambia el reparto por paper | **Must** (peso, ritmo, tarea) |
+| CU-51a | Asignar tarea o texto | Reloj (tutor IA) | K | El de la tarea (obligatorio) | **Must** |
+| CU-51b | Fijar ítems o estructuras prioritarias | Reloj (tutor IA) | K | El de los ítems | Could |
 | CU-51c | Validar guardas del plan | Sistema (incluido) | K | — | **Must** |
-| CU-52 | Revisar producción y confirmar bandas | Tutor | K | Writing / Speaking | **Must** (1 por semana) |
-| CU-53 | Comentar al estudiante | Tutor / Aprendiz | K | — | Should |
-| CU-54 | Recibir alertas | Reloj → Tutor | K | — | Should |
-| CU-55 | Vincular tutor y estudiante (alcance y permisos, v0.8.3) | Tutor / Aprendiz | K | — | **Must** antes de CU-49 |
+| CU-53 | Dejar una nota al tutor IA | Aprendiz | K | — | Should |
 | CU-59 *(v0.7)* | Generar plan inicial | Sistema (incluido) | A | Todas | **Must** |
-| CU-60 *(v0.7)* | Validar plan inicial | Tutor | A / K | Todas | **Must** |
-| CU-56 *(v0.5)* | Realizar la revisión semanal | Tutor | K | Todas (decide el reparto) | **Must** |
-| CU-57 *(v0.6)* | Ver mapa de conocimiento | Tutor (y Aprendiz, versión simple) | K | Subdestrezas de cada parte | **Must** (vistas 1–2) |
-| CU-57a *(v0.6)* | Ver evidencia de una celda | Tutor | K | La de la celda | **Must** |
-| CU-58 *(v0.6)* | Ver mapa del grupo | Tutor | K | Subdestrezas | Could |
+| CU-60 *(v0.7)* | Aceptar el plan inicial | Aprendiz | A | Todas | **Must** |
+| CU-56 *(v0.5)* | Revisión semanal del tutor IA | Reloj, Aprendiz | K | Todas (decide el reparto) | **Must** |
+| CU-57 *(v0.6)* | Ver mapa de conocimiento | Aprendiz | K | Subdestrezas de cada parte | **Must** (vistas 1–2) |
+| CU-57a *(v0.6)* | Ver evidencia de una celda | Aprendiz | K | La de la celda | **Must** |
+
+**Eliminados por ADR-041** (no hay tutor humano; no se implementan): CU-49, CU-50, CU-52, CU-54, CU-55 y CU-58.
 
 
-**Modelo de tutoría (v0.8.3, P0-04; detalle en `propuesta.md` §9D.0):**
-- **RN-50.** El tutor es opcional. Ningún caso de uso del aprendiz exige un `TutorLink` activo.
-- **RN-51.** Un estudiante tiene como máximo **un** `TutorLink` activo. Aceptar una invitación con otro vínculo activo exige revocar el anterior en el mismo paso.
-- **RN-52.** El alcance es acumulativo: `view` siempre; `review` y `adjust` opcionales, elegidos por el estudiante al aceptar (CU-55) y modificables en cualquier momento. Cada caso de uso del tutor declara el alcance que exige: CU-49, CU-50, CU-57 → `view`; CU-52, CU-56 (paso 2), CU-60 → `review`; CU-51, CU-51a → `adjust`.
-- **RN-53.** El título y el capítulo del libro del estudiante solo se muestran al tutor si `share_book_title` es verdadero. El texto nunca.
-- **RN-75 (v0.8.16).** *(Anulada por ADR-041: no hay tutor humano.)* Una invitación de tutor caduca a los 14 días y nunca revela si el correo tiene cuenta. `adjust` exige `review` (`docs/specs/autorizacion.md` §2).
-- **RN-76 (v0.8.16).** *(Anulada por ADR-041: no hay tutor humano.)* Quitar `adjust` o revocar el vínculo deja sin efecto los ajustes del tutor en el siguiente cálculo del plan. Al revocar, el tutor pierde todo el acceso, también al historial; lo que hizo queda en el historial del estudiante.
-- **RN-77 (v0.8.16).** Sin vínculo activo, o con un recurso de otro estudiante, la API responde 404. Con vínculo pero sin alcance, responde 403 `insufficient_scope` (§4).
-- **RN-78 (v0.8.16).** *(Anulada por ADR-041: no hay tutor humano.)* El estudiante ve en `MyData` cuántos días miró su tutor cada tipo de dato en la semana (§7).
+**Tutor humano (ADR-041):** RN-50 a RN-53 y RN-75 a RN-78 quedan **anuladas**. La API responde 404 ante un recurso de otro estudiante (`docs/specs/autorizacion.md`).
+
 - **RN-79 (v0.8.17).** La exportación se descarga solo con sesión activa, caduca a las 24 h y se permite una al día (`docs/specs/privacidad.md` §4).
 - **RN-80 (v0.8.17).** Borrar la cuenta tiene 7 días de gracia; después cada módulo borra sus datos, incluidos los intentos (excepción legal al append-only). Solo quedan consentimientos y auditoría sin correo ni nombre (§5).
 - **RN-81 (v0.8.17).** Toda restauración de copia vuelve a aplicar los borrados de `identity.erasure_log` antes de abrir la app (§5.4).
 - **RN-82 (v0.8.17).** Retirar el consentimiento de voz borra el audio guardado en menos de 24 h (§3).
-- **RN-54.** Sin `TutorLink` activo: CU-60 no aplica (el plan inicial queda provisional), las bandas LLM se marcan "sin revisión humana", CU-56 se sustituye por la autorrevisión guiada del estudiante, CU-54 no envía alertas y CU-18 va a CU-25a.
-- **RN-55 (v0.8.4, P0-37).** La aprendibilidad de una acepción llega **nula** de la importación y la **infiere el tutor** con la evidencia de sus estudiantes; queda auditada (quién, cuándo, motivo) y solo afecta siembras futuras. Nula no bloquea nada. Pantalla pendiente en P0-30.
+- **RN-54.** *(Anulada por ADR-041.)* No confundir con el panel IA, que es RN-93.
+- **RN-93 (v0.8.44, ADR-042).** Si tras la reevaluación el estudiante sigue en desacuerdo con una banda, puede pasarla al **panel IA**: 3 corridas y la mediana es la banda final (CU-25a; `docs/specs/reparto-papeles.md` §4).
+- **RN-55 (v0.8.44, ADR-042).** La aprendibilidad de una acepción llega **nula** de la importación y la **asigna una regla** con la evidencia agregada (`docs/specs/tutor-ia.md` §6); el admin puede cambiarla. Queda auditada y solo afecta siembras futuras. Nula no bloquea nada.
 
 **Alcance (v0.8.2, P0-01):** el hilo de abajo es el **MVP-1** (termina en R4). El **MVP-0** es su tramo hasta **(R1)**. Criterios de salida en `propuesta.md` §14.0. Los Must que no están en este hilo se programan en P0-02.
 
-**Hilo mínimo del MVP (v0.8, en orden de construcción):** CU-01 → CU-02 (bloque 1) → CU-59 → CU-47 → CU-45 → CU-09 → CU-10 → CU-11 → CU-14 **(R1)** → CU-36 → CU-29 → CU-30 → CU-31 → CU-32 → CU-02 (bloques 2 y 3) → CU-16 → CU-15b → CU-33 → CU-44 **(R2)** → CU-55 → CU-49 → CU-56 (CU-50, CU-52) → CU-60 → CU-24 **(R3)** → CU-51 (+51c) → CU-37 (UoE 1–4) → CU-57 → CU-48 **(R4)**. Es el mismo conjunto que v0.7; solo cambia el orden (D12 de la propuesta: lectura antes que la consola del tutor, **confirmada en v0.8.5**).
-
-**Hilo mínimo del MVP (v0.7):** CU-01 → **CU-02 (3 bloques) → CU-59 → CU-60** → y luego el hilo de v0.5.
-
-**Hilo mínimo del MVP (v0.5):** el hilo de v0.3 más CU-55 → CU-49 → **CU-56** (incluye CU-50 y CU-52; CU-51 si la decisión es ajustar).
-
-**Hilo mínimo del MVP (v0.4):** el hilo de v0.3 más CU-55 → CU-49 → CU-50 → CU-51 (peso, ritmo, tarea) → CU-52.
-
-**Hilo mínimo del MVP (v0.3):** el hilo de v0.2 más CU-47 → CU-45 (PHaVE banda 1) y CU-15b → CU-44 en la tarea semanal.
-
-**Hilo mínimo del MVP (v0.2):** CU-36 → CU-29 → CU-30 → CU-31 → CU-09 → CU-10 → CU-11 → CU-14 → CU-32 → CU-33 → CU-16, más CU-37 para UoE 1–4. Este hilo recorre el ciclo del capítulo completo y toca tres papers (UoE, Reading y Writing). Listening y Speaking entran en la iteración siguiente con CU-12, CU-13 y CU-34.
+**Hilo mínimo del MVP (v0.8.44, en orden de construcción):** CU-01 → CU-02 (bloque 1) → CU-59 → CU-47 → CU-45 → CU-09 → CU-10 → CU-11 → CU-14 **(R1)** → CU-36 → CU-29 → CU-30 → CU-31 → CU-32 → CU-02 (bloques 2 y 3) → CU-16 → CU-15b → CU-33 → CU-44 **(R2)** → CU-56 → CU-60 → CU-24 **(R3)** → CU-51 (+51c) → CU-37 (UoE 1–4) → CU-57 → CU-48 **(R4)**. El orden vigente de construcción es el de `docs/backlog-mvp.md`.
 
 ### 4.1 Correspondencia con el backlog (v0.8)
 
@@ -865,7 +784,7 @@ Formato *fully dressed* (Cockburn). Se especifican los cinco casos del hilo cent
 
 | Campo | Contenido |
 |---|---|
-| **Actor primario** | Usuario: aprendiz, tutor o admin (una cuenta, un rol; ADR-035). |
+| **Actor primario** | Usuario: aprendiz o admin (una cuenta, un rol; ADR-035, ADR-041). |
 | **Objetivo** | Entrar a la app sin crear ni recordar una contraseña propia (ADR-029). |
 | **ExamTarget** | — |
 | **Precondiciones** | El correo tiene una **invitación vigente** del admin o una **cuenta activa** (registro cerrado, §11.1 de la arquitectura). El primer admin se crea con `pnpm admin:bootstrap`. |
@@ -876,7 +795,7 @@ Formato *fully dressed* (Cockburn). Se especifican los cinco casos del hilo cent
 2. El sistema responde siempre lo mismo: *"If this email has an invitation or an account, we've sent you a sign-in link."*
 3. Si el correo tiene invitación vigente o cuenta activa, el sistema envía un correo con un **enlace** y un **código de 6 dígitos**. Los dos son de un solo uso y valen 15 minutos.
 4. El usuario abre el enlace, o escribe el código en `SignIn`.
-5. El sistema valida, crea la cuenta si es la primera vez, abre la sesión y lleva al usuario a la entrada de su rol: aprendiz → "Hoy" (o CU-02 si no ha hecho la evaluación inicial), tutor → `/tutor`, admin → `/admin`.
+5. El sistema valida, crea la cuenta si es la primera vez, abre la sesión y lleva al usuario a la entrada de su rol: aprendiz → "Hoy" (o CU-02 si no ha hecho la evaluación inicial), admin → `/admin`.
 
 **Flujos alternativos**
 - **1a. Google.** Si Google está configurado, el usuario elige *Continue with Google*. El correo verificado por Google debe tener invitación o cuenta; si no, ve *"This Google account doesn't have an invitation."* Si Google **no** está configurado (por ejemplo, en desarrollo local), el botón no aparece.
@@ -950,7 +869,7 @@ Escenario: Desarrollo local sin credenciales
 - **RN-44.** La etapa 2 se elige con un umbral fijo sobre la etapa 1 (por defecto, 8 de 12 aciertos) hasta que haya calibración (ADR-019).
 - **RN-45.** Ninguna pantalla muestra "aprobado" o "reprobado"; los resultados se presentan como punto de partida.
 - **RN-46 (v0.8.43, ADR-041).** Las bandas de Writing y Speaking de la evaluación son **definitivas**: las produce la IA (CU-16), se muestran como "AI evaluation · not an official score" (y "Low confidence" si aplica) y **no** esperan confirmación de un tutor (tutor-ia §5). "Provisional" aplica al punto de partida y al plan hasta la reevaluación de la semana 3 (H-404).
-- **RN-48 (v0.8).** El horizonte por defecto, cuando no hay fecha de examen, es configurable por estudiante (por defecto 12 meses). El tutor puede cambiarlo como ajuste de ritmo y fecha (CU-51).
+- **RN-48 (v0.8).** El horizonte por defecto, cuando no hay fecha de examen, es configurable por estudiante (por defecto 12 meses). El tutor IA puede proponer cambiarlo como ajuste de ritmo y fecha (CU-51).
 
 **Criterio de aceptación**
 ```gherkin
@@ -977,28 +896,25 @@ Escenario: Práctica disponible tras el bloque 1
 3. Elige el foco de cada destreza según su `ScoreBand`.
 4. Fija la banda inicial de siembra PHaVE y el límite de ítems nuevos según los minutos disponibles.
 5. Elige como primer género de escritura el de peor desempeño, o el ensayo si no hay datos.
-6. Marca el plan como "provisional" hasta CU-60.
+6. Marca el plan como "provisional" hasta la reevaluación de la semana 3 (H-404).
 
 ---
 
-### CU-60 Validar plan inicial (v0.7)
+### CU-60 Aceptar el plan inicial (v0.8.44)
 
 | Campo | Contenido |
 |---|---|
-| **Actor primario** | Tutor |
-| **Objetivo** | Revisar la evaluación inicial y confirmar o ajustar el plan antes de que se consolide. |
-| **Precondiciones** | Los bloques 1–3 terminados, o al menos el bloque 1 con 7 días transcurridos. |
-| **Postcondiciones de éxito** | Bandas de Writing y Speaking confirmadas; plan marcado como "validado"; un mensaje de bienvenida al estudiante. |
+| **Actor primario** | Aprendiz |
+| **Objetivo** | Entender el plan inicial y ajustar sus preferencias. |
+| **Precondiciones** | Existe un plan de CU-59. |
+| **Postcondiciones de éxito** | El aprendiz vio el plan con un porqué por destreza. |
 
 **Flujo principal**
-1. El tutor abre la primera revisión semanal del estudiante (CU-56); el sistema la muestra en modo "evaluación inicial".
-2. Ve las estimaciones, las respuestas de Writing y Speaking con las bandas del LLM y el plan propuesto.
-3. Confirma o cambia las bandas (CU-52) y, si hace falta, ajusta el plan (CU-51).
-4. Escribe un mensaje de bienvenida con el punto de partida y la meta.
-5. El sistema marca el plan como validado y notifica al estudiante.
+1. El sistema muestra el plan con un motivo por destreza (*"Listening gets 30 % because it is your biggest gap"*).
+2. El aprendiz lo acepta o cambia sus preferencias (capa 3, dentro de las guardas).
+3. El plan queda provisional hasta la reevaluación de la semana 3 (H-404).
 
-**Reglas de negocio**
-- **RN-47.** Si el tutor no valida en 7 días, se aplican las mismas alertas que a la revisión semanal (CU-56, E1); el plan provisional sigue funcionando.
+- **RN-47.** *(Anulada por ADR-041: nadie valida el plan.)*
 
 ---
 
@@ -1010,18 +926,18 @@ Escenario: Práctica disponible tras el bloque 1
 | **Objetivo** | Convertir un chunk que notó en el input en un ítem que el sistema programará para producirlo. |
 | **Principio pedagógico** | *Noticing* (Schmidt): lo que se nota conscientemente tiene más probabilidad de convertirse en *intake*. Que el aprendiz elija refuerza la autonomía. |
 | **Precondiciones** | Hay un input procesado con chunks resaltados (CU-06). |
-| **Postcondiciones de éxito** | Existe un `LearnerItem` en estado `noticed`, vinculado a su `LexicalItem` y a la frase de contexto donde apareció. |
+| **Postcondiciones de éxito** | Existe un `LearnerItem` en estado `captured`, vinculado a su `LexicalItem` y a la frase de contexto donde apareció. |
 | **Disparador** | El aprendiz selecciona un chunk resaltado. |
 
 **Flujo principal**
 1. El sistema muestra el chunk, su frase de contexto, el tipo (colocación, marco con slot, marcador de discurso), el registro y el nivel CEFR estimado.
 2. El aprendiz confirma la captura.
-3. El sistema crea el `LearnerItem` en estado `noticed` y lo programa en FSRS como ítem nuevo.
+3. El sistema crea el `LearnerItem` en estado `captured`, sin tarjetas. Pasa a `noticed` al completar el primer encuentro (CU-31), que crea la pista receptiva (`docs/specs/srs.md` §3).
 4. El sistema confirma la captura y muestra cuántos ítems nuevos quedan disponibles hoy.
 
 **Flujos alternativos**
 - **2a.** El aprendiz edita el chunk (por ejemplo, amplía *take into account* a *take something into account*). El sistema valida que siga apareciendo en el contexto y continúa en el paso 3.
-- **2b.** El aprendiz marca "ya lo domino" → CU-08: el sistema pide producirlo en una frase nueva; si la evaluación es correcta, el ítem se crea en estado `produced`.
+- **2b.** El aprendiz marca "ya lo domino" → CU-08: el sistema pide producirlo en una frase nueva; si la evaluación es correcta, el ítem se crea en estado `produced_cued`.
 
 **Excepciones**
 - **3e.** Se alcanzó el límite diario de ítems nuevos: el sistema guarda el chunk en "pendientes de capturar" y avisa sin bloquear la lectura.
@@ -1036,8 +952,8 @@ Escenario: Práctica disponible tras el bloque 1
 Escenario: Captura dentro del límite diario
   Dado que el aprendiz ha capturado 3 ítems nuevos hoy y el límite es 10
   Cuando captura el chunk "a far cry from"
-  Entonces se crea un LearnerItem en estado "noticed"
-  Y el ítem queda programado como nuevo en la cola de mañana
+  Entonces se crea un LearnerItem en estado "captured"
+  Y queda pendiente de su primer encuentro
 
 Escenario: Chunk duplicado
   Dado que "bear in mind" ya está en el repertorio
@@ -1079,7 +995,7 @@ Escenario: Chunk duplicado
 
 **Reglas de negocio**
 - **RN-03.** La sesión nunca supera el tiempo objetivo configurado + 20 %.
-- **RN-04.** Un ítem solo sube de estado cuando el aprendiz lo **produce**, nunca solo por reconocerlo.
+- **RN-04 (v0.8.44).** Reconocer un ítem lo puede llevar como máximo a `recognized`; de ahí en adelante solo sube si el aprendiz lo **produce** (`docs/specs/srs.md` §3).
 - **RN-05.** Se guarda siempre el intento crudo (ADR-007).
 
 **Requisitos no funcionales asociados**
@@ -1099,7 +1015,7 @@ Escenario: Reconocer no basta para subir de estado
   Dado un ítem en estado "noticed"
   Cuando el aprendiz lo reconoce correctamente en contexto
   Entonces FSRS lo reprograma
-  Pero su estado de dominio sigue siendo "noticed" o pasa como máximo a "recognized"
+  Pero su estado de dominio sigue siendo "noticed" o pasa como máximo a "recognized" (con 2 éxitos en días distintos, RN-61)
 ```
 
 ---
@@ -1148,16 +1064,16 @@ Escenario: Reconocer no basta para subir de estado
 5. Guarda el `ReviewLog` con la versión de la función de mapeo.
 
 **Reglas de negocio**
-- **RN-36 (v0.5).** Las actividades de reconocimiento actualizan la pista FSRS **receptiva**; las de recuerdo y producción, la **productiva** (ADR-022). El estado de dominio solo cambia con la productiva, salvo fallos repetidos de reconocimiento.
+- **RN-36 (v0.5).** Las actividades de reconocimiento actualizan la pista FSRS **receptiva**; las de recuerdo y producción, la **productiva** (ADR-022). El paso de `noticed` a `recognized` usa la receptiva; de `recognized` en adelante solo sube con la productiva. Los fallos repetidos pueden bajar un nivel (RN-62).
 - **RN-08.** La función de mapeo está versionada; cambiarla no reescribe el historial.
 - **RN-09.** FSRS y el estado de dominio son independientes: un ítem puede tener un intervalo largo y seguir en `recognized`.
 - **RN-61 (v0.8.7).** Un estado avanza un nivel con 2 éxitos (`good` o `easy`) en días locales distintos, en la familia de actividad que corresponde a ese estado. `hard` no suma ni reinicia.
 - **RN-62 (v0.8.7).** Fallo repetido = 2 `again` seguidos en la misma pista; baja exactamente un nivel, nunca por debajo de `noticed`.
 - **RN-63 (v0.8.7).** `transferred` no es terminal: sigue en mantenimiento productivo y un fallo repetido lo devuelve a `produced_free`.
 - **RN-64 (v0.8.7).** Dos acepciones nuevas del mismo phrasal verb no entran a la cola el mismo día.
-- **RN-67 (v0.8.10).** La prosodia se puntúa automáticamente solo si el estudiante habla en inglés americano (`speech_locale = en-US`). En inglés británico se puntúan precisión, fluidez y completitud, y la prosodia la comenta el tutor (D3, D7; `docs/specs/voz.md` §2).
+- **RN-67 (v0.8.10).** La prosodia se puntúa automáticamente solo si el estudiante habla en inglés americano (`speech_locale = en-US`). En inglés británico se puntúan precisión, fluidez y completitud, y la prosodia queda sin puntuar (D3, D7; `docs/specs/voz.md` §2).
 - **RN-68 (v0.8.10).** Si el servicio de voz no puede evaluar una grabación, la evaluación queda pendiente y se reintenta; nunca se sustituye por una puntuación de otro proveedor ni por una estimación.
-- **RN-69 (v0.8.10).** Si el estudiante no autoriza que sus textos se procesen en el servicio de LLM (DeepSeek, en China), el LLM no evalúa sus producciones: van directo a la revisión del tutor, y sin tutor quedan con autoevaluación guiada (`docs/specs/llm.md` §3).
+- **RN-69 (v0.8.44).** Sin el consentimiento para procesar sus textos en el servicio de LLM (DeepSeek, en China), no hay evaluación de IA ni banda; el aprendiz puede usar la autoevaluación guiada y las prácticas que no necesitan IA (`docs/specs/llm.md` §3, `privacidad.md` §3).
 - **Especificación ejecutable:** `docs/specs/srs.md` (tabla estado × evento, parámetros FSRS, mapeo `map-v1`, generador de cola y Gherkin).
 
 **Por qué es crítico:** es la pieza que une pedagogía y motor. Es lo primero que conviene validar en el prototipo Mago de Oz con Anki.
@@ -1400,7 +1316,7 @@ Escenario: Comparación entre versiones
 **Flujo principal**
 1. Al generar la cola diaria (CU-09), el sistema calcula cuántos ítems nuevos puede añadir (RN-01) y reserva como máximo la mitad para el núcleo.
 2. Elige las acepciones no cubiertas de la banda activa, por rango y luego por número de acepción.
-3. Ajusta la dificultad inicial de FSRS según la aprendibilidad (direccional, aspectual, idiomática) **si el tutor ya la infirió**; si es nula, usa la dificultad por defecto (RN-55).
+3. Ajusta la dificultad inicial de FSRS según la aprendibilidad (direccional, aspectual, idiomática) **si la regla ya la asignó**; si es nula, usa la dificultad por defecto (RN-55).
 4. Si existe un texto tipo examen o un audio auténtico que contenga la acepción, lo vincula como contexto; si no, usa el ejemplo de la lista.
 5. Crea los `LearnerItem` y los incluye en la sesión del día.
 
@@ -1414,154 +1330,75 @@ Escenario: Comparación entre versiones
 
 ---
 
-### CU-49 Ver panel de estudiantes por excepción
+### CU-51 Ajustar el plan (v0.8.44)
 
 | Campo | Contenido |
 |---|---|
-| **Actor primario** | Tutor |
-| **Objetivo** | Saber en menos de 2 minutos a qué estudiantes atender hoy y por qué. |
-| **Precondiciones** | El tutor tiene al menos un `TutorLink` activo (CU-55). |
-| **Postcondiciones** | Ninguna (consulta). |
+| **Actor primario** | Reloj del sistema (tutor IA), dentro de CU-56 |
+| **Objetivo** | Cambiar el plan de la semana con un ajuste explicado y con vigencia. |
+| **Precondiciones** | La revisión semanal decidió ajustar o asignar (`docs/specs/tutor-ia.md` §3). |
+| **Postcondiciones de éxito** | `plan_adjustment` con `author_kind = 'ai_tutor'`, motivo y vigencia; plan recalculado. |
 
 **Flujo principal**
-1. El sistema calcula, para cada estudiante vinculado, sus **señales**: fuera de trayectoria (CU-48), inactivo más de 5 días, producciones pendientes de revisión, impugnaciones abiertas, ajustes que vencen esta semana.
-2. Ordena la lista: primero los estudiantes con más señales y más graves; los que van bien ocupan una línea al final.
-3. Para cada estudiante muestra: nombre, meta y fecha de examen, estimación global, la destreza más débil frente a su trayectoria y las señales como etiquetas.
-4. El tutor elige un estudiante → CU-50.
+1. Reglas deterministas eligen el tipo de ajuste (peso por paper, foco de banda, ritmo, fecha, tarea, ítems fijados, núcleo, pausa).
+2. CU-51c valida las guardas (§9D.3 de la propuesta). Si no pasa, no se aplica.
+3. El sistema aplica el ajuste y lo muestra al aprendiz con su motivo. Se aplica siempre; el aprendiz puede dejar una nota para la siguiente revisión.
 
-**Reglas de negocio**
-- **RN-28.** *(Anulada por ADR-041: no hay tutor humano.)* El panel solo muestra estudiantes con `TutorLink` activo y los datos que su alcance permite (ADR-018).
 - **RN-29.** Una señal nunca muestra contenido privado (lectura del libro, voz no entregada).
-
----
-
-### CU-51 Ajustar el plan del estudiante
-
-| Campo | Contenido |
-|---|---|
-| **Actor primario** | Tutor |
-| **Objetivo** | Cambiar el plan de un estudiante para cerrar una brecha o responder a su situación, sin rehacer el plan. |
-| **Principio pedagógico** | Andamiaje del experto sobre la personalización automática; transparencia para preservar la autonomía del estudiante (P10). |
-| **ExamTarget** | Modifica el reparto de tiempo por paper; toda tarea asignada declara el suyo. |
-| **Precondiciones** | `TutorLink` activo con alcance de ajuste. |
-| **Postcondiciones de éxito** | Un `PlanAdjustment` guardado con motivo y vigencia; un nuevo `PlanSnapshot`; una notificación al estudiante; una entrada en el registro auditable. |
-
-**Flujo principal**
-1. Desde CU-50, el tutor elige "Ajustar plan".
-2. El sistema muestra el plan de la semana por capas: lo que viene del plan automático, los ajustes vigentes del tutor y las preferencias del estudiante.
-3. El tutor elige un tipo de ajuste (peso por paper, foco de banda, ritmo, fecha, tarea, ítems fijados, núcleo, pausa) y lo configura.
-4. El tutor escribe el **motivo** que verá el estudiante y la **vigencia**.
-5. El sistema ejecuta CU-51c (guardas). Si pasan, muestra el plan resultante comparado con el actual ("antes / después").
-6. El tutor confirma.
-7. El sistema guarda el ajuste, recalcula el `PlanSnapshot` (CU-40), notifica al estudiante y registra la acción.
-
-**Flujos alternativos**
-- **5a.** Un ajuste viola una guarda: el sistema lo rechaza, nombra la guarda y propone el valor permitido más cercano (por ejemplo, "Speaking no puede bajar de 10 %: queda en 10 %").
-- **3a.** Ya existe un ajuste del mismo tipo vigente: el sistema propone reemplazarlo; no acumula dos.
-- **7a.** El estudiante está offline: el nuevo `PlanSnapshot` se aplica al sincronizar; hasta entonces sigue el anterior.
-
-**Reglas de negocio**
 - **RN-30.** Todo ajuste tiene motivo visible y vigencia; los que cambian pesos exigen fecha de fin.
 - **RN-31.** Las guardas de la propuesta §9D.3 se validan en el servicio de plan (ADR-021), nunca solo en la interfaz.
-- **RN-32.** Al vencer un ajuste, el plan vuelve a la capa inferior y el tutor recibe un aviso (CU-54).
+- **RN-32 (v0.8.44).** Al vencer un ajuste, el plan vuelve a la capa inferior y la señal entra en la siguiente revisión semanal.
 
 **Criterios de aceptación**
 ```gherkin
-Escenario: Ajuste válido de peso
-  Dado un estudiante con Listening 4 puntos por debajo de su trayectoria
-  Cuando el tutor sube Listening de 20 % a 30 % durante 3 semanas con el motivo "recuperar la trayectoria"
-  Entonces se crea un PlanAdjustment con fecha de fin
-  Y el plan de la semana muestra Listening en 30 %
-  Y el estudiante ve en "Hoy" el motivo del cambio
+Escenario: Ajuste explicado
+  Dado Listening fuera de trayectoria
+  Cuando el tutor IA sube Listening de 20 % a 30 % durante 3 semanas
+  Entonces el aprendiz ve el cambio y el motivo "recover your trajectory"
 
-Escenario: Ajuste que viola una guarda
-  Dado que Speaking está en 12 %
-  Cuando el tutor intenta bajarlo a 5 %
-  Entonces el sistema rechaza el ajuste
-  Y explica que ninguna destreza puede bajar de 10 %
-  Y propone 10 %
+Escenario: Guarda
+  Cuando un ajuste dejaría una destreza por debajo de 10 %
+  Entonces no se aplica
 ```
 
 ---
 
-### CU-52 Revisar producción y confirmar bandas
-
-| Campo | Contenido |
-|---|---|
-| **Actor primario** | Tutor |
-| **Objetivo** | Dar una evaluación humana de referencia y corregir al evaluador LLM. |
-| **ExamTarget** | Writing (Parts 1 y 2) o Speaking. |
-| **Precondiciones** | El estudiante entregó la producción y CU-16 ya generó bandas con evidencia. |
-| **Postcondiciones de éxito** | `TutorReview` guardada; la nota del tutor reemplaza la del LLM en la estimación; si difieren, el par se envía a calibración (CU-25). |
-
-**Flujo principal**
-1. El tutor abre la producción desde CU-49 o CU-50; si hay dos versiones (CU-44), ve ambas.
-2. El sistema muestra el texto, las bandas del LLM por criterio con su evidencia, y los chunks y estructuras objetivo usados.
-3. El tutor confirma o cambia cada banda; puede marcar fragmentos y escribir un comentario.
-4. El sistema guarda la revisión, actualiza la estimación de Writing o Speaking y notifica al estudiante.
-5. Si alguna banda difiere en 1 o más puntos de la del LLM, el par se añade al conjunto de calibración.
-
-**Reglas de negocio**
-- **RN-33.** La nota del tutor prevalece (ADR-020).
-- **RN-34.** El comentario del tutor sigue la regla de tono: primero lo logrado, luego "tienes la oportunidad de…".
-- **RN-35.** *(Anulada por ADR-041: no hay tutor humano.)* Una impugnación del estudiante (CU-18) se asigna primero a su tutor.
+**CU-49 y CU-52:** eliminados por ADR-041.
 
 ---
 
-### CU-56 Realizar la revisión semanal (v0.5)
+### CU-56 Revisión semanal del tutor IA (v0.8.44)
 
 | Campo | Contenido |
 |---|---|
-| **Actor primario** | Tutor |
-| **Objetivo** | Tomar al menos una decisión por semana sobre el plan de cada estudiante (D10). |
-| **Precondiciones** | `TutorLink` activo; existe una `WeeklyReview` pendiente para la semana. |
-| **Postcondiciones de éxito** | `WeeklyReview` en estado "hecha", con decisión, motivo y mensaje; al menos una `TutorReview` **si hubo producciones** (3a); si la decisión es ajustar, un `PlanAdjustment` (CU-51); las estimaciones provisionales de las producciones revisadas pasan a definitivas. |
-| **Disparador** | El tutor abre la revisión desde el panel (CU-49) o desde la alerta (CU-54). |
+| **Actor primario** | Reloj del sistema; después, el Aprendiz |
+| **Objetivo** | Una decisión por semana sobre el plan (D10). |
+| **Precondiciones** | Aprendiz con plan activo. |
+| **Postcondiciones de éxito** | `WeeklyReview` con decisión, motivo y mensaje; si la decisión es ajustar o asignar, un `plan_adjustment` (CU-51). |
+| **Disparador** | Lunes 00:30, hora local del estudiante. |
 
-**Flujo principal**
-1. El sistema muestra el resumen de la semana del estudiante (CU-50): señales, trayectoria, dosis por paper, mensajes del estudiante y su **mapa de conocimiento** con las celdas que cambiaron esta semana (CU-57).
-2. El sistema propone una **decisión por defecto** basada en los datos, con su justificación.
-3. Si hay producciones de la semana, el tutor revisa al menos una (CU-52, que extiende a CU-56).
-4. El tutor elige: **mantener** el plan, **ajustar** (CU-51) o **asignar** una tarea (CU-51a), y escribe el motivo.
-5. El tutor escribe un mensaje breve para el estudiante (o acepta uno sugerido y lo edita).
-6. El sistema guarda la revisión, recalcula el plan si hace falta y notifica al estudiante.
-
-**Flujos alternativos**
-- **3a.** El estudiante no entregó producciones esta semana: la revisión se puede completar sin CU-52, y el sistema registra "sin producción" como señal para la semana siguiente.
-- **2a.** El tutor rechaza la decisión propuesta: se guarda como dato para mejorar las propuestas.
-
-**Excepciones**
-- **E1.** Pasan 7 días sin revisión: alerta al tutor (CU-54). A los 10 días, aviso al coordinador. El plan del estudiante sigue con la capa automática y los ajustes vigentes.
+**Flujo principal** (detalle en `docs/specs/tutor-ia.md` §3)
+1. El sistema calcula las señales de la semana y decide con reglas: mantener, ajustar o asignar.
+2. Aplica la decisión y redacta el mensaje (LLM solo con cifras agregadas; sin consentimiento, plantillas).
+3. Guarda la revisión en `ready` y avisa al aprendiz.
+4. El aprendiz ve la decisión y su motivo, hace su autorrevisión, elige una meta y puede dejar una nota (CU-53). La revisión pasa a `done`; si pasa la semana sin abrirla, a `skipped`.
 
 **Reglas de negocio**
-- **RN-83 (v0.8.18).** Como máximo una `WeeklyReview` abierta por estudiante. Si empieza otra semana sin completar la anterior, la anterior pasa a `lapsed` y la nueva cubre las dos semanas (`docs/specs/notificaciones.md` §4.2).
+- **RN-34.** El mensaje sigue la regla de tono: primero lo logrado, luego "tienes la oportunidad de…".
+- **RN-83 (v0.8.44).** Una `WeeklyReview` por estudiante y semana; la anterior sin abrir pasa a `skipped` y su ajuste se mantiene.
+- **RN-37.** "Mantener" es una decisión válida y lleva motivo.
+- **RN-33, RN-35, RN-38 y RN-39:** anuladas por ADR-041.
 - **RN-84 (v0.8.18).** Ningún aviso al estudiante usa rachas ni culpa; el recordatorio diario no sale si ya terminó la sesión del día (§1, §3.1).
 - **RN-85 (v0.8.18).** Los correos no incluyen contenido de aprendizaje (bandas, mensajes, progreso): avisan y enlazan a la app, que exige sesión (§1).
+- **RN-86 (v0.8.18).** Horas de silencio: ningún push sale entre las 21:30 y las 08:00 locales por defecto; como máximo 2 push al día por estudiante (§3.1, §5).
 - **RN-87 (v0.8.20).** Un pasaje tiene de 150 a 3000 palabras y solo lo leen su dueño y, con su consentimiento, el LLM (lectura-escritura.md §2).
 - **RN-88 (v0.8.20).** Una pregunta generada se muestra solo si su evidencia está literalmente en el pasaje y, en las de opción, si una segunda respuesta sin la clave coincide (§3).
 - **RN-89 (v0.8.20).** El ejemplo de la pasada de mejora no comparte sustantivos, verbos ni adjetivos con la frase del estudiante (§4.4).
 - **RN-90 (v0.8.20).** Un ítem validado no se edita: un cambio crea una versión nueva (practica-examen.md §2).
 - **RN-91 (v0.8.20).** Un ítem con 20 intentos o más y acierto < 20 % o > 95 %, o con discriminación negativa, se marca para revisión (§2).
 - **RN-92 (v0.8.20).** En UoE Part 2 y 3 la ortografía cuenta; en Part 4, cambiar la palabra clave vale 0 (§3).
-- **RN-86 (v0.8.18).** Horas de silencio: ningún push sale entre las 21:30 y las 08:00 locales por defecto; como máximo 2 push al día por estudiante (§3.1, §5).
-- **RN-37.** Una `WeeklyReview` por estudiante y semana; "mantener" es una decisión válida y exige motivo.
-- **RN-38.** La app nunca aplica sola la decisión propuesta.
-- **RN-39.** El sistema calcula la carga semanal del tutor y avisa si supera el tope recomendado de estudiantes (por defecto 20).
 
-**Criterios de aceptación**
-```gherkin
-Escenario: Mantener el plan es una decisión registrada
-  Dado una revisión semanal pendiente
-  Cuando el tutor revisa una producción, elige "mantener" con el motivo "va en trayectoria" y envía un mensaje
-  Entonces la WeeklyReview queda "hecha" con decisión "mantener"
-  Y las bandas de la producción revisada pasan de provisionales a definitivas
-
-Escenario: Revisión vencida no bloquea al estudiante
-  Dado que pasaron 8 días sin revisión semanal
-  Cuando el estudiante abre "Hoy"
-  Entonces ve su sesión normal
-  Y el tutor tiene una alerta de revisión vencida
-```
+**Criterios de aceptación:** los de `docs/specs/tutor-ia.md` §10.
 
 ---
 
@@ -1569,16 +1406,16 @@ Escenario: Revisión vencida no bloquea al estudiante
 
 | Campo | Contenido |
 |---|---|
-| **Actor primario** | Tutor (el aprendiz ve una versión simplificada) |
+| **Actor primario** | Aprendiz |
 | **Objetivo** | Ver dónde está firme y dónde se rompe el conocimiento del estudiante, por subdestreza de cada parte del examen. |
-| **Precondiciones** | `TutorLink` activo; existe al menos un `MasterySnapshot`. |
+| **Precondiciones** | Existe al menos un `MasterySnapshot`. |
 | **Postcondiciones** | Ninguna (consulta). |
 
 **Flujo principal**
 1. El sistema muestra el mapa por parte del examen: cada celda con su nivel (sin evidencia, emergente, en desarrollo, firme), su número de evidencias y su tendencia.
 2. Debajo muestra el repertorio por estado y tipo, con la pista receptiva junto a la productiva.
-3. El tutor toca una celda → CU-57a: lista de ítems e intentos reales con fecha, actividad y nota.
-4. Desde la evidencia, el tutor puede fijar ítems (CU-51b) o asignar una tarea (CU-51a).
+3. El aprendiz toca una celda → CU-57a: lista de ítems e intentos reales con fecha, actividad y nota.
+4. La evidencia alimenta las decisiones del tutor IA (fijar ítems o asignar una tarea, CU-51).
 
 **Reglas de negocio**
 - **RN-40.** Con menos de 5 evidencias, la celda se muestra como "evidencia insuficiente".
@@ -1589,7 +1426,7 @@ Escenario: Revisión vencida no bloquea al estudiante
 ```gherkin
 Escenario: Celda con poca evidencia
   Dado que el estudiante tiene 3 intentos en UoE 3 · prefijos negativos
-  Cuando el tutor abre el mapa
+  Cuando el aprendiz abre el mapa
   Entonces esa celda dice "evidencia insuficiente"
   Y no muestra un nivel de dominio
 ```
@@ -1597,9 +1434,9 @@ Escenario: Celda con poca evidencia
 ---
 
 ### CU-48 Ver trayectoria hacia la meta (resumen)
-Muestra, por destreza, la estimación actual con su intervalo y la trayectoria esperada hasta la meta en la fecha del examen. Si una destreza queda más de 3 puntos por debajo durante 2 semanas, marca la señal "fuera de trayectoria" (para el aprendiz en Progreso y para el tutor en CU-49).
+Muestra, por destreza, la estimación actual con su intervalo y la trayectoria esperada hasta la meta en la fecha del examen. Si una destreza queda más de 3 puntos por debajo durante 2 semanas, marca la señal "fuera de trayectoria" (para el aprendiz en Progreso y como señal para la revisión semanal).
 
-- **RN-49 (v0.8).** Regla de inscripción: la app recomienda inscribirse cuando las cinco destrezas están en 193 o más en dos simulacros seguidos, con el límite inferior del intervalo cerca de 185. Si no se cumple 8 semanas antes de la fecha, propone moverla 2 o 3 meses. La decisión es del estudiante y su tutor; la app nunca la toma sola.
+- **RN-49 (v0.8).** Regla de inscripción: la app recomienda inscribirse cuando las cinco destrezas están en 193 o más en dos simulacros seguidos, con el límite inferior del intervalo cerca de 185. Si no se cumple 8 semanas antes de la fecha, propone moverla 2 o 3 meses. La decisión es del estudiante; la app nunca la toma sola.
 - **RN-70 (v0.8.14).** Solo las tareas con formato de examen (evaluación inicial, práctica por parte, producciones con rúbrica, simulacros) mueven la estimación. El repaso SRS mueve el dominio por subdestreza, no la estimación (`docs/specs/puntuacion.md` §1).
 - **RN-71 (v0.8.14).** La alerta "fuera de trayectoria" compara la media con la línea esperada en dos revisiones semanales seguidas y no se activa con estimaciones provisionales (§5.3).
 
@@ -1628,13 +1465,10 @@ Muestra, por destreza, la estimación actual con su intervalo y la trayectoria e
 | CU-44 | Draft, GrammarStructure, Attempt | 015, 016 | Pushed output; fluidez vs. complejidad | Evitación; la IA escribe por el aprendiz |
 | CU-45 / 47 | ReferenceList, ReferenceEntry, LexicalSense | 013, 014 | Selección por frecuencia de acepciones | Huecos de phrasal verbs; datos sin licencia |
 | CU-48 | Trajectory, Estimate | 023 (provisionales); `specs/puntuacion.md` §5 | Metas y retroalimentación sobre el progreso | Desviaciones detectadas tarde |
-| CU-49 / 50 | TutorLink, señales | 018 | — | Sobrecarga del tutor; privacidad |
-| CU-51 / 51c | PlanAdjustment, PlanSnapshot | 017, 021 | Andamiaje del experto; autonomía | Ajustes que rompen la alineación |
-| CU-52 | TutorReview, AnchorSample | 020 | Evaluación de referencia humana | Inconsistencia del LLM |
-| CU-55 | TutorLink, Consent | 018 | — | Acceso sin consentimiento |
-| CU-56 | WeeklyReview, TutorReview, PlanAdjustment | 023 | Acompañamiento experto regular | Estudiante sin seguimiento; tutor sobrecargado |
+| CU-51 / 51c | PlanAdjustment, PlanSnapshot | 017, 021, 041 | Andamiaje; autonomía | Ajustes que rompen la alineación |
+| CU-56 | WeeklyReview, PlanAdjustment | 041 | Seguimiento semanal; metacognición | Estudiante sin seguimiento |
 | CU-02 / 59 / 60 | PlacementSession, Assessment, PlanSnapshot | 019, 017 | Diagnóstico inicial; andamiaje desde el punto de partida | Plan genérico; estimación inicial imprecisa |
-| CU-57 / 57a / 58 | Subskill, MasterySnapshot, Attempt | 024 | Metacognición; decisiones basadas en evidencia | Decisiones a ciegas; contenido "enlatado" |
+| CU-57 / 57a | Subskill, MasterySnapshot, Attempt | 024 | Metacognición; decisiones basadas en evidencia | Decisiones a ciegas; contenido "enlatado" |
 | CU-09 *(v0.8.21)* | Session, PlanSnapshot | 001, 017 | Práctica distribuida; carga controlada | Sesiones largas o vacías |
 | CU-15 / 15b *(v0.8.21)* | Task, Draft, GrammarStructure | 012, 016 | Planificación previa (Skehan) | Escritura sin plan; evitación |
 | CU-19 *(v0.8.21)* | LearnerItem (estado) | 006, 014 | Autonomía; conciencia del progreso | Ilusión de dominio |
@@ -1642,7 +1476,7 @@ Muestra, por destreza, la estimación actual con su intervalo y la trayectoria e
 | CU-41 *(v0.8.21)* | ExamItem (estado, versión) | 011, 033 | Alineación constructiva | Ítems con errores |
 | CU-42 *(v0.8.21)* | Attempt, Feedback | 004 | Feedback explicativo | Corrección sin comprensión |
 | CU-43 *(v0.8.21)* | Task, Attempt | 011, 012 | Input auténtico | Listening sin práctica |
-| CU-53 / 54 *(v0.8.21)* | TutorComment, Notification | 018, 023 | Relación tutor–estudiante | Comunicación fuera de la app; alertas que cansan |
+| CU-53 *(v0.8.44)* | WeeklyReview (nota) | 041 | Agencia del aprendiz | Mensajes sin respuesta |
 
 ### 6.1 Cobertura del examen
 
@@ -1677,7 +1511,7 @@ Cada parte del examen debe estar cubierta por al menos dos casos de uso: uno de 
 1. ~~Decidir D12~~ **Cerrada (v0.8.5): lectura primero.**
 2. **Empezar la pista de contenido** del backlog (§4): C-01 (banco del bloque 1) y C-03 (subdestrezas) antes de la iteración 1.
 3. **Seguir con el Mago de Oz** (Anki + libreta) hasta R1; luego pasar el SRS a la app.
-4. **Diagramas de secuencia** para CU-44, CU-29 (sin conexión; el OCR llega en R7), CU-33, CU-10, CU-51 y CU-52, antes de sus iteraciones.
+4. **Diagramas de secuencia** para CU-44, CU-29 (sin conexión; el OCR llega en R7), CU-33, CU-10, CU-51 y CU-56, antes de sus iteraciones.
 5. **Diagrama de estados** del `LearnerItem` (vale para acepciones y estructuras), antes de la iteración 2.
 6. **Detallar R5 y R6** como historias cuando el MVP esté en la iteración 6.
 7. ~~Cerrar D1 y D7~~ **Cerradas (v0.8.5)**, junto con D3 y D4 (propuesta §13). D6 queda como supuesto hasta la decisión de inscripción; D8 está cerrada.

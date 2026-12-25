@@ -10,6 +10,8 @@ App para preparar el examen Cambridge C1 Advanced. Dos roles: **aprendiz** (PWA 
 4. `docs/backlog-mvp.md` — qué construir y en qué orden: historias (H-xxx) con criterios Gherkin y pantalla.
 5. `docs/mockups/` — pantallas de referencia (390 × 844 para el aprendiz).
 
+Las especificaciones de `docs/specs/` detallan estos documentos. Para todo lo que toque al tutor, mandan `docs/specs/tutor-ia.md` y `docs/specs/reparto-papeles.md` (ADR-041, ADR-042): cualquier texto o Gherkin que suponga un **tutor humano** (en specs, propuesta o mockups) es historia, no requisito, y no se escriben tests a partir de él.
+
 Si una tarea contradice estos documentos, **detente y pregunta**; no improvises.
 
 ## Stack
