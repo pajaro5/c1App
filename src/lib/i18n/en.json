@@ -295,7 +295,7 @@
         "rejected": "Rejected",
         "empty": "Not calibrated"
       },
-      "lowConfidence": "Low confidence: bands stay marked Low confidence until a passing calibration with an external reference is approved.",
+      "lowConfidence": "Bands stay marked Low confidence until a passing calibration with an external reference is approved.",
       "lowConfidenceShort": "Low confidence",
       "recalibrate": "The prompt, rubric, anchors or model changed since this run. Recalibrate before relying on it; the gate stays pending.",
       "metricsTitle": "Metrics",

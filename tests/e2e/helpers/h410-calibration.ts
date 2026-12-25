@@ -268,19 +268,24 @@ export async function runCalibrate(
   });
 }
 
-/** Último objeto JSON de la salida del CLI (resumen seguro), o null. */
+/** Último objeto JSON (pretty-printed) de la salida del CLI, o null. */
 export function lastJsonObject(output: string): Record<string, unknown> | null {
-  const lines = output.split(/\r?\n/).map((line) => line.trim());
-  for (let index = lines.length - 1; index >= 0; index -= 1) {
-    const line = lines[index]!;
-    if (!line.startsWith('{') || !line.endsWith('}')) continue;
-    try {
-      const parsed = JSON.parse(line) as unknown;
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return parsed as Record<string, unknown>;
+  const lines = output.split(/\r?\n/);
+  // Del primero al último `{`: el resumen del CLI es el objeto EXTERNO; los
+  // objetos internos (criterios) también empiezan en una línea `{`.
+  for (let start = 0; start < lines.length; start += 1) {
+    if (lines[start]!.trim() !== '{') continue;
+    for (let end = lines.length - 1; end > start; end -= 1) {
+      if (lines[end]!.trim() !== '}') continue;
+      const candidate = lines.slice(start, end + 1).join('\n');
+      try {
+        const parsed = JSON.parse(candidate) as unknown;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return parsed as Record<string, unknown>;
+        }
+      } catch {
+        /* prueba con otro cierre */
       }
-    } catch {
-      /* sigue */
     }
   }
   return null;

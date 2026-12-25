@@ -208,7 +208,9 @@ function arrayToBands(values: number[]): Record<WritingCriterion, number> {
 async function readJsonFile(path: string): Promise<unknown> {
 	try {
 		const raw = await readFile(path, 'utf8');
-		return JSON.parse(raw) as unknown;
+		// Tolerar BOM (editores/Windows) sin tocar el contenido.
+		const text = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
+		return JSON.parse(text) as unknown;
 	} catch {
 		return null;
 	}

@@ -80,6 +80,13 @@ export async function clearCalibrationRuns(which: CalibrationDb): Promise<void> 
   });
 }
 
+/** Limpia `ai.usage_ledger` (baseline 0; la CLI/calibración fake deja filas). */
+export async function clearUsageLedger(which: CalibrationDb): Promise<void> {
+  await withClient(which, async (client) => {
+    await client.query('delete from ai.usage_ledger');
+  });
+}
+
 export interface CalibrationAuditRow {
   id: string;
   action: string;
