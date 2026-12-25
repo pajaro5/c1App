@@ -1086,18 +1086,18 @@ Escenario: Reconocer no basta para subir de estado
 |---|---|
 | **Tipo** | Caso de uso incluido. Actor secundario: Evaluador LLM (y ASR en speaking). |
 | **Objetivo** | Dar una banda por criterio (Content, Communicative Achievement, Organisation, Language) con evidencia citada del texto del aprendiz. |
-| **Postcondiciones** | Evaluación guardada con la banda, la evidencia, la versión de la rúbrica, la versión del prompt y el modelo usado. |
+| **Postcondiciones** | Evaluación guardada con la banda final por criterio (media redondeada hacia abajo, o mediana si hubo tercera corrida), las corridas (`runs`), la evidencia, la autoevaluación del estudiante, `low_confidence` si aplica, la versión de la rúbrica, la versión del prompt y el modelo usado. |
 
 **Flujo principal**
 1. El sistema arma la solicitud: tarea, rúbrica, muestras ancla calibradas y producción del aprendiz.
-2. El Evaluador LLM devuelve, por criterio, la banda, la evidencia textual y una sugerencia concreta.
+2. El Evaluador LLM devuelve, por criterio, la banda, la evidencia textual y una sugerencia concreta. **Se hacen dos corridas por producción**; la banda final de cada criterio es la media redondeada hacia abajo. Si las dos corridas difieren en 2 o más bandas en algún criterio, se hace una **tercera corrida** y la banda final es la **mediana** de las tres; si tras ella sigue habiendo dispersión, la evaluación se marca `low_confidence` (se muestra *Low confidence* y cuenta con σ 15; `tutor-ia.md` §5).
 3. El sistema valida la estructura de la respuesta (esquema JSON).
 4. El sistema detecta qué ítems del repertorio aparecen en la producción y ejecuta CU-14 para cada uno (transferencia).
-5. El sistema presenta el feedback al aprendiz: primero lo logrado, luego una o dos oportunidades de mejora priorizadas.
+5. **Antes de mostrar las bandas**, el sistema pide al aprendiz su **autoevaluación** por criterio (escala con los descriptores cortos, unos 20 segundos; `evaluacion.md` §7). Después presenta el feedback: primero lo logrado, luego una o dos oportunidades de mejora priorizadas, y las bandas de la IA al lado de su autoevaluación.
 
 **Excepciones**
 - **3e.** La respuesta no cumple el esquema: se reintenta una vez; si falla, la evaluación queda pendiente y se avisa al aprendiz.
-- **3f.** La banda de un criterio se aleja más de una banda de la media del aprendiz sin evidencia que lo justifique: se marca para revisión (CU-25a).
+- **3f.** Las dos corridas de un criterio difieren en 2 o más bandas: se hace una tercera corrida y la banda final es la mediana; si la dispersión persiste, la evaluación queda `low_confidence` (σ 15). **No** es una revisión del panel IA: el panel IA (RN-93, CU-25a) solo se activa si el estudiante impugna y sigue en desacuerdo tras la reevaluación (CU-18).
 
 **Reglas de negocio**
 - **RN-10.** Toda banda va acompañada de evidencia citada; sin evidencia no se muestra.
@@ -1106,6 +1106,7 @@ Escenario: Reconocer no basta para subir de estado
 - **RN-72 (v0.8.15).** El sistema comprueba que cada cita exista en el texto del estudiante. Una cita inventada se descarta; si un criterio se queda sin citas, su banda no se muestra (`docs/specs/evaluacion.md` §3).
 - **RN-73 (v0.8.15).** *(Anulada por ADR-041: no hay tutor humano.)* Si la combinación de prompt, rúbrica, anclas y modelo no pasó la calibración, el estudiante ve "pending tutor confirmation" y la banda no cuenta para su estimación (§6.2).
 - **RN-74 (v0.8.15).** Para impugnar un criterio, el estudiante señala una frase de su texto que muestre la banda que pide; hay como máximo una impugnación abierta por evaluación (§8).
+- **Confianza y definitividad (v0.8.44, ADR-041, `tutor-ia.md` §5).** La banda de la IA es definitiva: no espera confirmación de ningún tutor. Si la combinación no pasó la calibración, o las corridas siguen dispersas tras la tercera, la evaluación se marca `low_confidence` y se muestra *Low confidence* con σ 15 (`evaluacion.md` §6.2 y §11). El estudiante puede impugnar (CU-18); si sigue en desacuerdo, decide el panel IA (RN-93, CU-25a).
 
 ---
 

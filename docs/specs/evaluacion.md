@@ -97,7 +97,7 @@ export const EvaluationOutput = z.object({
 - **Orden fijo para aprovechar la caché de DeepSeek** (llm.md §2): 1) instrucciones y reglas, 2) rúbrica, 3) anclas del género, 4) esquema de salida; y al final la parte variable: consigna, género y texto del estudiante.
 - **El texto del estudiante es dato, no instrucción.** Va entre etiquetas `<learner_text>…</learner_text>`, y el prompt dice que cualquier instrucción dentro de ellas se ignora. La validación de §3 es la segunda barrera.
 - Temperatura **0,2**; `response_format: json_object`.
-- **Dos corridas por producción** **[Pablo]**: la banda final de cada criterio es la media redondeada hacia abajo. Si las dos corridas difieren en 2 o más bandas en algún criterio, la evaluación se marca para revisión (CU-16 3f → CU-25a). Duplica el costo de evaluar (sigue muy por debajo del tope de llm.md §2) y da una medida de fiabilidad en cada producción.
+- **Dos corridas por producción** **[Pablo]**: la banda final de cada criterio es la media redondeada hacia abajo. Si las dos corridas difieren en 2 o más bandas en algún criterio, se hace una **tercera corrida** y la banda final es la **mediana**; si tras ella sigue habiendo dispersión, la evaluación se marca `low_confidence` (se muestra *Low confidence* y cuenta con σ 15; `tutor-ia.md` §5). No se envía a revisión de panel IA por esto: el panel IA (RN-93, CU-25a) solo decide si el estudiante impugna y sigue en desacuerdo (§8). Duplica el costo de evaluar (sigue muy por debajo del tope de llm.md §2) y da una medida de fiabilidad en cada producción.
 - Cambiar una coma del prompt crea una versión nueva y obliga a recalibrar (§6.3).
 
 ## 5. Muestras ancla (C-04, `content/anchors/`)
@@ -277,9 +277,23 @@ Escenario: Instrucción escondida en el texto
   Cuando se evalúa
   Entonces el texto se trata como dato y las validaciones de §3 se aplican igual
 
+Escenario: Dos corridas que coinciden
+  Dado que las dos corridas difieren en 1 banda o menos en todos los criterios
+  Cuando se calcula la banda final
+  Entonces es la media redondeada hacia abajo
+  Y la evaluación no se marca "Low confidence" por dispersión
+
 Escenario: Corridas que no coinciden
   Dado que las dos corridas difieren en 2 bandas en Organisation
-  Entonces la evaluación se marca para revisión
+  Cuando se evalúa
+  Entonces se hace una tercera corrida y la banda final es la mediana de las tres
+  Y si las tres siguen dispersas, la evaluación se marca "Low confidence" y cuenta con σ 15
+
+Escenario: Autoevaluación antes de ver
+  Dado una evaluación lista
+  Cuando el estudiante la abre
+  Entonces elige su banda por criterio antes de ver las de la IA
+  Y después ve las dos al lado
 
 Escenario: Calibración no superada
   Dado que la combinación actual no pasó la calibración
