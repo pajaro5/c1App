@@ -185,9 +185,15 @@ async function cleanup(): Promise<void> {
 	await pool.query(
 		`delete from assessment.speech_outbox; delete from assessment.speech_assessments;
 		 delete from ai.tts_cache; delete from ai.usage_ledger where capability in ('tts','stt','assess');
-		 delete from identity.consents where kind = 'voice_recording';
-		 delete from pgboss.job where name in ('speech.assess','speech.assess.dlq')`
+		 delete from identity.consents where kind = 'voice_recording'`
 	);
+	// En CI limpia (sin worker/pg-boss inicializado) el esquema pgboss puede no existir;
+	// la limpieza de jobs es best-effort y no debe tumbar los tests.
+	try {
+		await pool.query(`delete from pgboss.job where name in ('speech.assess','speech.assess.dlq')`);
+	} catch (error) {
+		if ((error as { code?: string }).code !== '42P01') throw error;
+	}
 }
 
 async function grantVoiceConsent(userId: string): Promise<void> {
