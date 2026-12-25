@@ -2,7 +2,7 @@
 
 > **⚠ ADR-041 (v0.8.33): no hay tutor humano.** Las señales (§2), las tareas (§4) y `proposeWeeklyDecision` (§5) las usa el **tutor IA** en la revisión semanal. El panel, el detalle (§3) y la acción humana salen del MVP. Manda `docs/specs/tutor-ia.md`.
 
-**Tarjeta:** P0-22 (#54) · **Casos de uso:** CU-49, CU-50, CU-51a, CU-51c, CU-52, CU-53, CU-56 (decisión propuesta) · **Historias:** H-602, H-603, H-604, H-605, H-607, H-701 · **Estado:** v1.0 (2026-12-22)
+**Tarjeta:** P0-22 (#54) · **Casos de uso (vigentes, ADR-041):** CU-51, CU-51a, CU-51c, CU-56, CU-53, CU-60; CU-49, CU-50, CU-52, CU-54, CU-55 y CU-58 quedan fuera · **Historias:** H-611, H-612, H-614, H-701 · **Estado:** v1.1 (2026-12-24; R-05/R-06/R-07: sin H-601–H-607 ni consola humana)
 **Relacionado:** propuesta §9D.8 y §9D.9; `specs/autorizacion.md` (alcance y matriz); `specs/notificaciones.md` (ciclo semanal); `specs/plan.md` (capas y guardas); `specs/puntuacion.md` (trayectoria, dominio); `specs/evaluacion.md` (bandas y revisión). §6 cierra P0-22: dónde está la spec y el Gherkin de cada caso de uso que pedía la tarjeta.
 
 > **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
@@ -80,16 +80,11 @@ Una función pura (`proposeWeeklyDecision`) da **una** propuesta con su justific
 | CU-02f, CU-02g | evaluacion.md; voz.md | H-402, H-403 | H-402, H-403, evaluacion.md §11 |
 | CU-16 | evaluacion.md | H-411 | H-411, evaluacion.md §11 |
 | CU-59 | plan.md §7 | H-108, H-404 | H-108, H-404, plan.md §10 |
-| CU-49 | este documento, §2 | H-602 | H-602 (ampliado en v0.8.30) |
-| CU-50 | este documento, §3 | H-603 | **H-603 (nuevo en v0.8.30)** |
-| CU-51, CU-51c | plan.md §5–6 | H-701 | H-701 |
-| CU-51a | este documento, §4 | H-701 | **H-701 (ampliado en v0.8.30)** |
-| CU-52 | evaluacion.md §8 y §10 | H-604 | H-604 |
-| CU-53 | autorizacion.md §5 | H-607 | **H-607 (nuevo en v0.8.30)** |
-| CU-54 | notificaciones.md §3 | H-605 | notificaciones.md §8 |
-| CU-55 | autorizacion.md §2 | H-601 | H-601, autorizacion.md §10 |
-| CU-56 | notificaciones.md §4; este documento, §5 | H-605 | H-605 (ampliado en v0.8.30) |
-| CU-60 | notificaciones.md §4.3 | H-606 | H-606 |
+| CU-49, CU-50, CU-52, CU-54, CU-55 | — | — | Obsoletos por ADR-041; H-601–H-607 retiradas en v0.8.43 |
+| CU-51, CU-51a, CU-51c | plan.md §5–6; este documento, §4 | H-701 | H-701 (tutor IA; ajustes del plan) |
+| CU-53 | autorizacion.md §5 | H-612 | H-612 (nota de la revisión semanal) |
+| CU-56 | notificaciones.md §4; este documento, §5 | H-611, H-612 | H-611, H-612 (tutor IA) |
+| CU-60 | notificaciones.md §4.3 | H-612 | H-612 (lo hace el estudiante) |
 
 ## 7. Criterios de aceptación
 

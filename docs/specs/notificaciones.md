@@ -2,7 +2,7 @@
 
 > **⚠ ADR-041 (v0.8.33): no hay tutor humano.** Salen los avisos al tutor (N-T1 a N-T7) y las alertas de los días 7 y 10. Entra N-L11 *"Your weekly review is ready"* (lunes, 08:00 locales). La revisión semanal la hace el tutor IA (tutor-ia.md §3 y §7). Manda `docs/specs/tutor-ia.md`.
 
-**Tarjeta:** P0-10 (#42) · **Casos de uso:** CU-54, CU-56, CU-60, CU-53, CU-48 · **Historias:** H-605, H-602, H-607, H-404 · **Estado:** v1.0 (2026-12-22)
+**Tarjeta:** P0-10 (#42) · **Casos de uso:** CU-56, CU-60, CU-53, CU-48, CU-24 (preferencias; CU-54/55 fuera por ADR-041) · **Historias:** H-208, H-611, H-612, H-404, H-306 · **Estado:** v1.1 (2026-12-24; R-05/R-06/R-07: sin H-601–H-607 ni avisos al tutor humano)
 **Relacionado:** propuesta §9D.0 (sin tutor), §9D.5 y §9D.9 (D10, ADR-023); casos de uso RN-37 a RN-39, RN-47, RN-54; `specs/puntuacion.md` §5 (alerta de trayectoria); `specs/autorizacion.md` (vínculo y alcance); `specs/privacidad.md`; `specs/api-eventos.md` (outbox, reintentos, cola de errores).
 
 > **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.

@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.22. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.24. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.24 (docs-v0.8.45, auditoría #232, R-04–R-07):** R-04: CU-16 con dos corridas, media redondeada, tercera corrida/mediana y `low_confidence`; autoevaluación antes de ver; 3f ya no remite al panel IA (solo impugnación, RN-93). R-05: §4.1 regenerada desde el backlog (sin H-601/H-607; con H-207/H-209/H-305/H-306/H-405/H-613/H-614; CU-02a a R2; CU-53 en H-612), hilo y MoSCoW revisados, §6 ampliada y script `scripts/check-docs-cu-h.mjs`. R-06: CU-01 y §1 solo `learner`/`admin`, sin rol `tutor` ni `/tutor`; RN-56 lo fija. R-07: §0 ordenada (S6/S7/S8), §7 al día y las dos alternativas `*b` de CU-01 desdobladas (`*b` cerrar sesión en todos los dispositivos, `*c` cuenta desactivada/rol cambiado).
 
 **Cambios en v0.8.23 (docs-v0.8.44, auditoría #224):** se reescriben las partes vigentes que aún suponían un tutor humano (actores, diagramas, catálogo, reglas, CU-51, CU-56, CU-60). La captura queda en `captured` y el dominio sigue `specs/srs.md` (CU-07, RN-04, RN-36). El panel IA de impugnaciones es **RN-93**.
 
@@ -74,9 +76,9 @@
 | S3 | `«include»` solo se usa para comportamiento **obligatorio y reutilizado**, sin condición. `«extend»` solo para comportamiento **opcional o condicional**, con la condición entre corchetes. **v0.8.21:** un caso incluido que recibe una lista (CU-14 recibe los ítems objetivo) puede recibirla vacía; eso no es una condición. | El mal uso de include/extend es el error más común en estos diagramas; los vuelve ilegibles. |
 | S4 | Los servicios externos (LLM, ASR) son **actores secundarios**, no casos de uso. | Están fuera de la frontera del sistema y se pueden reemplazar (ADR-004). |
 | S5 | La regla central de la propuesta se mantiene: **el SRS programa ítems léxicos; los ejercicios son vistas del ítem según su estado.** | Por eso "Practicar ítem" es un caso de uso generalizado con cuatro especializaciones (diagrama C). |
-| S6 | **Regla de alineación (propuesta §5):** todo caso de uso que produce una `Task` declara su `ExamTarget` (paper · parte · criterio). | Si un caso de uso no puede declararlo, no entra al catálogo, o entra como "motivación" con tope de tiempo. |
-| S8 | **v0.3:** "ítem" significa una **acepción** (`LexicalSense`) o una **estructura** (`GrammarStructure`). CU-11 y CU-14 se aplican a ambas sin cambios. | Un solo motor de práctica (ADR-014, ADR-015). |
+| S6 | **Regla de alineación (propuesta §5):** todo caso de uso que produce una `Task` declara su `ExamTarget` (paper · parte · criterio). Sigue vigente en H-103/H-107/H-401/H-402; una `Task` sin `exam_target` no se crea (ADR-012). | Si un caso de uso no puede declararlo, no entra al catálogo, o entra como "motivación" con tope de tiempo. |
 | S7 | El **libro** es contenido del aprendiz: lo trae él y es privado (ADR-010). Los **textos tipo examen** los provee la app (ADR-011). | Separa la motivación (libro) del entrenamiento con los géneros reales del examen. |
+| S8 | **(v0.3, vigente):** "ítem" significa una **acepción** (`LexicalSense`) o una **estructura** (`GrammarStructure`). CU-11 y CU-14 se aplican a ambas sin cambios. | Un solo motor de práctica (ADR-014, ADR-015). |
 
 ---
 
@@ -90,6 +92,8 @@
 | **Evaluador LLM** | Secundario, sistema externo | Evalúa producción abierta con rúbrica y muestras ancla. | — |
 | **Servicio de voz (ASR)** | Secundario, sistema externo | Transcribe con marcas de tiempo por palabra y evalúa pronunciación; prosodia solo en inglés americano. Azure AI Speech, con Google de respaldo solo para transcribir (ADR-034). | — |
 | **Banco léxico de referencia** | Secundario, sistema externo | EVP, Academic Collocation List, PHRASE List (uso libre, D8 cerrada; cita obligatoria). | — |
+
+**Roles del MVP (ADR-035, ADR-041):** solo `learner` (aprendiz) y `admin` (`platform`/`curator`). **No existe el rol `tutor` ni la ruta `/tutor`**: el tutor es la IA (`docs/specs/tutor-ia.md`). `Usuario` es el actor abstracto de autenticación y gestión de la propia cuenta; no añade un tercer rol. `Aprendiz` y `Administrador/Curador` son las dos únicas especializaciones humanas.
 
 ```plantuml
 @startuml actores
@@ -727,52 +731,65 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 - **RN-93 (v0.8.44, ADR-042).** Si tras la reevaluación el estudiante sigue en desacuerdo con una banda, puede pasarla al **panel IA**: 3 corridas y la mediana es la banda final (CU-25a; `docs/specs/reparto-papeles.md` §4).
 - **RN-55 (v0.8.44, ADR-042).** La aprendibilidad de una acepción llega **nula** de la importación y la **asigna una regla** con la evidencia agregada (`docs/specs/tutor-ia.md` §6); el admin puede cambiarla. Queda auditada y solo afecta siembras futuras. Nula no bloquea nada.
 
+**Revisión MoSCoW (v0.8.45, R-05):** se mantiene la prioridad de la tabla; se añaden las correspondencias que faltaban: CU-02a → H-405 (R2), CU-18/CU-25a → H-613 (R3), CU-53 → H-612 (R3), CU-45 → H-305 (R2), CU-01 → H-306 (R2), CU-01 \*b → H-209 (R1) y CU-24 → H-306 (R2). H-614 no tiene CU (RN-55, aprendibilidad; R3). Se quitan las referencias a H-601/H-607 (no existen; CU-55 quedó eliminado por ADR-041 y la nota de CU-53 vive en H-612).
+
 **Alcance (v0.8.2, P0-01):** el hilo de abajo es el **MVP-1** (termina en R4). El **MVP-0** es su tramo hasta **(R1)**. Criterios de salida en `propuesta.md` §14.0. Los Must que no están en este hilo se programan en P0-02.
 
-**Hilo mínimo del MVP (v0.8.44, en orden de construcción):** CU-01 → CU-02 (bloque 1) → CU-59 → CU-47 → CU-45 → CU-09 → CU-10 → CU-11 → CU-14 **(R1)** → CU-36 → CU-29 → CU-30 → CU-31 → CU-32 → CU-02 (bloques 2 y 3) → CU-16 → CU-15b → CU-33 → CU-44 **(R2)** → CU-56 → CU-60 → CU-24 **(R3)** → CU-51 (+51c) → CU-37 (UoE 1–4) → CU-57 → CU-48 **(R4)**. El orden vigente de construcción es el de `docs/backlog-mvp.md`.
+**Hilo mínimo del MVP (v0.8.45, en orden de construcción):** CU-01 (H-004/H-005) → CU-02 paso 1 (H-104) → CU-02b/CU-03 (H-105) → CU-02c (H-106) → CU-02d etapa 1 (H-107) → CU-59 (H-108) → CU-47 (H-101) → CU-45/CU-09 (H-202) → CU-10 (H-204) → CU-11 (H-203) → CU-14 (H-201) → CU-22/CU-22a (H-205) → CU-19 (H-206) → CU-31/CU-45 (H-207) → H-209 → H-210 → H-208 **(R1)** → CU-05/CU-36 (H-301) → CU-06/CU-07/CU-07a/CU-29 (H-302) → CU-30/30a/30b (H-303) → CU-31 (H-304) → CU-45 (H-305) → CU-01/CU-24 (H-306) → CU-02d etapa 2/CU-02e (H-401) → CU-02f (H-402) → CU-02g/CU-24b (H-403) → CU-16 (H-411) → CU-02 paso 6/CU-59 (H-404) → CU-02a (H-405) → CU-32/CU-42 (H-501) → CU-15b (H-502) → CU-15/CU-33 (H-503) → CU-44 (H-504) **(R2)** → CU-18/CU-25a (H-613) → CU-56/CU-60/CU-53 (H-611/H-612) → CU-24/CU-24a (H-608) → H-614 **(R3)** → CU-51/51a/51c (H-701) → CU-37/37a/41 (H-702) → CU-57/57a (H-703) → CU-20/CU-48 (H-704) **(R4)**. El orden vigente de construcción es el de `docs/backlog-mvp.md`; H-207/H-209/H-305/H-306/H-405/H-613/H-614 se añadieron en R-05.
 
-### 4.1 Correspondencia con el backlog (v0.8)
+### 4.1 Correspondencia con el backlog (v0.8.45)
 
-Cada historia del backlog cita su caso de uso. Esta tabla permite ir en sentido contrario. Las pantallas son los archivos de `mockups/`.
+Cada historia del backlog cita su caso de uso. Esta tabla se **regenera desde `docs/backlog-mvp.md`** (R-05, auditoría #232) y permite ir en sentido contrario; las pantallas son los archivos de `mockups/`. La consistencia CU↔H se comprueba con `scripts/check-docs-cu-h.mjs`.
 
 | Caso de uso | Historias | Pantalla | Release |
 |---|---|---|---|
-| CU-01 | H-004, H-005 | `SignIn` | R0 |
-| CU-02 (bloque 1: 02b, 02c, 02d etapa 1) | H-104 a H-107 | `PlacementStart`, `PlacementVocab` | R1 |
-| CU-02 (bloques 2 y 3: 02d etapa 2, 02e, 02f, 02g) | H-401 a H-404 | `PlacementStart`, `PlacementResult` | R2 |
-| CU-03 | H-105 | `PlacementStart` | R1 |
-| CU-59 | H-108, H-404 | `PlacementResult` | R1, R2 |
+| CU-01 | H-004, H-005, H-306 | `SignIn`, `/consent/privacy` | R0, R2 |
+| CU-01 \*b | H-209 | `Account` → Security | R1 |
+| CU-02 (paso 1) | H-104 | `PlacementStart` | R1 |
+| CU-02b, CU-03 | H-105 | `PlacementStart` | R1 |
+| CU-02c | H-106 | `PlacementVocab` | R1 |
+| CU-02d (etapa 1) | H-107 | `Practice` (estilo) | R1 |
+| CU-02d (etapa 2), CU-02e | H-401 | `PlacementStage2`, `PlacementListening` | R2 |
+| CU-02f | H-402 | `PlacementWriting` | R2 |
+| CU-02g, CU-24b | H-403 | — | R2 |
+| CU-02 (paso 6), CU-59 | H-404 | `PlacementResult` | R2 |
+| CU-02a | H-405 | — | **R2** |
+| CU-59 | H-108 | `PlacementResult` (provisional) | R1 |
 | CU-47 | H-101 | — | R1 |
-| CU-45 | H-202 | `Main` | R1 |
-| CU-09, CU-10 | H-202, H-204 | `Main`, `SessionClose` | R1 |
+| CU-45 | H-202, H-207, H-305 | `Main`, `FirstEncounter` | R1, R2 |
+| CU-09, CU-10 | H-202, H-204, H-205 | `Main`, `SessionClose` | R1 |
 | CU-11 | H-203 | `Practice` | R1 |
-| CU-14 | H-201 | — | R1 |
+| CU-14 | H-102 (base), H-201 | — | R1 |
 | CU-19 | H-206 | `Progress` | R1 |
-| CU-22 | H-205 | — | R1 |
+| CU-22, CU-22a | H-205 | — | R1 |
 | CU-05, CU-36 | H-301 | `Main` | R2 |
-| CU-07, CU-29 | H-302 | `Reader` | R2 |
+| CU-06, CU-07, CU-07a, CU-29 | H-302 | `Reader` | R2 |
 | CU-30, CU-30a, CU-30b | H-303 | `Reader` | R2 |
-| CU-31 | H-304 | `FirstEncounter` | R2 |
+| CU-31 | H-207, H-304 | `FirstEncounter` | R1, R2 |
 | CU-16 | H-411 | `Creative` (feedback) | R2 |
+| CU-18, CU-25a | H-613 | — (`Feedback`/panel IA) | R3 |
 | CU-32, CU-42 | H-501 | `Comprehension` | R2 |
 | CU-15b | H-502 | `WritingPlan` | R2 |
-| CU-33 | H-503 | `Creative` | R2 |
+| CU-15, CU-33 | H-503 | `Creative` | R2 |
 | CU-44 | H-504 | `Upgrade` | R2 |
-| CU-55 | H-601 | `MyData` | R3 |
+| CU-56 v2 | H-611, H-612 | `WeeklyReview` (tutor IA) | R3 |
+| CU-60 | H-612 | `PlacementResult` + `WeeklyReview` (lo hace el estudiante) | R3 |
+| CU-53 | H-612 (nota de la revisión) | `WeeklyReview` | R3 |
+| CU-24, CU-24a | H-306, H-608 | `/consent/privacy`, `MyData` | R2, R3 |
+| ~~CU-55~~ | — | *(obsoleto, ADR-041; H-601 no existe)* | — |
 | ~~CU-49~~ | — | *(obsoleto, ADR-041)* | — |
 | ~~CU-50~~ | — | *(obsoleto, ADR-041)* | — |
 | ~~CU-52~~ | — | *(obsoleto, ADR-041)* | — |
-| CU-56 v2 | H-611, H-612 | `WeeklyReview` (tutor IA) | R3 |
-| CU-60 | H-612 | `PlacementResult` + `WeeklyReview` (lo hace el estudiante) | R3 |
-| CU-53 | H-607 | `Main` | R3 |
-| CU-24, CU-24a | H-608 | `MyData` | R3 |
-| CU-24b | H-403 | — | R2 |
+| ~~CU-54~~ | — | *(obsoleto, ADR-041)* | — |
+| ~~CU-58~~ | — | *(obsoleto, ADR-041)* | — |
 | CU-51, CU-51a, CU-51c | H-701 | `WeeklyReview` (ajustes del tutor IA) | R4 |
 | CU-37, CU-37a, CU-41 | H-702 | `Practice` | R4 |
 | CU-57, CU-57a | H-703 | `MyMap` | R4 |
 | CU-20, CU-48 | H-704 | `Progress` | R4 |
 | CU-43, CU-12, CU-34, CU-13 | R5 (sin historias detalladas aún) | — | R5 |
-| CU-38, CU-02a, CU-39, CU-40 | R6 (sin historias detalladas aún) | — | R6 |
+| CU-38, CU-39, CU-40 | R6 (sin historias detalladas aún) | — | R6 |
+
+**Historias sin CU** (habilitación, infraestructura o reglas; no aparecen en la tabla anterior): H-001, H-002, H-003, H-006 (R0); H-103 (S6, R1); H-208, H-210 (R1); H-410, H-412 (R2); **H-614** (aprendibilidad automática, RN-55, `CuratorLearnability`, R3).
 
 ---
 
@@ -784,7 +801,7 @@ Formato *fully dressed* (Cockburn). Se especifican los cinco casos del hilo cent
 
 | Campo | Contenido |
 |---|---|
-| **Actor primario** | Usuario: aprendiz o admin (una cuenta, un rol; ADR-035, ADR-041). |
+| **Actor primario** | Usuario: aprendiz (`learner`) o admin (`admin`); una cuenta, un rol (ADR-035, ADR-041). **No existe el rol `tutor` ni la ruta `/tutor`.** |
 | **Objetivo** | Entrar a la app sin crear ni recordar una contraseña propia (ADR-029). |
 | **ExamTarget** | — |
 | **Precondiciones** | El correo tiene una **invitación vigente** del admin o una **cuenta activa** (registro cerrado, §11.1 de la arquitectura). El primer admin se crea con `pnpm admin:bootstrap`. |
@@ -795,7 +812,7 @@ Formato *fully dressed* (Cockburn). Se especifican los cinco casos del hilo cent
 2. El sistema responde siempre lo mismo: *"If this email has an invitation or an account, we've sent you a sign-in link."*
 3. Si el correo tiene invitación vigente o cuenta activa, el sistema envía un correo con un **enlace** y un **código de 6 dígitos**. Los dos son de un solo uso y valen 15 minutos.
 4. El usuario abre el enlace, o escribe el código en `SignIn`.
-5. El sistema valida, crea la cuenta si es la primera vez, abre la sesión y lleva al usuario a la entrada de su rol: aprendiz → "Hoy" (o CU-02 si no ha hecho la evaluación inicial), admin → `/admin`.
+5. El sistema valida, crea la cuenta si es la primera vez, abre la sesión y lleva al usuario a la entrada de su rol: aprendiz → `/app` ("Hoy", o CU-02 si no ha hecho la evaluación inicial), admin → `/admin`. Son las dos únicas entradas de rol: no hay `/tutor` (ADR-041).
 
 **Flujos alternativos**
 - **1a. Google.** Si Google está configurado, el usuario elige *Continue with Google*. El correo verificado por Google debe tener invitación o cuenta; si no, ve *"This Google account doesn't have an invitation."* Si Google **no** está configurado (por ejemplo, en desarrollo local), el botón no aparece.
@@ -804,11 +821,11 @@ Formato *fully dressed* (Cockburn). Se especifican los cinco casos del hilo cent
 - **4b. App instalada (PWA).** El enlace se abre en el navegador y no en la app instalada. El usuario escribe el código en la app. Tras 5 códigos fallidos, el código se invalida y debe pedir otro.
 - **4c. Demasiadas solicitudes.** Más de 5 enlaces por correo en una hora: *"Too many requests. Please try again later."*
 - **\*a. Cerrar sesión.** El sistema sincroniza, borra la sesión del servidor y borra la base local de ese usuario. Sin red y con intentos pendientes, la opción por defecto es seguir con la sesión; borrar exige escribir `DELETE` (`docs/specs/pwa-seguridad.md` §4.2).
-- **\*b. Cerrar sesión en todos los dispositivos.** Desde Account → Security; revoca todas las sesiones y, al reconectarse, cada dispositivo borra sus datos locales sin subirlos (ADR-040).
-- **\*b. Cuenta desactivada o rol cambiado por el admin.** Todas sus sesiones se revocan; la siguiente petición lleva a `SignIn`.
+- **\*b. Cerrar sesión en todos los dispositivos.** Desde Account → Security; revoca todas las sesiones y, al reconectarse, cada dispositivo borra sus datos locales sin subirlos (ADR-040; H-209).
+- **\*c. Cuenta desactivada o rol cambiado por el admin.** Todas sus sesiones se revocan; la siguiente petición lleva a `SignIn`.
 
 **Reglas de negocio**
-- **RN-56.** Registro cerrado: solo entra un correo con invitación vigente (7 días) o cuenta activa. El rol lo fija la invitación.
+- **RN-56.** Registro cerrado: solo entra un correo con invitación vigente (7 días) o cuenta activa. El rol lo fija la invitación y solo puede ser **`learner` o `admin`**; no existe `tutor` ni `/tutor` (ADR-041; el tutor es la IA).
 - **RN-57.** Enlace y código: un solo uso, 15 minutos, guardados con hash. Máximo 5 solicitudes por correo y hora, y 5 intentos de código.
 - **RN-58.** Sesión en el servidor (tabla de sesiones), cookie `HttpOnly`, `Secure` y `SameSite=Lax`. Vence a los 30 días sin uso y se renueva con el uso. Se revoca al cerrar sesión, al desactivar la cuenta o al cambiar su rol.
 - **RN-59.** Respuestas neutrales: ninguna pantalla ni respuesta de la API revela si un correo tiene cuenta.
@@ -820,6 +837,12 @@ Escenario: Primer ingreso con invitación
   Dado una invitación vigente de rol "learner" para ana@example.test
   Cuando pide un enlace y lo abre dentro de 15 minutos
   Entonces tiene una cuenta con rol "learner", una sesión activa y ve la evaluación inicial
+
+Escenario: Solo learner o admin (ADR-041)
+  Dado una invitación vigente de rol "learner" o "admin"
+  Cuando la acepta
+  Entonces su cuenta tiene ese rol
+  Y no existe rol "tutor" ni ruta `/tutor`
 
 Escenario: Correo sin invitación
   Dado un correo sin invitación ni cuenta
@@ -1086,18 +1109,18 @@ Escenario: Reconocer no basta para subir de estado
 |---|---|
 | **Tipo** | Caso de uso incluido. Actor secundario: Evaluador LLM (y ASR en speaking). |
 | **Objetivo** | Dar una banda por criterio (Content, Communicative Achievement, Organisation, Language) con evidencia citada del texto del aprendiz. |
-| **Postcondiciones** | Evaluación guardada con la banda, la evidencia, la versión de la rúbrica, la versión del prompt y el modelo usado. |
+| **Postcondiciones** | Evaluación guardada con la banda final por criterio (media redondeada hacia abajo, o mediana si hubo tercera corrida), las corridas (`runs`), la evidencia, la autoevaluación del estudiante, `low_confidence` si aplica, la versión de la rúbrica, la versión del prompt y el modelo usado. |
 
 **Flujo principal**
 1. El sistema arma la solicitud: tarea, rúbrica, muestras ancla calibradas y producción del aprendiz.
-2. El Evaluador LLM devuelve, por criterio, la banda, la evidencia textual y una sugerencia concreta.
+2. El Evaluador LLM devuelve, por criterio, la banda, la evidencia textual y una sugerencia concreta. **Se hacen dos corridas por producción**; la banda final de cada criterio es la media redondeada hacia abajo. Si las dos corridas difieren en 2 o más bandas en algún criterio, se hace una **tercera corrida** y la banda final es la **mediana** de las tres; si tras ella sigue habiendo dispersión, la evaluación se marca `low_confidence` (se muestra *Low confidence* y cuenta con σ 15; `tutor-ia.md` §5).
 3. El sistema valida la estructura de la respuesta (esquema JSON).
 4. El sistema detecta qué ítems del repertorio aparecen en la producción y ejecuta CU-14 para cada uno (transferencia).
-5. El sistema presenta el feedback al aprendiz: primero lo logrado, luego una o dos oportunidades de mejora priorizadas.
+5. **Antes de mostrar las bandas**, el sistema pide al aprendiz su **autoevaluación** por criterio (escala con los descriptores cortos, unos 20 segundos; `evaluacion.md` §7). Después presenta el feedback: primero lo logrado, luego una o dos oportunidades de mejora priorizadas, y las bandas de la IA al lado de su autoevaluación.
 
 **Excepciones**
 - **3e.** La respuesta no cumple el esquema: se reintenta una vez; si falla, la evaluación queda pendiente y se avisa al aprendiz.
-- **3f.** La banda de un criterio se aleja más de una banda de la media del aprendiz sin evidencia que lo justifique: se marca para revisión (CU-25a).
+- **3f.** Las dos corridas de un criterio difieren en 2 o más bandas: se hace una tercera corrida y la banda final es la mediana; si la dispersión persiste, la evaluación queda `low_confidence` (σ 15). **No** es una revisión del panel IA: el panel IA (RN-93, CU-25a) solo se activa si el estudiante impugna y sigue en desacuerdo tras la reevaluación (CU-18).
 
 **Reglas de negocio**
 - **RN-10.** Toda banda va acompañada de evidencia citada; sin evidencia no se muestra.
@@ -1106,6 +1129,7 @@ Escenario: Reconocer no basta para subir de estado
 - **RN-72 (v0.8.15).** El sistema comprueba que cada cita exista en el texto del estudiante. Una cita inventada se descarta; si un criterio se queda sin citas, su banda no se muestra (`docs/specs/evaluacion.md` §3).
 - **RN-73 (v0.8.15).** *(Anulada por ADR-041: no hay tutor humano.)* Si la combinación de prompt, rúbrica, anclas y modelo no pasó la calibración, el estudiante ve "pending tutor confirmation" y la banda no cuenta para su estimación (§6.2).
 - **RN-74 (v0.8.15).** Para impugnar un criterio, el estudiante señala una frase de su texto que muestre la banda que pide; hay como máximo una impugnación abierta por evaluación (§8).
+- **Confianza y definitividad (v0.8.44, ADR-041, `tutor-ia.md` §5).** La banda de la IA es definitiva: no espera confirmación de ningún tutor. Si la combinación no pasó la calibración, o las corridas siguen dispersas tras la tercera, la evaluación se marca `low_confidence` y se muestra *Low confidence* con σ 15 (`evaluacion.md` §6.2 y §11). El estudiante puede impugnar (CU-18); si sigue en desacuerdo, decide el panel IA (RN-93, CU-25a).
 
 ---
 
@@ -1446,6 +1470,9 @@ Muestra, por destreza, la estimación actual con su intervalo y la trayectoria e
 
 | Caso de uso | Entidades del dominio | ADR | Principio pedagógico | Riesgo que mitiga |
 |---|---|---|---|---|
+| CU-01 / CU-01 \*b *(v0.8.44)* | User, Invitation, Session, Consent | 035, 037, 040, 041 | Registro cerrado; sesión revocable | Acceso no autorizado; XSS; sesión robada |
+| CU-02a *(v0.8.44)* | PlacementSession, Assessment, Estimate, PlanSnapshot | 019, 041 | Reevaluación a la semana 3 | Punto de partida obsoleto |
+| CU-03 | Profile, PlanSnapshot | 021 | Metas y autonomía | Plan sin datos del estudiante |
 | CU-06 | LexicalItem, InputText | 005 | Enfoque Léxico | Chunks de baja calidad |
 | CU-07 | LearnerItem, Context | 006 | Noticing, autonomía | Sobrecarga de la cola (RN-01) |
 | CU-10 | Session, LearnerItem | 001, 002 | Recuperación espaciada | Abandono por sesiones largas (RN-03) |
@@ -1454,9 +1481,10 @@ Muestra, por destreza, la estimación actual con su intervalo y la trayectoria e
 | CU-13 | Attempt, AudioFeatures | — | Fluidez, prosodia | Costo de voz |
 | CU-14 | ReviewLog, MappingVersion | 001, 007 | Producción como criterio de dominio | Calibración del SRS |
 | CU-16 | Evaluation, Rubric, AnchorSample | 004, 007 | Evaluación alineada con C1 | Inconsistencia del LLM |
-| CU-18 / CU-25 | Appeal, AnchorSample | 007 | Agencia del aprendiz | Inconsistencia del LLM |
+| CU-18 / CU-25 / CU-25a *(v0.8.44)* | Appeal, AnchorSample, PanelRun | 007, 042 | Agencia del aprendiz; panel IA (RN-93) | Inconsistencia del LLM |
+| CU-22 / CU-22a | SyncQueue, Attempt, LearnerItem | 002, 028 | Práctica sin conexión | Pérdida o duplicación de intentos |
 | CU-24 / 24a / 24b | User, Consent | — | — | Privacidad de datos de voz |
-| CU-29 / 30 | Capture, LexicalItem | 009, 010 | Noticing, cobertura 98 % | Sobrecarga del SRS; derechos de autor |
+| CU-29 / 30 / 07a | Capture, LexicalItem | 009, 010 | Noticing, cobertura 98 % | Sobrecarga del SRS; derechos de autor |
 | CU-31 | LearnerItem, WordFamilyMember | 006 | Forma, significado y uso (Nation) | Conocimiento superficial |
 | CU-32 | Chapter, Task, Attempt | 004, 011, 012 | Comprensión inferencial | Preguntas mal generadas (RN-16) |
 | CU-33 | Task, Attempt, Feedback | 004, 007, 012 | Generación, elaboración | Creatividad sin aporte al examen |
@@ -1472,11 +1500,14 @@ Muestra, por destreza, la estimación actual con su intervalo y la trayectoria e
 | CU-09 *(v0.8.21)* | Session, PlanSnapshot | 001, 017 | Práctica distribuida; carga controlada | Sesiones largas o vacías |
 | CU-15 / 15b *(v0.8.21)* | Task, Draft, GrammarStructure | 012, 016 | Planificación previa (Skehan) | Escritura sin plan; evitación |
 | CU-19 *(v0.8.21)* | LearnerItem (estado) | 006, 014 | Autonomía; conciencia del progreso | Ilusión de dominio |
-| CU-36 *(v0.8.21)* | Book, Chapter | 010 | Lectura extensa con interés propio | Derechos de autor; fuga de texto privado |
+| CU-05, CU-36 *(v0.8.21)* | Book, Chapter, InputText | 010 | Lectura extensa con interés propio | Derechos de autor; fuga de texto privado |
 | CU-41 *(v0.8.21)* | ExamItem (estado, versión) | 011, 033 | Alineación constructiva | Ítems con errores |
 | CU-42 *(v0.8.21)* | Attempt, Feedback | 004 | Feedback explicativo | Corrección sin comprensión |
 | CU-43 *(v0.8.21)* | Task, Attempt | 011, 012 | Input auténtico | Listening sin práctica |
 | CU-53 *(v0.8.44)* | WeeklyReview (nota) | 041 | Agencia del aprendiz | Mensajes sin respuesta |
+| CU-60 *(v0.8.44)* | PlanSnapshot, WeeklyReview | 041 | Aceptación del plan por el estudiante | Plan impuesto sin comprensión |
+
+> **Historias sin CU en §6 (v0.8.45):** **H-614** (aprendibilidad automática, RN-55, `CuratorLearnability`, R3) no tiene caso de uso: la regla asigna la etiqueta y el admin puede cambiarla; se rige por `tutor-ia.md` §6 y `srs.md` §4.2. H-208 (recordatorio), H-210 (audio), H-410 (motor de evaluación), H-412 (voz) y H-103 (S6, `ExamTarget`) son habilitación y no añaden filas CU; su trazabilidad está en §4.1 y en `docs/trazabilidad.md`.
 
 ### 6.1 Cobertura del examen
 
@@ -1506,12 +1537,11 @@ Cada parte del examen debe estar cubierta por al menos dos casos de uso: uno de 
 
 ---
 
-## 7. Siguientes pasos sugeridos (v0.8)
+## 7. Estado y siguientes pasos (v0.8.45)
 
-1. ~~Decidir D12~~ **Cerrada (v0.8.5): lectura primero.**
-2. **Empezar la pista de contenido** del backlog (§4): C-01 (banco del bloque 1) y C-03 (subdestrezas) antes de la iteración 1.
-3. **Seguir con el Mago de Oz** (Anki + libreta) hasta R1; luego pasar el SRS a la app.
-4. **Diagramas de secuencia** para CU-44, CU-29 (sin conexión; el OCR llega en R7), CU-33, CU-10, CU-51 y CU-56, antes de sus iteraciones.
-5. **Diagrama de estados** del `LearnerItem` (vale para acepciones y estructuras), antes de la iteración 2.
-6. **Detallar R5 y R6** como historias cuando el MVP esté en la iteración 6.
-7. ~~Cerrar D1 y D7~~ **Cerradas (v0.8.5)**, junto con D3 y D4 (propuesta §13). D6 queda como supuesto hasta la decisión de inscripción; D8 está cerrada.
+1. **Decisiones cerradas:** D1, D3, D4, D7 y D12 (v0.8.5), D8 (licencias) y D6 sigue como supuesto (horizonte configurable) hasta la decisión de inscripción. No queda ninguna decisión abierta que bloquee R1–R4.
+2. **Orden de construcción:** manda `docs/backlog-mvp.md`; el hilo mínimo, la correspondencia CU↔H y las releases están en §4.1 (regenerada en R-05 y comprobable con `node scripts/check-docs-cu-h.mjs`).
+3. **Pista de contenido:** C-01, C-02, C-03, C-04, C-07, C-08, C-10 y C-11 están versionados en `content/` y se validan con `pnpm content:validate`; no hay piloto "Mago de Oz" pendiente: el SRS está en la app desde H-201.
+4. **R5 y R6:** se detallan como historias cuando el MVP esté en la iteración 6; su alcance actual es §4/§6 y no bloquea R1–R4.
+5. **Diagramas e iteración:** los diagramas de secuencia que aún falten (CU-44, CU-29 sin conexión, CU-33, CU-10, CU-51, CU-56) se añaden solo si aclaran una decisión antes de su iteración; lo ya implementado no se rehace. El diagrama de estados del `LearnerItem` ya está en `docs/specs/srs.md`.
+6. **Deuda y acuerdos sin historia:** `docs/trazabilidad.md`. Los R-04–R-07 de la auditoría #232 quedan resueltos en docs-v0.8.45.

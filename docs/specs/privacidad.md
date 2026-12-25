@@ -2,7 +2,7 @@
 
 > **⚠ ADR-041 (v0.8.33): no hay tutor humano.** Ninguna persona ve los datos de aprendizaje de otra. Las referencias al tutor en el inventario y en las solicitudes dejan de aplicar. Manda `docs/specs/tutor-ia.md`.
 
-**Tarjeta:** P0-09 (#41) · **Casos de uso:** CU-24 (exportar), CU-24a (borrar), CU-24b (consentimiento de voz), CU-01 (aviso al entrar) · **Historias:** H-608, H-403, H-601 · **Estado:** v1.0 (2026-12-22)
+**Tarjeta:** P0-09 (#41) · **Casos de uso:** CU-24 (exportar), CU-24a (borrar), CU-24b (consentimiento de voz), CU-01 (aviso al entrar) · **Historias:** H-608, H-403, H-306, #231 (aviso v2) · **Estado:** v1.1 (2026-12-24; R-05/R-06/R-07: sin H-601 ni tutor)
 **Relacionado:** propuesta §9D.7 (ADR-018), ADR-010 (libro privado); arquitectura §10 (copias) y §11; `specs/autorizacion.md` (quién ve qué); `specs/voz.md` §5 (audio); `specs/llm.md` §3 (DeepSeek, RN-69); `specs/modelo-datos.md` §3.1 (`identity.consents`); `specs/evaluacion.md` §5.4 (anclas de estudiantes).
 
 > **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar; **[Pablo]**, lo que decidió Pablo. **Esto no es asesoría legal:** antes de abrir la app a terceros hace falta la revisión legal prevista (backlog, fin de R3).
