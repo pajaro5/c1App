@@ -5,6 +5,7 @@
     TRIAGE_VALUES,
     chunkAction,
     chunkProposalPending,
+    isTriageReason,
     isTriageValue,
     normalizeSenseCandidates,
     overloadVisible,
@@ -14,7 +15,6 @@
     triageChoiceAction,
     triageLabelKey,
     triagePending,
-    triageReasonKey,
     triageReasonVisible,
     type TriageCaptureState,
     type TriageUpdateFields,
@@ -77,10 +77,9 @@
   const pending = $derived(triagePending(capture));
   const showOptions = $derived(!pending && (suggested !== null || final !== null));
   const showSenses = $derived(!saving && senseSelectorVisible(capture, senseOpen));
-  const reasonKey = $derived(triageReasonKey(capture.triageReason));
   const reasonText = $derived(
-    reasonKey && triageReasonVisible(capture)
-      ? ((triageCopy.reasons as Record<string, string>)[reasonKey] ?? '')
+    isTriageReason(capture.triageReason) && triageReasonVisible(capture)
+      ? (triageCopy.reasons[capture.triageReason] ?? '')
       : ''
   );
   const statusLabel = $derived.by(() => {
