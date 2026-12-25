@@ -641,12 +641,12 @@ Escenario: Chunks resaltados en el pasaje (CU-06, v0.8.43, decisión de Pablo)
 
 **H-303 · Triage y propuesta de chunk** · M
 Como estudiante, quiero que la app sugiera si la palabra vale la pena y me proponga el chunk completo, para no llenar el repaso de palabras que no necesito.
-- CU: CU-30, CU-30a, CU-30b · ADR-009 · Spec: `docs/specs/primer-encuentro.md` §4 · Pantalla: `Reader` · `ExamTarget`: UoE 1, 4 · Dependencias: H-302, H-410 (solo la conexión, adelantada a la iteración 3), C-11
+- CU: CU-30, CU-30a, CU-30b · ADR-009 · Spec: `docs/specs/primer-encuentro.md` §4 (docs-v0.8.47) · Pantalla: `Reader` · `ExamTarget`: UoE 1, 4 · Dependencias: H-302, H-410 (solo la conexión, adelantada a la iteración 3), C-11
 ```gherkin
-Escenario: Captura con propuesta de chunk
+Escenario: Captura con propuesta de chunk (con fake ChunkProposer; H-410 cablea el LLM)
   Cuando captura "odds" en "may the odds be ever in your favour"
   Entonces la app propone "the odds are in someone's favour"
-  Y sugiere el triage "High value"
+  Y sugiere el triage "High value" si el chunk es frecuente (regla 2)
 
 Escenario: Término propio del libro (RN-15)
   Cuando captura "tesserae" y confirma "Book-only"
@@ -657,11 +657,18 @@ Escenario: Acepción ya cubierta por PHaVE
   Cuando la captura
   Entonces se añade la frase de contexto al ítem existente y no se duplica
 
+Escenario: Palabra común no-PHaVE entra al SRS (H-303)
+  Cuando captura una palabra común que no es PHaVE y confirma "High value" con su acepción
+  Entonces se crea o reutiliza su lexical_item (kind word|chunk, origin capture) y su acepción con la glosa
+  Y el LearnerItem queda en "captured" con el contexto
+
 Escenario: Aviso de sobrecarga (RN-14)
-  Dado 15 capturas de alto valor en el capítulo
-  Cuando hace la número 16
-  Entonces ve un aviso de que el capítulo puede estar por encima de su nivel
+  Dado 15 capturas confirmadas de alto valor en el capítulo
+  Cuando confirma la número 16 como "High value"
+  Entonces ve un aviso no bloqueante de que el capítulo puede estar por encima de su nivel
+  Y al sugerir la 16 sin confirmarla no hay aviso
 ```
+- **Notas (docs-v0.8.47, task-84/#207; ver spec §4):** (a) regla 2 = chunk válido que sea/contenga PHaVE o marco C-07 detectado, o exista en `lexical_items`, **o** todas sus palabras de contenido con Zipf ≥3,5; (b) regla 4 usa `getEstimates`: Reading media ≥180, si no global ≥180; sin estimación no es C1+; (c) H-303 crea/reutiliza `lexical_items`/`lexical_senses` runtime para no-PHaVE `high_value` confirmadas, `origin='capture'`, sin frase del libro; `book_only`/`low_frequency` no crean; (d) RN-14 cuenta `triage_final='high_value'` confirmadas, umbral 15 en `triage-v1` (constante, no env), aviso al confirmar la 16.ª; (e) LearnerItem `captured` al **confirmar**, nunca al sugerir; re-triage a book_only borra el ítem solo si está `captured` sin intentos (si tiene historial se conserva); `chunk_accepted` actualiza `selection` al chunk; (f–j) `ChunkProposer` no-op/fake hasta H-410, síncrono/timeout 2 s/sin reintento; 0014 content (`triage_reason`, `lexical_items.origin`) + 0015 learner (`contexts`), gateway content→learner idempotente sin outbox; motivo código+i18n; `senseCandidates` solo definiciones; C-07 en runtime; (k) contexts en pull del dueño; (l) re-triage no borra historial; (m) offline solo `triage_suggested`, sin `triage_final` automático. **No toca H-410** (se cablea después); va después de #233.
 
 **H-304 · Primer encuentro** · L
 Como estudiante, quiero ver forma, significado, uso, compañeros frecuentes y familia de palabras del chunk, y usarlo una vez, antes de que entre al repaso.

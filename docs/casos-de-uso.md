@@ -3,7 +3,9 @@
 **Autor:** Claude (arquitecto de software + diseño instruccional)
 **Para:** Pablo Robayo
 **Fecha:** 2026-12-21
-**Estado:** Borrador v0.8.24. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+**Estado:** Borrador v0.8.25. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
+
+**Cambios en v0.8.25 (docs-v0.8.47, H-303/task-84):** RN-14 cuenta capturas **confirmadas** `high_value` (no sugeridas), umbral 15 en `triage-v1`, aviso al confirmar la 16.ª; RN-13/RN-15 precisan que la sugerencia no crea ítems, que un toque confirma y que las no-PHaVE `high_value` crean/reutilizan su acepción runtime. Detalle en `docs/specs/primer-encuentro.md` §4.
 
 **Cambios en v0.8.24 (docs-v0.8.45, auditoría #232, R-04–R-07):** R-04: CU-16 con dos corridas, media redondeada, tercera corrida/mediana y `low_confidence`; autoevaluación antes de ver; 3f ya no remite al panel IA (solo impugnación, RN-93). R-05: §4.1 regenerada desde el backlog (sin H-601/H-607; con H-207/H-209/H-305/H-306/H-405/H-613/H-614; CU-02a a R2; CU-53 en H-612), hilo y MoSCoW revisados, §6 ampliada y script `scripts/check-docs-cu-h.mjs`. R-06: CU-01 y §1 solo `learner`/`admin`, sin rol `tutor` ni `/tutor`; RN-56 lo fija. R-07: §0 ordenada (S6/S7/S8), §7 al día y las dos alternativas `*b` de CU-01 desdobladas (`*b` cerrar sesión en todos los dispositivos, `*c` cuenta desactivada/rol cambiado).
 
@@ -1159,12 +1161,12 @@ Escenario: Reconocer no basta para subir de estado
 
 **Excepciones**
 - **2e.** Sin conexión: se guarda la captura sin glosa ni triage; se completan al sincronizar.
-- **5e.** Ya hay 15 capturas de "alto valor" en el capítulo: el sistema avisa que el capítulo puede estar por encima del nivel y sugiere ser más selectivo (RN-14).
+- **5e.** Al **confirmar** una captura `high_value` que hace que el capítulo supere 15 capturas confirmadas de alto valor, el sistema avisa que el capítulo puede estar por encima del nivel y sugiere ser más selectivo (RN-14); el aviso es no bloqueante y no se muestra al solo sugerir.
 
 **Reglas de negocio**
-- **RN-13.** La captura tarda ≤ 5 segundos de interacción en el canal manual.
-- **RN-14.** Umbral de aviso de sobrecarga configurable (por defecto 15 capturas de alto valor por capítulo).
-- **RN-15.** Las capturas "propia del libro" y "baja frecuencia" no entran al SRS (ADR-009).
+- **RN-13.** La captura tarda ≤ 5 segundos de interacción en el canal manual. La sugerencia no crea ítems: un toque confirma el triage y otro lo cambia (RN-14 y `primer-encuentro.md` §4).
+- **RN-14.** Umbral de aviso de sobrecarga **configurable (por defecto 15 capturas confirmadas de alto valor por capítulo)**. Cuenta `triage_final='high_value'` (no las sugeridas sin confirmar); el umbral vive en `triage-v1` como constante versionada (no variable de entorno) y el aviso aparece al confirmar la 16.ª o posterior. Cambiar una captura a `book_only`/`low_frequency` la saca de la cuenta.
+- **RN-15.** Las capturas "propia del libro" y "baja frecuencia" no entran al SRS (ADR-009); las `high_value` confirmadas sí, y las no-PHaVE crean/reutilizan su acepción runtime (H-303, `primer-encuentro.md` §4.2).
 
 **Criterios de aceptación**
 ```gherkin

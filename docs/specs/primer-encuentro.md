@@ -1,6 +1,6 @@
 # Especificación: captura, triage, propuesta de chunk y primer encuentro (P0-28)
 
-**Tarjeta:** P0-28 (#60) · **Casos de uso:** CU-29, CU-30, CU-30a, CU-30b, CU-31, CU-45 · **Historias:** H-207 (R1), H-302 a H-304 (R2) · **Estado:** v1.1 (2026-12-23)
+**Tarjeta:** P0-28 (#60) · **Casos de uso:** CU-29, CU-30, CU-30a, CU-30b, CU-31, CU-45 · **Historias:** H-207 (R1), H-302 a H-305 (R2) · **Estado:** v1.2 (2026-12-24; H-303/task-84: reglas 2 y 4, RN-14, acepción runtime, creación al confirmar, offline solo sugerido, contexts en pull)
 **Relacionado:** `specs/srs.md` §5.5 (primer encuentro desde R1), `specs/ontologia.md` (LexicalItem, acepciones), `specs/llm.md` (DeepSeek, RN-69), `specs/voz.md` (TTS), propuesta §9.3 y §9A.
 
 > **[Pablo]** marca lo que decidió Pablo. **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
@@ -47,28 +47,51 @@ Las reglas se aplican en orden y gana la primera que se cumple:
 | 5 | Zipf < 2,5 o sin dato, y la palabra va en mayúscula o no está en el diccionario (§4.4) | `book_only` | *"Looks specific to this book."* |
 | 6 | Cualquier otro caso | `low_frequency` | *"Rare word. Keep it as a gloss?"* |
 
+**Regla 2 · "chunk frecuente" (H-303, docs-v0.8.47).** Solo se aplica a una **selección de varias palabras** y con una **propuesta de chunk válida** (§4.3) o un chunk aceptado. El chunk se normaliza (minúsculas, espacios colapsados, sin puntuación de borde) y es frecuente si cumple **una** de estas condiciones —no hace falta más de una—:
+1. es o contiene un **verbo PHaVE** del núcleo (cualquier acepción) o un **marco C-07** detectado en la frase (detección determinista de H-302, sin LLM); o
+2. coincide con una entrada de `content.lexical_items` del núcleo (`kind` `chunk`, `frame` o `word`); o
+3. **todas** sus palabras de contenido (sustantivos, verbos, adjetivos y adverbios; lematizadas con C-11) tienen Zipf ≥ 3,5. Si falta el dato de alguna, no es frecuente.
+Se ignoran las palabras de función (determinantes, preposiciones, pronombres, conjunciones y auxiliares). Si no hay propuesta válida, la regla 2 no se cumple y se sigue con las reglas 3–6.
+
+**Selección de varias palabras sin propuesta válida (H-303).** Para las reglas 3–4 se usa el **Zipf mínimo de sus palabras de contenido** (lematizadas con C-11). Si falta el dato de alguna, se trata como "sin dato": regla 5 si alguna palabra es propia/mayúscula o no está en el diccionario; si no, regla 6.
+
+**Regla 4 · C1+ (H-303, docs-v0.8.47).** Fuente: `getEstimates` (estimaciones de la evaluación inicial; vale la provisional del bloque 1). Es C1+ si la estimación de **Reading** tiene media ≥ **180**; si no hay estimación de Reading, se usa la **global** (media de las destrezas con evidencia) ≥ 180. **Sin ninguna estimación no es C1+**. No se usa el intervalo ni `low_confidence` para esta regla; se toma la media del `estimate` vigente. Destreza exacta: Reading primero, global como *fallback*; nunca Writing, Listening o Speaking por separado.
+
 - Zipf 3,5 equivale a unas 3 apariciones por millón de palabras, más o menos el vocabulario que se espera en C1.
-- Los umbrales se configuran en `triage-v1` **[Pablo]** (Zipf 3,5 y 2,5, confirmados el 2026-12-23). Cada `Capture` guarda la versión de las reglas, como el mapeo en srs.md.
+- Los umbrales se configuran en `triage-v1` **[Pablo]** (Zipf 3,5 y 2,5, confirmados el 2026-12-23) **y el umbral de sobrecarga** (`overloadHighValuePerChapter: 15`, H-303). Es una constante versionada en el código de content, **no una variable de entorno**; cambiarla exige una versión nueva de reglas. Cada `Capture` guarda `triage_rules_version='triage-v1'`.
 - El estudiante **siempre** puede cambiar el triage. `book_only` y `low_frequency` no entran al SRS (RN-15): se quedan como glosa en su lista del capítulo.
-- **RN-14** sigue igual: al superar 15 capturas `high_value` en un capítulo aparece el aviso de sobrecarga.
+- **RN-14 (H-303).** Se cuentan solo las capturas **confirmadas** con `triage_final='high_value'` del estudiante en el capítulo: **no** cuentan las sugeridas sin confirmar ni las cambiadas a `book_only`/`low_frequency`. El aviso aparece al **confirmar** la captura que hace que el capítulo **supere 15** (la 16.ª o posterior), no en la 15.ª ni al sugerir; es no bloqueante (la captura se guarda), se devuelve como `overloadWarning` y la UI lo muestra con copy i18n (`role="status"`). Si una captura `high_value` se cambia después a `book_only`/`low_frequency`, deja de contar.
+- **`triage_reason` (H-303):** código estable en servidor (`core_list`, `useful_chunk`, `common_exam`, `less_common`, `book_specific`, `rare_word`), guardado en `content.captures.triage_reason`; la UI lo traduce con i18n. El servidor no guarda texto en inglés del aviso. La sugerencia se guarda en `triage_suggested`; `triage_final` solo se fija al confirmar o cambiar el estudiante (nunca al sugerir).
 
 ### 4.2 Identificar la acepción (CU-30b)
 
-1. **Lematizar** en el cliente: verbo y partícula, con inflexiones y separables (*turned it down* → *turn down*). Se usa el lematizador de `wink-nlp`, que funciona sin conexión **[Revisar]**.
-2. Si el lema coincide con un `LexicalItem` que tiene acepciones (PHaVE: de 1 a 4), **el estudiante elige** cuál es: ve las definiciones sencillas en inglés y toca una. Con el LLM disponible y autorizado (RN-69), la más probable aparece primero, pero **no viene marcada**: el estudiante decide.
+1. **Lematizar en servidor con C-11** (el mismo lematizador de H-302; verbo y partícula, inflexiones y separables: *turned it down* → *turn down*). No se usa `wink-nlp` en el cliente: la captura offline se completa al sincronizar (H-302/H-303).
+2. Si el lema coincide con un `LexicalItem` que tiene acepciones (PHaVE: de 1 a 4; o una acepción runtime `word`/`chunk` ya creada), **el estudiante elige** cuál es: ve las definiciones sencillas en inglés y toca una. Con el LLM disponible y autorizado (RN-69), la más probable aparece primero, pero **no viene marcada**: el estudiante decide. El servidor envía al cliente **solo** `senseCandidates`: `[{ senseId, definition }]` de las acepciones PHaVE y runtime del lema; nunca `now_you`, `acceptedLemmas`, respuestas, ejemplo ni claves. Las acepciones cuya ficha C-08 esté `reported` se excluyen. Los marcos C-07 se incorporan al SRS en H-305; H-303 los detecta para la regla 2, pero no crea ítems de marco.
 3. Si esa acepción **ya está en su repertorio**, la frase se agrega como contexto del ítem existente y no se crea un ítem nuevo (H-303).
-4. Si no coincide con ninguna lista, el ítem es una acepción nueva de tipo `word` o `chunk` (ontologia.md), con la definición de la glosa.
+4. **H-303 crea la acepción runtime cuando no hay PHaVE** (decisión c, docs-v0.8.47). Si el lema no coincide con PHaVE ni con un `lexical_items` existente:
+   - `book_only`/`low_frequency`: solo glosa, sin acepción runtime ni ítem.
+   - `high_value` **confirmado**: se crea `content.lexical_items` (`lemma` normalizado con C-11, `kind` `word` si la selección es de una palabra o `chunk` si es de varias, `pos` heurístico si se conoce, `origin='capture'`, `unique(lemma,kind)`) y una `content.lexical_senses` (`definition` = glosa C-11 ≤15 palabras, `example=null`, `source_list_id`/`source_rank`/`source_sense_no=null`, `learnability=null`; **sin frase del libro**). Si `(lemma,kind)` ya existe, se reutiliza su ítem y su acepción: **no se duplica**. H-304 genera la ficha del primer encuentro para esa acepción; no crea otra.
+   - C-07 marcos: H-305; una captura `high_value` de un marco queda `triaged` pendiente de H-305.
+
+**H-303 · creación del LearnerItem, contextos y estados**
+- El `LearnerItem` en `captured` se crea **al confirmar** `triage_final='high_value'` (nunca al sugerir) y una vez resuelta la acepción (PHaVE; si hay varias, el estudiante elige) o creada la acepción runtime no-PHaVE. Si la acepción ya está en su repertorio, no se duplica: se añade la frase como contexto del ítem existente. **Al sincronizar una captura offline solo se calculan glosa y `triage_suggested`; no se fija `triage_final` ni se crea ítem** (se descarta el auto-final; RN-13 y "un toque confirma; otro lo cambia").
+- **Contexto:** `learner.contexts` (`0015`, modelo-datos §3.3): `kind='book'`, `text` = frase del libro recortada a 400 caracteres en límite de palabra (la frase completa sigue en `content.captures.sentence`, privada), `source=capture_id`; si la captura no tiene frase, no se añade contexto. Es privado (ADR-010), no sale del espacio del estudiante ni a logs/banco/admin. Si el mismo `source` ya existe para ese ítem, no se duplica.
+- **Estados:** `new` = sin glosa/triage (offline o antes de H-303); `triaged` = hay sugerencia o triage final pero el resultado no está cerrado (falta elegir acepción, o `high_value` de marco pendiente de H-305, o chunk sin ítem); `resolved` = resultado cerrado: ítem/contexto enlazado (`learner_item_id` no nulo) o triage final `book_only`/`low_frequency` con glosa y sin ítem.
+- **`learner_item_id`/`sense_id`:** se fijan en la captura al crear o reutilizar el ítem; `chunk_accepted=true` actualiza `selection` al chunk normalizado y usa la acepción del chunk (PHaVE o runtime; si hay varias, elige el estudiante); el estado pasa a `resolved` solo cuando el resultado está cerrado (ítem/contexto o triage final book_only/low_frequency).
+- **Gateway content→learner (sin outbox):** content llama a la aplicación de learner de forma **síncrona e idempotente** (`ensureCapturedItem`/`addContext` con `captureId`/`senseId`); learner es el único que escribe `learner_items`/`contexts`. Si la llamada falla, la captura queda `triaged` y el reintento no duplica ítem ni contexto. `CaptureTriaged` deja de ser un evento de outbox; el nombre queda como operación de aplicación.
+- **Cambio de triage después de crear:** si `triage_final` pasa de `high_value` a `book_only`/`low_frequency`, y el ítem creado por esta captura está en `captured` **sin intentos**, se borra el ítem (y sus contextos) y se limpian `learner_item_id`/`sense_id`; si ya tiene algún intento o la acepción ya estaba en el repertorio antes, el ítem **se conserva** (los intentos son append-only; no se borra aprendizaje) y solo se retira el contexto aportado por esta captura. La captura queda resuelta como glosa; la UI avisa de que un ítem con historial sigue en el repaso.
 
 ### 4.3 Propuesta de chunk (CU-30a)
 
-- Con LLM (desde la iteración 3, ver §8): el LLM recibe **solo la frase y la selección**. No recibe el título, el capítulo ni ningún dato del estudiante. Devuelve en JSON el chunk mínimo que contiene la palabra, en forma canónica: *"may the odds be ever in your favour"* → `the odds are in someone's favour`.
+- **H-303** define el puerto `ChunkProposer`. Hasta H-410 el adaptador es **no-op/fake** (no llama a la red): no hay propuesta real en R2; H-410 cablea el LLM (ver §8). El contrato queda listo y se prueba con un fake inyectado.
+- Con LLM (cuando H-410 lo cablee): el LLM recibe **solo la frase y la selección**; nunca el título, el capítulo, el lema del estudiante ni otro dato. Es una llamada **síncrona** dentro de la petición de captura, con **timeout corto de 2 s**, **sin reintento** y sin bloquear la captura. Devuelve en JSON el chunk mínimo que contiene la palabra, en forma canónica: *"may the odds be ever in your favour"* → `the odds are in someone's favour`.
 - Validación de la respuesta:
   - el chunk contiene el lema de la selección;
   - tiene entre 2 y 8 palabras;
   - no copia más de 8 palabras seguidas de la frase original (RN-17, derechos de autor).
   Si falla, no se propone nada.
-- Sin LLM (sin conexión, sin autorización o con error): no se propone chunk. El estudiante puede ampliar la selección a mano.
-- La propuesta se ofrece; nunca se impone. Si la acepta, la captura se resuelve al chunk (CU-29 4a).
+- Sin LLM (sin conexión, sin autorización, timeout o error): no se propone chunk; la captura se guarda y se triagea igual. El estudiante puede ampliar la selección a mano.
+- La propuesta se ofrece; nunca se impone. Si la acepta: `selection` pasa a ser el chunk validado normalizado (≤8 palabras), `chunk_accepted=true`, `proposed_chunk` se conserva, y la acepción es la del chunk (PHaVE; si hay varias, elige el estudiante). Si el chunk no es PHaVE, se crea o reutiliza la acepción runtime `chunk` al confirmar `high_value` (regla c); si es un marco C-07, queda pendiente de H-305. `status='resolved'` solo cuando el resultado está cerrado (ítem/contexto o triage final book_only/low_frequency); si no, `triaged`. Si la rechaza: `chunk_accepted=false` y `selection` no cambia.
 
 ### 4.4 Glosa en contexto
 
@@ -166,6 +189,7 @@ La glosa, la propuesta de chunk y las fichas de captura (H-302, H-303) son de la
 - Se adelanta **la conexión** del adaptador de DeepSeek (H-410, primera parte: gateway, minimización, JSON y presupuesto) a la **iteración 3**.
 - La **calibración con anclas** (H-410, segunda parte) sigue en la 4, porque solo afecta a las bandas de evaluación **[Pablo]** (2026-12-23). Las anclas ya las calificó la IA (docs-v0.8.36); Pablo no califica anclas (ADR-042).
 - C-08 se redacta con el script en la iteración 1. No depende del adaptador de la app.
+- **H-303 (v0.8.47):** el puerto `ChunkProposer` se implementa con un adaptador no-op/fake; H-303 **no toca H-410**. Cuando H-410 cablee el LLM, la propuesta se hará síncrona, con timeout de 2 s y sin reintento; si falla, la captura sigue sin propuesta. No hay outbox para la propuesta de chunk ni para el triage: el gateway content→learner es una llamada de aplicación idempotente (ver §4.2).
 
 ## 9. Datos
 
@@ -204,6 +228,7 @@ create table content.captures (
   triage_suggested text check (triage_suggested in ('high_value','low_frequency','book_only')),
   triage_final text check (triage_final in ('high_value','low_frequency','book_only')),
   triage_rules_version text,
+  triage_reason text,                           -- H-303: core_list|useful_chunk|common_exam|less_common|book_specific|rare_word
   proposed_chunk text,
   chunk_accepted boolean,
   sense_id uuid references content.lexical_senses(id),
@@ -214,7 +239,9 @@ create table content.captures (
 );
 ```
 
-Eventos: `CaptureCreated` (ya existe) y `CaptureTriaged` (content → learner). Este último crea el `LearnerItem` en `captured` si el triage es `high_value`.
+**Migraciones H-303:** `0014` content añade `captures.triage_reason` y `lexical_items.origin` (`list` por defecto, `capture` para las acepciones runtime; check `('list','capture')`); `0015` learner crea `learner.contexts` (modelo-datos §3.3, con `server_seq` y trigger como `captures`). **H-303 crea `content.lexical_items`/`lexical_senses` runtime** para capturas no-PHaVE `high_value` confirmadas (regla c); H-304 genera la ficha C-08 de esa acepción y su primer encuentro; H-305 incorpora marcos C-07. El gateway content→learner es una llamada de aplicación idempotente, **sin outbox** (`CaptureTriaged` deja de ser evento de outbox); el `LearnerItem` en `captured` se crea al **confirmar** `high_value`, no al sugerir.
+
+**Pull de contextos (k, aprobado por lead):** H-303 añade `learner.contexts` al pull del **dueño** (mismo cursor `server_seq` que `captures`; `kind`, `text`, `source`, `learner_item_id`, `created_at`), nunca a otro aprendiz, admin ni banco. `text` es privado (ADR-010) y no se edita en cliente; el servidor es la única fuente. Al borrar un ítem por re-triage, sus contextos desaparecen y el cliente reconcilia por `learner_item_id` (el pull de contextos es la lista completa del dueño, no un delta de campos).
 
 ## 10. Criterios de aceptación
 
@@ -233,6 +260,41 @@ Escenario: El estudiante elige la acepción
   Cuando la app reconoce el phrasal verb "come up" de PHaVE
   Entonces muestra sus acepciones sin ninguna marcada
   Y el ítem se crea con la acepción que el estudiante toca
+
+Escenario: Regla 2 · chunk frecuente (H-303)
+  Dado que captura "the odds are in someone's favour" y la propuesta de chunk es "the odds are in someone's favour"
+  Cuando el chunk contiene un marco C-07 detectado o todas sus palabras de contenido tienen Zipf ≥ 3,5
+  Entonces se sugiere "High value" con motivo "useful_chunk"
+
+Escenario: Regla 4 · C1+ por Reading (H-303)
+  Dado que la palabra tiene Zipf 3,0 y la estimación de Reading es 185
+  Cuando se calcula el triage
+  Entonces se sugiere "High value" con motivo "less_common"
+  Y si no hay estimación de Reading ni global, se sugiere "Low frequency"
+
+Escenario: High value al confirmar, no al sugerir (H-303)
+  Dado una captura con triage sugerido "high_value" y una acepción PHaVE elegida
+  Cuando todavía no confirma el triage
+  Entonces no existe LearnerItem
+  Cuando confirma "high_value"
+  Entonces se crea un LearnerItem en "captured" y la captura queda "resolved"
+
+Escenario: No-PHaVE de alta frecuencia crea acepción runtime (H-303)
+  Dado que captura una palabra que no es PHaVE y confirma "high_value"
+  Entonces se crea o reutiliza su lexical_item (kind word|chunk, origin capture) y una acepción con la glosa
+  Y la captura queda "resolved" con LearnerItem en "captured"
+
+Escenario: Re-triage a book-only (H-303)
+  Dado un ítem creado por la captura, en "captured" y sin intentos
+  Cuando cambia el triage a "book_only"
+  Entonces se borra el ítem y la captura queda resuelta como glosa
+  Y si el ítem ya tenía intentos, se conserva y solo se retira el contexto de la captura
+
+Escenario: Aviso de sobrecarga con 16 confirmadas (RN-14, H-303)
+  Dado 15 capturas confirmadas con triage "high_value" en el capítulo
+  Cuando confirma la 16.ª como "high_value"
+  Entonces ve el aviso de sobrecarga, no bloqueante, y la captura se guarda
+  Y al sugerir la 16.ª sin confirmarla no hay aviso
 
 Escenario: Propuesta de chunk sin copiar el libro
   Dado que el LLM propone un chunk con 9 palabras seguidas de la frase original
