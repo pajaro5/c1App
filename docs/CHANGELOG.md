@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.50` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.49` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.48` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.47` | 2026-12-24 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
@@ -53,6 +54,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.50 (2026-12-25)
+
+**Qué cambió:** **H-411 (task-103/#213)**, contrato de entrega/evaluación Writing y feedback, sin código. `evaluacion.md` v1.2 **§12**: entrada mínima `/app/writing` (`WritingSubmit`, consigna PW-1, 150–180 palabras, sin timer) `?/submit` con `attemptId`+`text` → Attempt `writing` + evaluation `queued` → 303 `/app/result/[evaluationId]`; H-401–H-404/H-412/H-504 fuera; H-402 reutiliza. Job `writing-evaluation`, worker `pnpm worker -- --writing-evaluations --once`, load/actions sin LLM; 2 corridas (cada una 1 reintento), 3.ª si diff ≥2, banda media redondeada/mediana; pending si inválido 2×/proveedor caído; `?/retry-evaluation`; **autoevaluación 0–5 inmutable** y el servidor **oculta** bandas/evidencia/strength/mejoras/why/lowConfidence/σ en load/HTML/`__data.json` hasta `?/self-assessment`; evidencia `{quote,note,start,end}` UTF-16, cita inválida se descarta, criterio sin citas → banda omitida/`partial`, strength inválido → null/partial; mejoras 0–2 (recorta a 2; cita inválida/6+ palabras → descarta); "Why this band?" descriptor de banda descrita ≤ banda (4→3, 2→1, 0→zero), nextStep de esa banda (0→1), citas/reason; Low confidence = calibración H-410 o dispersión, σ15/10; **I disagree fuera (H-413)**; migración **0021** `assessment.evaluations` (+`task_ref`, `self_assessment_at`; sin `challenges`; 0019/0020 intactas); `#result-*`/`#feedback-*`/data-* y copys EN; content sin prompt nuevo (`writing-feedback-v1`, `validateWritingOutput`/`writingFeedback`), auth persiste/worker; fake/HTTP falso sin clave. `backlog-mvp` H-411 y `modelo-datos`.
+
+**Qué revisar:** H-411 antes de cerrarlo (auth/content/ui/qa): §12.1–§12.5, migración `0021`, ocultación del feedback hasta autoevaluar, 2/3 corridas y Low confidence, `?/retry-evaluation`, selectores/copys y A/B/privacidad; sin clave DeepSeek en tests.
 
 ## docs-v0.8.49 (2026-12-25)
 
