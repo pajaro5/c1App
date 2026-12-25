@@ -8,7 +8,10 @@
  *   estado discreto de la UI; también se usa en tests de Node.
  * - `uuidv7`: ids ordenados por tiempo para las mutaciones de la outbox.
  * - Sin ítems ni claves del banco: los payloads son los hechos del estudiante.
+ * - H-302: el pull incluye `captures` (capturas propias del lector, con su
+ *   `sentence` privada y la glosa/triage que content completa al sincronizar).
  */
+import type { SyncCaptureRecord } from './captures-core';
 
 export const OUTBOX_BATCH_SIZE = 200;
 export const SYNC_INTERVAL_MS = 5 * 60 * 1000;
@@ -61,6 +64,8 @@ export interface SyncPullPage {
   learnerItems: SyncLearnerItemRecord[];
   attempts: SyncAttemptRecord[];
   plans: SyncPlanRecord[];
+  /** H-302: capturas propias (opcional por compatibilidad con servidores PR2). */
+  captures?: SyncCaptureRecord[];
   estimates: unknown;
   contentVersion: string | null;
 }
@@ -130,6 +135,7 @@ function isValidPullPage(value: unknown): value is SyncPullPage {
   if (!Array.isArray(value.learnerItems) || !Array.isArray(value.attempts) || !Array.isArray(value.plans)) {
     return false;
   }
+  if (value.captures !== undefined && !Array.isArray(value.captures)) return false;
   if (value.contentVersion !== null && typeof value.contentVersion !== 'string') return false;
   return true;
 }
@@ -299,7 +305,11 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
     const page = rawPage;
     if (isRecord(rawPage) && typeof rawPage.serverTime === 'string') serverTime = rawPage.serverTime;
     await store.applyPullPage(page);
-    pulled += page.learnerItems.length + page.attempts.length + page.plans.length;
+    pulled +=
+      page.learnerItems.length +
+      page.attempts.length +
+      page.plans.length +
+      (page.captures?.length ?? 0);
     cursor = page.cursor;
     if (!page.hasMore) break;
   }

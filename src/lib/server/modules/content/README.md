@@ -11,8 +11,8 @@ ADR-038, RN-27/RN-55/RN-65/RN-66.
 |---|---|
 | `domain/phave.ts` | Dominio puro: `phaveBand(rank) = ceil(rank/25)`, validación completa de la PHaVE List (`validatePhaveList`) y `formatPhaveIssue`. No importa nada externo (H-002). |
 | `domain/content-release.ts` | Tipos de `ContentRelease`/`ContentSummary` y constantes de la release local (`docs-v0.8.41`). |
-| `application/content-service.ts` | Servicio de aplicación: `releases` (`current`/`get`/`ensure`), `phave` (`resolveSenses`/`list`/`listPracticeCards`/`findCardBySenseId`), `encounters` (H-207), `notifications` (H-208: `get`/`list`), `reading` (H-301: libros/capítulos privados del learner) y `legal` (H-306: aviso de privacidad EN + versión legal ES/página HTML). Recibe repositorio y fuentes por puerto (no importa infrastructure). |
-| `infrastructure/schema.ts` | Esquema Drizzle `content` (14 tablas, incl. `books`/`chapters` de H-301). |
+| `application/content-service.ts` | Servicio de aplicación: `releases` (`current`/`get`/`ensure`), `phave` (`resolveSenses`/`list`/`listPracticeCards`/`findCardBySenseId`), `encounters` (H-207), `notifications` (H-208: `get`/`list`), `reading` (H-301: libros/capítulos privados del learner) y `legal` (H-306: aviso de privacidad EN + versión legal ES/página HTML) y `captures` (H-302: Reader, glosa C-11, chunks PHaVE/C-07, capturas online y sync). Recibe repositorio y fuentes por puerto (no importa infrastructure). |
+| `infrastructure/schema.ts` | Esquema Drizzle `content` (15 tablas, incl. `books`/`chapters` de H-301 y `captures` de H-302). |
 | `infrastructure/phave.ts` | Lectura/validación del JSON y escritura transaccional idempotente (`importPhaveFromFile`). |
 | `infrastructure/releases.ts` | Repositorio Drizzle de releases, conteos y lectura de acepciones PHaVE. |
 | `infrastructure/release-ref.ts` | Resolución determinista de la release local (git tag / env / constantes). |
@@ -29,13 +29,18 @@ ADR-038, RN-27/RN-55/RN-65/RN-66.
 | `src/lib/server/content-audio.ts` | Lectura del MP3 local para `GET /media/[...key]` (solo `phave/PHV-*.mp3`, sin path traversal). |
 | `domain/reading.ts` | H-301: dominio puro de lectura privada: límites (200/120/200, pasaje 150–3000, number int4 ≥1), validación de libro/capítulo/pasaje y códigos de error; nunca devuelve el texto. |
 | `infrastructure/reading.ts` | H-301: repositorio Drizzle de `content.books`/`chapters` (filtra `learner_id`; listados sin `passage`; dueño del libro en transacción; 23505→duplicado, 23503→not_found; no escribe `server_seq`: lo asigna el trigger); se mezcla en `releases.ts`. |
+| `domain/captures.ts` | H-302: dominio puro de capturas y C-11: límites (selection 200; sentence 40 palabras/500 chars; glosa 15 palabras), lematizador inglés (irregulares + reglas + protecciones; `children`→`child`, `hesitated`→`hesitate` con -e restaurada en `computeGloss`, `odds`→`odds`), glosa WordNet por categoría (≤15 palabras) con fallback PHaVE, LWW por campo (`applyCaptureFieldLww`, `initialFieldVersions`) y chunks PHaVE/C-07 (`findReaderChunks`; inflexiones, más largo gana, empate PHaVE, sin solape). |
+| `infrastructure/reference-source.ts` | H-302: lee y cachea `content/reference/{zipf,glosses}-en.json` (C-11) y los marcos C-07 de `content/functions/frames.yaml` (+ `grammar/structures.yaml`/`patterns.yaml` para `detect_via`); `referenceDir`/`contentDir` inyectables; patrón inválido se omite. |
+| `infrastructure/captures.ts` | H-302: repositorio Drizzle de `content.captures` (`findCaptureById` solo para conflictos, `getCapture`/`listCaptures`/`listChangedCaptures` por `learner_id` y `server_seq`/`created_at`, `insertCapture` sin `server_seq` —trigger—, `updateCaptureFields` + `field_versions`); se mezcla en `releases.ts`. |
 | `src/lib/shared/reading.ts` | H-301: `READING_LIMITS`, `countPassageWords`, `takePassageFragment`, `parseChapterNumber` (cliente/servidor; espejo de `domain/reading.ts`). |
-| `src/lib/shared/legal.ts` | H-306: `PRIVACY_NOTICE_DOCUMENT_VERSION` (`privacy-notice-v1`), `LLM_TRANSFER_DOCUMENT_VERSION` (`llm-transfer-v1`), URLs `/legal/...`, `PRIVACY_NOTICE_DRAFT_NOTICE`; constantes para auth/ui/tests. |
+| `src/lib/shared/legal.ts` | H-306/#231: `PRIVACY_NOTICE_DOCUMENT_VERSION` (`privacy-notice-v2`), `PRIVACY_NOTICE_DOCUMENT_VERSIONS` (v1 registro + v2 vigente), `LLM_TRANSFER_DOCUMENT_VERSION` (`llm-transfer-v1`), URLs `/legal/...` v2, `LEGAL_PAGE_DOCUMENTS` (4 ids), `PRIVACY_NOTICE_DRAFT_NOTICE`; constantes para auth/ui/tests. |
 | `domain/legal.ts` | H-306: parser Markdown mínimo, validación de contenido (borrador, temas de privacidad §3, auditoría R-01/R-02, sin afirmaciones viejas de tutor humano) y render HTML autónomo sin scripts; errores sin volcar texto. |
-| `infrastructure/legal.ts` | H-306: lee `content/legal/privacy-notice-v1.md` + `.es.md` y los parsea (sin BD/red); `legalDir` inyectable. |
-| `infrastructure/composition.ts` | `createContentFor(db)` para scripts y tests. |
-| `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `EncounterDirectory`, `NotificationTemplateDirectory`, `ReadingDirectory`, `LegalDirectory`/`LegalDocumentSource`, `AudioStorage`/`ContentAudioSynthesizer`, `ContentRepository`. |
+| `infrastructure/legal.ts` | H-306/#231: lee `content/legal/<versión>.md` + `.es.md` (v2 vigente y v1 registro; versiones registradas) y los parsea (sin BD/red); `legalDir` inyectable. |
+| `infrastructure/composition.ts` | `createContentFor(db)` para scripts y tests (`legalDir`, `referenceDir`, `readerContentDir`, … inyectables; H-302). |
+| `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `EncounterDirectory`, `NotificationTemplateDirectory`, `ReadingDirectory`, `LegalDirectory`/`LegalDocumentSource`, `CaptureDirectory`/`ReferenceSource` (H-302), `AudioStorage`/`ContentAudioSynthesizer`, `ContentRepository`. |
 | `src/lib/server/content.ts` | Composition root de la app: `getContent()`, `closeContent()` (análogo a `auth/identity.ts`). |
+| `src/routes/app/read/[bookId]/[chapterId]/+page.server.ts` | H-302: load del Reader (`{chapter, passage, chunks}`) solo dueño; ajeno/inexistente → 404 "This page isn't available."; sin `sentence`/captures; el pasaje es privado. |
+| `src/routes/api/v1/reading/gloss/+server.ts` | H-302: `POST /api/v1/reading/gloss` `{selection}` → `{lemma, zipf, gloss, source}` (C-11, sin LLM; 401/403/400; sin `sentence`). |
 | `scripts/content-import.ts` | CLI `pnpm content:import phave [--file <ruta>]`. |
 | `scripts/content-validate.ts` | CLI `pnpm content:validate [--content-dir <dir>]`. |
 | `src/lib/server/modules/activities/domain/` | `ExamTarget`/`Task` (H-103); ver su README. |
@@ -119,8 +124,8 @@ Decisiones:
 ## `pnpm content:validate [--content-dir <dir>]`
 
 Alcance R1/R2 (C-01, C-02 placement, C-03, tareas guiadas de H-108, práctica de
-H-203, C-08 de H-207, avisos de H-208 y textos legales de H-306), **22 archivos
-por defecto** (12 + 6 bandas C-08 + 2 de notifications + 2 legales):
+H-203, C-08 de H-207, avisos de H-208 y textos legales de H-306/#231), **24 archivos
+por defecto** (12 + 6 bandas C-08 + 2 de notifications + 4 legales: v1 registro + v2 vigente):
 
 - `content/exam-parts.yaml` → deriva las partes `RUE1…RUE8`, `W1`, `W2`,
   `L1…L4`, `S1…S4` y `S` (criterios transversales). Comprueba secciones,
@@ -528,8 +533,8 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (22 archivos con C-08 y
-  los textos legales de H-306).
+  `content:validate` valida N-L1 y `weekly-review.yaml` (24 archivos con C-08 y
+  los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
   preferencias ("Remind me", iOS, silencio) va en i18n.
@@ -596,58 +601,153 @@ await r.updateChapterPassage(learnerId, chapterId, { passage });
   (sin BD: shared=dominio, validación, fragmento, parseo). `resetContentTables`
   de `content/helpers.ts` trunca también `chapters`/`books`.
 
-### H-306 · aviso de privacidad versionado (EN sencillo + legal ES) y `/legal/...`
+### H-302 · Reader con captura, glosa C-11 y chunks PHaVE/C-07
+
+`primer-encuentro.md` §3–4 (v0.8.44), C-11 (`content/reference/README.md`),
+ADR-010 (texto privado), `sync.md` §2/§3.3/§8; CU-06/CU-07/CU-07a/CU-29;
+C-08 (H-207/H-301) y C-07 (`content/functions/frames.yaml`).
+
+- **C-11 (sin LLM)**: `domain/captures.ts` lematiza **antes** de consultar
+  (`children`→`child` 5.3, no la flexión 5.47; `hesitated`→`hesitate` 3.79;
+  `glanced`→`glance` 3.91; `reluctant` 3.81; `odds`→`odds` 4.28) y devuelve
+  `{lemma, zipf, gloss, source}`; glosa = primera acepción WordNet por
+  categoría, **≤15 palabras** (categoría preferida: verbo si expresión/PHaVE,
+  adverbio si -ly; si no n→v→a→r); si WordNet no tiene y es expresión PHaVE,
+  su definición (`source:'phave'`); si nada, `gloss:null`/`'none'`. `zipf` se
+  busca en el **lema**. La atribución obligatoria (wordfreq 3.1.1 **CC BY-SA
+  4.0**; Open English WordNet 2026 **CC BY 4.0**; `content/reference/README.md`)
+  se pinta fija en la UI del Reader/glosa/captura (no viaja en el load).
+- **Chunks server-side (CU-06)**: `findReaderChunks` = verbos PHaVE (de
+  `getContent().phave.list()`; inflexiones comunes del primer verbo:
+  go/goes/went/gone/going, -ed/-ing, irregulares frecuentes; partículas
+  exactas) + todos los marcos C-07 con `detect` (los 2 cleft `detect_via`
+  resueltos vía `structures.yaml`→`patterns.yaml`). `kind:'phave'|'frame'`;
+  `label:null` para PHaVE y nombre de la función para frame; `text` = substring
+  exacto; `start/end` offsets exactos sobre `passage`, ordenados, **sin
+  solaparse**; si compiten gana el más largo (empate: PHaVE); sin LLM; el
+  texto no sale de la cuenta. La UI valida y permite ocultar el resaltado.
+- **Reader**: `GET /app/read/[bookId]/[chapterId]` → load
+  `{ chapter:{id,bookId,number,title,bookTitle,author}, passage, chunks }`
+  **solo del dueño** (capítulo/libro ajeno o inexistente → 404 "This page
+  isn't available."; sin sesión → sign-in; gate de privacidad normal).
+  `getContent().captures.readerChapter(learnerId, bookId, chapterId)` → null si
+  no es suyo o el libro no corresponde. El load **no** lleva captures ni
+  `sentence` (la frase se calcula en el cliente ≤40 palabras y solo viaja al
+  propio servidor); el pasaje es privado (ADR-010) y no se registra.
+- **Glosa**: `POST /api/v1/reading/gloss` JSON `{selection}` → `{lemma, zipf,
+  gloss, source}`; 401 anónimo, 403 otro rol, 400 vacío/>200/JSON inválido;
+  sin `sentence`, sin LLM, sin datos del learner; no guarda nada.
+- **Capturas** (`content.captures`, migración `0013_captures`): DDL de
+  `primer-encuentro.md` §9 (20 columnas) + `field_versions jsonb not null
+  default '{}'` + `server_seq` con trigger `captures_set_server_seq`
+  (INSERT/UPDATE; secuencia global de `sync`) + índices
+  `(learner_id, server_seq)` y `(learner_id, chapter_id)` + FK
+  `chapter_id→chapters` **sin cascade** (borrar un libro/capítulo con capturas
+  exige borrar antes sus capturas; `learner_id` sin FK, según modelo §9) y
+  `sense_id→lexical_senses`. `getContent().captures`:
+  - **sync** (`SyncCaptureGateway`): `applyCaptureCreated(learnerId, input)`
+    (valida UUID/selection 1..200/sentence ≤40 palabras y ≤500 chars o
+    null/channel; idempotente → `duplicate` si mismo learner+chapterId+
+    selection+sentence+channel; mismo id con otro contenido u otro learner →
+    `capture_conflict`; capítulo ajeno/inexistente → `chapter_not_found`;
+    crea con `created_at=occurredAt`, glosa/lemma/zipf C-11, `status:'new'`);
+    `applyCaptureUpdated` (dueño o `capture_not_found`; LWW por campo contra
+    `field_versions` —inicial `createdAt`—: gana `updatedAt` mayor, empate
+    `deviceId` mayor; el perdedor es no-op `accepted`; actualiza
+    `field_versions` y el trigger bumpea `server_seq`; editar `selection` no
+    recalcula glosa en H-302); `listChangedCaptures(learnerId,{cursor,limit})`
+    (`server_seq > cursor`, solo learner, `ORDER BY server_seq`, limit≤500,
+    `hasMore`, `CaptureView` camelCase con `sentence` y `serverSeq`).
+  - **online**: `createCapture` (calcula C-11, UUID servidor, dueño del
+    capítulo; `invalid_payload`/`chapter_not_found`), `listCaptures`
+    (propias; filtro opcional chapterId), `getCapture` (propia o null).
+  - **Privacidad**: `sentence` es privada (ADR-010): solo se devuelve en
+    `CaptureView` propia (pull/API online); un id de otro learner se comporta
+    como inexistente/conflicto sin revelar; nunca en logs/audit/listados
+    ajenos; los tests no imprimen pasajes ni frases.
+  - **Hook H-303**: `triage_suggested`/`triage_final`/
+    `triage_rules_version`/`proposed_chunk`/`chunk_accepted`/`sense_id`/
+    `learner_item_id` quedan null al crear y son editables por
+    `capture.updated`; el triage determinista y la propuesta de chunk son
+    H-303. `status` `new` en H-302.
+  - **UI**: la captura (palabra, chunk, manual o offline) se encola con
+    `createOfflineCapture` (auth) y se sincroniza; el pull completa
+    glosa/lemma/zipf. Canal `manual` para Reader y captura manual (enum
+    `manual|ocr|kindle`).
+- **Atribución**: visible en Reader/glosa/captura con los textos y enlaces de
+  `content/reference/README.md`.
+- **Tests**: `h302-reference.test.ts` (sin BD: lematización, glosa C-11,
+  límites, LWW, chunks); `h302-captures.test.ts` (BD: 0013 schema/trigger/FK,
+  online, sync create/update/listChanged, LWW real, A/B y `sentence` privada,
+  `readerChapter`/chunks, glosa); auth cubre `tests/integration/sync/captures*.test.ts`;
+  QA `h302-reader.e2e.ts`. `content:validate` no cambia por H-302: **24** (20 +
+  v1 registro + v2 vigente).
+- **Sin migración de otros módulos**; solo `0013_captures` (content). Sin
+  seed; los datos C-11 y C-07 viajan en la imagen. `tests/integration/content/helpers.ts`
+  trunca `content.captures` antes que `chapters`/`books`.
+
+### H-306 / #231 · aviso de privacidad versionado (EN sencillo + legal ES) y `/legal/...`
 
 `privacidad.md` §3 (CU-01/CU-24); ADR-010/RN-69; auditoría R-01/R-02
 (ADR-041/H-410/H-306). **Borrador para revisión de Pablo**: no es asesoría
 legal ni está aprobado; `status: 'draft'` y `draftNotice` lo dicen. No hay PDF
-(sin herramientas nuevas): la versión legal ES se sirve como HTML en
-`GET /legal/privacy-notice-v1.es`; el aviso EN, en `GET /legal/privacy-notice-v1`.
-Ambas rutas son públicas (auth exime `/legal/*` del gate), sin scripts/estado y
+(sin herramientas nuevas): la versión legal ES se sirve como HTML. **Versión
+vigente v2** (`privacy-notice-v2`, docs-v0.8.44 / #231): `GET
+/legal/privacy-notice-v2.es` (ES) y `GET /legal/privacy-notice-v2` (EN).
+**v1 queda como registro histórico** (`content/legal/privacy-notice-v1*.md`) y
+se puede leer/servir en `GET /legal/privacy-notice-v1[.es]`, pero **no** es la
+versión activa: `privacyNotice()` devuelve v2 y el gate pide v2. Todas las
+rutas `/legal/*` son públicas (auth las exime del gate), sin scripts/estado y
 con contenido escapado; ids desconocidos/traversal → 404.
 
 ```ts
 const notice = await getContent().legal.privacyNotice();
-// { documentVersion:'privacy-notice-v1', status:'draft', language:'en',
+// { documentVersion:'privacy-notice-v2', status:'draft', language:'en',
 //   title, intro, sections:[{heading, paragraphs}], draftNotice,
-//   legalVersion:{ language:'es', title, url:'/legal/privacy-notice-v1.es', format:'html', status:'draft' },
+//   legalVersion:{ language:'es', title, url:'/legal/privacy-notice-v2.es', format:'html', status:'draft' },
 //   pdfUrl:null }  // sin markdown/HTML: listo para <p>/<h2>; draftNotice = línea de borrador
-const page = await getContent().legal.page('privacy-notice-v1.es'); // {documentId, language:'es', title, html} | null
+const page = await getContent().legal.page('privacy-notice-v2.es'); // {documentId, language:'es', title, html} | null
+const record = await getContent().legal.page('privacy-notice-v1.es'); // registro histórico (solo page)
 ```
-- **Archivos**: `content/legal/privacy-notice-v1.md` (EN sencillo) y
-  `content/legal/privacy-notice-v1.es.md` (legal ES). Versionados con
-  `PRIVACY_NOTICE_DOCUMENT_VERSION = 'privacy-notice-v1'` y URLs en
-  `src/lib/shared/legal.ts`; `LLM_TRANSFER_DOCUMENT_VERSION = 'llm-transfer-v1'`
-  es la versión del prompt `llm_transfer` (copy de UI en i18n; no es archivo de
-  `content/legal`). `content:validate` pasa a **22** (20 + 2 legales): exige
-  ambos, borrador/no asesoría/no aprobado, temas §3 (datos, fines,
-  DigitalOcean/Azure EE. UU./DeepSeek China/Google condicional, plazos,
-  derechos, inactividad 3 meses, DeepSeek no borra lo ya enviado), auditoría
-  R-01/R-02 (evaluación IA definitiva, sin tutor humano, sin `llm_transfer` no
-  hay evaluación IA ni banda) y **rechaza afirmaciones viejas de tutor humano**
-  (`pending tutor`, `tutor will review`, `tu tutor`, etc.); si `legal/` no
-  existe se omite (fixtures). Mensajes sin volcar texto.
-- **Contrato con auth/ui**: `documentVersion` es el valor que
-  `identity.consents.document_version` guarda al aceptar `privacy_notice`; el
-  prompt `llm_transfer` guarda `llm-transfer-v1`. Gate: `privacy_notice`
-  obligatorio; nueva versión con cambios de fondo → volver a pedir (comparar
-  versión activa con `privacyNotice().documentVersion`). Si `privacyNotice()`
-  lanzara (`LegalDocumentError`), auth puede usar
-  `PRIVACY_NOTICE_DOCUMENT_VERSION` como fallback de versión; con los archivos
-  presentes la UI pinta `title`/`intro`/`sections`/`draftNotice` y enlaza
-  `legalVersion.url` (pestaña nueva; texto "Read the legal version in Spanish",
-  no "(PDF)"). La versión legal ES se sirve fuera de la interfaz de estudio.
-- **Auditoría R-01/R-02**: el aviso y la versión legal dicen que la evaluación
-  IA es la definitiva y se puede impugnar (panel IA), que **no hay tutor
-  humano**, que sin `llm_transfer` no se envía a DeepSeek ni se recibe banda
-  (sin fallback humano), y que DeepSeek no puede borrar lo ya enviado (revocar
-  detiene envíos futuros). Si el arquitecto cambia el texto en #210, se
-  sustituye y sube versión (`privacy-notice-v2`); `llm-transfer-v2` si cambia su
-  prompt.
+- **Archivos**: `content/legal/privacy-notice-v1.md` / `.es.md` (registro) y
+  `content/legal/privacy-notice-v2.md` / `.es.md` (vigente; movidos desde
+  `docs/legal/` en #231, sin editar textos). Versionados en
+  `src/lib/shared/legal.ts`: `PRIVACY_NOTICE_DOCUMENT_VERSION = 'privacy-notice-v2'`,
+  `PRIVACY_NOTICE_DOCUMENT_VERSIONS = ['privacy-notice-v1','privacy-notice-v2']`,
+  URLs v2 (`PRIVACY_NOTICE_ENGLISH_URL`, `PRIVACY_NOTICE_LEGAL_ES_URL`),
+  `LEGAL_PAGE_DOCUMENTS` (v1/v2 × EN/ES) y
+  `LLM_TRANSFER_DOCUMENT_VERSION = 'llm-transfer-v1'` (el texto v2 no cambia el
+  prompt de transferencia; sigue `llm-transfer-v1`). `content:validate` pasa a
+  **24** (20 + 4 legales): valida **v1 y v2** (EN/ES), línea de borrador,
+  temas §3, auditoría R-01/R-02 y rechaza afirmaciones viejas de tutor humano;
+  un `privacy-notice-vN` no registrado falla (nueva versión = código +
+  validación + registro); si `legal/` no existe se omite (fixtures). Mensajes
+  sin volcar texto.
+- **Contrato con auth/ui**: `privacyNotice()` devuelve v2 y `documentVersion`
+  (`privacy-notice-v2`) es el valor que `identity.consents.document_version`
+  guarda al aceptar `privacy_notice`. Quien tenga **v1 activo** debe volver a
+  aceptar (el gate compara la fila activa con la versión vigente); aceptar v2
+  **revoca la fila v1** (`revoked_at`, fila intacta) e **inserta una nueva v2**
+  (mecánica de `identity.consents.grant`, sin cambios de código). El prompt
+  `llm_transfer` sigue `llm-transfer-v1`. Si `privacyNotice()` lanzara
+  (`LegalDocumentError`), auth puede usar `PRIVACY_NOTICE_DOCUMENT_VERSION`
+  como fallback de versión; con los archivos presentes la UI pinta
+  `title`/`intro`/`sections`/`draftNotice` y enlaza `legalVersion.url` (v2,
+  pestaña nueva; texto "Read the legal version in Spanish", no "(PDF)"). La
+  versión legal ES se sirve fuera de la interfaz de estudio.
+- **Auditoría R-01/R-02**: el aviso y la versión legal (v1 y v2) dicen que la
+  evaluación IA es la definitiva y se puede impugnar (panel IA), que **no hay
+  tutor humano**, que sin `llm_transfer` no se envía a DeepSeek ni se recibe
+  banda (sin fallback humano), y que DeepSeek no puede borrar lo ya enviado
+  (revocar detiene envíos futuros). Si el arquitecto cambia el texto, se
+  sustituye y sube versión (`privacy-notice-v3`); `llm-transfer-v2` si cambia
+  su prompt. Contacto de privacidad pendiente (borrador "se confirmará antes
+  de aprobar").
 - Sin migración de content (la `0012_consents` es de auth/identity); sin BD ni
-  logs; el texto legal no se copia a tests ni a logs. `pdfUrl: null` documentado
-  como pendiente (HTML/MD servido).
-- Tests: `h306-legal.test.ts` y `h103-content-validate.test.ts` (22).
+  logs; el texto legal no se copia a tests ni a logs. `pdfUrl: null`
+  documentado como pendiente (HTML/MD servido).
+- Tests: `h306-legal.test.ts` (24, v2 vigente + v1 registro), `r2/h306-legal.test.ts`,
+  `h103-content-validate.test.ts` (24) y `h203/h207-content/h208-template` (24).
 
 El composition root de la app es `src/lib/server/content.ts`; los módulos que
 lo consumen lo cablean en su propio composition root (p. ej.
@@ -689,7 +789,11 @@ lo consumen lo cablean en su propio composition root (p. ej.
   `passage`, getChapter/update, errores sin texto, columnas/triggers/FK/cascade
   de 0011, `server_seq`) y `h301-reading-validation.test.ts` (sin BD:
   shared=dominio, límites, fragmento, parseo, título/autor/number). H-306:
-  `h306-legal.test.ts` (sin consultas a BD: `content:validate` 22 con los dos
+  `h301-reading.test.ts`/`h301-reading-validation.test.ts` (H-301) y
+  `h302-reference.test.ts` (sin BD: C-11, chunks, LWW, límites) +
+  `h302-captures.test.ts` (BD: 0013, capturas online/sync, Reader, glosa;
+  trunca `content.captures` antes que capítulos/libros). `h306-legal.test.ts`
+  (sin consultas a BD: `content:validate` 22 con los dos
   textos legales; `getContent().legal.privacyNotice()` versión/borrador/EN
   estructurado/enlace ES/`pdfUrl:null`/temas §3 y R-01/R-02; `legal.page()`
   HTML autónomo EN/ES y 404 para ids desconocidos; validación negativa y

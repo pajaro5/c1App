@@ -16,7 +16,7 @@ import {
 
 /**
  * H-306 · QA de integración de los textos legales/versionados (content):
- * aviso de privacidad v1 en inglés sencillo y versión legal en español
+ * aviso de privacidad v2 vigente en inglés sencillo y v1 como registro histórico y versión legal en español
  * (`privacidad.md` §3; CU-01/CU-24; auditoría R-01/R-02; ADR-041/RN-69).
  *
  * - `getContent().legal.privacyNotice()`: `document_version` y versión legal ES;
@@ -29,7 +29,8 @@ import {
  *   borrador; documento desconocido → null.
  * - `getCurrentConsentVersions()`: versiones vigentes (aviso desde content,
  *   `llm-transfer-v1`); constantes compartidas.
- * - `pnpm content:validate`: **22 archivos** (20 + 2 legales), exit 0.
+ * - `pnpm content:validate`: **24 archivos** (20 + 4 legales: v1 registro + v2 vigente), exit 0.
+ * - v1 (registro histórico) sigue servible en `/legal/privacy-notice-v1[.es]`.
  *
  * No se copian textos legales completos a este test ni a mensajes: se comprueba
  * versión, estado, estructura, enlaces y palabras clave públicas; el enlace HTTP
@@ -48,7 +49,7 @@ describe('H-306 · textos legales versionados y versiones vigentes (content)', (
   test('privacyNotice(): versión, borrador, EN con proveedores/plazos/derechos y versión legal ES; sin tutor humano', async () => {
     const notice = await getContent().legal.privacyNotice();
     expect(notice.documentVersion, 'document_version').toBe(PRIVACY_NOTICE_DOCUMENT_VERSION);
-    expect(notice.documentVersion).toBe('privacy-notice-v1');
+    expect(notice.documentVersion).toBe('privacy-notice-v2');
     expect(notice.status, 'borrador para revisión de Pablo').toBe('draft');
     expect(notice.language).toBe('en');
     expect(notice.title, 'título EN').toMatch(/privacy notice/i);
@@ -71,7 +72,7 @@ describe('H-306 · textos legales versionados y versiones vigentes (content)', (
       format: 'html',
       status: 'draft',
     });
-    expect(notice.legalVersion.url).toBe('/legal/privacy-notice-v1.es');
+    expect(notice.legalVersion.url).toBe('/legal/privacy-notice-v2.es');
     expect(notice.legalVersion.title, 'título legal ES').toMatch(/aviso de privacidad/i);
     expect(notice.pdfUrl, 'sin PDF (HTML servido)').toBeNull();
 
@@ -106,39 +107,45 @@ describe('H-306 · textos legales versionados y versiones vigentes (content)', (
   });
 
   test('page(): HTML público EN y ES; documento desconocido → null; versiones vigentes', async () => {
-    const es = await getContent().legal.page('privacy-notice-v1.es');
+    const es = await getContent().legal.page('privacy-notice-v2.es');
     expect(es, 'página legal ES').toBeTruthy();
     expect(es).toMatchObject({
-      documentId: 'privacy-notice-v1.es',
+      documentId: 'privacy-notice-v2.es',
       language: 'es',
     });
     expect(es?.title, 'título ES').toMatch(/aviso de privacidad/i);
     expect(es?.html, 'HTML ES').toMatch(/<h1[^>]*>.*aviso de privacidad/i);
-    expect(es?.html, 'HTML ES: versión').toContain('privacy-notice-v1');
+    expect(es?.html, 'HTML ES: versión').toContain('privacy-notice-v2');
     expect(es?.html, 'HTML ES: borrador').toMatch(/borrador para revisi/i);
     expect(es?.html, 'HTML ES: DeepSeek/China').toMatch(/DeepSeek[\s\S]*China|China[\s\S]*DeepSeek/);
 
-    const en = await getContent().legal.page('privacy-notice-v1');
+    const en = await getContent().legal.page('privacy-notice-v2');
     expect(en, 'página legal EN').toBeTruthy();
-    expect(en).toMatchObject({ documentId: 'privacy-notice-v1', language: 'en' });
+    expect(en).toMatchObject({ documentId: 'privacy-notice-v2', language: 'en' });
     expect(en?.title, 'título EN').toMatch(/privacy notice/i);
     expect(en?.html).toMatch(/<h1[^>]*>.*privacy notice/i);
     expect(en?.html).toMatch(/draft for review/i);
 
+    // v1 se conserva como registro histórico (no es la versión activa).
+    const v1Es = await getContent().legal.page('privacy-notice-v1.es');
+    expect(v1Es, 'registro v1 ES').toBeTruthy();
+    expect(v1Es).toMatchObject({ documentId: 'privacy-notice-v1.es', language: 'es' });
+    expect(v1Es?.html, 'registro v1: versión').toContain('privacy-notice-v1');
+    expect((await getContent().legal.privacyNotice()).documentVersion).toBe('privacy-notice-v2');
     expect(await getContent().legal.page('no-existe'), 'documento desconocido').toBeNull();
-    expect(PRIVACY_NOTICE_ENGLISH_URL).toBe('/legal/privacy-notice-v1');
-    expect(PRIVACY_NOTICE_LEGAL_ES_URL).toBe('/legal/privacy-notice-v1.es');
+    expect(PRIVACY_NOTICE_ENGLISH_URL).toBe('/legal/privacy-notice-v2');
+    expect(PRIVACY_NOTICE_LEGAL_ES_URL).toBe('/legal/privacy-notice-v2.es');
 
     const versions = await getCurrentConsentVersions();
     expect(versions).toEqual({
-      privacyNotice: 'privacy-notice-v1',
+      privacyNotice: 'privacy-notice-v2',
       llmTransfer: 'llm-transfer-v1',
     });
-    expect(PRIVACY_NOTICE_DOCUMENT_VERSION).toBe('privacy-notice-v1');
+    expect(PRIVACY_NOTICE_DOCUMENT_VERSION).toBe('privacy-notice-v2');
     expect(LLM_TRANSFER_DOCUMENT_VERSION).toBe('llm-transfer-v1');
   });
 
-  test('content:validate valida 22 archivos (20 + aviso EN y legal ES)', () => {
+  test('content:validate valida 24 archivos (20 + v1 registro y v2 vigente, EN y ES)', () => {
     const result = spawnSync(
       process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
       ['content:validate'],
@@ -151,7 +158,7 @@ describe('H-306 · textos legales versionados y versiones vigentes (content)', (
     );
     expect(result.status, `content:validate falló: ${result.stderr || result.stdout}`).toBe(0);
     expect(`${result.stdout}\n${result.stderr}`, 'conteo de archivos validados').toMatch(
-      /22 archivo\(s\)/,
+      /24 archivo\(s\)/,
     );
   });
 });

@@ -42,15 +42,18 @@ import {
  *    320/390/768/1280/1920; se acepta desde el layout móvil → `/app`.
  * 2. `/consent/llm`: `focus`+`wide="reading"` 40rem (main 640 a 1280/1920),
  *    una columna sin aside/TOC; botones ≥44 en fila a 1280; axe/scroll.
- * 3. `/legal/privacy-notice-v1.es` y `.en`: HTML autónomo sin scripts, sin
- *    estilos inline (`style=`, `<style>`) y solo `/legal.css`; `main#legal`,
- *    `#legal-toc` (9 h2, `#legal-section-N`), `#legal-back`, `#legal-footer`
- *    con versión, borrador y texto intacto (proveedores/China; sin copiar el
- *    texto); `/legal.css` 200 `text/css`; 60rem = 40 (640) + 16 (256) + 32;
- *    TOC sticky a 1280/1920; una columna con TOC arriba a 390/320/768; anclas;
- *    axe/scroll; impresión (`emulateMedia print`): TOC/back ocultos, fondo
- *    blanco, sin sombras ni overflow; 404 (desconocido/versión/traversal);
- *    `Cache-Control` público; CSP `style-src 'self'` si el entorno la envía.
+ * 3. `/legal/privacy-notice-v2.es` y `.en` (vigente): HTML autónomo sin scripts,
+ *    sin estilos inline (`style=`, `<style>`) y solo `/legal.css`; `main#legal`,
+ *    `#legal-toc` (11 ES / 9 EN, `#legal-section-N`), `#legal-back`,
+ *    `#legal-footer` con versión (v2), borrador y texto intacto
+ *    (proveedores/China; sin copiar el texto); `/legal.css` 200 `text/css`;
+ *    60rem = 40 (640) + 16 (256) + 32; TOC sticky a 1280/1920; una columna con
+ *    TOC arriba a 390/320/768; anclas; axe/scroll; impresión
+ *    (`emulateMedia print`): TOC/back ocultos, fondo blanco, sin sombras ni
+ *    overflow; **v1 sigue servible como registro** (`/legal/privacy-notice-v1.es`
+ *    y `.en`: 200, TOC/footer v1, misma hoja y sin scripts) pero el aviso activo
+ *    enlaza v2; 404 (desconocido/v3/`.md`/traversal); `Cache-Control` público;
+ *    CSP `style-src 'self'` si el entorno la envía.
  *
  * Capturas opcionales: `H306_SCREENSHOT_DIR` (fuera del repo; no se commitean).
  * No se copian textos legales ni ítems/claves.
@@ -303,7 +306,7 @@ test.describe('H-306b · consent/legal en escritorio', () => {
       await expect(page.locator('#privacy-aside #privacy-legal-link')).toBeVisible();
       await expect(page.locator('#privacy-aside #privacy-legal-link')).toHaveAttribute(
         'href',
-        '/legal/privacy-notice-v1.es',
+        '/legal/privacy-notice-v2.es',
       );
       await expect(page.locator('#privacy-aside #privacy-accept')).toBeVisible();
       await expect(page.locator('#privacy-aside #privacy-accept-submit')).toBeVisible();
@@ -539,24 +542,25 @@ test.describe('H-306b · consent/legal en escritorio', () => {
     expect(cssText, '/legal.css sin recursos externos').not.toMatch(/@import\s+url\(\s*['"]?https?:/i);
 
     // ES tiene 11 secciones (TOC de 11) y EN 9: no se hardcodea el número.
+    // Activo: v2 (vigente, la que enlaza el aviso).
     const documents = [
       {
-        path: '/legal/privacy-notice-v1.es',
+        path: '/legal/privacy-notice-v2.es',
         lang: 'es',
         tocLabel: 'Contenido',
         draft: /borrador para revisi/i,
-        shot: 'h306b-legal-es',
+        shot: 'h231-legal-v2-es',
         sections: 11,
-        footerVersion: 'privacy-notice-v1.es',
+        footerVersion: 'privacy-notice-v2.es',
       },
       {
-        path: '/legal/privacy-notice-v1',
+        path: '/legal/privacy-notice-v2',
         lang: 'en',
         tocLabel: 'Contents',
         draft: /draft for review/i,
-        shot: 'h306b-legal-en',
+        shot: 'h231-legal-v2-en',
         sections: 9,
-        footerVersion: 'privacy-notice-v1',
+        footerVersion: 'privacy-notice-v2',
       },
     ] as const;
 
@@ -742,7 +746,7 @@ test.describe('H-306b · consent/legal en escritorio', () => {
       expect(printStyles.overflow, 'sin overflow horizontal al imprimir').toBeLessThanOrEqual(1);
       await expect(page.locator('#legal-footer')).toBeVisible();
       if (doc.lang === 'es') {
-        await maybeScreenshot(page, 'h306b-legal-es-print-1280.png');
+        await maybeScreenshot(page, 'h231-legal-v2-es-print-1280.png');
       }
       await page.emulateMedia({ media: 'screen' });
       await setViewport(page, 1280);
@@ -750,11 +754,67 @@ test.describe('H-306b · consent/legal en escritorio', () => {
       await expect(page.locator('#legal-back')).toBeVisible();
     }
 
+    // --- v1 sigue servible como REGISTRO histórico (no es la versión activa):
+    // 200, HTML autónomo, TOC y footer v1; el aviso activo enlaza v2 (test 1) ---
+    const recordDocuments = [
+      {
+        path: '/legal/privacy-notice-v1.es',
+        lang: 'es',
+        tocLabel: 'Contenido',
+        draft: /borrador para revisi/i,
+        sections: 11,
+        footerVersion: 'privacy-notice-v1.es',
+      },
+      {
+        path: '/legal/privacy-notice-v1',
+        lang: 'en',
+        tocLabel: 'Contents',
+        draft: /draft for review/i,
+        sections: 9,
+        footerVersion: 'privacy-notice-v1',
+      },
+    ] as const;
+    for (const doc of recordDocuments) {
+      const response = await page.goto(doc.path);
+      expect(response?.status(), `${doc.path} 200 (registro v1)`).toBe(200);
+      expect(response?.headers()['content-type'] ?? '', `${doc.path} text/html`).toContain(
+        'text/html',
+      );
+      const html = await page.content();
+      expect(html, 'registro v1 sin <script>').not.toMatch(/<script\b/i);
+      expect(html, 'registro v1 sin style=').not.toMatch(/\sstyle\s*=/i);
+      expect(html, 'registro v1 sin <style>').not.toMatch(/<style\b/i);
+      await expect(page.locator('link[rel="stylesheet"]')).toHaveAttribute('href', '/legal.css');
+      await expect(page.locator('html')).toHaveAttribute('lang', doc.lang);
+      await expect(page.locator('main#legal')).toHaveCount(1);
+      await expect(page.locator('#legal-back')).toHaveAttribute('href', '/');
+      await expect(page.locator('#legal-back')).toContainText('C1 Advanced');
+      await expect(page.locator('#legal-footer')).toContainText(doc.footerVersion);
+      await expect(page.locator('main#legal')).toContainText(doc.draft);
+      await expect(page.locator('#legal-toc')).toHaveAttribute('aria-label', doc.tocLabel);
+      await expect(page.locator('#legal-toc a')).toHaveCount(doc.sections);
+      await expect(page.locator('#legal-body section[id^="legal-section-"]')).toHaveCount(
+        doc.sections,
+      );
+      await expect(page.locator('#legal-toc a[href="#legal-section-1"]')).toHaveCount(1);
+      await expect(page.locator('#legal-section-1 > h2')).toBeVisible();
+      const legalText = await page.locator('main#legal').innerText();
+      expect(legalText, 'registro v1 conserva el texto legal').toMatch(/DeepSeek/);
+      await setViewport(page, 1280);
+      expectSize(
+        await widthOf(page, '#legal-wrap'),
+        LEGAL_MAX,
+        `registro v1 wrap 58rem (${doc.lang})`,
+      );
+      await expectNoHorizontalOverflow(page, 390, `${doc.path} (registro v1) @390`);
+    }
+    await setViewport(page, 1280);
+
     // --- 404: ids desconocidos, versiones no publicadas y traversal ---
     for (const badPath of [
       '/legal/no-existe',
-      '/legal/privacy-notice-v2',
-      '/legal/privacy-notice-v1.es.md',
+      '/legal/privacy-notice-v3',
+      '/legal/privacy-notice-v2.es.md',
       '/legal/..%2F..%2Fidentity',
     ]) {
       const response = await page.goto(badPath);

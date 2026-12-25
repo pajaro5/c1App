@@ -1,15 +1,16 @@
 /**
  * `pnpm content:validate [--content-dir <dir>]` · H-103 / C-01 / C-03 (ADR-033).
  *
- * Valida con Zod los archivos de content/ en alcance de R1:
+ * Valida con Zod los archivos de content/ en alcance de R1/R2:
  * - `content/exam-parts.yaml` (incluye `score_section` y `marks_per_item` para H-108)
  * - `content/subskills/subskills.yaml` (C-03)
  * - `content/guided-tasks/guided-tasks.yaml` (H-108, plan.md §4.6)
  * - `content/practice/phave-practice.yaml` (H-203, C-20: contextos con hueco)
  * - `content/phave/encounters/band-*.yaml` (H-207, C-08: 288 fichas; 6 bandas)
  * - `content/notifications/*.yaml` (H-208: N-L1 y plantilla de mensaje)
- * - `content/legal/privacy-notice-v1.md` y `.es.md` (H-306: aviso de privacidad
- *   EN sencillo + versión legal ES; borrador para revisión de Pablo)
+ * - `content/legal/privacy-notice-v2.md` y `.es.md` (H-306/#231: aviso vigente EN
+ *   sencillo + versión legal ES) y `privacy-notice-v1.md`/`.es.md` (registro
+ *   histórico); ambos son borrador para revisión de Pablo
  * - los 8 `content/placement/*.yaml` (C-01/C-02)
  *
  * Comprueba, entre otras cosas, que todo ítem/tarea tiene parte y al menos una
@@ -33,13 +34,13 @@
  * contenga "streak"/"missed"/"lost" (claves y valores), variables tipadas,
  * placeholders declarados y, en N-L1, canales app/push, título ≤ 60, cuerpo ≤ 180,
  * acción interna `/app/…` y sin contenido de aprendizaje; si no hay archivos, se omite.
- * Para `legal/privacy-notice-v1.md` + `.es.md` (H-306) exige ambos, la línea de
+ * Para `legal/privacy-notice-v1{,.es}.md` + `privacy-notice-v2{,.es}.md` (H-306/#231) exige los 4, la línea de
  * borrador (no es asesoría legal ni está aprobado), los temas de privacidad §3
  * y la auditoría R-01/R-02 (evaluación IA definitiva, sin tutor humano, sin
  * `llm_transfer` no hay evaluación IA), y rechaza afirmaciones viejas de tutor
  * humano; los mensajes no vuelcan el texto y si no hay `legal/`, se omite.
- * En total, el content/ real valida **22 archivos** (12 + 6 bandas C-08 + 2
- * notificaciones + 2 legales).
+ * En total, el content/ real valida **24 archivos** (12 + 6 bandas C-08 + 2
+ * notificaciones + 4 legales: v1 registro + v2 vigente).
  *
  * `--content-dir` permite validar una copia temporal (fixtures de tests).
  * NO valida content/bank/, anchors/, rubrics/, prompts/, strategies/, etc.

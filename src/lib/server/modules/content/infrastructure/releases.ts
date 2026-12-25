@@ -15,6 +15,7 @@ import type {
 import type { ContentRelease, ContentSummary } from '../domain/content-release';
 import { PHAVE_SOURCE_ID } from '../domain/phave';
 import type { ContentDb } from './db';
+import { createCapturesRepository } from './captures';
 import { createReadingRepository } from './reading';
 import {
 	contentReleases,
@@ -272,6 +273,9 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 
 		// H-301 · lectura privada (books/chapters): las consultas viven en
 		// infrastructure/reading.ts; aquí solo se mezclan en el repositorio.
-		...createReadingRepository(db)
+		...createReadingRepository(db),
+
+		// H-302 · capturas del lector: consultas en infrastructure/captures.ts.
+		...createCapturesRepository(db)
 	};
 }

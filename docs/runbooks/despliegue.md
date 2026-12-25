@@ -80,19 +80,39 @@ workflow_dispatch (manual; un push a main no despliega)
   los formularios `?/addBook`/`?/addChapter` usan la API `reading` de content.
   `sync` pull de books/chapters y el reset #190 / borrado de cuenta (H-604)
   quedan para R2; H-301 solo deja el esquema con `server_seq` + trigger.
-- **Aviso de privacidad (H-306):** los textos viajan en la imagen
-  (`content/legal/privacy-notice-v1.md` y `.es.md`; `content:validate` pasa a
-  **22 archivos**); el deploy no necesita seed ni variables nuevas. Son
+- **Reader y capturas (H-302):** la migración `0013_captures` crea
+  `content.captures` (20 columnas, `field_versions`, `server_seq` + trigger
+  `captures_set_server_seq` en INSERT/UPDATE, índices `(learner_id, server_seq)`
+  y `(learner_id, chapter_id)`, FK `chapter_id→chapters` sin cascade) y la
+  aplica el `migrate` del deploy; no hay seed ni variables nuevas. Los datos
+  C-11 (`content/reference`) y los marcos C-07 (`content/functions/frames.yaml`
+  + `grammar/`) viajan en la imagen. El Reader (`/app/read/[bookId]/[chapterId]`)
+  y la glosa (`POST /api/v1/reading/gloss`) son sin LLM; el pasaje y `sentence`
+  son privados del learner (ADR-010; `sentence` solo en su pull/API). Las
+  capturas se sincronizan por `capture.created`/`capture.updated` y `captures`
+  en el pull; al sincronizar se calculan `lemma/zipf/gloss` C-11. Triage y
+  propuesta de chunk son H-303 (hook: `triage_*`/`proposed_chunk` null).
+  Limpieza/borrado: borrar capturas antes que capítulos/libros (FK sin cascade).
+  Atribución visible: wordfreq 3.1.1 CC BY-SA 4.0; Open English WordNet 2026
+  CC BY 4.0 (`content/reference/README.md`).
+- **Aviso de privacidad (H-306/#231):** los textos viajan en la imagen
+  (`content/legal/privacy-notice-v1{,.es}.md` como registro histórico y
+  `privacy-notice-v2{,.es}.md` como **versión vigente**; `content:validate` pasa
+  a **24 archivos**); el deploy no necesita seed ni variables nuevas. Son
   **borrador para revisión de Pablo** (no es asesoría legal ni están aprobados)
   y reflejan la auditoría R-01/R-02: evaluación IA definitiva, sin tutor
   humano, sin `llm_transfer` no hay evaluación IA ni banda, DeepSeek (China) no
   puede borrar lo ya enviado. La versión legal en español se sirve como HTML
-  público en `GET /legal/privacy-notice-v1.es` (sin PDF: `pdfUrl: null`); el
-  aviso EN, en `GET /legal/privacy-notice-v1`; auth exime `/legal/*` del gate.
-  La API `getContent().legal.privacyNotice()` da `documentVersion`
-  (`privacy-notice-v1`) para `identity.consents` (migración `0012_consents`,
-  de auth) y el enlace ES. Pendiente: revisión legal/contacto de privacidad y
-  posibles cambios de texto (pregunta en #210); si cambia, `privacy-notice-v2`.
+  público en `GET /legal/privacy-notice-v2.es` (sin PDF: `pdfUrl: null`); el
+  aviso EN, en `GET /legal/privacy-notice-v2`; v1 (registro) sigue en
+  `/legal/privacy-notice-v1[.es]`; auth exime `/legal/*` del gate.
+  La API `getContent().legal.privacyNotice()` devuelve **v2** y su
+  `documentVersion` (`privacy-notice-v2`) es el que se guarda en
+  `identity.consents` (migración `0012_consents`, de auth): quien tenga v1
+  activo debe volver a aceptar; aceptar v2 revoca la fila v1 y crea una nueva
+  v2. `llm_transfer` sigue `llm-transfer-v1` (el texto v2 no cambia el prompt).
+  Pendiente: revisión legal/contacto de privacidad; si cambia el texto, subir a
+  `privacy-notice-v3`.
 - **Worker y recordatorio (H-208):** `worker` es la misma imagen que `app` con
   el entry `src/worker.ts` (pg-boss). El deploy lo arranca con
   `--profile worker`, espera a que `app` esté healthy y comprueba que `worker`

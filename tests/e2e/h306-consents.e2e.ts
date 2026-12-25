@@ -53,10 +53,10 @@ import {
  * 1. Gate + aceptar (A/B/admin/tutor): anónimo `/consent/privacy` → `/sign-in`;
  *    sin aviso `/app`, `/account`, `/app/placement/*` y `/consent/llm` caen a
  *    `/consent/privacy`; título/foco, versión, contenido EN de content, enlace
- *    ES (`/legal/privacy-notice-v1.es`, 200 HTML), sin marcar → error y foco;
+ *    ES (`/legal/privacy-notice-v2.es`, 200 HTML), sin marcar → error y foco;
  *    POST directo sin `accept=1` → 400 `privacy_accept_required`; aceptar por
  *    teclado → `/app` y fila `privacy_notice` v1; doble POST → idempotente;
- *    A/B; cuenta existente sin aviso; versión antigua `privacy-notice-v0` →
+ *    A/B; cuenta existente sin aviso; versión antigua `privacy-notice-v1` →
  *    se vuelve a pedir, fila vieja con `revoked_at` intacta + fila nueva v1 +
  *    auditoría `replaces_version`; Sign out desde el aviso; admin → `/admin` y
  *    `/account` sin controles LLM; tutor → `/account` sin controles LLM y
@@ -199,14 +199,14 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       // --- Anónimo: /consent/privacy → /sign-in; legal público 200 ---
       await pageA.goto('/consent/privacy');
       await expect(pageA).toHaveURL(/\/sign-in$/);
-      const legalEs = await pageA.request.get('/legal/privacy-notice-v1.es');
+      const legalEs = await pageA.request.get('/legal/privacy-notice-v2.es');
       expect(legalEs.status(), 'legal ES público').toBe(200);
       expect(legalEs.headers()['content-type'] ?? '', 'legal ES HTML').toContain('text/html');
       const legalEsHtml = await legalEs.text();
       expect(legalEsHtml.length, 'legal ES con contenido').toBeGreaterThan(800);
       expect(legalEsHtml, 'legal ES en español').toMatch(/aviso de privacidad/i);
-      expect(legalEsHtml, 'legal ES versión').toContain('privacy-notice-v1');
-      const legalEn = await pageA.request.get('/legal/privacy-notice-v1');
+      expect(legalEsHtml, 'legal ES versión').toContain('privacy-notice-v2');
+      const legalEn = await pageA.request.get('/legal/privacy-notice-v2');
       expect(legalEn.status(), 'legal EN público').toBe(200);
       expect(await legalEn.text(), 'legal EN').toMatch(/privacy notice/i);
 
@@ -215,7 +215,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       await expectPrivacyGate(pageA);
       expect(isPrivacyConsentPath(pageA), 'A en /consent/privacy').toBe(true);
       await expect(pageA.locator('#privacy-consent-title')).toBeFocused();
-      await expect(pageA.locator('#privacy-consent-version')).toContainText('privacy-notice-v1');
+      await expect(pageA.locator('#privacy-consent-version')).toContainText('privacy-notice-v2');
       // El borrador va en su propio aviso (#privacy-draft-notice); el contenido
       // EN de content no repite la línea de borrador dentro de las secciones.
       await expect(pageA.locator('#privacy-draft-notice')).toContainText(
@@ -226,7 +226,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(noticeText, 'aviso menciona proveedores').toMatch(/DeepSeek/);
       expect(noticeText, 'aviso menciona China').toMatch(/China/);
       const legalLink = pageA.locator('#privacy-legal-link');
-      await expect(legalLink).toHaveAttribute('href', '/legal/privacy-notice-v1.es');
+      await expect(legalLink).toHaveAttribute('href', '/legal/privacy-notice-v2.es');
       await expect(legalLink).toHaveAttribute('target', '_blank');
       await expect(pageA.locator('#privacy-signout')).toBeVisible();
 
@@ -302,7 +302,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(rowsA[0]).toMatchObject({
         kind: 'privacy_notice',
         subjectId: null,
-        documentVersion: 'privacy-notice-v1',
+        documentVersion: 'privacy-notice-v2',
         revokedAt: null,
         userId: rowsA[0]!.userId,
       });
@@ -318,7 +318,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(firstGrant, 'audit identity.consent_granted').toBeTruthy();
       expect(firstGrant?.details).toMatchObject({
         kind: 'privacy_notice',
-        document_version: 'privacy-notice-v1',
+        document_version: 'privacy-notice-v2',
       });
       expectAuditNoPii(auditA);
 
@@ -355,7 +355,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       await expect(pageB).toHaveURL(/\/app$/);
       const rowsB = await fetchConsentsForEmail(emailB);
       expect(rowsB, 'B: una fila').toHaveLength(1);
-      expect(rowsB[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v1' });
+      expect(rowsB[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v2' });
       rowsA = await fetchConsentsForEmail(emailA);
       expect(rowsA, 'A sigue con su fila').toHaveLength(1);
       expect(rowsA[0]!.id).not.toBe(rowsB[0]!.id);
@@ -368,14 +368,14 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       await expect(pageA).toHaveURL(/\/app$/);
       rowsA = await fetchConsentsForEmail(emailA);
       expect(rowsA, 'A: fila nueva tras cuenta sin aviso').toHaveLength(1);
-      expect(rowsA[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v1' });
+      expect(rowsA[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v2' });
 
       // --- Versión antigua aceptada (v0) → se vuelve a pedir; fila vieja intacta + nueva ---
       await deletePrivacyNoticeForEmail(emailA);
       const oldGrantedAt = new Date(Date.now() - 36 * 3600_000);
       const oldId = await insertConsentFixture(emailA, {
         kind: 'privacy_notice',
-        documentVersion: 'privacy-notice-v0',
+        documentVersion: 'privacy-notice-v1',
         grantedAt: oldGrantedAt,
       });
       await pageA.goto('/app');
@@ -389,7 +389,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(rowsA, 'A: fila vieja + nueva').toHaveLength(2);
       expect(oldRow, 'fila vieja conservada').toMatchObject({
         kind: 'privacy_notice',
-        documentVersion: 'privacy-notice-v0',
+        documentVersion: 'privacy-notice-v1',
         grantedAt: oldGrantedAt.toISOString(),
       });
       expect(oldRow?.revokedAt, 'fila vieja revocada').toBeTruthy();
@@ -398,24 +398,24 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       );
       expect(newRow, 'fila nueva activa').toMatchObject({
         kind: 'privacy_notice',
-        documentVersion: 'privacy-notice-v1',
+        documentVersion: 'privacy-notice-v2',
         revokedAt: null,
       });
       auditA = await fetchConsentAuditForEmail(emailA);
       const grantV1 = auditA.filter(
         (row) =>
           row.action === 'identity.consent_granted' &&
-          (row.details as Record<string, unknown>).document_version === 'privacy-notice-v1',
+          (row.details as Record<string, unknown>).document_version === 'privacy-notice-v2',
       );
       expect(
         grantV1.some(
-          (row) => (row.details as Record<string, unknown>).replaces_version === 'privacy-notice-v0',
+          (row) => (row.details as Record<string, unknown>).replaces_version === 'privacy-notice-v1',
         ),
         'auditoría con replaces_version',
       ).toBe(true);
       expectAuditNoPii(auditA);
       // Fila vieja intacta salvo `revoked_at`: no se editó su versión/fecha.
-      expect(oldRow?.documentVersion, 'versión antigua intacta').toBe('privacy-notice-v0');
+      expect(oldRow?.documentVersion, 'versión antigua intacta').toBe('privacy-notice-v1');
 
       // --- Sign out desde el aviso (cuenta sin aviso) y sin sesión → sign-in ---
       const pageOut = await newPage();
@@ -444,20 +444,20 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
         'active',
       );
       await expect(pageAdmin.locator('#privacy-consent-notice-version')).toContainText(
-        'privacy-notice-v1',
+        'privacy-notice-v2',
       );
       await expect(pageAdmin.locator('#privacy-consent-llm')).toHaveCount(0);
       await expect(pageAdmin.locator('#llm-grant-link')).toHaveCount(0);
       await expect(pageAdmin.locator('#llm-revoke-open')).toHaveCount(0);
       await expect(pageAdmin.locator('#account-privacy-legal-link')).toHaveAttribute(
         'href',
-        '/legal/privacy-notice-v1.es',
+        '/legal/privacy-notice-v2.es',
       );
       const adminLlm = await pageAdmin.request.get('/consent/llm');
       expect(adminLlm.status(), 'admin /consent/llm 403').toBe(403);
       const adminRows = await fetchConsentsForEmail(emailAdmin);
       expect(adminRows, 'admin: solo privacy_notice').toHaveLength(1);
-      expect(adminRows[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v1' });
+      expect(adminRows[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v2' });
       expectAuditNoPii(await fetchConsentAuditForEmail(emailAdmin));
 
       // --- Tutor: gate → acepta → /account; sin LLM; ?/revoke-llm 403; /consent/llm 403 ---
@@ -481,7 +481,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(tutorRevoke.text, 'tutor revoke-llm: forbidden').toContain('forbidden');
       const tutorRows = await fetchConsentsForEmail(emailTutor);
       expect(tutorRows, 'tutor: solo privacy_notice').toHaveLength(1);
-      expect(tutorRows[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v1' });
+      expect(tutorRows[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v2' });
       expectAuditNoPii(await fetchConsentAuditForEmail(emailTutor));
     } finally {
       for (const context of contexts) await context.close().catch(() => undefined);
@@ -516,14 +516,14 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
         'active',
       );
       await expect(pageA.locator('#privacy-consent-notice-version')).toContainText(
-        'privacy-notice-v1',
+        'privacy-notice-v2',
       );
       await expect(pageA.locator('#privacy-consent-notice-date')).toHaveText(
         /^Accepted on \d{1,2} [A-Z][a-z]{2} \d{4}$/,
       );
       await expect(pageA.locator('#account-privacy-legal-link')).toHaveAttribute(
         'href',
-        '/legal/privacy-notice-v1.es',
+        '/legal/privacy-notice-v2.es',
       );
       await expect(pageA.locator('#privacy-consent-llm')).toHaveAttribute('data-state', 'none');
       const grantLink = pageA.locator('#llm-grant-link');
@@ -567,7 +567,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(llmBody, 'explica sin consentimiento').toMatch(/without|not|no/i);
       await expect(pageA.locator('#llm-legal-link')).toHaveAttribute(
         'href',
-        '/legal/privacy-notice-v1.es',
+        '/legal/privacy-notice-v2.es',
       );
       await expect(pageA.locator('#llm-consent-accept')).toHaveText('I agree');
       await expect(pageA.locator('#llm-consent-decline')).toHaveText('Not now');

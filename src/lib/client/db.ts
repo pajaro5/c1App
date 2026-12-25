@@ -28,9 +28,21 @@ import type {
   OfflineLocalState,
   OfflineSessionBundle
 } from './offline-core';
+import {
+  applyCaptureUpdate,
+  buildCaptureCreatedPayload,
+  buildCaptureUpdatePayload,
+  localCaptureFromDraft,
+  validateCaptureDraft,
+  validateCaptureUpdateFields,
+  type CaptureChannel,
+  type CaptureUpdateFields,
+  type SyncCaptureRecord
+} from './captures-core';
 
 export const USER_DB_PREFIX = 'c1app-';
-export const USER_DB_VERSION = 1;
+/** v2 (H-302): añade la tabla `captures` (v1 no se edita). */
+export const USER_DB_VERSION = 2;
 export const META_DB_NAME = 'c1app-meta';
 /** Ventana de sesión sin conexión (pwa-seguridad.md §3; RN-58). */
 export const OFFLINE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -73,6 +85,8 @@ interface UserDatabase extends Dexie {
   queue: Table<SyncQueueRecord, string>;
   encounters: Table<SyncEncounterRecord, string>;
   syncState: Table<SyncStateRecord, string>;
+  /** H-302: capturas del lector (propias; incluye `sentence` privada del dueño). */
+  captures: Table<SyncCaptureRecord, string>;
 }
 
 const userDbs = new Map<string, UserDatabase>();
@@ -104,7 +118,8 @@ function plainClone<T>(value: T): T {
 
 function createUserDatabase(name: string): UserDatabase {
   const db = new Dexie(name) as UserDatabase;
-  db.version(USER_DB_VERSION).stores({
+  // v1 (H-205 PR2/PR3): no se edita; las bases existentes la conservan.
+  db.version(1).stores({
     outbox: 'mutation_id, occurred_at, type',
     rejected: 'mutation_id, rejected_at, occurred_at',
     learnerItems: 'id, serverSeq',
@@ -115,6 +130,10 @@ function createUserDatabase(name: string): UserDatabase {
     queue: 'id, date',
     encounters: 'id',
     syncState: 'id'
+  });
+  // v2 (H-302): capturas del lector (se indexan por capítulo y serverSeq).
+  db.version(USER_DB_VERSION).stores({
+    captures: 'id, chapterId, serverSeq'
   });
   return db;
 }
@@ -495,6 +514,202 @@ export async function getCachedContentVersion(userId?: string): Promise<string |
   return (await getUserDb(id).content.get('current'))?.version ?? null;
 }
 
+// ---------------------------------------------------------------------------
+// H-302 · capturas del lector: caché local, outbox y LWW optimista
+// ---------------------------------------------------------------------------
+
+const DEVICE_ID_KEY = 'c1app-device-id';
+let memoryDeviceId: string | null = null;
+
+/**
+ * Id de dispositivo para el desempate LWW de `capture.updated` (sync.md §2:
+ * `updated_at` y, a igualdad, id de dispositivo mayor). Estable en el
+ * navegador (`localStorage`); sin almacenamiento (tests Node) usa uno en
+ * memoria. No es PII ni token.
+ */
+export async function getDeviceId(): Promise<string> {
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const existing = localStorage.getItem(DEVICE_ID_KEY);
+      if (existing && /^[A-Za-z0-9_-]{8,64}$/.test(existing)) return existing;
+      const fresh = uuidv7();
+      localStorage.setItem(DEVICE_ID_KEY, fresh);
+      return fresh;
+    } catch {
+      /* almacenamiento no disponible: id en memoria */
+    }
+  }
+  if (!memoryDeviceId) memoryDeviceId = uuidv7();
+  return memoryDeviceId;
+}
+
+export interface CreateOfflineCaptureInput {
+  chapterId: string;
+  selection: string;
+  /** Frase privada opcional (≤40 palabras). */
+  sentence?: string | null;
+  channel: CaptureChannel;
+  now?: number;
+}
+
+export interface OfflineCaptureResult {
+  capture: SyncCaptureRecord;
+  mutation: OutboxMutation;
+}
+
+/**
+ * H-302 · captura sin conexión (o cuando falla el create online): guarda la
+ * captura en Dexie **sin glosa ni triage** y encola `capture.created` en la
+ * outbox. Al sincronizar, el pull trae la misma captura con `gloss` y el
+ * triage/estado que content calcule (H-303 completa triage).
+ *
+ * - `id` de captura y `mutation_id`: UUID v7 del cliente.
+ * - `sentence` es privada: solo se guarda en la base local del usuario y se
+ *   envía al propio servidor; nunca a logs/URLs.
+ */
+export async function createOfflineCapture(
+  input: CreateOfflineCaptureInput,
+  userId?: string
+): Promise<OfflineCaptureResult> {
+  if (!hasIndexedDb()) throw new Error('IndexedDB is not available');
+  const id = await resolveUserId(userId);
+  if (!id) throw new Error('No active learner');
+  const validation = validateCaptureDraft({
+    chapterId: input.chapterId,
+    selection: input.selection,
+    sentence: input.sentence,
+    channel: input.channel
+  });
+  if (!validation.ok) throw new Error(validation.error);
+  const db = getUserDb(id);
+  const nowMs = input.now ?? Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const captureId = uuidv7(nowMs);
+  const mutationId = uuidv7(nowMs);
+  const capture = localCaptureFromDraft({
+    id: captureId,
+    draft: validation.value,
+    createdAt: nowIso
+  });
+  const mutation: OutboxMutation = {
+    mutation_id: mutationId,
+    type: 'capture.created',
+    payload: plainClone(
+      buildCaptureCreatedPayload({
+        id: captureId,
+        chapterId: validation.value.chapterId,
+        selection: validation.value.selection,
+        sentence: validation.value.sentence,
+        channel: validation.value.channel
+      })
+    ),
+    occurred_at: nowIso,
+    attempts: 0,
+    created_at: nowMs
+  };
+  await db.transaction('rw', [db.captures, db.outbox], async () => {
+    await db.captures.put(plainClone(capture));
+    await db.outbox.add(mutation);
+  });
+  return { capture, mutation };
+}
+
+export interface UpdateCaptureOfflineInput {
+  captureId: string;
+  fields: CaptureUpdateFields;
+  now?: number;
+}
+
+/**
+ * H-302/H-303 · edición de una captura (triage, chunk, frase…) con LWW por
+ * campo: aplica el cambio de forma optimista en Dexie y encola
+ * `capture.updated` (`updated_at` del cliente + `device_id`). El servidor
+ * resuelve empates y el pull trae la versión vigente. H-302 no lo usa desde la
+ * UI (el triage es H-303); queda listo para Reader/H-303.
+ */
+export async function updateCaptureOffline(
+  input: UpdateCaptureOfflineInput,
+  userId?: string
+): Promise<OfflineCaptureResult> {
+  if (!hasIndexedDb()) throw new Error('IndexedDB is not available');
+  const id = await resolveUserId(userId);
+  if (!id) throw new Error('No active learner');
+  const validation = validateCaptureUpdateFields(input.fields);
+  if (!validation.ok) throw new Error(validation.error);
+  const db = getUserDb(id);
+  const existing = await db.captures.get(input.captureId);
+  if (!existing) throw new Error('capture_not_found');
+  const nowMs = input.now ?? Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const deviceId = await getDeviceId();
+  const updated = applyCaptureUpdate(existing, validation.value);
+  const mutation: OutboxMutation = {
+    mutation_id: uuidv7(nowMs),
+    type: 'capture.updated',
+    payload: plainClone(
+      buildCaptureUpdatePayload({
+        captureId: input.captureId,
+        fields: validation.value,
+        updatedAt: nowIso,
+        deviceId
+      })
+    ),
+    occurred_at: nowIso,
+    attempts: 0,
+    created_at: nowMs
+  };
+  await db.transaction('rw', [db.captures, db.outbox], async () => {
+    await db.captures.put(plainClone(updated));
+    await db.outbox.add(mutation);
+  });
+  return { capture: updated, mutation };
+}
+
+/** Capturas locales del usuario (orden de creación) para Reader/lista. */
+export async function listLocalCaptures(userId?: string): Promise<SyncCaptureRecord[]> {
+  const id = await resolveUserId(userId);
+  if (!id || !hasIndexedDb()) return [];
+  const rows = await getUserDb(id).captures.toArray();
+  return rows.sort((a, b) => {
+    if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+/** Capturas locales de un capítulo (incluye las offline aún sin glosa/triage). */
+export async function listChapterCaptures(
+  chapterId: string,
+  userId?: string
+): Promise<SyncCaptureRecord[]> {
+  const id = await resolveUserId(userId);
+  if (!id || !hasIndexedDb()) return [];
+  const rows = await getUserDb(id).captures.where('chapterId').equals(chapterId).toArray();
+  return rows.sort((a, b) => {
+    if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+export async function getLocalCapture(
+  captureId: string,
+  userId?: string
+): Promise<SyncCaptureRecord | null> {
+  const id = await resolveUserId(userId);
+  if (!id || !hasIndexedDb()) return null;
+  return (await getUserDb(id).captures.get(captureId)) ?? null;
+}
+
+/** Cachea (o actualiza) una captura del servidor en la base local, sin encolar. */
+export async function saveLocalCapture(
+  capture: SyncCaptureRecord,
+  userId?: string
+): Promise<void> {
+  if (!hasIndexedDb()) return;
+  const id = await resolveUserId(userId);
+  if (!id) return;
+  await getUserDb(id).captures.put(plainClone(capture));
+}
+
 /** Implementación Dexie de `SyncStore` para el motor (`sync-core.runSync`). */
 export function createDexieSyncStore(userId: string): SyncStore {
   const db = getUserDb(userId);
@@ -532,11 +747,16 @@ export function createDexieSyncStore(userId: string): SyncStore {
     async applyPullPage(page: SyncPullPage) {
       await db.transaction(
         'rw',
-        [db.learnerItems, db.attempts, db.plans, db.estimates, db.content, db.syncState],
+        [db.learnerItems, db.attempts, db.plans, db.captures, db.estimates, db.content, db.syncState],
         async () => {
           if (page.learnerItems.length > 0) await db.learnerItems.bulkPut(page.learnerItems);
           if (page.attempts.length > 0) await db.attempts.bulkPut(page.attempts);
           if (page.plans.length > 0) await db.plans.bulkPut(page.plans);
+          // H-302: el servidor manda; la captura creada offline (mismo id) recibe
+          // aquí su glosa/triage y `serverSeq`.
+          if (page.captures && page.captures.length > 0) {
+            await db.captures.bulkPut(page.captures);
+          }
           await db.estimates.put({ id: 'current', value: page.estimates ?? null });
           await db.content.put({ id: 'current', version: page.contentVersion ?? null });
           const previous = await db.syncState.get('state');
