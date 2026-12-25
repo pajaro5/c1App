@@ -119,6 +119,125 @@ export interface PlanningLearnerGateway {
 		learnerId: string,
 		filter: { from: Date; to: Date }
 	): Promise<string[]>;
+	// --- H-305 · fin de capítulo / noticing C-07 / fallback ---
+	/** Capítulos terminados del aprendiz (solo los suyos), con snapshot Spot it. */
+	listChapterFinishes(learnerId: string): Promise<PlanningChapterFinish[]>;
+	/** Fin de capítulo idempotente; crea `noticed`+contextos book y snapshot (learner). */
+	finishChapter(
+		learnerId: string,
+		input: {
+			chapterId: string;
+			frames: PlanningFinishFrameInput[];
+			now?: Date;
+		}
+	): Promise<{ alreadyFinished: boolean; frames: PlanningSpotItFrame[]; noticedItemIds: string[] }>;
+	/** Fallback 7 días: siembra un nuevo C-07 (`noticed`, contexto `authentic` de ejemplo). */
+	seedNoticedC07(
+		learnerId: string,
+		input: {
+			senseId?: string | null;
+			structureId?: string | null;
+			contextText: string;
+			contextSource: string;
+			/** Reloj inyectado (tests/fallback): fecha de creación del ítem/contexto. */
+			now?: Date;
+		}
+	): Promise<{ createdItemIds: string[] }>;
+	/** Ids de LearnerItem con contexto `book` (noticing C-07 vs fallback seed_order). */
+	listBookContextItemIds(learnerId: string): Promise<string[]>;
+}
+
+/** H-305 · marco notificado en un capítulo (snapshot Spot it; `phrase` privada). */
+export interface PlanningSpotItFrame {
+	frameId: string;
+	senseId: string;
+	functionId: string;
+	functionLabel: string;
+	phrase: string;
+	match: { start: number; end: number };
+	wave: 1 | 2;
+	noticedAt: string;
+}
+
+export interface PlanningFinishFrameInput {
+	frameId: string;
+	senseId: string;
+	functionId: string;
+	functionLabel: string;
+	phrase: string;
+	match: { start: number; end: number };
+	wave: 1 | 2;
+}
+
+export interface PlanningChapterFinish {
+	chapterId: string;
+	finishedAt: string;
+	frames: PlanningSpotItFrame[];
+}
+
+/** H-305 · catálogo C-07 (content `getContent().c07.catalog()`). */
+export interface PlanningC07Frame {
+	/** `fr-…` (id C-07; no UUID). */
+	frameId: string;
+	itemId: string;
+	senseId: string;
+	functionId: string;
+	functionLabel: string;
+	functionOrder: number;
+	seedOrder: number;
+	wave: 1 | 2;
+	use: string[];
+	register: string[];
+	example: string;
+	detect: string | null;
+	structureCode: string | null;
+	/** Texto del marco (lemma/frame del catálogo). */
+	label: string;
+}
+
+export interface PlanningC07Structure {
+	structureId: string;
+	code: string;
+	name: string;
+	group: 1 | 2 | 3 | 4;
+	seedOrder: number;
+	layer: 'cohesion' | null;
+	checkMode: 'llm' | null;
+	patternId: string | null;
+	detect: string | null;
+	frames: string[];
+	register: string[];
+	cefrLevel: string;
+	examples: string[];
+	alsoIn: string[];
+	commonError: string;
+}
+
+export interface PlanningC07Catalog {
+	frames: PlanningC07Frame[];
+	structures: PlanningC07Structure[];
+}
+
+/** Marco detectado en el pasaje por content (`detectInChapter`; sin filtrar elegibilidad). */
+export interface PlanningDetectedFrame {
+	frameId: string;
+	itemId: string;
+	senseId: string;
+	functionId: string;
+	functionLabel: string;
+	functionOrder: number;
+	seedOrder: number;
+	wave: 1 | 2;
+	phrase: string;
+	match: { start: number; end: number };
+	matchedText: string;
+}
+
+/** H-305 · puerto content→planning para C-07 (catálogo + detección en el pasaje del dueño). */
+export interface PlanningFramesGateway {
+	catalog(): Promise<PlanningC07Catalog>;
+	/** `null` si el capítulo no existe o no es del aprendiz; solo marcos detectados. */
+	detectInChapter(learnerId: string, chapterId: string): Promise<PlanningDetectedFrame[] | null>;
 }
 
 /** Catálogo PHaVE (content `getContent().phave.list()`), lo mínimo para la cola. */

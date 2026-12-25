@@ -127,6 +127,21 @@ function copyValidatedContent(): string {
 			path.join(dir, 'placement', entry)
 		);
 	}
+	// H-305: C-07 (marcos, estructuras y patrones).
+	fs.mkdirSync(path.join(dir, 'functions'), { recursive: true });
+	fs.mkdirSync(path.join(dir, 'grammar'), { recursive: true });
+	fs.copyFileSync(
+		path.join(CONTENT_DIR, 'functions', 'frames.yaml'),
+		path.join(dir, 'functions', 'frames.yaml')
+	);
+	fs.copyFileSync(
+		path.join(CONTENT_DIR, 'grammar', 'structures.yaml'),
+		path.join(dir, 'grammar', 'structures.yaml')
+	);
+	fs.copyFileSync(
+		path.join(CONTENT_DIR, 'grammar', 'patterns.yaml'),
+		path.join(dir, 'grammar', 'patterns.yaml')
+	);
 	return dir;
 }
 

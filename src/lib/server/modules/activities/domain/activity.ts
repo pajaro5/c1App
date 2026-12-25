@@ -25,7 +25,10 @@ export type ActivityKind =
 	| 'drag_words'
 	| 'multiple_choice'
 	| 'fill_blanks'
-	| 'write_definition';
+	| 'write_definition'
+	// H-305 · C-07 (marcos/estructuras): MC de reconocimiento, familia recognition.
+	| 'frame_recognition'
+	| 'structure_recognition';
 
 export type ActivityFamily = 'recognition' | 'cued_recall' | 'production';
 
@@ -80,8 +83,12 @@ export interface PracticeItemState {
 export interface ActivityView {
 	id: string;
 	learnerItemId: string;
-	/** Id de la ficha C-08; no es clave. */
-	cardId: string;
+	/** Id de la ficha C-08; no es clave. H-305 C-07: `null` (no hay C-08). */
+	cardId: string | null;
+	/** H-305 C-07: `frame`/`structure` (ausente en PHaVE). */
+	itemType?: 'frame' | 'structure';
+	/** H-305 C-07: id C-07 (`fr-…` o código `GS.…`); nunca la respuesta. */
+	c07Id?: string;
 	kind: ActivityKind;
 	family: ActivityFamily;
 	state: MasteryState;
@@ -117,7 +124,10 @@ export const ACTIVITY_KINDS: readonly ActivityKind[] = [
 	'drag_words',
 	'multiple_choice',
 	'fill_blanks',
-	'write_definition'
+	'write_definition',
+	// H-305 C-07
+	'frame_recognition',
+	'structure_recognition'
 ];
 
 /** Metadatos por actividad: familia, ExamTarget UoE 1/2/4, etiqueta y copy. */
@@ -158,6 +168,21 @@ export const ACTIVITY_META: Record<
 		examLabel: 'Use of English · Part 4',
 		instruction: 'Write it from the definition.',
 		prompt: 'Write the phrasal verb that matches the definition.'
+	},
+	// H-305 C-07: instrucción exacta de la spec §7 (activities la manda; UI la pinta).
+	frame_recognition: {
+		family: 'recognition',
+		examTarget: { examPart: 'RUE1', subskills: ['RUE1.PHRV'] },
+		examLabel: 'C1 · Functional frames',
+		instruction: 'Choose the frame that fits.',
+		prompt: null
+	},
+	structure_recognition: {
+		family: 'recognition',
+		examTarget: { examPart: 'RUE1', subskills: ['RUE1.PHRV'] },
+		examLabel: 'C1 · Grammar structures',
+		instruction: 'Choose the sentence that uses it.',
+		prompt: null
 	}
 };
 
@@ -482,6 +507,10 @@ export function buildActivity(input: {
 				options: null,
 				gaps: null
 			};
+		default:
+			// H-305 · C-07: no se construye como actividad PHaVE; su MC se arma en
+			// `activities/application/service` con `recognitionItem` de content.
+			throw new Error('H-305: actividad C-07 no se construye con buildActivity');
 	}
 }
 
@@ -830,5 +859,8 @@ export function buildOfflineGrading(input: {
 			const exact = [...new Set(writeAccepted(card).map(normalizeText))];
 			return { kind: 'write_definition', exact, minor: minorForms(exact) };
 		}
+		default:
+			// H-305: C-07 es solo online; no hay descriptor offline.
+			throw new Error('H-305: C-07 no tiene grading offline');
 	}
 }

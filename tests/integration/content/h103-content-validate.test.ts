@@ -1,5 +1,6 @@
 /**
- * H-103 · `content:validate` (validación con Zod de C-01/C-02/C-03).
+ * H-103 · `content:validate` (validación con Zod de C-01/C-02/C-03 y, desde
+ * H-305, C-07: 27 archivos; con H-410: 77 archivos).
  *
  * Gherkin:
  * - ítem sin subskill → falla y nombra archivo e id;
@@ -46,6 +47,12 @@ function copyValidatedContent(): string {
 	fs.mkdirSync(path.join(dir, 'guided-tasks'), { recursive: true });
 	fs.mkdirSync(path.join(dir, 'practice'), { recursive: true });
 	fs.mkdirSync(path.join(dir, 'placement'), { recursive: true });
+	// H-305: C-07 (marcos, estructuras y patrones).
+	fs.mkdirSync(path.join(dir, 'functions'), { recursive: true });
+	fs.mkdirSync(path.join(dir, 'grammar'), { recursive: true });
+	fs.copyFileSync(path.join(CONTENT_DIR, 'functions', 'frames.yaml'), path.join(dir, 'functions', 'frames.yaml'));
+	fs.copyFileSync(path.join(CONTENT_DIR, 'grammar', 'structures.yaml'), path.join(dir, 'grammar', 'structures.yaml'));
+	fs.copyFileSync(path.join(CONTENT_DIR, 'grammar', 'patterns.yaml'), path.join(dir, 'grammar', 'patterns.yaml'));
 	fs.copyFileSync(path.join(CONTENT_DIR, 'exam-parts.yaml'), path.join(dir, 'exam-parts.yaml'));
 	fs.copyFileSync(
 		path.join(CONTENT_DIR, 'subskills', 'subskills.yaml'),
@@ -89,7 +96,7 @@ describe('H-103 · content:validate', () => {
 	it('el content/ actual valida sin errores (C-01, C-02 placement, C-03 y tareas guiadas)', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(74); // 24 base + 50 H-410 (anclas/rúbricas/prompts/scoring/schema); 77 con H-305 en main
+		expect(result.filesChecked).toHaveLength(77); // 27 base/R1/R2/C-07 + 50 H-410 (anclas/rúbricas/prompts/scoring/schema)
 		expect(result.filesChecked.every((file) => file.startsWith('content/'))).toBe(true);
 		expect(result.filesChecked).toContain('content/exam-parts.yaml');
 		expect(result.filesChecked).toContain('content/subskills/subskills.yaml');
@@ -101,6 +108,9 @@ describe('H-103 · content:validate', () => {
 		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.es.md');
 		expect(result.filesChecked).toContain('content/legal/privacy-notice-v2.md');
 		expect(result.filesChecked).toContain('content/legal/privacy-notice-v2.es.md');
+		expect(result.filesChecked).toContain('content/functions/frames.yaml');
+		expect(result.filesChecked).toContain('content/grammar/structures.yaml');
+		expect(result.filesChecked).toContain('content/grammar/patterns.yaml');
 		for (const band of [1, 2, 3, 4, 5, 6]) {
 			expect(result.filesChecked).toContain(`content/phave/encounters/band-${band}.yaml`);
 		}

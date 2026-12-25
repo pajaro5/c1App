@@ -71,8 +71,7 @@
   comentarios de examinador), las 3 rúbricas, los 2 prompts de evaluación,
   `scoring/conversion-v1.yaml` y `schemas/eval-output-v1.json`.
   En la rama H-410 son **50 archivos** (40 + tasks + 2 external + 3 rúbricas + 2
-  prompts + scoring + schema): `content:validate` pasa de 24 a **74** en esta
-  rama y a **77** cuando H-305 (C-07) está en main. `writing/_template.yaml` no
+  prompts + scoring + schema): `content:validate` pasa a **77** (H-305 C-07 en main + 50 de H-410). `writing/_template.yaml` no
   se valida (plantilla con nulos).
 - Un ancla `calibration` nunca aparece en un prompt: el validador rechaza un
   prompt que contenga su id o su texto, y `renderPrompt` solo usa las

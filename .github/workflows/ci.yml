@@ -204,6 +204,11 @@ jobs:
       - name: Importar fichas C-08 (H-207)
         run: pnpm content:import encounters
 
+      # H-305: el catálogo C-07 (marcos/estructuras/patrones) debe estar en la
+      # BD de la app para Spot it y el turno nuevo C-07 de Practice.
+      - name: Importar C-07 (H-305)
+        run: pnpm content:import frames
+
       - name: Instalar Chromium de Playwright
         run: pnpm exec playwright install --with-deps chromium
 

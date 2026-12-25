@@ -150,6 +150,21 @@ function copyValidatedContent(): string {
 			path.join(dir, 'placement', entry)
 		);
 	}
+	// H-305: C-07 (marcos, estructuras y patrones).
+	fs.mkdirSync(path.join(dir, 'functions'), { recursive: true });
+	fs.mkdirSync(path.join(dir, 'grammar'), { recursive: true });
+	fs.copyFileSync(
+		path.join(CONTENT_DIR, 'functions', 'frames.yaml'),
+		path.join(dir, 'functions', 'frames.yaml')
+	);
+	fs.copyFileSync(
+		path.join(CONTENT_DIR, 'grammar', 'structures.yaml'),
+		path.join(dir, 'grammar', 'structures.yaml')
+	);
+	fs.copyFileSync(
+		path.join(CONTENT_DIR, 'grammar', 'patterns.yaml'),
+		path.join(dir, 'grammar', 'patterns.yaml')
+	);
 	return dir;
 }
 
@@ -168,10 +183,10 @@ function messagesFor(result: { errors: ContentValidationError[] }, id: string): 
 }
 
 describe('H-203 · contenido de práctica actual', () => {
-	it('el content/ actual valida (74 archivos: 24 base + 50 de H-410) y las fichas C-08 cubren las 288 acepciones', () => {
+	it('el content/ actual valida (77 archivos: 27 base/C-07 + 50 de H-410) y las fichas C-08 cubren las 288 acepciones', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(74);
+		expect(result.filesChecked).toHaveLength(77);
 		expect(result.filesChecked).toContain('content/practice/phave-practice.yaml');
 		expect(result.filesChecked).toContain('content/placement/phave-recognition.yaml');
 		expect(result.filesChecked).toContain('content/phave/encounters/band-1.yaml');

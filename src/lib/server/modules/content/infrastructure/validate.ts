@@ -28,14 +28,20 @@
  * (`normalizeAnswerForComparison`: trim, colapsar espacios, minúsculas, apóstrofos
  * rectos), Part 4 con ≥2 aceptadas, pasajes referenciados y umbral de enrutamiento.
  *
+ * H-305: añade C-07 (`functions/frames.yaml` 40 marcos en 2 olas, `grammar/
+ * structures.yaml` 19 estructuras y 3 de cohesión, `grammar/patterns.yaml` 13
+ * patrones): `use` obligatorio (RN-95), 2+2 por función, `seed_order`, grupos
+ * 7/4/4/4 no decrecientes, patrones/regex resolubles y coherencia marcos ↔
+ * estructuras (grupos 3/4 solo ola 2).
+ *
  * H-410: añade C-04/evaluación (grupos opcionales si su directorio no existe):
  * 40 anclas + tasks + external-references + external-check (43), 3 rúbricas,
  * 2 prompts de evaluación, scoring `conversion-v1` y schema JSON
- * `eval-output-v1` (50). En esta rama son 24 + 50 = **74**; cuando H-305 esté
- * mergeado en main (C-07, +3) serán **77**.
+ * `eval-output-v1` (50). En total **77 archivos** (27 base/R1/R2/C-07 + 50 de
+ * H-410); `writing/_template.yaml` no se valida.
  *
- * NO valida bank/, strategies/, functions/, grammar/, etc. (otras historias;
- * ver `modules/content/README.md`).
+ * NO valida bank/, strategies/, etc. (otras historias; ver
+ * `modules/content/README.md`).
  *
  * Reglas de ExamTarget (ontología §2):
  * - Todo ítem tiene exactamente una parte y al menos una subdestreza.
@@ -58,6 +64,7 @@ import { encounterCardSchema, type EncounterYamlCard } from './encounter-schema'
 import { encounterAudioKey } from '../domain/encounter-audio';
 import { validatePrivacyNoticeDocument } from '../domain/legal';
 import { messageTemplateSchema, notificationTemplateSchema } from './notification-schema';
+import { loadC07Content } from './c07-content';
 import { validateEvaluationContent } from './evaluation-content';
 
 export interface ContentValidationError {
@@ -3108,6 +3115,25 @@ export function validateContentDir(
 		})
 	);
 
+	// H-305 · C-07 (marcos, estructuras y patrones): mismo validador que usa
+	// `content:import frames`; los objetivos se comprueban contra C-03/C-01.
+	const c07 = loadC07Content({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot),
+		checkTarget: ({ file, itemId, partCode, codes }) => {
+			checkTargets({
+				file,
+				itemId,
+				partCode,
+				codes,
+				missingMessage: 'exam_target.subskills is required',
+				ctx,
+				errors
+			});
+		}
+	});
+	filesChecked.push(...c07.filesChecked);
+	errors.push(...c07.errors);
 	// H-410 · C-04/evaluación (anclas, rúbricas, prompts, scoring y schema JSON).
 	// Mismo validador que expone `getContent().evaluation`; sin volcar textos.
 	const evaluation = validateEvaluationContent({

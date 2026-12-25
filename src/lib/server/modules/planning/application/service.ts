@@ -42,25 +42,36 @@ import { localDateInTimezone, localDayEndUtc } from '../domain/dates';
 import {
 	buildDailyQueue,
 	queuePracticeTrack,
+	QUEUE_NEW_TURN_SECONDS,
 	type DailyQueue,
+	type QueueC07NewItem,
 	type QueueCatalogSense,
-	type QueueItemInput
+	type QueueItemInput,
+	type QueueNewItemEntry
 } from '../domain/queue';
 import { cardRetrievability, type StoredFsrsCard } from '../../../../shared/fsrs/scheduling';
 import type {
 	PlanSnapshotRecord,
 	PlanningAssessmentGateway,
 	PlanningAuditGateway,
+	PlanningC07Catalog,
+	PlanningC07Frame,
+	PlanningC07Structure,
 	PlanningClock,
 	PlanningContentGateway,
+	PlanningDetectedFrame,
 	PlanningEncounterCard,
 	PlanningEstimateRecord,
+	PlanningFinishFrameInput,
+	PlanningFramesGateway,
 	PlanningIdGenerator,
 	PlanningLearnerDeletion,
 	PlanningLearnerGateway,
+	PlanningLearnerItem,
 	PlanningMasteryState,
 	PlanningPhaveGateway,
 	PlanningRepository,
+	PlanningSpotItFrame,
 	PlanningTrack,
 	PracticeSessionRecord
 } from '../../../ports/planning';
@@ -240,6 +251,10 @@ export interface PracticeCapView {
 export interface PracticeTurnView {
 	learnerItemId: string;
 	senseId: string | null;
+	/** H-305: `frame`/`structure` en turno nuevo C-07 (ausente en PHaVE). */
+	itemType?: 'frame' | 'structure';
+	/** H-305: estructura C-07 (turno nuevo de marco/estructura; null en PHaVE). */
+	structureId?: string | null;
 	masteryState: PlanningMasteryState;
 	track: PlanningTrack;
 	family: 'recognition' | 'cued_recall' | 'production';
@@ -386,6 +401,28 @@ export interface PlanningService {
 	): Promise<{ status: 'accepted' } | { status: 'rejected'; reason: 'invalid_chunk' | 'invalid_session' }>;
 	/** #190 (reset de progreso): borra snapshots, ajustes, completions y sesiones del aprendiz. */
 	deleteLearnerData(learnerId: string): Promise<PlanningLearnerDeletion>;
+	/** H-305: capítulos terminados del aprendiz (ids; para `/app` Reading now). */
+	listFinishedChapterIds(learnerId: string): Promise<string[]>;
+	/** H-305: fin de capítulo + snapshot Spot it para el Reader (vacío si no terminó). */
+	getReaderChapterFrames(
+		learnerId: string,
+		chapterId: string
+	): Promise<{ chapterFinished: boolean; spotIt: PlanningSpotItFrame[] }>;
+	/**
+	 * H-305: `finish` de capítulo (dueño; detecta marcos en el pasaje, noticia
+	 * elegibles desbloqueados/sin sembrar, snapshot idempotente). Lanza
+	 * `chapter_not_found`/`c07_unavailable`; `noticed`, nunca `produced_*`.
+	 */
+	completeChapter(
+		learnerId: string,
+		chapterId: string,
+		options?: { now?: Date }
+	): Promise<{
+		chapterFinished: true;
+		alreadyFinished: boolean;
+		spotIt: PlanningSpotItFrame[];
+		noticedItemIds: string[];
+	}>;
 	/** H-202: cola diaria (repaso 45 %, nuevos PHaVE si caben; siembra `captured`). */
 	getDailyQueue(learnerId: string, options?: { now?: Date }): Promise<DailyQueueView>;
 	/** H-204: estado de `/app/practice` (fase actividad o cierre); crea la sesión del día al entrar. */
@@ -416,6 +453,8 @@ export interface PlanningServiceDeps {
 	learner: PlanningLearnerGateway;
 	/** H-202/H-204: catálogo PHaVE de content (`getContent().phave.list()`). */
 	phave?: PlanningPhaveGateway;
+	/** H-305: catálogo C-07 y detección de marcos en el pasaje (content). */
+	frames?: PlanningFramesGateway;
 	/** H-207: auditoría de reportes (la escribe la app vía identity; sin PII). */
 	audit?: PlanningAuditGateway;
 	clock: PlanningClock;
@@ -459,6 +498,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 	const { repository, content, assessment, learner, clock, ids } = deps;
 	const goal = deps.goal ?? GOAL_DEFAULT;
 	const phaveGateway = deps.phave;
+	const framesGateway = deps.frames;
 	const auditGateway = deps.audit;
 	const planningFsrsOptions = { enableFuzz: false };
 
@@ -678,6 +718,328 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		};
 	}
 
+	// -----------------------------------------------------------------------
+	// H-305 · C-07 (marcos/estructuras): catálogo, noticing y nuevos RN-01
+	// -----------------------------------------------------------------------
+
+	const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+	function c07Wave1ByFunction(catalog: PlanningC07Catalog): Map<string, PlanningC07Frame[]> {
+		const map = new Map<string, PlanningC07Frame[]>();
+		for (const frame of catalog.frames) {
+			if (frame.wave !== 1) continue;
+			const list = map.get(frame.functionId) ?? [];
+			list.push(frame);
+			map.set(frame.functionId, list);
+		}
+		return map;
+	}
+
+	/** RN-93: ola 2 desbloqueada solo si los 2 marcos de ola 1 de la función están produced_free+. */
+	function c07FrameUnlocked(
+		frame: PlanningC07Frame,
+		wave1ByFunction: Map<string, PlanningC07Frame[]>,
+		itemBySense: Map<string, PlanningLearnerItem>
+	): boolean {
+		if (frame.wave === 1) return true;
+		const wave1 = wave1ByFunction.get(frame.functionId) ?? [];
+		if (wave1.length < 2) return false;
+		return wave1.every((entry) => {
+			const item = itemBySense.get(entry.senseId);
+			return (
+				item !== undefined &&
+				(item.masteryState === 'produced_free' || item.masteryState === 'transferred')
+			);
+		});
+	}
+
+	/** Contexto C-07 ≤400 (mismo recorte determinista que H-303: límite de palabra). */
+	function c07ContextText(value: string | null | undefined): string | null {
+		if (typeof value !== 'string') return null;
+		const trimmed = value.trim();
+		if (trimmed.length === 0) return null;
+		if (trimmed.length <= 400) return trimmed;
+		const slice = trimmed.slice(0, 400);
+		const lastSpace = slice.lastIndexOf(' ');
+		const cut = lastSpace > 0 ? slice.slice(0, lastSpace).trimEnd() : slice.trimEnd();
+		return cut.slice(0, 400);
+	}
+
+	function c07EntryBase(
+		item: PlanningLearnerItem,
+		args: {
+			catalog: PlanningC07Catalog;
+			origin: 'noticing' | 'seed_order';
+			unserved: boolean;
+		}
+	): QueueC07NewItem | null {
+		const frame = item.senseId
+			? args.catalog.frames.find((entry) => entry.senseId === item.senseId)
+			: undefined;
+		if (frame) {
+			return {
+				kind: 'new',
+				itemType: 'frame',
+				learnerItemId: item.id,
+				senseId: item.senseId,
+				structureId: null,
+				frameId: frame.frameId,
+				code: frame.structureCode,
+				label: frame.label,
+				functionId: frame.functionId,
+				functionLabel: frame.functionLabel,
+				wave: frame.wave,
+				group: null,
+				origin: args.origin,
+				estimatedSeconds: QUEUE_NEW_TURN_SECONDS,
+				newlySeeded: false,
+				unserved: args.unserved,
+				lexicalItemId: frame.itemId,
+				verb: '',
+				lemma: frame.label,
+				displayVerb: frame.label,
+				rank: frame.seedOrder,
+				sense: 0,
+				band: 0
+			};
+		}
+		const structure = item.structureId
+			? args.catalog.structures.find((entry) => entry.structureId === item.structureId)
+			: undefined;
+		if (!structure) return null;
+		return {
+			kind: 'new',
+			itemType: 'structure',
+			learnerItemId: item.id,
+			senseId: null,
+			structureId: structure.structureId,
+			frameId: null,
+			code: structure.code,
+			label: structure.name,
+			functionId: null,
+			functionLabel: null,
+			wave: null,
+			group: structure.group,
+			origin: 'seed_order',
+			estimatedSeconds: QUEUE_NEW_TURN_SECONDS,
+			newlySeeded: false,
+			unserved: args.unserved,
+			lexicalItemId: structure.structureId,
+			verb: '',
+			lemma: structure.name,
+			displayVerb: structure.name,
+			rank: structure.seedOrder,
+			sense: 0,
+			band: 0
+		};
+	}
+
+	interface C07QueueState {
+		entries: QueueC07NewItem[];
+		unserved: QueueC07NewItem[];
+		nextFallback: { kind: 'frame'; frame: PlanningC07Frame } | { kind: 'structure'; structure: PlanningC07Structure } | null;
+		lastActivityAt: number | null;
+	}
+
+	/**
+	 * H-305: estado C-07 de la cola de hoy. Los nuevos C-07 son `noticed` con
+	 * tarjeta nueva sin repasar, creados ANTES del día local (los de hoy entran
+	 * mañana) y no practicados aún; los ya practicados hoy como nuevos ocupan
+	 * cupo RN-01 (`unserved:false`). Orden: PHaVE primero; C-07 después:
+	 * noticing (`book`) antes que seed_order; marcos (seedOrder) y luego
+	 * estructuras (grupo/seedOrder). RN-93 se exige también aquí.
+	 */
+	function c07QueueState(args: {
+		items: PlanningLearnerItem[];
+		catalog: PlanningC07Catalog;
+		bookItemIds: ReadonlySet<string>;
+		reviewedToday: ReadonlySet<string>;
+		localDay: string;
+		timeZone: string;
+	}): C07QueueState {
+		const frameBySense = new Map(args.catalog.frames.map((frame) => [frame.senseId, frame]));
+		const structureById = new Map(
+			args.catalog.structures.map((structure) => [structure.structureId, structure])
+		);
+		const itemBySense = new Map<string, PlanningLearnerItem>();
+		const itemByStructure = new Map<string, PlanningLearnerItem>();
+		for (const item of args.items) {
+			if (item.senseId) itemBySense.set(item.senseId, item);
+			if (item.structureId) itemByStructure.set(item.structureId, item);
+		}
+		const wave1ByFunction = c07Wave1ByFunction(args.catalog);
+		const c07Items = args.items.filter(
+			(item) =>
+				(item.senseId !== null && frameBySense.has(item.senseId)) ||
+				(item.structureId !== null && structureById.has(item.structureId))
+		);
+		const createdBeforeToday = (item: PlanningLearnerItem): boolean =>
+			localDateInTimezone(new Date(item.createdAt), args.timeZone) < args.localDay;
+		const unservedOf = (item: PlanningLearnerItem): boolean =>
+			item.masteryState === 'noticed' &&
+			(item.receptiveFsrs?.reps ?? 0) === 0 &&
+			item.productiveFsrs === null &&
+			item.advanceDays.length === 0;
+		const servedTodayOf = (item: PlanningLearnerItem): boolean => {
+			if (item.masteryState !== 'noticed') return false;
+			if (!createdBeforeToday(item)) return false;
+			if (unservedOf(item) || (item.receptiveFsrs?.reps ?? 0) === 0) return false;
+			// Primer día de reconocimiento: éxito hoy (advance_days=[hoy]) o fallo hoy (log hoy).
+			return (
+				(item.advanceDays.length === 1 && item.advanceDays[0] === args.localDay) ||
+				(item.advanceDays.length === 0 && args.reviewedToday.has(item.id))
+			);
+		};
+
+		const servedToday = c07Items
+			.filter(servedTodayOf)
+			.sort((a, b) => {
+				const orderA =
+					a.senseId !== null
+						? (frameBySense.get(a.senseId)?.seedOrder ?? 999)
+						: 10000 + (structureById.get(a.structureId ?? '')?.group ?? 0) * 100 +
+							(structureById.get(a.structureId ?? '')?.seedOrder ?? 999);
+				const orderB =
+					b.senseId !== null
+						? (frameBySense.get(b.senseId)?.seedOrder ?? 999)
+						: 10000 + (structureById.get(b.structureId ?? '')?.group ?? 0) * 100 +
+							(structureById.get(b.structureId ?? '')?.seedOrder ?? 999);
+				return orderA - orderB || a.id.localeCompare(b.id);
+			})
+			.map((item) => c07EntryBase(item, { catalog: args.catalog, origin: 'seed_order', unserved: false }))
+			.filter((entry): entry is QueueC07NewItem => entry !== null);
+
+		const unservedFrames = args.catalog.frames
+			.map((frame) => {
+				const item = itemBySense.get(frame.senseId);
+				if (!item || !createdBeforeToday(item) || !unservedOf(item)) return null;
+				if (!c07FrameUnlocked(frame, wave1ByFunction, itemBySense)) return null;
+				return { frame, item };
+			})
+			.filter((pair): pair is { frame: PlanningC07Frame; item: PlanningLearnerItem } => pair !== null)
+			.sort((a, b) => a.frame.seedOrder - b.frame.seedOrder);
+		const unservedStructures = args.catalog.structures
+			.map((structure) => {
+				const item = itemByStructure.get(structure.structureId);
+				if (!item || !createdBeforeToday(item) || !unservedOf(item)) return null;
+				return { structure, item };
+			})
+			.filter(
+				(pair): pair is { structure: PlanningC07Structure; item: PlanningLearnerItem } =>
+					pair !== null
+			)
+			.sort((a, b) => a.structure.group - b.structure.group || a.structure.seedOrder - b.structure.seedOrder);
+		const noticedEntries = unservedFrames
+			.filter((pair) => args.bookItemIds.has(pair.item.id))
+			.map((pair) => c07EntryBase(pair.item, { catalog: args.catalog, origin: 'noticing', unserved: true }))
+			.filter((entry): entry is QueueC07NewItem => entry !== null);
+		const fallbackFrames = unservedFrames
+			.filter((pair) => !args.bookItemIds.has(pair.item.id))
+			.map((pair) => c07EntryBase(pair.item, { catalog: args.catalog, origin: 'seed_order', unserved: true }))
+			.filter((entry): entry is QueueC07NewItem => entry !== null);
+		const structureEntries = unservedStructures
+			.map((pair) => c07EntryBase(pair.item, { catalog: args.catalog, origin: 'seed_order', unserved: true }))
+			.filter((entry): entry is QueueC07NewItem => entry !== null);
+
+		const lastActivityAt = c07Items.reduce<number | null>((latest, item) => {
+			const at = new Date(item.createdAt).getTime();
+			return latest === null || at > latest ? at : latest;
+		}, null);
+		const nextFrame = args.catalog.frames
+			.filter((frame) => !itemBySense.has(frame.senseId))
+			.find((frame) => frame.wave === 1 || c07FrameUnlocked(frame, wave1ByFunction, itemBySense));
+		const nextStructure = args.catalog.structures
+			.filter((structure) => !itemByStructure.has(structure.structureId))
+			.sort((a, b) => a.group - b.group || a.seedOrder - b.seedOrder)[0];
+		const nextFallback = nextFrame
+			? { kind: 'frame' as const, frame: nextFrame }
+			: nextStructure
+				? { kind: 'structure' as const, structure: nextStructure }
+				: null;
+
+		return {
+			entries: [...servedToday],
+			unserved: [...noticedEntries, ...fallbackFrames, ...structureEntries],
+			nextFallback,
+			lastActivityAt
+		};
+	}
+
+	/** Añade los nuevos C-07 a la cola respetando RN-01 (compartido con PHaVE) y su orden. */
+	function appendC07NewItems(
+		queue: DailyQueue,
+		state: C07QueueState,
+		maxNew: number
+	): DailyQueue {
+		const phaveCount = queue.newItems.length;
+		const servedEntries = state.entries;
+		const remaining = Math.max(0, maxNew - phaveCount - servedEntries.length);
+		const unservedEntries = queue.newAllowed ? state.unserved.slice(0, remaining) : [];
+		const c07Entries = [...servedEntries, ...unservedEntries];
+		if (c07Entries.length === 0) return queue;
+		const newItems = [...queue.newItems, ...c07Entries] as QueueNewItemEntry[];
+		return {
+			...queue,
+			newItems,
+			counts: { ...queue.counts, new: newItems.length }
+		};
+	}
+
+	/**
+	 * H-305 fallback de 7 días (máx 1/día): si no hay ningún ítem C-07 o el
+	 * último tiene ≥7 días, siembra el siguiente elegible del orden (marcos
+	 * seedOrder 1..40 con RN-93; luego estructuras grupo/seedOrder) en `noticed`
+	 * con contexto `authentic` del ejemplo C-07 (público). Entra mañana como
+	 * nuevo; el noticing/esta siembra reinician el reloj.
+	 */
+	async function maybeSeedFallbackC07(learnerId: string, at: Date): Promise<void> {
+		if (!framesGateway) return;
+		let catalog: PlanningC07Catalog;
+		try {
+			catalog = await framesGateway.catalog();
+		} catch {
+			return;
+		}
+		if (catalog.frames.length === 0 && catalog.structures.length === 0) return;
+		const items = await learner.listLearnerItems(learnerId);
+		const timeZone = (await learner.getProfile(learnerId)).timezone;
+		const localDay = localDateInTimezone(at, timeZone);
+		const bookItemIds = new Set(await learner.listBookContextItemIds(learnerId));
+		const state = c07QueueState({
+			items,
+			catalog,
+			bookItemIds,
+			reviewedToday: new Set(),
+			localDay,
+			timeZone
+		});
+		if (state.lastActivityAt !== null && at.getTime() - state.lastActivityAt < SEVEN_DAYS_MS) {
+			return;
+		}
+		const next = state.nextFallback;
+		if (!next) return;
+		if (next.kind === 'frame') {
+			const contextText = c07ContextText(next.frame.example) ?? c07ContextText(next.frame.label);
+			if (!contextText) return;
+			await learner.seedNoticedC07(learnerId, {
+				senseId: next.frame.senseId,
+				contextText,
+				contextSource: `frame-example:${next.frame.senseId}`,
+				now: at
+			});
+			return;
+		}
+		const example = next.structure.examples[0] ?? next.structure.name;
+		const contextText = c07ContextText(example);
+		if (!contextText) return;
+		await learner.seedNoticedC07(learnerId, {
+			structureId: next.structure.structureId,
+			contextText,
+			contextSource: `structure-example:${next.structure.structureId}`,
+			now: at
+		});
+	}
+
 	/** Cola sin sembrar (Today no crea ítems al cargar; H-202 siembra al generar la cola de práctica). */
 	async function computeQueue(
 		learnerId: string,
@@ -688,15 +1050,24 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		const localDay = localDateInTimezone(at, timeZone);
 		const endOfDay = localDayEndUtc(localDay, timeZone).getTime();
 		const range = localDayRange(localDay, timeZone);
-		const [items, pending, placement, catalog, encountersOn, doneIds] = await Promise.all([
-			learner.listLearnerItems(learnerId),
-			learner.listPendingEvaluationItemIds(learnerId),
-			assessment.getPlacementInfo(learnerId),
-			loadPhaveCatalog(),
-			loadEncountersAvailable(),
-			learner.listFirstEncounterItemIds(learnerId, range)
-		]);
+		const [items, pending, placement, catalog, encountersOn, doneIds, c07Catalog] =
+			await Promise.all([
+				learner.listLearnerItems(learnerId),
+				learner.listPendingEvaluationItemIds(learnerId),
+				assessment.getPlacementInfo(learnerId),
+				loadPhaveCatalog(),
+				loadEncountersAvailable(),
+				learner.listFirstEncounterItemIds(learnerId, range),
+				framesGateway
+					? framesGateway.catalog().catch(() => ({ frames: [], structures: [] }))
+					: Promise.resolve({ frames: [], structures: [] })
+			]);
 		const catalogBySense = new Map(catalog.map((sense) => [sense.senseId, sense]));
+		const c07FrameSenses = new Set(c07Catalog.frames.map((frame) => frame.senseId));
+		const c07StructureIds = new Set(c07Catalog.structures.map((structure) => structure.structureId));
+		const isC07Item = (item: PlanningLearnerItem): boolean =>
+			(item.senseId !== null && c07FrameSenses.has(item.senseId)) ||
+			(item.structureId !== null && c07StructureIds.has(item.structureId));
 		const queueItems: QueueItemInput[] = [];
 		for (const item of items) {
 			const receptiveDue = item.receptiveFsrs
@@ -730,7 +1101,12 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				productiveDue,
 				createdAt: item.createdAt,
 				origin: item.origin,
-				retrievability
+				retrievability: isC07Item(item) && item.masteryState === 'noticed' && (item.receptiveFsrs?.reps ?? 0) === 0 ? 0 : retrievability,
+				c07New: isC07Item(item) && item.masteryState === 'noticed' && (item.receptiveFsrs?.reps ?? 0) === 0,
+				c07DoneToday:
+					isC07Item(item) &&
+					item.receptiveFsrs?.lastReviewAt != null &&
+					localDateInTimezone(new Date(item.receptiveFsrs.lastReviewAt), timeZone) === localDay
 			});
 		}
 		// H-207: nuevos de hoy = core creados hoy (capturados o ya completados),
@@ -751,7 +1127,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				? NEW_ITEMS_PER_DAY_HIGH_T
 				: NEW_ITEMS_PER_DAY_LOW_T
 		);
-		return buildDailyQueue({
+		const baseQueue = buildDailyQueue({
 			localDay,
 			targetMinutes: profile.sessionTargetMinutes,
 			newItemsPerDay,
@@ -764,6 +1140,27 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			firstEncountersDoneToday: new Set(doneIds).size,
 			firstEncountersEnabled: encountersOn
 		});
+		// H-305: C-07 como nuevos (después de PHaVE; RN-01 compartido; sin
+		// FSRS de repaso; los creados hoy entran mañana). Si content aún no
+		// expone C-07, la cola H-202/H-207 queda intacta.
+		if (!framesGateway) return baseQueue;
+		try {
+			const [bookItemIds, logsToday] = await Promise.all([
+				learner.listBookContextItemIds(learnerId),
+				learner.listReviewLogs(learnerId, range)
+			]);
+			const state = c07QueueState({
+				items,
+				catalog: c07Catalog,
+				bookItemIds: new Set(bookItemIds),
+				reviewedToday: new Set(logsToday.map((log) => log.learnerItemId)),
+				localDay,
+				timeZone
+			});
+			return appendC07NewItems(baseQueue, state, newItemsPerDay);
+		} catch {
+			return baseQueue;
+		}
 	}
 
 	/** Cola + siembra en `captured` de los nuevos seleccionados (idempotente). */
@@ -772,10 +1169,21 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		at: Date,
 		profile: Awaited<ReturnType<PlanningLearnerGateway['getProfile']>>
 	): Promise<DailyQueue> {
+		// H-305: fallback de 7 días (máx 1/día) antes de construir la cola; el
+		// sembrado de hoy entra mañana, no en la cola de hoy.
+		try {
+			await maybeSeedFallbackC07(learnerId, at);
+		} catch {
+			/* content C-07 no disponible: no rompe H-202/H-207 */
+		}
 		const queue = await computeQueue(learnerId, at, profile);
 		const newItems: DailyQueue['newItems'] = [];
 		for (const item of queue.newItems) {
 			if (item.newlySeeded) {
+				if (item.senseId === null) {
+					newItems.push({ ...item, newlySeeded: false });
+					continue;
+				}
 				const seeded = await learner.seedCapturedItem(learnerId, {
 					senseId: item.senseId,
 					origin: 'core',
@@ -1019,6 +1427,114 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			};
 		},
 
+		// ------------------------------------------------------------------
+		// H-305 · fin de capítulo, noticing C-07 y “Spot it”
+		// ------------------------------------------------------------------
+
+		async listFinishedChapterIds(learnerId) {
+			if (typeof learnerId !== 'string' || !PLANNING_UUID_PATTERN.test(learnerId)) {
+				throw new PlanningRuleError('invalid_learner_id');
+			}
+			const finishes = await learner.listChapterFinishes(learnerId);
+			return finishes.map((finish) => finish.chapterId);
+		},
+
+		async getReaderChapterFrames(learnerId, chapterId) {
+			if (typeof learnerId !== 'string' || !PLANNING_UUID_PATTERN.test(learnerId)) {
+				throw new PlanningRuleError('invalid_learner_id');
+			}
+			const chapter = typeof chapterId === 'string' ? chapterId.trim() : '';
+			if (!PLANNING_UUID_PATTERN.test(chapter)) {
+				return { chapterFinished: false, spotIt: [] };
+			}
+			const finishes = await learner.listChapterFinishes(learnerId);
+			const found = finishes.find((finish) => finish.chapterId === chapter);
+			return found
+				? { chapterFinished: true, spotIt: found.frames }
+				: { chapterFinished: false, spotIt: [] };
+		},
+
+		/**
+		 * H-305: termina un capítulo (dueño; la pertenencia la valida content al
+		 * detectar). Detecta marcos en el pasaje, filtra desbloqueados y sin
+		 * sembrar (RN-93) y los notifica (`noticed`, contexto book, sin
+		 * produced_*; todos los elegibles). Idempotente: si ya terminó, devuelve
+		 * el snapshot guardado sin re-detectar. `null` no: lanza
+		 * `chapter_not_found`/`c07_unavailable`.
+		 */
+		async completeChapter(learnerId, chapterId, options) {
+			if (typeof learnerId !== 'string' || !PLANNING_UUID_PATTERN.test(learnerId)) {
+				throw new PlanningRuleError('invalid_learner_id');
+			}
+			if (!framesGateway) throw new PlanningRuleError('c07_unavailable');
+			const chapter = typeof chapterId === 'string' ? chapterId.trim() : '';
+			if (!PLANNING_UUID_PATTERN.test(chapter)) {
+				throw new PlanningRuleError('chapter_not_found');
+			}
+			const at = options?.now ?? clock.now();
+			const finishes = await learner.listChapterFinishes(learnerId);
+			const existing = finishes.find((finish) => finish.chapterId === chapter);
+			if (existing) {
+				return {
+					chapterFinished: true as const,
+					alreadyFinished: true,
+					spotIt: existing.frames,
+					noticedItemIds: [] as string[]
+				};
+			}
+			let catalog: PlanningC07Catalog;
+			let detected: PlanningDetectedFrame[] | null;
+			try {
+				[catalog, detected] = await Promise.all([
+					framesGateway.catalog(),
+					framesGateway.detectInChapter(learnerId, chapter)
+				]);
+			} catch {
+				throw new PlanningRuleError('c07_unavailable');
+			}
+			if (detected === null) throw new PlanningRuleError('chapter_not_found');
+			const items = await learner.listLearnerItems(learnerId);
+			const itemBySense = new Map<string, PlanningLearnerItem>();
+			for (const item of items) if (item.senseId) itemBySense.set(item.senseId, item);
+			const frameBySense = new Map(catalog.frames.map((frame) => [frame.senseId, frame]));
+			const wave1ByFunction = c07Wave1ByFunction(catalog);
+			const seenFrames = new Set<string>();
+			const eligible: Array<{ frame: PlanningC07Frame; detected: PlanningDetectedFrame }> = [];
+			for (const entry of detected) {
+				if (seenFrames.has(entry.frameId)) continue;
+				seenFrames.add(entry.frameId);
+				const frame = frameBySense.get(entry.senseId);
+				if (!frame) continue;
+				// “Sin sembrar”: no existe LearnerItem para ese marco (cualquier estado).
+				if (itemBySense.has(frame.senseId)) continue;
+				// RN-93: ola 2 solo con los 2 marcos de ola 1 en produced_free+.
+				if (!c07FrameUnlocked(frame, wave1ByFunction, itemBySense)) continue;
+				eligible.push({ frame, detected: entry });
+			}
+			eligible.sort((a, b) => a.frame.seedOrder - b.frame.seedOrder);
+			const frames: PlanningFinishFrameInput[] = eligible.map(({ frame, detected: entry }) => ({
+				frameId: frame.frameId,
+				senseId: frame.senseId,
+				functionId: frame.functionId,
+				functionLabel: frame.functionLabel,
+				phrase: entry.phrase,
+				match: { start: entry.match.start, end: entry.match.end },
+				wave: frame.wave
+			}));
+			let result: { alreadyFinished: boolean; frames: PlanningSpotItFrame[]; noticedItemIds: string[] };
+			try {
+				result = await learner.finishChapter(learnerId, { chapterId: chapter, frames, now: at });
+			} catch {
+				throw new PlanningRuleError('chapter_not_found');
+			}
+			return {
+				chapterFinished: true as const,
+				alreadyFinished: result.alreadyFinished,
+				spotIt: result.frames,
+				noticedItemIds: result.noticedItemIds
+			};
+		},
+
 		async getDailyQueue(learnerId, options) {
 			if (typeof learnerId !== 'string' || !PLANNING_UUID_PATTERN.test(learnerId)) {
 				throw new PlanningRuleError('invalid_learner_id');
@@ -1071,12 +1587,23 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				reviewRemaining > 0
 					? queue.firstEncounters.filter((turn) => turn.learnerItemId !== null).length
 					: firstEncounterRemaining;
-			const remaining = reviewRemaining + pendingFirstEncounters;
+			// H-305: nuevos C-07 sin practicar hoy (se sirven como actividad
+			// `noticed` después de repasos y FirstEncounter; nunca como FE).
+			const c07Unserved = queue.newItems.filter(
+				(entry): entry is QueueC07NewItem =>
+					'itemType' in entry &&
+					(entry.itemType === 'frame' || entry.itemType === 'structure') &&
+					entry.unserved
+			);
+			const c07Turn =
+				reviewRemaining === 0 && firstEncounterView === null ? (c07Unserved[0] ?? null) : null;
+			const remaining = reviewRemaining + pendingFirstEncounters + c07Unserved.length;
 			// H-207: attemptsToday cuenta también los primeros encuentros completados hoy.
 			const attemptsToday = logs.length + new Set(doneIds).size;
 			const total = Math.max(1, attemptsToday + remaining);
 			const sessionClosed = session.closedAt !== null;
-			const noTurns = reviewRemaining === 0 && firstEncounterView === null;
+			const noTurns =
+				reviewRemaining === 0 && firstEncounterView === null && c07Turn === null;
 			const isClose =
 				sessionClosed || session.reviewFinishedAt !== null || capReached || noTurns;
 			const cap: PracticeCapView = {
@@ -1120,6 +1647,29 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					cap,
 					turn: null,
 					firstEncounter: firstEncounterView,
+					close: null
+				};
+			}
+			// H-305: turno nuevo C-07 (marco/estructura en `noticed`; actividad MC
+			// de reconocimiento, sin FirstEncounter; online en H-305).
+			if (c07Turn) {
+				return {
+					phase: 'activity',
+					sessionClosed: false,
+					progress: { current: Math.min(total, attemptsToday + 1), total },
+					minutesLeft: Math.max(0, Math.ceil((capSeconds - elapsedSeconds) / 60)),
+					cap,
+					turn: {
+						learnerItemId: c07Turn.learnerItemId,
+						senseId: c07Turn.senseId,
+						itemType: c07Turn.itemType,
+						structureId: c07Turn.structureId,
+						masteryState: 'noticed',
+						track: 'receptive',
+						family: 'recognition',
+						alsoReviewReceptive: false
+					},
+					firstEncounter: null,
 					close: null
 				};
 			}

@@ -5,6 +5,14 @@
  */
 import { randomUUID } from 'node:crypto';
 import type {
+	C07Catalog,
+	C07DetectedFrame,
+	C07Directory,
+	C07FrameCatalogEntry,
+	C07FrameRecord,
+	C07RecognitionItem,
+	C07StructureCatalogEntry,
+	C07StructureRecord,
 	CaptureChannel,
 	CaptureChunkPromptContent,
 	CaptureDelta,
@@ -63,6 +71,16 @@ import {
 	PRIVACY_NOTICE_DRAFT_NOTICE,
 	PRIVACY_NOTICE_LEGAL_ES_URL
 } from '../../../../shared/legal';
+import {
+	detectFramesInPassage,
+	deterministicC07Pick,
+	functionLabelFor,
+	functionPromptFor,
+	stableC07Hash,
+	c07OptionSlot,
+	FRAME_FUNCTIONS,
+	type FrameDetector
+} from '../domain/c07';
 import {
 	CHUNK_PROPOSAL_TIMEOUT_MS,
 	fakeChunkProposal,
@@ -153,6 +171,8 @@ export interface ContentService {
 	captures: CaptureDirectory;
 	/** H-410: C-04/evaluación (pack de calibración, prompt renderizado, referencia externa, prompt de chunk). */
 	evaluation: EvaluationDirectory;
+	/** H-305: C-07 (catálogo, detección de marcos en el pasaje y turno de reconocimiento). */
+	c07: C07Directory;
 }
 
 export type {
@@ -165,6 +185,149 @@ export type {
 /** `PHV-<rank3>-<sense>` (clave estable de la ficha C-08). */
 function encounterCardId(rank: number, sense: number): string {
 	return `PHV-${String(rank).padStart(3, '0')}-${sense}`;
+}
+
+function placeC07Options(
+	correct: string,
+	distractors: readonly string[],
+	correctIndex: number
+): [string, string, string, string] {
+	const options = [...distractors];
+	options.splice(correctIndex, 0, correct);
+	return [options[0], options[1], options[2], options[3]];
+}
+
+function chooseC07Example(
+	examples: readonly string[],
+	seed: string,
+	avoid?: ReadonlySet<string>
+): string | null {
+	const usable = examples.filter((example) => example.trim().length > 0);
+	if (usable.length === 0) return null;
+	const start = stableC07Hash(seed) % usable.length;
+	for (let offset = 0; offset < usable.length; offset += 1) {
+		const candidate = usable[(start + offset) % usable.length];
+		if (!avoid?.has(candidate)) return candidate;
+	}
+	return null;
+}
+
+/** frame_recognition: 4 marcos canónicos; 3 de otras funciones (distintas). */
+function buildC07FrameRecognition(
+	frames: readonly C07FrameRecord[],
+	target: C07FrameRecord
+): C07RecognitionItem | null {
+	if (
+		!target.frame.trim() ||
+		!target.example.trim() ||
+		target.use.length === 0 ||
+		target.register.length === 0
+	) {
+		return null;
+	}
+	const others = frames.filter((frame) => frame.functionId !== target.functionId);
+	const otherFunctions = FRAME_FUNCTIONS.filter((fn) =>
+		others.some((frame) => frame.functionId === fn)
+	);
+	const pickedFunctions = deterministicC07Pick(otherFunctions, 3, `frame:${target.frameId}:functions`);
+	if (pickedFunctions.length < 3) return null;
+	const distractors: C07FrameRecord[] = [];
+	for (const fn of pickedFunctions) {
+		const list = others
+			.filter((frame) => frame.functionId === fn)
+			.sort((a, b) => a.seedOrder - b.seedOrder);
+		const pick = list[stableC07Hash(`frame:${target.frameId}:distractor:${fn}`) % list.length] ?? null;
+		if (!pick || !pick.frame.trim()) return null;
+		distractors.push(pick);
+	}
+	const values = [target.frame, ...distractors.map((frame) => frame.frame)];
+	if (new Set(values).size !== 4) return null;
+	const correctIndex = c07OptionSlot(`frame:${target.frameId}:slot`) as 0 | 1 | 2 | 3;
+	const prompt = functionPromptFor(target.functionId);
+	return {
+		itemType: 'frame',
+		kind: 'frame_recognition',
+		c07Id: target.frameId,
+		cardId: null,
+		senseId: target.senseId,
+		structureId: null,
+		itemId: target.itemId,
+		prompt,
+		options: placeC07Options(target.frame, distractors.map((frame) => frame.frame), correctIndex),
+		correctIndex,
+		correctOption: target.frame,
+		example: target.example,
+		explanation: target.note,
+		frame: target.frame,
+		name: null,
+		pattern: null,
+		functionId: target.functionId,
+		functionLabel: prompt,
+		note: target.note,
+		commonError: null,
+		use: target.use,
+		register: target.register,
+		examTarget: target.examTarget
+	};
+}
+
+/** structure_recognition: 4 ejemplos de otro tema; 3 de otras estructuras. */
+function buildC07StructureRecognition(
+	structures: readonly C07StructureRecord[],
+	target: C07StructureRecord
+): C07RecognitionItem | null {
+	if (
+		!target.name.trim() ||
+		!target.pattern.trim() ||
+		target.examples.length === 0 ||
+		target.register.length === 0
+	) {
+		return null;
+	}
+	const others = structures.filter((structure) => structure.structureId !== target.structureId);
+	const picked = deterministicC07Pick(others, 3, `structure:${target.code}:structures`);
+	if (picked.length < 3) return null;
+	const correctExample = chooseC07Example(target.examples, `structure:${target.code}:correct`);
+	if (!correctExample) return null;
+	const used = new Set<string>([correctExample]);
+	const distractorExamples: string[] = [];
+	for (const other of picked) {
+		const example = chooseC07Example(
+			other.examples,
+			`structure:${target.code}:distractor:${other.code}`,
+			used
+		);
+		if (!example) return null;
+		used.add(example);
+		distractorExamples.push(example);
+	}
+	const correctIndex = c07OptionSlot(`structure:${target.code}:slot`) as 0 | 1 | 2 | 3;
+	const prompt = `${target.name}: ${target.pattern}`;
+	return {
+		itemType: 'structure',
+		kind: 'structure_recognition',
+		c07Id: target.code,
+		cardId: null,
+		senseId: null,
+		structureId: target.structureId,
+		itemId: null,
+		prompt,
+		options: placeC07Options(correctExample, distractorExamples, correctIndex),
+		correctIndex,
+		correctOption: correctExample,
+		example: correctExample,
+		explanation: target.commonError,
+		frame: null,
+		name: target.name,
+		pattern: target.pattern,
+		functionId: null,
+		functionLabel: null,
+		note: target.note,
+		commonError: target.commonError,
+		use: [],
+		register: target.register,
+		examTarget: target.examTarget
+	};
 }
 
 export function createContentService(deps: ContentServiceDeps): ContentService {
@@ -1237,6 +1400,131 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}
 	};
 
+	const c07: C07Directory = {
+		async catalog(): Promise<C07Catalog> {
+			const [frames, structures] = await Promise.all([
+				repository.listC07Frames(),
+				repository.listC07Structures()
+			]);
+			return {
+				frames: frames.map(
+					(frame): C07FrameCatalogEntry => ({
+						frameId: frame.frameId,
+						itemId: frame.itemId,
+						senseId: frame.senseId,
+						frame: frame.frame,
+						lemma: frame.frame,
+						functionId: frame.functionId,
+						functionLabel: functionLabelFor(frame.functionId),
+						functionOrder: frame.functionOrder,
+						seedOrder: frame.seedOrder,
+						wave: frame.wave,
+						use: frame.use,
+						register: frame.register,
+						example: frame.example,
+						note: frame.note,
+						detect: frame.detect,
+						structureCode: frame.structureCode,
+						detectVia: frame.detectVia,
+						alsoIn: frame.alsoIn,
+						examTarget: frame.examTarget
+					})
+				),
+				structures: structures.map(
+					(structure): C07StructureCatalogEntry => ({
+						structureId: structure.structureId,
+						code: structure.code,
+						name: structure.name,
+						group: structure.group,
+						seedOrder: structure.seedOrder,
+						layer: structure.layer,
+						checkMode: structure.checkMode,
+						patternId: structure.detectPatternId,
+						detect: structure.detect,
+						pattern: structure.pattern,
+						cefrLevel: structure.cefrLevel,
+						egpRef: structure.egpRef,
+						examples: structure.examples,
+						status: structure.status,
+						register: structure.register,
+						frames: structure.frames,
+						alsoIn: structure.alsoIn,
+						examTarget: structure.examTarget,
+						commonError: structure.commonError,
+						note: structure.note
+					})
+				)
+			};
+		},
+
+		async detectInChapter(learnerId, chapterId): Promise<C07DetectedFrame[] | null> {
+			if (!isUuid(learnerId) || !isUuid(chapterId)) return null;
+			// Solo el dueño: getReadingChapter filtra por learner_id y devuelve el
+			// pasaje únicamente al dueño; si no, null (la ruta responde 404).
+			const chapter = await repository.getReadingChapter(learnerId, chapterId);
+			if (!chapter || chapter.passage === null) return null;
+			const frames = await repository.listC07Frames();
+			const detectors: FrameDetector[] = [];
+			for (const frame of frames) {
+				if (!frame.detect) continue;
+				try {
+					detectors.push({
+						frameId: frame.frameId,
+						functionId: frame.functionId,
+						functionOrder: frame.functionOrder,
+						seedOrder: frame.seedOrder,
+						wave: frame.wave,
+						pattern: new RegExp(frame.detect, 'gi')
+					});
+				} catch {
+					// Un detect no compilable se omite (nunca rompe el capítulo).
+				}
+			}
+			const byId = new Map(frames.map((frame) => [frame.frameId, frame]));
+			const detections = detectFramesInPassage(chapter.passage, detectors);
+			const detected: C07DetectedFrame[] = [];
+			for (const detection of detections) {
+				const frame = byId.get(detection.frameId);
+				if (!frame) continue;
+				detected.push({
+					frameId: frame.frameId,
+					itemId: frame.itemId,
+					senseId: frame.senseId,
+					functionId: frame.functionId,
+					functionLabel: functionLabelFor(frame.functionId),
+					functionOrder: frame.functionOrder,
+					seedOrder: frame.seedOrder,
+					wave: frame.wave,
+					phrase: detection.phrase,
+					match: detection.match,
+					matchedText: detection.matchedText
+				});
+			}
+			return detected;
+		},
+
+		async recognitionItem(input): Promise<C07RecognitionItem | null> {
+			if (!input || typeof input !== 'object') return null;
+			if (input.itemType === 'frame') {
+				const senseId = typeof input.senseId === 'string' ? input.senseId.trim() : '';
+				if (!isUuid(senseId)) return null;
+				const frames = await repository.listC07Frames();
+				const target = frames.find((frame) => frame.senseId === senseId) ?? null;
+				if (!target) return null;
+				return buildC07FrameRecognition(frames, target);
+			}
+			if (input.itemType === 'structure') {
+				const structureId = typeof input.structureId === 'string' ? input.structureId.trim() : '';
+				if (!isUuid(structureId)) return null;
+				const structures = await repository.listC07Structures();
+				const target = structures.find((structure) => structure.structureId === structureId) ?? null;
+				if (!target) return null;
+				return buildC07StructureRecognition(structures, target);
+			}
+			return null;
+		}
+	};
+
 	// H-410 · C-04/evaluación: el pack se lee/valida en la fuente (YAML/JSON
 	// versionado); aquí solo se orquesta y se renderiza el prompt.
 	const evaluation: EvaluationDirectory = {
@@ -1254,5 +1542,6 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			evaluationSource.capturePrompt()
 	};
 
-	return { releases, phave, encounters, notifications, reading, legal, captures, evaluation };
+	return { releases, phave, encounters, notifications, reading, legal, captures, c07, evaluation };
+
 }

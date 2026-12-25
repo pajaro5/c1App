@@ -67,6 +67,12 @@ export type {
 } from './modules/content/domain/content-release';
 export type {
 	CaptureChunkPromptContent,
+	C07Catalog,
+	C07DetectedFrame,
+	C07Directory,
+	C07FrameCatalogEntry,
+	C07RecognitionItem,
+	C07StructureCatalogEntry,
 	ContentReleaseDirectory,
 	EvaluationAnchor,
 	EvaluationCalibrationPack,

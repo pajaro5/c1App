@@ -12,6 +12,7 @@
  */
 import type {
 	GetPracticeActivityInput,
+	PracticeC07Item,
 	PracticeContentGateway,
 	PracticeLearnerGateway,
 	PracticeSchedule,
@@ -30,6 +31,7 @@ import {
 	selectActivityKind,
 	stateMovedUp,
 	validKindsFor,
+	type ActivityExamPart,
 	type ActivityFamily,
 	type ActivityKind,
 	type ActivityView,
@@ -86,6 +88,16 @@ export interface PracticeFeedback {
 	expected: string | null;
 	/** Significado/definición; solo tras enviar. */
 	explanation: string | null;
+	// H-305 · C-07 (solo tras enviar; el feedback PHaVE no los manda).
+	example?: string | null;
+	note?: string | null;
+	commonError?: string | null;
+	use?: string[];
+	register?: string[];
+	name?: string | null;
+	pattern?: string | null;
+	frame?: string | null;
+	itemType?: 'frame' | 'structure';
 	state: MasteryState;
 	movedUp: boolean;
 	duplicate: boolean;
@@ -335,6 +347,79 @@ export function createActivitiesService(deps: ActivitiesServiceDeps): Activities
 		}
 	}
 
+	// -----------------------------------------------------------------------
+	// H-305 · C-07: marco/estructura (MC de reconocimiento, familia recognition)
+	// -----------------------------------------------------------------------
+
+	function c07Exam(item: PracticeC07Item): {
+		examTarget: { examPart: ActivityExamPart; subskills: string[] };
+		examLabel: string;
+	} {
+		const rawPart = item.examTarget?.part;
+		const examPart: ActivityExamPart =
+			rawPart === 'RUE2' ? 'RUE2' : rawPart === 'RUE4' ? 'RUE4' : 'RUE1';
+		const subskills =
+			item.examTarget && item.examTarget.subskills.length > 0
+				? [...item.examTarget.subskills]
+				: ['RUE1.PHRV'];
+		return {
+			examTarget: { examPart, subskills },
+			examLabel: ACTIVITY_META[item.kind].examLabel
+		};
+	}
+
+	/**
+	 * Resuelve si el LearnerItem es C-07 (marco por senseId / estructura por
+	 * structureId) y devuelve el ítem MC armado por content. `null` → no es C-07
+	 * (sigue el camino PHaVE) o C-07 no disponible/no practicable.
+	 */
+	async function resolveC07(schedule: PracticeSchedule): Promise<PracticeC07Item | null> {
+		if (!content.recognitionItem) return null;
+		const itemType = schedule.structureId ? 'structure' : schedule.senseId ? 'frame' : null;
+		if (!itemType) return null;
+		try {
+			const item = await content.recognitionItem({
+				itemType,
+				senseId: itemType === 'frame' ? schedule.senseId : null,
+				structureId: itemType === 'structure' ? (schedule.structureId ?? null) : null
+			});
+			return item ?? null;
+		} catch {
+			return null;
+		}
+	}
+
+	function buildC07Activity(
+		schedule: PracticeSchedule,
+		item: PracticeC07Item,
+		attemptNumber: 1 | 2
+	): ActivityView {
+		const exam = c07Exam(item);
+		return {
+			// El token se construye en getPracticeActivity (necesita kind/state/day).
+			id: '',
+			learnerItemId: schedule.learnerItemId,
+			cardId: null,
+			itemType: item.itemType,
+			c07Id: item.c07Id,
+			kind: item.kind,
+			family: 'recognition',
+			state: schedule.masteryState,
+			attemptNumber,
+			examTarget: exam.examTarget,
+			examLabel: exam.examLabel,
+			// Instrucción exacta de la spec §7.1 (kind-specific); la manda activities.
+			instruction: ACTIVITY_META[item.kind].instruction,
+			prompt: item.prompt,
+			context: null,
+			definition: null,
+			hint: null,
+			chunks: null,
+			options: [...item.options],
+			gaps: null
+		};
+	}
+
 	async function getPracticeActivity(
 		learnerId: string,
 		input: GetPracticeActivityInput
@@ -345,6 +430,36 @@ export function createActivitiesService(deps: ActivitiesServiceDeps): Activities
 		}
 		const schedule = await getScheduleWithLog(learnerId, input.learnerItemId, now);
 		if (!schedule) return { status: 'item_not_found' };
+
+		// H-305 · C-07: marco/estructura en `noticed` (o `recognized` con receptiva
+		// vencida; reconocimiento no sube y no hay producción C-07 en H-305).
+		const c07 = await resolveC07(schedule);
+		if (c07) {
+			if (schedule.masteryState === 'captured') return { status: 'not_practicable' };
+			if (schedule.masteryState !== 'noticed' && schedule.masteryState !== 'recognized') {
+				return { status: 'not_practicable' };
+			}
+			if (input.family && input.family !== 'recognition') return { status: 'not_practicable' };
+			if (input.track === 'productive') return { status: 'not_practicable' };
+			if (!schedule.dueTracks.includes('receptive')) return { status: 'not_practicable' };
+			const day = schedule.localDay || formatLocalDayFallback(now);
+			const token: ActivityToken = {
+				v: 1,
+				li: schedule.learnerItemId,
+				cid: c07.c07Id,
+				k: c07.kind,
+				f: 'recognition',
+				st: schedule.masteryState,
+				day
+			};
+			const turnId = encodeToken(token);
+			const activity = {
+				...buildC07Activity(schedule, c07, input.attemptNumber === 2 ? 2 : 1),
+				id: turnId
+			};
+			return { status: 'ok', activity, turnKey: turnId };
+		}
+
 		const resolved = resolveTurnState(schedule, input);
 		if (!resolved) return { status: 'not_practicable' };
 		if (!resolved.receptiveDue && !resolved.productiveDue) return { status: 'not_practicable' };
@@ -397,6 +512,14 @@ export function createActivitiesService(deps: ActivitiesServiceDeps): Activities
 	): Promise<OfflinePracticeActivityOutcome> {
 		const outcome = await getPracticeActivity(learnerId, input);
 		if (outcome.status !== 'ok') return outcome;
+		// H-305: C-07 es online (sin descriptor offline); no hay ficha C-08.
+		if (
+			outcome.activity.kind === 'frame_recognition' ||
+			outcome.activity.kind === 'structure_recognition' ||
+			outcome.activity.cardId === null
+		) {
+			return { status: 'not_practicable' };
+		}
 		const card = await content.findCardById(outcome.activity.cardId);
 		if (!card) return { status: 'item_not_found' };
 		return {
@@ -445,6 +568,73 @@ export function createActivitiesService(deps: ActivitiesServiceDeps): Activities
 			if (schedule.masteryState === 'captured') {
 				return { status: 'error', error: 'not_practicable' };
 			}
+
+			// H-305 · C-07: califica el índice 0..3 contra el ítem MC de content
+			// (la correcta nunca viaja al cliente) y registra el intento (H-201).
+			if (token.k === 'frame_recognition' || token.k === 'structure_recognition') {
+				const c07 = await resolveC07(schedule);
+				if (!c07 || c07.kind !== token.k || c07.c07Id !== token.cid) {
+					return { status: 'error', error: 'invalid_activity' };
+				}
+				const raw = input.response.trim();
+				if (!/^[0-3]$/.test(raw)) return { status: 'error', error: 'invalid_answer' };
+				const chosen = Number(raw);
+				const correct = chosen === c07.correctIndex;
+				const exam = c07Exam(c07);
+				let recorded: RecordPracticeAttemptResult;
+				try {
+					recorded = await learner.recordAttempt(learnerId, {
+						attemptId: input.attemptId,
+						learnerItemId: schedule.learnerItemId,
+						activityType: token.k,
+						family: 'recognition',
+						examPart: exam.examTarget.examPart,
+						subskillCodes: [...exam.examTarget.subskills],
+						response: raw,
+						result: {
+							correct,
+							latencyMs,
+							hintsUsed,
+							secondAttempt: attemptNumber === 2,
+							minorErrorAccepted: false
+						},
+						occurredAt
+					});
+				} catch (error) {
+					const mapped = mapLearnerError(error);
+					if (mapped === 'unknown') {
+						log('[activities] no se pudo registrar el intento C-07 de práctica');
+					}
+					return { status: 'error', error: mapped };
+				}
+				const feedbackCorrect = recorded.grade ? recorded.grade !== 'again' : correct;
+				const outcome = recorded.grade ?? (correct ? 'good' : 'again');
+				return {
+					status: 'ok',
+					activityId,
+					attemptId: input.attemptId,
+					feedback: {
+						correct: feedbackCorrect,
+						outcome,
+						expected: c07.correctOption,
+						explanation: c07.explanation,
+						example: c07.example,
+						note: c07.note,
+						commonError: c07.commonError,
+						use: [...c07.use],
+						register: [...c07.register],
+						name: c07.name,
+						pattern: c07.pattern,
+						frame: c07.frame,
+						itemType: c07.itemType,
+						state: recorded.stateAfter,
+						movedUp: stateMovedUp(recorded.stateBefore, recorded.stateAfter),
+						duplicate: recorded.duplicate
+					},
+					item: recorded.item
+				};
+			}
+
 			const card = schedule.senseId
 				? await content.findCardBySenseId(schedule.senseId)
 				: null;
@@ -548,8 +738,9 @@ export function createActivitiesService(deps: ActivitiesServiceDeps): Activities
 				now
 			});
 			if (outcome.status !== 'ok') continue;
-			const card = await content.findCardById(outcome.activity.cardId);
-			const verb = card?.form ?? outcome.activity.cardId;
+			const cardId = outcome.activity.cardId;
+			const card = cardId ? await content.findCardById(cardId) : null;
+			const verb = card?.form ?? cardId ?? outcome.activity.kind;
 			views.push({ view: outcome.activity, verb });
 			previousKind = outcome.activity.kind;
 		}
