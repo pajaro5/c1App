@@ -48,10 +48,12 @@
     /**
      * #233 · Panel lateral de 20rem para actividades (sin sidebar, tarjeta de
      * actividad de 40rem) y Reader (con sidebar). En ≥64rem va a la derecha de
-     * `main`; en <64rem queda debajo (el contenido de la actividad sigue en
-     * `main`). Nunca debe contener pistas ni respuestas.
+     * `main`; en <64rem queda encima de `main` (cabecera) salvo `railAfter`.
+     * Nunca debe contener pistas ni respuestas.
      */
     rail?: Snippet;
+    /** En <64rem el rail va debajo de main (Reader: "panel debajo"). */
+    railAfter?: boolean;
   }
 
   let {
@@ -64,11 +66,31 @@
     bottomNav,
     sidebar,
     band,
-    rail
+    rail,
+    railAfter = false
   }: Props = $props();
 
+  // #233 · El menú lateral del aprendiz solo existe en ≥64rem: se monta bajo
+  // demanda con matchMedia (en móvil/tablet no queda en el DOM ni cuenta para
+  // el orden de tabulación). Admin/tutor conservan su sidebar en todos los
+  // tamaños (en <64rem pasa a fila superior).
+  const DESKTOP_QUERY = '(min-width: 64rem)';
+  let isDesktop = $state(false);
+
+  $effect(() => {
+    if (typeof window === 'undefined') return;
+    const media = window.matchMedia(DESKTOP_QUERY);
+    const update = () => {
+      isDesktop = media.matches;
+    };
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  });
+
   const hasSidebar = $derived(
-    Boolean(sidebar) && (variant === 'tutor' || variant === 'admin' || variant === 'learner')
+    Boolean(sidebar) &&
+      (variant === 'tutor' || variant === 'admin' || (variant === 'learner' && isDesktop))
   );
   const hasBottomNav = $derived(Boolean(bottomNav) && variant === 'learner');
 </script>
@@ -76,7 +98,7 @@
 <a class="skip-link" href="#main-content">{copy.app.skipToContent}</a>
 
 <div
-  class={`shell shell--${variant} shell--wide-${wide}${hasSidebar ? ' shell--has-sidebar' : ''}${topbar ? ' shell--has-topbar' : ''}${band ? ' shell--has-band' : ''}${rail ? ' shell--has-rail' : ''}`}
+  class={`shell shell--${variant} shell--wide-${wide}${hasSidebar ? ' shell--has-sidebar' : ''}${topbar ? ' shell--has-topbar' : ''}${band ? ' shell--has-band' : ''}${rail ? ' shell--has-rail' : ''}${railAfter ? ' shell--rail-after' : ''}`}
 >
   {#if band}
     <aside class="shell__band">{@render band()}</aside>
@@ -483,6 +505,14 @@
 
   .shell--has-rail .shell__main {
     order: 2;
+  }
+
+  .shell--rail-after .shell__rail {
+    order: 3;
+  }
+
+  .shell--rail-after .shell__main {
+    order: 1;
   }
 
   @media (min-width: 64rem) {

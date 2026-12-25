@@ -55,6 +55,7 @@
     gap: var(--space-1);
     min-inline-size: 0;
     inline-size: 100%;
+    min-block-size: 100%;
   }
 
   .admin-nav__brand {
@@ -124,6 +125,7 @@
      propia sidebar, nunca en la página. */
   @media (max-width: 63.99rem) {
     .admin-nav {
+      min-block-size: 0;
       flex-direction: row;
       flex-wrap: wrap;
       align-items: center;

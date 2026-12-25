@@ -22,7 +22,7 @@
       key: 'read',
       label: copy.nav.read,
       href: `${resolve('/app')}#reading-now`,
-      match: (path: string) => path === '/app'
+      match: (path: string) => path === '/app' || path.startsWith('/app/read')
     },
     {
       key: 'practice',
