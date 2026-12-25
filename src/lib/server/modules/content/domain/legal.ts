@@ -297,13 +297,26 @@ function escapeHtml(value: string): string {
 
 /**
  * Documento HTML autónomo y sin scripts para la versión legal (o el aviso EN)
- * en `GET /legal/...`. Sin CSS inline ni recursos externos (compatible con la
- * CSP de la app); el contenido se escapa.
+ * en `GET /legal/...`. Sin CSS inline ni recursos externos: la hoja externa
+ * `/legal.css` (mismo origen) es la única; el contenido se escapa.
+ *
+ * H-306b · estructura: header (volver + h1 + borrador) → nav TOC generada de
+ * los h2 con ids `legal-section-N` → body con secciones → footer con la
+ * versión. Los `<h1>`, `<h2>` y `<strong>` de contenido se mantienen exactos
+ * para no romper los tests de content; los ids de ancla viven en cada
+ * `<section id="legal-section-N">` y el TOC enlaza a `#legal-section-N`.
  */
 export function renderLegalHtmlDocument(
 	doc: ParsedLegalDocument,
-	language: 'en' | 'es'
+	language: 'en' | 'es',
+	options: { documentId?: string } = {}
 ): string {
+	const labels =
+		language === 'es'
+			? { back: 'C1 Advanced', tocAria: 'Contenido', tocTitle: 'Contenido' }
+			: { back: 'C1 Advanced', tocAria: 'Contents', tocTitle: 'Contents' };
+	const tocLabel = (heading: string, index: number): string =>
+		/^\d+[.)]\s/.test(heading) ? heading : `${index + 1}. ${heading}`;
 	const parts: string[] = [
 		'<!doctype html>',
 		`<html lang="${language}">`,
@@ -311,19 +324,44 @@ export function renderLegalHtmlDocument(
 		'<meta charset="utf-8">',
 		'<meta name="viewport" content="width=device-width, initial-scale=1">',
 		`<title>${escapeHtml(doc.title)}</title>`,
+		'<link rel="stylesheet" href="/legal.css">',
 		'</head>',
 		'<body>',
-		'<main>',
+		'<main class="legal" id="legal">',
+		'<div class="legal__wrap" id="legal-wrap">',
+		'<header class="legal__header" id="legal-header">',
+		`<a class="legal__back" id="legal-back" href="/"><span aria-hidden="true">←</span> ${labels.back}</a>`,
 		`<h1>${escapeHtml(doc.title)}</h1>`
 	];
 	if (doc.draftLine) {
-		parts.push(`<p><strong>${escapeHtml(doc.draftLine)}</strong></p>`);
+		parts.push(`<p class="legal__draft"><strong>${escapeHtml(doc.draftLine)}</strong></p>`);
 	}
+	parts.push('</header>');
+	parts.push(
+		`<nav class="legal__toc" id="legal-toc" aria-label="${labels.tocAria}">`,
+		`<h2 class="legal__toc-title">${labels.tocTitle}</h2>`,
+		'<ol>'
+	);
+	doc.sections.forEach((section, index) => {
+		parts.push(
+			`<li><a href="#legal-section-${index + 1}">${escapeHtml(tocLabel(section.heading, index))}</a></li>`
+		);
+	});
+	parts.push('</ol>', '</nav>', '<div class="legal__body" id="legal-body">');
 	for (const paragraph of doc.intro) parts.push(`<p>${escapeHtml(paragraph)}</p>`);
-	for (const section of doc.sections) {
-		parts.push(`<h2>${escapeHtml(section.heading)}</h2>`);
+	doc.sections.forEach((section, index) => {
+		parts.push(
+			`<section class="legal__section" id="legal-section-${index + 1}">`,
+			`<h2>${escapeHtml(section.heading)}</h2>`
+		);
 		for (const paragraph of section.paragraphs) parts.push(`<p>${escapeHtml(paragraph)}</p>`);
+		parts.push('</section>');
+	});
+	if (options.documentId) {
+		parts.push(
+			`<footer class="legal__footer" id="legal-footer"><p>${escapeHtml(options.documentId)}</p></footer>`
+		);
 	}
-	parts.push('</main>', '</body>', '</html>');
+	parts.push('</div>', '</div>', '</main>', '</body>', '</html>');
 	return `${parts.join('\n')}\n`;
 }

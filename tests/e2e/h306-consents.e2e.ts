@@ -159,12 +159,17 @@ async function maybeScreenshot(page: Page, name: string): Promise<void> {
 }
 
 /**
- * Stopgap H-306 (lead): `/consent/privacy` y `/consent/llm` usan
- * `AppShell variant="auth" wide="reading"` → `main` de 40rem (640 px) a
- * ≥1024 px; en móvil/tablet conserva el ancho de auth (416 px a 768).
+ * H-306b (task-72): `/consent/privacy` usa `focus`+`wide="wide"` (shell 72rem):
+ * `#privacy-main` 40rem (640) + `#privacy-aside` 18rem (288) + gap 32 dentro de
+ * `#privacy-layout` 60rem (960). `/consent/llm` usa `focus`+`wide="reading"`:
+ * `main#main-content` 40rem (640). En 768 la privacidad apila en una columna
+ * (640) y en 390 ocupa el ancho del viewport (sin overflow horizontal).
+ *
+ * `h306b-desktop.e2e.ts` mide además layout/aside/TOC/sticky; aquí se conserva
+ * la comprobación mínima de ancho de la columna de lectura.
  */
-async function mainWidth(page: Page): Promise<number> {
-  const box = await page.locator('main').boundingBox();
+async function widthOf(page: Page, selector: string): Promise<number> {
+  const box = await page.locator(selector).boundingBox();
   return box?.width ?? 0;
 }
 
@@ -241,13 +246,25 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
         await expectNoAxeViolations(pageA, `/consent/privacy (sin marcar) @${width}`);
       }
       await setViewport(pageA, 1280);
-      const privacyWidth1280 = await mainWidth(pageA);
-      expect(privacyWidth1280, 'main 640px a 1280 (wide="reading")').toBeGreaterThanOrEqual(630);
+      const privacyWidth1280 = await widthOf(pageA, '#privacy-main');
+      expect(privacyWidth1280, 'privacy main 640px a 1280').toBeGreaterThanOrEqual(630);
       expect(privacyWidth1280).toBeLessThanOrEqual(650);
+      const privacyLayout1280 = await widthOf(pageA, '#privacy-layout');
+      expect(privacyLayout1280, 'privacy layout 960px (60rem) a 1280').toBeGreaterThanOrEqual(950);
+      expect(privacyLayout1280).toBeLessThanOrEqual(970);
+      const privacyAside1280 = await widthOf(pageA, '#privacy-aside');
+      expect(privacyAside1280, 'privacy aside 288px (18rem) a 1280').toBeGreaterThanOrEqual(280);
+      expect(privacyAside1280).toBeLessThanOrEqual(296);
       await setViewport(pageA, 1920);
-      const privacyWidth1920 = await mainWidth(pageA);
-      expect(privacyWidth1920, 'main 640px a 1920 (wide="reading")').toBeGreaterThanOrEqual(630);
+      const privacyWidth1920 = await widthOf(pageA, '#privacy-main');
+      expect(privacyWidth1920, 'privacy main 640px a 1920').toBeGreaterThanOrEqual(630);
       expect(privacyWidth1920).toBeLessThanOrEqual(650);
+      const privacyLayout1920 = await widthOf(pageA, '#privacy-layout');
+      expect(privacyLayout1920, 'privacy layout 960px (60rem) a 1920').toBeGreaterThanOrEqual(950);
+      expect(privacyLayout1920).toBeLessThanOrEqual(970);
+      const privacyAside1920 = await widthOf(pageA, '#privacy-aside');
+      expect(privacyAside1920, 'privacy aside 288px (18rem) a 1920').toBeGreaterThanOrEqual(280);
+      expect(privacyAside1920).toBeLessThanOrEqual(296);
       await setViewport(pageA, 1280);
       await maybeScreenshot(pageA, 'h306-consent-privacy-1280.png');
 
@@ -353,7 +370,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(rowsA, 'A: fila nueva tras cuenta sin aviso').toHaveLength(1);
       expect(rowsA[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v2' });
 
-      // --- Versión antigua aceptada (v1, registro) → se vuelve a pedir; fila vieja intacta + nueva v2 ---
+      // --- Versión antigua aceptada (v0) → se vuelve a pedir; fila vieja intacta + nueva ---
       await deletePrivacyNoticeForEmail(emailA);
       const oldGrantedAt = new Date(Date.now() - 36 * 3600_000);
       const oldId = await insertConsentFixture(emailA, {
@@ -364,7 +381,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       await pageA.goto('/app');
       await expect(pageA).toHaveURL(/\/consent\/privacy$/);
       await expectPrivacyGate(pageA);
-      expect(await acceptPrivacyNoticeIfRequired(pageA), 'A acepta v2').toBe(true);
+      expect(await acceptPrivacyNoticeIfRequired(pageA), 'A acepta v1').toBe(true);
       await expect(pageA).toHaveURL(/\/app$/);
       rowsA = await fetchConsentsForEmail(emailA);
       const oldRow = rowsA.find((row) => row.id === oldId);
@@ -563,12 +580,12 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
         await expectNoAxeViolations(pageA, `/consent/llm @${width}`);
       }
       await setViewport(pageA, 1280);
-      const llmWidth1280 = await mainWidth(pageA);
-      expect(llmWidth1280, 'main 640px a 1280 (wide="reading")').toBeGreaterThanOrEqual(630);
+      const llmWidth1280 = await widthOf(pageA, 'main#main-content');
+      expect(llmWidth1280, 'LLM main 640px a 1280 (wide="reading")').toBeGreaterThanOrEqual(630);
       expect(llmWidth1280).toBeLessThanOrEqual(650);
       await setViewport(pageA, 1920);
-      const llmWidth1920 = await mainWidth(pageA);
-      expect(llmWidth1920, 'main 640px a 1920 (wide="reading")').toBeGreaterThanOrEqual(630);
+      const llmWidth1920 = await widthOf(pageA, 'main#main-content');
+      expect(llmWidth1920, 'LLM main 640px a 1920 (wide="reading")').toBeGreaterThanOrEqual(630);
       expect(llmWidth1920).toBeLessThanOrEqual(650);
       await setViewport(pageA, 1280);
       await maybeScreenshot(pageA, 'h306-consent-llm-1280.png');

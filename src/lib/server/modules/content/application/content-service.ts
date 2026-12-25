@@ -568,12 +568,14 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			const documentVersion = language === 'es' ? documentId.slice(0, -3) : documentId;
 			const docs = await legalSource.readPrivacyNotice(documentVersion);
 			if (!docs) return null;
+			// #231 + H-306b: el id resuelve versión (v2 vigente o v1 registro) y
+			// el render H-306b añade TOC/footer/legal.css con el documentId real.
 			const document = language === 'es' ? docs.spanish : docs.english;
 			return {
 				documentId,
 				language,
 				title: document.title,
-				html: renderLegalHtmlDocument(document, language)
+				html: renderLegalHtmlDocument(document, language, { documentId })
 			};
 		}
 	};

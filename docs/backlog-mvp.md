@@ -782,7 +782,7 @@ Escenario: Tope de voz
 
 **H-411 · Evaluar producción con rúbrica (asíncrono)** · L
 Como estudiante, quiero bandas por criterio con evidencia citada de mi texto, para saber qué hice bien y qué mejorar.
-- CU: CU-16 · ADR-004, ADR-020 · Spec: `docs/specs/evaluacion.md` (v0.8.25) · `ExamTarget`: Writing · Dependencias: H-410, C-04
+- CU: CU-16 · ADR-004, ADR-041 · Spec: `docs/specs/evaluacion.md` (v0.8.45) · `ExamTarget`: Writing · Dependencias: H-410, C-04
 ```gherkin
 Escenario: Respuesta inválida
   Dado que el LLM devuelve un JSON que no cumple el esquema dos veces
@@ -807,7 +807,20 @@ Escenario: Autoevaluarse antes de ver (evaluacion.md §7, v0.8.43)
   Cuando el estudiante la abre
   Entonces elige su banda por criterio antes de ver las de la IA
   Y después ve las dos al lado
+
+Escenario: Dos corridas y media redondeada (evaluacion.md §4, v0.8.44)
+  Dado que las dos corridas difieren en 1 banda o menos en todos los criterios
+  Cuando se calcula la banda final
+  Entonces es la media redondeada hacia abajo
+  Y la evaluación no se marca "Low confidence" por dispersión
+
+Escenario: Tercera corrida y baja confianza (tutor-ia.md §5, v0.8.44)
+  Dado que las dos corridas difieren en 2 o más bandas en un criterio
+  Cuando se evalúa
+  Entonces se hace una tercera corrida y la banda final es la mediana de las tres
+  Y si las tres siguen dispersas, la evaluación se marca "Low confidence" y cuenta con σ 15
 ```
+- **Notas (v0.8.44, ADR-041):** la evaluación IA es definitiva y no espera a ningún tutor; no se reactiva `ADR-020` ni "el tutor manda". La confianza baja viene de la dispersión entre corridas o de una calibración no aprobada (`tutor-ia.md` §5, `evaluacion.md` §6.2). El panel IA (RN-93, CU-25a) es la vía de impugnación de H-613, no una revisión automática de CU-16.
 
 **H-401 · Bloque 2: etapa 2 y Listening** · M
 Como estudiante, quiero hacer la etapa 2 de mi nivel y dos extractos de Listening, para afinar mi punto de partida.
