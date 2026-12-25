@@ -43,7 +43,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { z } from 'zod';
-import { PRIVACY_NOTICE_DOCUMENT_VERSION } from '../../../../shared/legal';
+import {
+	PRIVACY_NOTICE_DOCUMENT_VERSION,
+	PRIVACY_NOTICE_DOCUMENT_VERSIONS
+} from '../../../../shared/legal';
 import { normalizeAnswerForComparison } from '../domain/answers';
 import { encounterCardSchema, type EncounterYamlCard } from './encounter-schema';
 import { encounterAudioKey } from '../domain/encounter-audio';
@@ -2947,14 +2950,16 @@ function displayPath(absolute: string, displayRoot: string): string {
 }
 
 /**
- * H-306 · Valida los textos legales versionados de `content/legal`: aviso de
- * privacidad EN sencillo (`privacy-notice-v1.md`) y su versión legal ES
- * (`privacy-notice-v1.es.md`). Exige ambos, la versión vigente
- * (`PRIVACY_NOTICE_DOCUMENT_VERSION`), la línea de borrador (no es asesoría
- * legal ni está aprobado), los temas de privacidad §3 y la auditoría
- * R-01/R-02 (IA definitiva, sin tutor humano, sin `llm_transfer` no hay
- * evaluación IA), y rechaza afirmaciones viejas de tutor humano. Los mensajes
- * no vuelcan el texto. Si `legal/` no existe se omite (fixtures de content).
+ * H-306 / #231 · Valida los textos legales versionados de `content/legal`:
+ * **v1 (registro histórico) y v2 (vigente)**, cada uno en EN sencillo
+ * (`<versión>.md`) y ES legal (`<versión>.es.md`). Exige los 4 archivos, la
+ * línea de borrador (no es asesoría legal ni está aprobado), los temas de
+ * privacidad §3 y la auditoría R-01/R-02 (IA definitiva, sin tutor humano, sin
+ * `llm_transfer` no hay evaluación IA), y rechaza afirmaciones viejas de tutor
+ * humano. Un `privacy-notice-vN` no registrado en
+ * `PRIVACY_NOTICE_DOCUMENT_VERSIONS` falla (una versión nueva requiere código
+ * + validación + registro). Los mensajes no vuelcan el texto. Si `legal/` no
+ * existe se omite (fixtures de content).
  */
 function validateLegalDir(params: {
 	legalDir: string;
@@ -2964,12 +2969,13 @@ function validateLegalDir(params: {
 	const { legalDir, displayFile, errors } = params;
 	if (!fs.existsSync(legalDir)) return [];
 	const filesChecked: string[] = [];
-	const expected: Array<{ name: string; kind: 'en' | 'es' }> = [
-		{ name: `${PRIVACY_NOTICE_DOCUMENT_VERSION}.md`, kind: 'en' },
-		{ name: `${PRIVACY_NOTICE_DOCUMENT_VERSION}.es.md`, kind: 'es' }
-	];
+	const expected: Array<{ name: string; kind: 'en' | 'es'; version: string }> = [];
+	for (const version of PRIVACY_NOTICE_DOCUMENT_VERSIONS) {
+		expected.push({ name: `${version}.md`, kind: 'en', version });
+		expected.push({ name: `${version}.es.md`, kind: 'es', version });
+	}
 	const known = new Set(expected.map((entry) => entry.name));
-	for (const { name, kind } of expected) {
+	for (const { name, kind, version } of expected) {
 		const absolute = path.join(legalDir, name);
 		const file = displayFile(name);
 		if (!fs.existsSync(absolute)) {
@@ -2985,7 +2991,11 @@ function validateLegalDir(params: {
 		}
 		filesChecked.push(file);
 		for (const message of validatePrivacyNoticeDocument(kind, text)) {
-			errors.push({ file, itemId: null, message });
+			errors.push({
+				file,
+				itemId: null,
+				message: `${message} (${version}${version === PRIVACY_NOTICE_DOCUMENT_VERSION ? ', current' : ', historical record'})`
+			});
 		}
 	}
 	for (const entry of fs.readdirSync(legalDir).sort()) {
@@ -2993,7 +3003,7 @@ function validateLegalDir(params: {
 		errors.push({
 			file: displayFile(entry),
 			itemId: null,
-			message: `no validation schema for this legal file (expected ${PRIVACY_NOTICE_DOCUMENT_VERSION}.md and ${PRIVACY_NOTICE_DOCUMENT_VERSION}.es.md; a new version needs code + validation)`
+			message: `no validation schema for this legal file (expected ${PRIVACY_NOTICE_DOCUMENT_VERSIONS.map((version) => `${version}.md/${version}.es.md`).join(' and ')}; a new version needs code + validation + registration)`
 		});
 	}
 	return filesChecked;

@@ -554,12 +554,14 @@ export interface ReadingDirectory {
 
 /**
  * Fuente de los textos legales (infrastructure/legal.ts): lee y parsea
- * `content/legal/privacy-notice-v1.md` (EN sencillo) y `.es.md` (legal ES).
- * Devuelve `null` si falta/cualquiera no se puede leer (el servicio decide:
- * `privacyNotice()` lanza; `page()` devuelve null → 404).
+ * `content/legal/<versión>.md` (EN sencillo) y `.es.md` (legal ES). La versión
+ * por defecto es la vigente (`PRIVACY_NOTICE_DOCUMENT_VERSION` = v2); se pueden
+ * pedir versiones históricas registradas (`privacy-notice-v1`) para servirlas
+ * como registro. Devuelve `null` si falta/no se puede leer o la versión no está
+ * registrada (el servicio decide: `privacyNotice()` lanza; `page()` → 404).
  */
 export interface LegalDocumentSource {
-	readPrivacyNotice(): Promise<{
+	readPrivacyNotice(documentVersion?: string): Promise<{
 		english: ParsedLegalDocument;
 		spanish: ParsedLegalDocument;
 	} | null>;
@@ -600,7 +602,10 @@ export interface PrivacyNotice {
 	pdfUrl: string | null;
 }
 
-/** Página HTML de un documento legal servible (`/legal/privacy-notice-v1[.es]`). */
+/**
+ * Página HTML de un documento legal servible: v2 vigente y v1 como registro
+ * histórico (`/legal/privacy-notice-v1[.es]` y `/legal/privacy-notice-v2[.es]`).
+ */
 export interface LegalPage {
 	documentId: string;
 	language: 'en' | 'es';
@@ -610,15 +615,17 @@ export interface LegalPage {
 
 export interface LegalDirectory {
 	/**
-	 * Aviso vigente (EN + enlace ES). Lanza `LegalDocumentError` si los textos
-	 * no están disponibles; el contenido va en la imagen y `content:validate`
-	 * los valida. Auth puede usar `PRIVACY_NOTICE_DOCUMENT_VERSION` como
-	 * fallback de versión si esto fallara.
+	 * Aviso **vigente** (v2: EN + enlace ES). Lanza `LegalDocumentError` si los
+	 * textos no están disponibles; el contenido va en la imagen y
+	 * `content:validate` los valida. Auth puede usar
+	 * `PRIVACY_NOTICE_DOCUMENT_VERSION` como fallback de versión si esto fallara.
+	 * El registro histórico v1 solo se sirve con `page()`.
 	 */
 	privacyNotice(): Promise<PrivacyNotice>;
 	/**
-	 * Página HTML de la versión legal ES (`privacy-notice-v1.es`) o del aviso EN
-	 * (`privacy-notice-v1`); null para cualquier otro id (404). Público.
+	 * Página HTML de la versión legal ES o del aviso EN: ids de
+	 * `LEGAL_PAGE_DOCUMENTS` (v2 vigente + v1 registro); null para cualquier
+	 * otro id (404). Público, sin scripts ni inline.
 	 */
 	page(documentId: string): Promise<LegalPage | null>;
 }
