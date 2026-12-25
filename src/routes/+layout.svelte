@@ -18,7 +18,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <!-- H-205 PR1 · PWA instalable (manifest/iconos los sirve infra en /static). -->
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#0f6e6e" />
+  <meta name="theme-color" content="#0060c4" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 </svelte:head>
 

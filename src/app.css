@@ -12,19 +12,44 @@
   /* ------------------------------------------------------------------------
      Color (design-system §2.1)
      ------------------------------------------------------------------------ */
-  --color-text: #16181d;
+  --color-text: #323338;
   --color-text-muted: #555b66;
   --color-bg: #ffffff;
-  --color-surface-alt: #f6f7f8;
-  --color-primary: #0f6e6e;
-  --color-primary-strong: #0a4f4f;
-  --color-primary-soft: #e2f1f1;
+  --color-surface-alt: #eceff8;
+  --color-primary: #0060c4;
+  --color-primary-strong: #00478f;
+  --color-primary-soft: #e6f1fd;
   --color-exam: #8a4500;
   --color-exam-soft: #fdf0e1;
-  --color-border: #e3e6ea;
+  --color-border: #e1e4ee;
   --color-border-control: #767e89;
   --color-danger: #b3261e;
   --color-success: #1e6b3a;
+
+  /* Color por destreza (design-system v0.3 §2.1): el mismo color en tarjetas,
+     barras, gráficos y plan; el nombre de la destreza va siempre escrito.
+     `-soft` es fondo, `-strong` barra/texto sobre blanco, `-on` texto encima
+     del relleno. Todas las combinaciones cumplen 4,5:1. */
+  --skill-reading: #0060c4;
+  --skill-reading-on: #ffffff;
+  --skill-reading-strong: #0060c4;
+  --skill-reading-soft: #e6f1fd;
+  --skill-uoe: #fdab3d;
+  --skill-uoe-on: #3a2400;
+  --skill-uoe-strong: #9a5b00;
+  --skill-uoe-soft: #fff1dd;
+  --skill-writing: #7a3db8;
+  --skill-writing-on: #ffffff;
+  --skill-writing-strong: #7a3db8;
+  --skill-writing-soft: #f2e9fb;
+  --skill-listening: #00c875;
+  --skill-listening-on: #00331e;
+  --skill-listening-strong: #007a49;
+  --skill-listening-soft: #ddf7eb;
+  --skill-speaking: #c22f47;
+  --skill-speaking-on: #ffffff;
+  --skill-speaking-strong: #c22f47;
+  --skill-speaking-soft: #fce8eb;
 
   /* ------------------------------------------------------------------------
      Tipografía (design-system §2.2). Tamaños en rem: respetan el texto del
@@ -112,8 +137,10 @@
      Breakpoints (CSS no permite var() en @media): 48rem = tablet, 64rem = escritorio.
      - Móvil (<48rem): aprendiz y evaluación en columna de --auth-max.
      - Tablet (48–63.99rem): columna de --content-max.
-     - Escritorio (≥64rem): --wide-max (hub), --form-max (perfil), --account-max
-       (Account) o --content-max (lectura de vocab).
+     - Escritorio (≥64rem): la política v0.3 (§4.4) manda: --wide-max (hub /
+       consentimiento), --form-max (perfil), --account-max (Account),
+       --dashboard-max (shell del aprendiz con menú lateral: 14 + 4 + 62 rem),
+       --admin-content-max (contenido de admin: 64 rem) o --content-max (lectura).
      SignIn y check-email se quedan en --auth-max a propósito en todos los tamaños.
      ------------------------------------------------------------------------ */
   --layout-max: 80rem; /* 1280 px · web tutor/admin */
@@ -121,6 +148,10 @@
   --account-max: 64rem; /* Account en escritorio (2 columnas) */
   --form-max: 56rem; /* perfil en escritorio (2 columnas) */
   --content-max: 40rem; /* columna de lectura / aprendiz */
+  --dashboard-max: 80rem; /* v0.3 · shell aprendiz con menú lateral (14+4+62) */
+  --admin-content-max: 64rem; /* v0.3 · contenido de admin (sidebar 16 + 4 + 64) */
+  --sidebar-learner: 14rem; /* v0.3 · menú lateral del aprendiz (≥64 rem) */
+  --rail-width: 20rem; /* v0.3 · panel lateral de Today/Reader */
   --toc-width: 18rem; /* H-306b · TOC sticky de privacidad en escritorio */
   --auth-max: 26rem; /* 416 px · SignIn/check-email y columna móvil */
   --sidebar-width: 16rem;
@@ -291,6 +322,55 @@ samp {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-min);
+}
+
+.auth-band__brand {
+  color: var(--color-bg);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-tight);
+}
+
+/* ==========================================================================
+   Tono por destreza (design-system v0.3 §2.1). Los componentes aplican
+   `tone-reading` / `tone-uoe` / `tone-writing` / `tone-listening` /
+   `tone-speaking` y consumen estas variables; el nombre de la destreza va
+   siempre escrito y el color nunca es la única señal.
+   ========================================================================== */
+
+.tone-reading {
+  --skill-accent: var(--skill-reading);
+  --skill-accent-strong: var(--skill-reading-strong);
+  --skill-soft: var(--skill-reading-soft);
+  --skill-on: var(--skill-reading-on);
+}
+
+.tone-uoe {
+  --skill-accent: var(--skill-uoe);
+  --skill-accent-strong: var(--skill-uoe-strong);
+  --skill-soft: var(--skill-uoe-soft);
+  --skill-on: var(--skill-uoe-on);
+}
+
+.tone-writing {
+  --skill-accent: var(--skill-writing);
+  --skill-accent-strong: var(--skill-writing-strong);
+  --skill-soft: var(--skill-writing-soft);
+  --skill-on: var(--skill-writing-on);
+}
+
+.tone-listening {
+  --skill-accent: var(--skill-listening);
+  --skill-accent-strong: var(--skill-listening-strong);
+  --skill-soft: var(--skill-listening-soft);
+  --skill-on: var(--skill-listening-on);
+}
+
+.tone-speaking {
+  --skill-accent: var(--skill-speaking);
+  --skill-accent-strong: var(--skill-speaking-strong);
+  --skill-soft: var(--skill-speaking-soft);
+  --skill-on: var(--skill-speaking-on);
 }
 
 /* ==========================================================================

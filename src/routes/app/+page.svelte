@@ -3,6 +3,7 @@
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import ExamTag from '$lib/components/ui/ExamTag.svelte';
+  import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import Link from '$lib/components/ui/Link.svelte';
   import LinkButton from '$lib/components/ui/LinkButton.svelte';
   import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
@@ -84,7 +85,16 @@
   <title>Find your starting point · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="focus" wide="wide">
+<!-- #233 · Con el bloque 1 completo el hub es una página del aprendiz con
+     menú lateral; antes de completarlo se queda en `focus` sin navegación
+     (primera vez, §4.1). La sidebar solo se pinta en ≥64rem. -->
+<AppShell
+  variant={completedBlocks >= 1 ? 'learner' : 'focus'}
+  wide={completedBlocks >= 1 ? 'dashboard' : 'wide'}
+>
+  {#snippet sidebar()}
+    <LearnerSidebar />
+  {/snippet}
   {#snippet topbarEnd()}
     <Link href={resolve('/account')} standalone>{copy.placement.start.accountLink}</Link>
   {/snippet}

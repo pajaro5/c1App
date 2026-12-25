@@ -4,6 +4,7 @@
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Button from '$lib/components/ui/Button.svelte';
+  import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import TextField from '$lib/components/ui/TextField.svelte';
   import { validateCaptureDraft } from '$lib/client/captures-core';
   import { createOfflineCapture, listChapterCaptures } from '$lib/client/db';
@@ -310,7 +311,58 @@
   <meta name="robots" content="noindex" />
 </svelte:head>
 
-<AppShell variant="learner">
+{#snippet readerSidebar()}
+  <LearnerSidebar />
+{/snippet}
+
+{#snippet readerRail()}
+  <div class="reader-rail" id="reader-rail">
+      <section class="reader__captures" aria-labelledby="reader-captures-title">
+        <header class="reader__captures-head">
+          <h2 class="reader__h2" id="reader-captures-title">{readerCopy.capturesTitle}</h2>
+          {#if hasChunks}
+            <span class="reader__count">{captureCountLabel}</span>
+          {/if}
+        </header>
+        {#if captures.length > 0}
+          <ul class="reader__capture-list" id="reader-captures">
+            {#each captures as capture (capture.id)}
+              <li
+                class="reader-capture"
+                id={`reader-capture-${capture.id}`}
+                data-capture-id={capture.id}
+                data-status={isSynced(capture) ? 'synced' : 'pending'}
+                data-capture-status={capture.status}
+              >
+                <div class="reader-capture__row">
+                  <span class="reader-capture__word">{capture.selection}</span>
+                  <span class="reader-capture__badge">
+                    {isSynced(capture) ? readerCopy.statusSynced : readerCopy.statusPending}
+                  </span>
+                </div>
+                {#if capture.gloss}
+                  <p class="reader-capture__gloss">{capture.gloss}</p>
+                {:else}
+                  <p class="reader-capture__pending">{readerCopy.pendingGloss}</p>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        {:else if capturesLoaded}
+          <p class="reader__empty" id="reader-captures-empty">{readerCopy.capturesEmpty}</p>
+        {/if}
+      </section>
+  </div>
+{/snippet}
+
+<AppShell
+  variant="learner"
+  wide="dashboard"
+  sidebar={readerSidebar}
+  rail={readerRail}
+  railAfter
+  railLabel={readerCopy.capturesTitle}
+>
   <div class="reader" id="reader">
     <header class="reader__intro">
       <a class="reader__back" id="reader-back" href={resolve('/app')} aria-label={readerCopy.backAria}>
@@ -445,43 +497,6 @@
         <Alert tone="info">{readerCopy.rejectedNotice}</Alert>
       </div>
     {/if}
-
-    <section class="reader__captures" aria-labelledby="reader-captures-title">
-      <header class="reader__captures-head">
-        <h2 class="reader__h2" id="reader-captures-title">{readerCopy.capturesTitle}</h2>
-        {#if hasChunks}
-          <span class="reader__count">{captureCountLabel}</span>
-        {/if}
-      </header>
-      {#if captures.length > 0}
-        <ul class="reader__capture-list" id="reader-captures">
-          {#each captures as capture (capture.id)}
-            <li
-              class="reader-capture"
-              id={`reader-capture-${capture.id}`}
-              data-capture-id={capture.id}
-              data-status={isSynced(capture) ? 'synced' : 'pending'}
-              data-capture-status={capture.status}
-            >
-              <div class="reader-capture__row">
-                <span class="reader-capture__word">{capture.selection}</span>
-                <span class="reader-capture__badge">
-                  {isSynced(capture) ? readerCopy.statusSynced : readerCopy.statusPending}
-                </span>
-              </div>
-              {#if capture.gloss}
-                <p class="reader-capture__gloss">{capture.gloss}</p>
-              {:else}
-                <p class="reader-capture__pending">{readerCopy.pendingGloss}</p>
-              {/if}
-            </li>
-          {/each}
-        </ul>
-      {:else if capturesLoaded}
-        <p class="reader__empty" id="reader-captures-empty">{readerCopy.capturesEmpty}</p>
-      {/if}
-    </section>
-
     {#if manualOpen}
       <form
         class="reader__manual"
@@ -828,8 +843,17 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    padding-block-start: var(--space-4);
-    border-block-start: var(--border-width) solid var(--color-border);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+    min-inline-size: 0;
+  }
+
+  .reader-rail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
     min-inline-size: 0;
   }
 

@@ -134,7 +134,11 @@
   <title>Check your email · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="auth">
+{#snippet authBand()}
+  <p class="auth-band__brand">{copy.app.name}</p>
+{/snippet}
+
+<AppShell variant="auth" band={authBand}>
   <div class="check-email">
     <header class="check-email__intro">
       <h1>{copy.auth.checkEmail.title}</h1>

@@ -5,6 +5,7 @@
   import FirstEncounter from '$lib/components/practice/FirstEncounter.svelte';
   import PracticeActivity from '$lib/components/practice/PracticeActivity.svelte';
   import SessionClose from '$lib/components/practice/SessionClose.svelte';
+  import ActivityRail from '$lib/components/ui/ActivityRail.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Button from '$lib/components/ui/Button.svelte';
@@ -45,6 +46,14 @@
       (activity?.kind ? (instructions[String(activity.kind)] ?? '') : '')
   );
   const examLabel = $derived(activity?.examLabel ?? '');
+  // #233 · panel de actividad (solo parte/progreso/instrucciones/tiempo).
+  const hasRail = $derived(
+    (phase === 'activity' && Boolean(activity)) ||
+      (phase === 'first_encounter' && Boolean(firstEncounter))
+  );
+  const firstEncounterExamLabel = $derived(
+    firstEncounter?.examLabels?.filter(Boolean).join(' · ') ?? ''
+  );
   // Una instancia nueva de la actividad por turno: reinicia respuesta, intento
   // (attemptId/latencyMs) y errores sin perder el estado si solo cambia el
   // feedback o un error del mismo turno.
@@ -103,7 +112,27 @@
         : 'Practice'} · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="focus" wide="reading">
+  {#snippet activityRail()}
+    {#if phase === 'activity' && activity}
+      <ActivityRail
+        examLabel={examLabel || null}
+        instruction={instruction || null}
+        {current}
+        {total}
+        minutesLeft={data.minutesLeft ?? null}
+      />
+    {:else if phase === 'first_encounter' && firstEncounter}
+      <ActivityRail
+        examLabel={firstEncounterExamLabel || null}
+        title={copy.activityPanel.newChunk}
+        {current}
+        {total}
+        minutesLeft={data.minutesLeft ?? null}
+      />
+    {/if}
+  {/snippet}
+
+<AppShell variant="focus" wide={hasRail ? 'wide' : 'reading'} rail={hasRail ? activityRail : undefined}>
   {#snippet topbar()}
     {#if phase === 'close'}
       <span class="practice__brand">{copy.app.name}</span>
@@ -123,6 +152,7 @@
       <Link href={resolve('/app/today')} standalone>{copy.practice.backToToday}</Link>
     {/if}
   {/snippet}
+
 
   {#if (phase === 'activity' && activity) || (phase === 'first_encounter' && firstEncounter)}
     <div class="practice" data-phase={phase}>

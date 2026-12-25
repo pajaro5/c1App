@@ -281,15 +281,30 @@ function expectNoForbiddenCopy(text: string, label: string): void {
   );
 }
 
-/** Reflow 320–1920 y axe 390/1280/1920. */
+/**
+ * Reflow 320–1920 y axe 390/1280/1920. #233: Today es dashboard con sidebar y
+ * rail a ≥64rem → `main` 1056 a 1280/1920 (el recordatorio in-app sigue en la
+ * columna de lectura de 40rem dentro de `.today__main`); a 768 la columna es
+ * ~640; Account mantiene `main` ≤1024.
+ */
 async function expectReminderLayout(page: Page, screen: string, readingWidth: boolean): Promise<void> {
   for (const width of [320, 390, 768, 1280, 1920]) {
     await setViewport(page, width);
     await expectNoHorizontalOverflow(page, width, screen);
     const main = await boxOf(page.locator('main#main-content'), `${screen} main`);
-    if (width >= 768 && readingWidth) {
+    if (readingWidth && width >= 1280) {
+      expect(main.width, `${screen} @${width}: dashboard 1056 (sidebar + rail)`).toBeGreaterThanOrEqual(
+        1042,
+      );
+      expect(main.width, `${screen} @${width}: dashboard 1056 (sidebar + rail)`).toBeLessThanOrEqual(
+        1070,
+      );
+      await expect(page.locator('#learner-sidebar')).toBeVisible();
+      await expect(page.locator('#today-rail')).toBeVisible();
+    } else if (width >= 768 && readingWidth) {
       expect(main.width, `${screen} @${width}: columna de lectura`).toBeGreaterThanOrEqual(600);
       expect(main.width, `${screen} @${width}: columna de lectura`).toBeLessThanOrEqual(680);
+      await expect(page.locator('#learner-sidebar')).toHaveCount(0);
     } else {
       expect(main.width, `${screen} @${width}: cabe en viewport`).toBeLessThanOrEqual(
         width >= 768 ? 1100 : width,

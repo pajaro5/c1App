@@ -6,7 +6,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { expectNoAxeViolations } from './helpers/a11y';
 import { cleanupE2eAccounts, createInvitedAccount } from './helpers/accounts';
 import { fetchCaptureAuditForEmail, fetchCapturesForEmail } from './helpers/captures-db';
-import { expectNoHorizontalOverflow, setViewport } from './helpers/layout';
+import { boxOf, expectNoHorizontalOverflow, setViewport } from './helpers/layout';
 import { fetchBooksDb, fetchChaptersDb } from './helpers/reading-db';
 import { completeBlock1ToToday } from './helpers/session';
 import { signInWithMagicLink } from './helpers/placement';
@@ -341,16 +341,58 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
         await expect(chunks.nth(i)).toHaveAttribute('data-highlighted', 'true');
       }
 
-      // --- Layout 40rem + axe/scroll antes de interactuar ---
+      // --- Layout 40rem + P2 #233 (sidebar 224 + rail 320 con las capturas) +
+      // axe/scroll antes de interactuar ---
       await setViewport(page, 1280);
+      await expect(page.locator('#learner-sidebar')).toBeVisible();
+      const readerSidebar = await boxOf(page.locator('#learner-sidebar'), 'Reader sidebar');
+      expect(readerSidebar.width, 'Reader sidebar 224').toBeGreaterThanOrEqual(210);
+      expect(readerSidebar.width, 'Reader sidebar 224').toBeLessThanOrEqual(238);
+      await expect(page.locator('#sidebar-read')).toHaveAttribute('aria-current', 'page');
+      await expect(page.locator('#sidebar-today')).not.toHaveAttribute('aria-current', 'page');
+      // Las capturas viven en el rail (`#reader-rail` dentro de aside.shell__rail).
+      await expect(page.locator('#reader-rail #reader-captures-empty')).toBeVisible();
+      await expect(page.locator('#reader-rail #reader-captures-title')).toBeVisible();
       const readerMain = await page.locator('main#main-content').boundingBox();
       expect(readerMain?.width ?? 0, 'Reader main 640 a 1280').toBeGreaterThanOrEqual(630);
       expect(readerMain?.width ?? 0).toBeLessThanOrEqual(650);
+      const readerBox = await boxOf(page.locator('#reader'), 'Reader 608');
+      expect(readerBox.width, 'Reader 608 a 1280').toBeGreaterThanOrEqual(598);
+      expect(readerBox.width, 'Reader 608 a 1280').toBeLessThanOrEqual(618);
+      const railBox = await boxOf(page.locator('aside.shell__rail'), 'Reader rail');
+      expect(railBox.width, 'Reader rail 320').toBeGreaterThanOrEqual(306);
+      expect(railBox.width, 'Reader rail 320').toBeLessThanOrEqual(334);
+      expect(railBox.x, 'rail a la derecha de main').toBeGreaterThan((readerMain?.x ?? 0) + 600);
+      expect(
+        await page.locator('aside.shell__rail').evaluate((el) => getComputedStyle(el).position),
+        'Reader rail sticky a 1280',
+      ).toBe('sticky');
       await expectNoAxeViolations(page, '/app/read (Reader) @1280');
-      for (const width of [320, 390, 768, 1280, 1920]) {
+      for (const width of [320, 390, 768, 1024, 1280, 1920]) {
         await expectNoHorizontalOverflow(page, width, `Reader @${width}`);
       }
+      // 1024 (64–80rem): sidebar sí; el rail baja debajo de main (main 640).
+      await setViewport(page, 1024);
+      await expect(page.locator('#learner-sidebar')).toBeVisible();
+      const main1024 = await boxOf(page.locator('main#main-content'), 'Reader main @1024');
+      expect(main1024.width, 'Reader main 640 a 1024').toBeGreaterThanOrEqual(630);
+      expect(main1024.width, 'Reader main 640 a 1024').toBeLessThanOrEqual(650);
+      const rail1024 = await boxOf(page.locator('aside.shell__rail'), 'Reader rail @1024');
+      expect(rail1024.y, 'rail debajo de main a 1024').toBeGreaterThan(
+        main1024.y + main1024.height - 1,
+      );
+      await expectNoAxeViolations(page, '/app/read (Reader) @1024');
+      // 768 y 390: sin sidebar; rail debajo de main.
+      await setViewport(page, 768);
+      await expect(page.locator('#learner-sidebar')).toHaveCount(0);
+      const main768 = await boxOf(page.locator('main#main-content'), 'Reader main @768');
+      const rail768 = await boxOf(page.locator('aside.shell__rail'), 'Reader rail @768');
+      expect(rail768.y, 'rail debajo de main a 768').toBeGreaterThan(main768.y + main768.height - 1);
       await setViewport(page, 390);
+      await expect(page.locator('#learner-sidebar')).toHaveCount(0);
+      const main390 = await boxOf(page.locator('main#main-content'), 'Reader main @390');
+      const rail390 = await boxOf(page.locator('aside.shell__rail'), 'Reader rail @390');
+      expect(rail390.y, 'rail debajo de main a 390').toBeGreaterThan(main390.y + main390.height - 1);
       await expectNoAxeViolations(page, '/app/read (Reader) @390');
       await setViewport(page, 1280);
 
