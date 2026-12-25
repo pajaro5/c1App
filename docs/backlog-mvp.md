@@ -93,6 +93,7 @@ Estas tareas bloquean historias de código. **Reparto (ADR-042, `docs/specs/repa
 | **C-08** *(v0.8.20)* | Fichas del primer encuentro de las 288 acepciones PHaVE: definición, compañeros, ejemplo en otro registro, familia, metáfora (obligatoria en las idiomáticas), frase "Now you" y audio de Azure. **No se revisan antes**; se corrigen por reporte (decisión de Pablo, `docs/specs/primer-encuentro.md` §7). *(docs-v0.8.34)* Texto hecho: v0.1.0 en `content/phave/encounters/`, redactado por Claude. Cada ficha lleva además una **imagen generada por IA** (decisión de Pablo, §5.4), pendiente de generar con `pnpm content:images`. | H-207 | Iteración 1 |
 | **C-09** *(v0.8.24)* | Catálogo de `ScoreBand`: foco, partes, subdestrezas y actividades por tramo para las 5 destrezas (`content/score-bands/score-bands.yaml`, borrador de Claude). Lo valida Pablo (CU-41). | H-108 (foco del slot), H-7xx | Iteración 2 |
 | **C-10** *(v0.8.43)* | Ítems nuevos para la reevaluación de la semana 3 (equivalentes a C-01 y C-02), validados como el banco (`reparto-papeles.md` §3 y §7); Pablo no los ve. | H-405 | Antes de cerrar la iteración 4 |
+| **C-11** *(v0.8.44)* | Datos de referencia del lector: `content/reference/zipf-en.json` (frecuencia Zipf, `wordfreq`, CC BY-SA 4.0) y glosas cortas de Open English WordNet (CC BY 4.0), recortadas y con atribución (`primer-encuentro.md` §4). Se generan con un script, no a mano. | H-302, H-303 | Antes de H-302 |
 
 ---
 
@@ -610,7 +611,7 @@ Escenario: Pasaje demasiado largo (v0.8.31, RN-87)
 
 **H-302 · Lector con captura** · L
 Como estudiante, quiero tocar una palabra mientras leo y guardarla en menos de 5 segundos con una glosa breve, para no cortar la lectura.
-- CU: CU-06, CU-29, CU-07, CU-07a · Pantalla: `Reader` · `ExamTarget`: indirecto (UoE 1–4) · Dependencias: H-301
+- CU: CU-06, CU-29, CU-07, CU-07a · Pantalla: `Reader` · `ExamTarget`: indirecto (UoE 1–4) · Dependencias: H-301, C-11
 - Spec: `docs/specs/primer-encuentro.md` §3–4 (v0.8.20)
 ```gherkin
 Escenario: Captura rápida (RN-13)
@@ -640,7 +641,7 @@ Escenario: Chunks resaltados en el pasaje (CU-06, v0.8.43, decisión de Pablo)
 
 **H-303 · Triage y propuesta de chunk** · M
 Como estudiante, quiero que la app sugiera si la palabra vale la pena y me proponga el chunk completo, para no llenar el repaso de palabras que no necesito.
-- CU: CU-30, CU-30a, CU-30b · ADR-009 · Spec: `docs/specs/primer-encuentro.md` §4 · Pantalla: `Reader` · `ExamTarget`: UoE 1, 4 · Dependencias: H-302, H-410 (solo la conexión, adelantada a la iteración 3)
+- CU: CU-30, CU-30a, CU-30b · ADR-009 · Spec: `docs/specs/primer-encuentro.md` §4 · Pantalla: `Reader` · `ExamTarget`: UoE 1, 4 · Dependencias: H-302, H-410 (solo la conexión, adelantada a la iteración 3), C-11
 ```gherkin
 Escenario: Captura con propuesta de chunk
   Cuando captura "odds" en "may the odds be ever in your favour"

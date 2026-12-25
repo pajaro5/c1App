@@ -1,6 +1,6 @@
 # Especificación: plan en capas, reparto por brechas y guardas (P0-20)
 
-> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** La capa 2 son los ajustes del **tutor IA** (`author_kind = 'ai_tutor'`), que se aplican siempre con su motivo (tutor-ia.md §4). Las guardas no cambian. Manda `docs/specs/tutor-ia.md`.
+> **⚠ ADR-041 (v0.8.33): no hay tutor humano.** La capa 2 son los ajustes del **tutor IA** (`author_kind = 'ai_tutor'`), que se aplican siempre con su motivo (tutor-ia.md §4). Las guardas no cambian. Donde este texto diga "tutor", léase **tutor IA**. Manda `docs/specs/tutor-ia.md`.
 
 **Tarjeta:** P0-20 (#52) · **Casos de uso:** CU-40, CU-51, CU-51c, CU-59, CU-60 · **Historias:** H-108 (R1), H-404, H-6xx (tutor) · **Estado:** v1.0 (2026-12-22)
 **Relacionado:** propuesta §4.4, §5, §7.2–7.3, §9C, §9D.2–9D.4 (ADR-017, ADR-021); `specs/srs.md` §5 (sesión 45/45/10); P0-19 (estimaciones y bandas).
@@ -112,8 +112,7 @@ plan = guardas( preferencias( ajustes_tutor( automatico(inputs) ) ) )
   - `pin` dura entre 1 y 4 semanas;
   - `task` tiene fecha de entrega;
   - `focus`, `pace`, `core` y `exam_date` siguen hasta nueva revisión.
-- **Al vencer** (RN-32): el job nocturno lo marca `expired`, recalcula el plan desde la semana siguiente y avisa al tutor (CU-54). El estudiante ve *"Your tutor's change to Listening ended; your plan is back to automatic."*
-- **Sin tutor o con el vínculo revocado:** solo las capas 1 y 3. Los ajustes del tutor revocado dejan de aplicarse desde el siguiente cálculo (propuesta §9D.7).
+- **Al vencer** (RN-32): el job nocturno lo marca `expired`, recalcula el plan desde la semana siguiente y la señal entra en la revisión semanal. El estudiante ve *"A change to Listening ended; your plan is back to automatic."*
 
 ## 6. Guardas (RN-31; se validan en `planning`)
 
@@ -137,7 +136,7 @@ Cada `PlanSnapshot` guarda `guards_applied`: qué guarda recortó qué y en cuá
   - el límite de nuevos según `T`: 10 si `T ≥ 15` y 6 si `T < 15` **[Pablo]**;
   - el primer género: ensayo.
 - **Tras los bloques 2 y 3:** se recalcula, sigue `provisional`.
-- **CU-60:** el tutor confirma las bandas de Writing y Speaking y valida el plan (`validated`). Sin tutor, el plan queda `provisional` hasta la reevaluación (propuesta §9D.0) y la pantalla lo dice sin alarmar.
+- **CU-60:** el estudiante ve el plan explicado y ajusta sus preferencias; queda `provisional` hasta la reevaluación de la semana 3.
 - **Recalcular:**
   - cada lunes a las 00:00 locales para la semana nueva;
   - además, cuando llega un `EstimateUpdated` con cambio ≥ 3 puntos o un ajuste del tutor.
@@ -240,7 +239,7 @@ Escenario: Reparto reproducible (Ejemplo 1)
 Escenario: Peso del tutor con reescalado (Ejemplo 2)
   Cuando el tutor fija Listening en 30 % hasta dentro de 3 semanas
   Entonces Reading queda en 15,6 % y ninguna destreza baja de 10 %
-  Y al vencer el ajuste el plan vuelve al automático y el tutor recibe un aviso
+  Y al vencer el ajuste el plan vuelve al automático y la señal entra en la revisión semanal
 
 Escenario: Guarda del 10 %
   Cuando el tutor intenta Speaking = 5 %

@@ -21,10 +21,10 @@
 
 ## 2. Qué se evalúa en la pronunciación (D3 y D7)
 
-- Se evalúan **inteligibilidad y prosodia**, no la fonética fina (D3). Las puntuaciones de Azure son **señales formativas**: alimentan el feedback y el panel del tutor, **no** son bandas de examen. La banda de *Pronunciation* de Speaking la pone el evaluador con rúbrica y la confirma el tutor.
+- Se evalúan **inteligibilidad y prosodia**, no la fonética fina (D3). Las puntuaciones de Azure son **señales formativas**: alimentan el feedback y la revisión semanal del tutor IA, **no** son bandas de examen. La banda de *Pronunciation* de Speaking la pone el evaluador con rúbrica y la confirma el tutor.
 - **Prosodia solo en inglés americano** **[Pablo]**. Azure solo la ofrece en `en-US`.
   - Si el estudiante habla en `en-US`, se piden `accuracy`, `fluency`, `completeness` y `prosody`.
-  - Si habla en `en-GB`, se piden `accuracy`, `fluency` y `completeness`. `prosody_score` queda **nulo** y la pantalla dice *"Prosody isn't scored for British English. Your tutor will comment on it."* La prosodia la comenta el tutor (CU-52).
+  - Si habla en `en-GB`, se piden `accuracy`, `fluency` y `completeness`. `prosody_score` queda **nulo** y la pantalla dice *"Prosody isn't scored for British English."* (ADR-041: no hay tutor que la comente).
 - **Variedad de habla del estudiante:** `learner.profiles.speech_locale` (`en-US` por defecto, o `en-GB`). La elige el estudiante en su perfil y la puede cambiar. Por defecto es `en-US` porque así tiene prosodia automática **[Pablo]**. Coherente con D7: se aceptan ambas variedades, solo cambia qué mide la máquina.
 - Modo **con guion** (shadowing, lectura en voz alta: hay texto de referencia) y modo **sin guion** (long turn, Part 4: la referencia es la transcripción). En ambos se guardan los errores por palabra (`Mispronunciation`, `Omission`, `Insertion`) y, con prosodia, `UnexpectedBreak`, `MissingBreak` y `Monotone`.
 
@@ -57,7 +57,7 @@
 - **Región:** un recurso de Azure Speech en **East US** (tiene todas las funciones de evaluación y voces HD) **[Pablo]**. Se anota en el registro de tratamiento del piloto (P0-32).
 - **Consentimiento:** no se graba sin el consentimiento de voz (H-403). El consentimiento se puede retirar. Al retirarlo se borra el audio guardado.
 - **Retención en la app** **[Pablo]**:
-  - Audio crudo en Spaces: **90 días** desde la entrega, o hasta que el tutor revise, lo que pase **después**. Luego se borra con un job nocturno.
+  - Audio crudo en Spaces: **90 días** desde la entrega. Luego se borra con un job nocturno.
   - Transcripción, puntuaciones y errores por palabra: mientras exista la cuenta (son evidencia de progreso). Entran en la exportación y el borrado de datos (R3).
   - Clips de shadowing: **no se guardan**. Solo se guardan las puntuaciones.
   - Caché de TTS: no tiene datos personales (frases del contenido). Se conserva mientras se use.
@@ -136,7 +136,7 @@ alter table learner.profiles add column speech_locale text not null default 'en-
   check (speech_locale in ('en-US','en-GB'));
 ```
 
-Evento nuevo: `SpeechAssessed` (assessment → tutoring y analytics), con `attempt_id`, `status` y las puntuaciones.
+Evento nuevo: `SpeechAssessed` (assessment → coaching y analytics), con `attempt_id`, `status` y las puntuaciones.
 
 ## 8. Configuración
 
@@ -163,7 +163,7 @@ Escenario: Prosodia solo en inglés americano
   Dado un estudiante con speech_locale "en-GB"
   Cuando entrega un long turn
   Entonces la evaluación tiene accuracy, fluency y completeness
-  Y prosody queda vacío con el aviso de que lo comentará el tutor
+  Y prosody queda vacío con el aviso de que no se puntúa
 
 Escenario: Fallback de TTS
   Dado que Azure devuelve 503 tres veces
@@ -189,7 +189,7 @@ Escenario: Caché de TTS
   Entonces se sirve desde la caché sin llamar al proveedor
 
 Escenario: Retención del audio
-  Dado una grabación entregada hace 91 días y ya revisada por el tutor
+  Dado una grabación entregada hace 91 días
   Cuando corre el job nocturno
   Entonces se borra el audio y se conservan la transcripción y las puntuaciones
 ```

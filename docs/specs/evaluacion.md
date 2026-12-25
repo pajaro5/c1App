@@ -15,7 +15,7 @@
 1. **Retroalimentación que enseña.** Cada evaluación responde tres preguntas: ¿a dónde voy? (la banda siguiente), ¿cómo voy? (la banda con evidencia de *mi* texto) y ¿qué hago ahora? (como máximo dos mejoras concretas, RN-12). Es el modelo de Hattie y Timperley (2007).
 2. **Sin evidencia no hay banda (RN-10).** Toda banda cita frases literales del texto del estudiante. El sistema **comprueba** que cada cita exista en el texto; una cita inventada anula esa banda.
 3. **La IA no escribe por el estudiante (ADR-016).** Las mejoras son marcos y ejemplos con otro contenido, nunca su frase reescrita.
-4. **El tutor manda (ADR-020).** La banda del LLM es provisional. La del tutor la reemplaza y alimenta la calibración.
+4. **La evaluación de IA es la definitiva (ADR-041).** El aprendiz puede impugnarla y decide un panel IA (RN-93).
 5. **Todo es reproducible (RN-11).** Cada evaluación guarda la versión de la rúbrica, del prompt, del set de anclas y del modelo.
 
 ## 2. Rúbricas (`content/rubrics/`)
@@ -161,8 +161,8 @@ status: draft           # validated solo tras la referencia externa (§6.4)
 
 ### 6.2 Cuándo se activan las bandas del LLM
 
-- **No pasa:** las bandas del LLM se guardan, pero el estudiante solo ve *"pending tutor confirmation"*, y no cuentan para la estimación hasta que el tutor las revise.
-- **Pasa:** el estudiante ve las bandas como *"AI evaluation · not reviewed by your tutor"*, que cuentan con σ 10 (puntuacion.md §3).
+- **No pasa:** las bandas se muestran con *"Low confidence"* y cuentan con σ 15 (tutor-ia.md §5).
+- **Pasa:** el estudiante ve las bandas como *"AI evaluation · not an official score"*, que cuentan con σ 10 (puntuacion.md §3).
 - La puerta se guarda por combinación `(prompt_version, rubric_version, anchor_set_version, model)`.
 
 ### 6.3 Recalibrar
@@ -199,7 +199,7 @@ Todo el texto de la evaluación está en inglés (D4), con frases cortas.
 ## 8. Impugnación y revisión (CU-18, CU-25a)
 
 - El estudiante impugna **un criterio** y tiene que señalar una frase de su texto que, según él, muestra la banda que pide. Eso convierte la queja en reflexión sobre la rúbrica.
-- Primero se reevalúa con `challenge-v1` (tutor-ia.md §5). Si la banda no cambia, el estudiante puede pasarla al panel IA (RN-54, CU-25a, ADR-042): 3 corridas con anclas y la mediana es la final (`reparto-papeles.md` §4).
+- Primero se reevalúa con `challenge-v1` (tutor-ia.md §5). Si la banda no cambia, el estudiante puede pasarla al panel IA (RN-93, CU-25a, ADR-042): 3 corridas con anclas y la mediana es la final (`reparto-papeles.md` §4).
 - Resultado: `kept` o `changed`. Si cambia, la observación de puntuación se reemplaza (puntuacion.md §3) y el par va al grupo de candidatos (§6.3).
 - Como máximo, una impugnación abierta por evaluación.
 
@@ -284,7 +284,7 @@ Escenario: Corridas que no coinciden
 Escenario: Calibración no superada
   Dado que la combinación actual no pasó la calibración
   Cuando el estudiante entrega un ensayo
-  Entonces ve "pending tutor confirmation" y la banda no cuenta para su estimación
+  Entonces ve "Low confidence" y la banda cuenta con σ 15
 
 Escenario: El set de calibración no entra al prompt
   Cuando se corre content:validate
