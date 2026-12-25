@@ -673,26 +673,42 @@ Escenario: Aviso de sobrecarga (RN-14)
 
 **H-304 · Primer encuentro** · L
 Como estudiante, quiero ver forma, significado, uso, compañeros frecuentes y familia de palabras del chunk, y usarlo una vez, antes de que entre al repaso.
-- CU: CU-31 · Pantalla: `FirstEncounter` (componente de H-207, v0.8.12) · `ExamTarget`: UoE 3, UoE 1 · Dependencias: H-303, H-207, H-410 · Spec: `docs/specs/primer-encuentro.md` §5 y §6
+- CU: CU-31 · Pantalla: `FirstEncounter` (componente de H-207, v0.8.12) · `ExamTarget`: UoE 3, UoE 1 · Dependencias: H-303, H-207, H-410 · Spec: `docs/specs/primer-encuentro.md` §5–§6 (docs-v0.8.49)
 ```gherkin
 Escenario: Del primer encuentro al SRS
   Dado un chunk capturado como "High value"
   Cuando completa la frase de "Now you"
-  Entonces el ítem entra a la cola con su frase de contexto auténtica (RN-02)
-  Y la familia de palabras queda disponible para UoE Part 3
+  Entonces el ítem pasa a "noticed" y entra a la cola con su frase de contexto auténtica (RN-02)
+  Y la familia de palabras de la ficha compartida queda disponible para UoE Part 3
+  Y la frase del libro no está en la ficha compartida ni se envía al LLM
 
-Escenario: Límite diario (RN-01)
-  Dado que ya entraron 10 ítems nuevos hoy
+Escenario: Límite diario (RN-01) con first_encounter_pending
+  Dado que ya hay 10 nuevos hoy (PHaVE, C-07 o capturas; tope efectivo 10 si T≥15, 6 si T<15)
   Cuando completa otro primer encuentro
-  Entonces el ítem queda en "pending" para mañana y se le avisa sin bloquearlo
+  Entonces el ítem sigue "captured", el intento queda registrado y se guarda en learner.first_encounter_pending para mañana
+  Y se le avisa "Pending for tomorrow" sin bloquearlo; no hay "noticed" ni FSRS hasta que mañana haya cupo
+  Y si no hay cupo sigue pending sin perderse
 
-Escenario: Ficha de una captura sin ficha (primer-encuentro.md §6, v0.8.43)
-  Dado una acepción capturada que no tiene ficha
-  Cuando el proceso en segundo plano la genera
+Escenario: Ficha de una captura sin ficha (primer-encuentro.md §6, v0.8.49)
+  Dado una acepción runtime capturada que no tiene ficha
+  Cuando el worker la genera con consentimiento
   Entonces el LLM recibe solo el chunk, la definición y la categoría, nunca la frase del libro
-  Y la ficha pasa el validador y se muestra como "AI-generated card"
-  Y sin consentimiento o si falla dos veces se muestra la ficha mínima
+  Y la ficha compartida queda en "unreviewed"/"ai", sin frase del libro, y se muestra como "AI-generated card"
+  Y otro learner con consentimiento la ve sin la frase de A; el report la pasa a "reported" y todos usan la mínima
+
+Escenario: Ficha mínima privada
+  Dado una captura high_value sin ficha y sin consentimiento (o con 2 fallos de generación, o ficha reportada)
+  Cuando abre el FirstEncounter
+  Entonces ve "Minimal card" con definición, su frase del libro y Now You, sin "AI-generated card", sin report, familia ni partners
+  Y la frase solo la ve el dueño
+
+Escenario: Aviso de pending solo al completar
+  Dado que hoy ya hay 10 nuevos
+  Cuando completa el Now You
+  Entonces ve "Saved. Today's new-item limit is full, so this item joins your review tomorrow." (o "next available day" si es posterior) con role=status
+  Y no se le bloquea la completion
 ```
+- **Notas (docs-v0.8.49, H-304/task-102; ver spec §6):** ficha generada **compartida** en `content.encounter_cards` con `sense_id` runtime (`source='ai'`, `status='unreviewed'`, `content_version='capture-card-v1'`, sin `example_context`/frase, sin `learned`); generación **worker-first** por job `capture-card` (worker H-208 + H-410; input solo forma/definición/categoría; 1 reintento; fallo 2 o sin consentimiento → mínima); **sin tabla de generación ni migración content** (intentos en el job); on-demand solo encola y sirve mínima, **nunca espera al LLM**; `generationState:'ready'|'minimal'`; **mínima privada** no persistida, con `form`/`definition`/`exampleContext` (frase del dueño)/`nowYou` y sin AI/report/familia/partners; report solo en generada `unreviewed` (`?/report` con `learnerItemId`; `reported`→todos mínima; mínima no se reporta/`not_found`; audit sin PII); **RN-01**: nueva **`learner.first_encounter_pending`** (`0020` learner, `0019` intacta): si no hay cupo (10/6 según T), el ítem **sigue `captured`**, intento `first_encounter` registrado, `pending_for`; sin FSRS/noticed; al día siguiente con cupo se **promueve primero** a `noticed`+receptiva `good` y se borra; si no, sigue pending; sin `new_day`/estado `pending`; **Now You** reutiliza H-207, `first_encounter`/production, contexto `book` `source=captureId` (reutiliza el de H-303 sin duplicar), familia desde `captureCards.get(senseId).family` (UoE 3; no persistida), idempotente; PHaVE C-08 intacto (`cardSource` = su `source` real, hoy `ai`); H-411/H-504 fuera; online.
 
 ---
 

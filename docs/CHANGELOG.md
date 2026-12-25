@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.49` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.48` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.47` | 2026-12-24 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.46` | 2026-12-24 | v0.8.8 | v0.8.24 | v0.4.13 | v0.2 | 25 |
@@ -52,6 +53,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.49 (2026-12-25)
+
+**Qué cambió:** **H-304 (task-102/#208)**, contrato de ficha de captura/FirstEncounter, sin código. `primer-encuentro.md` v1.4 §6: ficha generada **compartida** en `content.encounter_cards` con `sense_id` runtime (`source='ai'`, `status='unreviewed'`, `content_version='capture-card-v1'`, **sin `example_context`/frase del libro**, sin `learned`); generación **worker-first** con job `capture-card` (H-208 + H-410; on-demand solo encola y sirve mínima, **nunca espera al LLM**); validador, 1 reintento en el job, 2 fallos → mínima; **sin tabla de generación ni migración content**; **ficha mínima privada** no persistida (`form`/`definition`/`exampleContext` del dueño/`nowYou`, sin AI/report/familia/partners), `minimalReason:'no_consent'|'reported'|'llm_unavailable'|'not_ready'`; `AI-generated card`+`Report a problem` solo en generada `unreviewed` (`?/report` con `learnerItemId`), report reutiliza H-207/CU-41 y pasa a `reported`→todos mínima (mínima no se reporta/`not_found`; audit sin PII); **RN-01** con nueva **`learner.first_encounter_pending`** (`0020` learner, `0019` intacta): si no hay cupo (10/6 según T), el ítem **sigue `captured`**, intento `first_encounter` registrado, `pending_for`; sin FSRS/noticed; al día siguiente con cupo se **promueve primero** a `noticed`+receptiva `good` y se borra, si no sigue pending; sin `new_day`/estado `pending`; Now You reutiliza H-207, `first_encounter`/production, contexto `book` `source=captureId` sin duplicar, `family` de `captureCards.get(senseId)` (UoE Part 3; H-411/H-504 fuera); `origin:'phave'|'capture'`, `cardSource:'author'|'ai'|'minimal'` (PHaVE = su `source` real, hoy `ai`), `generationState:'ready'|'minimal'`, `bookSentence`/`exampleContext` solo dueño; online/worker, fake/HTTP falso para tests; PHaVE C-08 intacto. `backlog-mvp` H-304 y `modelo-datos`.
+
+**Qué revisar:** H-304 antes de cerrarlo (content/auth/ui/qa): §6.1–§6.5, migración `0020` learner, `first_encounter_pending`/`pendingTomorrow`/`pendingFor`, selector/estados de UI, A/B/privacidad y generación worker-first; sin clave DeepSeek en tests.
 
 ## docs-v0.8.48 (2026-12-25)
 
