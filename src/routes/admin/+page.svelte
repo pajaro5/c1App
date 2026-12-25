@@ -1,11 +1,13 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import type { SubmitFunction } from '@sveltejs/kit';
+  import AdminCalibration from '$lib/components/admin/AdminCalibration.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AdminSidebar from '$lib/components/ui/AdminSidebar.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Link from '$lib/components/ui/Link.svelte';
+  import { normalizeCalibrationView } from '$lib/client/calibration';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage } from '$lib/i18n';
 
@@ -31,10 +33,14 @@
   interface AdminData {
     user?: AdminUser | null;
     reportedCards?: ReportedCard[];
+    /** H-410 · Calibration (métricas/versiones/puerta); H-233 admin intacto. */
+    calibration?: unknown;
   }
 
   interface AdminForm {
     error?: string;
+    /** H-410 · error de las acciones ?/approveCalibration / ?/rejectCalibration. */
+    calibrationError?: string;
   }
 
   let { data, form }: { data: AdminData; form: AdminForm | null } = $props();
@@ -47,6 +53,7 @@
     role ? ((copy.account.roles as Record<string, string>)[role] ?? role) : ''
   );
   const reportedCards = $derived(data.reportedCards ?? []);
+  const calibration = $derived(normalizeCalibrationView(data));
 
   const signOutSubmit: SubmitFunction = ({ cancel }) => {
     if (pending) {
@@ -117,6 +124,8 @@
           </ul>
         {/if}
       </section>
+
+      <AdminCalibration {calibration} formError={form?.calibrationError ?? null} />
 
       <form method="POST" action="?/signout" {@attach signOutForm}>
         <Button type="submit" variant="secondary" fullWidth loading={pending}>

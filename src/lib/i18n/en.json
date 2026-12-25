@@ -281,6 +281,125 @@
   },
   "admin": {
     "title": "Admin",
+    "calibration": {
+      "title": "Calibration",
+      "intro": "Gate for AI bands: check the anchor calibration and decide whether it is approved. Bands stay Low confidence until a passing calibration with an external reference is approved.",
+      "empty": "No calibration has been run yet.",
+      "emptyHint": "Bands stay at Low confidence until a calibration passes and the gate is approved.",
+      "loadError": "Calibration data couldn't be loaded. Try again.",
+      "retry": "Try again",
+      "gateLabel": "Gate",
+      "gate": {
+        "pending": "Pending review",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "empty": "Not calibrated"
+      },
+      "lowConfidence": "Bands stay marked Low confidence until a passing calibration with an external reference is approved.",
+      "lowConfidenceShort": "Low confidence",
+      "recalibrate": "The prompt, rubric, anchors or model changed since this run. Recalibrate before relying on it; the gate stays pending.",
+      "metricsTitle": "Metrics",
+      "totalTitle": "Total",
+      "criteriaTitle": "By criterion",
+      "metric": {
+        "within1": "Within ±1 band",
+        "exact": "Exact",
+        "bias": "Mean bias",
+        "kappa": "Quadratic kappa",
+        "reliability": "Run reliability"
+      },
+      "target": {
+        "within1": "≥ 80 %",
+        "exact": "≥ 50 %",
+        "bias": "−0.5 to +0.5",
+        "kappa": "≥ 0.6 (guidance)",
+        "reliability": "≥ 90 %"
+      },
+      "criterion": {
+        "content": "Content",
+        "communicativeAchievement": "Communicative achievement",
+        "organisation": "Organisation",
+        "language": "Language",
+        "taskAchievement": "Task achievement",
+        "grammar": "Grammar",
+        "vocabulary": "Vocabulary",
+        "pronunciation": "Pronunciation",
+        "fluency": "Fluency",
+        "coherence": "Coherence"
+      },
+      "versionsTitle": "Versions",
+      "version": {
+        "prompt": "Prompt",
+        "rubric": "Rubric",
+        "anchors": "Anchors",
+        "model": "Model"
+      },
+      "externalTitle": "External reference",
+      "external": {
+        "present": "Included",
+        "absent": "Not run",
+        "notPassing": "The current external check does not pass the threshold.",
+        "notCurrent": "The external check is for an earlier version; rerun it for this version.",
+        "note": "Cambridge samples are not stored in the app; only the result is kept.",
+        "noteLabel": "Note"
+      },
+      "triggerTitle": "Automatic check",
+      "trigger": {
+        "promptChanged": "Prompt changed",
+        "rubricChanged": "Rubric changed",
+        "anchorsChanged": "Anchors changed",
+        "modelChanged": "Model changed",
+        "monthly": "Monthly check",
+        "manual": "Manual run",
+        "unknown": "Automatic check"
+      },
+      "triggerPrefix": "Triggered by: {reason}",
+      "autoNote": "Runs automatically when the prompt, rubric, anchors or model change, or after a month.",
+      "dateLabel": "Run date",
+      "decisionTitle": "Decision",
+      "decision": {
+        "approved": "Gate approved on {date}.",
+        "rejected": "Gate rejected on {date}.",
+        "note": "Note: {note}"
+      },
+      "status": {
+        "approved": "Gate approved.",
+        "rejected": "Gate rejected."
+      },
+      "approve": "Approve gate",
+      "reject": "Reject gate",
+      "confirm": {
+        "approveTitle": "Approve this gate?",
+        "rejectTitle": "Reject this gate?",
+        "approveLead": "Approving keeps the gate active for this prompt, rubric, anchor set and model. Low confidence clears only if the run passes and the external reference is included.",
+        "rejectLead": "Rejecting keeps bands at Low confidence until a new calibration is approved.",
+        "reasonLabel": "Reason or notes",
+        "reasonHint": "Required to reject. Optional to approve. Up to 500 characters.",
+        "approveSubmit": "Approve gate",
+        "rejectSubmit": "Reject gate",
+        "cancel": "Cancel"
+      },
+      "reasonError": {
+        "required": "Add a reason to reject this gate.",
+        "tooLong": "Keep the reason under 500 characters."
+      },
+      "error": {
+        "generic": "We couldn't save the gate decision. Please try again.",
+        "alreadyDecided": "This gate was already decided. Reload to see the current state.",
+        "forbidden": "You can't decide this gate.",
+        "reasonRequired": "Add a reason to reject this gate.",
+        "invalidReason": "Keep the reason under 500 characters.",
+        "load": "Calibration data couldn't be loaded. Try again.",
+        "stale": "This calibration changed while you were reviewing it. Reload to see the current run.",
+        "noRun": "No calibration run is available to decide.",
+        "contentUnavailable": "Calibration content isn't available right now. Try again later."
+      },
+      "saving": "Saving…",
+      "pass": "Pass",
+      "below": "Below target",
+      "runId": "Run {id}",
+      "note": "Only an admin can approve or reject this gate. No keys, emails, anchor texts or exam items are shown here."
+    },
     "signedInAs": "Signed in as {email}",
     "intro": "You're signed in as an admin. Admin tools will appear here in a later update.",
     "accountLink": "Go to your account",

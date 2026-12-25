@@ -14,6 +14,7 @@ import type {
 	C07StructureCatalogEntry,
 	C07StructureRecord,
 	CaptureChannel,
+	CaptureChunkPromptContent,
 	CaptureDelta,
 	CaptureDirectory,
 	CaptureLearnerGateway,
@@ -37,6 +38,10 @@ import type {
 	EncounterReportResult,
 	EncounterReportedSummary,
 	EncounterStatusRecord,
+	EvaluationCalibrationPack,
+	EvaluationContentSource,
+	EvaluationDirectory,
+	EvaluationExternalReference,
 	LegalDirectory,
 	LegalDocumentSource,
 	LegalPage,
@@ -106,6 +111,7 @@ import {
 	type GlossResult
 } from '../domain/captures';
 import { normalizeContentReleaseInput } from '../domain/content-release';
+import { renderEvaluationPrompt } from '../domain/evaluation-render';
 import { encounterAudioKey, encounterAudioPublicUrl } from '../domain/encounter-audio';
 import {
 	LegalDocumentError,
@@ -133,6 +139,8 @@ export interface ContentServiceDeps {
 	legalSource: LegalDocumentSource;
 	/** Datos C-11 + marcos C-07 del Reader (H-302). */
 	referenceSource: ReferenceSource;
+	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
+	evaluationSource: EvaluationContentSource;
 	/** H-303: puerto de propuesta de chunk (H-410 lo cablea; fake/no-op antes). */
 	chunkProposer?: ChunkProposer;
 	/** H-303: `fake` con AI_MODE=fake (determinista, sin red); `noop` si no. */
@@ -161,6 +169,8 @@ export interface ContentService {
 	legal: LegalDirectory;
 	/** H-302: capturas del lector, Reader (pasaje/chunks/glosa C-11) y sync de capturas. */
 	captures: CaptureDirectory;
+	/** H-410: C-04/evaluación (pack de calibración, prompt renderizado, referencia externa, prompt de chunk). */
+	evaluation: EvaluationDirectory;
 	/** H-305: C-07 (catálogo, detección de marcos en el pasaje y turno de reconocimiento). */
 	c07: C07Directory;
 }
@@ -327,6 +337,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		notificationSource,
 		legalSource,
 		referenceSource,
+		evaluationSource,
 		chunkProposer,
 		chunkProposerMode,
 		llmConsent,
@@ -1514,6 +1525,23 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}
 	};
 
-	return { releases, phave, encounters, notifications, reading, legal, captures, c07 };
+	// H-410 · C-04/evaluación: el pack se lee/valida en la fuente (YAML/JSON
+	// versionado); aquí solo se orquesta y se renderiza el prompt.
+	const evaluation: EvaluationDirectory = {
+		calibrationPack: async (): Promise<EvaluationCalibrationPack> =>
+			evaluationSource.calibrationPack(),
+		externalReference: async (): Promise<EvaluationExternalReference> =>
+			evaluationSource.externalReference(),
+		renderPrompt: async (input) => {
+			const pack = await evaluationSource.calibrationPack();
+			return renderEvaluationPrompt(pack, input);
+		},
+		capturePrompt: async (): Promise<CaptureChunkPromptContent> =>
+			evaluationSource.capturePrompt(),
+		captureChunkPrompt: async (): Promise<CaptureChunkPromptContent> =>
+			evaluationSource.capturePrompt()
+	};
+
+	return { releases, phave, encounters, notifications, reading, legal, captures, c07, evaluation };
 
 }

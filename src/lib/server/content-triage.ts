@@ -18,8 +18,9 @@ import type {
 	CaptureLevelGateway,
 	LlmTransferConsent
 } from './ports/content';
-import { getLearner } from './learner';
-import { getPlanning } from './planning';
+// H-410: learner/planning (con contenido YAML `?raw`) se importan de forma
+// diferida para que `scripts/calibrate.ts` (tsx) pueda cargar content sin
+// arrastrar el grafo de Vite; en la app el import diferido es equivalente.
 
 export interface ContentTriageAdapters {
 	llmConsent: LlmTransferConsent;
@@ -58,6 +59,7 @@ export function createContentTriageAdapters(): ContentTriageAdapters {
 			applyCaptureTriage: async (learnerId, input) => {
 				// `applyCaptureTriage` la expone learner (H-303, auth); se accede de
 				// forma estructural para que content compile mientras se integra.
+				const { getLearner } = await import('./learner');
 				const learner = getLearner() as unknown as {
 					applyCaptureTriage?: CaptureLearnerGateway['applyCaptureTriage'];
 				};
@@ -69,6 +71,7 @@ export function createContentTriageAdapters(): ContentTriageAdapters {
 		},
 		captureLevel: {
 			isC1Plus: async (learnerId) => {
+				const { getPlanning } = await import('./planning');
 				const estimates = await getPlanning().getEstimatesForSync(learnerId);
 				return isC1PlusFromEstimates(estimates);
 			}

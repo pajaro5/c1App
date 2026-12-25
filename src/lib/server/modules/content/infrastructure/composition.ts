@@ -11,6 +11,7 @@ import type {
 	LlmTransferConsent
 } from '../../../ports/content';
 import type { ContentDb } from './db';
+import { createEvaluationSource } from './evaluation-content';
 import { createLegalDocumentSource } from './legal';
 import { createNotificationTemplateSource } from './notification-templates';
 import { createPracticeCardSource } from './practice-cards';
@@ -34,6 +35,8 @@ export interface CreateContentOptions {
 	referenceDir?: string;
 	/** Directorio raíz de content/ para marcos C-07 (por defecto `content`). */
 	readerContentDir?: string;
+	/** H-410: directorio raíz de content/ para C-04/rúbricas/prompts/schema (por defecto `content`). */
+	evaluationContentDir?: string;
 	/** H-303: puerto de propuesta de chunk (tests/H-410; si falta, fake/no-op). */
 	chunkProposer?: ChunkProposer;
 	/** H-303: `fake` con AI_MODE=fake; `noop` si no (default según entorno). */
@@ -77,6 +80,7 @@ export function createContentFor(db: ContentDb, options: CreateContentOptions = 
 			referenceDir: options.referenceDir,
 			contentDir: options.readerContentDir
 		}),
+		evaluationSource: createEvaluationSource({ contentDir: options.evaluationContentDir }),
 		chunkProposerMode:
 			options.chunkProposerMode ?? (process.env.AI_MODE === 'fake' ? 'fake' : 'noop'),
 		...(options.chunkProposer ? { chunkProposer: options.chunkProposer } : {}),

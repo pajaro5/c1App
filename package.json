@@ -30,7 +30,8 @@
         "content:audio": "tsx scripts/content-audio.ts",
         "learner:reset": "tsx scripts/learner-reset.ts",
         "worker": "tsx src/worker.ts",
-        "reminder:scan": "tsx scripts/reminder-scan.ts"
+        "reminder:scan": "tsx scripts/reminder-scan.ts",
+        "calibrate": "tsx scripts/calibrate.ts"
     },
     "dependencies": {
         "@auth/drizzle-adapter": "^1.11.3",

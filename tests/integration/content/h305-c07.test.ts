@@ -342,11 +342,11 @@ describe('H-305 · import C-07 (0016/0018) e idempotencia', () => {
 	});
 });
 
-describe('H-305 · content:validate C-07 (27 archivos)', () => {
+describe('H-305 · content:validate C-07 (77 archivos con H-410)', () => {
 	it('el content/ real valida 27 sin errores e incluye frames/structures/patterns', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(27);
+		expect(result.filesChecked).toHaveLength(77);
 		expect(result.filesChecked).toContain('content/functions/frames.yaml');
 		expect(result.filesChecked).toContain('content/grammar/structures.yaml');
 		expect(result.filesChecked).toContain('content/grammar/patterns.yaml');

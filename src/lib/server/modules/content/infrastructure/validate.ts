@@ -32,10 +32,16 @@
  * structures.yaml` 19 estructuras y 3 de cohesión, `grammar/patterns.yaml` 13
  * patrones): `use` obligatorio (RN-95), 2+2 por función, `seed_order`, grupos
  * 7/4/4/4 no decrecientes, patrones/regex resolubles y coherencia marcos ↔
- * estructuras (grupos 3/4 solo ola 2). En total **27 archivos**.
+ * estructuras (grupos 3/4 solo ola 2).
  *
- * NO valida bank/, anchors/, rubrics/, prompts/, strategies/, etc. (son de
- * otras historias; ver `modules/content/README.md`).
+ * H-410: añade C-04/evaluación (grupos opcionales si su directorio no existe):
+ * 40 anclas + tasks + external-references + external-check (43), 3 rúbricas,
+ * 2 prompts de evaluación, scoring `conversion-v1` y schema JSON
+ * `eval-output-v1` (50). En total **77 archivos** (27 base/R1/R2/C-07 + 50 de
+ * H-410); `writing/_template.yaml` no se valida.
+ *
+ * NO valida bank/, strategies/, etc. (otras historias; ver
+ * `modules/content/README.md`).
  *
  * Reglas de ExamTarget (ontología §2):
  * - Todo ítem tiene exactamente una parte y al menos una subdestreza.
@@ -59,6 +65,7 @@ import { encounterAudioKey } from '../domain/encounter-audio';
 import { validatePrivacyNoticeDocument } from '../domain/legal';
 import { messageTemplateSchema, notificationTemplateSchema } from './notification-schema';
 import { loadC07Content } from './c07-content';
+import { validateEvaluationContent } from './evaluation-content';
 
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -3127,6 +3134,28 @@ export function validateContentDir(
 	});
 	filesChecked.push(...c07.filesChecked);
 	errors.push(...c07.errors);
+	// H-410 · C-04/evaluación (anclas, rúbricas, prompts, scoring y schema JSON).
+	// Mismo validador que expone `getContent().evaluation`; sin volcar textos.
+	const evaluation = validateEvaluationContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot),
+		checkSubskills: (file, itemId, codes) => {
+			for (const code of codes) {
+				const def = ctx.subskills.get(code);
+				if (!def) {
+					errors.push({ file, itemId, message: `subskill ${code} does not exist` });
+				} else if (def.status !== 'validated') {
+					errors.push({
+						file,
+						itemId,
+						message: `subskill ${code} is not validated (status: ${def.status})`
+					});
+				}
+			}
+		}
+	});
+	filesChecked.push(...evaluation.filesChecked);
+	errors.push(...evaluation.errors);
 
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);

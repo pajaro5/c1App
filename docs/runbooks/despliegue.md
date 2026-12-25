@@ -125,12 +125,12 @@ workflow_dispatch (manual; un push a main no despliega)
   para el aviso de UI). `learner.contexts` entra en el pull del dueño (nunca
   ajeno/admin/logs); `sentence`/contextos privados (ADR-010). Nota: el enlace
   `learner_items.capture_id` es interno (no se expone). Sin tocar H-410.
-- **C-07: marcos/estructuras, detección y turno de reconocimiento (H-305):** migraciones de content `0016_c07_frames` (tabla `grammar_patterns` + columnas de `frame_details`/`grammar_structures`; `frame_details.register` pasa a `text[]`) y `0018_c07_frame_note` (`frame_details.note`); `0017_chapter_finishes` es de auth; las aplica el `migrate` del deploy. **Datos**: ejecutar `pnpm content:import frames` (idempotente, atómico, valida antes de escribir; `--file <dir content>` para fixtures): 40 marcos (`lexical_items` kind `frame` + `lexical_senses` + `frame_details`; ids UUID deterministas; `origin='list'`; `frame_id` `fr-…`), 19 estructuras (`grammar_structures`, `group_no` 1–4, `seed_order` 1–19, `layer`, `detect`, `frames[]`) y 13 patrones (`grammar_patterns`). No pisa `status` validated/retired ni `learnability`; reimportar no duplica. `content:validate` pasa a **27 archivos** (RN-95 `use` obligatorio, 40 = 10×4 con 2+2 olas, 19 con grupos 7/4/4/4 y 3 de cohesión, 13 patrones con regex). **Detección**: `getContent().c07.detectInChapter(learnerId, chapterId)` determinista, sin LLM, **solo dueño** (`null`/404 si ajeno), sin devolver el pasaje; devuelve los marcos detectados con la frase del pasaje (`phrase`, no `sentence`), `match` y `functionLabel` (“this writer …”; la UI antepone “Spot it: ”); un resultado por marco, solo marcos; auth filtra desbloqueado/sin sembrar, crea `chapter_finishes`/contextos y pasa los marcos a `noticed` (mañana como nuevos RN-01; sin FirstEncounter; nunca `produced_*`). **Turno C-07** (Practice, online): `getContent().c07.recognitionItem({itemType, senseId|structureId})` arma el MC de 4 opciones fijas deterministas (marcos: 3 de otras funciones distintas; estructuras: 3 ejemplos de otras estructuras) con `correctIndex`/`correctOption` **solo servidor**; `prompt` = etiqueta de función (marco) o `name: pattern` (estructura); `instruction` (“Choose the frame that fits.” / “Choose the sentence that uses it.”) y el feedback los montan activities/UI; `null` = `not_practicable`. Sin C-08/PHaVE/`now_you`/`wave`/`group`/`detect`/texto del libro. H-410/H-504 intactos; offline C-07 no en H-305.
+- **C-07: marcos/estructuras, detección y turno de reconocimiento (H-305):** migraciones de content `0016_c07_frames` (tabla `grammar_patterns` + columnas de `frame_details`/`grammar_structures`; `frame_details.register` pasa a `text[]`) y `0018_c07_frame_note` (`frame_details.note`); `0017_chapter_finishes` es de auth; las aplica el `migrate` del deploy. **Datos**: ejecutar `pnpm content:import frames` (idempotente, atómico, valida antes de escribir; `--file <dir content>` para fixtures): 40 marcos (`lexical_items` kind `frame` + `lexical_senses` + `frame_details`; ids UUID deterministas; `origin='list'`; `frame_id` `fr-…`), 19 estructuras (`grammar_structures`, `group_no` 1–4, `seed_order` 1–19, `layer`, `detect`, `frames[]`) y 13 patrones (`grammar_patterns`). No pisa `status` validated/retired ni `learnability`; reimportar no duplica. `content:validate` pasa a **27 archivos** (hoy **77** con H-410; ver abajo; RN-95 `use` obligatorio, 40 = 10×4 con 2+2 olas, 19 con grupos 7/4/4/4 y 3 de cohesión, 13 patrones con regex). **Detección**: `getContent().c07.detectInChapter(learnerId, chapterId)` determinista, sin LLM, **solo dueño** (`null`/404 si ajeno), sin devolver el pasaje; devuelve los marcos detectados con la frase del pasaje (`phrase`, no `sentence`), `match` y `functionLabel` (“this writer …”; la UI antepone “Spot it: ”); un resultado por marco, solo marcos; auth filtra desbloqueado/sin sembrar, crea `chapter_finishes`/contextos y pasa los marcos a `noticed` (mañana como nuevos RN-01; sin FirstEncounter; nunca `produced_*`). **Turno C-07** (Practice, online): `getContent().c07.recognitionItem({itemType, senseId|structureId})` arma el MC de 4 opciones fijas deterministas (marcos: 3 de otras funciones distintas; estructuras: 3 ejemplos de otras estructuras) con `correctIndex`/`correctOption` **solo servidor**; `prompt` = etiqueta de función (marco) o `name: pattern` (estructura); `instruction` (“Choose the frame that fits.” / “Choose the sentence that uses it.”) y el feedback los montan activities/UI; `null` = `not_practicable`. Sin C-08/PHaVE/`now_you`/`wave`/`group`/`detect`/texto del libro. H-410/H-504 intactos; offline C-07 no en H-305.
 
 - **Aviso de privacidad (H-306/#231):** los textos viajan en la imagen
   (`content/legal/privacy-notice-v1{,.es}.md` como registro histórico y
   `privacy-notice-v2{,.es}.md` como **versión vigente**; `content:validate` pasa
-  a **27 archivos**: 20 base + 4 legales + 3 C-07 (H-305)); el deploy no necesita seed ni variables nuevas. Son
+  a **27 archivos**: 20 base + 4 legales + 3 C-07 (H-305); hoy **77** con H-410); el deploy no necesita seed ni variables nuevas. Son
   **borrador para revisión de Pablo** (no es asesoría legal ni están aprobados)
   y reflejan la auditoría R-01/R-02: evaluación IA definitiva, sin tutor
   humano, sin `llm_transfer` no hay evaluación IA ni banda, DeepSeek (China) no
@@ -157,6 +157,19 @@ workflow_dispatch (manual; un push a main no despliega)
 - `worker` queda con perfil `worker` y no se arranca todavía (aún no hay entry);
   `backup` se arranca solo si el `.env` del Droplet tiene `BACKUP_AGE_RECIPIENT`
   y `SPACES_*` (ver `backups.md`).
+- **Evaluación con rúbrica y calibración (H-410):** content suma C-04,
+  rúbricas, prompts de evaluación, scoring y schema de salida (50 archivos) y
+  los expone en runtime con `getContent().evaluation`; **no hay migración ni
+  import de anclas en H-410** (`evaluacion.md` §10 `content.anchors` queda
+  diferido). `content:validate` pasa a **77** archivos (27 base/R1/R2/C-07 + 50
+  de H-410). El runner `pnpm calibrate`/adaptador DeepSeek, el gate y
+  `/admin` son de auth/ui; la calibración real y la referencia externa §6.4 con
+  `writing-v2`/DeepSeek quedan **pendientes de `DEEPSEEK_API_KEY`** (con
+  `AI_MODE=fake` no se llama a DeepSeek). Mientras no exista ese check vigente,
+  la puerta Writing no puede pasar y las bandas se muestran con **Low
+  confidence** (la referencia actual es `writing-v1`/Claude; ver
+  `content/anchors/README.md` y `src/lib/server/modules/content/README.md`
+  H-410). Sin textos de Cambridge en el repo: solo enlaces/notas/bandas.
 
 ## 2. Secretos y variables de GitHub Actions
 

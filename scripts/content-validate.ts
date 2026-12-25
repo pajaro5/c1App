@@ -43,11 +43,19 @@
  * `grammar/patterns.yaml`): 40 marcos (10 funciones × 4; 2+2 olas), `use`
  * obligatorio (RN-95), 19 estructuras (3 de cohesión) y 13 patrones; mismas
  * reglas que `content:import frames`.
- * En total, el content/ real valida **27 archivos** (12 + 6 bandas C-08 + 2
- * notificaciones + 4 legales: v1 registro + v2 vigente + 3 C-07).
+ *
+ * H-410 (C-04/evaluación): añade 40 anclas + `writing/tasks.yaml` +
+ * `external-references.yaml` + `external-check-2026-12-23.yaml` (43), 3
+ * rúbricas, 2 prompts de evaluación, `scoring/conversion-v1.yaml` y
+ * `schemas/eval-output-v1.json` (50). En total, el content/ real valida **77
+ * archivos** (12 + 6 bandas C-08 + 3 C-07 + 2 notificaciones + 4 legales + 50
+ * de H-410). Los grupos de H-410 se omiten si su directorio no existe
+ * (fixtures que copian solo una parte de content/); `writing/_template.yaml`
+ * no se valida.
  *
  * `--content-dir` permite validar una copia temporal (fixtures de tests).
- * NO valida content/bank/, anchors/, rubrics/, prompts/, strategies/, etc.
+ * NO valida content/bank/, `writing/`, `strategies/`, etc. (los prompts de
+ * evaluación de H-410 sí; los demás prompts no).
  *
  * Salida: 0 válido · 1 errores de contenido · 2 uso o IO.
  */

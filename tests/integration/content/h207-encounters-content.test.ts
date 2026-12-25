@@ -5,7 +5,7 @@
  * los fixtures mutan copias temporales. No copia ítems/claves a este archivo.
  *
  * Cubre:
- * - el content/ actual valida (27 archivos: 12 + 6 bandas C-08 + 2 notifications + 4 legales + 3 C-07);
+ * - el content/ actual valida (27 archivos en H-305: 12 + 6 bandas C-08 + 2 notifications + 4 legales + 3 C-07; 77 con H-410);
  * - C-08: 288 fichas, una por acepción, `unreviewed`/`ai`, 146 con metáfora,
  *   `now_you` con un hueco (282 full / 6 verb_only), imagen opcional pendiente;
  * - fixtures: definición > 15 palabras, partners, now_you (hueco/lemas/gap/fuga),
@@ -159,10 +159,10 @@ function firstCard(dir: string): { band: number; doc: BandDoc; card: Card } {
 }
 
 describe('H-207 · C-08 actual', () => {
-	it('el content/ actual valida (27 archivos) y C-08 tiene 288 fichas coherentes', () => {
+	it('el content/ actual valida (77 archivos) y C-08 tiene 288 fichas coherentes', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(27);
+		expect(result.filesChecked).toHaveLength(77);
 		expect(result.filesChecked).toContain('content/notifications/n-l1-reminder.yaml');
 		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.md');
 		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.es.md');
