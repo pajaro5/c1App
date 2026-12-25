@@ -465,6 +465,7 @@
                   class="reading-chapter"
                   data-chapter-id={chapter.id}
                   data-chapter-number={chapter.number}
+                  data-finished={chapter.finished ? 'true' : 'false'}
                 >
                   <!-- H-302 · abrir el capítulo en el Reader (mismo texto + enlace). -->
                   <a
@@ -479,6 +480,9 @@
                     </span>
                     {#if chapter.title}
                       <span class="reading-chapter__title">{chapter.title}</span>
+                    {/if}
+                    {#if chapter.finished}
+                      <span class="reading-chapter__badge">{copy.reading.chapterFinished}</span>
                     {/if}
                     <span class="reading-chapter__read">{copy.reading.readChapter}</span>
                   </a>
@@ -856,6 +860,20 @@
   .reading-chapter__link:hover .reading-chapter__number,
   .reading-chapter__link:hover .reading-chapter__title {
     text-decoration: underline;
+  }
+
+  .reading-chapter__badge {
+    display: inline-flex;
+    align-items: center;
+    padding-block: var(--space-1);
+    padding-inline: var(--space-2);
+    border: var(--border-width) solid var(--color-border-control);
+    border-radius: var(--radius-full);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
   }
 
   .reading-chapter__read {

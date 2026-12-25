@@ -165,15 +165,39 @@ export const frameDetails = contentSchema.table(
 		senseId: uuid('sense_id')
 			.primaryKey()
 			.references(() => lexicalSenses.id),
+		/**
+		 * H-305: id estable C-07 (`fr-…`) del marco. `sense_id` es la acepción
+		 * del `LexicalItem` kind `frame` (`learner_items.sense_id`); el id C-07
+		 * es el `frameId` que exponen catálogo/detección/UI.
+		 */
+		frameId: text('frame_id').notNull().unique(),
 		function: text('function').notNull(),
+		/** Posición de la función en `functions.seed_order` (1..10). */
+		functionOrder: integer('function_order').notNull(),
 		use: text('use').array().notNull(),
 		wave: integer('wave').notNull(),
-		register: text('register').notNull()
+		/** H-305: C-07 v0.2 usa uno o dos registros (`formal`, `neutral`, `informal`). */
+		register: text('register').array().notNull(),
+		/** Orden por defecto del marco (1..40): función y, dentro, ola 1 antes que ola 2. */
+		seedOrder: integer('seed_order').notNull(),
+		/** Regex determinista (sin flags) resuelta de `detect` o `structure`/`detect_via`; insensible a mayúsculas. */
+		detect: text('detect').notNull(),
+		structureCode: text('structure_code'),
+		detectVia: text('detect_via'),
+		example: text('example').notNull(),
+		/** Nota de uso del marco (feedback de `frame_recognition`); puede ser null. */
+		note: text('note'),
+		alsoIn: text('also_in').array().notNull().default(sql`'{}'::text[]`),
+		examTarget: jsonb('exam_target')
 	},
 	(t) => [
 		check(
 			'frame_details_function_check',
 			sql`${t.function} in ('concession','contrast','addition','cause','result','example','emphasis','hedging','recommendation','summary')`
+		),
+		check(
+			'frame_details_function_order_check',
+			sql`${t.functionOrder} between 1 and 10`
 		),
 		check(
 			'frame_details_use_check',
@@ -182,8 +206,9 @@ export const frameDetails = contentSchema.table(
 		check('frame_details_wave_check', sql`${t.wave} in (1,2)`),
 		check(
 			'frame_details_register_check',
-			sql`${t.register} in ('formal','neutral','informal')`
-		)
+			sql`cardinality(${t.register}) between 1 and 3 and ${t.register} <@ array['formal','neutral','informal']::text[]`
+		),
+		check('frame_details_seed_order_check', sql`${t.seedOrder} between 1 and 40`)
 	]
 );
 
@@ -200,14 +225,64 @@ export const grammarStructures = contentSchema.table(
 		cefrLevel: text('cefr_level'),
 		egpRef: text('egp_ref'),
 		examples: jsonb('examples').notNull().default(sql`'[]'::jsonb`),
-		status: text('status').notNull().default('draft')
+		status: text('status').notNull().default('draft'),
+		/** H-305: grupo de siembra 1–4 (`funciones-estructuras.md` §6). */
+		groupNo: integer('group_no').notNull(),
+		/** Orden de siembra por defecto (1..19; `structures.seed_order`). */
+		seedOrder: integer('seed_order').notNull(),
+		/** `cohesion` en las 3 estructuras de cohesión invisible (RN-96); null en el resto. */
+		layer: text('layer'),
+		/** Regex determinista resuelta del patrón (`detect`), o null si no hay detección determinista. */
+		detect: text('detect'),
+		/** Id del patrón en `content.grammar_patterns` que resolvió `detect` (si aplica). */
+		detectPatternId: text('detect_pattern_id'),
+		/** `llm` en las estructuras con `check: llm` (cohesión y otras sin regex); null si no aplica. H-504. */
+		checkMode: text('check_mode'),
+		register: text('register').array().notNull().default(sql`'{}'::text[]`),
+		/** Ids C-07 (`fr-…`) de los marcos que usan esta estructura (`structures[].frames`). */
+		frames: text('frames').array().notNull().default(sql`'{}'::text[]`),
+		alsoIn: text('also_in').array().notNull().default(sql`'{}'::text[]`),
+		examTarget: jsonb('exam_target'),
+		commonError: text('common_error'),
+		note: text('note')
 	},
 	(t) => [
 		check(
 			'grammar_structures_status_check',
 			sql`${t.status} in ('draft','validated','retired')`
+		),
+		check('grammar_structures_group_check', sql`${t.groupNo} between 1 and 4`),
+		check('grammar_structures_seed_order_check', sql`${t.seedOrder} between 1 and 19`),
+		check(
+			'grammar_structures_layer_check',
+			sql`${t.layer} is null or ${t.layer} = 'cohesion'`
+		),
+		check(
+			'grammar_structures_check_mode_check',
+			sql`${t.checkMode} is null or ${t.checkMode} = 'llm'`
 		)
 	]
+);
+
+/**
+ * Patrones de detección de C-07 (`content/grammar/patterns.yaml`): resuelven el
+ * `detect` de estructuras y de marcos con `detect_via`/`structure` (cleft…).
+ * H-305 los importa; la detección determinista de H-305 solo usa marcos.
+ */
+export const grammarPatterns = contentSchema.table(
+	'grammar_patterns',
+	{
+		id: text('id').primaryKey(),
+		name: text('name').notNull(),
+		register: text('register').array().notNull().default(sql`'{}'::text[]`),
+		detect: text('detect').notNull(),
+		example: text('example').notNull(),
+		hint: text('hint').notNull(),
+		exclude: text('exclude'),
+		notExample: text('not_example'),
+		seedOrder: integer('seed_order').notNull()
+	},
+	(t) => [check('grammar_patterns_seed_order_check', sql`${t.seedOrder} between 1 and 13`)]
 );
 
 export const EXAM_PAPERS = [

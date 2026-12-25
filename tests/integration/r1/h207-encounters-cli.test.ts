@@ -10,8 +10,9 @@ import {
 
 /**
  * H-207 · C-08 por CLI real contra `c1_test`:
- * - `pnpm content:validate` valida 24 archivos (12 base + 6 bandas C-08 + 2
+ * - `pnpm content:validate` valida 27 archivos (12 base + 6 bandas C-08 + 2
  *   plantillas de notificaciones + avisos de privacidad v1 (registro) y v2
+ *   (vigente) EN/ES de H-306/#231 + 3 C-07 de H-305);
  *   (vigente) EN/ES de H-306/#231);
  * - `pnpm content:import encounters` carga las 288 fichas como `unreviewed`
  *   (`source=ai`, `image_status=pending`) y registra la release con
@@ -53,12 +54,13 @@ describe('H-207 · C-08 content:validate y content:import encounters (CLI real)'
     }
   });
 
-  it('content:validate valida 24 archivos, incluidas las 6 bandas C-08 y los textos legales v1+v2', () => {
+  it('content:validate valida 27 archivos, incluidas las 6 bandas C-08, los textos legales v1+v2 y C-07', () => {
     const result = runPnpm(['content:validate'], { timeoutMs: 180_000 });
     expect(result.status, result.output).toBe(0);
     // H-208: 12 base + 6 bandas C-08 + 2 plantillas de notificaciones (N-L1 y weekly-review).
     // H-306/#231: + avisos de privacidad v1 (registro) y v2 (vigente), EN y ES (content/legal/*).
-    expect(result.output).toContain('24 archivo(s) validado(s)');
+  // H-305: + C-07 (frames/structures/patterns).
+    expect(result.output).toContain('27 archivo(s) validado(s)');
     expect(result.output).toContain('content/phave/encounters/band-1.yaml');
     expect(result.output).toContain('content/phave/encounters/band-6.yaml');
     expect(result.output).toContain('content/notifications/n-l1-reminder.yaml');

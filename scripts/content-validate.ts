@@ -39,8 +39,12 @@
  * y la auditoría R-01/R-02 (evaluación IA definitiva, sin tutor humano, sin
  * `llm_transfer` no hay evaluación IA), y rechaza afirmaciones viejas de tutor
  * humano; los mensajes no vuelcan el texto y si no hay `legal/`, se omite.
- * En total, el content/ real valida **24 archivos** (12 + 6 bandas C-08 + 2
- * notificaciones + 4 legales: v1 registro + v2 vigente).
+ * H-305: añade C-07 (`functions/frames.yaml`, `grammar/structures.yaml` y
+ * `grammar/patterns.yaml`): 40 marcos (10 funciones × 4; 2+2 olas), `use`
+ * obligatorio (RN-95), 19 estructuras (3 de cohesión) y 13 patrones; mismas
+ * reglas que `content:import frames`.
+ * En total, el content/ real valida **27 archivos** (12 + 6 bandas C-08 + 2
+ * notificaciones + 4 legales: v1 registro + v2 vigente + 3 C-07).
  *
  * `--content-dir` permite validar una copia temporal (fixtures de tests).
  * NO valida content/bank/, anchors/, rubrics/, prompts/, strategies/, etc.

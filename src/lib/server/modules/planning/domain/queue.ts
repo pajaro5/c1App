@@ -79,6 +79,17 @@ export interface QueueItemInput {
 	origin: string;
 	/** Retrievability (0–1) de la pista que toca practicar; la calcula el servicio. */
 	retrievability: number;
+	/**
+	 * H-305: C-07 `noticed` con tarjeta nueva sin repasar (reps=0). No es un
+	 * repaso vencido: entra por `newItems`/getPracticeState como ítem nuevo.
+	 */
+	c07New?: boolean;
+	/**
+	 * H-305: C-07 ya practicado hoy (p. ej. fallo `again` del turno nuevo). No
+	 * se re-sirve como repaso el mismo día (C-07 solo tiene reconocimiento MC
+	 * en H-305; vuelve a su repaso cuando venza). El cupo RN-01 ya lo ocupa.
+	 */
+	c07DoneToday?: boolean;
 }
 
 export interface DailyQueueInput {
@@ -146,6 +157,45 @@ export interface QueueNewItem {
 }
 
 /**
+ * H-305 · nuevo C-07 (marco o estructura) que entra hoy como ITEM NUEVO (no
+ * FirstEncounter; sin FSRS de repaso). Cuenta en RN-01 junto a los PHaVE.
+ * - `unserved:true`: aún no practicado hoy (se sirve como turno `noticed`).
+ * - `unserved:false`: ya practicado hoy como nuevo (ocupa cupo RN-01; no se
+ *   vuelve a servir como nuevo).
+ * `origin:'noticing'` (contexto `book` de la frase detectada) va antes que
+ * `'seed_order'` (fallback de 7 días, contexto `authentic` de ejemplo C-07).
+ */
+export interface QueueC07NewItem {
+	kind: 'new';
+	itemType: 'frame' | 'structure';
+	learnerItemId: string;
+	senseId: string | null;
+	structureId: string | null;
+	frameId: string | null;
+	code: string | null;
+	label: string;
+	functionId: string | null;
+	functionLabel: string | null;
+	wave: 1 | 2 | null;
+	group: 1 | 2 | 3 | 4 | null;
+	origin: 'noticing' | 'seed_order';
+	estimatedSeconds: number;
+	newlySeeded: boolean;
+	unserved: boolean;
+	// Compatibilidad de forma con `QueueNewItem` (PHaVE) para consumidores
+	// existentes (`newItems` es una unión): C-07 no tiene rank/banda/PHaVE.
+	lexicalItemId: string;
+	verb: string;
+	lemma: string;
+	displayVerb: string;
+	rank: number;
+	sense: number;
+	band: number;
+}
+
+export type QueueNewItemEntry = QueueNewItem | QueueC07NewItem;
+
+/**
  * Turno de primer encuentro (H-207): ítem `captured` que se sirve como ficha
  * FirstEncounter (no como actividad Drag/Fill/Write). Los `reported` no
  * aparecen. El servicio normaliza `newlySeeded:false` y asigna `learnerItemId`.
@@ -175,7 +225,8 @@ export interface DailyQueue {
 	bandStart: number;
 	bandAdjusted: boolean;
 	review: QueueReviewTurn[];
-	newItems: QueueNewItem[];
+	/** H-202 PHaVE + H-305 C-07 (marcos/estructuras) como nuevos del día. */
+	newItems: QueueNewItemEntry[];
 	/** H-207: turnos FirstEncounter de hoy (captured pendientes + siembra), orden rank/sense. */
 	firstEncounters: QueueFirstEncounter[];
 	/** H-207 / RN-01: cupo diario de primeros encuentros (`min(ritmo, mitad de nuevos)`). */
@@ -274,6 +325,12 @@ export function buildDailyQueue(input: DailyQueueInput): DailyQueue {
 	const dueItems: Array<QueueReviewTurn & { createdAt: string }> = [];
 	for (const item of input.items) {
 		if (item.masteryState === 'captured') continue;
+		// H-305: un C-07 `noticed` con tarjeta nueva sin repasar (reps=0) es un
+		// ITEM NUEVO, no un repaso vencido: lo sirve `newItems`/getPracticeState.
+		// Solo C-07 (marcado por el servicio); los `noticed` PHaVE siguen igual.
+		// Un C-07 ya practicado hoy no se re-sirve como repaso el mismo día
+		// (fallo `again` no repite el MC; el cupo RN-01 ya está ocupado).
+		if (item.c07New === true || item.c07DoneToday === true) continue;
 		if (pending.has(item.id)) continue;
 		const due = { receptive: item.receptiveDue, productive: item.productiveDue };
 		if (!due.receptive && !due.productive) continue;

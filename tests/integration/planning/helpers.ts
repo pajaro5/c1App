@@ -251,6 +251,19 @@ export function createHarness(options: {
 		},
 		async listFirstEncounterItemIds() {
 			return [...state.firstEncounterItemIds];
+		},
+		// H-305 (stubs para tests H-202/H-204/H-207; H-305 tiene sus propios helpers)
+		async listChapterFinishes() {
+			return [];
+		},
+		async finishChapter() {
+			return { alreadyFinished: false, frames: [], noticedItemIds: [] };
+		},
+		async seedNoticedC07() {
+			return { createdItemIds: [] };
+		},
+		async listBookContextItemIds() {
+			return [];
 		}
 	};
 	const service = createPlanningFor(db, {

@@ -2,13 +2,18 @@
  * Implementación Drizzle del puerto `LearnerRepository` (H-102, H-105).
  * Solo toca `learner.profiles` y `learner.learner_items` (tablas propias).
  */
+import { randomUUID } from 'node:crypto';
 import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import type {
 	ApplyCaptureTriageRepoInput,
 	AttemptListFilter,
 	AttemptRecord,
 	CaptureTriageResult,
+	ChapterFinishFrame,
+	ChapterFinishRecord,
 	EvaluateAttemptReplayInput,
+	FinishChapterRepoInput,
+	FinishChapterRepoResult,
 	InsertLearnerItemsResult,
 	LearnerContextRecord,
 	LearnerItemRecord,
@@ -21,7 +26,8 @@ import type {
 	RecordAttemptTransactionResult,
 	ReplayAttemptTransactionInput,
 	ReviewLogFilter,
-	ReviewLogRecord
+	ReviewLogRecord,
+	SeedNoticedC07RepoInput
 } from '../../../ports/learner';
 import {
 	MASTERY_STATES,
@@ -33,9 +39,10 @@ import {
 import { DEFAULT_SPEECH_LOCALE, isValidSpeechLocale } from '../domain/profile';
 import { isContextKind } from '../domain/contexts';
 import type { LearnerDb } from './db';
-import { attempts, contexts, learnerItems, profiles, reviewLogs } from './schema';
+import { attempts, chapterFinishes, contexts, learnerItems, profiles, reviewLogs } from './schema';
 import type {
 	AttemptRow,
+	ChapterFinishRow,
 	LearnerContextRow,
 	LearnerItemRow,
 	LearnerProfileRow,
@@ -131,6 +138,16 @@ function mapItem(row: LearnerItemRow): LearnerItemRecord {
 		createdAt: row.createdAt,
 		updatedAt: row.updatedAt,
 		serverSeq: row.serverSeq
+	};
+}
+
+function mapChapterFinish(row: ChapterFinishRow): ChapterFinishRecord {
+	return {
+		id: row.id,
+		learnerId: row.learnerId,
+		chapterId: row.chapterId,
+		finishedAt: row.finishedAt,
+		frames: Array.isArray(row.frames) ? row.frames : []
 	};
 }
 
@@ -346,6 +363,8 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 						)
 					)
 					.returning({ id: reviewLogs.id });
+				// H-305: el fin de capítulo/Spot it se borra con el reset (#190).
+				await tx.delete(chapterFinishes).where(eq(chapterFinishes.learnerId, learnerId));
 				const attemptRows = await tx
 					.delete(attempts)
 					.where(eq(attempts.learnerId, learnerId))
@@ -1121,6 +1140,192 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 				.orderBy(asc(contexts.serverSeq))
 				.limit(Math.min(501, Math.max(1, limit)));
 			return rows.map(mapContext);
+		},
+
+		// ---------------------------------------------------------------------
+		// H-305 · fin de capítulo / noticing C-07 / fallback 7 días
+		// ---------------------------------------------------------------------
+
+		async findChapterFinish(learnerId: string, chapterId: string) {
+			const rows = await db
+				.select()
+				.from(chapterFinishes)
+				.where(
+					and(eq(chapterFinishes.learnerId, learnerId), eq(chapterFinishes.chapterId, chapterId))
+				)
+				.limit(1);
+			return rows[0] ? mapChapterFinish(rows[0]) : null;
+		},
+
+		async listChapterFinishes(learnerId: string) {
+			const rows = await db
+				.select()
+				.from(chapterFinishes)
+				.where(eq(chapterFinishes.learnerId, learnerId))
+				.orderBy(asc(chapterFinishes.finishedAt), asc(chapterFinishes.chapterId));
+			return rows.map(mapChapterFinish);
+		},
+
+		async finishChapterWithNoticing(
+			learnerId: string,
+			input: FinishChapterRepoInput
+		): Promise<FinishChapterRepoResult> {
+			return await db.transaction(async (tx) => {
+				const existingRows = await tx
+					.select()
+					.from(chapterFinishes)
+					.where(
+						and(
+							eq(chapterFinishes.learnerId, learnerId),
+							eq(chapterFinishes.chapterId, input.chapterId)
+						)
+					)
+					.limit(1);
+				if (existingRows[0]) {
+					return {
+						alreadyFinished: true,
+						finish: mapChapterFinish(existingRows[0]),
+						noticedItemIds: []
+					};
+				}
+				const snapshot: ChapterFinishFrame[] = [];
+				const noticedItemIds: string[] = [];
+				for (const frame of input.frames) {
+					// Solo marcos sin ítem previo (carrera: si otra vía lo creó, no se noticia).
+					const inserted = await tx
+						.insert(learnerItems)
+						.values({
+							id: frame.itemId,
+							learnerId,
+							senseId: frame.senseId,
+							structureId: null,
+							masteryState: 'noticed',
+							receptiveFsrs: frame.receptiveFsrs,
+							productiveFsrs: null,
+							advanceDays: [],
+							consecutiveAgain: { ...ZERO_CONSECUTIVE_AGAIN },
+							origin: 'core',
+							captureId: null,
+							version: 1,
+							createdAt: input.at,
+							updatedAt: input.at,
+							serverSeq: 0
+						})
+						.onConflictDoNothing()
+						.returning({ id: learnerItems.id });
+					if (!inserted[0]) continue;
+					await tx
+						.insert(contexts)
+						.values({
+							id: randomUUID(),
+							learnerId,
+							learnerItemId: frame.itemId,
+							kind: 'book',
+							text: frame.contextText,
+							source: frame.contextSource,
+							createdAt: input.at,
+							serverSeq: 0
+						})
+						.onConflictDoNothing();
+					noticedItemIds.push(frame.itemId);
+					snapshot.push({
+						frameId: frame.frameId,
+						senseId: frame.senseId,
+						functionId: frame.functionId,
+						functionLabel: frame.functionLabel,
+						phrase: frame.phrase,
+						match: { ...frame.match },
+						wave: frame.wave,
+						noticedAt: input.at.toISOString()
+					});
+				}
+				const finishRows = await tx
+					.insert(chapterFinishes)
+					.values({
+						id: input.finishId,
+						learnerId,
+						chapterId: input.chapterId,
+						finishedAt: input.at,
+						frames: snapshot
+					})
+					.onConflictDoNothing()
+					.returning();
+				if (!finishRows[0]) {
+					const raced = await tx
+						.select()
+						.from(chapterFinishes)
+						.where(
+							and(
+								eq(chapterFinishes.learnerId, learnerId),
+								eq(chapterFinishes.chapterId, input.chapterId)
+							)
+						)
+						.limit(1);
+					if (!raced[0]) throw new Error('No se pudo guardar el fin de capítulo');
+					return { alreadyFinished: true, finish: mapChapterFinish(raced[0]), noticedItemIds: [] };
+				}
+				return {
+					alreadyFinished: false,
+					finish: mapChapterFinish(finishRows[0]),
+					noticedItemIds
+				};
+			});
+		},
+
+		async seedNoticedC07(
+			learnerId: string,
+			inputs: readonly SeedNoticedC07RepoInput[]
+		): Promise<{ createdItemIds: string[] }> {
+			return await db.transaction(async (tx) => {
+				const createdItemIds: string[] = [];
+				for (const input of inputs) {
+					const inserted = await tx
+						.insert(learnerItems)
+						.values({
+							id: input.itemId,
+							learnerId,
+							senseId: input.senseId,
+							structureId: input.structureId,
+							masteryState: 'noticed',
+							receptiveFsrs: input.receptiveFsrs,
+							productiveFsrs: null,
+							advanceDays: [],
+							consecutiveAgain: { ...ZERO_CONSECUTIVE_AGAIN },
+							origin: 'core',
+							captureId: null,
+							version: 1,
+							createdAt: input.at,
+							updatedAt: input.at,
+							serverSeq: 0
+						})
+						.onConflictDoNothing()
+						.returning({ id: learnerItems.id });
+					if (!inserted[0]) continue;
+					await tx
+						.insert(contexts)
+						.values({
+							id: randomUUID(),
+							learnerId,
+							learnerItemId: input.itemId,
+							kind: 'authentic',
+							text: input.contextText,
+							source: input.contextSource,
+							createdAt: input.at,
+							serverSeq: 0
+						})
+						.onConflictDoNothing();
+					createdItemIds.push(input.itemId);
+				}
+				return { createdItemIds };
+			});
+		},
+
+		async listBookContextItemIds(learnerId: string): Promise<string[]> {
+			const rows = await db
+				.selectDistinct({ learnerItemId: contexts.learnerItemId })
+				.from(contexts)
+				.where(and(eq(contexts.learnerId, learnerId), eq(contexts.kind, 'book')));
+			return rows.map((row) => row.learnerItemId);
 		}
 	};
 }

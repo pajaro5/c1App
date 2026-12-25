@@ -113,6 +113,27 @@
       "when": 1798173596603,
       "tag": "0015_contexts",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798183090655,
+      "tag": "0016_c07_frames",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798183129766,
+      "tag": "0017_chapter_finishes",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798183318764,
+      "tag": "0018_c07_frame_note",
+      "breakpoints": true
     }
   ]
 }

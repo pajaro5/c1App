@@ -306,8 +306,43 @@ export const contexts = learnerSchema.table(
 	]
 );
 
+/**
+ * H-305 · `learner.chapter_finishes` (migración 0017): un capítulo terminado por
+ * el dueño y el snapshot “Spot it” de marcos C-07 notificados. `phrase` es
+ * privada del dueño (ADR-010): nunca a admin/tutor/otros/logs/auditoría/LLM.
+ * Sin FK cross-módulo (`chapter_id` es de content; la pertenencia la valida
+ * content al detectar). No viaja por sync (fin de capítulo online); contexts e
+ * items sí. Se borra en el reset #190.
+ */
+export const chapterFinishes = learnerSchema.table(
+	'chapter_finishes',
+	{
+		id: uuid('id').primaryKey(),
+		learnerId: uuid('learner_id').notNull(),
+		chapterId: uuid('chapter_id').notNull(),
+		finishedAt: timestamp('finished_at', { withTimezone: true }).notNull(),
+		frames: jsonb('frames').$type<ChapterFinishFrame[]>().notNull().default(sql`'[]'::jsonb`)
+	},
+	(t) => [
+		uniqueIndex('chapter_finishes_learner_chapter').on(t.learnerId, t.chapterId),
+		index('chapter_finishes_learner_finished').on(t.learnerId, t.finishedAt)
+	]
+);
+
+export type ChapterFinishFrame = {
+	frameId: string;
+	senseId: string;
+	functionId: string;
+	functionLabel: string;
+	phrase: string;
+	match: { start: number; end: number };
+	wave: 1 | 2;
+	noticedAt: string;
+};
+
 export type LearnerProfileRow = typeof profiles.$inferSelect;
 export type LearnerItemRow = typeof learnerItems.$inferSelect;
 export type LearnerContextRow = typeof contexts.$inferSelect;
 export type AttemptRow = typeof attempts.$inferSelect;
 export type ReviewLogRow = typeof reviewLogs.$inferSelect;
+export type ChapterFinishRow = typeof chapterFinishes.$inferSelect;

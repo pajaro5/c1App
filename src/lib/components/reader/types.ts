@@ -3,7 +3,13 @@
  * (content-dev) y la API de glosa C-11. El pasaje pertenece al lector; la
  * lista de capturas vive en Dexie (no en el load) y la `sentence` nunca viaja
  * en el load ni en la URL.
+ *
+ * H-305 · El load del dueño añade `chapterFinished` y `spotIt` (marcos
+ * detectados con `phrase`/`match`/`functionLabel`; solo dueño). Al terminar,
+ * `POST /api/v1/reading/chapters/[chapterId]/finish` devuelve la misma forma.
  */
+import type { SpotItFrame } from '$lib/client/spot-it';
+
 export interface ReaderChapterView {
   id: string;
   bookId: string;
@@ -25,6 +31,10 @@ export interface ReaderData {
   chapter: ReaderChapterView;
   passage: string;
   chunks: ReaderChunkView[];
+  /** H-305: el capítulo ya se terminó (persistido; idempotente). */
+  chapterFinished?: boolean;
+  /** H-305: marcos notados y su frase (solo dueño; vacío si no terminado). */
+  spotIt?: SpotItFrame[];
 }
 
 export interface ReaderGlossView {

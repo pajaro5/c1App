@@ -46,13 +46,22 @@
   const dragCopy = copy.practice.drag;
   const feedbackCopy = copy.practice.feedback;
 
-  const kind = $derived.by<'drag_words' | 'multiple_choice' | 'fill_blanks' | 'write_definition'>(() => {
+  const kind = $derived.by<
+    | 'drag_words'
+    | 'multiple_choice'
+    | 'fill_blanks'
+    | 'write_definition'
+    | 'frame_recognition'
+    | 'structure_recognition'
+  >(() => {
     const value = activity.kind;
     if (
       value === 'drag_words' ||
       value === 'multiple_choice' ||
       value === 'fill_blanks' ||
-      value === 'write_definition'
+      value === 'write_definition' ||
+      value === 'frame_recognition' ||
+      value === 'structure_recognition'
     ) {
       return value;
     }
@@ -61,6 +70,16 @@
     if (activity.definition) return 'write_definition';
     return 'fill_blanks';
   });
+
+  // H-305 · turno nuevo C-07: MC de reconocimiento (marco/estructura), sin
+  // C-08, sin pistas y con feedback propio (Correct/Not quite + correcta +
+  // explicación + ejemplo). No reutiliza `multiple_choice` de PHaVE.
+  const isC07 = $derived(kind === 'frame_recognition' || kind === 'structure_recognition');
+  const activityInstruction = $derived(
+    activity.instruction?.trim() ||
+      (copy.practice.instructions as Record<string, string>)[String(kind)] ||
+      ''
+  );
 
   const prompt = $derived(activity.prompt ?? '');
   const context = $derived(activity.context ?? '');
@@ -120,6 +139,15 @@
     });
   });
 
+  // H-305 · listas de feedback C-07: el servidor puede mandar array o string.
+  function listText(value: string[] | string | null | undefined): string {
+    if (Array.isArray(value)) return value.filter(Boolean).join(', ');
+    return typeof value === 'string' ? value.trim() : '';
+  }
+
+  const c07Use = $derived(listText(currentFeedback?.use));
+  const c07Register = $derived(listText(currentFeedback?.register));
+
   const errorMessage = $derived(
     answerPending ? null : (clientError ?? practiceErrorText(errorCode) ?? null)
   );
@@ -166,7 +194,7 @@
   }
 
   function validate(): string | null {
-    if (kind === 'multiple_choice') {
+    if (kind === 'multiple_choice' || isC07) {
       if (selected === '' || !/^\d+$/.test(selected) || Number(selected) >= options.length) {
         return copy.practice.errors.choose;
       }
@@ -184,7 +212,7 @@
 
   function focusFirstInvalid() {
     void tick().then(() => {
-      if (kind === 'multiple_choice') {
+      if (kind === 'multiple_choice' || isC07) {
         document.querySelector<HTMLInputElement>('.activity__options input[name="response"]')?.focus();
       } else if (kind === 'drag_words') {
         document
@@ -294,7 +322,13 @@
   const nextForm = enhancedForm(nextSubmit);
 </script>
 
-<article class="activity" data-activity={kind} data-card-id={cardId || undefined}>
+<article
+  class="activity"
+  data-activity={kind}
+  data-item-type={activity.itemType ?? undefined}
+  data-c07-id={activity.c07Id ?? undefined}
+  data-card-id={cardId || undefined}
+>
   <div class="activity__card" id="practice-prompt" tabindex="-1">
     <span class="visually-hidden">
       {formatMessage(copy.practice.promptCount, { current, total })}
@@ -304,7 +338,9 @@
       <p class="activity__question">{prompt}</p>
     {/if}
 
-    {#if kind === 'multiple_choice'}
+    {#if isC07}
+      <p class="activity__instruction" id="practice-instruction">{activityInstruction}</p>
+    {:else if kind === 'multiple_choice'}
       <p class="activity__context">{context}</p>
     {:else if kind === 'drag_words'}
       <p class="activity__context">
@@ -407,8 +443,11 @@
       <input type="hidden" name="cardId" value={cardId} />
     {/if}
 
-    {#if kind === 'multiple_choice'}
-      <fieldset class="activity__options">
+    {#if kind === 'multiple_choice' || isC07}
+      <fieldset
+        class="activity__options"
+        aria-describedby={isC07 ? 'practice-instruction' : undefined}
+      >
         <legend class="visually-hidden">{copy.practice.optionsLabel}</legend>
         {#each options as option, index (index)}
           <label class="option">
@@ -452,8 +491,60 @@
   </form>
 
   {#if currentFeedback}
-    <div class="activity__feedback" id="practice-feedback" tabindex="-1">
-      {#if currentFeedback.pendingEvaluation}
+    <div
+      class="activity__feedback"
+      id="practice-feedback"
+      tabindex="-1"
+      role={isC07 ? 'status' : undefined}
+      aria-live={isC07 ? 'polite' : undefined}
+      aria-atomic={isC07 ? 'true' : undefined}
+      data-correct={currentFeedback.correct ? 'true' : 'false'}
+    >
+      {#if isC07}
+        <Alert
+          tone={currentFeedback.correct ? 'success' : 'error'}
+          title={currentFeedback.correct ? feedbackCopy.correct : feedbackCopy.incorrect}
+        >
+          {#if kind === 'structure_recognition'}
+            <!-- Estructura: la opción correcta ES el ejemplo de otro tema; se
+                 enseña siempre como Example y, si falla, también como Answer. -->
+            {#if currentFeedback.example || currentFeedback.expected}
+              <p>
+                {copy.practice.c07.example}: {currentFeedback.example ?? currentFeedback.expected}
+              </p>
+            {/if}
+            {#if !currentFeedback.correct && currentFeedback.expected}
+              <p>{formatMessage(feedbackCopy.answer, { answer: currentFeedback.expected })}</p>
+            {/if}
+          {:else}
+            {#if currentFeedback.expected}
+              <p>{formatMessage(feedbackCopy.answer, { answer: currentFeedback.expected })}</p>
+            {/if}
+            {#if currentFeedback.example}
+              <p>{copy.practice.c07.example}: {currentFeedback.example}</p>
+            {/if}
+          {/if}
+          {#if currentFeedback.note}
+            <p>{currentFeedback.note}</p>
+          {:else if currentFeedback.commonError}
+            <p>{currentFeedback.commonError}</p>
+          {/if}
+          {#if currentFeedback.name || currentFeedback.pattern}
+            <p>
+              {[currentFeedback.name, currentFeedback.pattern].filter(Boolean).join(' · ')}
+            </p>
+          {/if}
+          {#if c07Use}
+            <p>{copy.practice.c07.use}: {c07Use}</p>
+          {/if}
+          {#if c07Register}
+            <p>{copy.practice.c07.register}: {c07Register}</p>
+          {/if}
+          {#if currentFeedback.explanation && !currentFeedback.note && !currentFeedback.commonError}
+            <p>{currentFeedback.explanation}</p>
+          {/if}
+        </Alert>
+      {:else if currentFeedback.pendingEvaluation}
         <Alert tone="info" title={feedbackCopy.pendingTitle}>
           <p>{feedbackCopy.pendingText}</p>
         </Alert>
@@ -507,6 +598,14 @@
     font-size: var(--text-sm);
     font-weight: var(--font-weight-semibold);
     line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .activity__instruction {
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
   }
 
   .activity__context {
@@ -719,5 +818,9 @@
 
   .activity__feedback p + p {
     margin-block-start: var(--space-1);
+  }
+
+  .activity__feedback p {
+    overflow-wrap: anywhere;
   }
 </style>

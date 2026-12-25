@@ -6,6 +6,9 @@
 import { and, count, desc, eq, isNotNull, ne } from 'drizzle-orm';
 import type {
 	ContentRepository,
+	C07ExamTarget,
+	C07FrameRecord,
+	C07StructureRecord,
 	EncounterCardRow,
 	EncounterCardStatus,
 	EncounterImageStatus,
@@ -25,6 +28,7 @@ import {
 	examItems,
 	examParts,
 	frameDetails,
+	grammarPatterns,
 	grammarStructures,
 	lexicalItems,
 	lexicalSenses,
@@ -130,6 +134,7 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 				[lexicalSenseCount],
 				[frameDetailCount],
 				[grammarStructureCount],
+				[grammarPatternCount],
 				[examPartCount],
 				[subskillCount],
 				[examItemCount],
@@ -142,6 +147,7 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 				db.select({ value: count() }).from(lexicalSenses),
 				db.select({ value: count() }).from(frameDetails),
 				db.select({ value: count() }).from(grammarStructures),
+				db.select({ value: count() }).from(grammarPatterns),
 				db.select({ value: count() }).from(examParts),
 				db.select({ value: count() }).from(subskills),
 				db.select({ value: count() }).from(examItems),
@@ -155,6 +161,7 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 				lexical_senses: lexicalSenseCount?.value ?? 0,
 				frame_details: frameDetailCount?.value ?? 0,
 				grammar_structures: grammarStructureCount?.value ?? 0,
+				grammar_patterns: grammarPatternCount?.value ?? 0,
 				exam_parts: examPartCount?.value ?? 0,
 				subskills: subskillCount?.value ?? 0,
 				exam_items: examItemCount?.value ?? 0,
@@ -271,6 +278,84 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 			return { updated: rows.length > 0 };
 		},
 
+		// H-305 · catálogo C-07 (marcos/estructuras importados).
+		async listC07Frames(): Promise<C07FrameRecord[]> {
+			const rows = await db
+				.select({
+					frameId: frameDetails.frameId,
+					itemId: lexicalItems.id,
+					senseId: lexicalSenses.id,
+					frame: lexicalItems.lemma,
+					functionId: frameDetails.function,
+					functionOrder: frameDetails.functionOrder,
+					seedOrder: frameDetails.seedOrder,
+					wave: frameDetails.wave,
+					use: frameDetails.use,
+					register: frameDetails.register,
+					example: frameDetails.example,
+					note: frameDetails.note,
+					detect: frameDetails.detect,
+					structureCode: frameDetails.structureCode,
+					detectVia: frameDetails.detectVia,
+					alsoIn: frameDetails.alsoIn,
+					examTarget: frameDetails.examTarget
+				})
+				.from(frameDetails)
+				.innerJoin(lexicalSenses, eq(lexicalSenses.id, frameDetails.senseId))
+				.innerJoin(lexicalItems, eq(lexicalItems.id, lexicalSenses.lexicalItemId))
+				.orderBy(frameDetails.seedOrder);
+			return rows.map((row) => ({
+				frameId: row.frameId,
+				itemId: row.itemId,
+				senseId: row.senseId,
+				frame: row.frame,
+				functionId: row.functionId as C07FrameRecord['functionId'],
+				functionOrder: row.functionOrder,
+				seedOrder: row.seedOrder,
+				wave: row.wave === 2 ? 2 : 1,
+				use: row.use,
+				register: row.register,
+				example: row.example,
+				note: row.note,
+				detect: row.detect,
+				structureCode: row.structureCode,
+				detectVia: row.detectVia,
+				alsoIn: row.alsoIn,
+				examTarget: asExamTarget(row.examTarget)
+			}));
+		},
+
+		async listC07Structures(): Promise<C07StructureRecord[]> {
+			const rows = await db
+				.select()
+				.from(grammarStructures)
+				.orderBy(grammarStructures.seedOrder);
+			return rows.map((row) => ({
+				structureId: row.id,
+				code: row.code,
+				name: row.name,
+				pattern: row.pattern,
+				status: row.status,
+				group: row.groupNo as C07StructureRecord['group'],
+				seedOrder: row.seedOrder,
+				layer: row.layer,
+				detect: row.detect,
+				detectPatternId: row.detectPatternId,
+				checkMode: row.checkMode,
+				register: row.register,
+				frames: row.frames,
+				alsoIn: row.alsoIn,
+				examTarget: asExamTarget(row.examTarget),
+				commonError: row.commonError,
+				note: row.note,
+				cefrLevel: row.cefrLevel,
+				egpRef: row.egpRef,
+				examples: Array.isArray(row.examples)
+					? row.examples.filter((entry): entry is string => typeof entry === 'string')
+					: []
+			}));
+		},
+
 		// H-301 · lectura privada (books/chapters): las consultas viven en
 		// infrastructure/reading.ts; aquí solo se mezclan en el repositorio.
 		...createReadingRepository(db),
@@ -278,4 +363,13 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 		// H-302 · capturas del lector: consultas en infrastructure/captures.ts.
 		...createCapturesRepository(db)
 	};
+}
+
+function asExamTarget(value: unknown): C07ExamTarget | null {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+	const raw = value as Record<string, unknown>;
+	if (typeof raw.part !== 'string' || !Array.isArray(raw.subskills)) return null;
+	const subskills = raw.subskills.filter((entry): entry is string => typeof entry === 'string');
+	if (!raw.part || subskills.length === 0) return null;
+	return { part: raw.part, subskills };
 }

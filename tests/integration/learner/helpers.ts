@@ -65,7 +65,9 @@ export async function closeAll(): Promise<void> {
 /** Deja learner vacío, borra los usuarios de prueba y los fixtures de content creados. */
 export async function resetLearnerTables(): Promise<void> {
 	await db.execute(
-		sql`TRUNCATE TABLE learner.learner_items, learner.profiles RESTART IDENTITY CASCADE`
+		// H-305: `chapter_finishes` no tiene FK cross-módulo → se trunca también
+		// (si no, quedan huérfanas al borrar usuarios ltest).
+		sql`TRUNCATE TABLE learner.learner_items, learner.profiles, learner.chapter_finishes RESTART IDENTITY CASCADE`
 	);
 	await db.execute(sql`DELETE FROM identity.users WHERE email LIKE 'ltest-%@example.test'`);
 	for (const id of fixtureSenseIds) {
@@ -101,7 +103,8 @@ export async function createSenseFixture(): Promise<string> {
 export async function createStructureFixture(): Promise<string> {
 	const id = randomUUID();
 	await db.execute(
-		sql`INSERT INTO content.grammar_structures (id, code, name, pattern) VALUES (${id}, ${`LTEST.${id.slice(0, 8)}`}, 'Test structure', 'not only ... but also')`
+		// H-305: 0016 añade group_no/seed_order NOT NULL (C-07: grupo 1–4, orden 1–19).
+		sql`INSERT INTO content.grammar_structures (id, code, name, pattern, group_no, seed_order) VALUES (${id}, ${`LTEST.${id.slice(0, 8)}`}, 'Test structure', 'not only ... but also', 1, 1)`
 	);
 	fixtureStructureIds.push(id);
 	return id;

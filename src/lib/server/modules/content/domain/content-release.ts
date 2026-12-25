@@ -39,6 +39,7 @@ export const CONTENT_SUMMARY_KEYS = [
 	'lexical_senses',
 	'frame_details',
 	'grammar_structures',
+	'grammar_patterns',
 	'exam_parts',
 	'subskills',
 	'exam_items',

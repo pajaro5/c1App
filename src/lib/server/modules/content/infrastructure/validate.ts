@@ -28,8 +28,14 @@
  * (`normalizeAnswerForComparison`: trim, colapsar espacios, minúsculas, apóstrofos
  * rectos), Part 4 con ≥2 aceptadas, pasajes referenciados y umbral de enrutamiento.
  *
- * NO valida bank/, anchors/, rubrics/, prompts/, strategies/, functions/,
- * grammar/, etc. (son de otras historias; ver `modules/content/README.md`).
+ * H-305: añade C-07 (`functions/frames.yaml` 40 marcos en 2 olas, `grammar/
+ * structures.yaml` 19 estructuras y 3 de cohesión, `grammar/patterns.yaml` 13
+ * patrones): `use` obligatorio (RN-95), 2+2 por función, `seed_order`, grupos
+ * 7/4/4/4 no decrecientes, patrones/regex resolubles y coherencia marcos ↔
+ * estructuras (grupos 3/4 solo ola 2). En total **27 archivos**.
+ *
+ * NO valida bank/, anchors/, rubrics/, prompts/, strategies/, etc. (son de
+ * otras historias; ver `modules/content/README.md`).
  *
  * Reglas de ExamTarget (ontología §2):
  * - Todo ítem tiene exactamente una parte y al menos una subdestreza.
@@ -52,6 +58,7 @@ import { encounterCardSchema, type EncounterYamlCard } from './encounter-schema'
 import { encounterAudioKey } from '../domain/encounter-audio';
 import { validatePrivacyNoticeDocument } from '../domain/legal';
 import { messageTemplateSchema, notificationTemplateSchema } from './notification-schema';
+import { loadC07Content } from './c07-content';
 
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -3100,6 +3107,26 @@ export function validateContentDir(
 			errors
 		})
 	);
+
+	// H-305 · C-07 (marcos, estructuras y patrones): mismo validador que usa
+	// `content:import frames`; los objetivos se comprueban contra C-03/C-01.
+	const c07 = loadC07Content({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot),
+		checkTarget: ({ file, itemId, partCode, codes }) => {
+			checkTargets({
+				file,
+				itemId,
+				partCode,
+				codes,
+				missingMessage: 'exam_target.subskills is required',
+				ctx,
+				errors
+			});
+		}
+	});
+	filesChecked.push(...c07.filesChecked);
+	errors.push(...c07.errors);
 
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);

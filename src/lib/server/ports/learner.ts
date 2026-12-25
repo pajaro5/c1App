@@ -378,6 +378,27 @@ export interface LearnerRepository {
 	): Promise<CaptureTriageResult>;
 	/** H-303 pull: contextos con `server_seq > cursor`, orden asc por `server_seq`. */
 	listContextsSince(learnerId: string, cursor: number, limit: number): Promise<LearnerContextRecord[]>;
+
+	// H-305 · fin de capítulo / noticing / siembra C-07
+	findChapterFinish(learnerId: string, chapterId: string): Promise<ChapterFinishRecord | null>;
+	listChapterFinishes(learnerId: string): Promise<ChapterFinishRecord[]>;
+	/**
+	 * Fin de capítulo idempotente en UNA transacción: si ya existe finish para
+	 * (learner, chapter) lo devuelve sin cambios; si no, crea los `noticed` de
+	 * los marcos dados (solo si no había ítem del sense) con su contexto `book`,
+	 * inserta `chapter_finishes` con el snapshot de los realmente creados.
+	 */
+	finishChapterWithNoticing(
+		learnerId: string,
+		input: FinishChapterRepoInput
+	): Promise<FinishChapterRepoResult>;
+	/** H-305 fallback 7 días: crea ítems `noticed` C-07 con contexto `authentic` (idempotente por sense/structure). */
+	seedNoticedC07(
+		learnerId: string,
+		inputs: readonly SeedNoticedC07RepoInput[]
+	): Promise<{ createdItemIds: string[] }>;
+	/** H-305: ids de LearnerItem con algún contexto `kind='book'` (noticing vs fallback). */
+	listBookContextItemIds(learnerId: string): Promise<string[]>;
 }
 
 // ---------------------------------------------------------------------------
@@ -436,6 +457,72 @@ export interface CaptureTriageResult {
 	contextAdded: boolean;
 	removedItem: boolean;
 	removedContext: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// H-305 · fin de capítulo, noticing de marcos C-07 y siembra de nuevos C-07
+// ---------------------------------------------------------------------------
+
+/** Marco notificado en un capítulo (snapshot “Spot it”; `phrase` privada del dueño). */
+export interface ChapterFinishFrame {
+	frameId: string;
+	senseId: string;
+	functionId: string;
+	functionLabel: string;
+	phrase: string;
+	match: { start: number; end: number };
+	wave: 1 | 2;
+	noticedAt: string;
+}
+
+export interface ChapterFinishRecord {
+	id: string;
+	learnerId: string;
+	chapterId: string;
+	finishedAt: Date;
+	frames: ChapterFinishFrame[];
+}
+
+/** Marco elegible para noticing (sin `noticedAt`; lo pone el repositorio). */
+export interface ChapterFinishFrameInput {
+	frameId: string;
+	senseId: string;
+	functionId: string;
+	functionLabel: string;
+	phrase: string;
+	match: { start: number; end: number };
+	wave: 1 | 2;
+}
+
+export interface FinishChapterRepoInput {
+	finishId: string;
+	chapterId: string;
+	at: Date;
+	frames: Array<
+		ChapterFinishFrameInput & {
+			itemId: string;
+			receptiveFsrs: StoredFsrsCard;
+			contextText: string;
+			contextSource: string;
+		}
+	>;
+}
+
+export interface FinishChapterRepoResult {
+	alreadyFinished: boolean;
+	finish: ChapterFinishRecord;
+	noticedItemIds: string[];
+}
+
+/** Siembra de un nuevo C-07 (fallback de 7 días): marco (`senseId`) o estructura (`structureId`). */
+export interface SeedNoticedC07RepoInput {
+	itemId: string;
+	senseId: string | null;
+	structureId: string | null;
+	at: Date;
+	receptiveFsrs: StoredFsrsCard;
+	contextText: string;
+	contextSource: string;
 }
 
 export interface Clock {

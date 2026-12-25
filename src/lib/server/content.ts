@@ -56,6 +56,12 @@ export type {
 	ContentSummary
 } from './modules/content/domain/content-release';
 export type {
+	C07Catalog,
+	C07DetectedFrame,
+	C07Directory,
+	C07FrameCatalogEntry,
+	C07RecognitionItem,
+	C07StructureCatalogEntry,
 	ContentReleaseDirectory,
 	LegalPage,
 	PhaveSenseDirectory,

@@ -48,10 +48,29 @@ export const load: PageServerLoad = async (event) => {
 	}
 
 	// H-301: "Reading now" solo con el bloque 1 completo; listado sin pasaje.
-	const reading =
-		placement.completedBlocks >= 1
-			? { books: await getContent().reading.listBooks(actor.userId) }
-			: null;
+	// H-305: cada capítulo lleva `finished` (sin frase/marcos; solo el dueño).
+	let reading: {
+		books: Array<{
+			chapters: Array<{ id: string; finished: boolean; [key: string]: unknown }>;
+			[key: string]: unknown;
+		}>;
+	} | null = null;
+	if (placement.completedBlocks >= 1) {
+		const [books, finishedIds] = await Promise.all([
+			getContent().reading.listBooks(actor.userId),
+			getPlanning().listFinishedChapterIds(actor.userId)
+		]);
+		const finished = new Set(finishedIds);
+		reading = {
+			books: books.map((book) => ({
+				...book,
+				chapters: book.chapters.map((chapter) => ({
+					...chapter,
+					finished: finished.has(chapter.id)
+				}))
+			}))
+		};
+	}
 
 	return {
 		displayName: actor.displayName || null,

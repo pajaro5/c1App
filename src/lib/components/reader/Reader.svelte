@@ -1,6 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Button from '$lib/components/ui/Button.svelte';
@@ -21,9 +21,14 @@
   } from '$lib/client/triage';
   import { countWords } from '$lib/client/reading';
   import { getSyncRejectedAnswers, requestSync, syncStatus } from '$lib/client/sync';
+  import {
+    normalizeFinishResult,
+    type SpotItFrame
+  } from '$lib/client/spot-it';
   import type { SyncCaptureRecord } from '$lib/client/captures-core';
   import { copy, formatMessage } from '$lib/i18n';
   import ReaderCaptureTriage from './ReaderCaptureTriage.svelte';
+  import ReaderSpotIt from './ReaderSpotIt.svelte';
   import type { ReaderChapterView, ReaderChunkView, ReaderGlossView } from './types';
 
   // H-302 · Reader: pasaje privado del capítulo, chunks PHaVE/C-07 resaltados
@@ -32,14 +37,23 @@
   // glosa (se completa al sincronizar); atribución wordfreq/WordNet visible.
   // H-303 · Triage determinista, propuesta de chunk, acepción PHaVE y aviso
   // RN-14 se muestran en la tarjeta de cada captura del rail (ReaderCaptureTriage).
+  // H-305 · Al terminar el capítulo (botón real, solo online) se pide la
+  // detección al servidor y se muestra “Spot it” en main: frase con el marco
+  // resaltado, etiqueta de función y aviso de nuevo mañana (RN-01). Si el
+  // capítulo ya estaba terminado, el load del dueño trae `chapterFinished`/
+  // `spotIt` y no se vuelve a detectar.
   let {
     chapter,
     passage,
-    chunks = []
+    chunks = [],
+    chapterFinished = false,
+    spotIt = []
   }: {
     chapter: ReaderChapterView;
     passage: string;
     chunks?: ReaderChunkView[];
+    chapterFinished?: boolean;
+    spotIt?: SpotItFrame[];
   } = $props();
 
   const readerCopy = copy.reader;
@@ -87,6 +101,17 @@
   let justConfirmedId = $state<string | null>(null);
   let triageSavingId = $state<string | null>(null);
   let triageErrorId = $state<string | null>(null);
+
+  // H-305 · Fin de capítulo + Spot it (persistido; tras terminar, solo lectura).
+  // El load del dueño es la foto inicial; el fin de capítulo actualiza el
+  // estado local al recibir la respuesta (no se re-detecta al recargar).
+  let finished = $state(untrack(() => chapterFinished));
+  let spotFrames = $state<SpotItFrame[]>(untrack(() => spotIt));
+  let finishing = $state(false);
+  let finishError = $state<string | null>(null);
+  let finishStatus = $state(
+    untrack(() => (chapterFinished ? readerCopy.finish.finishedStatus : ''))
+  );
 
   const captureCountLabel = $derived(
     captures.length === 1
@@ -196,6 +221,52 @@
       triageErrorId = captureId;
     } finally {
       triageSavingId = null;
+    }
+  }
+
+  const finishCopy = copy.reader.finish;
+
+  /**
+   * H-305 · Termina el capítulo: pide la detección (sin LLM) y el noticing al
+   * servidor; `noticed` entra mañana dentro de RN-01. Offline no se detecta:
+   * el botón está deshabilitado y se avisa. Error → alerta, botón re-habilitado
+   * y nada de Spot it falso. Tras éxito, el foco va al título de Spot it y el
+   * estado se anuncia en `#reader-finish-status`.
+   */
+  async function finishChapter(): Promise<void> {
+    if (finishing || finished) return;
+    if (!online || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      return;
+    }
+    finishing = true;
+    finishError = null;
+    try {
+      const response = await fetch(`/api/v1/reading/chapters/${chapter.id}/finish`, {
+        method: 'POST',
+        headers: { accept: 'application/json' },
+        credentials: 'same-origin'
+      });
+      if (!response.ok) throw new Error('finish_failed');
+      const payload: unknown = await response.json();
+      const result = normalizeFinishResult(payload);
+      const payloadRecord =
+        typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {};
+      const hasFramesField =
+        Array.isArray(payloadRecord.frames) || Array.isArray(payloadRecord.spotIt);
+      // Un 2xx del finish confirma el capítulo aunque no haya marcos; si la
+      // respuesta no trae ni bandera ni lista, no damos por terminado.
+      if (!result.chapterFinished && !hasFramesField) throw new Error('finish_not_confirmed');
+      finished = true;
+      spotFrames = result.frames;
+      finishStatus = finishCopy.finishedStatus;
+      await tick();
+      document.getElementById('reader-spot-it-title')?.focus();
+    } catch {
+      finishError = finishCopy.error;
+      await tick();
+      document.getElementById('reader-finish-error')?.focus();
+    } finally {
+      finishing = false;
     }
   }
 
@@ -445,7 +516,7 @@
   railAfter
   railLabel={readerCopy.capturesTitle}
 >
-  <div class="reader" id="reader">
+  <div class="reader" id="reader" data-finished={finished ? 'true' : 'false'}>
     <header class="reader__intro">
       <a class="reader__back" id="reader-back" href={resolve('/app')} aria-label={readerCopy.backAria}>
         <span aria-hidden="true">←</span> {readerCopy.back}
@@ -662,6 +733,54 @@
         </Button>
       </div>
     {/if}
+
+    <section
+      class="reader__finish"
+      id="reader-finish"
+      data-finished={finished ? 'true' : 'false'}
+      aria-labelledby="reader-finish-title"
+    >
+      <h2 class="reader__h2" id="reader-finish-title">{finishCopy.action}</h2>
+      {#if !finished}
+        <p class="reader__finish-lead">{finishCopy.lead}</p>
+      {/if}
+      <div class="reader__finish-actions">
+        <Button
+          id="reader-finish-chapter"
+          type="button"
+          disabled={finished || finishing || !online}
+          aria-busy={finishing ? 'true' : undefined}
+          data-finished={finished ? 'true' : 'false'}
+          onclick={() => void finishChapter()}
+        >
+          {finished
+            ? finishCopy.finished
+            : finishing
+              ? finishCopy.finishing
+              : finishCopy.action}
+        </Button>
+      </div>
+      {#if !online && !finished}
+        <p class="reader__finish-hint" id="reader-finish-hint">{finishCopy.hintOffline}</p>
+      {/if}
+      {#if finished}
+        <p class="reader__finish-status" id="reader-finish-status" role="status">
+          {finishStatus}
+        </p>
+      {/if}
+      {#if finishError}
+        <div
+          class="reader__error"
+          id="reader-finish-error"
+          role="alert"
+          tabindex="-1"
+        >
+          <Alert tone="error">{finishError}</Alert>
+        </div>
+      {/if}
+    </section>
+
+    <ReaderSpotIt chapterFinished={finished} frames={spotFrames} />
 
     <footer class="reader__attribution" id="reader-attribution">
       <h2 class="reader__h2" id="reader-attribution-title">{readerCopy.attributionTitle}</h2>
@@ -1095,5 +1214,51 @@
   .reader__notice,
   .reader__error {
     min-inline-size: 0;
+  }
+
+  /* H-305 · Fin de capítulo (main; Spot it va justo después). */
+  .reader__finish {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-block-start: var(--space-5);
+    border-block-start: var(--border-width) solid var(--color-border);
+    min-inline-size: 0;
+  }
+
+  .reader__finish-lead {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .reader__finish-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .reader__finish-hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .reader__finish-status {
+    margin: 0;
+    color: var(--color-success);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  #reader-finish-error:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-sm);
   }
 </style>
