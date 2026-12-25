@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.46` | 2026-12-24 | v0.8.8 | v0.8.24 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.45` | 2026-12-24 | v0.8.8 | v0.8.24 | v0.4.13 | v0.2 | 24 |
 | `docs-v0.8.44` | 2026-12-24 | v0.8.8 | v0.8.23 | v0.4.12 | v0.2 | 21 |
 | `docs-v0.8.43` | 2026-12-23 | v0.8.8 | v0.8.22 | v0.4.12 | v0.2 | 21 |
@@ -49,6 +50,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.46 (2026-12-24)
+
+**Qué cambió:** design system v0.3 (decisión de Pablo): paleta de color del Kanban con un color fijo por destreza, y diseño de escritorio propio (menú lateral y paneles) en lugar de la columna de móvil ensanchada. Mockups recoloreados y nuevo `DesktopLearner`.
+
+**Qué revisar:** `docs/ux/design-system.md` §2.1 y §4.4; sustituye la matriz de #225.
 
 ## docs-v0.8.45 (2026-12-24)
 
