@@ -568,7 +568,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					documentId,
 					language: 'en',
 					title: docs.english.title,
-					html: renderLegalHtmlDocument(docs.english, 'en')
+					html: renderLegalHtmlDocument(docs.english, 'en', { documentId })
 				};
 			}
 			if (documentId === `${PRIVACY_NOTICE_DOCUMENT_VERSION}.es`) {
@@ -576,7 +576,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					documentId,
 					language: 'es',
 					title: docs.spanish.title,
-					html: renderLegalHtmlDocument(docs.spanish, 'es')
+					html: renderLegalHtmlDocument(docs.spanish, 'es', { documentId })
 				};
 			}
 			return null;

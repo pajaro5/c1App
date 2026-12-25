@@ -76,7 +76,7 @@
   <meta name="robots" content="noindex" />
 </svelte:head>
 
-<AppShell variant="auth" wide="reading">
+<AppShell variant="focus" wide="reading">
   <div class="llm" id="llm-consent">
     <header class="llm__intro">
       <h1 class="llm__title" id="llm-consent-title" tabindex="-1">
