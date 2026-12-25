@@ -272,8 +272,9 @@ Donde esta sección no coincida con §2 y §3, **vale lo implementado** (los `sc
 | `learner.review_logs` | Uno por intento calificado (`attempt_id` único). Sin `learner_id`: se llega por el ítem o el intento. Guarda `mapping_version`, `params_version`, `fsrs_lib_version` | H-201 |
 | `learner.contexts` | **Construida en H-303** (`0015`): `kind`, `text` (≤400, frase privada recortada), `source` (`capture_id` o lista), `server_seq` + trigger; **entra en el pull del dueño** (k) y nunca en el de terceros/admin/banco | H-303 |
 | `learner.drafts` | No construida (R2) | — |
-| `content.captures` | H-302: `0013` con la columna y estados; **H-303 añade `triage_reason`** (código) y usa `triage_*`, `chunk_accepted`, `sense_id`, `learner_item_id` | H-302, H-303 |
-| `content.lexical_items` | **H-303 añade `origin`** (`list` por defecto, `capture` para acepciones runtime no-PHaVE creadas al confirmar `high_value`); `unique(lemma,kind)` reutiliza | H-303 |
+| `content.captures` | H-302: `0013` con la columna y estados; **H-303 añade `triage_reason`** (código) y usa `triage_*`, `chunk_accepted`, `sense_id`, `learner_item_id`; si el ítem se conserva en re-triage, los ids siguen apuntando a él | H-302, H-303 |
+| `learner.learner_items` | **H-303 añade `capture_id uuid null`** (`0015`): captura que creó el ítem; `null` si preexistía; interno, sin FK entre módulos, no se expone | H-303 |
+| `content.lexical_items` | **H-303 añade `origin`** (`list` por defecto, `capture` para acepciones runtime no-PHaVE creadas al confirmar `high_value`); `unique(lemma,kind)` reutiliza; `pos` de una acepción runtime = código C-11 `n|v|a|r` o `null` | H-303 |
 | `content.frame_details` | `use text[]` y `wave` en lugar de `genres` (ontologia.md §1.2, RN-93, RN-95) | H-102 |
 | `content.lexical_senses` | La FK de `learnability_set_by` a `identity.users` solo está en el SQL de la migración. H-303 añade acepciones runtime (`definition`=glosa, `example`/`source_*`/`learnability` nulos, sin frase del libro) | H-102, H-303 |
 | `content.encounter_cards` | H-207; H-304 genera la ficha de la acepción runtime creada por H-303 | H-207, H-304 |
