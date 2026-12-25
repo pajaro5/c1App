@@ -467,6 +467,7 @@ Escenario: Intercalado
   Cuando se arma la sesión
   Entonces no se muestran dos turnos seguidos con la misma actividad si hay otra válida
 ```
+- **Notas (docs-v0.8.48):** H-305 **extiende H-203** con dos kinds nuevos (`frame_recognition`, `structure_recognition`) y `ActivityView` (`itemType`/`c07Id`/`cardId:null`) para el turno nuevo C-07; no cambia las actividades PHaVE. Spec: `funciones-estructuras.md` §7.
 
 **H-204 · Sesión diaria** · L
 Como estudiante, quiero una sesión de 15–20 minutos con repaso, bloque del día y cierre, para estudiar a diario en poco tiempo.
@@ -697,7 +698,7 @@ Escenario: Ficha de una captura sin ficha (primer-encuentro.md §6, v0.8.43)
 
 **H-305 · Marcos y estructuras entran al repaso** · L *(v0.8.43, decisiones de Pablo)*
 Como estudiante, quiero que los marcos funcionales y las estructuras C1 entren a mi repaso en orden y cuando me los encuentre, para usarlos al escribir.
-- CU: CU-45 · RN-93, RN-94, RN-95 · Spec: `docs/specs/funciones-estructuras.md` §2–6 · Dependencias: H-202, H-207, H-301, C-07 (revisado) · La activación al producir se cierra en H-504
+- CU: CU-45 · RN-93, RN-94, RN-95 · Spec: `docs/specs/funciones-estructuras.md` §2–8 (docs-v0.8.48) · Dependencias: H-202, H-207, H-301, C-07 (revisado) · La activación al producir se cierra en H-504
 ```gherkin
 Escenario: La ola 2 espera a la ola 1
   Dado que los marcos de ola 1 de una función están en "produced_cued"
@@ -713,7 +714,23 @@ Escenario: Noticing al leer
 Escenario: Orden por defecto
   Dado que nada se activó en 7 días
   Entonces se siembra el siguiente del orden de la spec
+
+Escenario: Turno nuevo de marco en Practice (H-305)
+  Dado un marco que pasa a "noticed" al leer
+  Cuando al día siguiente entra como nuevo dentro de RN-01 y del orden combinado marcos→estructuras
+  Entonces Practice ofrece "frame_recognition" (Multiple Choice de 4 marcos, sin C-08 ni pistas)
+  Y antes de responder ve solo la función/etiqueta y las opciones
+  Y al acertar el feedback muestra el marco, el ejemplo de otro tema, use y register
+  Y el intento actualiza solo la pista receptiva
+
+Escenario: Turno nuevo de estructura en Practice (H-305)
+  Dado una estructura desbloqueada que entra por orden como nueva
+  Cuando aparece en la sesión
+  Entonces Practice ofrece "structure_recognition" (name+pattern y 4 ejemplos de otro tema)
+  Y la opción correcta no está marcada antes de enviar
+  Y no se ofrece producción ni "Write it from the definition" para C-07 hasta H-504
 ```
+- **Notas (docs-v0.8.48, H-305/task-93; ver spec §7):** el turno nuevo C-07 es **Multiple Choice** con dos kinds nuevos, `frame_recognition` y `structure_recognition` (familia `recognition`, receptiva; no se reutiliza `multiple_choice`/`drag_words` de PHaVE ni hay C-08); H-203/activities se **extiende** (kinds + `ActivityView` con `itemType`/`c07Id`/`cardId:null`), Practice UI añade el render, auth aporta cola/estado (en curso), content importa C-07 (task-89) y expone etiqueta de función, `frame`/`name`+`pattern`, `example`/`examples`, `note`/`common_error`, `use`/`register`, `exam_target` y las 4 opciones. **No** se toca H-206 ni H-410; H-503/H-504 no se implementan aquí (producción/activación al producir se cierran en H-504). Orden combinado **marcos→estructuras**; noticing solo marcos; estructuras entran por siembra/orden. C-07 nuevo es **online** en H-305 (sin descriptor offline). A11y: MC real, teclado, foco, ≥44 px, feedback `role=status`, axe 0. Los chips de `use`/`register`/ejemplo se muestran **después** de responder; antes solo definición/etiqueta y opciones, sin pistas ni correcta marcada.
 
 **H-306 · Aviso de privacidad y consentimientos** · M *(v0.8.43)*
 Como estudiante, quiero saber qué se hace con mis datos y decidir si mis textos van al evaluador, para consentir informado.

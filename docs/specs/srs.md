@@ -81,6 +81,8 @@ Cada actividad del catálogo (propuesta §8) pertenece a una familia. La familia
 
 Si vencen las dos pistas el mismo día, se practica **solo la productiva** cuando el estado es `recognized` o superior (es la frontera del aprendizaje) y la receptiva se considera revisada con la nota del intento, con tope `good` **[Pablo]**. Así un ítem no ocupa dos turnos en la misma sesión.
 
+**C-07 (H-305, docs-v0.8.48):** marcos y estructuras entran como `noticed` sin `FirstEncounter` y su turno nuevo es `frame_recognition`/`structure_recognition` (familia `recognition`, pista receptiva); el reconocimiento en `recognized` ya no sube de estado (RN-04). H-305 no añade `cued_recall`/`production` para C-07: se cierran en H-504; hasta entonces, una pista productiva vencida de C-07 no se ofrece (`not_practicable`). Detalle en `funciones-estructuras.md` §7.
+
 ---
 
 ## 4. FSRS
