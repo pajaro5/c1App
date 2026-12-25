@@ -324,6 +324,13 @@ samp {
   min-block-size: var(--target-min);
 }
 
+.auth-band__brand {
+  color: var(--color-bg);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-tight);
+}
+
 /* ==========================================================================
    Tono por destreza (design-system v0.3 §2.1). Los componentes aplican
    `tone-reading` / `tone-uoe` / `tone-writing` / `tone-listening` /

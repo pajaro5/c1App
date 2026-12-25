@@ -88,7 +88,7 @@
 </svelte:head>
 
 {#snippet authBand()}
-  <p class="signin-band__brand">{copy.app.name}</p>
+  <p class="auth-band__brand">{copy.app.name}</p>
 {/snippet}
 
 <AppShell variant="auth" band={authBand}>
@@ -145,13 +145,6 @@
 </AppShell>
 
 <style>
-  .signin-band__brand {
-    color: var(--color-bg);
-    font-size: var(--text-2xl);
-    font-weight: var(--font-weight-bold);
-    line-height: var(--leading-tight);
-  }
-
   .signin {
     display: flex;
     flex-direction: column;
