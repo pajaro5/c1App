@@ -80,6 +80,21 @@ workflow_dispatch (manual; un push a main no despliega)
   los formularios `?/addBook`/`?/addChapter` usan la API `reading` de content.
   `sync` pull de books/chapters y el reset #190 / borrado de cuenta (H-604)
   quedan para R2; H-301 solo deja el esquema con `server_seq` + trigger.
+- **Reader y capturas (H-302):** la migración `0013_captures` crea
+  `content.captures` (20 columnas, `field_versions`, `server_seq` + trigger
+  `captures_set_server_seq` en INSERT/UPDATE, índices `(learner_id, server_seq)`
+  y `(learner_id, chapter_id)`, FK `chapter_id→chapters` sin cascade) y la
+  aplica el `migrate` del deploy; no hay seed ni variables nuevas. Los datos
+  C-11 (`content/reference`) y los marcos C-07 (`content/functions/frames.yaml`
+  + `grammar/`) viajan en la imagen. El Reader (`/app/read/[bookId]/[chapterId]`)
+  y la glosa (`POST /api/v1/reading/gloss`) son sin LLM; el pasaje y `sentence`
+  son privados del learner (ADR-010; `sentence` solo en su pull/API). Las
+  capturas se sincronizan por `capture.created`/`capture.updated` y `captures`
+  en el pull; al sincronizar se calculan `lemma/zipf/gloss` C-11. Triage y
+  propuesta de chunk son H-303 (hook: `triage_*`/`proposed_chunk` null).
+  Limpieza/borrado: borrar capturas antes que capítulos/libros (FK sin cascade).
+  Atribución visible: wordfreq 3.1.1 CC BY-SA 4.0; Open English WordNet 2026
+  CC BY 4.0 (`content/reference/README.md`).
 - **Aviso de privacidad (H-306):** los textos viajan en la imagen
   (`content/legal/privacy-notice-v1.md` y `.es.md`; `content:validate` pasa a
   **22 archivos**); el deploy no necesita seed ni variables nuevas. Son

@@ -18,8 +18,26 @@ import type {
 	ContentReleaseInput,
 	ContentSummary
 } from '../modules/content/domain/content-release';
+import type {
+	CaptureChannel,
+	CaptureEditableFields,
+	CaptureStatus,
+	CaptureTriage,
+	FieldVersions,
+	GlossResult,
+	ReaderChunk,
+	ReferenceData,
+	ReferenceFrameDetector
+} from '../modules/content/domain/captures';
 import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
+
+export type {
+	CaptureChannel,
+	CaptureEditableFields,
+	CaptureStatus,
+	CaptureTriage
+} from '../modules/content/domain/captures';
 
 /** Qué versión de `content/` está cargada (tabla `content.content_releases`). */
 export interface ContentReleaseDirectory {
@@ -623,6 +641,175 @@ export interface LegalDirectory {
 	page(documentId: string): Promise<LegalPage | null>;
 }
 
+/* -------------------------------------------------------------------------- */
+/* H-302 · capturas del lector y Reader (C-11; primer-encuentro.md §3–4/§9)   */
+/* -------------------------------------------------------------------------- */
+
+/** Datos C-11 ya cargados (zipf/glosses) + detectores de marcos C-07. */
+export interface ReaderReference {
+	reference: ReferenceData;
+	frames: ReferenceFrameDetector[];
+}
+
+/** Fuente de datos C-11 y marcos C-07 (infrastructure/reference-source.ts). */
+export interface ReferenceSource {
+	load(): Promise<ReaderReference>;
+}
+
+/** Fila de `content.captures` (solo la usa el servicio; no otros módulos). */
+export interface CaptureRow {
+	id: string;
+	learnerId: string;
+	chapterId: string;
+	selection: string;
+	sentence: string | null;
+	channel: string;
+	lemma: string | null;
+	zipf: string | null;
+	triageSuggested: string | null;
+	triageFinal: string | null;
+	triageRulesVersion: string | null;
+	proposedChunk: string | null;
+	chunkAccepted: boolean | null;
+	senseId: string | null;
+	learnerItemId: string | null;
+	gloss: string | null;
+	status: string;
+	createdAt: Date;
+	fieldVersions: unknown;
+	serverSeq: number;
+}
+
+/**
+ * Captura tal como la ve su dueño (pull de sync y API online): camelCase, con
+ * `sentence` (privada) y `serverSeq`. **Nunca** se devuelve la de otro learner.
+ */
+export interface CaptureView {
+	id: string;
+	chapterId: string;
+	selection: string;
+	sentence: string | null;
+	channel: CaptureChannel;
+	lemma: string | null;
+	zipf: number | null;
+	triageSuggested: CaptureTriage | null;
+	triageFinal: CaptureTriage | null;
+	triageRulesVersion: string | null;
+	proposedChunk: string | null;
+	chunkAccepted: boolean | null;
+	senseId: string | null;
+	learnerItemId: string | null;
+	gloss: string | null;
+	status: CaptureStatus;
+	createdAt: string;
+	serverSeq: number;
+}
+
+/** `capture.created` normalizado por sync (auth) o por la API online. */
+export interface CaptureCreatedInput {
+	captureId: string;
+	chapterId: string;
+	selection: string;
+	sentence: string | null;
+	channel: CaptureChannel;
+	occurredAt: Date;
+	receivedAt: Date;
+	clockSkew: boolean;
+}
+
+/** `capture.updated` normalizado por sync (LWW por campo en content). */
+export interface CaptureUpdatedInput {
+	captureId: string;
+	fields: CaptureEditInput;
+	updatedAt: Date;
+	deviceId: string | null;
+	receivedAt: Date;
+	clockSkew: boolean;
+}
+
+/** Campos editables en camelCase (como los manda sync). */
+export interface CaptureEditInput {
+	selection?: string;
+	sentence?: string | null;
+	triageFinal?: CaptureTriage | null;
+	chunkAccepted?: boolean | null;
+	proposedChunk?: string | null;
+}
+
+export type CaptureOutcome =
+	| { status: 'accepted' }
+	| { status: 'duplicate' }
+	| {
+			status: 'rejected';
+			reason:
+				| 'invalid_payload'
+				| 'chapter_not_found'
+				| 'capture_conflict'
+				| 'capture_not_found'
+				| 'unknown';
+	  };
+
+export interface CaptureDelta {
+	captures: CaptureView[];
+	hasMore: boolean;
+}
+
+export interface CaptureCreateInput {
+	chapterId: string;
+	selection: string;
+	sentence?: string | null;
+	channel: CaptureChannel;
+}
+
+export type CaptureCreateResult =
+	| { ok: true; capture: CaptureView }
+	| { ok: false; error: { code: 'invalid_payload' | 'chapter_not_found' } };
+
+/** Capítulo del Reader (solo dueño): pasaje privado + chunks server-side. */
+export interface ReaderChapterView {
+	chapter: {
+		id: string;
+		bookId: string;
+		number: number;
+		title: string | null;
+		bookTitle: string | null;
+		author: string | null;
+	};
+	passage: string;
+	chunks: ReaderChunk[];
+}
+
+/**
+ * H-302 · API de capturas del lector (`getContent().captures`).
+ *
+ * - Sync (`applyCaptureCreated`/`applyCaptureUpdated`/`listChangedCaptures`):
+ *   contrato con `SyncCaptureGateway`; todas filtran por `learnerId`; un id de
+ *   otro learner se comporta como inexistente/conflicto sin revelar datos.
+ * - Online (`createCapture`/`listCaptures`/`getCapture`): alternativa a sync
+ *   para tests/API; UI usa Dexie+outbox.
+ * - Reader (`readerChapter`): solo el dueño; 404 en la ruta si null; chunks
+ *   PHaVE/C-07 sin LLM; `sentence` no viaja en el load.
+ * - `gloss`: C-11 puro (lematiza y consulta el lema; sin LLM; sin datos del
+ *   learner); `source` wordnet|phave|none. Atribución visible en la UI.
+ */
+export interface CaptureDirectory {
+	applyCaptureCreated(learnerId: string, input: CaptureCreatedInput): Promise<CaptureOutcome>;
+	applyCaptureUpdated(learnerId: string, input: CaptureUpdatedInput): Promise<CaptureOutcome>;
+	listChangedCaptures(
+		learnerId: string,
+		options: { cursor: number; limit: number }
+	): Promise<CaptureDelta>;
+	createCapture(learnerId: string, input: CaptureCreateInput): Promise<CaptureCreateResult>;
+	listCaptures(learnerId: string, options?: { chapterId?: string }): Promise<CaptureView[]>;
+	getCapture(learnerId: string, captureId: string): Promise<CaptureView | null>;
+	readerChapter(
+		learnerId: string,
+		bookId: string,
+		chapterId: string
+	): Promise<ReaderChapterView | null>;
+	gloss(selection: string): Promise<GlossResult>;
+}
+
 /** Persistencia que implementa el módulo content (infrastructure/releases.ts). */
 export interface ContentRepository {
 	currentRelease(): Promise<ContentRelease | null>;
@@ -686,4 +873,34 @@ export interface ContentRepository {
 		chapterId: string,
 		passage: string
 	): Promise<ReadingChapterDetailRow | null>;
+
+	/* H-302 · capturas del lector (todas filtran por `learner_id` salvo
+	 * `findCaptureById`, que solo usa el servicio para detectar conflictos sin
+	 * revelar la fila ajena). */
+	findCaptureById(captureId: string): Promise<CaptureRow | null>;
+	getCapture(learnerId: string, captureId: string): Promise<CaptureRow | null>;
+	listCaptures(learnerId: string, options?: { chapterId?: string }): Promise<CaptureRow[]>;
+	listChangedCaptures(
+		learnerId: string,
+		options: { cursor: number; limit: number }
+	): Promise<CaptureRow[]>;
+	insertCapture(row: {
+		id: string;
+		learnerId: string;
+		chapterId: string;
+		selection: string;
+		sentence: string | null;
+		channel: CaptureChannel;
+		lemma: string | null;
+		zipf: number | null;
+		gloss: string | null;
+		createdAt: Date;
+		fieldVersions: FieldVersions;
+	}): Promise<CaptureRow>;
+	updateCaptureFields(
+		learnerId: string,
+		captureId: string,
+		patch: CaptureEditableFields,
+		fieldVersions: FieldVersions
+	): Promise<CaptureRow | null>;
 }

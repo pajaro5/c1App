@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick, untrack } from 'svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
@@ -465,12 +466,22 @@
                   data-chapter-id={chapter.id}
                   data-chapter-number={chapter.number}
                 >
-                  <span class="reading-chapter__number">
-                    {formatMessage(copy.reading.chapterLabel, { number: chapter.number })}
-                  </span>
-                  {#if chapter.title}
-                    <span class="reading-chapter__title">{chapter.title}</span>
-                  {/if}
+                  <!-- H-302 · abrir el capítulo en el Reader (mismo texto + enlace). -->
+                  <a
+                    class="reading-chapter__link"
+                    href={resolve('/app/read/[bookId]/[chapterId]', {
+                      bookId: book.id,
+                      chapterId: chapter.id
+                    })}
+                  >
+                    <span class="reading-chapter__number">
+                      {formatMessage(copy.reading.chapterLabel, { number: chapter.number })}
+                    </span>
+                    {#if chapter.title}
+                      <span class="reading-chapter__title">{chapter.title}</span>
+                    {/if}
+                    <span class="reading-chapter__read">{copy.reading.readChapter}</span>
+                  </a>
                 </li>
               {/each}
             </ol>
@@ -830,6 +841,28 @@
 
   .reading-chapter__title {
     color: var(--color-text);
+  }
+
+  .reading-chapter__link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    min-block-size: var(--target-min);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .reading-chapter__link:hover .reading-chapter__number,
+  .reading-chapter__link:hover .reading-chapter__title {
+    text-decoration: underline;
+  }
+
+  .reading-chapter__read {
+    margin-inline-start: auto;
+    color: var(--color-primary-strong);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
   }
 
   .reading__empty {

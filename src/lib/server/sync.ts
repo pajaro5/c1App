@@ -25,10 +25,12 @@ import { createSyncService, type SyncService } from './modules/sync/application/
 import type { SyncDb } from './modules/sync/infrastructure/db';
 import { createFakePendingEvaluator } from './modules/sync/infrastructure/fake-evaluator';
 import { createDrizzleSyncRepository } from './modules/sync/infrastructure/repository';
+import { getContentCaptureGateway } from './content-captures';
 import type {
 	PendingEvaluator,
 	SyncApplyResult,
 	SyncAttemptInput,
+	SyncCaptureGateway,
 	SyncClock,
 	SyncContentGateway,
 	SyncFirstEncounterInput
@@ -59,6 +61,11 @@ export interface CreateSyncForOptions {
 	 * intacto: pending se conserva). `getSync()` cablea el fake en R1.
 	 */
 	evaluator?: PendingEvaluator | null;
+	/**
+	 * H-302: capturas (`getContent().captures` en la app; dobles en tests).
+	 * `null`/omitido = capacidad no cableada: `capture.*` → `unsupported_type`.
+	 */
+	captures?: SyncCaptureGateway | null;
 	clock?: SyncClock;
 }
 
@@ -102,6 +109,7 @@ export function createSyncFor(db: SyncDb, options: CreateSyncForOptions): SyncSe
 		repository: createDrizzleSyncRepository(db),
 		clock: options.clock,
 		evaluator: options.evaluator ?? null,
+		captures: options.captures ?? null,
 		content: options.content ?? { getVersion: async () => null },
 		learner: {
 			applyAttempt: (learnerId: string, input: SyncAttemptInput) =>
@@ -165,6 +173,8 @@ export function getSync(): SyncService {
 			learner: getLearner(),
 			planning: getPlanning(),
 			evaluator: aiMode === 'real' ? null : createFakePendingEvaluator(),
+			// H-302: capturas de content (o null si aún no expone `captures`).
+			captures: getContentCaptureGateway(),
 			content: {
 				async getVersion() {
 					const release = await getContent().releases.current();
@@ -194,6 +204,10 @@ export type {
 	PendingEvaluationCategory,
 	PendingEvaluationVerdict,
 	SyncAttemptInput,
+	SyncCaptureCreateInput,
+	SyncCaptureFields,
+	SyncCaptureGateway,
+	SyncCaptureUpdateInput,
 	SyncClock,
 	SyncContentGateway,
 	SyncFirstEncounterInput,
