@@ -61,6 +61,7 @@ import {
 	DEFAULT_TIMEZONE,
 	LEARNER_INTERESTS,
 	isValidSessionTargetMinutes,
+	isValidSpeechLocale,
 	isValidTimeZone,
 	normalizeInterests,
 	type SpeechLocale
@@ -163,6 +164,8 @@ export interface SaveProfileInput {
 	examDate: string | null;
 	sessionTargetMinutes: number;
 	interests: readonly string[];
+	/** H-412 · variedad de inglés (`en-US`|`en-GB`); si se omite, se conserva la guardada. */
+	speechLocale?: SpeechLocale;
 	/** Respuestas de la autoevaluación (id de descriptor → 1..4). Si se omite, se conserva la guardada. */
 	selfAssessmentAnswers?: Record<string, unknown>;
 }
@@ -835,6 +838,13 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 
 		const interests = normalizeInterests(input.interests ?? []);
 		if (!interests) throw new LearnerRuleError('invalid_interests');
+		let speechLocale: SpeechLocale = existing?.speechLocale ?? DEFAULT_SPEECH_LOCALE;
+		if (input.speechLocale !== undefined) {
+			if (!isValidSpeechLocale(input.speechLocale)) {
+				throw new LearnerRuleError('invalid_speech_locale');
+			}
+			speechLocale = input.speechLocale;
+		}
 
 		let examDate: string | null = null;
 		if (input.examDate !== null) {
@@ -875,7 +885,7 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 			sessionTargetMinutes: input.sessionTargetMinutes,
 			newItemsPerDay: existing?.newItemsPerDay ?? DEFAULT_NEW_ITEMS_PER_DAY,
 			corePacePerDay: existing?.corePacePerDay ?? DEFAULT_CORE_PACE_PER_DAY,
-			speechLocale: existing?.speechLocale ?? DEFAULT_SPEECH_LOCALE,
+			speechLocale,
 			sessionsPerWeek: existing?.sessionsPerWeek ?? DEFAULT_SESSIONS_PER_WEEK,
 			sessionDays: existing?.sessionDays ?? [...DEFAULT_SESSION_DAYS],
 			examDate,
@@ -885,6 +895,29 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 			updatedAt: at
 		};
 		const saved = await repository.upsertProfile(record);
+		return toProfileView(saved, actor.userId, at);
+	}
+
+	/**
+	 * H-412 · guarda SOLO la variedad de inglés del perfil (actualización
+	 * parcial de Account) sin tocar metas, intereses ni autoevaluación.
+	 */
+	async function saveSpeechLocale(
+		actor: Actor,
+		speechLocale: SpeechLocale
+	): Promise<LearnerProfileView> {
+		assertAllowed(actor, 'learner.data.write');
+		if (!isValidSpeechLocale(speechLocale)) {
+			throw new LearnerRuleError('invalid_speech_locale');
+		}
+		const existing = await repository.findProfile(actor.userId);
+		if (!existing) throw new LearnerRuleError('invalid_learner_id');
+		const at = now();
+		const saved = await repository.upsertProfile({
+			...existing,
+			speechLocale,
+			updatedAt: at
+		});
 		return toProfileView(saved, actor.userId, at);
 	}
 
@@ -2850,6 +2883,7 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		getPlacementProfileStatus,
 		getSelfAssessmentPriors,
 		saveProfile,
+		saveSpeechLocale,
 		// H-102
 		seedCapturedItem,
 		completeFirstEncounter,

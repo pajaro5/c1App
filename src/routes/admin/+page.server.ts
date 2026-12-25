@@ -16,6 +16,13 @@ import { performSignOut } from '$lib/server/auth/signout';
 import { getContent } from '$lib/server/content';
 import { CalibrationError, getCalibration } from '$lib/server/calibration';
 import { getAiBudgetOverview } from '$lib/server/ai';
+import {
+	SPEECH_MAX_ASSESS_ATTEMPTS,
+	SpeechApiError,
+	getVoiceBudgetOverview,
+	listPendingSpeechAssessments,
+	retrySpeechAssessment
+} from '$lib/server/speech';
 
 const ROLE_VALUES = ['learner', 'tutor', 'admin'] as const;
 const CAPABILITY_VALUES = ['platform', 'curator'] as const;
@@ -77,7 +84,8 @@ function iso(date: Date): string {
 export const load: PageServerLoad = async (event) => {
 	const actor = await requireAdmin(event, 'admin.console.access');
 	const identity = getIdentity();
-	const [invitations, accounts, reportedCards, calibration, aiUsage] = await Promise.all([
+	const [invitations, accounts, reportedCards, calibration, aiUsage, voiceOverview, voicePending] =
+		await Promise.all([
 		identity.listInvitations(actor),
 		identity.listAccounts(actor),
 		// H-207 bis · solo resúmenes seguros (sin nowYou/acceptedLemmas/respuestas).
@@ -94,7 +102,11 @@ export const load: PageServerLoad = async (event) => {
 				error: 'calibration_unavailable'
 			})),
 		// H-410 · aviso de presupuesto (solo conteos; sin email/id/nombre).
-		getAiBudgetOverview().catch(() => null)
+		getAiBudgetOverview().catch(() => null),
+		// H-412 · gasto agregado de voz del mes (solo cifras; sin PII).
+		getVoiceBudgetOverview().catch(() => null),
+		// H-412 · assessments pendientes/unavailable (sin audio/texto/PII).
+		listPendingSpeechAssessments().catch(() => [])
 	]);
 	return {
 		user: { email: actor.email, role: actor.role, displayName: actor.displayName },
@@ -102,6 +114,27 @@ export const load: PageServerLoad = async (event) => {
 		calibration,
 		// H-410 · aviso 80 %/100 % del presupuesto LLM por aprendiz (conteos).
 		aiUsage,
+		// H-412 · bloque Voice de /admin. `voiceUsage` = overview agregado de
+		// auth (sin PII): incluye spentUsd/limitUsd/percent/state/byProvider/
+		// byType; no hay byWeek (la UI lo muestra vacío).
+		voiceUsage: voiceOverview
+			? {
+					...voiceOverview,
+					limitUsd: voiceOverview.limitUsd ?? voiceOverview.budgetUsd
+				}
+			: null,
+		voicePending: voicePending.map((item) => ({
+			assessmentId: item.id,
+			id: item.id,
+			status: item.status,
+			retryCount: item.retryCount,
+			context: item.context,
+			failureCode: item.failureCode,
+			createdAt: item.createdAt,
+			// DLQ lógica (sin columna): pending con 5+ fallos; unavailable no es DLQ.
+			dlq: item.status === 'pending' && item.retryCount >= SPEECH_MAX_ASSESS_ATTEMPTS
+		})),
+		voiceSaved: event.url.searchParams.get('voice') === '1',
 		// H-207 bis · lista de fichas reportadas para la consola admin.
 		reportedCards: reportedCards.map((card) => ({
 			cardId: card.cardId,
@@ -274,6 +307,37 @@ export const actions: Actions = {
 
 	/** `?/rejectCalibration`: rechaza la puerta; exige motivo. */
 	rejectCalibration: async (event) => decideCalibrationAction(event, 'rejected'),
+
+	/**
+	 * H-412 · `?/reprocess-speech`: reproceso admin de un assessment pendiente/
+	 * DLQ con audio. Idempotente (auth lo reencola); solo admin+platform.
+	 * El dueño tiene su propio retry en `/api/v1/voice/assessments/{id}/retry`.
+	 * No se toca audio/texto/transcripción ni se audita aquí con PII (la
+	 * auditoría `recordVoiceReprocess` queda pendiente de auth; ver task-112).
+	 */
+	'reprocess-speech': async (event) => {
+		await requireAdmin(event, 'admin.console.access');
+		const form = await event.request.formData();
+		const raw = form.get('assessmentId');
+		const assessmentId = typeof raw === 'string' ? raw.trim() : '';
+		if (!UUID_PATTERN.test(assessmentId)) {
+			return fail(400, { voiceError: 'invalid_assessment' as const });
+		}
+		try {
+			await retrySpeechAssessment(assessmentId, null);
+		} catch (caught) {
+			if (caught instanceof SpeechApiError) {
+				if (caught.status === 404) return fail(404, { voiceError: 'not_found' as const });
+				if (caught.status === 409) return fail(409, { voiceError: 'not_retryable' as const });
+				if (caught.status === 403) return fail(403, { voiceError: 'forbidden' as const });
+				return fail(400, { voiceError: 'unknown' as const });
+			}
+			throw caught;
+		}
+		// Sin auditoría de éxito todavía (auth añadirá recordVoiceReprocess); sin
+		// PII, audio, texto ni transcripción en la respuesta.
+		throw redirect(303, '/admin?voice=1#admin-voice-usage');
+	},
 
 	/** `?/signout`: cierra la sesión del admin y vuelve a SignIn. */
 	signout: async (event) => {

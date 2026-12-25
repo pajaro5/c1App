@@ -1,13 +1,16 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import type { SubmitFunction } from '@sveltejs/kit';
   import AdminCalibration from '$lib/components/admin/AdminCalibration.svelte';
+  import AdminVoiceUsage from '$lib/components/admin/AdminVoiceUsage.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AdminSidebar from '$lib/components/ui/AdminSidebar.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Link from '$lib/components/ui/Link.svelte';
   import { normalizeCalibrationView } from '$lib/client/calibration';
+  import { normalizeVoiceAdmin } from '$lib/client/voice';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage } from '$lib/i18n';
 
@@ -35,12 +38,18 @@
     reportedCards?: ReportedCard[];
     /** H-410 · Calibration (métricas/versiones/puerta); H-233 admin intacto. */
     calibration?: unknown;
+    /** H-412 · gasto agregado de voz y cola de assessments (sin PII/audio). */
+    voiceUsage?: unknown;
+    voicePending?: unknown;
+    voiceSaved?: boolean;
   }
 
   interface AdminForm {
     error?: string;
     /** H-410 · error de las acciones ?/approveCalibration / ?/rejectCalibration. */
     calibrationError?: string;
+    /** H-412 · error de `?/reprocess-speech`. */
+    voiceError?: string;
   }
 
   let { data, form }: { data: AdminData; form: AdminForm | null } = $props();
@@ -54,6 +63,10 @@
   );
   const reportedCards = $derived(data.reportedCards ?? []);
   const calibration = $derived(normalizeCalibrationView(data));
+  const voice = $derived(normalizeVoiceAdmin(data));
+  // `?/reprocess-speech` redirige a `/admin?voice=1#admin-voice-usage`; el
+  // aviso “Reprocessed.” se pinta tras la recarga.
+  const voiceSaved = $derived(data.voiceSaved === true || page.url.searchParams.get('voice') === '1');
 
   const signOutSubmit: SubmitFunction = ({ cancel }) => {
     if (pending) {
@@ -126,6 +139,8 @@
       </section>
 
       <AdminCalibration {calibration} formError={form?.calibrationError ?? null} />
+
+      <AdminVoiceUsage voice={voice} saved={voiceSaved} errorCode={form?.voiceError ?? null} />
 
       <form method="POST" action="?/signout" {@attach signOutForm}>
         <Button type="submit" variant="secondary" fullWidth loading={pending}>

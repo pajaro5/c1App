@@ -50,6 +50,13 @@ import {
 	processWritingEvaluationJob,
 	runWritingEvaluationsOnce
 } from './lib/server/evaluations';
+import {
+	SPEECH_ASSESS_QUEUE,
+	claimSpeechAssessmentJob,
+	closeSpeech,
+	runSpeechAssessOnce,
+	runSpeechRetentionOnce
+} from './lib/server/speech';
 
 export const DEFAULT_VAPID_SUBJECT = 'mailto:admin@c1app.test';
 
@@ -85,6 +92,8 @@ export type WorkerArgs =
 	| { mode: 'run'; captureCards?: true }
 	| { mode: 'once'; now?: Date; captureCards?: true }
 	| { mode: 'writing' }
+	| { mode: 'speechAssess' }
+	| { mode: 'speechRetention' }
 	| { mode: 'help' }
 	| { mode: 'error'; message: string };
 
@@ -93,6 +102,8 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 	let once = false;
 	let captureCards = false;
 	let writing = false;
+	let speechAssess = false;
+	let speechRetention = false;
 	let help = false;
 	let nowRaw: string | undefined;
 	const extra: string[] = [];
@@ -105,6 +116,8 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 		} else if (arg === '--once') once = true;
 		else if (arg === '--capture-cards') captureCards = true;
 		else if (arg === '--writing-evaluations') writing = true;
+		else if (arg === '--speech-assess') speechAssess = true;
+		else if (arg === '--speech-retention') speechRetention = true;
 		else if (arg === '--now') {
 			const value = argv[i + 1];
 			if (value === undefined || value.startsWith('-')) {
@@ -121,6 +134,9 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 		if (writing) {
 			return { mode: 'error', message: '--writing-evaluations se usa con --once' };
 		}
+		if (speechAssess || speechRetention) {
+			return { mode: 'error', message: '--speech-assess/--speech-retention se usan con --once' };
+		}
 		if (nowRaw !== undefined) return { mode: 'error', message: '--now solo se usa con --once' };
 		return captureCards ? { mode: 'run', captureCards: true } : { mode: 'run' };
 	}
@@ -130,6 +146,8 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 		}
 		return { mode: 'writing' };
 	}
+	if (speechAssess) return { mode: 'speechAssess' };
+	if (speechRetention) return { mode: 'speechRetention' };
 	if (nowRaw !== undefined) {
 		const parsed = new Date(nowRaw);
 		if (Number.isNaN(parsed.getTime())) {
@@ -367,12 +385,52 @@ async function runWorker(): Promise<number> {
 				}
 			}
 		);
+		// H-412 · voz: cola `speech.assess` (assess sin fallback; on-demand o
+		// barrido cada 2 min) y `speech.retention` (cada hora; 90 d/revocación).
+		await boss.createQueue(SPEECH_ASSESS_QUEUE, { retryLimit: 0, expireInSeconds: 120 });
+		await boss.schedule(SPEECH_ASSESS_QUEUE, '*/2 * * * *');
+		await boss.work<{ assessmentId?: string }>(
+			SPEECH_ASSESS_QUEUE,
+			async (jobs: Job<{ assessmentId?: string }>[]) => {
+				for (const bossJob of jobs) {
+					const assessmentId =
+						typeof bossJob.data?.assessmentId === 'string' ? bossJob.data.assessmentId : null;
+					try {
+						if (assessmentId) await claimSpeechAssessmentJob(assessmentId);
+						else await runSpeechAssessOnce();
+					} catch (error) {
+						log('error', 'speech.assess falló', {
+							jobId: bossJob.id,
+							error: errorMessage(error)
+						});
+					}
+				}
+			}
+		);
+		const SPEECH_RETENTION_QUEUE = 'speech.retention';
+		await boss.createQueue(SPEECH_RETENTION_QUEUE, { retryLimit: 0, expireInSeconds: 120 });
+		await boss.schedule(SPEECH_RETENTION_QUEUE, '0 * * * *');
+		await boss.work(SPEECH_RETENTION_QUEUE, async (jobs: Job<Record<string, never>>[]) => {
+			for (const bossJob of jobs) {
+				try {
+					const summary = await runSpeechRetentionOnce();
+					log('info', 'speech-retention', { jobId: bossJob.id, ...summary });
+				} catch (error) {
+					log('error', 'speech-retention falló', {
+						jobId: bossJob.id,
+						error: errorMessage(error)
+					});
+				}
+			}
+		});
 		log('info', 'worker arrancado', {
 			queues: [
 				REMINDER_QUEUE,
 				CAPTURE_CARD_QUEUE,
 				CAPTURE_CARD_SCAN_QUEUE,
-				WRITING_EVALUATION_QUEUE
+				WRITING_EVALUATION_QUEUE,
+				SPEECH_ASSESS_QUEUE,
+				SPEECH_RETENTION_QUEUE
 			],
 			cron: REMINDER_CRON,
 			captureCardCron: CAPTURE_CARD_SCAN_CRON,
@@ -414,6 +472,32 @@ async function main(): Promise<void> {
 	}
 	if (parsed.mode === 'writing') {
 		process.exitCode = await runWritingOnce();
+		return;
+	}
+	if (parsed.mode === 'speechAssess') {
+		try {
+			const summary = await runSpeechAssessOnce();
+			process.stdout.write(`${JSON.stringify(summary)}\n`);
+			process.exitCode = 0;
+		} catch (error) {
+			process.stderr.write(`worker: speech-assess falló (${errorMessage(error)}).\n`);
+			process.exitCode = 1;
+		} finally {
+			await closeSpeech().catch(() => undefined);
+		}
+		return;
+	}
+	if (parsed.mode === 'speechRetention') {
+		try {
+			const summary = await runSpeechRetentionOnce();
+			process.stdout.write(`${JSON.stringify(summary)}\n`);
+			process.exitCode = 0;
+		} catch (error) {
+			process.stderr.write(`worker: speech-retention falló (${errorMessage(error)}).\n`);
+			process.exitCode = 1;
+		} finally {
+			await closeSpeech().catch(() => undefined);
+		}
 		return;
 	}
 	process.exitCode = await runWorker();

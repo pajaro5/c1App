@@ -43,6 +43,8 @@ import { settleUi } from './helpers/signin';
 let tts: FakeTts;
 let storageExisted = false;
 const trackedCards: string[] = [];
+/** H-412 QA: con `c1` audio 288, H-210 debe apartar el audio de la ficha y restaurarlo (no dejar `audio_key` null). */
+const originalAudio = new Map<string, { key: string | null; backup: string | null }>();
 
 test.beforeAll(async () => {
   await assertEncountersImported();
@@ -52,7 +54,16 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   for (const cardId of trackedCards) {
-    await setAudioKeyForCard(cardId, null).catch(() => undefined);
+    const info = originalAudio.get(cardId);
+    if (!info) {
+      await setAudioKeyForCard(cardId, null).catch(() => undefined);
+      continue;
+    }
+    await setAudioKeyForCard(cardId, info.key).catch(() => undefined);
+    const mp3 = audioFilePath(cardId);
+    if (info.backup && fs.existsSync(info.backup)) {
+      fs.renameSync(info.backup, mp3);
+    }
   }
   if (!storageExisted) {
     try {
@@ -78,6 +89,17 @@ test.describe('H-210 Â· audio C-08', () => {
     const card = chosen[0];
     if (!card) throw new Error('No hay ficha C-08 con metÃ¡fora para el audio e2e');
     await seedCapturedEncounters(email, chosen);
+    // Baseline H-210: sin audio para la ficha elegida. En `c1` con audio 288 se
+    // aparta (audio_key + MP3) y se restaura en afterAll; en CI (audio 0) es no-op.
+    const originalAudioKey = await audioKeyForCard(card.cardId);
+    const originalMp3 = audioFilePath(card.cardId);
+    let backupMp3: string | null = null;
+    if (fs.existsSync(originalMp3)) {
+      backupMp3 = `${originalMp3}.h210bak`;
+      fs.renameSync(originalMp3, backupMp3);
+    }
+    await setAudioKeyForCard(card.cardId, null);
+    originalAudio.set(card.cardId, { key: originalAudioKey, backup: backupMp3 });
     trackedCards.push(card.cardId);
     const mediaUrl = `/media/phave/${card.cardId}.mp3`;
     const encounter = page.locator('article.first-encounter');

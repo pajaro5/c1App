@@ -28,6 +28,7 @@
         "content:validate": "tsx scripts/content-validate.ts",
         "content:images": "tsx scripts/content-images.ts",
         "content:audio": "tsx scripts/content-audio.ts",
+        "voice:smoke": "tsx scripts/voice-smoke.ts",
         "learner:reset": "tsx scripts/learner-reset.ts",
         "worker": "tsx src/worker.ts",
         "reminder:scan": "tsx scripts/reminder-scan.ts",

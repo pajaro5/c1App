@@ -15,6 +15,8 @@ export interface GoalsValues {
   horizonMonths: number;
   minutes: number;
   interests: string[];
+  /** H-412 · variedad de inglés (default en-US); el load puede exponerla aquí o en raíz. */
+  speechLocale?: 'en-US' | 'en-GB';
 }
 
 /** Autoevaluación "can do" (C-01, content/placement/self-assessment.yaml). */
