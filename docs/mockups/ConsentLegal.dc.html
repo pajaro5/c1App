@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consent &amp; legal · privacy, LLM, /legal (#226, H-306)</title>
+<style>
+  :root {
+    --text: #16181d; --muted: #555b66; --bg: #fff; --alt: #f6f7f8;
+    --primary: #0f6e6e; --primary-strong: #0a4f4f; --primary-soft: #e2f1f1;
+    --exam: #8a4500; --exam-soft: #fdf0e1; --border: #e3e6ea; --border-control: #767e89;
+    --danger: #b3261e; --success: #1e6b3a;
+    --content: 40rem; --wide: 72rem; --toc: 18rem; --auth: 26rem; --legal-max: 60rem; --legal-toc: 16rem;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ecef; color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  header.doc { padding: 24px 32px 8px; }
+  header.doc h1 { margin: 0 0 4px; font-size: 28px; }
+  header.doc p { margin: 0; color: #3f4651; max-width: 80rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 14px; color: #3f4651; }
+  .legend li { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; }
+  .board { margin: 20px 32px 32px; padding: 20px; background: #fff; border: 1px solid #cbd2da; border-radius: 16px; width: fit-content; max-width: 100%; }
+  .board h2 { margin: 0 0 4px; font-size: 20px; }
+  .board .note { margin: 0 0 16px; color: var(--muted); font-size: 14px; max-width: 78rem; }
+  .frame { width: 1280px; max-width: 100%; border: 1px solid #cbd2da; border-radius: 12px; overflow: hidden; background: #fff; }
+  .frame--mobile { width: 390px; max-width: 100%; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 0 24px; border-bottom: 1px solid var(--border); background: #fff; position: sticky; top: 0; z-index: 2; }
+  .brand { font-weight: 700; color: var(--primary-strong); }
+  .topbar .ghost { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .shell-focus { background: var(--alt); padding: 28px 0 40px; }
+  .wrap { width: var(--wide); max-width: calc(100% - 48px); margin: 0 auto; }
+  .privacy-grid { display: grid; grid-template-columns: minmax(0, var(--content)) minmax(0, var(--toc)); gap: 32px; align-items: start; }
+  .main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .aside { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100dvh - 48px); overflow: auto; }
+  h1 { font-size: 24px; line-height: 1.2; margin: 0; }
+  h2 { font-size: 16px; line-height: 1.3; margin: 0; }
+  p { margin: 0; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .body p { font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .toc { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+  .toc h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .toc ol { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+  .toc a { display: flex; align-items: center; min-height: 44px; color: var(--primary-strong); font-size: 14px; text-decoration: none; font-weight: 600; }
+  .toc a:hover { text-decoration: underline; }
+  .link { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-strong); font-weight: 600; font-size: 14px; text-decoration: underline; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border-radius: 10px; background: var(--primary); color: #fff; font-weight: 600; text-decoration: none; border: 0; font: inherit; cursor: pointer; }
+  .btn--secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .alert { padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+  .alert--info { background: var(--primary-soft); color: var(--primary-strong); }
+  .alert--error { background: #fdecea; color: var(--danger); }
+  .alert--warn { background: var(--exam-soft); color: var(--exam); }
+  .check { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; font-size: 15px; line-height: 1.4; }
+  .check input { inline-size: 20px; block-size: 20px; margin-top: 2px; accent-color: var(--primary); }
+  .decision { display: flex; flex-direction: column; gap: 10px; }
+  .mobile .shell-focus { padding: 16px 0 28px; }
+  .mobile .wrap { width: 100%; max-width: calc(100% - 32px); }
+  .mobile .privacy-grid { display: flex; flex-direction: column; }
+  .mobile .aside { position: static; max-height: none; overflow: visible; width: 100%; }
+  .mobile details { border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+  .mobile summary { display: flex; align-items: center; min-height: 44px; padding: 0 14px; font-weight: 600; cursor: pointer; }
+  .mobile details ol { margin: 0; padding: 0 14px 10px; list-style: none; }
+  .mobile details a { display: flex; align-items: center; min-height: 44px; color: var(--primary-strong); font-size: 14px; font-weight: 600; text-decoration: none; }
+  .mobile .decision-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .legal-page { background: #fff; padding: 32px 0 48px; }
+  .legal-wrap { width: var(--legal-max); max-width: calc(100% - 48px); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 40rem) var(--legal-toc); gap: 32px; align-items: start; }
+  .legal-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .legal-main p { font-size: 16px; line-height: 1.6; }
+  .legal-toc { position: sticky; top: 24px; border-left: 3px solid var(--border); padding-left: 16px; }
+  .legal-toc h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .legal-toc ol { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+  .legal-toc a { display: flex; align-items: center; min-height: 44px; color: var(--primary-strong); font-size: 14px; font-weight: 600; text-decoration: none; }
+  .legal-toc a:hover { text-decoration: underline; }
+  .legal-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-strong); font-weight: 600; font-size: 14px; text-decoration: none; }
+  .callout { margin: 12px 0 0; padding: 12px 14px; border-left: 4px solid var(--primary); background: var(--primary-soft); border-radius: 8px; font-size: 14px; }
+  .callout--warn { border-left-color: var(--exam); background: var(--exam-soft); }
+  .annot { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  @media (max-width: 900px) { .frame { width: 100%; } .privacy-grid, .legal-wrap { display: flex; flex-direction: column; } .wrap { width: auto; max-width: calc(100% - 32px); } .aside, .legal-toc { position: static; max-height: none; } }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Consent &amp; legal · privacy notice, LLM consent, <code>/legal</code></h1>
+  <p>Annex to <code>docs/ux/design-system.md</code> §4.4.1–§4.4.2 and <code>estados-y-copy.md</code> (#226 / task-70, H-306, 2026-12-24). This replaces the 26 rem “auth” column shown in Pablo's 1280 screenshot. Copy is the existing <code>consent.*</code> / legal text; the mockup uses short placeholders “Section text…” for the long legal paragraphs.</p>
+  <ul class="legend">
+    <li>Privacy: <code>focus</code> + <code>wide="wide"</code> (72 rem) · main 40 + aside 18</li>
+    <li>LLM: <code>focus</code> + <code>wide="reading"</code> (40 rem) · single column</li>
+    <li>Legal: standalone HTML + <code>/legal.css</code> · 60 rem max · body 40 + TOC 16</li>
+    <li>No scripts · no inline styles in the app pages · sign out always in the topbar</li>
+  </ul>
+</header>
+
+<section class="board">
+  <h2>Privacy notice · 1280 · 72 rem container, 40 + 18 sticky</h2>
+  <p class="note">The decision is always visible in the sticky aside (TOC + legal link + checkbox + primary button). The topbar carries <strong>Sign out</strong>, so a learner is never trapped at the end of a ~5,000 px notice. The 40 rem body keeps a readable measure; the container grows only to add the TOC/decision rail.</p>
+  <div class="frame">
+    <div class="topbar"><span class="brand">C1 Advanced</span><button class="ghost" type="button">Sign out</button></div>
+    <div class="shell-focus">
+      <div class="wrap">
+        <div class="privacy-grid">
+          <main class="main">
+            <header style="display:flex;flex-direction:column;gap:4px">
+              <h1>Privacy notice</h1>
+              <p class="muted">Version privacy-notice-v1</p>
+            </header>
+            <div class="alert alert--warn">Draft for review. This is not legal advice and has not been approved by a lawyer.</div>
+            <div class="body" style="display:flex;flex-direction:column;gap:14px">
+              <p><strong>Short intro.</strong> What we collect, who processes it and what you can ask us to do — in plain English. The full legal version is in Spanish.</p>
+              <section id="privacy-section-1" style="display:flex;flex-direction:column;gap:6px"><h2>Who runs this app</h2><p>Section text…</p></section>
+              <section id="privacy-section-2" style="display:flex;flex-direction:column;gap:6px"><h2>What we collect, and why</h2><p>Section text…</p></section>
+              <section id="privacy-section-3" style="display:flex;flex-direction:column;gap:6px"><h2>Who processes your data, and where</h2><p>Section text…</p></section>
+              <section id="privacy-section-4" style="display:flex;flex-direction:column;gap:6px"><h2>AI evaluation and your choices</h2><p>Section text…</p></section>
+              <section id="privacy-section-5" style="display:flex;flex-direction:column;gap:6px"><h2>How long we keep your data</h2><p>Section text…</p></section>
+              <section id="privacy-section-6" style="display:flex;flex-direction:column;gap:6px"><h2>Your rights</h2><p>Section text…</p></section>
+              <section id="privacy-section-7" style="display:flex;flex-direction:column;gap:6px"><h2>Security and incidents</h2><p>Section text…</p></section>
+              <section id="privacy-section-8" style="display:flex;flex-direction:column;gap:6px"><h2>Changes and versions</h2><p>Section text…</p></section>
+              <section id="privacy-section-9" style="display:flex;flex-direction:column;gap:6px"><h2>About this draft</h2><p>Section text…</p></section>
+            </div>
+            <p class="annot">Mobile: this column becomes the whole page and the decision card moves below the sections; see the 390 frame.</p>
+          </main>
+          <aside class="aside" aria-label="On this page and your decision">
+            <nav class="toc" aria-label="On this page">
+              <h2>Contents</h2>
+              <ol>
+                <li><a href="#privacy-section-1">1. Who runs this app</a></li>
+                <li><a href="#privacy-section-2">2. What we collect, and why</a></li>
+                <li><a href="#privacy-section-3">3. Who processes your data, and where</a></li>
+                <li><a href="#privacy-section-4">4. AI evaluation and your choices</a></li>
+                <li><a href="#privacy-section-5">5. How long we keep your data</a></li>
+                <li><a href="#privacy-section-6">6. Your rights</a></li>
+                <li><a href="#privacy-section-7">7. Security and incidents</a></li>
+                <li><a href="#privacy-section-8">8. Changes and versions</a></li>
+                <li><a href="#privacy-section-9">9. About this draft</a></li>
+              </ol>
+            </nav>
+            <div class="card decision">
+              <a class="link" href="#">Read the legal version in Spanish (opens in a new tab)</a>
+              <label class="check"><input type="checkbox"><span>I have read and accept the privacy notice.</span></label>
+              <button class="btn" type="button">I accept and continue</button>
+              <p class="annot">Error state: Alert <code>role="alert"</code> above the checkbox, focus on the checkbox, <code>aria-describedby</code>; pending: button <code>loading</code> and checkbox disabled. Never pre-ticked.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="callout">Reset at 320/390: <strong>no</strong> aside; TOC is a native <code>&lt;details&gt;</code> (“Contents”, summary ≥44 px, no JS); content, legal link and decision card follow in that order; Sign out stays in the topbar.</p>
+</section>
+
+<section class="board">
+  <h2>Privacy notice · 390 · single column, TOC in &lt;details&gt;, decision at the end</h2>
+  <p class="note">Same DOM as desktop: main content first, aside second. Only CSS changes the aside from sticky rail to end-of-page card; on mobile the TOC is wrapped in a native disclosure so the long list does not push the notice down. No sticky bottom bar (it would cover content and focus at 320).</p>
+  <div class="frame frame--mobile mobile">
+    <div class="topbar"><span class="brand">C1 Advanced</span><button class="ghost" type="button">Sign out</button></div>
+    <div class="shell-focus">
+      <div class="wrap">
+        <div class="privacy-grid">
+          <main class="main">
+            <header style="display:flex;flex-direction:column;gap:4px">
+              <h1>Privacy notice</h1>
+              <p class="muted">Version privacy-notice-v1</p>
+            </header>
+            <div class="alert alert--warn">Draft for review. This is not legal advice and has not been approved by a lawyer.</div>
+            <details>
+              <summary>Contents</summary>
+              <ol>
+                <li><a href="#m1">1. Who runs this app</a></li>
+                <li><a href="#m2">2. What we collect, and why</a></li>
+                <li><a href="#m3">3. Who processes your data, and where</a></li>
+                <li><a href="#m4">4. AI evaluation and your choices</a></li>
+                <li><a href="#m5">5. How long we keep your data</a></li>
+                <li><a href="#m6">6. Your rights</a></li>
+                <li><a href="#m7">7. Security and incidents</a></li>
+                <li><a href="#m8">8. Changes and versions</a></li>
+                <li><a href="#m9">9. About this draft</a></li>
+              </ol>
+            </details>
+            <div class="body" style="display:flex;flex-direction:column;gap:12px">
+              <p><strong>Short intro.</strong> What we collect, who processes it and what you can ask us to do — in plain English.</p>
+              <section id="m1" style="display:flex;flex-direction:column;gap:4px"><h2>Who runs this app</h2><p>Section text…</p></section>
+              <section id="m2" style="display:flex;flex-direction:column;gap:4px"><h2>What we collect, and why</h2><p>Section text…</p></section>
+              <section id="m3" style="display:flex;flex-direction:column;gap:4px"><h2>Who processes your data, and where</h2><p>Section text…</p></section>
+              <p class="annot">…sections 4–9 continue…</p>
+            </div>
+            <a class="link" href="#">Read the legal version in Spanish (opens in a new tab)</a>
+            <div class="decision-card">
+              <label class="check"><input type="checkbox"><span>I have read and accept the privacy notice.</span></label>
+              <button class="btn" type="button">I accept and continue</button>
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="callout callout--warn"><strong>States:</strong> notice null → loading/error Alert with no form; accept required → Alert, focus on checkbox; pending → loading + disabled; success → 303 to the role landing. All controls ≥44 px. Axe at 390/1280/1920.</p>
+</section>
+
+<section class="board">
+  <h2>LLM consent · 1280 · 40 rem reading column</h2>
+  <p class="note"><code>AppShell variant="focus" wide="reading"</code>: a short decision (five paragraphs, no TOC, no rail) stays in a comfortable 40 rem measure, centred on <code>surface-alt</code>. Both choices are buttons (≥44 px); “I agree” is primary and “Not now” is secondary. Granted state swaps the decision for the status + Continue link.</p>
+  <div class="frame">
+    <div class="topbar"><span class="brand">C1 Advanced</span></div>
+    <div class="shell-focus">
+      <div class="wrap" style="width:40rem;max-width:calc(100% - 48px)">
+        <main class="main">
+          <header style="display:flex;flex-direction:column;gap:4px">
+            <h1>Can we use AI to check your writing?</h1>
+            <p class="muted">Version llm-transfer-v1</p>
+          </header>
+          <div class="body" style="display:flex;flex-direction:column;gap:12px">
+            <p>Some writing tasks can be checked by an AI evaluator. If you agree, the writing you submit for those tasks is sent to DeepSeek, based in China, for evaluation. The result can give your writing a band.</p>
+            <p>The AI evaluation is final for your writing. You can challenge a band, and a panel of AI evaluators decides. No tutor reviews your writing.</p>
+            <p>If you don't agree, your writing won't be checked with AI and won't get a band. You can still write and save your work.</p>
+            <p>Anything already sent to DeepSeek can't be deleted from it. If you withdraw this consent later, we stop sending new texts.</p>
+            <p>You can withdraw this consent at any time in Account.</p>
+          </div>
+          <a class="link" href="#">Read the legal version in Spanish (opens in a new tab)</a>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <button class="btn" type="button">I agree</button>
+            <button class="btn btn--secondary" type="button">Not now</button>
+          </div>
+          <p class="annot">Error: Alert <code>role="alert"</code> above the buttons + focus to I agree. Pending: loading on I agree. Granted: <em>AI checking is on</em>, given date, legal link, Continue → <code>returnTo</code> (validated internal).</p>
+        </main>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="board">
+  <h2>Legal version · 1280 · standalone HTML + /legal.css (60 rem: body 40 + TOC 16)</h2>
+  <p class="note"><code>GET /legal/privacy-notice-v1.es</code> and <code>/legal/privacy-notice-v1</code> do <strong>not</strong> use AppShell and load <strong>no scripts</strong>: same-origin external <code>/legal.css</code>, no inline style, no <code>style=</code>, no external fonts. The TOC is generated from the document's <code>h2</code> ids; the “C1 Advanced” link returns to <code>/</code>. The same document at 390 is a single column with the TOC above the body; <code>@media print</code> hides the TOC/back link and uses black text on white.</p>
+  <div class="frame">
+    <div class="legal-page">
+      <div class="legal-wrap">
+        <main class="legal-main">
+          <a class="legal-back" href="#">← C1 Advanced</a>
+          <h1 style="font-size:26px;line-height:1.2;margin:0">Aviso de privacidad</h1>
+          <p class="muted">Versión legal en español · privacy-notice-v1</p>
+          <p class="annot" style="margin:0">Borrador para revisión; no es asesoría legal.</p>
+          <div class="body" style="display:flex;flex-direction:column;gap:14px">
+            <p>Quién gestiona esta app y cómo puedes contactar…</p>
+            <section id="legal-section-1" style="display:flex;flex-direction:column;gap:6px"><h2>Quién gestiona esta aplicación</h2><p>Section text…</p></section>
+            <section id="legal-section-2" style="display:flex;flex-direction:column;gap:6px"><h2>Qué datos recogemos y para qué</h2><p>Section text…</p></section>
+            <section id="legal-section-3" style="display:flex;flex-direction:column;gap:6px"><h2>Quién trata tus datos y dónde</h2><p>Section text…</p></section>
+            <section id="legal-section-4" style="display:flex;flex-direction:column;gap:6px"><h2>Evaluación con IA y tus opciones</h2><p>Section text…</p></section>
+            <p class="annot">…sections 5–9 continue…</p>
+          </div>
+        </main>
+        <nav class="legal-toc" aria-label="Contenido">
+          <h2>Contenido</h2>
+          <ol>
+            <li><a href="#legal-section-1">1. Quién gestiona esta aplicación</a></li>
+            <li><a href="#legal-section-2">2. Qué datos recogemos y para qué</a></li>
+            <li><a href="#legal-section-3">3. Quién trata tus datos y dónde</a></li>
+            <li><a href="#legal-section-4">4. Evaluación con IA y tus opciones</a></li>
+            <li><a href="#legal-section-5">5. Cuánto tiempo conservamos tus datos</a></li>
+            <li><a href="#legal-section-6">6. Tus derechos</a></li>
+            <li><a href="#legal-section-7">7. Seguridad e incidentes</a></li>
+            <li><a href="#legal-section-8">8. Cambios y versiones</a></li>
+            <li><a href="#legal-section-9">9. Sobre este borrador</a></li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <p class="callout callout--warn"><strong>CSP:</strong> <code>style-src 'self'</code> allows <code>/legal.css</code>; no inline <code>&lt;style&gt;</code>, no <code>style=</code>, no scripts or <code>on*</code> handlers. 404 → <em>This page isn't available.</em>; <code>Cache-Control</code> public as today; 320–1920 and 200 % zoom without horizontal scroll; print-friendly.</p>
+</section>
+
+<section class="board">
+  <h2>Legal version · 390 · single column, TOC above</h2>
+  <p class="note">Same HTML and stylesheet: below 64 rem the grid collapses; the TOC list is shown above the body with 44 px links. No JS disclosure is needed (the 9-link list is short and the body is long). The back link is first in DOM order.</p>
+  <div class="frame frame--mobile" style="background:#fff">
+    <div style="padding:20px 16px 32px;display:flex;flex-direction:column;gap:12px">
+      <a class="legal-back" href="#">← C1 Advanced</a>
+      <h1 style="font-size:24px;line-height:1.2;margin:0">Aviso de privacidad</h1>
+      <p class="muted">Versión legal en español · privacy-notice-v1</p>
+      <nav aria-label="Contenido" style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:8px 0">
+        <h2 style="font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 4px">Contenido</h2>
+        <ol style="margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr;gap:0">
+          <li><a style="display:flex;align-items:center;min-height:44px;color:var(--primary-strong);font-size:14px;font-weight:600;text-decoration:none" href="#">1. Quién gestiona esta aplicación</a></li>
+          <li><a style="display:flex;align-items:center;min-height:44px;color:var(--primary-strong);font-size:14px;font-weight:600;text-decoration:none" href="#">2. Qué datos recogemos y para qué</a></li>
+          <li><a style="display:flex;align-items:center;min-height:44px;color:var(--primary-strong);font-size:14px;font-weight:600;text-decoration:none" href="#">3. Quién trata tus datos y dónde</a></li>
+          <li><a style="display:flex;align-items:center;min-height:44px;color:var(--primary-strong);font-size:14px;font-weight:600;text-decoration:none" href="#">4. Evaluación con IA y tus opciones</a></li>
+          <li><a style="display:flex;align-items:center;min-height:44px;color:var(--primary-strong);font-size:14px;font-weight:600;text-decoration:none" href="#">5. Cuánto tiempo conservamos tus datos</a></li>
+          <li><a style="display:flex;align-items:center;min-height:44px;color:var(--primary-strong);font-size:14px;font-weight:600;text-decoration:none" href="#">6. Tus derechos</a></li>
+          <li><a style="display:flex;align-items:center;min-height:44px;color:var(--primary-strong);font-size:14px;font-weight:600;text-decoration:none" href="#">7. Seguridad e incidentes</a></li>
+          <li><a style="display:flex;align-items:center;min-height:44px;color:var(--primary-strong);font-size:14px;font-weight:600;text-decoration:none" href="#">8. Cambios y versiones</a></li>
+          <li><a style="display:flex;align-items:center;min-height:44px;color:var(--primary-strong);font-size:14px;font-weight:600;text-decoration:none" href="#">9. Sobre este borrador</a></li>
+        </ol>
+      </nav>
+      <p style="margin:0;font-size:16px;line-height:1.6">Quién gestiona esta app y cómo puedes contactar…</p>
+      <h2 style="font-size:16px;margin:0">1. Quién gestiona esta aplicación</h2>
+      <p style="margin:0;font-size:16px;line-height:1.6">Section text…</p>
+      <p class="annot" style="margin:0">…body continues…</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>

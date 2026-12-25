@@ -35,7 +35,7 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 | `specs/consola-tutor.md` | Señales y orden del panel, detalle del estudiante, tareas del tutor, decisión propuesta de la revisión semanal y tabla de spec y Gherkin por CU (P0-22) |
 | `specs/modelo-datos.md` | Modelo de datos físico v1: convenciones, inventario de tablas con su spec, DDL que faltaba para R1, versionado, ER y tests de migración (P0-14) |
 | `ux/design-system.md` | Design system mínimo: tokens, componentes base, navegación por rol y lista de accesibilidad WCAG 2.2 AA (P0-29). Manda sobre los mockups |
-| `mockups/` | Mockups de pantallas (21 vigentes; los 5 del tutor humano están en `mockups/_obsoletos/` por ADR-041, y `TutorLearnability` pasó a `CuratorLearnability`). Se abren en cualquier navegador gracias a `support.js` |
+| `mockups/` | Mockups de pantallas (24 vigentes; los 5 del tutor humano están en `mockups/_obsoletos/` por ADR-041, y `TutorLearnability` pasó a `CuratorLearnability`). Los históricos se abren en cualquier navegador gracias a `support.js`; los tres anexos v0.8.44 (`Desktop`, `ConsentLegal`, `PlacementBlock2`) son HTML estático sin `support.js` y se abren igual |
 
 ## Supuestos y decisiones abiertas
 
@@ -45,7 +45,7 @@ Lo que está en la rama `main` manda. Cada versión publicada tiene un tag (`doc
 
 ## Mockups
 
-Las pantallas del aprendiz miden 390×844 (móvil); las del tutor, 1280 de ancho (web). El original interactivo de las pantallas 1 a 13 está en
+Las pantallas del aprendiz miden 390×844 (móvil); las de escritorio, 1280 de ancho (web). La política de escritorio está en `docs/ux/design-system.md` §4.4 y se enseña en `Desktop.dc.html`. El original interactivo de las pantallas 1 a 13 está en
 https://claude.ai/artifact/PsFCHNDi4cxKhNGYfs3sYw
 
 | # | Archivo | Pantalla | Historias |
@@ -67,7 +67,10 @@ https://claude.ai/artifact/PsFCHNDi4cxKhNGYfs3sYw
 | 18 | `WritingPlan.dc.html` | Plan before writing (v0.8) | H-502 |
 | 19 | `SignIn.dc.html` | Sign in (v0.8) | H-004 |
 | 20 | `MyData.dc.html` | My data: AI, export, delete (v1.1) | H-608 |
+| 21 | `Desktop.dc.html` | Desktop policy: Today/Progress 2-col, Admin sidebar, SignIn justified (v0.8.44) | #225 (task-69) |
+| 22 | `ConsentLegal.dc.html` | Privacy notice (1280/390), LLM consent, legal version with TOC/print (v0.8.44) | #226 (task-70), H-306 |
+| 23 | `PlacementBlock2.dc.html` | Stage 2, Listening (max 2 plays), Writing reduced (timer/bands/structures) (v0.8.44) | #227 (task-71), H-401, H-402 |
 
-`canvas.json` guarda la disposición del lienzo, con las 15 pantallas vigentes de la v0.8. Las de la v0.8.32 en adelante (`Review`, `Feedback`, `Speaking`, `MyMap`, `CuratorLearnability`, `WeeklyReview`) se abren sueltas.
+`canvas.json` guarda la disposición del lienzo, con las 15 pantallas vigentes de la v0.8. Las de la v0.8.32 en adelante (`Review`, `Feedback`, `Speaking`, `MyMap`, `CuratorLearnability`, `WeeklyReview`) y los anexos v0.8.44 (`Desktop`, `ConsentLegal`, `PlacementBlock2`) se abren sueltos.
 
 Las versiones anteriores a este repositorio (propuesta y casos de uso v0.2 a v0.7, arquitectura v0.1 y v0.2, backlog v0.1) quedan fuera; no se usan para trabajar.

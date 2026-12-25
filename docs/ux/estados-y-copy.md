@@ -2,7 +2,7 @@
 
 > **⚠ ADR-041 (v0.8.33): no hay tutor humano.** Los mockups `Tutor*` están en `docs/mockups/_obsoletos/` (v1.1), salvo `TutorLearnability`, que pasa a ser una pantalla del curador. Nuevo mockup `WeeklyReview` (revisión semanal del estudiante). Manda `docs/specs/tutor-ia.md`.
 
-**Tarjetas:** P0-30 (#62), P0-31 (#63) · **Estado:** v1.0 (2026-12-22) · **Manda junto con:** `design-system.md` (tokens, componentes, accesibilidad). Los mockups son ilustraciones; si no coinciden con este documento, manda este documento.
+**Tarjetas:** P0-30 (#62), P0-31 (#63) · **Estado:** v1.1 (2026-12-24) · **Manda junto con:** `design-system.md` (tokens, componentes, accesibilidad; §4.4 política de escritorio). Los mockups son ilustraciones; si no coinciden con este documento, manda este documento.
 
 > **[Revisar]** marca recomendaciones del arquitecto, fáciles de cambiar.
 
@@ -10,7 +10,15 @@
 
 ## 1. Pantallas y mockups
 
-**Abrir los mockups:** cada `.dc.html` carga `docs/mockups/support.js`, que mueve `<helmet>` al `<head>` e ignora la lógica del editor de diseño. Basta con abrir el archivo en el navegador. Los 25 mockups se probaron con Chromium y se ven sin errores.
+**Abrir los mockups:** los `.dc.html` históricos cargan `docs/mockups/support.js`, que mueve `<helmet>` al `<head>` e ignora la lógica del editor de diseño. Basta con abrir el archivo en el navegador. Los tres anexos nuevos (`Desktop`, `ConsentLegal`, `PlacementBlock2`) son HTML estático sin `support.js`: se abren igual y llevan sus notas de diseño dentro.
+
+**Nuevos en v0.8.44 (política de escritorio y bloque 2 · #225/#226/#227):**
+
+| Mockup | Tarjeta | Qué muestra |
+|---|---|---|
+| `Desktop.dc.html` | #225 (task-69) | Today y Progress a 1280 con la política de escritorio (2 columnas, 64 rem), Admin con sidebar (64 rem de contenido) y SignIn justificado en 26 rem; anotaciones de medidas y de lo que NO se estira |
+| `ConsentLegal.dc.html` | #226 (task-70, H-306) | Privacidad 1280 (main 40 + aside sticky 18: TOC + decisión) y 390 (`<details>` + decisión al final + Sign out en topbar), consentimiento LLM 1280 (lectura 40), legal 1280 (cuerpo 40 + TOC 16, hoja propia `/legal.css`) y 390; estados de carga/error/foco |
+| `PlacementBlock2.dc.html` | #227 (task-71, H-401/H-402) | `PlacementStage2` (UoE + Reading), `PlacementListening` (audio, máximo 2 reproducciones, sin transcripción antes de entregar) y `PlacementWriting` (150–180 palabras, timer 25 min, bandas provisionales y estructuras usadas/evitadas), a 1280 y 390 |
 
 **Nuevos en v0.8.32 (P0-30):**
 
@@ -41,6 +49,12 @@ Estados: **Vacío**, **Carga**, **Error**, **Sin conexión**, **Permiso** (sin a
 | `Speaking` | — | Guarda el audio y lo envía después | Sin micrófono: *"Allow the microphone… or write your answer."* | *"Analysing your recording…"* |
 | `Progress`, `MyMap` | *"Not enough evidence yet"* por celda | Última foto con su fecha | — | — |
 | `MyData` | — | Solo lectura | — | Exportación: *"We'll email you when it's ready."* |
+| `ConsentPrivacy` (`/consent/privacy`) | — (sin aviso → Alert de carga/error, sin formulario) | *"We couldn't load the privacy notice. Check your connection and try again."*; no se puede aceptar sin red; Sign out sigue disponible | Es el gate: sin `privacy_notice` activo no hay acceso a `/app`, `/account` ni `/admin`; alternativa = Sign out | Botón *I accept and continue* en `loading`; sin doble envío; error de checkbox → Alert junto al checkbox y foco en él |
+| `ConsentLlm` (`/consent/llm`) | — | No se puede conceder; Alert y reintento; *Not now* sigue volviendo | Sin `llm_transfer` no se evalúa con IA ni hay banda; se puede escribir y guardar; *Not now* no crea fila | *I agree* en `loading`; concedido → estado "AI checking is on" + *Continue*; error genérico con foco en aceptar |
+| `Legal` (`/legal/[...doc]`) | — | Documento estático: si ya está en caché/servido, se lee; si no, mensaje de conexión del navegador | Público, sin sesión y sin gate de consentimiento | — (sin JS; 404 → *"This page isn't available."*) |
+| `PlacementStage2` (H-401, R2) | — | Las respuestas se conservan en el dispositivo y se envían al recuperar red; no se pierde lo escrito | — | *"Saving your answers…"*; sin *pass*/*fail* |
+| `PlacementListening` (H-401, R2) | — | Sin conexión no hay audio: Alert *"Audio needs a connection."* y *Try again*; no consume reproducciones | — | *"Saving your answers…"*; cada extracto admite **2 reproducciones como máximo** |
+| `PlacementWriting` (H-402, R2) | — | El borrador se guarda en el dispositivo; la entrega espera la conexión | Sin `llm_transfer`: no se envía a evaluación IA ni hay banda; se ofrece pedir consentimiento; se puede guardar el texto | *"Your feedback is on its way."*; bandas *"AI evaluation · Not an official score"*; timer 25 min; si no hay evidencia suficiente → *"Not enough evidence yet"* |
 
 **Estados comunes (todas las pantallas):**
 - **Carga:** esqueleto con la forma del contenido después de 300 ms. Antes, nada, para evitar parpadeos.
@@ -55,13 +69,20 @@ Estados: **Vacío**, **Carga**, **Error**, **Sin conexión**, **Permiso** (sin a
 | `noticed`, `recognized`, `produced_cued`, `produced_free`, `transferred` | Noticed, Recognised, With cue, Free, Transferred | srs.md §1; ortografía británica |
 | `mastery` emergente, en desarrollo, firme | Emerging, Developing, Secure | Con símbolo ▼ ■ ▲ además del color |
 | evidencia insuficiente | Not enough evidence | RN-40 |
-| `provisional` | Provisional | Siempre con *"Not an official score"* |
+| `provisional` | Provisional | Siempre con *"not an official score"* |
 | `off_track` | Off track | Nunca *"failing"* |
 | `challenge` | Challenge | No *"appeal"* ni *"complaint"* |
 | `WeeklyReview` | Weekly review | — |
 | `PlanAdjustment` | Your tutor changed your plan | Con el motivo |
 | pasada de mejora (CU-44) | Improve my draft | Pantalla interna `Upgrade` |
 | `ExamTarget` | Etiqueta ámbar *"UoE Part 4 · phrasal verbs"* | ADR-012 |
+| `privacy_notice` | Privacy notice | Aviso obligatorio; no se llama *terms* ni *consent* en el gate |
+| `llm_transfer` | AI evaluation (pregunta: *Can we use AI to check your writing?*) | Estado concedido: *AI checking is on*; no hay tutor humano (ADR-041) |
+| provisional (banda) | *AI evaluation · not an official score* | Siempre junto a la banda; nunca *pass*/*fail* |
+| `privacy_notice` / `llm_transfer` / `voice_recording` | Privacy notice · AI evaluation · Voice recording | Nombres de los consentimientos en Account → Privacy & consents |
+| `Contents` / *On this page* | TOC del aviso y del legal | `aria-label="On this page"`; sin JS |
+| `Plays left: 2` | Reproducciones restantes del extracto | Máximo 2 por extracto; no se reinicia al recargar |
+| `Structures you used` / `Structures you avoided` | Estructuras C1 usadas / evitadas | Feedback de H-402; texto, no solo color |
 
 ## 4. Copy y datos de demo
 
@@ -71,8 +92,26 @@ Estados: **Vacío**, **Carga**, **Error**, **Sin conexión**, **Permiso** (sin a
 3. Verbos en los botones (*Save*, *Start review*), no *OK*.
 4. Las cifras van con su base (*"Based on your last 20 attempts"*).
 5. Las cadenas viven en `src/lib/i18n/en.json` aunque haya un solo idioma, para que se puedan revisar juntas **[Pablo]**.
+6. **Escritorio (v0.8.44):** en PC no se copia el copy de móvil con una columna estrecha: los textos son los mismos, pero la composición sigue `design-system.md` §4.4. No se añade copy nuevo por ser escritorio.
+
+**Copy de consentimientos y legal (H-306 · #226/task-70):**
+- **Privacidad:** el copy existente de `consent.privacy` (`title`, `version`, `legalLink`, `legalNewTab`, `acceptLabel`, `acceptSubmit`, `signOut`, `loading`, `errors.acceptRequired`, `errors.generic`). TOC: `Contents` (`aria-label="On this page"`); Sign out en topbar; sin botón *Rechazar* (la alternativa es *Sign out*).
+- **LLM:** el copy existente de `consent.llm` (`title`, `version`, `intro`, `final`, `without`, `alreadySent`, `withdraw`, `legalLink`, `accept` *I agree*, `decline` *Not now*, `activeTitle` *AI checking is on*, `activeText`, `continue`, `errors.generic`). Sin TOC ni aside; a 40 rem.
+- **Legal:** título y texto del documento versionado (no se reescribe); TOC `Contents` (`aria-label="Contents"`), enlace de vuelta `C1 Advanced`; 404 → *"This page isn't available."*; sin scripts ni copy añadido.
+
+**Copy del bloque 2 (H-401/H-402 · #227/task-71):** propuesta para `en.json` cuando se implementen; sin *pass*/*fail* y sin ítems/claves en tests.
+- **Stage 2** (`PlacementStage2`): título `Stage 2 · Use of English and Reading`; intro `The second stage of Use of English and Reading. There is no pass or fail.`; guardar `Save and continue`; pendiente `Saving your answers…`; error `We couldn't save your answers. Try again.`.
+- **Listening** (`PlacementListening`): título `Listening`; intro `You'll hear each extract twice at most. Listen first, then answer.`; botón `Play extract`; reintento `Play again`; `Plays left: {n}` / `1 play left` / `No plays left`; sin red `Audio needs a connection.` con `Try again`; sin transcripción durante el bloque (como en el examen); `Save and continue`.
+- **Writing** (`PlacementWriting`): título `Writing · short essay`; consigna `Write 150–180 words in 25 minutes. There is no pass or fail.`; timer `Time left: {mm:ss}` (`role="timer"`); contador `Words: {n} of 150–180`; mínimo `Write at least 150 words.`; entregar `Submit essay`; pendiente `Your feedback is on its way.`; resultado `AI evaluation · Not an official score`; `Structures you used` y `Structures you avoided`; sin evidencia `Not enough evidence yet`; sin consentimiento `AI evaluation is off. You can still save your essay.`; al llegar a 0 `Time's up. You can keep writing and submit when you're ready.` (`role="status"`, no corta); pausa `Pause`; al reanudar se muestra el tiempo restante.
+- **Transición de bloque:** al terminar etapa 2/Listening/Writing se muestra `Block 2 saved.` / `Block 3 saved.` y CTA `Continue to Block 3` / `Go to your starting point` (`PlacementResult`); no hay pantalla nueva de resumen intermedio.
+
+**Reglas de estado del bloque 2:**
+- **Audio, máximo 2 reproducciones:** el contador se guarda en servidor por extracto y sesión de evaluación; recargar o volver a la pantalla **no** lo reinicia. Agotadas las 2, el botón queda deshabilitado con el texto `No plays left` (no solo color). Sin conexión no se consume reproducción.
+- **Timer de 25 min:** empieza al abrir Writing; `Pause` guarda el borrador y detiene el reloj; al reanudar sigue con el tiempo restante. Cerrar sin Pausa no detiene el reloj; si vuelve a 0, se muestra el aviso y se puede seguir escribiendo y entregar (no se corta ni se borra).
+- **Evaluación pendiente:** `AI evaluation · not an official score` (exacto, minúscula, como el Gherkin de H-402); sin `llm_transfer` no se llama al LLM ni se pinta banda; se guarda el texto y se ofrece el consentimiento.
+- **Aceptación (H-401/H-402, cuando existan):** 320/390/1280/1920 sin scroll horizontal; axe 390/1280/1920; teclado; timer `role="timer"` sin anuncios cada segundo; botón de audio con `aria-live` al agotar; máximo 2 reproducciones verificado recargando; sin *pass*/*fail*; sin ítems/claves en mensajes/tests.
 
 **Datos de demo coherentes:**
-- El estudiante de los mockups es *Pablo R.*, el primer estudiante real, que también es su propio tutor en el MVP. La tutora de los mockups es *Ana M.* y la otra estudiante, *María J.* Lee *The Salt Road*, capítulo 3, tiene 14 repasos para hoy y su meta es 193.
+- El estudiante de los mockups es *Pablo R.*, el primer estudiante real; no hay tutor humano (ADR-041: el tutor es la IA). La otra estudiante es *María J.* Lee *The Salt Road*, capítulo 3, tiene 14 repasos para hoy y su meta es 193.
 - La semilla de desarrollo usa nombres inventados (ADR-037). Las cifras se repiten entre pantallas: si `Main` dice 14 repasos, `Review` cuenta "of 14".
 - **Corregido en v0.8.32:** los botones *Photo of page* y *From Kindle* de `Reader` salen del MVP y en su lugar va *Paste a passage* (politica-contenido.md §5).

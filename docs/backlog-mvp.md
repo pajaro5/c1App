@@ -810,7 +810,7 @@ Escenario: Autoevaluarse antes de ver (evaluacion.md §7, v0.8.43)
 
 **H-401 · Bloque 2: etapa 2 y Listening** · M
 Como estudiante, quiero hacer la etapa 2 de mi nivel y dos extractos de Listening, para afinar mi punto de partida.
-- CU: CU-02d, CU-02e · Pantalla: `PlacementStart` · `ExamTarget`: UoE 1–4, Reading 5 y 7, Listening 1 y 3 · Dependencias: H-107, C-02
+- CU: CU-02d, CU-02e · Pantalla: **`PlacementStage2`** (etapa 2: UoE 1–4 y Reading 5 y 7) y **`PlacementListening`** (Listening 1 y 3); `PlacementStart` es el hub de bloques · `ExamTarget`: UoE 1–4, Reading 5 y 7, Listening 1 y 3 · Dependencias: H-107, C-02 · Diseño: `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4
 ```gherkin
 Escenario: Audio dos veces
   Cuando escucha un extracto
@@ -819,7 +819,7 @@ Escenario: Audio dos veces
 
 **H-402 · Bloque 3: Writing reducido** · M
 Como estudiante, quiero escribir un ensayo corto (150–180 palabras, 25 minutos), para que la app estime mi Writing.
-- CU: CU-02f · `ExamTarget`: Writing 1 · Dependencias: H-411
+- CU: CU-02f · Pantalla: **`PlacementWriting`** · `ExamTarget`: Writing 1 · Dependencias: H-411 · Diseño: `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4
 ```gherkin
 Escenario: Bandas provisionales (RN-46)
   Cuando entrega el ensayo
