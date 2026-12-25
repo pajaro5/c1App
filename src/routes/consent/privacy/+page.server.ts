@@ -6,7 +6,7 @@
  *   vigente es redirigida aquí desde `/app*`, `/account` y `/admin*`.
  * - Load `{version, title, notice, legalEsUrl}`; el texto en inglés sencillo
  *   viene de `getContent().legal.privacyNotice()` (content, content-dev) y la
- *   versión legal en español se sirve en `/legal/privacy-notice-v1.es`.
+ *   versión legal en español se sirve en `/legal/privacy-notice-v2.es` (v1, registro, en `/legal/privacy-notice-v1.es`).
  * - Si ya tiene la versión vigente aceptada (o la acepta mientras tanto) →
  *   303 a la landing de su rol (`/app`, `/admin`, `/account`).
  * - Acciones: `?/accept` (checkbox `accept='1'`; el servidor usa **siempre** la

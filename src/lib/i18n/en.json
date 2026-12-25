@@ -75,6 +75,9 @@
       "acceptLabel": "I have read and accept the privacy notice.",
       "acceptSubmit": "I accept and continue",
       "signOut": "Sign out",
+      "contents": "Contents",
+      "onThisPage": "On this page",
+      "asideLabel": "On this page and your decision",
       "loading": "We couldn't load the privacy notice. Check your connection and try again.",
       "errors": {
         "acceptRequired": "Please tick the box to accept the privacy notice.",

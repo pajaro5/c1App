@@ -144,13 +144,15 @@ function firstCard(dir: string): { band: number; doc: BandDoc; card: Card } {
 }
 
 describe('H-207 · C-08 actual', () => {
-	it('el content/ actual valida (22 archivos) y C-08 tiene 288 fichas coherentes', () => {
+	it('el content/ actual valida (24 archivos) y C-08 tiene 288 fichas coherentes', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(22);
+		expect(result.filesChecked).toHaveLength(24);
 		expect(result.filesChecked).toContain('content/notifications/n-l1-reminder.yaml');
 		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.md');
 		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.es.md');
+		expect(result.filesChecked).toContain('content/legal/privacy-notice-v2.md');
+		expect(result.filesChecked).toContain('content/legal/privacy-notice-v2.es.md');
 		for (const band of [1, 2, 3, 4, 5, 6]) {
 			expect(result.filesChecked).toContain(`content/phave/encounters/band-${band}.yaml`);
 		}

@@ -33,10 +33,10 @@ ADR-038, RN-27/RN-55/RN-65/RN-66.
 | `infrastructure/reference-source.ts` | H-302: lee y cachea `content/reference/{zipf,glosses}-en.json` (C-11) y los marcos C-07 de `content/functions/frames.yaml` (+ `grammar/structures.yaml`/`patterns.yaml` para `detect_via`); `referenceDir`/`contentDir` inyectables; patrón inválido se omite. |
 | `infrastructure/captures.ts` | H-302: repositorio Drizzle de `content.captures` (`findCaptureById` solo para conflictos, `getCapture`/`listCaptures`/`listChangedCaptures` por `learner_id` y `server_seq`/`created_at`, `insertCapture` sin `server_seq` —trigger—, `updateCaptureFields` + `field_versions`); se mezcla en `releases.ts`. |
 | `src/lib/shared/reading.ts` | H-301: `READING_LIMITS`, `countPassageWords`, `takePassageFragment`, `parseChapterNumber` (cliente/servidor; espejo de `domain/reading.ts`). |
-| `src/lib/shared/legal.ts` | H-306: `PRIVACY_NOTICE_DOCUMENT_VERSION` (`privacy-notice-v1`), `LLM_TRANSFER_DOCUMENT_VERSION` (`llm-transfer-v1`), URLs `/legal/...`, `PRIVACY_NOTICE_DRAFT_NOTICE`; constantes para auth/ui/tests. |
+| `src/lib/shared/legal.ts` | H-306/#231: `PRIVACY_NOTICE_DOCUMENT_VERSION` (`privacy-notice-v2`), `PRIVACY_NOTICE_DOCUMENT_VERSIONS` (v1 registro + v2 vigente), `LLM_TRANSFER_DOCUMENT_VERSION` (`llm-transfer-v1`), URLs `/legal/...` v2, `LEGAL_PAGE_DOCUMENTS` (4 ids), `PRIVACY_NOTICE_DRAFT_NOTICE`; constantes para auth/ui/tests. |
 | `domain/legal.ts` | H-306: parser Markdown mínimo, validación de contenido (borrador, temas de privacidad §3, auditoría R-01/R-02, sin afirmaciones viejas de tutor humano) y render HTML autónomo sin scripts; errores sin volcar texto. |
-| `infrastructure/legal.ts` | H-306: lee `content/legal/privacy-notice-v1.md` + `.es.md` y los parsea (sin BD/red); `legalDir` inyectable. |
-| `infrastructure/composition.ts` | `createContentFor(db)` para scripts y tests (`legalDir`, `referenceDir`, `readerContentDir`, … inyectables). |
+| `infrastructure/legal.ts` | H-306/#231: lee `content/legal/<versión>.md` + `.es.md` (v2 vigente y v1 registro; versiones registradas) y los parsea (sin BD/red); `legalDir` inyectable. |
+| `infrastructure/composition.ts` | `createContentFor(db)` para scripts y tests (`legalDir`, `referenceDir`, `readerContentDir`, … inyectables; H-302). |
 | `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `EncounterDirectory`, `NotificationTemplateDirectory`, `ReadingDirectory`, `LegalDirectory`/`LegalDocumentSource`, `CaptureDirectory`/`ReferenceSource` (H-302), `AudioStorage`/`ContentAudioSynthesizer`, `ContentRepository`. |
 | `src/lib/server/content.ts` | Composition root de la app: `getContent()`, `closeContent()` (análogo a `auth/identity.ts`). |
 | `src/routes/app/read/[bookId]/[chapterId]/+page.server.ts` | H-302: load del Reader (`{chapter, passage, chunks}`) solo dueño; ajeno/inexistente → 404 "This page isn't available."; sin `sentence`/captures; el pasaje es privado. |
@@ -124,8 +124,8 @@ Decisiones:
 ## `pnpm content:validate [--content-dir <dir>]`
 
 Alcance R1/R2 (C-01, C-02 placement, C-03, tareas guiadas de H-108, práctica de
-H-203, C-08 de H-207, avisos de H-208 y textos legales de H-306), **22 archivos
-por defecto** (12 + 6 bandas C-08 + 2 de notifications + 2 legales):
+H-203, C-08 de H-207, avisos de H-208 y textos legales de H-306/#231), **24 archivos
+por defecto** (12 + 6 bandas C-08 + 2 de notifications + 4 legales: v1 registro + v2 vigente):
 
 - `content/exam-parts.yaml` → deriva las partes `RUE1…RUE8`, `W1`, `W2`,
   `L1…L4`, `S1…S4` y `S` (criterios transversales). Comprueba secciones,
@@ -533,8 +533,8 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (22 archivos con C-08 y
-  los textos legales de H-306).
+  `content:validate` valida N-L1 y `weekly-review.yaml` (24 archivos con C-08 y
+  los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
   preferencias ("Remind me", iOS, silencio) va en i18n.
@@ -680,64 +680,74 @@ C-08 (H-207/H-301) y C-07 (`content/functions/frames.yaml`).
   límites, LWW, chunks); `h302-captures.test.ts` (BD: 0013 schema/trigger/FK,
   online, sync create/update/listChanged, LWW real, A/B y `sentence` privada,
   `readerChapter`/chunks, glosa); auth cubre `tests/integration/sync/captures*.test.ts`;
-  QA `h302-reader.e2e.ts`. `content:validate` no cambia por H-302 (22 en esta
-  rama; 24 con #231).
+  QA `h302-reader.e2e.ts`. `content:validate` no cambia por H-302: **24** (20 +
+  v1 registro + v2 vigente).
 - **Sin migración de otros módulos**; solo `0013_captures` (content). Sin
   seed; los datos C-11 y C-07 viajan en la imagen. `tests/integration/content/helpers.ts`
   trunca `content.captures` antes que `chapters`/`books`.
 
-### H-306 · aviso de privacidad versionado (EN sencillo + legal ES) y `/legal/...`
+### H-306 / #231 · aviso de privacidad versionado (EN sencillo + legal ES) y `/legal/...`
 
 `privacidad.md` §3 (CU-01/CU-24); ADR-010/RN-69; auditoría R-01/R-02
 (ADR-041/H-410/H-306). **Borrador para revisión de Pablo**: no es asesoría
 legal ni está aprobado; `status: 'draft'` y `draftNotice` lo dicen. No hay PDF
-(sin herramientas nuevas): la versión legal ES se sirve como HTML en
-`GET /legal/privacy-notice-v1.es`; el aviso EN, en `GET /legal/privacy-notice-v1`.
-Ambas rutas son públicas (auth exime `/legal/*` del gate), sin scripts/estado y
+(sin herramientas nuevas): la versión legal ES se sirve como HTML. **Versión
+vigente v2** (`privacy-notice-v2`, docs-v0.8.44 / #231): `GET
+/legal/privacy-notice-v2.es` (ES) y `GET /legal/privacy-notice-v2` (EN).
+**v1 queda como registro histórico** (`content/legal/privacy-notice-v1*.md`) y
+se puede leer/servir en `GET /legal/privacy-notice-v1[.es]`, pero **no** es la
+versión activa: `privacyNotice()` devuelve v2 y el gate pide v2. Todas las
+rutas `/legal/*` son públicas (auth las exime del gate), sin scripts/estado y
 con contenido escapado; ids desconocidos/traversal → 404.
 
 ```ts
 const notice = await getContent().legal.privacyNotice();
-// { documentVersion:'privacy-notice-v1', status:'draft', language:'en',
+// { documentVersion:'privacy-notice-v2', status:'draft', language:'en',
 //   title, intro, sections:[{heading, paragraphs}], draftNotice,
-//   legalVersion:{ language:'es', title, url:'/legal/privacy-notice-v1.es', format:'html', status:'draft' },
+//   legalVersion:{ language:'es', title, url:'/legal/privacy-notice-v2.es', format:'html', status:'draft' },
 //   pdfUrl:null }  // sin markdown/HTML: listo para <p>/<h2>; draftNotice = línea de borrador
-const page = await getContent().legal.page('privacy-notice-v1.es'); // {documentId, language:'es', title, html} | null
+const page = await getContent().legal.page('privacy-notice-v2.es'); // {documentId, language:'es', title, html} | null
+const record = await getContent().legal.page('privacy-notice-v1.es'); // registro histórico (solo page)
 ```
-- **Archivos**: `content/legal/privacy-notice-v1.md` (EN sencillo) y
-  `content/legal/privacy-notice-v1.es.md` (legal ES). Versionados con
-  `PRIVACY_NOTICE_DOCUMENT_VERSION = 'privacy-notice-v1'` y URLs en
-  `src/lib/shared/legal.ts`; `LLM_TRANSFER_DOCUMENT_VERSION = 'llm-transfer-v1'`
-  es la versión del prompt `llm_transfer` (copy de UI en i18n; no es archivo de
-  `content/legal`). `content:validate` pasa a **22** (20 + 2 legales): exige
-  ambos, borrador/no asesoría/no aprobado, temas §3 (datos, fines,
-  DigitalOcean/Azure EE. UU./DeepSeek China/Google condicional, plazos,
-  derechos, inactividad 3 meses, DeepSeek no borra lo ya enviado), auditoría
-  R-01/R-02 (evaluación IA definitiva, sin tutor humano, sin `llm_transfer` no
-  hay evaluación IA ni banda) y **rechaza afirmaciones viejas de tutor humano**
-  (`pending tutor`, `tutor will review`, `tu tutor`, etc.); si `legal/` no
-  existe se omite (fixtures). Mensajes sin volcar texto.
-- **Contrato con auth/ui**: `documentVersion` es el valor que
-  `identity.consents.document_version` guarda al aceptar `privacy_notice`; el
-  prompt `llm_transfer` guarda `llm-transfer-v1`. Gate: `privacy_notice`
-  obligatorio; nueva versión con cambios de fondo → volver a pedir (comparar
-  versión activa con `privacyNotice().documentVersion`). Si `privacyNotice()`
-  lanzara (`LegalDocumentError`), auth puede usar
-  `PRIVACY_NOTICE_DOCUMENT_VERSION` como fallback de versión; con los archivos
-  presentes la UI pinta `title`/`intro`/`sections`/`draftNotice` y enlaza
-  `legalVersion.url` (pestaña nueva; texto "Read the legal version in Spanish",
-  no "(PDF)"). La versión legal ES se sirve fuera de la interfaz de estudio.
-- **Auditoría R-01/R-02**: el aviso y la versión legal dicen que la evaluación
-  IA es la definitiva y se puede impugnar (panel IA), que **no hay tutor
-  humano**, que sin `llm_transfer` no se envía a DeepSeek ni se recibe banda
-  (sin fallback humano), y que DeepSeek no puede borrar lo ya enviado (revocar
-  detiene envíos futuros). Si el arquitecto cambia el texto en #210, se
-  sustituye y sube versión (`privacy-notice-v2`); `llm-transfer-v2` si cambia su
-  prompt.
+- **Archivos**: `content/legal/privacy-notice-v1.md` / `.es.md` (registro) y
+  `content/legal/privacy-notice-v2.md` / `.es.md` (vigente; movidos desde
+  `docs/legal/` en #231, sin editar textos). Versionados en
+  `src/lib/shared/legal.ts`: `PRIVACY_NOTICE_DOCUMENT_VERSION = 'privacy-notice-v2'`,
+  `PRIVACY_NOTICE_DOCUMENT_VERSIONS = ['privacy-notice-v1','privacy-notice-v2']`,
+  URLs v2 (`PRIVACY_NOTICE_ENGLISH_URL`, `PRIVACY_NOTICE_LEGAL_ES_URL`),
+  `LEGAL_PAGE_DOCUMENTS` (v1/v2 × EN/ES) y
+  `LLM_TRANSFER_DOCUMENT_VERSION = 'llm-transfer-v1'` (el texto v2 no cambia el
+  prompt de transferencia; sigue `llm-transfer-v1`). `content:validate` pasa a
+  **24** (20 + 4 legales): valida **v1 y v2** (EN/ES), línea de borrador,
+  temas §3, auditoría R-01/R-02 y rechaza afirmaciones viejas de tutor humano;
+  un `privacy-notice-vN` no registrado falla (nueva versión = código +
+  validación + registro); si `legal/` no existe se omite (fixtures). Mensajes
+  sin volcar texto.
+- **Contrato con auth/ui**: `privacyNotice()` devuelve v2 y `documentVersion`
+  (`privacy-notice-v2`) es el valor que `identity.consents.document_version`
+  guarda al aceptar `privacy_notice`. Quien tenga **v1 activo** debe volver a
+  aceptar (el gate compara la fila activa con la versión vigente); aceptar v2
+  **revoca la fila v1** (`revoked_at`, fila intacta) e **inserta una nueva v2**
+  (mecánica de `identity.consents.grant`, sin cambios de código). El prompt
+  `llm_transfer` sigue `llm-transfer-v1`. Si `privacyNotice()` lanzara
+  (`LegalDocumentError`), auth puede usar `PRIVACY_NOTICE_DOCUMENT_VERSION`
+  como fallback de versión; con los archivos presentes la UI pinta
+  `title`/`intro`/`sections`/`draftNotice` y enlaza `legalVersion.url` (v2,
+  pestaña nueva; texto "Read the legal version in Spanish", no "(PDF)"). La
+  versión legal ES se sirve fuera de la interfaz de estudio.
+- **Auditoría R-01/R-02**: el aviso y la versión legal (v1 y v2) dicen que la
+  evaluación IA es la definitiva y se puede impugnar (panel IA), que **no hay
+  tutor humano**, que sin `llm_transfer` no se envía a DeepSeek ni se recibe
+  banda (sin fallback humano), y que DeepSeek no puede borrar lo ya enviado
+  (revocar detiene envíos futuros). Si el arquitecto cambia el texto, se
+  sustituye y sube versión (`privacy-notice-v3`); `llm-transfer-v2` si cambia
+  su prompt. Contacto de privacidad pendiente (borrador "se confirmará antes
+  de aprobar").
 - Sin migración de content (la `0012_consents` es de auth/identity); sin BD ni
-  logs; el texto legal no se copia a tests ni a logs. `pdfUrl: null` documentado
-  como pendiente (HTML/MD servido).
-- Tests: `h306-legal.test.ts` y `h103-content-validate.test.ts` (22).
+  logs; el texto legal no se copia a tests ni a logs. `pdfUrl: null`
+  documentado como pendiente (HTML/MD servido).
+- Tests: `h306-legal.test.ts` (24, v2 vigente + v1 registro), `r2/h306-legal.test.ts`,
+  `h103-content-validate.test.ts` (24) y `h203/h207-content/h208-template` (24).
 
 El composition root de la app es `src/lib/server/content.ts`; los módulos que
 lo consumen lo cablean en su propio composition root (p. ej.

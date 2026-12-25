@@ -2,7 +2,7 @@
 
 > **⚠ ADR-041 (v0.8.33): no hay tutor humano.** De este documento siguen vigentes solo la política `authorize()` para el dueño de los datos y las capacidades del admin, y la auditoría de cambios. Los vínculos, los alcances, los comentarios, las notas internas y la matriz del tutor salen del MVP (tutor-ia.md §7). Manda `docs/specs/tutor-ia.md`.
 
-**Tarjeta:** P0-08 (#40) · **Casos de uso:** CU-55, CU-53, CU-49–CU-52, CU-56, CU-57, CU-60, y todos los del admin · **Historias:** H-601, H-607 y todas las de `/tutor` y `/admin` · **Estado:** v1.0 (2026-12-22)
+**Tarjeta:** P0-08 (#40) · **Casos de uso:** CU-01, CU-24 (y 24a), CU-53, CU-56, CU-57, CU-60 y los del admin (ADR-041: sin tutor humano; CU-49–CU-52, CU-54, CU-55 y CU-58 quedan fuera) · **Historias:** H-004, H-005, H-209, H-306, H-608, H-612, H-613, H-701 y las de `/admin` · **Estado:** v1.1 (2026-12-24; R-05/R-06/R-07: sin H-601/H-607, sin `tutor` ni `/tutor`)
 **Relacionado:** propuesta §9D.0, §9D.6, §9D.7; casos de uso RN-50 a RN-54; arquitectura §11 y §11.1 (ADR-018, ADR-035); `specs/api-eventos.md` (errores); `specs/plan.md` §5 (capas); P0-09 (privacidad) y P0-10 (avisos).
 
 > *(obsoleto, ADR-041)* marca recomendaciones del arquitecto, fáciles de cambiar.

@@ -2,7 +2,7 @@
 
 Referencias: `privacidad.md` §3; `modelo-datos.md` §3.1; RN-69; CU-01/CU-24;
 ADR-041 (evaluación IA definitiva, sin tutor humano); H-306; card #210;
-auditoría R-01/R-02 (#224). Textos: `content/legal/privacy-notice-v1{,.es}.md`;
+auditoría R-01/R-02 (#224). Textos: `content/legal/privacy-notice-v1{,.es}.md` (registro histórico) y `privacy-notice-v2{,.es}.md` (vigente, #231);
 constantes compartidas en `src/lib/shared/legal.ts`.
 
 ## 1. Migración `0012_consents` (aplicada en `c1` y `c1_test`)
@@ -15,7 +15,7 @@ constantes compartidas en `src/lib/shared/legal.ts`.
 | `user_id` | uuid not null → `identity.users(id)` | **sin cascade** (RESTRICT): los consentimientos son prueba y se conservan; el borrado de cuenta (R3) decidirá su retención y, si aplica, deberá borrarlos antes que el usuario |
 | `kind` | text not null | check `privacy_notice`, `llm_transfer`, `voice_recording` (solo R1/R2; `tutor_link_scope`/`anchor_contribution` son R3, privacidad §10) |
 | `subject_id` | uuid | reservado (MVP: null). El índice trata null como un sujeto más |
-| `document_version` | text not null | versión exacta del texto aceptado (`privacy-notice-v1`, `llm-transfer-v1`, …) |
+| `document_version` | text not null | versión exacta del texto aceptado (`privacy-notice-v2`, `llm-transfer-v1`, …; `privacy-notice-v1` queda como registro histórico) |
 | `granted_at` | timestamptz not null | fecha de la concesión |
 | `revoked_at` | timestamptz | null = activa; check `revoked_at is null or revoked_at >= granted_at` |
 
@@ -78,18 +78,22 @@ en H-306).
 ## 3. Versiones vigentes y textos
 
 - `privacy_notice`: `getContent().legal.privacyNotice().documentVersion`
-  (`privacy-notice-v1`); si content falla se usa la constante
+  (`privacy-notice-v2` vigente; `privacy-notice-v1` es registro histórico); si content falla se usa la constante
   `PRIVACY_NOTICE_DOCUMENT_VERSION` para el gate (el texto no está disponible;
   `/consent/privacy` devuelve `notice:null` y la UI muestra su respaldo). El
-  texto EN sencillo y la versión legal ES (`/legal/privacy-notice-v1.es`,
+  texto EN sencillo y la versión legal ES (`/legal/privacy-notice-v2.es`,
   pública) son **borrador para revisión de Pablo** (no asesoría legal ni
   aprobación).
 - `llm_transfer`: `LLM_TRANSFER_DOCUMENT_VERSION` (`llm-transfer-v1`, copy del
   prompt en i18n de UI).
-- Para subir el aviso a v2: cambiar el documento/versión en content/shared
-  legal; el gate vuelve a pedirlo a quien tenga la versión anterior y aceptar
-  la nueva revoca+inserta. No hay v2 real en H-306; los tests inyectan el
-  proveedor de versiones (`createConsentFlows({ versions })`).
+- **v2 ya está activa** (#231, docs-v0.8.44): quien tenga `privacy-notice-v1`
+  activo vuelve a ser redirigido al aviso; aceptar v2 revoca la fila v1
+  (`revoked_at`, fila anterior intacta) e inserta una nueva fila v2
+  (`replaces_version: privacy-notice-v1`). El texto v2 no cambia el prompt
+  `llm_transfer` (`llm-transfer-v1`). Para una v3: cambiar documento/versión en
+  content/shared legal, validar/registrar en `PRIVACY_NOTICE_DOCUMENT_VERSIONS`
+  y subir el prompt si cambia; el gate y el servicio ya son version-aware; los
+  tests inyectan el proveedor de versiones (`createConsentFlows({ versions })`).
 
 ## 4. Flujos y gate de la app (`src/lib/server/consents.ts`)
 
@@ -212,4 +216,4 @@ con espía (sin consentimiento 0 llamadas; con consentimiento 1; revocado 0).
 - **R3**: kinds `tutor_link_scope`/`anchor_contribution` (privacidad §10) y
   exportación (`consents` en el JSON de CU-24).
 - `subject_id` queda reservado (null en el MVP); `pdfUrl: null` (la versión
-  legal ES se sirve como HTML en `/legal/privacy-notice-v1.es`).
+  legal ES se sirve como HTML en `/legal/privacy-notice-v2.es`; v1 queda como registro en `/legal/privacy-notice-v1[.es]`).

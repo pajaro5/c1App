@@ -53,10 +53,10 @@ import {
  * 1. Gate + aceptar (A/B/admin/tutor): anónimo `/consent/privacy` → `/sign-in`;
  *    sin aviso `/app`, `/account`, `/app/placement/*` y `/consent/llm` caen a
  *    `/consent/privacy`; título/foco, versión, contenido EN de content, enlace
- *    ES (`/legal/privacy-notice-v1.es`, 200 HTML), sin marcar → error y foco;
+ *    ES (`/legal/privacy-notice-v2.es`, 200 HTML), sin marcar → error y foco;
  *    POST directo sin `accept=1` → 400 `privacy_accept_required`; aceptar por
  *    teclado → `/app` y fila `privacy_notice` v1; doble POST → idempotente;
- *    A/B; cuenta existente sin aviso; versión antigua `privacy-notice-v0` →
+ *    A/B; cuenta existente sin aviso; versión antigua `privacy-notice-v1` →
  *    se vuelve a pedir, fila vieja con `revoked_at` intacta + fila nueva v1 +
  *    auditoría `replaces_version`; Sign out desde el aviso; admin → `/admin` y
  *    `/account` sin controles LLM; tutor → `/account` sin controles LLM y
@@ -159,12 +159,17 @@ async function maybeScreenshot(page: Page, name: string): Promise<void> {
 }
 
 /**
- * Stopgap H-306 (lead): `/consent/privacy` y `/consent/llm` usan
- * `AppShell variant="auth" wide="reading"` → `main` de 40rem (640 px) a
- * ≥1024 px; en móvil/tablet conserva el ancho de auth (416 px a 768).
+ * H-306b (task-72): `/consent/privacy` usa `focus`+`wide="wide"` (shell 72rem):
+ * `#privacy-main` 40rem (640) + `#privacy-aside` 18rem (288) + gap 32 dentro de
+ * `#privacy-layout` 60rem (960). `/consent/llm` usa `focus`+`wide="reading"`:
+ * `main#main-content` 40rem (640). En 768 la privacidad apila en una columna
+ * (640) y en 390 ocupa el ancho del viewport (sin overflow horizontal).
+ *
+ * `h306b-desktop.e2e.ts` mide además layout/aside/TOC/sticky; aquí se conserva
+ * la comprobación mínima de ancho de la columna de lectura.
  */
-async function mainWidth(page: Page): Promise<number> {
-  const box = await page.locator('main').boundingBox();
+async function widthOf(page: Page, selector: string): Promise<number> {
+  const box = await page.locator(selector).boundingBox();
   return box?.width ?? 0;
 }
 
@@ -194,14 +199,14 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       // --- Anónimo: /consent/privacy → /sign-in; legal público 200 ---
       await pageA.goto('/consent/privacy');
       await expect(pageA).toHaveURL(/\/sign-in$/);
-      const legalEs = await pageA.request.get('/legal/privacy-notice-v1.es');
+      const legalEs = await pageA.request.get('/legal/privacy-notice-v2.es');
       expect(legalEs.status(), 'legal ES público').toBe(200);
       expect(legalEs.headers()['content-type'] ?? '', 'legal ES HTML').toContain('text/html');
       const legalEsHtml = await legalEs.text();
       expect(legalEsHtml.length, 'legal ES con contenido').toBeGreaterThan(800);
       expect(legalEsHtml, 'legal ES en español').toMatch(/aviso de privacidad/i);
-      expect(legalEsHtml, 'legal ES versión').toContain('privacy-notice-v1');
-      const legalEn = await pageA.request.get('/legal/privacy-notice-v1');
+      expect(legalEsHtml, 'legal ES versión').toContain('privacy-notice-v2');
+      const legalEn = await pageA.request.get('/legal/privacy-notice-v2');
       expect(legalEn.status(), 'legal EN público').toBe(200);
       expect(await legalEn.text(), 'legal EN').toMatch(/privacy notice/i);
 
@@ -210,7 +215,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       await expectPrivacyGate(pageA);
       expect(isPrivacyConsentPath(pageA), 'A en /consent/privacy').toBe(true);
       await expect(pageA.locator('#privacy-consent-title')).toBeFocused();
-      await expect(pageA.locator('#privacy-consent-version')).toContainText('privacy-notice-v1');
+      await expect(pageA.locator('#privacy-consent-version')).toContainText('privacy-notice-v2');
       // El borrador va en su propio aviso (#privacy-draft-notice); el contenido
       // EN de content no repite la línea de borrador dentro de las secciones.
       await expect(pageA.locator('#privacy-draft-notice')).toContainText(
@@ -221,7 +226,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(noticeText, 'aviso menciona proveedores').toMatch(/DeepSeek/);
       expect(noticeText, 'aviso menciona China').toMatch(/China/);
       const legalLink = pageA.locator('#privacy-legal-link');
-      await expect(legalLink).toHaveAttribute('href', '/legal/privacy-notice-v1.es');
+      await expect(legalLink).toHaveAttribute('href', '/legal/privacy-notice-v2.es');
       await expect(legalLink).toHaveAttribute('target', '_blank');
       await expect(pageA.locator('#privacy-signout')).toBeVisible();
 
@@ -241,13 +246,25 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
         await expectNoAxeViolations(pageA, `/consent/privacy (sin marcar) @${width}`);
       }
       await setViewport(pageA, 1280);
-      const privacyWidth1280 = await mainWidth(pageA);
-      expect(privacyWidth1280, 'main 640px a 1280 (wide="reading")').toBeGreaterThanOrEqual(630);
+      const privacyWidth1280 = await widthOf(pageA, '#privacy-main');
+      expect(privacyWidth1280, 'privacy main 640px a 1280').toBeGreaterThanOrEqual(630);
       expect(privacyWidth1280).toBeLessThanOrEqual(650);
+      const privacyLayout1280 = await widthOf(pageA, '#privacy-layout');
+      expect(privacyLayout1280, 'privacy layout 960px (60rem) a 1280').toBeGreaterThanOrEqual(950);
+      expect(privacyLayout1280).toBeLessThanOrEqual(970);
+      const privacyAside1280 = await widthOf(pageA, '#privacy-aside');
+      expect(privacyAside1280, 'privacy aside 288px (18rem) a 1280').toBeGreaterThanOrEqual(280);
+      expect(privacyAside1280).toBeLessThanOrEqual(296);
       await setViewport(pageA, 1920);
-      const privacyWidth1920 = await mainWidth(pageA);
-      expect(privacyWidth1920, 'main 640px a 1920 (wide="reading")').toBeGreaterThanOrEqual(630);
+      const privacyWidth1920 = await widthOf(pageA, '#privacy-main');
+      expect(privacyWidth1920, 'privacy main 640px a 1920').toBeGreaterThanOrEqual(630);
       expect(privacyWidth1920).toBeLessThanOrEqual(650);
+      const privacyLayout1920 = await widthOf(pageA, '#privacy-layout');
+      expect(privacyLayout1920, 'privacy layout 960px (60rem) a 1920').toBeGreaterThanOrEqual(950);
+      expect(privacyLayout1920).toBeLessThanOrEqual(970);
+      const privacyAside1920 = await widthOf(pageA, '#privacy-aside');
+      expect(privacyAside1920, 'privacy aside 288px (18rem) a 1920').toBeGreaterThanOrEqual(280);
+      expect(privacyAside1920).toBeLessThanOrEqual(296);
       await setViewport(pageA, 1280);
       await maybeScreenshot(pageA, 'h306-consent-privacy-1280.png');
 
@@ -285,7 +302,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(rowsA[0]).toMatchObject({
         kind: 'privacy_notice',
         subjectId: null,
-        documentVersion: 'privacy-notice-v1',
+        documentVersion: 'privacy-notice-v2',
         revokedAt: null,
         userId: rowsA[0]!.userId,
       });
@@ -301,7 +318,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(firstGrant, 'audit identity.consent_granted').toBeTruthy();
       expect(firstGrant?.details).toMatchObject({
         kind: 'privacy_notice',
-        document_version: 'privacy-notice-v1',
+        document_version: 'privacy-notice-v2',
       });
       expectAuditNoPii(auditA);
 
@@ -338,7 +355,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       await expect(pageB).toHaveURL(/\/app$/);
       const rowsB = await fetchConsentsForEmail(emailB);
       expect(rowsB, 'B: una fila').toHaveLength(1);
-      expect(rowsB[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v1' });
+      expect(rowsB[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v2' });
       rowsA = await fetchConsentsForEmail(emailA);
       expect(rowsA, 'A sigue con su fila').toHaveLength(1);
       expect(rowsA[0]!.id).not.toBe(rowsB[0]!.id);
@@ -351,14 +368,14 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       await expect(pageA).toHaveURL(/\/app$/);
       rowsA = await fetchConsentsForEmail(emailA);
       expect(rowsA, 'A: fila nueva tras cuenta sin aviso').toHaveLength(1);
-      expect(rowsA[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v1' });
+      expect(rowsA[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v2' });
 
       // --- Versión antigua aceptada (v0) → se vuelve a pedir; fila vieja intacta + nueva ---
       await deletePrivacyNoticeForEmail(emailA);
       const oldGrantedAt = new Date(Date.now() - 36 * 3600_000);
       const oldId = await insertConsentFixture(emailA, {
         kind: 'privacy_notice',
-        documentVersion: 'privacy-notice-v0',
+        documentVersion: 'privacy-notice-v1',
         grantedAt: oldGrantedAt,
       });
       await pageA.goto('/app');
@@ -372,7 +389,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(rowsA, 'A: fila vieja + nueva').toHaveLength(2);
       expect(oldRow, 'fila vieja conservada').toMatchObject({
         kind: 'privacy_notice',
-        documentVersion: 'privacy-notice-v0',
+        documentVersion: 'privacy-notice-v1',
         grantedAt: oldGrantedAt.toISOString(),
       });
       expect(oldRow?.revokedAt, 'fila vieja revocada').toBeTruthy();
@@ -381,24 +398,24 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       );
       expect(newRow, 'fila nueva activa').toMatchObject({
         kind: 'privacy_notice',
-        documentVersion: 'privacy-notice-v1',
+        documentVersion: 'privacy-notice-v2',
         revokedAt: null,
       });
       auditA = await fetchConsentAuditForEmail(emailA);
       const grantV1 = auditA.filter(
         (row) =>
           row.action === 'identity.consent_granted' &&
-          (row.details as Record<string, unknown>).document_version === 'privacy-notice-v1',
+          (row.details as Record<string, unknown>).document_version === 'privacy-notice-v2',
       );
       expect(
         grantV1.some(
-          (row) => (row.details as Record<string, unknown>).replaces_version === 'privacy-notice-v0',
+          (row) => (row.details as Record<string, unknown>).replaces_version === 'privacy-notice-v1',
         ),
         'auditoría con replaces_version',
       ).toBe(true);
       expectAuditNoPii(auditA);
       // Fila vieja intacta salvo `revoked_at`: no se editó su versión/fecha.
-      expect(oldRow?.documentVersion, 'versión antigua intacta').toBe('privacy-notice-v0');
+      expect(oldRow?.documentVersion, 'versión antigua intacta').toBe('privacy-notice-v1');
 
       // --- Sign out desde el aviso (cuenta sin aviso) y sin sesión → sign-in ---
       const pageOut = await newPage();
@@ -427,20 +444,20 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
         'active',
       );
       await expect(pageAdmin.locator('#privacy-consent-notice-version')).toContainText(
-        'privacy-notice-v1',
+        'privacy-notice-v2',
       );
       await expect(pageAdmin.locator('#privacy-consent-llm')).toHaveCount(0);
       await expect(pageAdmin.locator('#llm-grant-link')).toHaveCount(0);
       await expect(pageAdmin.locator('#llm-revoke-open')).toHaveCount(0);
       await expect(pageAdmin.locator('#account-privacy-legal-link')).toHaveAttribute(
         'href',
-        '/legal/privacy-notice-v1.es',
+        '/legal/privacy-notice-v2.es',
       );
       const adminLlm = await pageAdmin.request.get('/consent/llm');
       expect(adminLlm.status(), 'admin /consent/llm 403').toBe(403);
       const adminRows = await fetchConsentsForEmail(emailAdmin);
       expect(adminRows, 'admin: solo privacy_notice').toHaveLength(1);
-      expect(adminRows[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v1' });
+      expect(adminRows[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v2' });
       expectAuditNoPii(await fetchConsentAuditForEmail(emailAdmin));
 
       // --- Tutor: gate → acepta → /account; sin LLM; ?/revoke-llm 403; /consent/llm 403 ---
@@ -464,7 +481,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(tutorRevoke.text, 'tutor revoke-llm: forbidden').toContain('forbidden');
       const tutorRows = await fetchConsentsForEmail(emailTutor);
       expect(tutorRows, 'tutor: solo privacy_notice').toHaveLength(1);
-      expect(tutorRows[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v1' });
+      expect(tutorRows[0]).toMatchObject({ kind: 'privacy_notice', documentVersion: 'privacy-notice-v2' });
       expectAuditNoPii(await fetchConsentAuditForEmail(emailTutor));
     } finally {
       for (const context of contexts) await context.close().catch(() => undefined);
@@ -499,14 +516,14 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
         'active',
       );
       await expect(pageA.locator('#privacy-consent-notice-version')).toContainText(
-        'privacy-notice-v1',
+        'privacy-notice-v2',
       );
       await expect(pageA.locator('#privacy-consent-notice-date')).toHaveText(
         /^Accepted on \d{1,2} [A-Z][a-z]{2} \d{4}$/,
       );
       await expect(pageA.locator('#account-privacy-legal-link')).toHaveAttribute(
         'href',
-        '/legal/privacy-notice-v1.es',
+        '/legal/privacy-notice-v2.es',
       );
       await expect(pageA.locator('#privacy-consent-llm')).toHaveAttribute('data-state', 'none');
       const grantLink = pageA.locator('#llm-grant-link');
@@ -550,7 +567,7 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
       expect(llmBody, 'explica sin consentimiento').toMatch(/without|not|no/i);
       await expect(pageA.locator('#llm-legal-link')).toHaveAttribute(
         'href',
-        '/legal/privacy-notice-v1.es',
+        '/legal/privacy-notice-v2.es',
       );
       await expect(pageA.locator('#llm-consent-accept')).toHaveText('I agree');
       await expect(pageA.locator('#llm-consent-decline')).toHaveText('Not now');
@@ -563,12 +580,12 @@ test.describe('H-306 · aviso de privacidad y consentimientos', () => {
         await expectNoAxeViolations(pageA, `/consent/llm @${width}`);
       }
       await setViewport(pageA, 1280);
-      const llmWidth1280 = await mainWidth(pageA);
-      expect(llmWidth1280, 'main 640px a 1280 (wide="reading")').toBeGreaterThanOrEqual(630);
+      const llmWidth1280 = await widthOf(pageA, 'main#main-content');
+      expect(llmWidth1280, 'LLM main 640px a 1280 (wide="reading")').toBeGreaterThanOrEqual(630);
       expect(llmWidth1280).toBeLessThanOrEqual(650);
       await setViewport(pageA, 1920);
-      const llmWidth1920 = await mainWidth(pageA);
-      expect(llmWidth1920, 'main 640px a 1920 (wide="reading")').toBeGreaterThanOrEqual(630);
+      const llmWidth1920 = await widthOf(pageA, 'main#main-content');
+      expect(llmWidth1920, 'LLM main 640px a 1920 (wide="reading")').toBeGreaterThanOrEqual(630);
       expect(llmWidth1920).toBeLessThanOrEqual(650);
       await setViewport(pageA, 1280);
       await maybeScreenshot(pageA, 'h306-consent-llm-1280.png');

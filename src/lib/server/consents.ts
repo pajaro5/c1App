@@ -7,7 +7,7 @@
  *   fila activa de `privacy_notice` con la versión vigente es redirigida a
  *   `/consent/privacy` desde las rutas de app (`/app*`, `/account`, `/admin*`).
  *   La versión vigente sale de `getContent().legal.privacyNotice()`
- *   (`privacy-notice-v1`); si content falla se usa la constante compartida.
+ *   (`privacy-notice-v2` vigente; `privacy-notice-v1` es registro histórico); si content falla se usa la constante compartida.
  *   Una versión nueva con cambios de fondo vuelve a pedir el aviso: al
  *   aceptarla, el servicio revoca la fila activa anterior y crea una nueva.
  *   Sign out no queda atrapado: `/account?/signout` y `?/signout-all` se

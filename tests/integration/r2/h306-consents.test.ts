@@ -671,7 +671,7 @@ describe('H-306 · identity.consents (schema, servicio, auditoría) y guard de L
       expect(sanitizeReturnTo('/legal/privacy-notice-v1.es')).toBe('/account');
       expect(sanitizeReturnTo('/app/today')).toBe('/app/today');
       expect(sanitizeReturnTo('/app/essay?x=1')).toBe('/app/essay?x=1');
-      expect(PRIVACY_NOTICE_DOCUMENT_VERSION).toBe('privacy-notice-v1');
+      expect(PRIVACY_NOTICE_DOCUMENT_VERSION).toBe('privacy-notice-v2');
       expect(LLM_TRANSFER_DOCUMENT_VERSION).toBe('llm-transfer-v1');
     });
 
