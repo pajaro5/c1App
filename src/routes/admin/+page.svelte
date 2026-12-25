@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import type { SubmitFunction } from '@sveltejs/kit';
   import Alert from '$lib/components/ui/Alert.svelte';
+  import AdminSidebar from '$lib/components/ui/AdminSidebar.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Link from '$lib/components/ui/Link.svelte';
@@ -69,7 +70,10 @@
   <title>Admin · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="auth">
+<AppShell variant="admin">
+  {#snippet sidebar()}
+    <AdminSidebar />
+  {/snippet}
   <div class="admin">
     <h1>{copy.admin.title}</h1>
 

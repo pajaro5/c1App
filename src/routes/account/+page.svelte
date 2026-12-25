@@ -10,6 +10,7 @@
   import ProfileForm from '$lib/components/placement/ProfileForm.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
+  import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Link from '$lib/components/ui/Link.svelte';
   import { enhancedForm } from '$lib/client/enhance';
@@ -74,6 +75,7 @@
 
   const email = $derived(data.user?.email ?? '');
   const role = $derived(data.user?.role ?? '');
+  const isLearner = $derived(role === 'learner');
   const roleLabel = $derived(
     role ? ((copy.account.roles as Record<string, string>)[role] ?? role) : ''
   );
@@ -217,8 +219,17 @@
 <svelte:window onkeydown={onWindowKeydown} />
 
 <!-- Aprendiz: en escritorio el contenido usa la variante learner con ancho de
-     Account (64rem); sin metas (tutor/admin) se queda en columna de 40rem. -->
-<AppShell variant="learner" wide={goals ? 'account' : 'reading'}>
+     Account (64rem) y menú lateral (#233); sin metas (tutor/admin) se queda en
+     columna de 40rem. Los roles no aprendices no llevan menú lateral de aprendiz. -->
+{#snippet learnerSidebar()}
+  <LearnerSidebar />
+{/snippet}
+
+<AppShell
+  variant="learner"
+  wide={goals ? 'account' : 'reading'}
+  sidebar={isLearner ? learnerSidebar : undefined}
+>
   <div class="account">
     <h1>{copy.account.title}</h1>
 

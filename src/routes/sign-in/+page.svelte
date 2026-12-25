@@ -87,7 +87,11 @@
   <title>Sign in · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="auth">
+{#snippet authBand()}
+  <p class="auth-band__brand">{copy.app.name}</p>
+{/snippet}
+
+<AppShell variant="auth" band={authBand}>
   <div class="signin">
     <header class="signin__intro">
       <h1>{copy.auth.signIn.title}</h1>

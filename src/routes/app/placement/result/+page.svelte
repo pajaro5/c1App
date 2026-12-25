@@ -3,9 +3,11 @@
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Card from '$lib/components/ui/Card.svelte';
+  import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import Link from '$lib/components/ui/Link.svelte';
   import LinkButton from '$lib/components/ui/LinkButton.svelte';
   import { copy, formatMessage } from '$lib/i18n';
+  import { skillToneClass } from '$lib/skill-tone';
   import type {
     ResultData,
     ResultEstimate,
@@ -189,7 +191,10 @@
   <title>Your starting point · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="focus" wide="form">
+<AppShell variant="learner" wide="dashboard">
+  {#snippet sidebar()}
+    <LearnerSidebar />
+  {/snippet}
   {#snippet topbar()}
     <Link href={resolve('/app')} standalone>{copy.placement.result.back}</Link>
     <span class="result__topbar">{copy.placement.result.topbar}</span>
@@ -207,13 +212,11 @@
       </Alert>
 
       <div class="result__grid">
-        <div class="result__main">
-          <section class="result__section" aria-labelledby="skills-title">
+        <section class="result__section result__skills" aria-labelledby="skills-title">
             <h2 class="result__h2" id="skills-title">{copy.placement.result.skillsTitle}</h2>
-            <Card>
-              <ul class="skills">
+            <ul class="skills">
                 {#each skillRows as row (row.skill)}
-                  <li class="skill">
+                  <li class={`skill ${skillToneClass(row.skill)}`} data-skill={row.skill}>
                     <div class="skill__row">
                       <span class="skill__name">{SKILL_LABELS[row.skill] ?? row.skill}</span>
                       {#if row.provisional}
@@ -251,7 +254,6 @@
                   {formatMessage(copy.placement.result.goalMarkerNote, { target: goalTarget })}
                 </p>
               {/if}
-            </Card>
           </section>
 
           {#if vocabulary || phaveBand !== null}
@@ -285,9 +287,7 @@
               {/if}
             </div>
           {/if}
-        </div>
 
-        <div class="result__aside">
           <section class="plan-card" aria-labelledby="plan-title">
             <h2 class="result__h2" id="plan-title">{copy.placement.result.planTitle}</h2>
 
@@ -297,7 +297,7 @@
                 <div class="alloc__bar" role="img" aria-label={allocationAria}>
                   {#each allocation as row (row.skill)}
                     <span
-                      class="alloc__segment"
+                      class={`alloc__segment ${skillToneClass(row.skill)}`}
                       style="inline-size: {(row.value / allocationTotal) * 100}%"
                     ></span>
                   {/each}
@@ -305,7 +305,7 @@
                 <ul class="alloc__legend">
                   {#each allocation as row (row.skill)}
                     <li class="alloc__item">
-                      <span class="alloc__mark" aria-hidden="true"></span>
+                      <span class={`alloc__mark ${skillToneClass(row.skill)}`} aria-hidden="true"></span>
                       <span class="alloc__skill">{row.label}</span>
                       <span class="alloc__percent">{formatPercent(row.value)}</span>
                     </li>
@@ -354,6 +354,7 @@
                       {#each week.slots as slot, index (slotKey(slot, index))}
                         <li class="slot">
                           <span class="slot__day">{slotDay(slot)}</span>
+                          <span class={`slot__dot ${skillToneClass(slot.skill)}`} aria-hidden="true"></span>
                           <span class="slot__skill">
                             {SKILL_LABELS[slot.skill] ?? slot.skill}
                             {#if slotKindNote(slot)}
@@ -380,7 +381,6 @@
               {copy.placement.result.accountCta}
             </LinkButton>
           </div>
-        </div>
       </div>
     </div>
   {:else}
@@ -453,9 +453,9 @@
   }
 
   .skills {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -466,6 +466,11 @@
     flex-direction: column;
     gap: var(--space-2);
     min-inline-size: 0;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-block-start: var(--border-width-accent) solid var(--skill-accent);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
   }
 
   .skill__row {
@@ -486,8 +491,8 @@
     padding-block: var(--space-1);
     padding-inline: var(--space-2);
     border-radius: var(--radius-sm);
-    background: var(--color-primary-soft);
-    color: var(--color-primary-strong);
+    background: var(--skill-soft);
+    color: var(--color-text);
     font-size: var(--text-xs);
     font-weight: var(--font-weight-semibold);
     line-height: var(--leading-snug);
@@ -496,7 +501,7 @@
   .skill__range {
     margin-inline-start: auto;
     color: var(--color-text);
-    font-size: var(--text-md);
+    font-size: var(--text-lg);
     font-weight: var(--font-weight-bold);
     font-variant-numeric: tabular-nums;
     line-height: var(--leading-snug);
@@ -514,8 +519,8 @@
     position: absolute;
     inset-block: 0;
     border-radius: var(--radius-sm);
-    background: var(--color-primary-soft);
-    box-shadow: inset 0 0 0 var(--border-width) var(--color-primary);
+    background: var(--skill-accent-strong);
+    box-shadow: inset 0 0 0 var(--border-width) var(--skill-accent-strong);
   }
 
   .skill__goal {
@@ -590,7 +595,7 @@
   .alloc__segment {
     block-size: 100%;
     border-inline-end: var(--border-width) solid var(--color-bg);
-    background: var(--color-primary);
+    background: var(--skill-accent);
   }
 
   .alloc__segment:last-child {
@@ -620,7 +625,7 @@
     inline-size: var(--space-2);
     block-size: var(--space-2);
     border-radius: var(--radius-round);
-    background: var(--color-primary);
+    background: var(--skill-accent);
   }
 
   .alloc__skill {
@@ -730,6 +735,14 @@
     border-block-end: 0;
   }
 
+  .slot__dot {
+    flex: 0 0 auto;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: var(--radius-round);
+    background: var(--skill-accent);
+  }
+
   .slot__day {
     flex: 0 0 auto;
     min-inline-size: var(--space-8);
@@ -761,13 +774,59 @@
     gap: var(--space-2);
   }
 
-  /* Escritorio (≥64rem): resultados a la izquierda y plan + CTAs a la derecha. */
+  /* ≥64rem: cinco tarjetas de destreza en una fila. */
   @media (min-width: 64rem) {
+    .skills {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-2);
+    }
+
+    .skill {
+      gap: var(--space-1);
+      padding: var(--space-3);
+    }
+
+    .skill__name {
+      font-size: var(--text-xs);
+    }
+
+    .skill__range {
+      font-size: var(--text-lg);
+    }
+
+    .skill__tag {
+      padding-block: 0;
+    }
+  }
+
+  /* ≥80rem: plan (40rem, 2/3) + vocabulario y phrasal verbs (20rem, 1/3). */
+  @media (min-width: 80rem) {
     .result__grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: var(--space-8);
+      grid-template-columns: minmax(0, var(--content-max)) minmax(0, var(--rail-width));
+      grid-template-areas:
+        'skills skills'
+        'plan tiles'
+        'plan actions';
+      gap: var(--space-5) var(--space-8);
       align-items: start;
+    }
+
+    .result__skills {
+      grid-area: skills;
+    }
+
+    .plan-card {
+      grid-area: plan;
+    }
+
+    .result__tiles {
+      grid-area: tiles;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .result__actions {
+      grid-area: actions;
     }
   }
 </style>

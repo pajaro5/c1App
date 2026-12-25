@@ -508,11 +508,41 @@
       }
     }
   },
+  "nav": {
+    "primary": "Study navigation",
+    "today": "Today",
+    "read": "Read",
+    "practice": "Practice",
+    "write": "Write",
+    "progress": "Progress",
+    "account": "Account",
+    "adminOverview": "Overview"
+  },
+  "activityPanel": {
+    "title": "Activity details",
+    "exam": "Part of the exam",
+    "progress": "Progress",
+    "progressValue": "Question {current} of {total}",
+    "instructions": "How this part works",
+    "time": "Time left",
+    "timeValue": "{minutes} min",
+    "newChunk": "New chunk"
+  },
   "today": {
     "title": "Today",
     "accountLink": "Account",
     "progressLink": "View your repertoire",
     "startingPointLink": "View your starting point",
+    "rail": {
+      "region": "This week and quick links",
+      "weekTitle": "This week",
+      "weekEmpty": "No guided tasks this week.",
+      "weekProgress": "{done} of {total} done",
+      "linksTitle": "Quick links",
+      "reminderTitle": "Reminder",
+      "reminderEmpty": "No reminder set for today.",
+      "reminderManage": "Manage in Account"
+    },
     "goal": "Goal: {target} in each skill",
     "doneButton": "Done",
     "doneBadge": "Done",
@@ -553,6 +583,11 @@
   "progress": {
     "title": "Progress",
     "accountLink": "Account",
+    "skillsTitle": "Your C1 progress",
+    "skillsNote": "Estimates, not official scores.",
+    "notEnough": "Not enough evidence yet",
+    "mapTitle": "Knowledge map",
+    "mapEmpty": "Not enough evidence yet",
     "repertoireTitle": "Repertoire",
     "count": "{count} {state}",
     "emptyTitle": "Nothing in your repertoire yet",
