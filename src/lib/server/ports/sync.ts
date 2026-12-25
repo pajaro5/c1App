@@ -92,10 +92,78 @@ export interface SyncPullResult {
 	learnerItems: unknown[];
 	attempts: unknown[];
 	plans: unknown[];
+	/**
+	 * H-302: capturas propias cambiadas (con `sentence` solo para el dueño).
+	 * Opcional en el tipo por compatibilidad con dobles de tests anteriores;
+	 * el servicio real siempre la incluye (aunque sea `[]`).
+	 */
+	captures?: unknown[];
 	estimates: unknown;
 	contentVersion: string | null;
 	/** H-205 PR3: hora del servidor (marcador offline del cliente). */
 	serverTime: string;
+}
+
+// ---------------------------------------------------------------------------
+// H-302 · capturas del lector (content.captures; sync.md §2/§3.3)
+// ---------------------------------------------------------------------------
+
+/** Campos editables de una captura (LWW por campo). `sentence` es privada. */
+export interface SyncCaptureFields {
+	selection?: string;
+	sentence?: string | null;
+	triageFinal?: 'high_value' | 'low_frequency' | 'book_only' | null;
+	chunkAccepted?: boolean | null;
+	proposedChunk?: string | null;
+}
+
+/** `capture.created` ya normalizado (id UUID v7 del cliente; fechas efectivas). */
+export interface SyncCaptureCreateInput {
+	captureId: string;
+	chapterId: string;
+	selection: string;
+	sentence: string | null;
+	channel: 'manual' | 'ocr' | 'kindle';
+	/** Hora de captura (clampada por clock skew §6); content la usa como `created_at`. */
+	occurredAt: Date;
+	receivedAt: Date;
+	clockSkew: boolean;
+}
+
+/** `capture.updated` ya normalizado (LWW por campo en content). */
+export interface SyncCaptureUpdateInput {
+	captureId: string;
+	fields: SyncCaptureFields;
+	/** `updated_at` del cliente (o `occurred_at`), clampado por clock skew. */
+	updatedAt: Date;
+	deviceId: string | null;
+	receivedAt: Date;
+	clockSkew: boolean;
+}
+
+/** Resultado de aplicar una captura (content traduce sus reglas a estos motivos). */
+export type SyncCaptureOutcome =
+	| { status: 'accepted' }
+	| { status: 'duplicate' }
+	| { status: 'rejected'; reason: string };
+
+export interface SyncCapturesDelta {
+	/** `CaptureView` de content con `serverSeq` (solo del aprendiz). */
+	captures: SyncSeqRow[];
+	hasMore: boolean;
+}
+
+/**
+ * H-302 · puerto de capturas hacia content. `getContent().captures` implementa
+ * estas operaciones (content-dev); sync no consulta `content.captures`.
+ */
+export interface SyncCaptureGateway {
+	applyCaptureCreated(learnerId: string, input: SyncCaptureCreateInput): Promise<SyncCaptureOutcome>;
+	applyCaptureUpdated(learnerId: string, input: SyncCaptureUpdateInput): Promise<SyncCaptureOutcome>;
+	listChangedCaptures(
+		learnerId: string,
+		options: { cursor: number; limit: number }
+	): Promise<SyncCapturesDelta>;
 }
 
 /** H-205 PR3: `session.completed` normalizado (cierre de sesión offline). */

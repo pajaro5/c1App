@@ -104,10 +104,25 @@ export async function cleanupE2eAccounts(): Promise<void> {
       // Se comprueba que las tablas existen para que este helper siga valiendo
       // en worktrees/BD anteriores a la migración 0011.
       try {
-        const tables = await client.query<{ books: string | null; chapters: string | null }>(
+        const tables = await client.query<{
+          books: string | null;
+          chapters: string | null;
+          captures: string | null;
+        }>(
           `select to_regclass('content.books')::text as books,
-                  to_regclass('content.chapters')::text as chapters`,
+                  to_regclass('content.chapters')::text as chapters,
+                  to_regclass('content.captures')::text as captures`,
         );
+        // H-302: capturas del Reader (content.captures.chapter_id referencia
+        // content.chapters y learner_id es del aprendiz). Se borran antes de
+        // capítulos/libros; `to_regclass` mantiene el helper válido antes de 0013.
+        if (tables.rows[0]?.captures) {
+          await client.query(
+            `delete from content.captures
+              where learner_id in (select id from identity.users where lower(email) = any($1::text[]))`,
+            [emails],
+          );
+        }
         if (tables.rows[0]?.chapters) {
           await client.query(
             `delete from content.chapters

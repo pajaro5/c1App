@@ -5,6 +5,14 @@
  */
 import { randomUUID } from 'node:crypto';
 import type {
+	CaptureChannel,
+	CaptureDelta,
+	CaptureDirectory,
+	CaptureOutcome,
+	CaptureRow,
+	CaptureStatus,
+	CaptureTriage,
+	CaptureView,
 	ContentReleaseDirectory,
 	ContentRepository,
 	EncounterAudioSetResult,
@@ -25,6 +33,7 @@ import type {
 	PhaveSenseRecord,
 	PracticeCard,
 	PracticeCardSource,
+	ReferenceSource,
 	ReadingBook,
 	ReadingBookInput,
 	ReadingBookResult,
@@ -43,6 +52,20 @@ import {
 	PRIVACY_NOTICE_DRAFT_NOTICE,
 	PRIVACY_NOTICE_LEGAL_ES_URL
 } from '../../../../shared/legal';
+import {
+	applyCaptureFieldLww,
+	computeGloss,
+	findReaderChunks,
+	initialFieldVersions,
+	isCaptureChannel,
+	isUuid,
+	normalizeSelection,
+	normalizeSentence,
+	validateCaptureCreate,
+	validateCaptureFields,
+	type FieldVersions,
+	type GlossResult
+} from '../domain/captures';
 import { normalizeContentReleaseInput } from '../domain/content-release';
 import { encounterAudioKey, encounterAudioPublicUrl } from '../domain/encounter-audio';
 import {
@@ -69,6 +92,8 @@ export interface ContentServiceDeps {
 	notificationSource: NotificationTemplateSource;
 	/** Textos legales versionados (`content/legal`, H-306). */
 	legalSource: LegalDocumentSource;
+	/** Datos C-11 + marcos C-07 del Reader (H-302). */
+	referenceSource: ReferenceSource;
 	/** Release por defecto (tag `docs-v*` o constantes; ver infrastructure/release-ref.ts). */
 	releaseRef: ContentReleaseRef;
 	clock: { now(): Date };
@@ -85,6 +110,8 @@ export interface ContentService {
 	reading: ReadingDirectory;
 	/** H-306: textos legales versionados (aviso de privacidad EN + versión legal ES). */
 	legal: LegalDirectory;
+	/** H-302: capturas del lector, Reader (pasaje/chunks/glosa C-11) y sync de capturas. */
+	captures: CaptureDirectory;
 }
 
 export type {
@@ -105,6 +132,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		cardSource,
 		notificationSource,
 		legalSource,
+		referenceSource,
 		releaseRef,
 		clock
 	} = deps;
@@ -580,5 +608,235 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}
 	};
 
-	return { releases, phave, encounters, notifications, reading, legal };
+	// H-302: capturas del lector (primer-encuentro.md §3–4/§9; C-11; ADR-010).
+	// `sentence` es privada: solo se devuelve en `CaptureView` propia (pull/API
+	// online); las consultas filtran por learnerId o (solo conflictos) comparan
+	// sin devolver la fila ajena. Sin LLM; glosa/lemma/zipf con C-11.
+	const mapCapture = (row: CaptureRow): CaptureView => ({
+		id: row.id,
+		chapterId: row.chapterId,
+		selection: row.selection,
+		sentence: row.sentence,
+		channel: row.channel as CaptureChannel,
+		lemma: row.lemma,
+		zipf: row.zipf === null ? null : Number(row.zipf),
+		triageSuggested: row.triageSuggested as CaptureTriage | null,
+		triageFinal: row.triageFinal as CaptureTriage | null,
+		triageRulesVersion: row.triageRulesVersion,
+		proposedChunk: row.proposedChunk,
+		chunkAccepted: row.chunkAccepted,
+		senseId: row.senseId,
+		learnerItemId: row.learnerItemId,
+		gloss: row.gloss,
+		status: row.status as CaptureStatus,
+		createdAt: row.createdAt.toISOString(),
+		serverSeq: row.serverSeq
+	});
+	const pgCode = (error: unknown): string | null => {
+		let current: unknown = error;
+		for (let depth = 0; depth < 4 && current && typeof current === 'object'; depth += 1) {
+			const code = (current as { code?: unknown }).code;
+			if (typeof code === 'string') return code;
+			current = (current as { cause?: unknown }).cause;
+		}
+		return null;
+	};
+	const computeGlossFor = async (selection: string): Promise<GlossResult> => {
+		const [loaded, senses] = await Promise.all([
+			referenceSource.load(),
+			repository.listPhaveSenses()
+		]);
+		return computeGloss(
+			selection,
+			loaded.reference,
+			senses.map((sense) => ({ verb: sense.lemma, definition: sense.definition }))
+		);
+	};
+	const sameCreatedCapture = (
+		existing: CaptureRow,
+		learnerId: string,
+		value: {
+			captureId: string;
+			chapterId: string;
+			selection: string;
+			sentence: string | null;
+			channel: CaptureChannel;
+		}
+	): boolean =>
+		existing.learnerId === learnerId &&
+		existing.chapterId === value.chapterId &&
+		existing.selection === value.selection &&
+		(existing.sentence ?? null) === value.sentence &&
+		existing.channel === value.channel;
+
+	const captures: CaptureDirectory = {
+		async gloss(selection) {
+			const normalized = normalizeSelection(selection);
+			if (!normalized.ok) return { lemma: null, zipf: null, gloss: null, source: 'none' };
+			return computeGlossFor(normalized.value);
+		},
+
+		async readerChapter(learnerId, bookId, chapterId) {
+			if (!isUuid(bookId) || !isUuid(chapterId)) return null;
+			const chapter = await repository.getReadingChapter(learnerId, chapterId);
+			if (!chapter || chapter.bookId !== bookId || chapter.passage === null) return null;
+			const book = await repository.getReadingBook(learnerId, bookId);
+			if (!book) return null;
+			const [loaded, senses] = await Promise.all([
+				referenceSource.load(),
+				repository.listPhaveSenses()
+			]);
+			const phaveVerbs = [...new Set(senses.map((sense) => sense.lemma))];
+			const chunks = findReaderChunks(chapter.passage, { phaveVerbs, frames: loaded.frames });
+			return {
+				chapter: {
+					id: chapter.id,
+					bookId: chapter.bookId,
+					number: chapter.number,
+					title: chapter.title,
+					bookTitle: book.title,
+					author: book.author
+				},
+				passage: chapter.passage,
+				chunks
+			};
+		},
+
+		async createCapture(learnerId, input) {
+			const selection = normalizeSelection(input?.selection);
+			if (!selection.ok) return { ok: false, error: { code: 'invalid_payload' } };
+			const sentence = normalizeSentence(input?.sentence ?? null);
+			if (!sentence.ok) return { ok: false, error: { code: 'invalid_payload' } };
+			if (!isUuid(input?.chapterId) || !isCaptureChannel(input?.channel)) {
+				return { ok: false, error: { code: 'invalid_payload' } };
+			}
+			const chapter = await repository.getReadingChapter(learnerId, input.chapterId);
+			if (!chapter) return { ok: false, error: { code: 'chapter_not_found' } };
+			const gloss = await computeGlossFor(selection.value);
+			const createdAt = clock.now();
+			try {
+				const row = await repository.insertCapture({
+					id: randomUUID(),
+					learnerId,
+					chapterId: input.chapterId,
+					selection: selection.value,
+					sentence: sentence.value,
+					channel: input.channel,
+					lemma: gloss.lemma,
+					zipf: gloss.zipf,
+					gloss: gloss.gloss,
+					createdAt,
+					fieldVersions: initialFieldVersions(createdAt)
+				});
+				return { ok: true, capture: mapCapture(row) };
+			} catch (error) {
+				if (pgCode(error) === '23503') {
+					return { ok: false, error: { code: 'chapter_not_found' } };
+				}
+				throw error;
+			}
+		},
+
+		async listCaptures(learnerId, options) {
+			const rows = await repository.listCaptures(learnerId, options);
+			return rows.map(mapCapture);
+		},
+
+		async getCapture(learnerId, captureId) {
+			if (!isUuid(captureId)) return null;
+			const row = await repository.getCapture(learnerId, captureId);
+			return row ? mapCapture(row) : null;
+		},
+
+		async applyCaptureCreated(learnerId, input): Promise<CaptureOutcome> {
+			const validated = validateCaptureCreate(input);
+			if (!validated.ok) return { status: 'rejected', reason: 'invalid_payload' };
+			const value = validated.value;
+			const existing = await repository.findCaptureById(value.captureId);
+			if (existing) {
+				return sameCreatedCapture(existing, learnerId, value)
+					? { status: 'duplicate' }
+					: { status: 'rejected', reason: 'capture_conflict' };
+			}
+			const chapter = await repository.getReadingChapter(learnerId, value.chapterId);
+			if (!chapter) return { status: 'rejected', reason: 'chapter_not_found' };
+			const gloss = await computeGlossFor(value.selection);
+			try {
+				await repository.insertCapture({
+					id: value.captureId,
+					learnerId,
+					chapterId: value.chapterId,
+					selection: value.selection,
+					sentence: value.sentence,
+					channel: value.channel,
+					lemma: gloss.lemma,
+					zipf: gloss.zipf,
+					gloss: gloss.gloss,
+					createdAt: input.occurredAt,
+					fieldVersions: initialFieldVersions(input.occurredAt)
+				});
+				return { status: 'accepted' };
+			} catch (error) {
+				const code = pgCode(error);
+				if (code === '23505') {
+					const again = await repository.findCaptureById(value.captureId);
+					if (again) {
+						return sameCreatedCapture(again, learnerId, value)
+							? { status: 'duplicate' }
+							: { status: 'rejected', reason: 'capture_conflict' };
+					}
+					return { status: 'rejected', reason: 'capture_conflict' };
+				}
+				if (code === '23503') return { status: 'rejected', reason: 'chapter_not_found' };
+				return { status: 'rejected', reason: 'unknown' };
+			}
+		},
+
+		async applyCaptureUpdated(learnerId, input): Promise<CaptureOutcome> {
+			if (!input || !isUuid(input.captureId)) {
+				return { status: 'rejected', reason: 'invalid_payload' };
+			}
+			const fields = validateCaptureFields(input.fields);
+			if (!fields.ok) return { status: 'rejected', reason: 'invalid_payload' };
+			const existing = await repository.getCapture(learnerId, input.captureId);
+			if (!existing) return { status: 'rejected', reason: 'capture_not_found' };
+			const currentVersions = existing.fieldVersions as FieldVersions;
+			const lww = applyCaptureFieldLww({
+				fields: fields.value,
+				existing: {
+					createdAt: existing.createdAt,
+					fieldVersions:
+						currentVersions && typeof currentVersions === 'object' ? currentVersions : {}
+				},
+				updatedAt: input.updatedAt,
+				deviceId: input.deviceId
+			});
+			if (Object.keys(lww.applied).length === 0) return { status: 'accepted' };
+			try {
+				const updated = await repository.updateCaptureFields(
+					learnerId,
+					input.captureId,
+					lww.applied,
+					lww.fieldVersions
+				);
+				if (!updated) return { status: 'rejected', reason: 'capture_not_found' };
+				return { status: 'accepted' };
+			} catch {
+				return { status: 'rejected', reason: 'unknown' };
+			}
+		},
+
+		async listChangedCaptures(learnerId, options) {
+			const limit = Math.min(500, Math.max(1, Math.floor(Number(options?.limit) || 1)));
+			const cursor = Math.max(0, Math.floor(Number(options?.cursor) || 0));
+			const rows = await repository.listChangedCaptures(learnerId, {
+				cursor,
+				limit: limit + 1
+			});
+			const hasMore = rows.length > limit;
+			return { captures: rows.slice(0, limit).map(mapCapture), hasMore } satisfies CaptureDelta;
+		}
+	};
+
+	return { releases, phave, encounters, notifications, reading, legal, captures };
 }

@@ -1,21 +1,21 @@
-/**
- * Servicio de aplicación de sync (H-205; sync.md §3.2�3.3, §4, §6;
- * api-eventos §2.1).
+﻿/**
+ * Servicio de aplicaciÃ³n de sync (H-205; sync.md Â§3.2ï¿½3.3, Â§4, Â§6;
+ * api-eventos Â§2.1).
  *
- * - `push(learnerId, body)`: valida el sobre (�0�200) y cada mutación por tipo
+ * - `push(learnerId, body)`: valida el sobre (ï¿½0ï¿½200) y cada mutaciÃ³n por tipo
  *   (Zod discriminado por `type`), en orden. Idempotencia: `mutation_id` en
  *   `sync.processed_mutations` (duplicate si ya estaba; `mutation_conflict` si
- *   es de otro aprendiz) e intento por `attempt_id` (learner). Cada mutación
+ *   es de otro aprendiz) e intento por `attempt_id` (learner). Cada mutaciÃ³n
  *   devuelve `accepted` | `duplicate` | `rejected` con motivo; un rechazo no
  *   se marca como procesado ni deja intentos/estados a medias.
- * - `pull(learnerId, cursor)`: ítems, intentos, planes con `server_seq > cursor`
- *   (página �0�500 filas totales), estimaciones actuales y versión de contenido;
+ * - `pull(learnerId, cursor)`: Ã­tems, intentos, planes con `server_seq > cursor`
+ *   (pÃ¡gina ï¿½0ï¿½500 filas totales), estimaciones actuales y versiÃ³n de contenido;
  *   devuelve el nuevo cursor y `hasMore`. Cursor exclusivo; el cliente itera.
- * - Clock skew §6: si `occurred_at` > received_at + 5 min, se aplica con
+ * - Clock skew Â§6: si `occurred_at` > received_at + 5 min, se aplica con
  *   `received_at` y se marca `clockSkew=true` (visible en `attempts` del pull).
  * - PR2 solo acepta `attempt.recorded` y `first_encounter.completed`; el resto
- *   se rechaza `unsupported_type` (PR3 añade session/placement/profile/⬦).
- * - Retención: cada push poda `processed_mutations` con más de 30 días.
+ *   se rechaza `unsupported_type` (PR3 aÃ±ade session/placement/profile/â¬¦).
+ * - RetenciÃ³n: cada push poda `processed_mutations` con mÃ¡s de 30 dÃ­as.
  */
 import { z } from 'zod';
 import { SyncRuleError } from './errors';
@@ -33,6 +33,10 @@ import type {
 	PendingEvaluationVerdict,
 	SyncApplyResult,
 	SyncAttemptInput,
+	SyncCaptureCreateInput,
+	SyncCaptureFields,
+	SyncCaptureGateway,
+	SyncCaptureUpdateInput,
 	SyncClock,
 	SyncContentGateway,
 	SyncEvaluateResult,
@@ -115,6 +119,66 @@ const sessionCompletedSchema = z.object({
 	chunk_for_tomorrow: uuidSchema.nullable().optional()
 });
 
+// H-302 Â· capturas. LÃ­mites de primer-encuentro.md Â§3/Â§9: selecciÃ³n 1..200
+// caracteres; frase privada â‰¤40 palabras y â‰¤500 caracteres (null si no hay).
+const CAPTURE_SELECTION_MAX = 200;
+const CAPTURE_SENTENCE_MAX_CHARS = 500;
+const CAPTURE_SENTENCE_MAX_WORDS = 40;
+const CAPTURE_PROPOSED_CHUNK_MAX = 200;
+const CAPTURE_TRIAGE = ['high_value', 'low_frequency', 'book_only'] as const;
+
+const captureCreatedSchema = z.object({
+	capture: z
+		.object({
+			id: uuidSchema,
+			chapter_id: uuidSchema,
+			selection: z.string(),
+			sentence: z.string().nullable().optional(),
+			channel: z.enum(['manual', 'ocr', 'kindle'])
+		})
+		.strict()
+});
+
+const captureUpdateFieldsSchema = z
+	.object({
+		selection: z.string().optional(),
+		sentence: z.string().nullable().optional(),
+		triage_final: z.enum(CAPTURE_TRIAGE).nullable().optional(),
+		chunk_accepted: z.boolean().nullable().optional(),
+		proposed_chunk: z.string().nullable().optional()
+	})
+	.strict();
+
+const captureUpdatedSchema = z.object({
+	capture_id: uuidSchema,
+	fields: captureUpdateFieldsSchema,
+	updated_at: isoDateSchema.optional(),
+	device_id: z.string().trim().min(1).max(64).optional()
+});
+
+/** Normaliza la selecciÃ³n: recorta; 1..200 caracteres o null (invÃ¡lida). */
+function normalizeCaptureSelection(value: unknown): string | null {
+	if (typeof value !== 'string') return null;
+	const trimmed = value.trim();
+	if (trimmed.length === 0 || trimmed.length > CAPTURE_SELECTION_MAX) return null;
+	return trimmed;
+}
+
+/**
+ * Normaliza la frase privada: `null` si vacÃ­a/ausente; recorta; â‰¤40 palabras y
+ * â‰¤500 caracteres. Devuelve `undefined` si es invÃ¡lida.
+ */
+function normalizeCaptureSentence(value: unknown): string | null | undefined {
+	if (value === null || value === undefined) return null;
+	if (typeof value !== 'string') return undefined;
+	const trimmed = value.trim();
+	if (trimmed.length === 0) return null;
+	if (trimmed.length > CAPTURE_SENTENCE_MAX_CHARS) return undefined;
+	const words = trimmed.split(/\s+/).filter((word) => word.length > 0);
+	if (words.length > CAPTURE_SENTENCE_MAX_WORDS) return undefined;
+	return trimmed;
+}
+
 const envelopeSchema = z.object({ mutations: z.array(z.unknown()) });
 
 type AttemptPayload = z.infer<typeof attemptSchema>;
@@ -126,7 +190,7 @@ interface NormalizedAttempt {
 }
 
 /**
- * Normaliza `attempt.recorded`: `result` ausente/null �! pending_evaluation
+ * Normaliza `attempt.recorded`: `result` ausente/null ï¿½! pending_evaluation
  * (solo production/free_production); si viene, exige `correct` (o `detected`
  * en free_production) y proyecta solo los hechos de H-201.
  */
@@ -181,11 +245,17 @@ export interface SyncServiceDeps {
 	planning: SyncPlanningGateway;
 	content: SyncContentGateway;
 	/**
-	 * H-205 PR3: evaluador de intentos pending. `null`/omitido = no se evalúa
+	 * H-205 PR3: evaluador de intentos pending. `null`/omitido = no se evalÃºa
 	 * (los pending se conservan; es el default de `createSyncFor` para no
-	 * cambiar PR2). La app (`getSync`) lo cablea con el fake si AI_MODE≠real.
+	 * cambiar PR2). La app (`getSync`) lo cablea con el fake si AI_MODEâ‰ real.
 	 */
 	evaluator?: PendingEvaluator | null;
+	/**
+	 * H-302: gateway de capturas (`getContent().captures`). `null`/omitido =
+	 * capacidad no cableada: `capture.*` se rechaza `unsupported_type` (los
+	 * dobles de tests anteriores a H-302 no cambian).
+	 */
+	captures?: SyncCaptureGateway | null;
 	clock?: SyncClock;
 }
 
@@ -194,6 +264,7 @@ export type SyncService = ReturnType<typeof createSyncService>;
 export function createSyncService(deps: SyncServiceDeps) {
 	const { repository, learner, planning, content } = deps;
 	const evaluator = deps.evaluator ?? null;
+	const captures = deps.captures ?? null;
 	const clock: SyncClock = deps.clock ?? { now: () => new Date() };
 
 	function rejected(mutationId: string, reason: SyncRejectReason): SyncMutationResult {
@@ -216,7 +287,7 @@ export function createSyncService(deps: SyncServiceDeps) {
 			processedAt: receivedAt
 		});
 		if (!marked) {
-			// Carrera: otra petición registró la mutación; solo es conflicto si es de otro aprendiz.
+			// Carrera: otra peticiÃ³n registrÃ³ la mutaciÃ³n; solo es conflicto si es de otro aprendiz.
 			const existing = await repository.findProcessed(mutationId);
 			if (existing && existing.learnerId !== learnerId) {
 				return rejected(mutationId, 'mutation_conflict');
@@ -226,9 +297,9 @@ export function createSyncService(deps: SyncServiceDeps) {
 	}
 
 	/**
-	 * H-205 PR3: evalúa los intentos pending del aprendiz (en orden `occurred_at`,
+	 * H-205 PR3: evalÃºa los intentos pending del aprendiz (en orden `occurred_at`,
 	 * `id`) con el evaluador cableado. Si no hay evaluador, o falla/el replay es
-	 * inválido, el intento se queda pending sin tocar FSRS/estado (se reintenta
+	 * invÃ¡lido, el intento se queda pending sin tocar FSRS/estado (se reintenta
 	 * en el siguiente sync). Nunca lanza: no debe tumbar push/pull.
 	 */
 	async function evaluatePending(learnerId: string): Promise<number> {
@@ -324,7 +395,7 @@ export function createSyncService(deps: SyncServiceDeps) {
 			if (!started || !ended || ended.getTime() < started.getTime()) {
 				return rejected(mutationId, 'invalid_payload');
 			}
-			// Clock skew §6: los timestamps > received_at + 5 min se clampan a received_at.
+			// Clock skew Â§6: los timestamps > received_at + 5 min se clampan a received_at.
 			let effectiveStarted = effectiveOccurredAt(started, receivedAt).occurredAt;
 			const effectiveEnded = effectiveOccurredAt(ended, receivedAt).occurredAt;
 			if (effectiveStarted.getTime() > effectiveEnded.getTime()) effectiveStarted = effectiveEnded;
@@ -340,6 +411,93 @@ export function createSyncService(deps: SyncServiceDeps) {
 					? { status: 'accepted' }
 					: { status: 'rejected', reason: outcome.reason };
 			});
+		}
+
+		if (type === 'capture.created') {
+			if (!captures) return rejected(mutationId, 'unsupported_type');
+			const parsed = captureCreatedSchema.safeParse(entry.payload);
+			if (!parsed.success) return rejected(mutationId, 'invalid_payload');
+			const capture = parsed.data.capture;
+			const selection = normalizeCaptureSelection(capture.selection);
+			if (!selection) return rejected(mutationId, 'invalid_payload');
+			const sentence = normalizeCaptureSentence(capture.sentence);
+			if (sentence === undefined) return rejected(mutationId, 'invalid_payload');
+			// Clock skew Â§6: `occurred_at` > received_at + 5 min se clampÐ° a
+			// received_at; content usa `occurredAt` como `created_at`.
+			const effective = effectiveOccurredAt(outerOccurredAt, receivedAt);
+			const input: SyncCaptureCreateInput = {
+				captureId: capture.id,
+				chapterId: capture.chapter_id,
+				selection,
+				sentence,
+				channel: capture.channel,
+				occurredAt: effective.occurredAt,
+				receivedAt,
+				clockSkew: effective.clockSkew
+			};
+			return applyAndRecord(learnerId, mutationId, receivedAt, () =>
+				captures.applyCaptureCreated(learnerId, input)
+			);
+		}
+
+		if (type === 'capture.updated') {
+			if (!captures) return rejected(mutationId, 'unsupported_type');
+			const parsed = captureUpdatedSchema.safeParse(entry.payload);
+			if (!parsed.success) return rejected(mutationId, 'invalid_payload');
+			const rawFields = parsed.data.fields;
+			const fields: SyncCaptureFields = {};
+			let fieldCount = 0;
+			if (rawFields.selection !== undefined) {
+				const selection = normalizeCaptureSelection(rawFields.selection);
+				if (!selection) return rejected(mutationId, 'invalid_payload');
+				fields.selection = selection;
+				fieldCount += 1;
+			}
+			if (rawFields.sentence !== undefined) {
+				const sentence = normalizeCaptureSentence(rawFields.sentence);
+				if (sentence === undefined) return rejected(mutationId, 'invalid_payload');
+				fields.sentence = sentence;
+				fieldCount += 1;
+			}
+			if (rawFields.triage_final !== undefined) {
+				fields.triageFinal = rawFields.triage_final;
+				fieldCount += 1;
+			}
+			if (rawFields.chunk_accepted !== undefined) {
+				fields.chunkAccepted = rawFields.chunk_accepted;
+				fieldCount += 1;
+			}
+			if (rawFields.proposed_chunk !== undefined) {
+				if (rawFields.proposed_chunk === null) {
+					fields.proposedChunk = null;
+				} else {
+					const chunk = rawFields.proposed_chunk.trim();
+					if (chunk.length === 0 || chunk.length > CAPTURE_PROPOSED_CHUNK_MAX) {
+						return rejected(mutationId, 'invalid_payload');
+					}
+					fields.proposedChunk = chunk;
+				}
+				fieldCount += 1;
+			}
+			if (fieldCount === 0) return rejected(mutationId, 'invalid_payload');
+			// LWW: `updated_at` del cliente (o el occurred_at del sobre si falta),
+			// clampado por clock skew; el empate lo resuelve content con deviceId.
+			const updatedAt = parsed.data.updated_at
+				? parseIsoDate(parsed.data.updated_at)
+				: outerOccurredAt;
+			if (!updatedAt) return rejected(mutationId, 'invalid_payload');
+			const effective = effectiveOccurredAt(updatedAt, receivedAt);
+			const input: SyncCaptureUpdateInput = {
+				captureId: parsed.data.capture_id,
+				fields,
+				updatedAt: effective.occurredAt,
+				deviceId: parsed.data.device_id ?? null,
+				receivedAt,
+				clockSkew: effective.clockSkew
+			};
+			return applyAndRecord(learnerId, mutationId, receivedAt, () =>
+				captures.applyCaptureUpdated(learnerId, input)
+			);
 		}
 
 		const parsed = firstEncounterSchema.safeParse(entry.payload);
@@ -369,9 +527,9 @@ export function createSyncService(deps: SyncServiceDeps) {
 
 	return {
 		/**
-		 * `POST /api/v1/sync/push` (lógica): `{mutations:[⬦]}` �0�200, en orden.
+		 * `POST /api/v1/sync/push` (lÃ³gica): `{mutations:[â¬¦]}` ï¿½0ï¿½200, en orden.
 		 * Lanza `SyncRuleError('invalid_batch'|'batch_too_large')` para el sobre;
-		 * los problemas de una mutación van en `results[].reason`.
+		 * los problemas de una mutaciÃ³n van en `results[].reason`.
 		 */
 		async push(learnerId: string, body: unknown): Promise<SyncPushResult> {
 			const envelope = envelopeSchema.safeParse(body);
@@ -384,7 +542,7 @@ export function createSyncService(deps: SyncServiceDeps) {
 			for (const entry of envelope.data.mutations) {
 				results.push(await processMutation(learnerId, entry, receivedAt));
 			}
-			// H-205 PR3: tras aplicar el lote se evalúan los pending (fake AI en R1).
+			// H-205 PR3: tras aplicar el lote se evalÃºan los pending (fake AI en R1).
 			await evaluatePending(learnerId);
 			if (results.length > 0) {
 				await repository.pruneProcessed(processedRetentionCutoff(receivedAt));
@@ -393,30 +551,38 @@ export function createSyncService(deps: SyncServiceDeps) {
 		},
 
 		/**
-		 * `GET /api/v1/sync/pull?cursor=<n>` (lógica): filas con `server_seq >
-		 * cursor`, página �0�500 totales, orden por `server_seq`; `cursor` nuevo y
+		 * `GET /api/v1/sync/pull?cursor=<n>` (lÃ³gica): filas con `server_seq >
+		 * cursor`, pÃ¡gina ï¿½0ï¿½500 totales, orden por `server_seq`; `cursor` nuevo y
 		 * `hasMore`. `estimates`/`contentVersion` son el estado actual.
 		 */
 		async pull(learnerId: string, cursor: number): Promise<SyncPullResult> {
 			if (!Number.isSafeInteger(cursor) || cursor < 0) {
 				throw new SyncRuleError('invalid_cursor');
 			}
-			// H-205 PR3: se evalúan los pending antes de construir la página; los
-			// intentos/ítems actualizados llevan `server_seq` nuevo y salen ya en
+			// H-205 PR3: se evalÃºan los pending antes de construir la pÃ¡gina; los
+			// intentos/Ã­tems actualizados llevan `server_seq` nuevo y salen ya en
 			// este pull (si el cursor es anterior).
 			await evaluatePending(learnerId);
 			const serverTime = clock.now().toISOString();
 			const limit = SYNC_PAGE_SIZE;
 			const options = { cursor, limit };
-			const [itemsDelta, attemptsDelta, plansDelta, estimates, contentVersion] =
+			const [itemsDelta, attemptsDelta, plansDelta, capturesDelta, estimates, contentVersion] =
 				await Promise.all([
 					learner.listChangedItems(learnerId, options),
 					learner.listChangedAttempts(learnerId, options),
 					planning.listChangedSnapshots(learnerId, options),
+					captures
+						? captures.listChangedCaptures(learnerId, options)
+						: Promise.resolve({ captures: [], hasMore: false }),
 					planning.getEstimates(learnerId),
 					content.getVersion()
 				]);
-			type Entry = { seq: number; order: number; kind: 'item' | 'attempt' | 'plan'; row: unknown };
+			type Entry = {
+				seq: number;
+				order: number;
+				kind: 'item' | 'attempt' | 'plan' | 'capture';
+				row: unknown;
+			};
 			const entries: Entry[] = [
 				...itemsDelta.items.map((row) => ({ seq: row.serverSeq, order: 0, kind: 'item' as const, row })),
 				...attemptsDelta.attempts.map((row) => ({
@@ -425,18 +591,29 @@ export function createSyncService(deps: SyncServiceDeps) {
 					kind: 'attempt' as const,
 					row
 				})),
-				...plansDelta.plans.map((row) => ({ seq: row.serverSeq, order: 2, kind: 'plan' as const, row }))
+				...plansDelta.plans.map((row) => ({ seq: row.serverSeq, order: 2, kind: 'plan' as const, row })),
+				...capturesDelta.captures.map((row) => ({
+					seq: row.serverSeq,
+					order: 3,
+					kind: 'capture' as const,
+					row
+				}))
 			].sort((a, b) => (a.seq !== b.seq ? a.seq - b.seq : a.order - b.order));
 			const page = entries.slice(0, limit);
 			const nextCursor = page.length > 0 ? page[page.length - 1].seq : cursor;
 			const hasMore =
-				entries.length > limit || itemsDelta.hasMore || attemptsDelta.hasMore || plansDelta.hasMore;
+				entries.length > limit ||
+				itemsDelta.hasMore ||
+				attemptsDelta.hasMore ||
+				plansDelta.hasMore ||
+				capturesDelta.hasMore;
 			return {
 				cursor: nextCursor,
 				hasMore,
 				learnerItems: page.filter((e) => e.kind === 'item').map((e) => e.row),
 				attempts: page.filter((e) => e.kind === 'attempt').map((e) => e.row),
 				plans: page.filter((e) => e.kind === 'plan').map((e) => e.row),
+				captures: page.filter((e) => e.kind === 'capture').map((e) => e.row),
 				estimates,
 				contentVersion,
 				serverTime
@@ -444,3 +621,5 @@ export function createSyncService(deps: SyncServiceDeps) {
 		}
 	};
 }
+
+

@@ -11,8 +11,8 @@ ADR-038, RN-27/RN-55/RN-65/RN-66.
 |---|---|
 | `domain/phave.ts` | Dominio puro: `phaveBand(rank) = ceil(rank/25)`, validación completa de la PHaVE List (`validatePhaveList`) y `formatPhaveIssue`. No importa nada externo (H-002). |
 | `domain/content-release.ts` | Tipos de `ContentRelease`/`ContentSummary` y constantes de la release local (`docs-v0.8.41`). |
-| `application/content-service.ts` | Servicio de aplicación: `releases` (`current`/`get`/`ensure`), `phave` (`resolveSenses`/`list`/`listPracticeCards`/`findCardBySenseId`), `encounters` (H-207), `notifications` (H-208: `get`/`list`), `reading` (H-301: libros/capítulos privados del learner) y `legal` (H-306: aviso de privacidad EN + versión legal ES/página HTML). Recibe repositorio y fuentes por puerto (no importa infrastructure). |
-| `infrastructure/schema.ts` | Esquema Drizzle `content` (14 tablas, incl. `books`/`chapters` de H-301). |
+| `application/content-service.ts` | Servicio de aplicación: `releases` (`current`/`get`/`ensure`), `phave` (`resolveSenses`/`list`/`listPracticeCards`/`findCardBySenseId`), `encounters` (H-207), `notifications` (H-208: `get`/`list`), `reading` (H-301: libros/capítulos privados del learner) y `legal` (H-306: aviso de privacidad EN + versión legal ES/página HTML) y `captures` (H-302: Reader, glosa C-11, chunks PHaVE/C-07, capturas online y sync). Recibe repositorio y fuentes por puerto (no importa infrastructure). |
+| `infrastructure/schema.ts` | Esquema Drizzle `content` (15 tablas, incl. `books`/`chapters` de H-301 y `captures` de H-302). |
 | `infrastructure/phave.ts` | Lectura/validación del JSON y escritura transaccional idempotente (`importPhaveFromFile`). |
 | `infrastructure/releases.ts` | Repositorio Drizzle de releases, conteos y lectura de acepciones PHaVE. |
 | `infrastructure/release-ref.ts` | Resolución determinista de la release local (git tag / env / constantes). |
@@ -29,13 +29,18 @@ ADR-038, RN-27/RN-55/RN-65/RN-66.
 | `src/lib/server/content-audio.ts` | Lectura del MP3 local para `GET /media/[...key]` (solo `phave/PHV-*.mp3`, sin path traversal). |
 | `domain/reading.ts` | H-301: dominio puro de lectura privada: límites (200/120/200, pasaje 150–3000, number int4 ≥1), validación de libro/capítulo/pasaje y códigos de error; nunca devuelve el texto. |
 | `infrastructure/reading.ts` | H-301: repositorio Drizzle de `content.books`/`chapters` (filtra `learner_id`; listados sin `passage`; dueño del libro en transacción; 23505→duplicado, 23503→not_found; no escribe `server_seq`: lo asigna el trigger); se mezcla en `releases.ts`. |
+| `domain/captures.ts` | H-302: dominio puro de capturas y C-11: límites (selection 200; sentence 40 palabras/500 chars; glosa 15 palabras), lematizador inglés (irregulares + reglas + protecciones; `children`→`child`, `hesitated`→`hesitate` con -e restaurada en `computeGloss`, `odds`→`odds`), glosa WordNet por categoría (≤15 palabras) con fallback PHaVE, LWW por campo (`applyCaptureFieldLww`, `initialFieldVersions`) y chunks PHaVE/C-07 (`findReaderChunks`; inflexiones, más largo gana, empate PHaVE, sin solape). |
+| `infrastructure/reference-source.ts` | H-302: lee y cachea `content/reference/{zipf,glosses}-en.json` (C-11) y los marcos C-07 de `content/functions/frames.yaml` (+ `grammar/structures.yaml`/`patterns.yaml` para `detect_via`); `referenceDir`/`contentDir` inyectables; patrón inválido se omite. |
+| `infrastructure/captures.ts` | H-302: repositorio Drizzle de `content.captures` (`findCaptureById` solo para conflictos, `getCapture`/`listCaptures`/`listChangedCaptures` por `learner_id` y `server_seq`/`created_at`, `insertCapture` sin `server_seq` —trigger—, `updateCaptureFields` + `field_versions`); se mezcla en `releases.ts`. |
 | `src/lib/shared/reading.ts` | H-301: `READING_LIMITS`, `countPassageWords`, `takePassageFragment`, `parseChapterNumber` (cliente/servidor; espejo de `domain/reading.ts`). |
 | `src/lib/shared/legal.ts` | H-306/#231: `PRIVACY_NOTICE_DOCUMENT_VERSION` (`privacy-notice-v2`), `PRIVACY_NOTICE_DOCUMENT_VERSIONS` (v1 registro + v2 vigente), `LLM_TRANSFER_DOCUMENT_VERSION` (`llm-transfer-v1`), URLs `/legal/...` v2, `LEGAL_PAGE_DOCUMENTS` (4 ids), `PRIVACY_NOTICE_DRAFT_NOTICE`; constantes para auth/ui/tests. |
 | `domain/legal.ts` | H-306: parser Markdown mínimo, validación de contenido (borrador, temas de privacidad §3, auditoría R-01/R-02, sin afirmaciones viejas de tutor humano) y render HTML autónomo sin scripts; errores sin volcar texto. |
 | `infrastructure/legal.ts` | H-306/#231: lee `content/legal/<versión>.md` + `.es.md` (v2 vigente y v1 registro; versiones registradas) y los parsea (sin BD/red); `legalDir` inyectable. |
-| `infrastructure/composition.ts` | `createContentFor(db)` para scripts y tests. |
-| `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `EncounterDirectory`, `NotificationTemplateDirectory`, `ReadingDirectory`, `LegalDirectory`/`LegalDocumentSource`, `AudioStorage`/`ContentAudioSynthesizer`, `ContentRepository`. |
+| `infrastructure/composition.ts` | `createContentFor(db)` para scripts y tests (`legalDir`, `referenceDir`, `readerContentDir`, … inyectables; H-302). |
+| `src/lib/server/ports/content.ts` | Puertos: `ContentReleaseDirectory`, `PhaveSenseDirectory`, `EncounterDirectory`, `NotificationTemplateDirectory`, `ReadingDirectory`, `LegalDirectory`/`LegalDocumentSource`, `CaptureDirectory`/`ReferenceSource` (H-302), `AudioStorage`/`ContentAudioSynthesizer`, `ContentRepository`. |
 | `src/lib/server/content.ts` | Composition root de la app: `getContent()`, `closeContent()` (análogo a `auth/identity.ts`). |
+| `src/routes/app/read/[bookId]/[chapterId]/+page.server.ts` | H-302: load del Reader (`{chapter, passage, chunks}`) solo dueño; ajeno/inexistente → 404 "This page isn't available."; sin `sentence`/captures; el pasaje es privado. |
+| `src/routes/api/v1/reading/gloss/+server.ts` | H-302: `POST /api/v1/reading/gloss` `{selection}` → `{lemma, zipf, gloss, source}` (C-11, sin LLM; 401/403/400; sin `sentence`). |
 | `scripts/content-import.ts` | CLI `pnpm content:import phave [--file <ruta>]`. |
 | `scripts/content-validate.ts` | CLI `pnpm content:validate [--content-dir <dir>]`. |
 | `src/lib/server/modules/activities/domain/` | `ExamTarget`/`Task` (H-103); ver su README. |
@@ -596,6 +601,91 @@ await r.updateChapterPassage(learnerId, chapterId, { passage });
   (sin BD: shared=dominio, validación, fragmento, parseo). `resetContentTables`
   de `content/helpers.ts` trunca también `chapters`/`books`.
 
+### H-302 · Reader con captura, glosa C-11 y chunks PHaVE/C-07
+
+`primer-encuentro.md` §3–4 (v0.8.44), C-11 (`content/reference/README.md`),
+ADR-010 (texto privado), `sync.md` §2/§3.3/§8; CU-06/CU-07/CU-07a/CU-29;
+C-08 (H-207/H-301) y C-07 (`content/functions/frames.yaml`).
+
+- **C-11 (sin LLM)**: `domain/captures.ts` lematiza **antes** de consultar
+  (`children`→`child` 5.3, no la flexión 5.47; `hesitated`→`hesitate` 3.79;
+  `glanced`→`glance` 3.91; `reluctant` 3.81; `odds`→`odds` 4.28) y devuelve
+  `{lemma, zipf, gloss, source}`; glosa = primera acepción WordNet por
+  categoría, **≤15 palabras** (categoría preferida: verbo si expresión/PHaVE,
+  adverbio si -ly; si no n→v→a→r); si WordNet no tiene y es expresión PHaVE,
+  su definición (`source:'phave'`); si nada, `gloss:null`/`'none'`. `zipf` se
+  busca en el **lema**. La atribución obligatoria (wordfreq 3.1.1 **CC BY-SA
+  4.0**; Open English WordNet 2026 **CC BY 4.0**; `content/reference/README.md`)
+  se pinta fija en la UI del Reader/glosa/captura (no viaja en el load).
+- **Chunks server-side (CU-06)**: `findReaderChunks` = verbos PHaVE (de
+  `getContent().phave.list()`; inflexiones comunes del primer verbo:
+  go/goes/went/gone/going, -ed/-ing, irregulares frecuentes; partículas
+  exactas) + todos los marcos C-07 con `detect` (los 2 cleft `detect_via`
+  resueltos vía `structures.yaml`→`patterns.yaml`). `kind:'phave'|'frame'`;
+  `label:null` para PHaVE y nombre de la función para frame; `text` = substring
+  exacto; `start/end` offsets exactos sobre `passage`, ordenados, **sin
+  solaparse**; si compiten gana el más largo (empate: PHaVE); sin LLM; el
+  texto no sale de la cuenta. La UI valida y permite ocultar el resaltado.
+- **Reader**: `GET /app/read/[bookId]/[chapterId]` → load
+  `{ chapter:{id,bookId,number,title,bookTitle,author}, passage, chunks }`
+  **solo del dueño** (capítulo/libro ajeno o inexistente → 404 "This page
+  isn't available."; sin sesión → sign-in; gate de privacidad normal).
+  `getContent().captures.readerChapter(learnerId, bookId, chapterId)` → null si
+  no es suyo o el libro no corresponde. El load **no** lleva captures ni
+  `sentence` (la frase se calcula en el cliente ≤40 palabras y solo viaja al
+  propio servidor); el pasaje es privado (ADR-010) y no se registra.
+- **Glosa**: `POST /api/v1/reading/gloss` JSON `{selection}` → `{lemma, zipf,
+  gloss, source}`; 401 anónimo, 403 otro rol, 400 vacío/>200/JSON inválido;
+  sin `sentence`, sin LLM, sin datos del learner; no guarda nada.
+- **Capturas** (`content.captures`, migración `0013_captures`): DDL de
+  `primer-encuentro.md` §9 (20 columnas) + `field_versions jsonb not null
+  default '{}'` + `server_seq` con trigger `captures_set_server_seq`
+  (INSERT/UPDATE; secuencia global de `sync`) + índices
+  `(learner_id, server_seq)` y `(learner_id, chapter_id)` + FK
+  `chapter_id→chapters` **sin cascade** (borrar un libro/capítulo con capturas
+  exige borrar antes sus capturas; `learner_id` sin FK, según modelo §9) y
+  `sense_id→lexical_senses`. `getContent().captures`:
+  - **sync** (`SyncCaptureGateway`): `applyCaptureCreated(learnerId, input)`
+    (valida UUID/selection 1..200/sentence ≤40 palabras y ≤500 chars o
+    null/channel; idempotente → `duplicate` si mismo learner+chapterId+
+    selection+sentence+channel; mismo id con otro contenido u otro learner →
+    `capture_conflict`; capítulo ajeno/inexistente → `chapter_not_found`;
+    crea con `created_at=occurredAt`, glosa/lemma/zipf C-11, `status:'new'`);
+    `applyCaptureUpdated` (dueño o `capture_not_found`; LWW por campo contra
+    `field_versions` —inicial `createdAt`—: gana `updatedAt` mayor, empate
+    `deviceId` mayor; el perdedor es no-op `accepted`; actualiza
+    `field_versions` y el trigger bumpea `server_seq`; editar `selection` no
+    recalcula glosa en H-302); `listChangedCaptures(learnerId,{cursor,limit})`
+    (`server_seq > cursor`, solo learner, `ORDER BY server_seq`, limit≤500,
+    `hasMore`, `CaptureView` camelCase con `sentence` y `serverSeq`).
+  - **online**: `createCapture` (calcula C-11, UUID servidor, dueño del
+    capítulo; `invalid_payload`/`chapter_not_found`), `listCaptures`
+    (propias; filtro opcional chapterId), `getCapture` (propia o null).
+  - **Privacidad**: `sentence` es privada (ADR-010): solo se devuelve en
+    `CaptureView` propia (pull/API online); un id de otro learner se comporta
+    como inexistente/conflicto sin revelar; nunca en logs/audit/listados
+    ajenos; los tests no imprimen pasajes ni frases.
+  - **Hook H-303**: `triage_suggested`/`triage_final`/
+    `triage_rules_version`/`proposed_chunk`/`chunk_accepted`/`sense_id`/
+    `learner_item_id` quedan null al crear y son editables por
+    `capture.updated`; el triage determinista y la propuesta de chunk son
+    H-303. `status` `new` en H-302.
+  - **UI**: la captura (palabra, chunk, manual o offline) se encola con
+    `createOfflineCapture` (auth) y se sincroniza; el pull completa
+    glosa/lemma/zipf. Canal `manual` para Reader y captura manual (enum
+    `manual|ocr|kindle`).
+- **Atribución**: visible en Reader/glosa/captura con los textos y enlaces de
+  `content/reference/README.md`.
+- **Tests**: `h302-reference.test.ts` (sin BD: lematización, glosa C-11,
+  límites, LWW, chunks); `h302-captures.test.ts` (BD: 0013 schema/trigger/FK,
+  online, sync create/update/listChanged, LWW real, A/B y `sentence` privada,
+  `readerChapter`/chunks, glosa); auth cubre `tests/integration/sync/captures*.test.ts`;
+  QA `h302-reader.e2e.ts`. `content:validate` no cambia por H-302: **24** (20 +
+  v1 registro + v2 vigente).
+- **Sin migración de otros módulos**; solo `0013_captures` (content). Sin
+  seed; los datos C-11 y C-07 viajan en la imagen. `tests/integration/content/helpers.ts`
+  trunca `content.captures` antes que `chapters`/`books`.
+
 ### H-306 / #231 · aviso de privacidad versionado (EN sencillo + legal ES) y `/legal/...`
 
 `privacidad.md` §3 (CU-01/CU-24); ADR-010/RN-69; auditoría R-01/R-02
@@ -699,7 +789,11 @@ lo consumen lo cablean en su propio composition root (p. ej.
   `passage`, getChapter/update, errores sin texto, columnas/triggers/FK/cascade
   de 0011, `server_seq`) y `h301-reading-validation.test.ts` (sin BD:
   shared=dominio, límites, fragmento, parseo, título/autor/number). H-306:
-  `h306-legal.test.ts` (sin consultas a BD: `content:validate` 22 con los dos
+  `h301-reading.test.ts`/`h301-reading-validation.test.ts` (H-301) y
+  `h302-reference.test.ts` (sin BD: C-11, chunks, LWW, límites) +
+  `h302-captures.test.ts` (BD: 0013, capturas online/sync, Reader, glosa;
+  trunca `content.captures` antes que capítulos/libros). `h306-legal.test.ts`
+  (sin consultas a BD: `content:validate` 22 con los dos
   textos legales; `getContent().legal.privacyNotice()` versión/borrador/EN
   estructurado/enlace ES/`pdfUrl:null`/temas §3 y R-01/R-02; `legal.page()`
   HTML autónomo EN/ES y 404 para ids desconocidos; validación negativa y

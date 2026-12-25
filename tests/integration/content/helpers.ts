@@ -92,6 +92,7 @@ export async function releaseContentTestLock(): Promise<void> {
 export async function resetContentTables(): Promise<void> {
 	await pool.query(
 		`TRUNCATE TABLE
+			content.captures,
 			content.chapters,
 			content.books,
 			content.encounter_cards,

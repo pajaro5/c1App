@@ -18,6 +18,7 @@
 import { sql } from 'drizzle-orm';
 import {
 	bigint,
+	boolean,
 	check,
 	index,
 	integer,
@@ -459,6 +460,65 @@ export const chapters = contentSchema.table(
 	]
 );
 
+/**
+ * H-302 · Capturas del lector (`primer-encuentro.md` §3/§9; ADR-010; C-11).
+ *
+ * - `id` lo genera el cliente (UUID; sync) o el servidor en la API online.
+ * - `sentence` es **privada**: solo la ve su dueño; nunca en listados de banco/
+ *   tutor/admin/logs (sí en el pull propio y en `CaptureView` propia).
+ * - `lemma`/`zipf`/`gloss` se calculan con C-11 al crear/sincronizar (sin LLM);
+ *   `triage_suggested`/`triage_final`/`proposed_chunk`/`chunk_accepted` quedan
+ *   como hook de H-303 (null en H-302) y se editan por `capture.updated`.
+ * - `field_versions` (H-302/sync) guarda `{ campo: { updatedAt, deviceId } }`
+ *   para el LWW por campo de `capture.updated`; `server_seq` lo asigna el
+ *   trigger `captures_set_server_seq` (INSERT y UPDATE) con `sync.server_seq`.
+ * - `chapter_id -> content.chapters(id)` sin cascade (modelo-datos §9): borrar
+ *   un libro/capítulo con capturas exige borrar antes sus capturas (limpieza/
+ *   H-604). `learner_id` sin FK (según modelo), siempre filtrado por la app.
+ */
+export const captures = contentSchema.table(
+	'captures',
+	{
+		id: uuid('id').primaryKey(),
+		learnerId: uuid('learner_id').notNull(),
+		chapterId: uuid('chapter_id')
+			.notNull()
+			.references(() => chapters.id),
+		selection: text('selection').notNull(),
+		/** Frase privada del libro (≤40 palabras); null si no se aportó. */
+		sentence: text('sentence'),
+		channel: text('channel').notNull(),
+		lemma: text('lemma'),
+		zipf: numeric('zipf', { precision: 3, scale: 2 }),
+		triageSuggested: text('triage_suggested'),
+		triageFinal: text('triage_final'),
+		triageRulesVersion: text('triage_rules_version'),
+		proposedChunk: text('proposed_chunk'),
+		chunkAccepted: boolean('chunk_accepted'),
+		senseId: uuid('sense_id').references(() => lexicalSenses.id),
+		learnerItemId: uuid('learner_item_id'),
+		gloss: text('gloss'),
+		status: text('status').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+		fieldVersions: jsonb('field_versions').notNull().default(sql`'{}'::jsonb`),
+		serverSeq: bigint('server_seq', { mode: 'number' }).notNull()
+	},
+	(t) => [
+		index('captures_learner_seq').on(t.learnerId, t.serverSeq),
+		index('captures_learner_chapter').on(t.learnerId, t.chapterId),
+		check('captures_channel_check', sql`${t.channel} in ('manual','ocr','kindle')`),
+		check(
+			'captures_triage_suggested_check',
+			sql`${t.triageSuggested} is null or ${t.triageSuggested} in ('high_value','low_frequency','book_only')`
+		),
+		check(
+			'captures_triage_final_check',
+			sql`${t.triageFinal} is null or ${t.triageFinal} in ('high_value','low_frequency','book_only')`
+		),
+		check('captures_status_check', sql`${t.status} in ('new','triaged','resolved')`)
+	]
+);
+
 export type ReferenceListRow = typeof referenceLists.$inferSelect;
 export type LexicalItemRow = typeof lexicalItems.$inferSelect;
 export type LexicalSenseRow = typeof lexicalSenses.$inferSelect;
@@ -473,3 +533,4 @@ export type ExamItemSubskillRow = typeof examItemSubskills.$inferSelect;
 export type ExamItemTargetRow = typeof examItemTargets.$inferSelect;
 export type BookRow = typeof books.$inferSelect;
 export type ChapterRow = typeof chapters.$inferSelect;
+export type CaptureRow = typeof captures.$inferSelect;
