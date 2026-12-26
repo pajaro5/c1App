@@ -125,16 +125,59 @@ Para correrla en local (gitignored), `--external-dir=<carpeta>` con uno de:
 - **`manifest.json`** (textos locales; se evalúan y **no se guardan**):
   ```json
   {"rubricVersion":"writing-v2","model":"deepseek-flash",
-   "samples":[{"ref":"guide-2024 sample 1","genre":"essay","taskRef":"AT-E2",
-               "text":"...","bands":[5,3,4,4]}]}
+   "samples":[{"ref":"sample 1","genre":"report","taskText":"<consigna real de la muestra>",
+               "text":"...","bands":[5,3,3,3]}]}
   ```
-  Los textos deben descargarse aparte (PDFs de Cambridge); nunca copiarlos a
-  `content/` ni al repo.
+  Los textos y las consignas deben descargarse aparte (PDFs de Cambridge); nunca copiarlos a
+  `content/` ni al repo. **H-410 bis (docs-v0.8.57):**
+  - Campos por muestra: `ref`, `text`, `bands` (4 bandas Writing), **`genre`** real y **`taskText`**
+    (consigna real). `taskText` es la **consigna real** de esa muestra (texto no vacío, 1–2000
+    caracteres; no se trunca ni se registra); un `taskText` vacío/solo espacios equivale a ausente.
+    `genre` es el **género real** del Writing C1:
+    **`essay` | `email_letter` | `report` | `review` | `proposal`** (minúsculas; alias
+    `email/letter`→`email_letter`); no se convierte `report`/`review`/`proposal` en `essay` (ni al
+    revés). Género ausente/desconocido (`long_turn` u otro) → `external_invalid` (exit 2), **sin
+    llamada al LLM**. `taskRef` es **opcional** y, si hay `taskText`, **solo metadato** (no es la
+    consigna; no hay default `AT-E2`).
+  - **Compatibilidad legacy:** si falta `taskText` pero el manifest trae `taskRef` explícito y el
+    género es `essay` o `email_letter`, se usa el `taskRef` de content como antes (modo legacy;
+    se registra `legacyTaskRef`); si el género es `report`/`review`/`proposal` sin `taskText`, **no
+    hay fallback** (se omite la muestra; no se evalúa con `AT-E2`/`essay`). Si hay `taskText`, este
+    manda siempre y el prompt **no** contiene la consigna de `AT-E2` (ni `taskRef` puede
+    sustituirla). `taskRef` puede aparecer como metadato si el manifest lo trae, nunca como
+    consigna en el prompt.
+  - **Muestras sin consigna (6 del handbook):** **se omiten (skip)** con aviso y recuento
+    `skipped` (no se llama al LLM, no entran en las métricas ni en `reference`); no es un error por
+    muestra y **no hay fallback a `AT-E2`** ni a otra tarea. Si **ninguna** muestra queda evaluable
+    → `external_invalid` (exit 2). `skipped` se expone en el resultado/CLI y `note`; **nunca**
+    textos, consignas ni refs de las omitidas. La corrida real de esas 6 queda pendiente hasta
+    tener su consigna real.
+  - **Anclas:** la rúbrica es la vigente (`writing-v2`), sin cambios. C-04 hoy solo tiene anclas
+    de `essay` y `email_letter`; para `report`/`review`/`proposal` se usan **explícitamente** las
+    4 anclas de `essay` (fallback de anclas, documentado y registrado como `anchorGenre='essay'`;
+    el género real del enunciado sigue siendo `report`/`review`/`proposal` en el prompt). No se
+    añaden anclas ni se modifica la rúbrica; cuando C-04 fase 2 tenga anclas propias se usará su
+    pack. El prompt externo lleva `{{task}}` = `taskText` real, `{{genre}}` = género real y las
+    anclas del `anchorGenre`; **nunca** la consigna `AT-E2` ni la de `PW-1`.
+  - **Solo `external_reference`:** el modo externo (taskText/género real/anclas de fallback) se activa
+    únicamente con `purpose='external_reference'` en el evaluador y `taskText`/`taskGenre`/
+    `purpose='external_reference'` en `renderPrompt`; las evaluaciones internas (H-411, H-402,
+    H-307, calibración interna) no pasan esos campos y quedan intactas. No cambia el prompt
+    `writing-eval-v1` ni su versión, la rúbrica, las anclas ni el endurecimiento del evaluador.
+  - **Validación previa (fail-fast, H-410 bis):** `externalDir` se valida **antes** de evaluar las 24 anclas internas de §6.1: top-level (combo vigente), `report.json` o `manifest.json` completo, campos/`genre`/`taskText`/`bands` por muestra, `taskText` >2000, géneros desconocidos, todas las muestras omitidas, etc. Cualquier `externalDir` inválido → **`external_invalid` (exit 2) con 0 llamadas al LLM (0 internas y 0 externas), 0 filas en `ai.usage_ledger`, 0 `calibration_runs` y 0 escrituras en BD**. Solo si es válido se ejecuta §6.1 y, en su caso, las muestras externas evaluables (las omitidas nunca se envían). Un `report.json` válido no añade llamadas externas.
+  - **Compatibilidad y estado:** `report.json` no cambia (sin textos/consigna; sigue valiendo). El
+    `externalReference` de content sin `--external-dir` sigue `present=true, current=false,
+    currentPassing=false` (check Claude/writing-v1); H-410 bis no lo altera. En un run local,
+    `current=true` si la combinación es la vigente; **`currentPassing=false` si `skipped > 0`**
+    (check incompleto) aunque el resumen de las evaluadas pase; `currentPassing=true` solo si
+    `skipped === 0`, la combinación es la vigente y el resumen pasa. **No se borran runs reales ni
+    se toca la corrida real c1** (`1b1e9bb7`/`1301f983`).
 
 El runner valida el combo, calcula el resumen (≥80 % ±1 y |sesgo| ≤0,5 en total
 y cada criterio; el exacto no es puerta §6.4) y guarda **solo** `summary` y
 recuentos (`present`, `current`, `currentPassing`, `referenceRubric`, `note`,
-`source`, `model`). `currentPassing=true` solo si el check es de la combinación
+`source`, `model`, y el `anchorGenre`/fallback de anclas si aplica; **nunca**
+`taskText`, textos de muestras ni bandas por muestra). `currentPassing=true` solo si el check es de la combinación
 vigente y pasa. **La reference externa real con DeepSeek y `writing-v2` queda
 pendiente de la clave de Pablo**; hasta entonces `currentPassing=false` y las
 bandas se muestran como *Low confidence* (σ 15).

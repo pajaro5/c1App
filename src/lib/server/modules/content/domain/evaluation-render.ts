@@ -46,8 +46,15 @@ export interface RenderPack {
 
 export interface RenderPromptInput {
 	kind: EvaluationKind;
-	genre?: EvaluationAnchorGenre;
+	/** Género real (essay/email_letter/…; en external_reference puede ser report/review…). */
+	genre?: string;
 	taskRef: string;
+	/** H-410 bis · solo external_reference: consigna real de la muestra. */
+	taskText?: string;
+	/** H-410 bis · solo external_reference: género real de la muestra. */
+	taskGenre?: string;
+	/** H-410 bis · activa el modo externo (taskText/taskGenre); interno no lo pasa. */
+	purpose?: 'external_reference';
 	learnerText: string;
 	mode?: 'monologue' | 'conversation';
 	timing?: { durationSeconds: number; longPauses: number; wordsPerMinute: number };
@@ -60,7 +67,10 @@ export interface RenderedPrompt {
 	anchorSetVersion: string;
 	outputSchemaVersion: string;
 	kind: EvaluationKind;
-	genre: EvaluationAnchorGenre;
+	/** Para external_reference es el `anchorGenre` (essay/email_letter); interno = género. */
+	genre: string;
+	anchorGenre: EvaluationAnchorGenre;
+	taskGenre: string;
 	taskRef: string;
 }
 
@@ -106,27 +116,72 @@ export function renderEvaluationPrompt(
 			: input.taskRef === 'PW-1' || input.taskRef === 'AT-E2'
 				? 'essay'
 				: 'email_letter';
-	const genre = input.genre ?? defaultGenre;
-	if (input.kind === 'speaking' && genre !== 'long_turn') return null;
-	if (input.kind === 'writing' && genre !== 'essay' && genre !== 'email_letter') return null;
+	const requestedGenre = typeof input.genre === 'string' && input.genre.trim().length > 0
+		? input.genre.trim().toLowerCase()
+		: defaultGenre;
+	// H-410 bis · modo externo SOLO con purpose='external_reference' + taskText:
+	// `{{task}}`=taskText real, `{{genre}}`=género real (`taskGenre`, no se
+	// fuerza report/review/proposal a essay); anclas/rúbrica/schema no cambian:
+	// para géneros sin anclas propias se usan las 4 de essay (`anchorGenre`).
+	// Sin taskText (legacy o interno) se mantiene exactamente el render actual.
+	const external =
+		input.purpose === 'external_reference' &&
+		input.kind === 'writing' &&
+		typeof input.taskText === 'string' &&
+		input.taskText.trim().length > 0;
+	const externalTaskText = external ? input.taskText!.trim() : null;
+	const taskGenreRaw =
+		typeof input.taskGenre === 'string' && input.taskGenre.trim().length > 0
+			? input.taskGenre.trim().toLowerCase()
+			: requestedGenre;
+	const taskGenre = taskGenreRaw.replace(/\s+/g, '_').replace('email/letter', 'email_letter');
+	const externalTaskGenre =
+		taskGenre === 'essay' ||
+		taskGenre === 'email_letter' ||
+		taskGenre === 'report' ||
+		taskGenre === 'review' ||
+		taskGenre === 'proposal'
+			? taskGenre
+			: null;
+	let anchorGenre: EvaluationAnchorGenre;
+	let taskText: string | undefined;
+	let promptGenre: string;
+	if (external) {
+		if (!externalTaskGenre) return null;
+		anchorGenre = externalTaskGenre === 'email_letter' ? 'email_letter' : 'essay';
+		taskText = externalTaskText!;
+		promptGenre = externalTaskGenre;
+	} else {
+		if (input.kind === 'speaking') {
+			if (requestedGenre !== 'long_turn') return null;
+			anchorGenre = 'long_turn';
+		} else if (requestedGenre !== 'essay' && requestedGenre !== 'email_letter') {
+			return null;
+		} else {
+			anchorGenre = requestedGenre;
+		}
+		const task = section.tasks[input.taskRef];
+		const contentTaskText = section.taskTexts[input.taskRef];
+		if (!task || !contentTaskText) return null;
+		if (task.genre && task.genre !== anchorGenre) return null;
+		taskText = contentTaskText;
+		promptGenre = anchorGenre;
+	}
 	const task = section.tasks[input.taskRef];
-	const taskText = section.taskTexts[input.taskRef];
-	if (!task || !taskText) return null;
-	if (task.genre && task.genre !== genre) return null;
 	if (typeof input.learnerText !== 'string' || input.learnerText.trim().length === 0) return null;
 	const promptAnchors = section.promptAnchors.filter(
-		(anchor) => anchor.genre === genre && anchor.set === 'prompt'
+		(anchor) => anchor.genre === anchorGenre && anchor.set === 'prompt'
 	);
 	if (promptAnchors.length !== 4) return null;
 	const values: Record<string, string> = {
 		rubric: section.rubric.text,
-		anchors: formatPromptAnchors(promptAnchors, genre),
+		anchors: formatPromptAnchors(promptAnchors, anchorGenre),
 		schema: section.outputSchema.text,
-		task: taskText,
-		genre,
+		task: taskText ?? '',
+		genre: promptGenre,
 		learner_text: input.learnerText,
 		transcript: input.learnerText,
-		part: String(task.part)
+		part: String(task?.part ?? 1)
 	};
 	if (input.kind === 'speaking') {
 		if (!input.timing) return null;
@@ -158,7 +213,11 @@ export function renderEvaluationPrompt(
 		anchorSetVersion: section.anchorSetVersion,
 		outputSchemaVersion: pack.outputSchemaVersion,
 		kind: input.kind,
-		genre,
+		// En external_reference `genre` es el anchorGenre usado para las anclas;
+		// el género real del enunciado queda en `taskGenre` (y en `{{genre}}`).
+		genre: anchorGenre,
+		anchorGenre,
+		taskGenre: promptGenre,
 		taskRef: input.taskRef
 	};
 }
