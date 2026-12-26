@@ -1,9 +1,10 @@
-﻿# CHANGELOG de la documentación
+# CHANGELOG de la documentación
 
 Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que releer todo. Lo más reciente va arriba. Cada entrada corresponde a un tag de git.
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.55` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.54` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.53` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.52` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
@@ -58,6 +59,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.55 (2026-12-25)
+
+**Qué cambió:** **H-307 (task-123)**, contrato de implementación de la corrección al momento de la frase propia, sin código. `primer-encuentro.md` **§5.5.1**: `?/first-encounter` **síncrono** (sin worker/job ni `?/sentence-feedback`): con frase ≤300 guarda primero el FirstEncounter (Attempt/noticed/FSRS intactos) y devuelve data `sentenceFeedback` (`result|fallback|consent`) sin redirect; sin frase 303 `/app/practice`; **`pendingTomorrow` (RN-01 lleno) → H-304, 0 LLM/0 feedback**; doble envío mismo `attemptId` → misma respuesta/0 llamada; recarga no re-sirve feedback. LLM motor H-410 `purpose='sentence_feedback'` sin texto; **15 s totales y 1 reintento** (inválido/red/5xx; timeout agotado no reintenta), sin reintento posterior; sin `llm_transfer` 0 llamada/0 ledger; `sentence-feedback-v1` (`verdict` correct/minor/incorrect, `explanation` ≤240, `example` ≤160|null; guard 5+ palabras fuera de cita 1–4; nunca reescritura); `example` como `Example: …`; copys `Good use`/`Almost there`/`Check this`, `Checking your sentence…`, `We saved your sentence. We couldn't check it this time.`, `Turn on AI feedback in Account to get your sentences checked.`, `Report a problem`/`Reported.`, `Continue`. **Migración `0024`** `learner.sentence_feedback` (sin frase del alumno; en Attempt): status done/failed/not_authorized, verdict/explanation/example, `failure_code`, `prompt_version`, `reported`/`reported_at`; una por attempt; sin FSRS/dominio/bandas/plan/ReviewLog. **Report** `?/report-sentence-feedback` (owner, idempotente, solo done; fallback/consent 409 `not_reportable`), audit `sentence_feedback.reported` solo ids; admin `#admin-sentence-feedback` (`[data-sentence-feedback-report]`, sin frase/email/PII, read-only; no reutiliza `?/report` de ficha/H-207). IDs `#encounter-sentence-feedback[data-state=checking|result|fallback|consent|reported]`, `#sentence-feedback-sentence/verdict/explanation/example/loading/fallback/consent/report/reported`, `#encounter-sentence-feedback-continue` (enlace `/app/practice`), `data-reported`. QA sin LLM real: `LLM_PROVIDER=fake` y HTTP falso por `LLM_PROVIDER=deepseek` + `DEEPSEEK_BASE_URL` local + `DEEPSEEK_API_KEY=test` (solo test/dev) para forzar veredictos/`example:null`/inválido/500/timeout. **Calidad real content:** 20 casos DeepSeek real, **≥18/20 y 0 reescrituras** (evidencia solo contadores; casos no se muestran a Pablo; QA no hace llamadas reales; no se activa sin pasar); H-410/H-411 intactos. `estados-y-copy.md` §4, H-307 backlog, `modelo-datos`.
+
+**Qué revisar:** H-307 antes de cerrarlo (auth/ui/qa/content): `primer-encuentro.md` §5.5.1, acción síncrona y `pendingTomorrow`, 15 s/1 reintento/sin reintento posterior, consent, `0024`, report/admin, IDs/copys, HTTP falso y puerta de calidad 20 casos; sin ítems/claves/PII.
 
 ## docs-v0.8.54 (2026-12-25)
 
