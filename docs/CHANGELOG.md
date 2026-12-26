@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.57` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.55` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.54` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.53` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
@@ -59,6 +60,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.57 (2026-12-26)
+
+**Qué cambió:** **H-410 bis (#235, task-131)**, contrato de la referencia externa con consigna y género reales. `calibration.md` §4 y `evaluacion.md` §6.4: `manifest.json` usa por muestra **`taskText`** (consigna real, 1–2000 caracteres) y **`genre` real** (`essay|email_letter|report|review|proposal`); `taskRef` es opcional y, si hay `taskText`, metadato (legacy solo con `taskRef` explícito y género essay/email_letter; sin default `AT-E2`); `report`/`review`/`proposal` **no se convierten en essay** (prompt con `{{task}}=taskText` y `{{genre}}` real). C-04 solo tiene anclas de essay/email_letter: para report/review/proposal se usan explícitamente las 4 anclas de essay (`anchorGenre='essay'`, registrado), **sin cambiar rúbrica `writing-v2`, anclas, prompt `writing-eval-v1` ni endurecer evaluador**. El modo externo (`taskText`/`taskGenre`/`purpose='external_reference'` en `renderPrompt`; `externalTask` en el evaluador) se activa **solo** con `purpose='external_reference'`; H-411/H-402/H-307/calibración interna intactos. **Muestras sin consigna (6 handbook) se omiten (skip)** con aviso y `skipped`, sin LLM ni métricas; si no queda ninguna evaluable → `external_invalid`; sin fallback a `AT-E2`; si `skipped>0`, `currentPassing=false` (check incompleto); corrida real pendiente. `report.json` compatible; `externalReference` de content sigue `current=false/currentPassing=false`; no se borran runs reales ni se toca c1 (`1b1e9bb7`/`1301f983`); sin textos de muestras en docs/run/ledger/logs. Tests con manifest sintético y HTTP falso: prompt contiene la consigna de la muestra y no la de AT-E2; género real; `report.json`; muestras sin consigna; regresiones.
+
+**Qué revisar:** H-410 bis (auth/content/qa): `calibration.md` §4, `evaluacion.md` §6.4, manifest/validación, renderPrompt solo externo, anclas essay fallback explícito, 6 handbook omitidas/error, `report.json`, external actual y runs c1 intactos; sin textos reales.
 
 ## docs-v0.8.55 (2026-12-25)
 
