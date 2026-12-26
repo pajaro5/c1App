@@ -916,14 +916,27 @@ Escenario: Revisión tras entregar Listening
 
 **H-402 · Bloque 3: Writing reducido** · M
 Como estudiante, quiero escribir un ensayo corto (150–180 palabras, 25 minutos), para que la app estime mi Writing.
-- CU: CU-02f · Pantalla: **`PlacementWriting`** (ruta `/app/placement/writing`) · `ExamTarget`: Writing 1 · Dependencias: H-411 · Diseño: `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4
+- CU: CU-02f · Pantalla: **`PlacementWriting`** (ruta `/app/placement/writing`) · `ExamTarget`: Writing 1 · Dependencias: H-411 · Spec: `docs/specs/placement.md` §7 · Diseño: `PlacementBlock2.dc.html`, `estados-y-copy.md` §2/§4
 ```gherkin
 Escenario: Bandas de IA (RN-46)
   Cuando entrega el ensayo
   Entonces recibe bandas marcadas "AI evaluation · not an official score"
   Y se detectan las estructuras C1 que usó y las que evitó
+
+Escenario: Timer y envío (H-402)
+  Dado que empieza el ensayo de 25 minutos en /app/placement/writing
+  Cuando pasa el tiempo o pausa/recarga
+  Entonces el reloj del servidor conserva el restante y el borrador; al llegar a 0 no hay autoenvío
+  Y con 150 palabras o más puede enviar (más de 180 con aviso); sin llm_transfer se guarda el texto y no hay bandas
+
+Escenario: Estructuras C1 usadas y evitadas (H-402)
+  Dado un ensayo enviado
+  Entonces se detectan solo las 13 estructuras C-07 con regex (las 6 sin detector quedan fuera)
+  Y "Structures you used" muestra las detectadas y "Structures you avoided" las de objetivo W1 no detectadas
+  Y no hay LLM ni cambio de prompts/calibración para esta detección
 ```
 - **RN-46 (ADR-041/tutor-ia §5):** la banda de Writing/Speaking de la IA es **definitiva** y no espera confirmación de ningún tutor; se muestra con *"AI evaluation · not an official score"* y *"Low confidence"* si aplica. **Provisional** es el punto de partida/plan hasta la reevaluación de la semana 3 (H-404), no la banda.
+- **Notas H-402 (docs-v0.8.53, task-118; ver `placement.md` §7):** `/app/placement/writing` misma ruta escritura/resultado; PW-1, 25 min con timer servidor (`startedAt`/`deadlineAt`/`remainingMs` en `placement_sessions` block 3 `result`), `?/save`/`?/pause`/`?/submit`/`?/retry-evaluation`; **sin autoenvío** al agotar (aviso `Time's up…`, se puede seguir y enviar); ≥150 palabras para enviar, >180 permitido con aviso; **sin autoevaluación** (no usa Result H-411; solo su motor `writing-evaluation`, 2+3.ª, pending/retry, `llm_transfer`, `Low confidence` calibración o dispersión); **estructuras C1 = 13 C-07 con regex `detect`** (`getContent().c07.detectStructures(text)`; las 6 sin detector —3 cohesión y 3 C1— fuera; sin LLM, sin ampliar `eval-output-v1`/prompt ni recalibrar); usado = detectadas; evitado = de las 13 con `exam_target`/`also_in` W1 no detectadas; sin claves; `None detected.`/`None.`; bloque 3 `in_progress` (no se completa hasta H-403), `completedBlocks=2`; **sin `Block 3 saved.`/H-404**; CTA `Continue to Speaking` → `/app/placement/speaking` (H-403 no implementado); hub sin cambios; sin migración; content amplía validación PW-1 (150–180/25 min/essay/notes/sin claves) sin archivos (validate 80); H-403/H-404/H-613/H-504 fuera.
 
 **H-403 · Bloque 3: Speaking grabado** · M
 Como estudiante, quiero grabar un long turn de 1 minuto y 2 respuestas de Part 4, para que la app estime mi Speaking.
