@@ -1033,7 +1033,7 @@ Escenario: Segundo respondedor (v0.8.31, RN-88)
 
 **H-502 · Planificar antes de escribir** · M
 Como estudiante, quiero elegir la estructura del texto, 2–3 chunks y una estructura C1 que intentaré usar, para escribir con un plan.
-- CU: CU-15b · Spec: `docs/specs/lectura-escritura.md` §4.1 · Pantalla: `WritingPlan` · `ExamTarget`: Writing · Dependencias: C-07
+- CU: CU-15b · Spec: `docs/specs/lectura-escritura.md` §4.1/§4.1.1 (docs-v0.8.61) · Pantalla: `WritingPlan` (`/app/writing/plan`) · `ExamTarget`: Writing · Dependencias: C-07
 ```gherkin
 Escenario: Chunks propuestos del repertorio (v0.8.31)
   Dado un ensayo como género de la semana
@@ -1050,6 +1050,7 @@ Escenario: Saltar el plan
   Cuando abre su revisión semanal
   Entonces ve "Skipped planning 3 times"
 ```
+- **Notas H-502 (docs-v0.8.61, task-150; ver `lectura-escritura.md` §4.1.1):** ruta **`/app/writing/plan`** propia; **H-411/H-402 intactos**; género = `plan.writingGenre` vigente; plantilla de `genres.yaml`; **chunks = marcos C-07 (FunctionFrame)** del repertorio `recognized`/`produced_cued`, `frame.use` efectivo incluye género (`report`/`proposal`→`report_proposal`, mapping de auth/planning; C-07 no cambia) y `register` intersecta `genre.register`, máx **6**, elige **2–3** (IDs = `learnerItemId`); **C1 = C-07 structures** (19) con `register` ∩ registro efectivo de la plantilla (email informal sin inversión; `-informal`→informal, `-formal`→formal, resto `genre.register`; si no hay elegibles, `c1=null`); **`?/save`** idempotente → `savedPlan` (`writing-plan-v1`); **`?/skip`** con confirmación (`confirmed=true`) → `plan=null`, `plan_skipped=true`, `skip_streak` consecutivo; guardar resetea; **3 seguidos → `drafts.skip_streak=3` como señal** (sin outbox/tabla nueva; H-612 la leerá; H-502 no UI; sin `weekly_reviews`); **migración `0028`** `learner.drafts` (`kind='weekly_writing'`, week_start, genre, plan, plan_skipped, skip_streak, text null; unique learner/kind/week); sin LLM; content: valida `genres.yaml` (+1→**81**) y expone `getContent().writingPlan`; chunks vía C-07; sin archivos nuevos; IDs/copys/errores §4.1.1; H-503/H-504/H-612/H-613/H-405 fuera; A/B 404; H-411/H-402/H-108/H-233/H-207/signin intactos; c1/runs reales intactos. Sin ítems/claves/PII.
 
 **H-503 · Producción creativa semanal** · L
 Como estudiante, quiero una consigna semanal de un género C1 sobre una situación de mi libro, con 3–5 chunks obligatorios, para practicar Writing con algo que me importa.

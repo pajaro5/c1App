@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.61` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.55` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.54` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.53` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
@@ -59,6 +60,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.61 (2026-12-26)
+
+**Qué cambió:** **H-502 (task-150)**, contrato de `WritingPlan`, sin código. `lectura-escritura.md` **§4.1.1**, backlog H-502, `estados-y-copy.md` §4: ruta **`/app/writing/plan`** propia (H-411/H-402 intactos); género = `plan.writingGenre`; plantilla de `genres.yaml`; **chunks = marcos C-07 (FunctionFrame)** del repertorio `recognized`/`produced_cued` con `frame.use` efectivo del género (`report`/`proposal`→`report_proposal`, mapping de auth/planning; C-07 sin cambios) y `register` ∩ `genre.register`, máx 6, elegir 2–3 (`learnerItemId`); **C1 = 19 C-07 structures** con `register` ∩ registro efectivo de la plantilla (email informal sin inversión; `-informal`/`-formal`/`genre.register`; si no hay, `c1=null`); `?/save` idempotente → `savedPlan` (`writing-plan-v1`), `?/skip` con confirmación (`confirmed=true`) → `plan=null`, `plan_skipped`, `skip_streak` consecutivo; guardar resetea; **3 seguidos → `drafts.skip_streak=3` como señal** (sin outbox/tabla nueva; H-612 la leerá; H-502 no UI); **migración `0028`** `learner.drafts` (`kind='weekly_writing'`, week_start, genre, plan, plan_skipped, skip_streak, text null, unique learner/kind/week); sin LLM; **content**: valida `genres.yaml` (+1 → `content:validate` **81**) y expone `getContent().writingPlan`; chunks vía C-07, sin archivos nuevos ni cambios C-02/C-04/rúbrica/anclas; IDs/copys/errores en §4.1.1; H-503/H-504/H-612/H-613/H-405 fuera; A/B 404; H-411/H-402/H-108/H-233/H-207/signin intactos; c1/runs reales intactos.
+
+**Qué revisar:** H-502 (auth/ui/qa/content): `lectura-escritura.md` §4.1.1, ruta, chunks=marcos C-07/6, C1 por registro, `drafts`/0028, skip/3 seguidos (`skip_streak=3`, sin outbox), content validate→81/API, IDs/copys; sin H-503/H-504/H-612.
 
 ## docs-v0.8.55 (2026-12-25)
 
