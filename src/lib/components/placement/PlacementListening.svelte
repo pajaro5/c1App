@@ -328,12 +328,15 @@
     const blobUrl = dataAudioUrlToBlobUrl(url);
     if (!blobUrl) return;
     reviewAudioBlobUrls.set(item.id, blobUrl);
+    audioError = null;
     const speed = reviewSpeed(item.id);
     player.src = blobUrl;
     player.playbackRate = speed;
     playingReviewId = item.id;
     void player.play().catch(() => {
       playingReviewId = null;
+      audioError = c.errors.audioGeneric;
+      focusById('listening-audio-error');
     });
     player.onended = () => {
       playingReviewId = null;
@@ -390,6 +393,12 @@
         {#if errorText}
           <div id="listening-error" role="alert" tabindex="-1" class="listening__error">
             <Alert tone="error">{errorText}</Alert>
+          </div>
+        {/if}
+
+        {#if audioError}
+          <div id="listening-audio-error" role="alert" tabindex="-1" class="listening__error">
+            <Alert tone="error">{audioError}</Alert>
           </div>
         {/if}
 
