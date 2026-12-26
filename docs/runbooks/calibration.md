@@ -164,6 +164,7 @@ Para correrla en local (gitignored), `--external-dir=<carpeta>` con uno de:
     `purpose='external_reference'` en `renderPrompt`; las evaluaciones internas (H-411, H-402,
     H-307, calibración interna) no pasan esos campos y quedan intactas. No cambia el prompt
     `writing-eval-v1` ni su versión, la rúbrica, las anclas ni el endurecimiento del evaluador.
+  - **Validación previa (fail-fast, H-410 bis):** `externalDir` se valida **antes** de evaluar las 24 anclas internas de §6.1: top-level (combo vigente), `report.json` o `manifest.json` completo, campos/`genre`/`taskText`/`bands` por muestra, `taskText` >2000, géneros desconocidos, todas las muestras omitidas, etc. Cualquier `externalDir` inválido → **`external_invalid` (exit 2) con 0 llamadas al LLM (0 internas y 0 externas), 0 filas en `ai.usage_ledger`, 0 `calibration_runs` y 0 escrituras en BD**. Solo si es válido se ejecuta §6.1 y, en su caso, las muestras externas evaluables (las omitidas nunca se envían). Un `report.json` válido no añade llamadas externas.
   - **Compatibilidad y estado:** `report.json` no cambia (sin textos/consigna; sigue valiendo). El
     `externalReference` de content sin `--external-dir` sigue `present=true, current=false,
     currentPassing=false` (check Claude/writing-v1); H-410 bis no lo altera. En un run local,
