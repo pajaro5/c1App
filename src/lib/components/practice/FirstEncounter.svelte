@@ -2,9 +2,11 @@
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick } from 'svelte';
   import { SvelteDate } from 'svelte/reactivity';
+  import { resolve } from '$app/paths';
   import Alert from '$lib/components/ui/Alert.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import ExamTag from '$lib/components/ui/ExamTag.svelte';
+  import Link from '$lib/components/ui/Link.svelte';
   import TextField from '$lib/components/ui/TextField.svelte';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage } from '$lib/i18n';
@@ -104,6 +106,35 @@
     return { pendingFor: typeof raw === 'string' ? raw : null };
   }
 
+  /** H-307 · feedback de la frase propia que devuelve `?/first-encounter`. */
+  function sentenceFeedbackResult(data: unknown): SentenceFeedback | null {
+    if (!data || typeof data !== 'object') return null;
+    const raw = (data as { sentenceFeedback?: unknown }).sentenceFeedback;
+    if (!raw || typeof raw !== 'object') return null;
+    const entry = raw as Record<string, unknown>;
+    const status = entry.status;
+    if (status !== 'result' && status !== 'fallback' && status !== 'consent') return null;
+    const sentence =
+      typeof entry.sentence === 'string' && entry.sentence.length > 0
+        ? entry.sentence
+        : ownSentence.trim();
+    if (status === 'fallback' || status === 'consent') {
+      return { status, sentence };
+    }
+    const verdict =
+      entry.verdict === 'correct' || entry.verdict === 'minor' || entry.verdict === 'incorrect'
+        ? entry.verdict
+        : 'incorrect';
+    return {
+      status: 'result',
+      sentence,
+      verdict,
+      explanation: typeof entry.explanation === 'string' ? entry.explanation : '',
+      example: typeof entry.example === 'string' ? entry.example : null,
+      reported: entry.reported === true
+    };
+  }
+
   /** Fecha local YYYY-MM-DD a `offset` días (para distinguir mañana/otro día). */
   function localDay(offset: number): string {
     const date = new SvelteDate();
@@ -190,6 +221,21 @@
   let submitPending = $state(false);
   let reportOpen = $state(false);
   let reportPending = $state(false);
+  // H-307 · corrección de la frase propia (veredicto/fallback/consentimiento)
+  // y reporte de la corrección. Se conserva la frase tal cual; nunca se pinta
+  // una frase reescrita/corregida (ADR-016).
+  type SentenceFeedback = {
+    status: 'result' | 'fallback' | 'consent';
+    sentence: string;
+    verdict?: 'correct' | 'minor' | 'incorrect';
+    explanation?: string;
+    example?: string | null;
+    reported?: boolean;
+  };
+  let localFeedback = $state<SentenceFeedback | null>(null);
+  let sfReportOpen = $state(false);
+  let sfReportPending = $state(false);
+  let sfReportError = $state<string | null>(null);
   let moreOpen = $state(false);
   let attemptId = $state('');
   let errorSource = $state<'check' | 'report'>('check');
@@ -210,6 +256,14 @@
     }
   });
 
+  // H-307 · foco al estado de comprobación (la tarjeta cambia de Now you a
+  // sentence_feedback; el foco no debe perderse con el botón que desaparece).
+  $effect(() => {
+    if (checking) {
+      void tick().then(() => document.getElementById('encounter-sentence-feedback')?.focus());
+    }
+  });
+
   // H-304 · al reportar una ficha AI de captura, la misma ruta re-sirve el
   // ítem como mínima `reported`: SvelteKit reutiliza el componente. Si la
   // ficha deja de ser reportable (o cambia), se cierra el confirm para que no
@@ -218,6 +272,35 @@
   $effect(() => {
     if (!canReport && reportOpen) reportOpen = false;
   });
+
+  // H-307 · mientras el servidor comprueba la frase propia (hasta 15 s), la
+  // tarjeta muestra `checking`; la frase se conserva tal cual.
+  const checking = $derived(
+    submitPending && localFeedback === null && !localPending && ownSentence.trim().length > 0
+  );
+  const feedbackState = $derived.by<'checking' | 'result' | 'fallback' | 'consent' | 'reported' | null>(
+    () => {
+      if (!localFeedback) return checking ? 'checking' : null;
+      if (localFeedback.status === 'result') return localFeedback.reported ? 'reported' : 'result';
+      return localFeedback.status;
+    }
+  );
+  const feedbackSentence = $derived(localFeedback?.sentence ?? (checking ? ownSentence : ''));
+  const feedbackVerdict = $derived(
+    localFeedback?.status === 'result' ? (localFeedback.verdict ?? 'incorrect') : null
+  );
+  const verdictText = $derived.by(() => {
+    if (feedbackVerdict === 'correct') return fe.sentenceFeedback.verdicts.correct;
+    if (feedbackVerdict === 'minor') return fe.sentenceFeedback.verdicts.minor;
+    if (feedbackVerdict === 'incorrect') return fe.sentenceFeedback.verdicts.incorrect;
+    return '';
+  });
+  const feedbackExample = $derived(
+    localFeedback?.status === 'result' && typeof localFeedback.example === 'string'
+      ? localFeedback.example.trim()
+      : ''
+  );
+  const feedbackReported = $derived(localFeedback?.reported === true);
 
   const revealed = $derived(attempts >= 2);
   const showAttempt = $derived(!revealed);
@@ -235,6 +318,9 @@
     if (!errorCode || submitPending || reportPending) return null;
     if (acknowledgedError === errorCode) return null;
     if (errorSource === 'report') return fe.errors.report;
+    if (errorCode === 'invalid_sentence' || errorCode === 'too_long') {
+      return fe.sentenceFeedback.tooLong;
+    }
     if (errorCode === 'invalid_state' || errorCode === 'not_practicable') return fe.errors.changed;
     return fe.errors.invalid;
   });
@@ -326,8 +412,28 @@
     });
   }
 
+  function openSfReport() {
+    sfReportError = null;
+    sfReportOpen = true;
+    void tick().then(() => {
+      document.getElementById('sentence-feedback-report-cancel')?.focus();
+    });
+  }
+
+  function cancelSfReport() {
+    if (!sfReportOpen) return;
+    sfReportOpen = false;
+    void tick().then(() => {
+      document.getElementById('sentence-feedback-report')?.focus();
+    });
+  }
+
   function handleKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape' && reportOpen) {
+    if (event.key !== 'Escape') return;
+    if (sfReportOpen) {
+      event.preventDefault();
+      cancelSfReport();
+    } else if (reportOpen) {
       event.preventDefault();
       cancelReport();
     }
@@ -405,6 +511,13 @@
           if (!outcome.ok) {
             clientError = fe.errors.invalid;
             focusAnswer();
+          } else if (ownSentence.trim().length > 0) {
+            // H-307 · sin red no hay IA: la frase se guarda en la cola offline y
+            // se muestra el aviso con Continue (sin reintento posterior).
+            localFeedback = { status: 'fallback', sentence: ownSentence };
+            void tick().then(() => {
+              document.getElementById('encounter-sentence-feedback')?.focus();
+            });
           } else {
             focusNext(previousCardId);
           }
@@ -422,16 +535,29 @@
       try {
         if (result.type === 'failure') {
           await update({ reset: false });
+        } else if (result.type === 'error') {
+          // El envío falló antes de guardar: error H-304 y se conserva el texto
+          // (el fallback solo aplica si la frase ya quedó guardada y falla la IA).
+          clientError = fe.errors.invalid;
+          focusAnswer();
         } else {
-          const pendingResultData =
-            result.type === 'success'
-              ? pendingResult((result as { data?: unknown }).data)
-              : null;
+          const data = (result as { data?: unknown }).data;
+          const pendingResultData = pendingResult(data);
+          const feedback = pendingResultData ? null : sentenceFeedbackResult(data);
           if (pendingResultData) {
             // RN-01 lleno: no se recarga la práctica (el load ya pasa a la
             // siguiente actividad); se pinta el aviso y se enfoca.
             localPending = true;
             localPendingFor = pendingResultData.pendingFor;
+          } else if (feedback) {
+            // H-307 · la frase ya está guardada; la tarjeta pasa al estado
+            // `sentence_feedback` sin recargar el load (no se repite la llamada).
+            localFeedback = feedback;
+            sfReportOpen = false;
+            sfReportError = null;
+            void tick().then(() => {
+              document.getElementById('encounter-sentence-feedback')?.focus();
+            });
           } else {
             await update();
             focusNext(previousCardId);
@@ -444,7 +570,7 @@
   };
 
   const submitReport: SubmitFunction = ({ cancel, formData }) => {
-    if (reportPending || submitPending) {
+    if (reportPending || submitPending || sfReportPending) {
       cancel();
       return;
     }
@@ -475,8 +601,43 @@
     };
   };
 
+  // H-307 · `?/report-sentence-feedback` (attemptId) → `{ok:true,reported:true}`;
+  // sin redirect: la tarjeta pasa a `reported` conservando veredicto/explicación.
+  const submitSfReport: SubmitFunction = ({ cancel, formData }) => {
+    if (sfReportPending || submitPending || reportPending) {
+      cancel();
+      return;
+    }
+    sfReportError = null;
+    sfReportPending = true;
+    if (!attemptId) attemptId = crypto.randomUUID();
+    formData.set('attemptId', attemptId);
+    return async ({ result }) => {
+      try {
+        if (result.type === 'success') {
+          if (localFeedback && localFeedback.status === 'result') {
+            localFeedback = { ...localFeedback, reported: true };
+          }
+          sfReportOpen = false;
+          void tick().then(() => {
+            document.getElementById('sentence-feedback-reported')?.focus();
+          });
+        } else {
+          sfReportError = fe.sentenceFeedback.reportError;
+          sfReportOpen = false;
+          void tick().then(() => {
+            document.getElementById('sentence-feedback-report-error')?.focus();
+          });
+        }
+      } finally {
+        sfReportPending = false;
+      }
+    };
+  };
+
   const encounterForm = enhancedForm(submitEncounter);
   const reportForm = enhancedForm(submitReport);
+  const sfReportForm = enhancedForm(submitSfReport);
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
@@ -735,6 +896,190 @@
         {fe.continue}
       </Button>
     </section>
+  {:else if feedbackState}
+    <section
+      class="first-encounter__sentence-feedback"
+      id="encounter-sentence-feedback"
+      data-state={feedbackState}
+      data-verdict={feedbackVerdict ?? undefined}
+      data-reported={feedbackReported ? 'true' : 'false'}
+      tabindex="-1"
+      aria-labelledby="sentence-feedback-title"
+    >
+      <h2 class="first-encounter__h2" id="sentence-feedback-title">
+        {fe.sentenceFeedback.yourSentence}
+      </h2>
+      <p class="first-encounter__sf-sentence" id="sentence-feedback-sentence">
+        {feedbackSentence}
+      </p>
+
+      {#if feedbackState === 'checking'}
+        <p
+          class="first-encounter__sf-loading"
+          id="sentence-feedback-loading"
+          role="status"
+          aria-live="polite"
+        >
+          {fe.sentenceFeedback.checking}
+        </p>
+      {:else if localFeedback}
+        {#if feedbackState === 'result' || feedbackState === 'reported'}
+          <div
+            class={[
+              'first-encounter__sf-verdict',
+              feedbackVerdict === 'correct' ? 'first-encounter__sf-verdict--correct' : '',
+              feedbackVerdict === 'minor' ? 'first-encounter__sf-verdict--minor' : '',
+              feedbackVerdict === 'incorrect' ? 'first-encounter__sf-verdict--incorrect' : ''
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            id="sentence-feedback-verdict"
+            data-verdict={feedbackVerdict}
+            role="status"
+          >
+            <span class="first-encounter__sf-verdict-icon" aria-hidden="true">
+              {#if feedbackVerdict === 'correct'}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8 12.5l2.7 2.7L16 9.5" />
+                </svg>
+              {:else if feedbackVerdict === 'minor'}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7.5v5.5" />
+                  <path d="M12 16.2h.01" />
+                </svg>
+              {:else}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9 9l6 6M15 9l-6 6" />
+                </svg>
+              {/if}
+            </span>
+            <span class="first-encounter__sf-verdict-text">{verdictText}</span>
+          </div>
+
+          <p class="first-encounter__sf-explanation" id="sentence-feedback-explanation">
+            {localFeedback.explanation}
+          </p>
+
+          {#if feedbackExample}
+            <p class="first-encounter__sf-example" id="sentence-feedback-example">
+              <span class="first-encounter__sf-example-label">
+                {fe.sentenceFeedback.exampleLabel}:
+              </span>
+              {feedbackExample}
+            </p>
+          {/if}
+
+          {#if sfReportError}
+            <div
+              class="first-encounter__sf-report-error"
+              id="sentence-feedback-report-error"
+              role="alert"
+              tabindex="-1"
+            >
+              <Alert tone="error">{sfReportError}</Alert>
+            </div>
+          {/if}
+
+          {#if feedbackReported}
+            <p
+              class="first-encounter__sf-reported"
+              id="sentence-feedback-reported"
+              role="status"
+              tabindex="-1"
+            >
+              {fe.sentenceFeedback.reported}
+            </p>
+          {:else if !sfReportOpen}
+            <div class="first-encounter__sf-report-row">
+              <Button
+                id="sentence-feedback-report"
+                type="button"
+                variant="ghost"
+                aria-expanded="false"
+                aria-controls="sentence-feedback-report-confirm"
+                onclick={openSfReport}
+              >
+                {fe.sentenceFeedback.report}
+              </Button>
+            </div>
+          {/if}
+
+          {#if sfReportOpen && !feedbackReported}
+            <div
+              class="first-encounter__sf-report-confirm"
+              id="sentence-feedback-report-confirm"
+              role="group"
+              aria-labelledby="sentence-feedback-report-title"
+            >
+              <h3 class="first-encounter__sf-report-title" id="sentence-feedback-report-title">
+                {fe.sentenceFeedback.reportTitle}
+              </h3>
+              <p class="first-encounter__sf-report-text">{fe.sentenceFeedback.reportText}</p>
+              <form
+                class="first-encounter__sf-report-form"
+                id="sentence-feedback-report-form"
+                method="POST"
+                action="?/report-sentence-feedback"
+                {@attach sfReportForm}
+                novalidate
+              >
+                <input type="hidden" name="attemptId" value={attemptId} />
+                <div class="first-encounter__sf-report-actions">
+                  <Button
+                    id="sentence-feedback-report-cancel"
+                    type="button"
+                    variant="secondary"
+                    disabled={sfReportPending}
+                    onclick={cancelSfReport}
+                  >
+                    {fe.sentenceFeedback.reportCancel}
+                  </Button>
+                  <Button
+                    id="sentence-feedback-report-submit"
+                    type="submit"
+                    variant="secondary"
+                    loading={sfReportPending}
+                  >
+                    {fe.sentenceFeedback.reportSubmit}
+                  </Button>
+                </div>
+              </form>
+            </div>
+          {/if}
+        {:else if feedbackState === 'fallback'}
+          <p
+            class="first-encounter__sf-fallback"
+            id="sentence-feedback-fallback"
+            role="status"
+            aria-live="polite"
+          >
+            {fe.sentenceFeedback.fallback}
+          </p>
+        {:else if feedbackState === 'consent'}
+          <div class="first-encounter__sf-consent" id="sentence-feedback-consent" role="status">
+            <p class="first-encounter__sf-consent-text">{fe.sentenceFeedback.consent}</p>
+            <p class="first-encounter__sf-consent-link">
+              <Link href={resolve('/account')} standalone>
+                {fe.sentenceFeedback.accountLink}
+              </Link>
+            </p>
+          </div>
+        {/if}
+
+        <div class="first-encounter__sf-actions">
+          <Link
+            id="encounter-sentence-feedback-continue"
+            href={resolve('/app/practice')}
+            standalone
+          >
+            {fe.continue}
+          </Link>
+        </div>
+      {/if}
+    </section>
   {:else}
   <section class="first-encounter__now" id="now-you" aria-labelledby="now-you-title">
     <h2 class="first-encounter__h2" id="now-you-title">{fe.nowYouTitle}</h2>
@@ -804,7 +1149,7 @@
         label={fe.ownSentenceLabel}
         hint={fe.ownSentenceHint}
         bind:value={ownSentence}
-        maxlength={280}
+        maxlength={300}
         autocomplete="off"
       />
 
@@ -1134,5 +1479,210 @@
 
   .first-encounter__report-actions :global(.button) {
     flex: 1 1 auto;
+  }
+
+  /* H-307 · corrección de la frase propia (estado `sentence_feedback`). */
+  .first-encounter__sentence-feedback {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-alt);
+  }
+
+  .first-encounter__sentence-feedback:focus-visible,
+  .first-encounter__sf-reported:focus-visible,
+  .first-encounter__sf-report-error:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-sm);
+  }
+
+  .first-encounter__sf-sentence {
+    margin: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__sf-loading {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+  }
+
+  .first-encounter__sf-verdict {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-inline-start: var(--border-width-accent) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__sf-verdict--correct {
+    border-inline-start-color: var(--color-success);
+    color: var(--color-success);
+  }
+
+  .first-encounter__sf-verdict--minor {
+    border-inline-start-color: var(--color-primary);
+    color: var(--color-primary-strong);
+  }
+
+  .first-encounter__sf-verdict--incorrect {
+    border-inline-start-color: var(--color-danger);
+    color: var(--color-danger);
+  }
+
+  .first-encounter__sf-verdict-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .first-encounter__sf-verdict-text {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__sf-explanation {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__sf-example {
+    margin: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__sf-example-label {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .first-encounter__sf-fallback {
+    margin: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-inline-start: var(--border-width-accent) solid var(--color-primary);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__sf-consent {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+  }
+
+  .first-encounter__sf-consent-text,
+  .first-encounter__sf-consent-link {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__sf-report-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .first-encounter__sf-report-error :global(.alert) {
+    margin: 0;
+  }
+
+  .first-encounter__sf-reported {
+    margin: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-inline-start: var(--border-width-accent) solid var(--color-success);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__sf-report-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+  }
+
+  .first-encounter__sf-report-title {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__sf-report-text {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__sf-report-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .first-encounter__sf-report-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .first-encounter__sf-report-actions :global(.button) {
+    flex: 1 1 auto;
+  }
+
+  .first-encounter__sf-actions {
+    display: flex;
+    flex-wrap: wrap;
   }
 </style>

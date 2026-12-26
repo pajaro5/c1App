@@ -131,7 +131,7 @@ práctica en `helpers/practice-db.ts`.
    `content/guided-tasks/guided-tasks.yaml`, `content/practice/phave-practice.yaml`)
    se leen del repo; C-08 (`content/phave/encounters/band-*.yaml`) se valida en
    el repo y se importa a `content.encounter_cards` para la app.
-   `pnpm content:validate` valida **80** archivos (27 de R1/R2/C-07 + **50 de
+   `pnpm content:validate` valida **81** archivos (27 de R1/R2/C-07 + **50 de
    H-410**: 40 anclas C-04 Writing/Speaking, `writing/tasks.yaml`,
    `external-references.yaml`, `external-check-2026-12-23.yaml`, 3 rúbricas, 2
    prompts de evaluación, `scoring/conversion-v1.yaml` y

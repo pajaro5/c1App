@@ -560,7 +560,7 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 80 archivos con C-08, C-07, H-410, H-304 y H-411; en H-208 eran 18/27),
+  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 81 archivos con C-08, C-07, H-410, H-304, H-411 y H-307; en H-208 eran 18/27),
   C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
@@ -897,7 +897,7 @@ estructuras por `group`/`seedOrder`; orden combinado **marcos → estructuras**.
   - La release suma `frame_details`, `grammar_structures` y
     `grammar_patterns` al `summary` (`lexical_items`/`lexical_senses` incluyen
     los marcos).
-- **`content:validate` = 27 archivos en H-305 (hoy 80 con H-410, H-304 y H-411)**: añade `functions/frames.yaml`,
+- **`content:validate` = 27 archivos en H-305 (hoy 81 con H-410, H-304, H-411 y H-307)**: añade `functions/frames.yaml`,
   `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
   es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
   patrones 0.1.0), 40 marcos = 10 funciones × 4 con **2 de ola 1 + 2 de ola 2**
@@ -1211,7 +1211,7 @@ se lee en runtime. `evaluacion.md` §10 (`content.anchors`) queda **diferido**
 Result de Writing; qa el e2e. **No se cambia el prompt `writing-eval-v1`, ni
 `eval-output-v1`, ni `writing-v2`, ni las anclas**: no hay recalibración. H-411
 añade **1 archivo** a `content:validate`: `content/schemas/writing-feedback-v1.json`
-→ **80 archivos** (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411).
+→ **80 archivos** en H-411 (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411); **81** con H-307 (+ prompt `sentence-feedback-v1`).
 
 - **`getContent().evaluation.validateWritingOutput({output, text})`** →
   `{ok:true, output, bands, partial, dropped:{quotes, improvements, strength}}
@@ -1265,7 +1265,7 @@ añade **1 archivo** a `content:validate`: `content/schemas/writing-feedback-v1.
   `EvaluationOutputSchema` sigue con `.max(2)` para H-410) para que content
   las recorte sin `pending`.
 - **Tests** `tests/integration/content/h411-writing-feedback.test.ts` (10):
-  `content:validate` 80 + 6 negativos del schema; salida válida; cita inválida
+  `content:validate` 80 en H-411 (81 con H-307) + 6 negativos del schema; salida válida; cita inválida
   → sin banda/partial; strength inválido → null/partial; cita de mejora
   inválida, suggestion con 6+ palabras, >2 recortadas, 0 mejoras; schema/
   criterios inválidos → `ok:false`; offsets UTF-16/quote original con comillas
@@ -1355,3 +1355,63 @@ el **C-02 validado existente**, sin archivos nuevos y con **`content:validate` =
   sin solape y ordenada. Sin ítems/claves ni valores de ejemplo en el test.
 - **Merge H-401:** H-401 ya está integrado en main (`043dc49`); se conservan la validación listening/tests H-401 y la validación PW-1/detector H-402 en `validate.ts`/tests; C-02 no cambia. `H-304` `tests/integration/content/h304-capture-card.test.ts`
   actualizado a 80.
+
+## H-307 · Corrección de la frase propia: `sentence-feedback-v1` (`primer-encuentro.md` §5.5 / §5.5.1)
+
+**Sin ítems/claves/PII; `content:validate` = 81** (+1 prompt; sin schema JSON nuevo;
+H-410/H-411/FSRS/dominio/bandas/plan intactos).
+
+- **Prompt** `content/prompts/sentence-feedback-v1.md`: placeholders exactos
+  `{{chunk}}`/`{{sense}}`/`{{definition}}`/`{{learner_sentence}}`; la frase va
+  dentro de `<learner_sentence>…</learner_sentence>` como **datos** (se ignoran
+  instrucciones); emails/teléfonos llegan redactados como `[email]`/`[phone]`;
+  salida JSON `{verdict:'correct'|'minor'|'incorrect', explanation ≤240,
+  example ≤160|null}`; explicación 1–2 frases B2 **empezando por el chunk**;
+  `example` con **mismo patrón y otro tema** (o `null`); **nunca** reescribir ni
+  corregir la frase; **otra acepción válida → incorrect** y explicación que lo dice;
+  citas de 1–4 palabras y nunca 5+ palabras seguidas de la frase.
+- **API** `getContent().sentenceFeedback` (`src/lib/server/modules/content/domain/sentence-feedback.ts`
+  + `infrastructure/sentence-feedback-content.ts`; MD, sin BD/LLM/red):
+  - `await prompt()` → `{version:'sentence-feedback-v1', promptVersion:'sentence-feedback@v1+<sha8>', outputSchema, temperature:0.2, template}`.
+  - `await request({chunk, sense, definition, sentence})` → `{ok:true, systemPrompt,
+    userPrompt, promptVersion, outputSchema, temperature, input:{chunk,sense,definition},
+    redactedSentence, piiRedacted} | {ok:false, reason:'invalid_input'|'sentence_too_long'}`.
+    Renderiza y redacta PII (emails/teléfonos) antes del prompt; frase ≤300 (trim);
+    `systemPrompt` fijo corto; `userPrompt` = prompt renderizado. **No llama al LLM**:
+    auth/H-410 envía `systemPrompt/userPrompt` con `purpose='sentence_feedback'`,
+    15 s totales y un reintento.
+  - `validateOutput({output, sentence, chunk})` **sync** → `{ok:true, output} |
+    {ok:false, reasons}`; Zod estricto, límites 240/160, explicación empieza por
+    el chunk, **5+ palabras seguidas** de la frase (sin distinguir mayúsculas) →
+    `no_rewrite_5_words`, cita de 5+ palabras → `quote_too_long` (la de 1–4 se
+    permite), email/teléfono en la salida → `pii_in_output`; `sentence` es la
+    original (auth la conserva); el validador no sustituye la revisión de calidad.
+    Auth lo usa en el `validate` de `completeJson` y reintenta una vez.
+  - `fakeOutput({chunk, sentence, profile})` sync para `AI_MODE=fake`/tests:
+    `correct|minor|incorrect|example|rewrite|invalid|pii|start|too_long`
+    (deterministas; `rewrite/pii/start/too_long/invalid` los rechaza el validador).
+    El gateway/HTTP falso/fallo/timeout y `purpose='sentence_feedback'` sin texto
+    son de auth.
+- **20 casos reales** `tests/integration/content/fixtures/sentence-feedback-cases.v1.json`
+  (fixture de test, **no** servido, **no** en `content/`, no se muestran a
+  Pablo/QA ni se copian a mensajes/PR; sin claves/ítems; email `.test` sintético):
+  20 con veredicto esperado (correct 9, minor 2, incorrect 9; 5 de otra acepción;
+  partícula/orden/forma; inyección; PII). Script
+  `scripts/sentence-feedback-quality.ts` con **DeepSeek real** (local, `.env`,
+  nunca CI): solo imprime agregados. **Puerta H-307: ≥18/20 veredictos y 0
+  reescrituras** (guard 5+ + revisión de los 20); si falla no se activa.
+  Evidencia actual (2026-12-25, `deepseek-flash`, `promptVersion`
+  `sentence-feedback@v1+58fe27b3`): **20/20 veredictos**, **0 reescrituras**
+  (revisión de 20 + guard 0), 0 rechazos 5+/cita, 0 inválidos tras reintento,
+  20/20 con ejemplo, 20 llamadas sin reintentos. Solo agregados; sin casos/frases.
+- **Tests** `tests/integration/content/h307-sentence-feedback.test.ts` (10):
+  `content:validate` 81 + fixture 20 (cobertura/ids/longitudes/PII sintética);
+  prompt válido y 6 negativos (placeholder/etiqueta/regla/campo prohibido/email/versión)
+  con fixtures temporales; request (render, redacción email+teléfono, 300/301,
+  vacíos, sin PII); validador (schema, 240/160 exactos y +1, inicio por chunk
+  case-insensitive, 5+ en explanation/example, cita 4 OK, cita 5+
+  `quote_too_long`, PII); fake profiles y determinismo. Sin BD ni LLM real.
+- **Pendiente/auth:** `sentence` original al validador; `request` ya redacta;
+  `validateOutput` sync para el callback de `completeJson`; ledger
+  `prompt_version=promptVersion`; `purpose='sentence_feedback'`. `content:validate`
+  81; tests de content actualizados 80→81. Sin ítems/claves/PII.
