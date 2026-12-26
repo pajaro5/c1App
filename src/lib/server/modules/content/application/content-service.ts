@@ -14,6 +14,9 @@ import type {
 	C07StructureCatalogEntry,
 	C07StructureRecord,
 	C1StructureSource,
+	WritingPlanDirectory,
+	WritingPlanGenre,
+	WritingPlanSource,
 	CaptureChannel,
 	CaptureCardContentSource,
 	CaptureCardDirectory,
@@ -156,6 +159,8 @@ export interface ContentServiceDeps {
 	referenceSource: ReferenceSource;
 	/** H-402: estructuras C-07 (YAML) para `c07.detectStructures`. */
 	c1Structures: C1StructureSource;
+	/** H-502: géneros/plantillas de `content/writing/genres.yaml`. */
+	writingPlanSource: WritingPlanSource;
 	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
 	evaluationSource: EvaluationContentSource;
 	/** H-304: prompt/schema de la ficha de captura generada (`capture-card-v1`). */
@@ -194,6 +199,8 @@ export interface ContentService {
 	evaluation: EvaluationDirectory;
 	/** H-305: C-07 (catálogo, detección de marcos en el pasaje y turno de reconocimiento). */
 	c07: C07Directory;
+	/** H-502: géneros/plantillas/paragraphs de `content/writing/genres.yaml`. */
+	writingPlan: WritingPlanDirectory;
 }
 
 export type {
@@ -359,6 +366,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		legalSource,
 		referenceSource,
 		c1Structures,
+		writingPlanSource,
 		evaluationSource,
 		captureCardSource,
 		chunkProposer,
@@ -1727,6 +1735,10 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}
 	};
 
-	return { releases, phave, encounters, notifications, reading, legal, captures, captureCards, c07, evaluation };
+	const writingPlan: WritingPlanDirectory = {
+		genres: (): Promise<WritingPlanGenre[]> => writingPlanSource.genres()
+	};
+
+	return { releases, phave, encounters, notifications, reading, legal, captures, captureCards, c07, evaluation, writingPlan };
 
 }

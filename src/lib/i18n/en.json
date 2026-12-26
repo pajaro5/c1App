@@ -457,6 +457,35 @@
       "status": "Reported"
     }
   },
+  "writingPlan": {
+    "pageTitle": "Plan your writing · C1 Advanced",
+    "title": "Plan your writing",
+    "genre": "Genre: {genre}",
+    "chooseStructure": "Choose a structure",
+    "paragraphsLabel": "Your paragraphs",
+    "chooseChunks": "Choose 2 or 3 chunks",
+    "chunkCount": "{n} of {min}–{max} chunks",
+    "notEnoughChunks": "Not enough chunks to plan with yet.",
+    "chooseC1": "Choose one C1 structure",
+    "noC1": "No C1 structure fits this register.",
+    "save": "Save plan",
+    "saved": "Plan saved.",
+    "skip": "Skip planning",
+    "skipQuestion": "Skip the plan for this week? You can plan next time.",
+    "skipConfirm": "Skip planning",
+    "cancel": "Cancel",
+    "back": "Back to Today",
+    "frame": "Frame",
+    "function": "Function",
+    "register": "Register",
+    "errors": {
+      "structure": "Choose a structure.",
+      "chunks": "Choose 2 or 3 chunks.",
+      "c1": "Choose one C1 structure.",
+      "save": "We couldn't save your plan. Try again.",
+      "skip": "We couldn't skip the plan. Try again."
+    }
+  },
   "placement": {
     "start": {
       "welcome": "Welcome",

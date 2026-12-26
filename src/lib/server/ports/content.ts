@@ -32,6 +32,7 @@ import type {
 import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
 import type { FrameFunction, StructureGroup } from '../modules/content/domain/c07';
+import type { WritingPlanGenre } from '../modules/content/domain/writing-plan';
 import type {
 	C1StructureDefinition,
 	C1StructuresResult
@@ -49,6 +50,14 @@ import type {
 	MinimalCaptureCardSeed,
 	MinimalCardReason
 } from '../modules/content/domain/capture-card';
+
+export type {
+	WritingPlanDirectory,
+	WritingPlanGenre,
+	WritingPlanParagraph,
+	WritingPlanRegister,
+	WritingPlanTemplate
+} from '../modules/content/domain/writing-plan';
 
 export type {
 	LowConfidenceSource,
@@ -1118,6 +1127,11 @@ export interface C07RecognitionItem {
 /** H-402: fuente YAML de C-07 para la detección determinista de estructuras. */
 export interface C1StructureSource {
 	list(): Promise<C1StructureDefinition[]>;
+}
+
+/** H-502: fuente de géneros/plantillas de Writing (`content/writing/genres.yaml`). */
+export interface WritingPlanSource {
+	genres(): Promise<WritingPlanGenre[]>;
 }
 
 /** API C-07 de content para la app (auth/planning/activities). */
