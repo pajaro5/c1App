@@ -22,7 +22,7 @@ words: 250
 origin: synthetic
 bands:
   content: 5
-  communicative_achievement: 4
+  communicative_achievement: 5
   organisation: 4
   language: 4
 justification:
@@ -33,6 +33,7 @@ justification:
 grading_runs:            # las dos pasadas con writing-v1
   - {content: 5, communicative_achievement: 5, organisation: 4, language: 4}
   - {content: 5, communicative_achievement: 4, organisation: 4, language: 4}
+# 2026-12-25: tercera lectura de Claude, sin ver las notas (CA, Organisation, Language: mediana de 3; Content: regla nueva).
 regrades:
   - criterion: content
     rubric: writing-v2
@@ -40,6 +41,12 @@ regrades:
     previous_rubric: writing-v1
     previous_band: 5
     previous_justification: "Importance, the council's reasons and alternatives are fully dealt with."
+  - criterion: communicative_achievement
+    rubric: writing-v2
+    band: 5
+    previous_rubric: writing-v1
+    previous_band: 4
+    previous_justification: "Firm, suitable tone, with a final appeal to readers of the newspaper."
 rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai

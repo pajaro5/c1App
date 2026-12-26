@@ -127,6 +127,12 @@ function copyValidatedContent(): string {
 			path.join(dir, 'placement', entry)
 		);
 	}
+	// H-401: el validador de listening comprueba que el audio C-02 existe.
+	fs.cpSync(
+		path.join(CONTENT_DIR, 'placement', 'audio'),
+		path.join(dir, 'placement', 'audio'),
+		{ recursive: true }
+	);
 	// H-305: C-07 (marcos, estructuras y patrones).
 	fs.mkdirSync(path.join(dir, 'functions'), { recursive: true });
 	fs.mkdirSync(path.join(dir, 'grammar'), { recursive: true });

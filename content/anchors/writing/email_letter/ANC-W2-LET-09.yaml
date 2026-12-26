@@ -21,10 +21,10 @@ text: |
 words: 143
 origin: synthetic
 bands:
-  content: 3
+  content: 4
   communicative_achievement: 1
   organisation: 2
-  language: 1
+  language: 2
 justification:
   content: "The points are touched on, but useful parts are too brief and the recommendation is unclear."
   communicative_achievement: "\"Hi Ms Harper\" and \"It was ok\" do not suit feedback to a director."
@@ -33,13 +33,20 @@ justification:
 grading_runs:            # las dos pasadas con writing-v1
   - {content: 2, communicative_achievement: 1, organisation: 2, language: 2}
   - {content: 2, communicative_achievement: 1, organisation: 2, language: 1}
+# 2026-12-25: tercera lectura de Claude, sin ver las notas (CA, Organisation, Language: mediana de 3; Content: regla nueva).
 regrades:
   - criterion: content
     rubric: writing-v2
-    band: 3
+    band: 4
     previous_rubric: writing-v1
     previous_band: 2
     previous_justification: "Very short; points are touched on and the recommendation is unclear: \"I don't know if I recommend it\"."
+  - criterion: language
+    rubric: writing-v2
+    band: 2
+    previous_rubric: writing-v1
+    previous_band: 1
+    previous_justification: "Limited range and basic errors: \"the teacher know a lot\", \"difficult for understand\"."
 rubric: writing-v2
 graded_by: claude-opus-5-6
 grader_type: ai

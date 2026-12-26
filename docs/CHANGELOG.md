@@ -1,4 +1,4 @@
-# CHANGELOG de la documentación
+﻿# CHANGELOG de la documentación
 
 Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que releer todo. Lo más reciente va arriba. Cada entrada corresponde a un tag de git.
 
@@ -63,6 +63,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 **Qué cambió:** **H-402 (task-118)**, contrato del bloque 3 Writing, sin código. `placement.md` v0.2 **§7**: `/app/placement/writing` misma ruta escritura/resultado; PW-1, 25 min con timer de servidor (`startedAt`/`deadlineAt`/`remainingMs` en `placement_sessions` block 3 `result`), `?/save`/`?/pause`/`?/submit`/`?/retry-evaluation`; **sin autoenvío** al agotar (aviso `Time's up…`, se puede seguir y enviar); ≥150 palabras para enviar, >180 permitido con aviso; **sin autoevaluación** (no usa Result H-411; solo su motor `writing-evaluation`, 2+3.ª, pending/retry, `llm_transfer`, `Low confidence` calibración o dispersión); bandas 4 criterios con `AI evaluation · not an official score`/`Low confidence`, sin score/pass/Provisional; **estructuras C1 = 13 C-07 con regex `detect`** (`getContent().c07.detectStructures(text)`; 6 sin detector —3 cohesión y 3 C1— fuera; sin LLM, sin ampliar `eval-output-v1`/prompt ni recalibrar); usado = detectadas; evitado = de las 13 con `exam_target`/`also_in` W1 no detectadas; `None detected.`/`None.`; bloque 3 `in_progress`, `completedBlocks=2`, sin `Block 3 saved.`/H-404; CTA `Continue to Speaking` → `/app/placement/speaking` (H-403 no implementado); hub sin cambios; sin migración; content amplía validación PW-1 sin archivos (validate 80); H-403/H-404/H-613/H-504 fuera. `backlog-mvp` H-402, H-402 Gherkin debajo, `README`.
 
 **Qué revisar:** H-402 antes de cerrarlo (auth/ui/qa/content): `placement.md` §7, timer/autoenvío, autoevaluación fuera, consent/pending/retry, 13 estructuras detectables y 6 fuera, CTA Continue y `placement_sessions` block 3; sin migración.
+
+**Calibración de Writing (docs-v0.8.53):**
+
+**Qué cambió:** calibración de Writing: Content de `writing-v2` alineado con la escala publicada y notas de anclas revisadas (`content/anchors/CALIFICACION-IA.md`). La puerta sigue sin pasar.
+
+**Qué revisar (Dev):** traer `main`; la versión de rúbrica y de anclas no cambió de nombre, así que la app no recalibra sola: `pnpm calibrate --force`.
 
 ## docs-v0.8.52 (2026-12-25)
 

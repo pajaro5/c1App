@@ -112,6 +112,24 @@ export async function resetContentTables(): Promise<void> {
 	);
 }
 
+/**
+ * H-401 · release mínima para la FK `assessment.placement_sessions.content_release_id`
+ * en `c1_test` (que puede no tener ninguna release importada). Solo para tests:
+ * no importa anclas ni C-02; inserta la fila `content.content_releases` con
+ * `summary: {}` y la devuelve. Idempotente por id.
+ */
+export async function ensureTestContentReleaseFixture(
+	id = 'h401-placement2-test-release'
+): Promise<string> {
+	await pool.query(
+		`insert into content.content_releases (id, commit_sha, imported_at, summary)
+		 values ($1, $2, now(), $3::jsonb)
+		 on conflict (id) do nothing`,
+		[id, 'h401-placement2-test', '{}']
+	);
+	return id;
+}
+
 /** Suelta el lock, cierra el pool y (si se cargó) el pool de `getContent()`. */
 export async function closeContentTest(): Promise<void> {
 	await releaseContentTestLock();

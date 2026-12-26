@@ -10,6 +10,8 @@
     fullWidth?: boolean;
     /** Id opcional para selectores estables (p. ej. `#offline-retry`). */
     id?: string;
+    /** H-401 · bloque de la evaluación al que lleva el CTA (`block2`/`block3`). */
+    dataBlock?: string;
     class?: string;
     children: Snippet;
   }
@@ -19,6 +21,7 @@
     variant = 'primary',
     fullWidth = false,
     id,
+    dataBlock,
     class: className = '',
     children
   }: Props = $props();
@@ -31,7 +34,7 @@
 </script>
 
 <!-- Navegación real: es un <a> con la apariencia de Button (design-system §1 y §3). -->
-<a {id} {href} class={classes}>{@render children()}</a>
+<a {id} {href} class={classes} data-block={dataBlock}>{@render children()}</a>
 
 <style>
   .link-button {
