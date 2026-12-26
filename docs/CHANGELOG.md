@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.62` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.61` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.55` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.54` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
@@ -60,6 +61,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.62 (2026-12-26)
+
+**Qué cambió:** **H-503 (task-155)**, contrato de producción creativa semanal, sin código. `lectura-escritura.md` **§4.2.1**, backlog H-503, `estados-y-copy.md` §4: `/app/writing/creative` propia (H-411/H-402/H-502 intactos); **capítulo = H-301** (no H-501; `content.books/chapters`; sin capítulo `no_chapter`); pasaje al LLM solo con `llm_transfer`; **género RN-18** = `nextGenre(history)` existente de planning (historia = semanas previas con `drafts.task`; primera essay; plan H-502 solo si `plan.genre===genre`); **chunks 3–5 = marcos C-07** (`plan.chunkIds` + due SRS con `frame.use` efectivo + register; máx 5; <3 `chunks_unavailable`); **consigna `creative-task-v1`** síncrona (`?/generate`, 15 s/1 reintento, `purpose='creative_task'`, 180–220, **9-gramas** contra pasaje → nunca >8 palabras; inválida 1 reintento; `drafts.task`); **`?/save`** autosave 200 `drafts.text`; **`?/submit`** ≥180, Attempt writing W1/W2 `taskRef:'WEEKLY'` + **H-411** (`task_ref='WEEKLY'`, **taskText custom solo weekly**, 2+3.ª, pending/retry, Low confidence, worker `--writing-evaluations --once`; sin autoeval; H-503 muestra 4 bandas + labels, no Result H-411); **uso de chunks** por lema determinista + LLM `chunk-use-v1` (`purpose='chunk_use'`; good/easy/hard/absent; feedback/ejemplo sin reescribir; fallo → chunk pending/`?/retry-chunks`, SRS no se toca); SRS **Good/Easy/Hard/Again** con Attempt+ReviewLog por chunk confirmado (idempotente; `draft.chunk_usage`; sin outbox); **0029** altera `learner.drafts` (`task`, `task_prompt_version`, `task_generated_at`, `source`, `attempt_id`, `evaluation_id`, `submitted_at`, `chunk_usage`); CTA `Upgrade` → `/app/writing/upgrade` (H-504); IDs/copys §4.2.1; content: `creative-task-v1` + `chunk-use-v1` (+2 → `content:validate` **83**) + validadores/`taskText` weekly; sin tocar rúbrica/anclas/`writing-eval-v1`/C-07/C-02/C-04; H-504/H-501/H-612/H-613/H-405 fuera; A/B 404; H-411/H-502/H-402/H-307/H-108/H-233/H-207/signin intactos; c1/runs reales intactos.
+
+**Qué revisar:** H-503 (auth/ui/qa/content): `lectura-escritura.md` §4.2.1, capítulo H-301/llm_transfer, RN-18/plan, chunks 3–5, consigna 9-gramas, autosave, H-411 custom task, chunk-use/SRS, 0029, CTA H-504, IDs/copys; sin H-504/H-501/H-612/H-613.
 
 ## docs-v0.8.61 (2026-12-26)
 
