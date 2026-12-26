@@ -257,6 +257,141 @@ export async function submitWriting(
 	return { evaluationId: created.id, status: asStatus(created.status) };
 }
 
+export interface PlacementEvaluationBand {
+	criterion: 'content' | 'communicative_achievement' | 'organisation' | 'language';
+	band: number;
+}
+
+/** H-402 · vista de evaluación para PlacementWriting (sin autoevaluación). */
+export interface PlacementEvaluationView {
+	evaluationId: string;
+	status: EvaluationStatus;
+	consent: boolean;
+	polling: boolean;
+	lowConfidence: boolean | null;
+	partial: boolean | null;
+	canRetry: boolean;
+	bands: PlacementEvaluationBand[] | null;
+}
+
+/**
+ * H-402 · `?/submit`: mismo motor H-411 (Attempt Writing + evaluation +
+ * `writing-evaluation`), pero solo exige ≥150 palabras (no hay máximo 180) y
+ * no usa autoevaluación. Idempotente por `attemptId`; sin consentimiento →
+ * `not_authorized` (0 LLM/0 job). El consentimiento lo valida el motor H-411.
+ */
+export async function submitPlacementWriting(
+	actor: Actor,
+	input: { attemptId: string; text: string }
+): Promise<{ evaluationId: string; status: EvaluationStatus }> {
+	const attemptId = typeof input.attemptId === 'string' ? input.attemptId.trim() : '';
+	if (!UUID_RE.test(attemptId)) throw new EvaluationActionError('invalid_attempt');
+	const text = typeof input.text === 'string' ? input.text.trim() : '';
+	if (text.length === 0 || countWords(text) < WRITING_TASK.minWords) {
+		throw new EvaluationActionError('invalid_text');
+	}
+	const learnerId = actor.userId;
+	const consent = await hasTransferConsent(learnerId);
+	const { getLearner } = await import('./learner');
+	const learner = getLearner();
+	try {
+		await learner.recordWritingAttempt(learnerId, {
+			attemptId,
+			text,
+			taskRef: WRITING_TASK.taskRef,
+			genre: WRITING_TASK.genre,
+			wordCount: countWords(text)
+		});
+	} catch {
+		throw new EvaluationActionError('invalid_attempt');
+	}
+	const existing = await repo.findByAttempt(learnerId, attemptId);
+	if (existing) {
+		if (existing.status === 'not_authorized' && consent) {
+			const retried = await repo.retryQueued(existing.id);
+			if (retried) {
+				await enqueueWritingEvaluation(existing.id).catch(() => undefined);
+				return { evaluationId: existing.id, status: 'queued' };
+			}
+		}
+		return { evaluationId: existing.id, status: asStatus(existing.status) };
+	}
+	const id = randomUUID();
+	const created = await repo.create({
+		id,
+		learnerId,
+		attemptId,
+		taskRef: WRITING_TASK.taskRef,
+		genre: WRITING_TASK.genre,
+		status: consent ? 'queued' : 'not_authorized',
+		createdAt: new Date()
+	});
+	if (created.status === 'queued') {
+		await enqueueWritingEvaluation(created.id).catch(() => undefined);
+	}
+	return { evaluationId: created.id, status: asStatus(created.status) };
+}
+
+/**
+ * H-402 · bandas directamente (sin autoevaluación y sin evidencia/why):
+ * solo 4 criterios 0–5, Low confidence y partial. Nunca llama al LLM.
+ */
+export async function getPlacementEvaluationView(
+	actor: Actor,
+	evaluationId: string
+): Promise<PlacementEvaluationView | null> {
+	const row = await repo.findByIdForLearner(evaluationId, actor.userId);
+	if (!row) return null;
+	const { getLearner } = await import('./learner');
+	const attempt = await getLearner().getAttempt(actor.userId, row.attemptId);
+	const text = textOfAttempt(attempt);
+	if (text === null) return null;
+	const consent = await hasTransferConsent(actor.userId);
+	const ready = row.status === 'completed' || row.status === 'partial';
+	const canRetry = row.status === 'pending' || (row.status === 'not_authorized' && consent);
+	let bands: PlacementEvaluationBand[] | null = null;
+	let partial: boolean | null = ready ? row.status === 'partial' : null;
+	if (ready) {
+		const content = getContent().evaluation;
+		const result = await content.writingFeedback({
+			output: row.output,
+			text,
+			lowConfidence: row.lowConfidence,
+			lowConfidenceSource: asLowSource(row.lowConfidenceSource),
+			sigma: row.sigma ?? (row.lowConfidence ? 15 : 10),
+			versions: {
+				promptVersion: row.promptVersion,
+				rubricVersion: row.rubricVersion,
+				anchorSetVersion: row.anchorSetVersion,
+				model: row.model
+			}
+		});
+		if (result.ok) {
+			const byCriterion = new Map(result.feedback.criteria.map((c) => [c.criterion, c.band]));
+			const ordered: PlacementEvaluationBand['criterion'][] = [
+				'content',
+				'communicative_achievement',
+				'organisation',
+				'language'
+			];
+			bands = ordered
+				.map((criterion) => ({ criterion, band: byCriterion.get(criterion) }))
+				.filter((entry): entry is PlacementEvaluationBand => typeof entry.band === 'number');
+			partial = partial === true || result.feedback.partial === true;
+		}
+	}
+	return {
+		evaluationId: row.id,
+		status: asStatus(row.status),
+		consent,
+		polling: row.status === 'queued' || row.status === 'running',
+		lowConfidence: ready ? row.lowConfidence : null,
+		partial,
+		canRetry,
+		bands
+	};
+}
+
 /**
  * Load de `/app/result/[evaluationId]` (solo dueño). Oculta TODA la evidencia/
  * bandas hasta la autoevaluación; nunca llama al LLM.

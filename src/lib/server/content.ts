@@ -98,6 +98,8 @@ export type {
 	WritingFeedbackResult,
 	WritingFeedbackSelfAssessment,
 	WritingFeedbackStrength,
+	C1StructureMatch,
+	C1StructuresResult,
 	LowConfidenceSource,
 	WritingDroppedReport,
 	WritingFeedbackVersions,

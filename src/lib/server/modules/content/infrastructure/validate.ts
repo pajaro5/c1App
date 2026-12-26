@@ -1981,6 +1981,95 @@ function validateProductionPromptsFile(
 
 	validateTask(doc.writing, 'writing', 'writing', 2);
 
+	// H-402 · PW-1 (C-02): ensayo de 150–180 palabras, 25 min, con notes; sin
+	// claves ni feedback. El prompt no es un banco de ítems: solo consigna,
+	// notas y consigna de escritura.
+	const FORBIDDEN_PROMPT_FIELDS = [
+		'answer',
+		'answers',
+		'answer_text',
+		'feedback',
+		'key',
+		'keys',
+		'score',
+		'scores',
+		'rubric',
+		'correction'
+	] as const;
+	const rejectPromptFields = (value: unknown, label: string): void => {
+		if (!isRecord(value)) return;
+		for (const field of FORBIDDEN_PROMPT_FIELDS) {
+			if (field in value) {
+				errors.push({
+					file,
+					itemId: label,
+					message: `${label}.${field}: not allowed in a production prompt (no keys/feedback)`
+				});
+			}
+		}
+	};
+	rejectPromptFields(doc.writing, 'writing');
+	const writing = doc.writing;
+	if (!isRecord(writing)) {
+		errors.push({ file, itemId: null, message: 'writing: must be a mapping' });
+	} else {
+		if (writing.id !== 'PW-1') {
+			errors.push({ file, itemId: 'writing', message: 'id: must be "PW-1"' });
+		}
+		if (writing.genre !== 'essay') {
+			errors.push({ file, itemId: 'PW-1', message: 'genre: must be "essay"' });
+		}
+		const words = writing.words;
+		if (
+			!isRecord(words) ||
+			typeof words.min !== 'number' ||
+			typeof words.max !== 'number' ||
+			words.min !== 150 ||
+			words.max !== 180
+		) {
+			errors.push({
+				file,
+				itemId: 'PW-1',
+				message: 'words: must be { min: 150, max: 180 } (H-402)'
+			});
+		}
+		if (writing.time_minutes !== 25) {
+			errors.push({
+				file,
+				itemId: 'PW-1',
+				message: 'time_minutes: must be 25 (H-402)'
+			});
+		}
+		if (typeof writing.instructions !== 'string' || !writing.instructions.trim()) {
+			errors.push({
+				file,
+				itemId: 'PW-1',
+				message: 'instructions: must be a non-empty string'
+			});
+		}
+		const notes = writing.notes;
+		if (
+			!isRecord(notes) ||
+			typeof notes.title !== 'string' ||
+			!notes.title.trim() ||
+			!Array.isArray(notes.methods) ||
+			notes.methods.length === 0 ||
+			!Array.isArray(notes.opinions) ||
+			notes.opinions.length === 0
+		) {
+			errors.push({
+				file,
+				itemId: 'PW-1',
+				message: 'notes: must include title, methods[] and opinions[] (H-402)'
+			});
+		}
+	}
+	if (isRecord(doc.speaking)) {
+		rejectPromptFields(doc.speaking, 'speaking');
+		rejectPromptFields(doc.speaking.long_turn, 'speaking.long_turn');
+		rejectPromptFields(doc.speaking.discussion, 'speaking.discussion');
+	}
+
 	if (!isRecord(doc.speaking)) {
 		errors.push({ file, itemId: null, message: 'speaking: must be a mapping' });
 		return;

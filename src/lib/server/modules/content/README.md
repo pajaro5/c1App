@@ -236,7 +236,6 @@ legales: v1 registro + v2 vigente + **50 de H-410**: 40 anclas +
     reporta por ítem. `exam_target` (`UoE Part 1`…) se usa para comprobar la
     parte si se puede interpretar. v1.1.0: 4 ítems con `display_verb`,
     `validated_by: ai:item-review-v1`.
-  - `listening.yaml` (C-02/H-401): **2 extractos** (Listening **Part 1 y Part 3**;
     LX1 con 2 ítems y LX3 con 4); `plays` entero **1–2** (2 en el banco; H-401
     fuerza máx. 2 en servidor); `variety`/`context` no vacíos, `voices` con
     `{speaker,description}`, `audio` relativo a `content/placement/` que debe
@@ -245,9 +244,14 @@ legales: v1 registro + v2 vigente + **50 de H-410**: 40 anclas +
     Cada ítem con subdestreza `validated` de `L{part}`; `answer`/`answer_text`
     quedan en el YAML para el servidor (el loader/rutas de auth no los envían al
     cliente). Sin campo `transcript`: auth une `script` como texto plano.
-  - `production-prompts.yaml`: `writing` (`W{part}`), `speaking.long_turn` y
-    `speaking.discussion` (`S{part}`) con `subskills`; `criteria` son las
-    transversales `S.*`; en Speaking se admiten `S.*` en cualquier parte.
+  - `production-prompts.yaml` (C-02/H-402): `writing` = **PW-1** (`id:'PW-1'`,
+    `part:1`, `genre:'essay'`, `words:{min:150,max:180}`, `time_minutes:25`,
+    `subskills` W1.*, `instructions`, `notes:{title,methods[],opinions[]}`);
+    `speaking.long_turn` y `speaking.discussion` (`S{part}`) con `subskills`;
+    cualquier parte. **Sin claves ni feedback**: el validador rechaza
+    `answer`/`answers`/`answer_text`/`feedback`/`key`/`keys`/`score`/`scores`/
+    `rubric`/`correction` en writing/speaking y exige la forma PW-1 (150–180,
+    25 min, essay, notes).
   - `self-assessment.yaml`: 10 descriptores, escala 1–4 con etiquetas
     `Not yet`/`With difficulty`/`Quite well`/`Easily`, destrezas y niveles
     válidos, `scoring.rule`.
@@ -255,7 +259,6 @@ legales: v1 registro + v2 vigente + **50 de H-410**: 40 anclas +
     ni solapamiento, bandas con `id`/`size`/`words`, `scoring`.
 - `content/guided-tasks/guided-tasks.yaml` (H-108, plan.md §4.6): `version`,
   `status`, `source` y `license` no vacíos; `tasks` con forma exacta
-  `{ id, skill, examPart, subskills, minutes, title, instruction,
   reflectionQuestion }`. `skill` ∈ reading|use_of_english|writing|listening|
   speaking; `examPart` en el rango de la destreza (reading 5–8; listening y
   speaking 1–4; writing 1–2; UoE 1–4); `subskills` `validated` de la parte
@@ -1310,3 +1313,45 @@ el **C-02 validado existente**, sin archivos nuevos y con **`content:validate` =
   sin ítems/claves en el test ni en mensajes. Tests previos de C-02
   (`h107-routing-content`, `h103`, `h106`) siguen intactos; el loader/rutas y la
   ausencia de claves en HTML/`__data.json` son de auth/QA.
+## H-402 · Writing reducido y estructuras C1 usadas/evitadas (`placement.md` §7)
+
+**Sin archivos content nuevos; `content:validate` sigue 80.** Contrato
+`docs/h402-placement-writing` (`8d51efb`/`5cea5e0`).
+
+- **PW-1** (`content/placement/production-prompts.yaml`): ensayo `PW-1`, 150–180
+  palabras, **25 min**, `notes` visibles; se envía con `≥150`; `>180` se permite
+  con aviso (regla de auth/UI, no content). **Sin claves/feedback**: además de la
+  forma PW-1 (id/part/genre/words/time_minutes/instructions/notes), el validador
+  rechaza `answer`/`answers`/`answer_text`/`feedback`/`key`/`keys`/`score`/
+  `scores`/`rubric`/`correction` en writing/speaking. Timer, copy y estados son
+  auth/UI; content solo datos/validación.
+- **Estructuras C1** (`placement.md` §7.3): fuente C-07
+  (`content/grammar/structures.yaml` **19** + `patterns.yaml`). **Universo
+  evaluable = 13 con regex `detect`** (g1 4, g2 3, g3 4, g4 2); **6 fuera**
+  (3 cohesión `detect:null`/`check:'llm'` + 3 C1 `detect:null`), sin LLM ni
+  cambio de `eval-output-v1`/`writing-eval-v1`/calibración. **`usó`** =
+  detectadas entre las 13 (incluidas las no-W1 si aparecen); **`evitó`** = de las
+  13 con `exam_target.part === 'W1'` o `also_in` incluye `W1` (**11**) y no
+  detectadas. Orden `seed_order`; nombres C-07.
+- **API** `getContent().c07.detectStructures(text)` (async, determinista, YAML
+  C-07; **sin BD/LLM**; `src/lib/server/modules/content/domain/c1-structures.ts`
+  + `infrastructure/c1-structure-content.ts`):
+  `{ used: [{ code, name, group, seedOrder }], avoided: [...] }`; **sin campos
+  extra** (nada de `examTarget`/`alsoIn`/counts/evaluated/excluded/regex/
+  evidencia/claves); ambas listas en orden de siembra. Detección: regex `detect`
+  del patrón C-07 sin distinguir mayúsculas y, si `exclude` coincide, **no
+  cuenta** (falsos positivos de `patterns.yaml`). Las 6 sin regex nunca salen.
+  **Auth/assessment** la llama en `?/submit` tras guardar el Attempt (sin
+  esperar a la evaluación) y guarda `structuresUsed`/`structuresAvoided` en
+  `placement_sessions.result` block 3.
+- **Tests** `tests/integration/content/h402-placement-writing.test.ts` (6):
+  `content:validate` 80 + PW-1 real (essay/150–180/25/notes/sin claves) y 10
+  negativos con fixtures temporales (words/time/genre/id/notes, `answer`/
+  `feedback`/`answer_text`/`rubric` en writing/speaking; mensajes por campo y
+  sin valor); C-07 19/13/6/W1 11; `used`/`avoided` con texto vacío (used [],
+  avoided 11 por seed), `example` de cada una de las 13 detectado, dos
+  `not_example` con `exclude` no detectados, no-W1 detectadas incluidas en
+  `used` pero nunca en `avoided`, salida exacta `{code,name,group,seedOrder}`,
+  sin solape y ordenada. Sin ítems/claves ni valores de ejemplo en el test.
+- **Merge H-401:** H-401 ya está integrado en main (`043dc49`); se conservan la validación listening/tests H-401 y la validación PW-1/detector H-402 en `validate.ts`/tests; C-02 no cambia. `H-304` `tests/integration/content/h304-capture-card.test.ts`
+  actualizado a 80.

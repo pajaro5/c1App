@@ -33,6 +33,10 @@ import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
 import type { FrameFunction, StructureGroup } from '../modules/content/domain/c07';
 import type {
+	C1StructureDefinition,
+	C1StructuresResult
+} from '../modules/content/domain/c1-structures';
+import type {
 	WritingFeedbackPublicInput,
 	WritingFeedbackResult,
 	WritingOutputValidationResult
@@ -63,6 +67,12 @@ export type {
 	WritingOutputValidationResult,
 	WritingWhyBand
 } from '../modules/content/domain/writing-feedback';
+
+export type {
+	C1StructureDefinition,
+	C1StructureMatch,
+	C1StructuresResult
+} from '../modules/content/domain/c1-structures';
 
 export type {
 	CaptureChannel,
@@ -1105,9 +1115,22 @@ export interface C07RecognitionItem {
 	examTarget: C07ExamTarget | null;
 }
 
+/** H-402: fuente YAML de C-07 para la detección determinista de estructuras. */
+export interface C1StructureSource {
+	list(): Promise<C1StructureDefinition[]>;
+}
+
 /** API C-07 de content para la app (auth/planning/activities). */
 export interface C07Directory {
 	catalog(): Promise<C07Catalog>;
+	/**
+	 * H-402 · detección determinista de estructuras C1 en el texto del alumno
+	 * (13 con regex `detect` + `exclude`; 6 sin regex fuera; sin LLM).
+	 * `used` = detectadas; `avoided` = de las 13 orientadas a W1
+	 * (`exam_target.part` o `also_in`), no detectadas; ambas por `seedOrder`.
+	 * Salida sin regex/evidencia/claves: `{code,name,group,seedOrder}`.
+	 */
+	detectStructures(text: string): Promise<C1StructuresResult>;
 	/**
 	 * Detección determinista de marcos en el capítulo (solo dueño; sin LLM;
 	 * el pasaje no sale). `null` si el capítulo no existe o no es del learner.
