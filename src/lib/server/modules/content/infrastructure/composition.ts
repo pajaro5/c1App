@@ -12,6 +12,7 @@ import type {
 } from '../../../ports/content';
 import type { ContentDb } from './db';
 import { createCaptureCardContentSource } from './capture-card-content';
+import { createC1StructureSource } from './c1-structure-content';
 import { createEvaluationSource } from './evaluation-content';
 import { createLegalDocumentSource } from './legal';
 import { createNotificationTemplateSource } from './notification-templates';
@@ -80,6 +81,9 @@ export function createContentFor(db: ContentDb, options: CreateContentOptions = 
 		referenceSource: createReferenceSource({
 			referenceDir: options.referenceDir,
 			contentDir: options.readerContentDir
+		}),
+		c1Structures: createC1StructureSource({
+			contentDir: options.readerContentDir ?? options.evaluationContentDir
 		}),
 		evaluationSource: createEvaluationSource({ contentDir: options.evaluationContentDir }),
 		captureCardSource: createCaptureCardContentSource({ contentDir: options.evaluationContentDir }),
