@@ -536,14 +536,26 @@ type RunResult =
 	| { status: 'not_authorized' }
 	| { status: 'error' };
 
+/** H-503: consigna semanal custom del borrador (solo `task_ref='WEEKLY'`). */
+async function weeklyTaskText(row: EvaluationRow): Promise<string | null> {
+	const rows = await pool.query<{ task: { taskText?: unknown } | null }>(
+		`select task from learner.drafts where learner_id=$1 and evaluation_id=$2 limit 1`,
+		[row.learnerId, row.id]
+	);
+	const taskText = rows.rows[0]?.task?.taskText;
+	return typeof taskText === 'string' && taskText.trim().length > 0 ? taskText : null;
+}
+
 async function runOnce(row: EvaluationRow, text: string): Promise<RunResult> {
 	const content = getContent().evaluation;
+	const taskText = row.taskRef === 'WEEKLY' ? await weeklyTaskText(row) : null;
 	const result = await evaluateWriting({
 		text,
 		genre: (row.genre === 'email_letter' ? 'email_letter' : 'essay'),
 		taskRef: row.taskRef,
 		learnerId: row.learnerId,
-		allowExtraImprovements: true
+		allowExtraImprovements: true,
+		...(taskText ? { taskText, purpose: 'weekly_writing' as const } : {})
 	});
 	if (result.status === 'not_authorized') return { status: 'not_authorized' };
 	if (result.status !== 'ok') return { status: 'error' };

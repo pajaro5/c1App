@@ -94,7 +94,10 @@ export function createWritingEvaluator(
 				kind: 'writing',
 				genre: input.genre,
 				taskRef: input.taskRef,
-				learnerText: redactPii(input.text)
+				learnerText: redactPii(input.text),
+				...(input.purpose === 'weekly_writing' && input.taskText
+					? { purpose: 'weekly_writing' as const, taskText: input.taskText }
+					: {})
 			});
 		} catch {
 			rendered = null;

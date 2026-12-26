@@ -974,5 +974,37 @@ export function buildPlan(input: BuildPlanInput): PlanWeek {
 	return buildPlanWindow(input).weeks[0];
 }
 
-export { SKILLS, SKILL_LABELS, GENRE_LABELS, R1_SELF_REPORTED_SKILLS, R1_IN_APP_SKILLS };
+export { SKILLS, SKILL_LABELS, GENRE_LABELS, WRITING_GENRES, R1_SELF_REPORTED_SKILLS, R1_IN_APP_SKILLS };
 export type { Skill, WritingGenre };
+
+/**
+ * H-503 · RN-18: género de la próxima semana creativa a partir del historial
+ * cronológico de géneros con tarea generada (`drafts.task`).
+ * - Sin historial → `essay`.
+ * - Ensayo al menos cada 3: si las 2 semanas previas no incluyen ensayo → `essay`.
+ * - 5 géneros en 6 semanas como máximo: se elige entre los que no aparecen en
+ *   las últimas 5; si ya están todos, entre todos.
+ * - Empate → el que lleva más tiempo sin salir (última aparición más antigua);
+ *   si nunca salió o empatan, orden fijo de `WRITING_GENRES`.
+ */
+export function nextGenre(history: readonly string[]): WritingGenre {
+	const valid = history.filter((genre): genre is WritingGenre =>
+		(WRITING_GENRES as readonly string[]).includes(genre)
+	);
+	if (valid.length === 0) return 'essay';
+	const lastTwo = valid.slice(-2);
+	if (!lastTwo.includes('essay')) return 'essay';
+	const recentFive = new Set(valid.slice(-5));
+	const notRecent = WRITING_GENRES.filter((genre) => !recentFive.has(genre));
+	const pool = notRecent.length > 0 ? [...notRecent] : [...WRITING_GENRES];
+	const lastIndex = (genre: WritingGenre): number => {
+		for (let i = valid.length - 1; i >= 0; i -= 1) if (valid[i] === genre) return i;
+		return -1;
+	};
+	return pool.reduce((best, genre) => {
+		const a = lastIndex(genre);
+		const b = lastIndex(best);
+		if (a !== b) return a < b ? genre : best;
+		return WRITING_GENRES.indexOf(genre) < WRITING_GENRES.indexOf(best) ? genre : best;
+	}, pool[0]);
+}

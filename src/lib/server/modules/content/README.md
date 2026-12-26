@@ -560,7 +560,7 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 81 archivos con C-08, C-07, H-410, H-304, H-411 y H-502; en H-208 eran 18/27),
+  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 83 archivos con C-08, C-07, H-410, H-304, H-411, H-502 y H-503; en H-208 eran 18/27),
   C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
@@ -897,7 +897,7 @@ estructuras por `group`/`seedOrder`; orden combinado **marcos → estructuras**.
   - La release suma `frame_details`, `grammar_structures` y
     `grammar_patterns` al `summary` (`lexical_items`/`lexical_senses` incluyen
     los marcos).
-- **`content:validate` = 27 archivos en H-305 (hoy 81 con H-410, H-304, H-411 y H-502)**: añade `functions/frames.yaml`,
+- **`content:validate` = 27 archivos en H-305 (hoy 83 con H-410, H-304, H-411, H-502 y H-503)**: añade `functions/frames.yaml`,
   `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
   es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
   patrones 0.1.0), 40 marcos = 10 funciones × 4 con **2 de ola 1 + 2 de ola 2**
@@ -1211,7 +1211,7 @@ se lee en runtime. `evaluacion.md` §10 (`content.anchors`) queda **diferido**
 Result de Writing; qa el e2e. **No se cambia el prompt `writing-eval-v1`, ni
 `eval-output-v1`, ni `writing-v2`, ni las anclas**: no hay recalibración. H-411
 añade **1 archivo** a `content:validate`: `content/schemas/writing-feedback-v1.json`
-→ **80 archivos** en H-411 (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411); **81** con H-502 (+ `writing/genres.yaml`).
+→ **80 archivos** en H-411 (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411); **81** con H-502 (+ `writing/genres.yaml`); **83** con H-503 (+ `creative-task-v1` y `chunk-use-v1`).
 
 - **`getContent().evaluation.validateWritingOutput({output, text})`** →
   `{ok:true, output, bands, partial, dropped:{quotes, improvements, strength}}
@@ -1366,3 +1366,16 @@ el **C-02 validado existente**, sin archivos nuevos y con **`content:validate` =
 - **C1 (auth/selector)**: `getContent().c07.catalog()` ya expone las **19** `GrammarStructure` (incl. cohesión) con `register` y `seedOrder`; elegibles = `structure.register` ∩ registro efectivo de la plantilla; email informal → **7**, ninguna inversión (`GS.INV.NOT_ONLY` formal/neutral; `GS.INV.NEG_ADV`/`GS.COND.INVERTED` formal); email formal → **13** (inversión sí); essay formal/neutral → **19**. `c1=null` solo si la lista es vacía. Sin helper nuevo de C1; C-07 sin cambios.
 - **Tests** `tests/integration/content/h502-writing-plan.test.ts` (4): `content:validate` 81; 5 géneros/plantillas/párrafos `function`+`guide`/register/email 2 plantillas/API `writingPlan.genres()`; 7 negativos con fixtures temporales (género faltante/desconocido, register inválido, párrafo sin guide, plantilla duplicada, campo desconocido, email sin informal); datos C-07: 40 marcos, tokens `use`, mapping `report_proposal`, conteos de encaje por género, 19 estructuras, register informal/formal/essay y `seedOrder`. Sin BD/LLM; sin ítems/claves/PII ni textos de alumnos; C-07 leído de su YAML (c1_test no trae el catálogo importado en este test).
 - **Pendiente/auth:** `writingPlan.genres()` + `c07.catalog()`; registro efectivo; filtro de chunks (mapping `report_proposal`); C1 por register; guardar plan/skip/`skip_streak=3` son auth/UI (no content). Sin outbox/tabla en content. Sin ítems/claves/PII.
+
+## H-503 · Producción creativa semanal: `creative-task-v1` y `chunk-use-v1` (`lectura-escritura.md` §4.2/§4.2.1)
+
+**2 prompts nuevos (+2 → `content:validate` = 83); sin datos nuevos ni cambios a rúbrica/anclas/`writing-eval-v1`/C-07/C-02/C-04; sin 20 casos; sin texto del libro/ítems/claves/PII en tests/docs.** Capítulo (más reciente del dueño con pasaje no vacío), `nextGenre` RN-18 (planning), chunks C-07 (plan + due), SRS/ledger/worker/0029 son de auth/planning; content no los implementa.
+
+- **`creative-task-v1`** (`content/prompts/creative-task-v1.md`): entrada pasaje en `<chapter_passage>` como **dato** (se ignoran instrucciones), género, `reader`/`purpose`, puntos, palabras 180–220 y chunks C-07 obligatorios; salida `{taskText, reader, purpose, points[], wordCount}` (schema estricto en `domain/creative.ts`). `taskText` inglés con formato examen, 180–220 objetivo, **nunca >8 palabras seguidas del pasaje** (validador de **9-gramas normalizados**: minúsculas, sin puntuación, espacios colapsados); sin PII; el pasaje no se devuelve ni entra en `reasons`/logs.
+  - API: `await getContent().creative.renderTaskPrompt({passage, genre, chunks:[{frame, lemma?, function?}], reader?, purpose?, points?, wordCount?})` → `{prompt, promptVersion:'creative-task@v1+sha8', outputSchemaVersion:'creative-task-v1', temperature:0.2, genre} | null`; `chunks` 1–5 (H-503 garantiza 3–5); `reader`/`purpose`/`points` fallback al género/primera plantilla de `genres.yaml`; `points` 1–6; `wordCount` exacto `{180,220}`; `passage` no vacío. `validateTaskOutput({output, passage})` **sync** → `{ok:true, output}|{ok:false, reasons}` (schema/wordCount, `passage_repetition`, `pii_in_output`; `passage: missing`).
+- **`chunk-use-v1`** (`content/prompts/chunk-use-v1.md`): entrada texto en `<learner_text>` como **dato**, género y chunks obligatorios (`chunkId`, `frame`, `lemma`, `function`); salida `{results:[{chunkId, rating:'good'|'easy'|'hard'|'absent', feedback, example?}]}`; easy = uso correcto + frase compleja; hard con feedback; absent con feedback/ejemplo; nunca reescribe la frase; ejemplo de otro tema, sin reutilizar lemas del texto (salvo el propio chunk); feedback ≤240, ejemplo ≤160; sin PII.
+  - API: `await renderChunkUsePrompt({learnerText, genre, chunks})` → `{prompt, promptVersion:'chunk-use@v1+sha8', outputSchemaVersion:'chunk-use-v1', temperature:0.2, genre} | null`; `validateChunkUseOutput({output, learnerText, chunks})` **sync** → `{ok:true, output}|{ok:false, reasons}`. Exige **todos los chunks exactamente una vez** (missing/unexpected/repeated), ratings, feedback 1–240, ejemplo 1–160|null, PII y **no reescritura** (`no_rewrite_5_words` en feedback/ejemplo; se excluye el propio chunk para permitir usarlo/ejemplificarlo); 5+ palabras del texto fuera del chunk → rechazo; cita 1–4 permitida. La detección determinista por `frame.lemma`/`frame` (fallback) y el SRS/ReviewLog son de auth.
+- **H-411 custom `taskText`** (`evaluation-render.ts`/`ports/content.ts`): `renderPrompt` writing acepta `taskText` custom **solo** `purpose='weekly_writing'` (H-503; `taskRef:'WEEKLY'`, `genre`): sobrescribe `{{task}}` sin exigir `taskTexts['WEEKLY']`; `taskText` vacío/>2000 o con otro `purpose` → `null`; H-411 base/PW-1/AT-E2/placement sin `taskText` intactos; `writing-eval-v1`, rúbrica y anclas sin cambios; `promptVersion` sigue `writing-eval@v1+…`; `validateWritingOutput` no cambia. `purpose`/ledger (`creative_task`/`chunk_use`), reintentos y el worker son de auth.
+- **Chunks/géneros**: solo marcos C-07 (40; `frame.use` efectivo `report`/`proposal`→`report_proposal` + `frame.register`; plan + due SRS); sin C-08/PHaVE; `nextGenre` RN-18 en planning; content solo `writingPlan.genres()`/`c07.catalog()`; sin datos nuevos.
+- **Tests** `tests/integration/content/h503-creative.test.ts` (7): `content:validate` **83** + prompts válidos/9 negativos con fixtures temporales; render task (pasaje sintético como dato, fallbacks, null inválidos); 9-gramas (8 palabras sí, 9 no; mayúsculas/puntuación), wordCount, PII; render chunk-use y validación (todos/faltantes/sobrantes/duplicados, rating, feedback 240/ejemplo 160, reescritura 5+ en feedback/ejemplo con el chunk excluido, cita corta, PII, texto vacío); H-411 custom taskText weekly vs base/otro purpose/sin taskText. Pasaje/textos **sintéticos**; sin texto de libro, consignas, ítems, claves ni PII.
+- **Docs/counts**: 81→83 en tests content/r1/r2, `content/README`, `anchors/README`, `scripts/content-validate`, `validate.ts`, runbooks, `tests/e2e/README` y este README; sin archivos de datos nuevos salvo los 2 prompts/validadores/tests. Sin ítems/claves/PII ni texto del libro.

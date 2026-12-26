@@ -14,6 +14,8 @@ import type {
 	C07StructureCatalogEntry,
 	C07StructureRecord,
 	C1StructureSource,
+	CreativeContentSource,
+	CreativeDirectory,
 	WritingPlanDirectory,
 	WritingPlanGenre,
 	WritingPlanSource,
@@ -135,6 +137,12 @@ import {
 	renderLegalHtmlDocument
 } from '../domain/legal';
 import { detectC1Structures } from '../domain/c1-structures';
+import {
+	renderChunkUsePrompt,
+	renderCreativeTaskPrompt,
+	validateChunkUseOutput,
+	validateCreativeTask
+} from '../domain/creative';
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
 import {
 	validateBookValues,
@@ -161,6 +169,8 @@ export interface ContentServiceDeps {
 	c1Structures: C1StructureSource;
 	/** H-502: géneros/plantillas de `content/writing/genres.yaml`. */
 	writingPlanSource: WritingPlanSource;
+	/** H-503: prompts `creative-task-v1` y `chunk-use-v1`. */
+	creativeSource: CreativeContentSource;
 	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
 	evaluationSource: EvaluationContentSource;
 	/** H-304: prompt/schema de la ficha de captura generada (`capture-card-v1`). */
@@ -201,6 +211,8 @@ export interface ContentService {
 	c07: C07Directory;
 	/** H-502: géneros/plantillas/paragraphs de `content/writing/genres.yaml`. */
 	writingPlan: WritingPlanDirectory;
+	/** H-503: consigna creativa y uso de chunks (marcos C-07). */
+	creative: CreativeDirectory;
 }
 
 export type {
@@ -367,6 +379,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		referenceSource,
 		c1Structures,
 		writingPlanSource,
+		creativeSource,
 		evaluationSource,
 		captureCardSource,
 		chunkProposer,
@@ -719,6 +732,23 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 	});
 
 	const reading: ReadingDirectory = {
+		// H-503: capítulo más reciente con pasaje no vacío del dueño (sin H-301/status).
+		latestChapterPassage: async (learnerId) => {
+			const summaries = await repository.listReadingChapters(learnerId);
+			const ordered = [...summaries].sort(
+				(a, b) =>
+					b.createdAt.getTime() - a.createdAt.getTime() ||
+					b.number - a.number ||
+					b.id.localeCompare(a.id)
+			);
+			for (const summary of ordered) {
+				const chapter = await repository.getReadingChapter(learnerId, summary.id);
+				const passage = chapter?.passage;
+				if (typeof passage === 'string' && passage.trim().length > 0) return passage;
+			}
+			return null;
+		},
+
 		listBooks: async (learnerId) => {
 			const [bookRows, chapterRows] = await Promise.all([
 				repository.listReadingBooks(learnerId),
@@ -1738,7 +1768,33 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 	const writingPlan: WritingPlanDirectory = {
 		genres: (): Promise<WritingPlanGenre[]> => writingPlanSource.genres()
 	};
+	const creative: CreativeDirectory = {
+		renderTaskPrompt: async (input) => {
+			const [prompt, genres] = await Promise.all([
+				creativeSource.taskPrompt(),
+				writingPlanSource.genres()
+			]);
+			return renderCreativeTaskPrompt(prompt, genres, input);
+		},
+		validateTaskOutput: (input) => validateCreativeTask(input),
+		renderChunkUsePrompt: async (input) =>
+			renderChunkUsePrompt(await creativeSource.chunkUsePrompt(), input),
+		validateChunkUseOutput: (input) => validateChunkUseOutput(input)
+	};
 
-	return { releases, phave, encounters, notifications, reading, legal, captures, captureCards, c07, evaluation, writingPlan };
+	return {
+		releases,
+		phave,
+		encounters,
+		notifications,
+		reading,
+		legal,
+		captures,
+		captureCards,
+		c07,
+		evaluation,
+		writingPlan,
+		creative
+	};
 
 }

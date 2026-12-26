@@ -44,7 +44,8 @@
  * (`prompts/capture-card-v1.md` + `schemas/capture-card-v1.json`; 2 archivos,
  * grupo opcional si faltan ambos) → 79 con H-304. H-411 añade
  * `schemas/writing-feedback-v1.json` (+1) → 80 archivos; H-502 añade
- * `writing/genres.yaml` (+1) → en total **81 archivos**. El prompt
+ * `writing/genres.yaml` (+1) → 81 archivos; H-503 añade
+ * `prompts/creative-task-v1.md` y `prompts/chunk-use-v1.md` (+2) → en total **83 archivos**. El prompt
  * de captura no lleva placeholders: el input JSON es solo
  * `{chunk, definition, category}` y la salida no incluye `example_context`
  * (la frase del libro es privada).
@@ -78,6 +79,7 @@ import { validateCaptureCardContent } from './capture-card-content';
 import { validateEvaluationContent } from './evaluation-content';
 import { validateWritingFeedbackContent } from './writing-feedback-content';
 import { validateWritingPlanContent } from './writing-plan-content';
+import { validateCreativeContent } from './creative-content';
 
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -3354,6 +3356,13 @@ export function validateContentDir(
 	});
 	filesChecked.push(...writingPlan.filesChecked);
 	errors.push(...writingPlan.errors);
+	// H-503 · prompts creative-task-v1 y chunk-use-v1 (opcionales en fixtures parciales).
+	const creative = validateCreativeContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...creative.filesChecked);
+	errors.push(...creative.errors);
 
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);

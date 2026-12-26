@@ -17,7 +17,10 @@ export type LlmPurpose =
 	| 'calibration'
 	| 'external_reference'
 	| 'chunk'
-	| 'capture_card';
+	| 'capture_card'
+	| 'weekly_writing'
+	| 'creative_task'
+	| 'chunk_use';
 
 export interface LlmUsageTokens {
 	promptTokens: number;
@@ -83,7 +86,9 @@ export interface WritingEvaluationInput {
 	taskRef: string;
 	/** Si viene, se exige consentimiento `llm_transfer` (fail-closed) y se atribuye el uso. */
 	learnerId?: string | null;
-	purpose?: 'writing_eval' | 'calibration' | 'external_reference';
+	purpose?: 'writing_eval' | 'calibration' | 'external_reference' | 'weekly_writing';
+	/** H-503: consigna semanal custom (solo con `purpose='weekly_writing'`). */
+	taskText?: string;
 	/**
 	 * H-411: acepta >2 mejoras en la salida del LLM para que content las recorte
 	 * a 2 (RN-12) en lugar de fallar el schema/reintentar; H-410 (calibración)

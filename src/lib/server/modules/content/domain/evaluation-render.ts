@@ -49,6 +49,8 @@ export interface RenderPromptInput {
 	genre?: EvaluationAnchorGenre;
 	taskRef: string;
 	learnerText: string;
+	taskText?: string;
+	purpose?: string;
 	mode?: 'monologue' | 'conversation';
 	timing?: { durationSeconds: number; longPauses: number; wordsPerMinute: number };
 }
@@ -109,10 +111,23 @@ export function renderEvaluationPrompt(
 	const genre = input.genre ?? defaultGenre;
 	if (input.kind === 'speaking' && genre !== 'long_turn') return null;
 	if (input.kind === 'writing' && genre !== 'essay' && genre !== 'email_letter') return null;
+	// H-503: `taskText` custom solo para Writing con purpose='weekly_writing';
+	// H-411 base/PW-1/placement no pasan taskText y siguen intactos.
+	const customWeekly = input.kind === 'writing' && input.purpose === 'weekly_writing';
+	if (input.taskText !== undefined && !customWeekly) return null;
+	const customTaskText = customWeekly && typeof input.taskText === 'string' ? input.taskText.trim() : '';
+	if (
+		customWeekly &&
+		input.taskText !== undefined &&
+		(customTaskText.length === 0 || customTaskText.length > 2000)
+	) {
+		return null;
+	}
 	const task = section.tasks[input.taskRef];
-	const taskText = section.taskTexts[input.taskRef];
-	if (!task || !taskText) return null;
-	if (task.genre && task.genre !== genre) return null;
+	const taskText = customTaskText || section.taskTexts[input.taskRef];
+	if (!taskText) return null;
+	if (!customTaskText && !task) return null;
+	if (task?.genre && task.genre !== genre) return null;
 	if (typeof input.learnerText !== 'string' || input.learnerText.trim().length === 0) return null;
 	const promptAnchors = section.promptAnchors.filter(
 		(anchor) => anchor.genre === genre && anchor.set === 'prompt'
@@ -126,7 +141,7 @@ export function renderEvaluationPrompt(
 		genre,
 		learner_text: input.learnerText,
 		transcript: input.learnerText,
-		part: String(task.part)
+		part: String(task?.part ?? (genre === 'essay' ? 1 : 2))
 	};
 	if (input.kind === 'speaking') {
 		if (!input.timing) return null;

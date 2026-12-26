@@ -32,6 +32,16 @@ import type {
 import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
 import type { FrameFunction, StructureGroup } from '../modules/content/domain/c07';
+import type {
+	ChunkUseChunk,
+	ChunkUseRenderedPrompt,
+	ChunkUseRenderInput,
+	ChunkUseValidationResult,
+	CreativePromptContent,
+	CreativeTaskRenderedPrompt,
+	CreativeTaskRenderInput,
+	CreativeTaskValidationResult
+} from '../modules/content/domain/creative';
 import type { WritingPlanGenre } from '../modules/content/domain/writing-plan';
 import type {
 	C1StructureDefinition,
@@ -58,6 +68,20 @@ export type {
 	WritingPlanRegister,
 	WritingPlanTemplate
 } from '../modules/content/domain/writing-plan';
+
+export type {
+	ChunkUseChunk,
+	ChunkUseOutput,
+	ChunkUseRenderedPrompt,
+	ChunkUseRenderInput,
+	ChunkUseResult,
+	ChunkUseValidationResult,
+	CreativePromptContent,
+	CreativeTaskOutput,
+	CreativeTaskRenderedPrompt,
+	CreativeTaskRenderInput,
+	CreativeTaskValidationResult
+} from '../modules/content/domain/creative';
 
 export type {
 	LowConfidenceSource,
@@ -609,6 +633,13 @@ export interface ReadingDirectory {
 	createChapter(learnerId: string, input: ReadingChapterInput): Promise<ReadingChapterResult>;
 	/** Capítulo propio con su pasaje; null si no existe o es de otro learner. */
 	getChapter(learnerId: string, chapterId: string): Promise<ReadingChapterDetail | null>;
+	/**
+	 * H-503: pasaje del capítulo más reciente del dueño no vacío (cualquier
+	 * libro; `createdAt DESC`, `number DESC`, id). Solo el dueño; el pasaje no
+	 * se registra en logs ni se expone a otros módulos (content sigue siendo el
+	 * único que consulta `content.books`/`chapters`).
+	 */
+	latestChapterPassage(learnerId: string): Promise<string | null>;
 	/** Actualiza el pasaje de un capítulo propio; `chapter_not_found` si es ajeno/inexistente. */
 	updateChapterPassage(
 		learnerId: string,
@@ -1339,6 +1370,10 @@ export interface EvaluationRenderPromptInput {
 	taskRef: string;
 	/** Texto del estudiante ya minimizado/redactado por el gateway; no se loguea. */
 	learnerText: string;
+	/** H-503: consigna custom SOLO con `purpose='weekly_writing'` (H-411 base intacto). */
+	taskText?: string;
+	/** H-503: único propósito que admite `taskText` custom. */
+	purpose?: string;
 	mode?: 'monologue' | 'conversation';
 	timing?: { durationSeconds: number; longPauses: number; wordsPerMinute: number };
 }
@@ -1363,6 +1398,28 @@ export interface CaptureChunkPromptContent {
 	template: string;
 	raw: string;
 	digest: string;
+}
+
+/** H-503: fuente de los prompts `creative-task-v1` y `chunk-use-v1`. */
+export interface CreativeContentSource {
+	taskPrompt(): Promise<CreativePromptContent>;
+	chunkUsePrompt(): Promise<CreativePromptContent>;
+}
+
+/** H-503: API de consigna creativa y confirmación de uso de chunks. */
+export interface CreativeDirectory {
+	/** Renderiza `creative-task-v1` (pasaje como dato; género/reader/purpose/puntos/chunks; 180–220). */
+	renderTaskPrompt(input: CreativeTaskRenderInput): Promise<CreativeTaskRenderedPrompt | null>;
+	/** Valida `creative-task-v1` (schema, 180–220, 9-gramas contra pasaje, PII). Sync. */
+	validateTaskOutput(input: { output: unknown; passage: string }): CreativeTaskValidationResult;
+	/** Renderiza `chunk-use-v1` (texto como dato; género; chunks con frame/lemma). */
+	renderChunkUsePrompt(input: ChunkUseRenderInput): Promise<ChunkUseRenderedPrompt | null>;
+	/** Valida `chunk-use-v1` (todos los chunks, ratings, feedback/ejemplo, no reescritura). Sync. */
+	validateChunkUseOutput(input: {
+		output: unknown;
+		learnerText: string;
+		chunks: readonly ChunkUseChunk[];
+	}): ChunkUseValidationResult;
 }
 
 /** API de evaluación/calibración de content (auth/activities; sin PII). */
