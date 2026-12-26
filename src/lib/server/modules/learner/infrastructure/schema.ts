@@ -45,6 +45,7 @@ import {
 	smallint,
 	text,
 	timestamp,
+	unique,
 	uniqueIndex,
 	uuid
 } from 'drizzle-orm/pg-core';
@@ -358,6 +359,59 @@ export type ChapterFinishFrame = {
 	wave: 1 | 2;
 	noticedAt: string;
 };
+
+/**
+ * H-307 · Corrección al momento de la frase propia (RN-97). Una fila por
+ * Attempt `first_encounter`; **sin la frase** (sigue en `learner.attempts`).
+ * `status`: done (veredicto+explicación), failed (fallo tras reintento),
+ * not_authorized (sin `llm_transfer`, 0 llamada). `reported` para admin.
+ */
+export const sentenceFeedback = learnerSchema.table(
+	'sentence_feedback',
+	{
+		id: uuid('id').primaryKey(),
+		learnerId: uuid('learner_id').notNull(),
+		attemptId: uuid('attempt_id')
+			.notNull()
+			.references(() => attempts.id, { onDelete: 'cascade' }),
+		learnerItemId: uuid('learner_item_id').references(() => learnerItems.id, {
+			onDelete: 'cascade'
+		}),
+		senseId: uuid('sense_id'),
+		status: text('status').notNull(),
+		verdict: text('verdict'),
+		explanation: text('explanation'),
+		example: text('example'),
+		failureCode: text('failure_code'),
+		promptVersion: text('prompt_version').notNull().default('sentence-feedback-v1'),
+		reported: boolean('reported').notNull().default(false),
+		reportedAt: timestamp('reported_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull()
+	},
+	(t) => [
+		unique('sentence_feedback_attempt_unique').on(t.attemptId),
+		index('sentence_feedback_learner').on(t.learnerId),
+		index('sentence_feedback_reported')
+			.on(t.reportedAt)
+			.where(sql`${t.reported} = true`),
+		check('sentence_feedback_status_check', sql`${t.status} in ('done', 'failed', 'not_authorized')`),
+		check(
+			'sentence_feedback_verdict_check',
+			sql`${t.verdict} is null or ${t.verdict} in ('correct', 'minor', 'incorrect')`
+		),
+		check(
+			'sentence_feedback_failure_code_check',
+			sql`${t.failureCode} is null or ${t.failureCode} in ('timeout', 'network', 'invalid_output', 'provider_error')`
+		),
+		check(
+			'sentence_feedback_status_shape_check',
+			sql`(${t.status} = 'done' and ${t.verdict} is not null and ${t.explanation} is not null and ${t.failureCode} is null)
+			 or (${t.status} = 'failed' and ${t.verdict} is null and ${t.explanation} is null and ${t.example} is null and ${t.failureCode} is not null)
+			 or (${t.status} = 'not_authorized' and ${t.verdict} is null and ${t.explanation} is null and ${t.example} is null and ${t.failureCode} is null)`
+		)
+	]
+);
 
 export type LearnerProfileRow = typeof profiles.$inferSelect;
 export type LearnerItemRow = typeof learnerItems.$inferSelect;

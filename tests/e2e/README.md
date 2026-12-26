@@ -205,6 +205,8 @@ pnpm exec playwright test tests/e2e/h410-calibration.e2e.ts
 pnpm exec playwright test tests/e2e/h411-writing.e2e.ts
 pnpm exec playwright test tests/e2e/h412-voice.e2e.ts
 pnpm exec playwright test tests/e2e/h401-placement2.e2e.ts
+# H-401 bis · reproductor de review (H-401 B usa IDs -LX1/-LX3; H-307 no en main):
+AI_MODE=fake SPEECH_PRIMARY=fake SPEECH_FALLBACK='' pnpm exec playwright test tests/e2e/h401bis-review-player.e2e.ts
 pnpm exec playwright test tests/e2e/h307-sentence-feedback.e2e.ts
 # H-307: el config arranca 5173 (fake) y el 2.º server 5174 (LLM real → HTTP falso 5117) y el spec arranca el HTTP falso; sin clave real ni red. Si `.env` local está real, 5174 lo sobrescribe; para el resto de la suite local usar el override fake de siempre. Contra `E2E_BASE_URL`/`PROD_URL`, h307 se salta.
 pnpm exec playwright test tests/e2e/h402-placement-writing.e2e.ts
@@ -213,8 +215,6 @@ AI_MODE=fake SPEECH_PRIMARY=fake SPEECH_FALLBACK='' pnpm exec playwright test te
 # worker de evaluación Writing (H-411, también para H-402): `--writing-evaluations --once`
 # H-401 · bloque 2 (si `.env` local está AI_MODE=real por calibración/smoke de Pablo):
 AI_MODE=fake SPEECH_PRIMARY=fake SPEECH_FALLBACK='' pnpm exec playwright test tests/e2e/h401-placement2.e2e.ts
-# H-401 bis · reproductor de review (H-401 B usa IDs -LX1/-LX3; H-307 no en main):
-AI_MODE=fake SPEECH_PRIMARY=fake SPEECH_FALLBACK='' pnpm exec playwright test tests/e2e/h401bis-review-player.e2e.ts
 pnpm exec playwright test tests/e2e/h304-captures.e2e.ts
 pnpm exec playwright test tests/e2e/h233-color-sidebar.e2e.ts
 pnpm exec playwright test --list
