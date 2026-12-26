@@ -249,7 +249,10 @@ export async function countReviewLogsForEmail(email: string): Promise<number> {
   return withClient(async (client) => {
     const userId = await userIdFor(client, email);
     const { rows } = await client.query<{ n: number }>(
-      'select count(*)::int as n from learner.review_logs where learner_id = $1',
+      `select count(*)::int as n
+         from learner.review_logs rl
+         join learner.learner_items li on li.id = rl.learner_item_id
+        where li.learner_id = $1`,
       [userId],
     );
     return rows[0]?.n ?? 0;
@@ -278,7 +281,10 @@ export async function cleanupH307ForEmail(email: string): Promise<void> {
       "delete from public.audit_log where action = 'sentence_feedback.reported' and actor_id = $1",
       [userId],
     );
-    await client.query('delete from learner.review_logs where learner_id = $1', [userId]);
+    await client.query(
+      'delete from learner.review_logs where learner_item_id in (select id from learner.learner_items where learner_id = $1)',
+      [userId],
+    );
   });
   await cleanupH304LearnerData(email);
 }

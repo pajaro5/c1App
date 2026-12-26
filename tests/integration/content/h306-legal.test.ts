@@ -96,8 +96,9 @@ describe('H-306 / #231 · content:validate con textos legales v1 (registro) y v2
 		]) {
 			expect(result.filesChecked).toContain(file);
 		}
-		// 12 base + 6 bandas C-08 + 3 C-07 + 2 notificaciones + 4 legales + 50 H-410 = 77.
-		expect(result.filesChecked).toHaveLength(12 + 6 + 3 + 2 + 4 + 50 + 2 + 1);
+		// 12 base + 6 bandas C-08 + 3 C-07 + 2 notificaciones + 4 legales + 50 H-410
+		// + 2 H-304 + 1 H-411 + 1 H-307 = 81.
+		expect(result.filesChecked).toHaveLength(12 + 6 + 3 + 2 + 4 + 50 + 2 + 1 + 1);
 	});
 
 	it('v2 (vigente) y v1 (registro) existen, están versionados y marcados como borrador (EN y ES)', () => {

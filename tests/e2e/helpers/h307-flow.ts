@@ -240,7 +240,10 @@ export async function waitOwnSentenceOutcome(
     }
     await page.waitForTimeout(80);
   }
-  throw new Error(`H-307: no llegó ${wanted.join('/')} (visto: ${seen.join(',') || 'nada'})`);
+  const errText = await page.locator('#encounter-error').innerText().catch(() => '');
+  throw new Error(
+    `H-307: no llegó ${wanted.join('/')} (visto: ${seen.join(',') || 'nada'}; url: ${page.url()}; error: ${errText.slice(0, 120)})`,
+  );
 }
 
 /** Cierra el tour de feedback con Continue → `/app/practice`. */

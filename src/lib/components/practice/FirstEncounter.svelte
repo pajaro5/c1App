@@ -1070,10 +1070,14 @@
         {/if}
 
         <div class="first-encounter__sf-actions">
+          <!-- Misma URL que la práctica actual: `data-sveltekit-reload` fuerza
+               una carga nueva para servir la siguiente ficha/actividad; el
+               feedback no se re-sirve al recargar. -->
           <Link
             id="encounter-sentence-feedback-continue"
             href={resolve('/app/practice')}
             standalone
+            data-sveltekit-reload
           >
             {fe.continue}
           </Link>

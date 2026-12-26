@@ -338,6 +338,8 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
     const stamp = Date.now().toString(36).slice(-6);
     const sentence300 = sentenceOfLength(300, stamp);
     expect(sentence300.length, 'frase de exactamente 300 chars').toBe(300);
+    page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) console.log('H307-NAV', frame.url()); });
+    page.on('console', (message) => { if (message.type() === 'error') console.log('H307-CONSOLE', message.text().slice(0, 160)); });
     try {
       await onboard(page, email);
       await grantLlmTransfer(page);
