@@ -5,6 +5,7 @@ import { expectNoAxeViolations } from './helpers/a11y';
 import { cleanupE2eAccounts, createInvitedAccount } from './helpers/accounts';
 import { countEncounterAudio } from './helpers/h401-db';
 import {
+  cleanupPlacementWritingForEmail,
   countPlacementBlock3,
   countPlacementBlock4,
   fetchPlacementWriting,
@@ -469,6 +470,7 @@ test.describe('H-402 · PlacementWriting: PW-1, timer 25 min, evaluación H-411,
     } finally {
       for (const context of contexts) await context.close().catch(() => undefined);
       await cleanupWritingArtifactsForEmail(email).catch(() => undefined);
+      await cleanupPlacementWritingForEmail(email).catch(() => undefined);
       await cleanupE2eAccounts();
     }
   });
@@ -660,6 +662,7 @@ test.describe('H-402 · PlacementWriting: PW-1, timer 25 min, evaluación H-411,
       for (const fake of fakes) await fake.close().catch(() => undefined);
       for (const context of contexts) await context.close().catch(() => undefined);
       await cleanupWritingArtifactsForEmail(email).catch(() => undefined);
+      await cleanupPlacementWritingForEmail(email).catch(() => undefined);
       await cleanupE2eAccounts();
     }
   });
@@ -824,6 +827,7 @@ test.describe('H-402 · PlacementWriting: PW-1, timer 25 min, evaluación H-411,
       for (const context of contexts) await context.close().catch(() => undefined);
       for (const emailItem of [email, emailOther, emailAdmin, emailTutor]) {
         await cleanupWritingArtifactsForEmail(emailItem).catch(() => undefined);
+        await cleanupPlacementWritingForEmail(emailItem).catch(() => undefined);
       }
       await cleanupE2eAccounts();
     }

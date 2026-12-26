@@ -163,3 +163,28 @@ export async function countPlacementBlock4(email: string): Promise<number> {
     return rows[0]?.n ?? 0;
   });
 }
+
+
+/**
+ * H-402 · limpia lo que crea el preludio real H-401/el bloque 3 del e2e:
+ * sesiones de placement (bloques 1-3), observaciones/estimates y plan del
+ * learner e2e. Se llama antes de `cleanupE2eAccounts` (que borra usuarios pero
+ * no tiene FK a placement_sessions/observaciones/estimates). No toca H-411
+ * (evaluations/attempts/usage los limpia `cleanupWritingArtifactsForEmail`).
+ */
+export async function cleanupPlacementWritingForEmail(email: string): Promise<void> {
+  await withClient(async (client) => {
+    const { rows } = await client.query<{ id: string }>(
+      'select id from identity.users where lower(email) = lower($1)',
+      [email],
+    );
+    const userId = rows[0]?.id;
+    if (!userId) return;
+    await client.query('delete from assessment.placement_sessions where learner_id = $1', [userId]);
+    await client.query('delete from assessment.score_observations where learner_id = $1', [userId]);
+    await client.query('delete from assessment.estimates where learner_id = $1', [userId]);
+    await client.query('delete from planning.plan_snapshots where learner_id = $1', [userId]);
+    await client.query('delete from planning.plan_adjustments where learner_id = $1', [userId]);
+    await client.query('delete from planning.slot_completions where learner_id = $1', [userId]);
+  });
+}
