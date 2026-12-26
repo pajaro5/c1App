@@ -111,11 +111,12 @@ test('H-410 bis · manifest taskText/género reales (HTTP falso): prompt con con
 
   const runsBaseline = await fetchCalibrationRuns('test');
   const ledgerBaseline = await fetchUsageLedger('test');
-  // Protección: si no hay c1_test y la BD de test es c1 con runs previos
-  // (reales), no escribir en c1.
+  // H-410 bis escribe runs de calibración en la BD de test. Si no hay c1_test
+  // (el job E2E de CI usa c1), se omite para no tocar c1; la cobertura de
+  // integración de este flujo vive en Tests (c1_test).
   test.skip(
-    TEST_DB === APP_DB && runsBaseline.length > 0,
-    'H-410 bis: no se ejecuta sobre c1 con runs previos (usar TEST_DATABASE_URL=c1_test)',
+    TEST_DB === APP_DB,
+    'H-410 bis: E2E requiere TEST_DATABASE_URL (c1_test); no escribe en c1',
   );
   // c1 es solo lectura: su baseline varía entre local (audio 288 / runs reales)
   // y CI (c1 recién migrada); se compara antes/después, sin exigir valores fijos.
