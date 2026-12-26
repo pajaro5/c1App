@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.56` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.55` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.54` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.53` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
@@ -59,6 +60,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.56 (2026-12-26)
+
+**Qué cambió:** **H-401 bis (#237, task-128)**, contrato/UX del reproductor de Listening en `review`, en el mismo PR que el código. `placement.md` **§4.1** y `estados-y-copy.md` §4: por extracto `[data-review-player]` (`data-player-state="paused|playing|ended"`, `data-current-ms`, `data-duration-ms`), sufijo `-{extractId}`: `#listening-review-play-{id}` **Play↔Pause** (Play reanuda; `ended` → Play reinicia en 0; nombres accesibles `Play extract 1`/`Pause extract 1`), `#listening-review-start-again-{id}` **Start again** (0 + reproduce, pausa el otro), `#listening-review-seek-{id}` `<input type="range">` step 1 s con `aria-valuetext="{M:SS} of {M:SS}"` y teclado `←/→ ±1 s`, `Home` 0, `End` duración, `#listening-review-time-{id}` `{M:SS} / {M:SS}`, `#listening-review-speed-{id}` `Playback speed` persistente (pausa/reanudar/Start again/seek/ended/recarga; no reinicia ni pausa; al reanudar usa la actual); un solo extracto a la vez (Play/Start again pausa el otro conservando posición/velocidad); sin límite; transcripción visible, respuestas read-only, CTA `Continue to Block 3`; **bloque intacto** (2 plays, contador servidor, `409 no_plays_left`, sin pausa/seek/velocidad/transcripción). Se retiran `#listening-play-again`/`-2` y `#listening-speed`/`-2` (e2e H-401 se actualizan); componente reutilizable `components/audio/ReviewPlayer.svelte` para futuras prácticas (H-403/practice fuera); targets ≥44, 320/390/1280/1920, axe/teclado; sin ítems/claves/PII.
+
+**Qué revisar:** H-401 bis (UI/QA/auth): `placement.md` §4/§4.1 y `estados-y-copy.md` §4; IDs nuevos, estados, seek/ended, velocidad persistente, un audio a la vez, bloque sin cambios, reutilizable; e2e de H-401 actualizado.
 
 ## docs-v0.8.55 (2026-12-25)
 
