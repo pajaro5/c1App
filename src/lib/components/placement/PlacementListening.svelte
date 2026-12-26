@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount, tick, untrack } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
+  import { SvelteMap } from 'svelte/reactivity';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { invalidateAll } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -41,6 +42,46 @@
   let lastKey = '';
   let audioEl = $state<HTMLAudioElement | null>(null);
   let reviewAudio = $state<HTMLAudioElement | null>(null);
+  // La CSP de H-209 permite `media-src 'self' blob:` (no `data:`). El servidor
+  // entrega el audio como data URL (solo en `?/play`/review, H-401); aquí se
+  // convierte a blob URL para que el navegador pueda reproducirlo sin ampliar
+  // la CSP.
+  let blockAudioBlobUrl: string | null = null;
+  const reviewAudioBlobUrls = new SvelteMap<string, string>();
+
+  function dataAudioUrlToBlobUrl(dataUrl: string): string | null {
+    if (!isDataAudioUrl(dataUrl)) return null;
+    try {
+      const comma = dataUrl.indexOf(',');
+      if (comma < 0) return null;
+      const meta = dataUrl.slice(0, comma);
+      if (!/;base64$/i.test(meta)) return null;
+      const mime = /^data:([^;,]+)/i.exec(meta)?.[1] ?? 'audio/mpeg';
+      const binary = atob(dataUrl.slice(comma + 1));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      return URL.createObjectURL(new Blob([bytes], { type: mime }));
+    } catch {
+      return null;
+    }
+  }
+
+  function releaseBlockAudio(): void {
+    if (blockAudioBlobUrl) {
+      URL.revokeObjectURL(blockAudioBlobUrl);
+      blockAudioBlobUrl = null;
+    }
+  }
+
+  function releaseReviewAudio(): void {
+    for (const url of reviewAudioBlobUrls.values()) URL.revokeObjectURL(url);
+    reviewAudioBlobUrls.clear();
+  }
+
+  onDestroy(() => {
+    releaseBlockAudio();
+    releaseReviewAudio();
+  });
 
   // Al cambiar de extracto/estado se reinician contador, respuestas y audio
   // local; en review el audio viene del load y no consume reproducciones.
@@ -51,6 +92,8 @@
       playsLeft = extract?.playsLeft ?? 2;
       answers = { ...(extract?.answers ?? {}) };
       blockAudioUrl = view.state === 'block' ? (extract?.audioUrl ?? null) : null;
+      releaseBlockAudio();
+      releaseReviewAudio();
       answerError = null;
       submitError = null;
       audioError = null;
@@ -129,11 +172,22 @@
 
   function playAudio(): void {
     if (!blockAudioUrl) return;
+    const blobUrl = dataAudioUrlToBlobUrl(blockAudioUrl);
+    if (!blobUrl) {
+      audioError = c.errors.audioGeneric;
+      focusById('listening-audio-error');
+      return;
+    }
+    releaseBlockAudio();
+    blockAudioBlobUrl = blobUrl;
     void tick().then(() => {
       const player = audioEl;
       if (!player) return;
-      player.src = blockAudioUrl ?? '';
-      void player.play().catch(() => undefined);
+      player.src = blobUrl;
+      void player.play().catch(() => {
+        audioError = c.errors.audioGeneric;
+        focusById('listening-audio-error');
+      });
     });
   }
 
@@ -270,12 +324,20 @@
     if (!url || !isDataAudioUrl(url)) return;
     const player = reviewAudio;
     if (!player) return;
+    const previous = reviewAudioBlobUrls.get(item.id);
+    if (previous) URL.revokeObjectURL(previous);
+    const blobUrl = dataAudioUrlToBlobUrl(url);
+    if (!blobUrl) return;
+    reviewAudioBlobUrls.set(item.id, blobUrl);
+    audioError = null;
     const speed = reviewSpeed(item.id);
-    player.src = url;
+    player.src = blobUrl;
     player.playbackRate = speed;
     playingReviewId = item.id;
     void player.play().catch(() => {
       playingReviewId = null;
+      audioError = c.errors.audioGeneric;
+      focusById('listening-audio-error');
     });
     player.onended = () => {
       playingReviewId = null;
@@ -332,6 +394,12 @@
         {#if errorText}
           <div id="listening-error" role="alert" tabindex="-1" class="listening__error">
             <Alert tone="error">{errorText}</Alert>
+          </div>
+        {/if}
+
+        {#if audioError}
+          <div id="listening-audio-error" role="alert" tabindex="-1" class="listening__error">
+            <Alert tone="error">{audioError}</Alert>
           </div>
         {/if}
 

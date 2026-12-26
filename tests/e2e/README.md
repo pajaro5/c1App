@@ -761,7 +761,12 @@ local para que el enlace del correo abra la app en los tests.
   `data:audio`); `result.version` final **`1` + `scoringVersion`** (product `48ecf93`);
   **3.ª → `no_plays_left`** (no `play_limit`). **Ajustes QA**: `?/play`/`?/answer` por
   `x-sveltekit-action` para 409 directos; respuestas read-only = 24 radios (6 preguntas × 4) y
-  6 marcadas; audio fuera del form (se localiza en `#placement-listening audio`); guard sin
+  6 marcadas; audio fuera del form (se localiza en `#placement-listening audio`); **audio mudo
+  real (bug Pablo)**: la CSP `media-src 'self' blob:` bloqueaba el `data:audio` del `?/play`
+  (`MEDIA_ERR_SRC_NOT_SUPPORTED`; el e2e solo miraba el `src`); ahora el cliente decodifica el
+  data URL a **blob URL** (`audio[src]` empieza por `blob:`), el servidor sigue entregando
+  `data:audio` solo en `?/play`/review, y el e2e exige `readyState ≥ 2` sin error (bloque y
+  review); guard sin
   bloque 1 acepta el paso pendiente del bloque 1 (`profile`/`vocab`/`stage1`), no solo
   `stage1`; **H-108 e2e** actualizado solo en el tramo del hub (H-401: bloque 2 In progress/
   Start Block 2, `Later` 1, sin “View your starting point” en el hub; el resultado H-108 se
