@@ -16,6 +16,26 @@ const externalBaseUrl = (process.env.E2E_BASE_URL ?? process.env.PROD_URL ?? '')
 const baseURL = externalBaseUrl || 'http://localhost:5173';
 const isCI = Boolean(process.env.CI);
 
+// H-307: segundo dev server (5174) con LLM real apuntando al HTTP falso local
+// (5117) para el e2e síncrono de `sentence_feedback`; el 5173 sigue en fake
+// (H-303/chunk proposer y resto de specs no cambian). El HTTP falso lo arranca
+// `tests/e2e/h307-sentence-feedback.e2e.ts` en `beforeAll`; contra un entorno
+// externo (`E2E_BASE_URL`/`PROD_URL`) no se arranca ningún server y h307 se
+// salta (smoke).
+const h307SecondServerEnv: Record<string, string> = {};
+for (const [key, value] of Object.entries(process.env)) {
+  if (typeof value === 'string') h307SecondServerEnv[key] = value;
+}
+Object.assign(h307SecondServerEnv, {
+  AI_MODE: 'real',
+  LLM_PROVIDER: 'deepseek',
+  LLM_MODEL: 'deepseek-flash',
+  DEEPSEEK_BASE_URL: 'http://127.0.0.1:5117',
+  DEEPSEEK_API_KEY: 'test',
+  SENTENCE_FEEDBACK_TIMEOUT_MS: '1200',
+  AUTH_URL: 'http://localhost:5174',
+});
+
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: '**/*.e2e.ts',
@@ -51,10 +71,21 @@ export default defineConfig({
   ],
   webServer: externalBaseUrl
     ? undefined
-    : {
-        command: 'pnpm dev --host localhost --port 5173',
-        url: 'http://localhost:5173/sign-in',
-        reuseExistingServer: !isCI,
-        timeout: 180_000,
-      },
+    : [
+        {
+          command: 'pnpm dev --host localhost --port 5173',
+          url: 'http://localhost:5173/sign-in',
+          reuseExistingServer: !isCI,
+          timeout: 180_000,
+        },
+        {
+          // H-307: 5174 = LLM real contra el HTTP falso 5117 + timeout 1200 ms;
+          // `h307` usa `test.use({ baseURL: 'http://localhost:5174' })`.
+          command: 'pnpm dev --host localhost --port 5174',
+          url: 'http://localhost:5174/sign-in',
+          reuseExistingServer: false,
+          timeout: 180_000,
+          env: h307SecondServerEnv,
+        },
+      ],
 });

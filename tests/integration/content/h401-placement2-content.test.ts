@@ -177,7 +177,7 @@ describe('H-401 · C-02 Listening (LX1/LX3, plays 2, audio y transcripción)', (
 	it('content:validate real = 80 y sin errores (C-02 audio/script/plays/partes)', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(80);
+		expect(result.filesChecked).toHaveLength(81);
 	});
 });
 

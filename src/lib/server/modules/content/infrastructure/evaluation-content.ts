@@ -1685,25 +1685,68 @@ function renderPrompt(
 ): EvaluationRenderedPrompt | null {
 	if (!input || (input.kind !== 'writing' && input.kind !== 'speaking')) return null;
 	const section = input.kind === 'writing' ? pack.writing : pack.speaking;
-	const genre: EvaluationAnchorGenre =
-		input.genre ?? (input.kind === 'speaking' ? 'long_turn' : (input.taskRef === 'PW-1' || input.taskRef === 'AT-E2' ? 'essay' : 'email_letter'));
-	if (input.kind === 'speaking' && genre !== 'long_turn') return null;
-	if (input.kind === 'writing' && genre !== 'essay' && genre !== 'email_letter') return null;
+	const defaultGenre: EvaluationAnchorGenre =
+		input.kind === 'speaking'
+			? 'long_turn'
+			: input.taskRef === 'PW-1' || input.taskRef === 'AT-E2'
+				? 'essay'
+				: 'email_letter';
+	const requestedGenre =
+		typeof input.genre === 'string' && input.genre.trim().length > 0
+			? input.genre.trim().toLowerCase()
+			: defaultGenre;
+	// H-410 bis: modo externo solo con purpose='external_reference' + taskText.
+	const external =
+		input.purpose === 'external_reference' &&
+		input.kind === 'writing' &&
+		typeof input.taskText === 'string' &&
+		input.taskText.trim().length > 0;
+	const externalTaskText = external ? input.taskText!.trim() : null;
+	const taskGenreRaw =
+		typeof input.taskGenre === 'string' && input.taskGenre.trim().length > 0
+			? input.taskGenre.trim().toLowerCase()
+			: requestedGenre;
+	const taskGenre = taskGenreRaw.replace(/\s+/g, '_').replace('email/letter', 'email_letter');
+	const allowed = ['essay', 'email_letter', 'report', 'review', 'proposal'];
+	let anchorGenre: EvaluationAnchorGenre;
+	let taskText: string | undefined;
+	let promptGenre: string;
+	if (external) {
+		if (!allowed.includes(taskGenre)) return null;
+		anchorGenre = taskGenre === 'email_letter' ? 'email_letter' : 'essay';
+		taskText = externalTaskText!;
+		promptGenre = taskGenre;
+	} else {
+		if (input.kind === 'speaking') {
+			if (requestedGenre !== 'long_turn') return null;
+			anchorGenre = 'long_turn';
+		} else if (requestedGenre !== 'essay' && requestedGenre !== 'email_letter') {
+			return null;
+		} else {
+			anchorGenre = requestedGenre;
+		}
+		const contentTask = section.tasks[input.taskRef];
+		const contentTaskText = section.taskTexts[input.taskRef];
+		if (!contentTask || !contentTaskText) return null;
+		if (contentTask.genre && contentTask.genre !== anchorGenre) return null;
+		taskText = contentTaskText;
+		promptGenre = anchorGenre;
+	}
 	const task = section.tasks[input.taskRef];
-	const taskText = section.taskTexts[input.taskRef];
-	if (!task || !taskText) return null;
 	if (typeof input.learnerText !== 'string' || input.learnerText.trim().length === 0) return null;
-	const promptAnchors = section.promptAnchors.filter((anchor) => anchor.genre === genre);
+	const promptAnchors = section.promptAnchors.filter(
+		(anchor) => anchor.genre === anchorGenre && anchor.set === 'prompt'
+	);
 	if (promptAnchors.length !== 4) return null;
 	const values: Record<string, string> = {
 		rubric: section.rubric.text,
-		anchors: formatPromptAnchors(promptAnchors, genre),
+		anchors: formatPromptAnchors(promptAnchors, anchorGenre),
 		schema: section.outputSchema.text,
-		task: taskText,
-		genre,
+		task: taskText ?? '',
+		genre: promptGenre,
 		learner_text: input.learnerText,
 		learner_transcript: input.learnerText,
-		part: String(task.part)
+		part: String(task?.part ?? 1)
 	};
 	if (input.kind === 'speaking') {
 		if (!input.timing) return null;
@@ -1731,7 +1774,9 @@ function renderPrompt(
 		anchorSetVersion: section.anchorSetVersion,
 		outputSchemaVersion: EVALUATION_OUTPUT_SCHEMA_VERSION,
 		kind: input.kind,
-		genre,
+		genre: anchorGenre,
+		anchorGenre,
+		taskGenre: promptGenre,
 		taskRef: input.taskRef
 	};
 }

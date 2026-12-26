@@ -90,11 +90,25 @@ export function createWritingEvaluator(
 		try {
 			// Minimización: solo el texto redactado viaja al prompt; content no
 			// añade nombre/email/id/libro/audio.
+			// H-410 bis: `taskText`/género real SOLO en external_reference; el
+			// resto de propósitos mantiene exactamente el render interno.
+			const external = purpose === 'external_reference';
+			const taskText =
+				external && typeof input.taskText === 'string' && input.taskText.trim().length > 0
+					? input.taskText
+					: undefined;
 			rendered = await content.renderPrompt({
 				kind: 'writing',
 				genre: input.genre,
 				taskRef: input.taskRef,
-				learnerText: redactPii(input.text)
+				learnerText: redactPii(input.text),
+				...(external
+					? {
+							purpose: 'external_reference' as const,
+							taskGenre: input.genre,
+							...(taskText !== undefined ? { taskText } : {})
+						}
+					: {})
 			});
 		} catch {
 			rendered = null;

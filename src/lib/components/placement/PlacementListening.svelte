@@ -1,14 +1,15 @@
 <script lang="ts">
-  import { onDestroy, onMount, tick, untrack } from 'svelte';
-  import { SvelteMap } from 'svelte/reactivity';
+  import { onDestroy, tick, untrack } from 'svelte';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { invalidateAll } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import ReviewPlayer from '$lib/components/audio/ReviewPlayer.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import ExamTag from '$lib/components/ui/ExamTag.svelte';
   import Link from '$lib/components/ui/Link.svelte';
+  import { dataAudioUrlToBlobUrl, type ReviewPlayerState } from '$lib/client/audio';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage } from '$lib/i18n';
   import {
@@ -41,30 +42,10 @@
   let blockAudioUrl = $state<string | null>(untrack(() => (view.state === 'block' ? (extract?.audioUrl ?? null) : null)));
   let lastKey = '';
   let audioEl = $state<HTMLAudioElement | null>(null);
-  let reviewAudio = $state<HTMLAudioElement | null>(null);
-  // La CSP de H-209 permite `media-src 'self' blob:` (no `data:`). El servidor
-  // entrega el audio como data URL (solo en `?/play`/review, H-401); aquí se
-  // convierte a blob URL para que el navegador pueda reproducirlo sin ampliar
-  // la CSP.
+  // La CSP de H-209 permite `media-src 'self' blob:` (no `data:`). El bloque
+  // convierte su data URL a blob URL con el helper compartido; review usa
+  // `ReviewAudioPlayer`, que crea/revoca sus propios blobs por extracto.
   let blockAudioBlobUrl: string | null = null;
-  const reviewAudioBlobUrls = new SvelteMap<string, string>();
-
-  function dataAudioUrlToBlobUrl(dataUrl: string): string | null {
-    if (!isDataAudioUrl(dataUrl)) return null;
-    try {
-      const comma = dataUrl.indexOf(',');
-      if (comma < 0) return null;
-      const meta = dataUrl.slice(0, comma);
-      if (!/;base64$/i.test(meta)) return null;
-      const mime = /^data:([^;,]+)/i.exec(meta)?.[1] ?? 'audio/mpeg';
-      const binary = atob(dataUrl.slice(comma + 1));
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-      return URL.createObjectURL(new Blob([bytes], { type: mime }));
-    } catch {
-      return null;
-    }
-  }
 
   function releaseBlockAudio(): void {
     if (blockAudioBlobUrl) {
@@ -73,14 +54,8 @@
     }
   }
 
-  function releaseReviewAudio(): void {
-    for (const url of reviewAudioBlobUrls.values()) URL.revokeObjectURL(url);
-    reviewAudioBlobUrls.clear();
-  }
-
   onDestroy(() => {
     releaseBlockAudio();
-    releaseReviewAudio();
   });
 
   // Al cambiar de extracto/estado se reinician contador, respuestas y audio
@@ -93,7 +68,6 @@
       answers = { ...(extract?.answers ?? {}) };
       blockAudioUrl = view.state === 'block' ? (extract?.audioUrl ?? null) : null;
       releaseBlockAudio();
-      releaseReviewAudio();
       answerError = null;
       submitError = null;
       audioError = null;
@@ -119,27 +93,15 @@
   let answerError = $state<string | null>(null);
   let submitError = $state<string | null>(null);
   let submitting = $state(false);
-  let reviewSpeeds = $state<Record<string, number>>({});
-  let playingReviewId = $state<string | null>(null);
-
-  // La velocidad de review sobrevive la recarga (H-401 §4: “Recargar en review
-  // mantiene transcripción, respuestas y velocidad”); es preferencia de sesión
-  // del navegador, sin PII ni servidor.
-  const REVIEW_SPEEDS_KEY = 'c1.h401.listening.reviewSpeeds';
-  onMount(() => {
-    try {
-      const raw = sessionStorage.getItem(REVIEW_SPEEDS_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const next: Record<string, number> = {};
-      for (const [key, value] of Object.entries(parsed)) {
-        if (value === 0.75 || value === 1 || value === 1.25) next[key] = value;
-      }
-      if (Object.keys(next).length > 0) reviewSpeeds = next;
-    } catch {
-      // Sin sessionStorage (modo privado) se queda en 1×.
-    }
-  });
+  // H-401 bis · estado del reproductor de review por extracto. El padre solo
+  // coordina qué extracto suena (`activeId`) y refleja estado/posición en
+  // `[data-review-extract]`; `ReviewPlayer` posee audio, blobs y velocidad.
+  let activeReviewId = $state<string | null>(null);
+  let reviewPlayerStates = $state<
+    Record<string, { state: ReviewPlayerState; currentMs: number; durationMs: number }>
+  >({});
+  let reviewRetryTokens = $state<Record<string, number>>({});
+  let reviewErrorExtractId = $state<string | null>(null);
 
   const playLabel = $derived.by(() => {
     if (playsLeft <= 0) return c.noPlays;
@@ -315,45 +277,38 @@
   };
   const submitForm = enhancedForm(submitExtract);
 
-  function reviewSpeed(extractId: string): number {
-    return reviewSpeeds[extractId] ?? 1;
+  function handleReviewActivate(extractId: string): void {
+    activeReviewId = extractId;
   }
 
-  function playReview(item: ListeningExtract): void {
-    const url = item.audioUrl;
-    if (!url || !isDataAudioUrl(url)) return;
-    const player = reviewAudio;
-    if (!player) return;
-    const previous = reviewAudioBlobUrls.get(item.id);
-    if (previous) URL.revokeObjectURL(previous);
-    const blobUrl = dataAudioUrlToBlobUrl(url);
-    if (!blobUrl) return;
-    reviewAudioBlobUrls.set(item.id, blobUrl);
-    audioError = null;
-    const speed = reviewSpeed(item.id);
-    player.src = blobUrl;
-    player.playbackRate = speed;
-    playingReviewId = item.id;
-    void player.play().catch(() => {
-      playingReviewId = null;
-      audioError = c.errors.audioGeneric;
-      focusById('listening-audio-error');
-    });
-    player.onended = () => {
-      playingReviewId = null;
+  function handleReviewState(
+    extractId: string,
+    state: ReviewPlayerState,
+    currentMs: number,
+    durationMs: number
+  ): void {
+    reviewPlayerStates = {
+      ...reviewPlayerStates,
+      [extractId]: { state, currentMs, durationMs }
     };
   }
 
-  function setReviewSpeed(item: ListeningExtract, raw: string): void {
-    const speed = Number(raw);
-    const safe = speed === 0.75 || speed === 1.25 ? speed : 1;
-    reviewSpeeds = { ...reviewSpeeds, [item.id]: safe };
-    try {
-      sessionStorage.setItem(REVIEW_SPEEDS_KEY, JSON.stringify(reviewSpeeds));
-    } catch {
-      // Sin sessionStorage la velocidad sigue aplicándose en esta vista.
+  function handleReviewError(extractId: string): void {
+    reviewErrorExtractId = extractId;
+    audioError = c.offline;
+    focusById('listening-audio-error');
+  }
+
+  function retryReviewAudio(): void {
+    const extractId = reviewErrorExtractId;
+    audioError = null;
+    if (extractId) {
+      reviewRetryTokens = {
+        ...reviewRetryTokens,
+        [extractId]: (reviewRetryTokens[extractId] ?? 0) + 1
+      };
     }
-    if (playingReviewId === item.id && reviewAudio) reviewAudio.playbackRate = safe;
+    focusById(extractId ? `listening-review-play-${extractId}` : 'listening-audio-error');
   }
 
   function firstAnswer(extractItem: ListeningExtract | null, item: ListeningItem): string {
@@ -401,15 +356,19 @@
           <div id="listening-audio-error" role="alert" tabindex="-1" class="listening__error">
             <Alert tone="error">{audioError}</Alert>
           </div>
+          <Button id="listening-audio-retry" type="button" variant="secondary" onclick={retryReviewAudio}>
+            {c.tryAgain}
+          </Button>
         {/if}
-
-        <audio bind:this={reviewAudio} preload="none" class="visually-hidden"></audio>
 
         {#each view.extracts as item, index (item.id)}
           <section
             class="listening__card"
             data-review-extract
             data-extract={item.id}
+            data-player-state={reviewPlayerStates[item.id]?.state ?? 'paused'}
+            data-current-ms={reviewPlayerStates[item.id]?.currentMs ?? 0}
+            data-duration-ms={reviewPlayerStates[item.id]?.durationMs ?? 0}
             aria-labelledby={`review-extract-${item.id}`}
           >
             <h2 class="listening__extract-title" id={`review-extract-${item.id}`}>
@@ -426,32 +385,30 @@
               </p>
             </div>
 
-            <div class="listening__audio-row">
-              <Button
-                id={index === 0 ? 'listening-play-again' : `listening-play-again-${index + 1}`}
-                type="button"
-                variant="secondary"
-                data-extract={item.id}
-                onclick={() => playReview(item)}
-              >
-                {c.playAgain}
-              </Button>
-              <label class="listening__speed-label" for={index === 0 ? 'listening-speed' : `listening-speed-${index + 1}`}>
-                {c.playbackSpeed}
-                <select
-                  id={index === 0 ? 'listening-speed' : `listening-speed-${index + 1}`}
-                  class="listening__speed"
-                  aria-label={c.playbackSpeed}
-                  data-extract={item.id}
-                  value={String(reviewSpeed(item.id))}
-                  onchange={(event) => setReviewSpeed(item, event.currentTarget.value)}
-                >
-                  <option value="0.75">{c.speed075}</option>
-                  <option value="1">{c.speed1}</option>
-                  <option value="1.25">{c.speed125}</option>
-                </select>
-              </label>
-            </div>
+            <ReviewPlayer
+              src={item.audioUrl ?? null}
+              extractId={item.id}
+              index={index + 1}
+              activeId={activeReviewId}
+              idPrefix="listening-review"
+              speedIdPrefix="listening-review-speed"
+              storageKey="c1.h401.listening.reviewSpeeds"
+              retryToken={reviewRetryTokens[item.id] ?? 0}
+              labels={{
+                play: c.play,
+                pause: c.pause,
+                startAgain: c.startAgain,
+                playbackSpeed: c.playbackSpeed,
+                speed075: c.speed075,
+                speed1: c.speed1,
+                speed125: c.speed125,
+                seekThrough: c.seekThrough,
+                reviewPlayer: c.reviewPlayer
+              }}
+              onActivate={handleReviewActivate}
+              onStateChange={handleReviewState}
+              onError={handleReviewError}
+            />
 
             <div class="listening__answers" data-review-answers>
               <h3 class="listening__h3">{c.readOnly}</h3>
