@@ -12,7 +12,7 @@ import pg from 'pg';
 export interface C1StructureRef {
   code: string;
   name: string;
-  group: string;
+  group: number | string;
   seedOrder: number;
 }
 

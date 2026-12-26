@@ -374,7 +374,9 @@
 
   function structureGroup(structure: WritingStructure): string {
     if (!structure.group) return '';
-    return /^g\d+$/i.test(structure.group) ? `Group ${structure.group.slice(1)}` : structure.group;
+    if (/^g\d+$/i.test(structure.group)) return `Group ${structure.group.slice(1)}`;
+    if (/^\d+$/.test(structure.group)) return `Group ${structure.group}`;
+    return structure.group;
   }
 </script>
 

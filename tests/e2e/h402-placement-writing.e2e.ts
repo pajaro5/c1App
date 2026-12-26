@@ -207,7 +207,7 @@ function expectStructureShape(
     expect(typeof structure.code).toBe('string');
     expect(typeof structure.name).toBe('string');
     expect(structure.name.length).toBeGreaterThan(0);
-    expect(typeof structure.group).toBe('string');
+    expect(['string', 'number'], `${label} group tipo`).toContain(typeof structure.group);
     expect(typeof structure.seedOrder).toBe('number');
   }
   const seedOrders = list.map((structure) => structure.seedOrder);

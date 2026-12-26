@@ -137,10 +137,13 @@ function structuresFrom(raw: unknown): WritingStructure[] {
     if (!obj) continue;
     const name = str(obj.name ?? obj.label ?? obj.structure ?? obj.title);
     if (!name) continue;
+    const rawGroup = obj.group ?? obj.groupName ?? obj.group_name;
+    const groupNumber = num(rawGroup);
     out.push({
       code: str(obj.code ?? obj.id) ?? name,
       name,
-      group: str(obj.group ?? obj.groupName ?? obj.group_name) ?? ''
+      // content/auth pueden mandar `group` numérico (1–4) o string ("g1"/"1").
+      group: str(rawGroup) ?? (groupNumber !== null ? String(Math.trunc(groupNumber)) : '')
     });
   }
   return out;
