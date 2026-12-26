@@ -320,10 +320,18 @@ export async function fetchH502(email: string): Promise<H502Snapshot> {
       'select count(*)::int as n from learner.learner_items where learner_id = $1',
       [userId],
     );
-    const weekly = await client.query<{ n: number }>(
-      `select count(*)::int as n from coaching.weekly_reviews where learner_id = $1`,
-      [userId],
+    // H-502 no depende de H-404: en CI la migración 0026 aún no existe.
+    let weeklyCount = 0;
+    const weeklyTable = await client.query<{ present: boolean }>(
+      "select to_regclass('coaching.weekly_reviews') is not null as present",
     );
+    if (weeklyTable.rows[0]?.present) {
+      const weekly = await client.query<{ n: number }>(
+        `select count(*)::int as n from coaching.weekly_reviews where learner_id = $1`,
+        [userId],
+      );
+      weeklyCount = weekly.rows[0]?.n ?? 0;
+    }
     const attempts = await client.query<{ n: number }>(
       'select count(*)::int as n from learner.attempts where learner_id = $1',
       [userId],
@@ -341,7 +349,7 @@ export async function fetchH502(email: string): Promise<H502Snapshot> {
       planSnapshotCount: plans.rowCount ?? 0,
       planGenres: plans.rows.map((row) => row.genre),
       itemCount: items.rows[0]?.n ?? 0,
-      weeklyReviewCount: weekly.rows[0]?.n ?? 0,
+      weeklyReviewCount: weeklyCount,
       ledger: ledger.rows,
       attemptCount: attempts.rows[0]?.n ?? 0,
     };
