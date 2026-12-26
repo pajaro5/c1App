@@ -33,7 +33,7 @@
 
 ## Verificación
 
-- `pnpm check` (svelte/eslint/arch); `pnpm content:validate` 83.
+- `pnpm check` (svelte/eslint/arch); `pnpm content:validate` 84.
 - Integración `tests/integration/assessment/h402-placement-writing.test.ts`: guards, timer/pausa/recarga/deadline, ≥150/>180, `too_short` sin Attempt, `not_authorized` + Attempt/evaluation, idempotencia, `invalid_attempt`, `invalid_state`, retry con consentimiento, estructuras (vacío → 11 evitadas), bloque 3 `in_progress`.
 - e2e QA `h402-placement-writing.e2e.ts`: flujo real H-401→writing, timer/pausa/time-up sin autoenvío, pendiente/retry, partial, 2.ª/3.ª corrida, Low confidence, consentimiento, bandas/labels, estructuras, Continue, hub, axe/privacidad.
 - Estados con H-411: `startFakeWritingLlm` (`valid`/`provider-error`/`invalid-json`/`no-evidence`/bands divergentes) + `runWritingEvaluationsOnce(realWritingWorkerEnv(...))`; `?/retry-evaluation` tras `pending`/consentimiento.

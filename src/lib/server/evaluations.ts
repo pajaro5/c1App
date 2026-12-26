@@ -542,7 +542,19 @@ async function weeklyTaskText(row: EvaluationRow): Promise<string | null> {
 		`select task from learner.drafts where learner_id=$1 and evaluation_id=$2 limit 1`,
 		[row.learnerId, row.id]
 	);
-	const taskText = rows.rows[0]?.task?.taskText;
+	let taskText = rows.rows[0]?.task?.taskText;
+	if (typeof taskText !== 'string' || taskText.trim().length === 0) {
+		// H-504: la evaluación v2 de `?/submit-v2` vive en `upgrade_passes.v2_evaluation_id`
+		// y la consigna semanal (taskText) sigue en el `drafts` de esa producción.
+		const v2Rows = await pool.query<{ task: { taskText?: unknown } | null }>(
+			`select d.task
+			   from learner.upgrade_passes p
+			   join learner.drafts d on d.id = p.draft_id
+			  where p.learner_id=$1 and p.v2_evaluation_id=$2 limit 1`,
+			[row.learnerId, row.id]
+		);
+		taskText = v2Rows.rows[0]?.task?.taskText;
+	}
 	return typeof taskText === 'string' && taskText.trim().length > 0 ? taskText : null;
 }
 

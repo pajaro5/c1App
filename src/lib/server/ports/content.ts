@@ -42,6 +42,15 @@ import type {
 	CreativeTaskRenderInput,
 	CreativeTaskValidationResult
 } from '../modules/content/domain/creative';
+import type {
+	UpgradeCatalog,
+	UpgradeExampleValidationResult,
+	UpgradeMode,
+	UpgradePromptContent,
+	UpgradeRenderedPrompt,
+	UpgradeRenderInput,
+	UpgradeValidationResult
+} from '../modules/content/domain/upgrade';
 import type { WritingPlanGenre } from '../modules/content/domain/writing-plan';
 import type {
 	C1StructureDefinition,
@@ -68,6 +77,24 @@ export type {
 	WritingPlanRegister,
 	WritingPlanTemplate
 } from '../modules/content/domain/writing-plan';
+
+export type {
+	UpgradeCatalog,
+	UpgradeExampleValidationResult,
+	UpgradeFrameCatalogEntry,
+	UpgradeMode,
+	UpgradeOutput,
+	UpgradePatternCatalogEntry,
+	UpgradePromptContent,
+	UpgradeRenderedPrompt,
+	UpgradeRenderInput,
+	UpgradeSelectCandidate,
+	UpgradeSelectOutput,
+	UpgradeStructureCatalogEntry,
+	UpgradeValidationResult,
+	UpgradeExampleOutput,
+	UpgradeVerifyOutput
+} from '../modules/content/domain/upgrade';
 
 export type {
 	ChunkUseChunk,
@@ -1420,6 +1447,33 @@ export interface CreativeDirectory {
 		learnerText: string;
 		chunks: readonly ChunkUseChunk[];
 	}): ChunkUseValidationResult;
+}
+
+/** H-504: fuente del prompt `upgrade-v1` y catálogo de mejora. */
+export interface UpgradeContentSource {
+	prompt(): Promise<UpgradePromptContent>;
+	catalog(): Promise<UpgradeCatalog>;
+}
+
+/** H-504: API de pasada de mejora (candidatas/ejemplo/verificación/RN-89). */
+export interface UpgradeDirectory {
+	/** Catálogo C-07 + `upgradesFrom` derivado de functions + patterns; sin cambiar C-07. */
+	catalog(): Promise<UpgradeCatalog>;
+	renderUpgradePrompt(input: UpgradeRenderInput): Promise<UpgradeRenderedPrompt | null>;
+	renderUpgradeSelectPrompt(input: Omit<UpgradeRenderInput, 'mode'>): Promise<UpgradeRenderedPrompt | null>;
+	renderUpgradeExamplePrompt(input: Omit<UpgradeRenderInput, 'mode'>): Promise<UpgradeRenderedPrompt | null>;
+	renderUpgradeVerifyPrompt(input: Omit<UpgradeRenderInput, 'mode'>): Promise<UpgradeRenderedPrompt | null>;
+	validateUpgradeOutput(input: {
+		mode: UpgradeMode;
+		output: unknown;
+		learnerText?: string;
+		sentence?: string;
+	}): UpgradeValidationResult;
+	validateUpgradeSelectOutput(input: { output: unknown; learnerText: string }): UpgradeValidationResult;
+	validateUpgradeVerifyOutput(input: { output: unknown; learnerText: string }): UpgradeValidationResult;
+	/** RN-89: lemas de contenido conservadores + no reescritura (sync). */
+	validateUpgradeExample(input: { example: string; sentence: string }): UpgradeExampleValidationResult;
+	validateUpgradeExampleOutput(input: { output: unknown; sentence: string }): UpgradeValidationResult;
 }
 
 /** API de evaluación/calibración de content (auth/activities; sin PII). */

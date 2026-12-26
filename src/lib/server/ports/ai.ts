@@ -20,7 +20,10 @@ export type LlmPurpose =
 	| 'capture_card'
 	| 'weekly_writing'
 	| 'creative_task'
-	| 'chunk_use';
+	| 'chunk_use'
+	| 'upgrade_select'
+	| 'upgrade_example'
+	| 'upgrade_verify';
 
 export interface LlmUsageTokens {
 	promptTokens: number;

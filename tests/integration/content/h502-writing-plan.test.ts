@@ -85,10 +85,10 @@ function effectiveUse(genre: string): string {
 }
 
 describe('H-502 · genres.yaml validado y writingPlan.genres() (content:validate 81)', () => {
-	it('content:validate real = 83; 5 géneros, plantillas/párrafos function/guide, register; email con formal e informal; API', async () => {
+	it('content:validate real = 84; 5 géneros, plantillas/párrafos function/guide, register; email con formal e informal; API', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(83);
+		expect(result.filesChecked).toHaveLength(84);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('writing/genres.yaml'))
 		).toBe(true);

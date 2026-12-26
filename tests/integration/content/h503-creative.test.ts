@@ -104,10 +104,10 @@ const validChunkUse = () => ({
 });
 
 describe('H-503 · prompts nuevos validados (content:validate 83)', () => {
-	it('content:validate real = 83; ambos prompts cargan con placeholders/datos/versión; sin archivos de datos nuevos', () => {
+	it('content:validate real = 84; ambos prompts cargan con placeholders/datos/versión; sin archivos de datos nuevos', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(83);
+		expect(result.filesChecked).toHaveLength(84);
 		for (const fragment of ['prompts/creative-task-v1.md', 'prompts/chunk-use-v1.md']) {
 			expect(
 				result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith(fragment)),

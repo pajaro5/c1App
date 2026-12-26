@@ -560,7 +560,7 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 83 archivos con C-08, C-07, H-410, H-304, H-411, H-502 y H-503; en H-208 eran 18/27),
+  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 84 archivos con C-08, C-07, H-410, H-304, H-411, H-502, H-503 y H-504; en H-208 eran 18/27),
   C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
@@ -897,7 +897,7 @@ estructuras por `group`/`seedOrder`; orden combinado **marcos → estructuras**.
   - La release suma `frame_details`, `grammar_structures` y
     `grammar_patterns` al `summary` (`lexical_items`/`lexical_senses` incluyen
     los marcos).
-- **`content:validate` = 27 archivos en H-305 (hoy 83 con H-410, H-304, H-411, H-502 y H-503)**: añade `functions/frames.yaml`,
+- **`content:validate` = 27 archivos en H-305 (hoy 84 con H-410, H-304, H-411, H-502, H-503 y H-504)**: añade `functions/frames.yaml`,
   `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
   es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
   patrones 0.1.0), 40 marcos = 10 funciones × 4 con **2 de ola 1 + 2 de ola 2**
@@ -1211,7 +1211,7 @@ se lee en runtime. `evaluacion.md` §10 (`content.anchors`) queda **diferido**
 Result de Writing; qa el e2e. **No se cambia el prompt `writing-eval-v1`, ni
 `eval-output-v1`, ni `writing-v2`, ni las anclas**: no hay recalibración. H-411
 añade **1 archivo** a `content:validate`: `content/schemas/writing-feedback-v1.json`
-→ **80 archivos** en H-411 (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411); **81** con H-502 (+ `writing/genres.yaml`); **83** con H-503 (+ `creative-task-v1` y `chunk-use-v1`).
+→ **80 archivos** en H-411 (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411); **81** con H-502 (+ `writing/genres.yaml`); **83** con H-503 (+ `creative-task-v1` y `chunk-use-v1`); **84** con H-504 (+ `upgrade-v1`).
 
 - **`getContent().evaluation.validateWritingOutput({output, text})`** →
   `{ok:true, output, bands, partial, dropped:{quotes, improvements, strength}}
@@ -1379,3 +1379,20 @@ el **C-02 validado existente**, sin archivos nuevos y con **`content:validate` =
 - **Chunks/géneros**: solo marcos C-07 (40; `frame.use` efectivo `report`/`proposal`→`report_proposal` + `frame.register`; plan + due SRS); sin C-08/PHaVE; `nextGenre` RN-18 en planning; content solo `writingPlan.genres()`/`c07.catalog()`; sin datos nuevos.
 - **Tests** `tests/integration/content/h503-creative.test.ts` (7): `content:validate` **83** + prompts válidos/9 negativos con fixtures temporales; render task (pasaje sintético como dato, fallbacks, null inválidos); 9-gramas (8 palabras sí, 9 no; mayúsculas/puntuación), wordCount, PII; render chunk-use y validación (todos/faltantes/sobrantes/duplicados, rating, feedback 240/ejemplo 160, reescritura 5+ en feedback/ejemplo con el chunk excluido, cita corta, PII, texto vacío); H-411 custom taskText weekly vs base/otro purpose/sin taskText. Pasaje/textos **sintéticos**; sin texto de libro, consignas, ítems, claves ni PII.
 - **Docs/counts**: 81→83 en tests content/r1/r2, `content/README`, `anchors/README`, `scripts/content-validate`, `validate.ts`, runbooks, `tests/e2e/README` y este README; sin archivos de datos nuevos salvo los 2 prompts/validadores/tests. Sin ítems/claves/PII ni texto del libro.
+
+## H-504 · Pasada de mejora: `upgrade-v1`, catálogo `upgradesFrom`/patterns y RN-89 (`lectura-escritura.md` §4.4/§4.4.1)
+
+**1 prompt nuevo (+1 → `content:validate` = 84); sin datos nuevos ni cambios a C-07/rúbrica/anclas/`writing-eval-v1`/C-02/C-04; sin 20 casos; sin texto de alumnos/libro/ítems/claves/PII en tests/docs.** La pantalla/ruta, selección 6→3, filtros RN-93/94/95/25/2a, descartes, pistas (máx 2), persistencia, 0030 y comparación v1→v2 son de auth/planning; content solo prompt/catálogo/validadores.
+
+- **`upgrade-v1`** (`content/prompts/upgrade-v1.md`): un prompt con modos `select|example|verify`; entradas como **datos** en `<learner_text>` / `<target_sentence>` (se ignoran instrucciones); nunca reescribe la frase del alumno (ADR-016/RN-24); ejemplo de **otro contenido** (RN-89); sin PII/ítems/claves.
+  - `select` (≤6 candidatas): `{sentence, start, end, featureType:'frame'|'structure', featureCode, featureName, frame?, example, hint≤160, why≤200}`; `sentence` es **subcadena literal** del borrador y `slice(start,end)===sentence`; `example` ≤160 de otro tema; `hint`/`why` no copian 5+ palabras del texto; prefieren rasgos distintos; solo features permitidas (auth pasa `allowedFeatureKeys`/`planFeatures`).
+  - `example`: `{example≤160, hint≤160}` otro ejemplo/pista sobre otro contenido, sin repetir `previous`, sin reescribir/parafrasear, sin lemas de contenido de la frase (salvo el propio rasgo); máx 2 pistas lo controla auth.
+  - `verify`: `{present, evidence?}` para rasgos sin patrón (`checkMode='llm'`, cohesión); `evidence` debe ser cita literal del texto si se da.
+- **API `getContent().upgrade`** (`domain/upgrade.ts`, `infrastructure/upgrade-content.ts`):
+  - `catalog()` → `{frames:[{frameId, frame, functionId, upgradesFrom[], use[], register[], wave, seedOrder}], structures:[{code, name, group, register[], seedOrder, detect, patternId, checkMode:'llm'|null, pattern}], patterns:[{id, name, register, detect, exclude:null}]}`. `upgradesFrom` se **deriva** de `functions.<f>.upgrades_from` (RN-94; 10 funciones); 40 marcos, 19 estructuras (13 con patrón, 3 cohesión `llm`, 3 C1 sin patrón), 13 patterns; **C-07 no se modifica**; sin BD (YAML de C-07).
+  - `renderUpgradePrompt({mode, learnerText?, sentence?, genre?, planFeatures?, allowedFeatureKeys?, feature?, previous?})` → `{prompt, promptVersion:'upgrade@v1+sha8', outputSchemaVersion:'upgrade-v1', temperature:0.2, mode} | null`; alias `renderUpgradeSelectPrompt`, `renderUpgradeExamplePrompt`, `renderUpgradeVerifyPrompt`; `allowedFeatureKeys` = frameId/code (si se omite, catálogo completo); `feature` en example/verify `{type, code, name, frame?}`; null si falta/entrada inválida.
+  - `validateUpgradeOutput({mode, output, learnerText?, sentence?})` **sync**: `select` (1–6, literal/`start/end`/únicas, longitudes, PII, `hint`/`why` sin 5+; **no** aplica RN-89 al ejemplo: auth valida por candidata y regenera 1 vez → descarta), `verify` (evidence literal), `example` (delega en `validateUpgradeExampleOutput`). Alias: `validateUpgradeSelectOutput`, `validateUpgradeVerifyOutput`, `validateUpgradeExampleOutput`.
+  - `validateUpgradeExample({example, sentence})` **sync** → `{ok:true, example}|{ok:false, reasons}`: RN-89 **conservador sin POS** (tokeniza, stopwords/función fuera, normaliza plural/forma verbal; cualquier lema de contenido compartido → `shared_content_lemma`), no reescritura (`no_rewrite_5_words` por 5+ palabras seguidas, `no_rewrite` si es la misma frase), PII, vacío/largo; `reasons` **no contienen palabras de la frase del alumno**.
+- **Verificación:** patrón determinista si `detect`/`pattern` (13 estructuras + `patterns` en el catálogo); si `checkMode='llm'` (3 cohesión), auth llama `verify`; content no llama LLM. **2 pistas** = máximo de `example`/hint por sugerencia (auth), no es verificación.
+- **Tests** `tests/integration/content/h504-upgrade.test.ts` (7): `content:validate` **84** + prompt/9 negativos con fixtures temporales; catálogo (40/19/13, `upgradesFrom` de `functions`, 3 `llm`, 3 C1 sin patrón, patterns); render select/example/verify y null; RN-89 (plural/verbo compartido, misma frase, 5+, cita corta, reasons sin palabras del alumno, PII, largos, `example`+`hint`); select (literal/start-end/únicas/1–6/longitudes/5+ en hint/why/PII/delegación) y verify (evidence literal/null/schema/texto vacío). Textos/frases **sintéticos**; sin texto de alumnos/libro/consignas/ítems/claves/PII.
+- **Docs/counts**: 83→84 en tests content/r1/r2, `content/README`, `anchors/README`, `scripts/content-validate`, `validate.ts`, runbooks, `tests/e2e/README` y este README. Sin ítems/claves/PII ni texto de alumnos/libro.

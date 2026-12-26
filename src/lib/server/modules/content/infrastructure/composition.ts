@@ -15,6 +15,7 @@ import { createCaptureCardContentSource } from './capture-card-content';
 import { createC1StructureSource } from './c1-structure-content';
 import { createWritingPlanContentSource } from './writing-plan-content';
 import { createCreativeContentSource } from './creative-content';
+import { createUpgradeContentSource } from './upgrade-content';
 import { createEvaluationSource } from './evaluation-content';
 import { createLegalDocumentSource } from './legal';
 import { createNotificationTemplateSource } from './notification-templates';
@@ -91,6 +92,9 @@ export function createContentFor(db: ContentDb, options: CreateContentOptions = 
 			contentDir: options.readerContentDir ?? options.evaluationContentDir
 		}),
 		creativeSource: createCreativeContentSource({
+			contentDir: options.readerContentDir ?? options.evaluationContentDir
+		}),
+		upgradeSource: createUpgradeContentSource({
 			contentDir: options.readerContentDir ?? options.evaluationContentDir
 		}),
 		evaluationSource: createEvaluationSource({ contentDir: options.evaluationContentDir }),

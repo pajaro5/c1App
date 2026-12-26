@@ -45,7 +45,8 @@
  * grupo opcional si faltan ambos) → 79 con H-304. H-411 añade
  * `schemas/writing-feedback-v1.json` (+1) → 80 archivos; H-502 añade
  * `writing/genres.yaml` (+1) → 81 archivos; H-503 añade
- * `prompts/creative-task-v1.md` y `prompts/chunk-use-v1.md` (+2) → en total **83 archivos**. El prompt
+ * `prompts/creative-task-v1.md` y `prompts/chunk-use-v1.md` (+2) → 83 archivos;
+ * H-504 añade `prompts/upgrade-v1.md` (+1) → en total **84 archivos**. El prompt
  * de captura no lleva placeholders: el input JSON es solo
  * `{chunk, definition, category}` y la salida no incluye `example_context`
  * (la frase del libro es privada).
@@ -80,6 +81,7 @@ import { validateEvaluationContent } from './evaluation-content';
 import { validateWritingFeedbackContent } from './writing-feedback-content';
 import { validateWritingPlanContent } from './writing-plan-content';
 import { validateCreativeContent } from './creative-content';
+import { validateUpgradeContent } from './upgrade-content';
 
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -3363,6 +3365,13 @@ export function validateContentDir(
 	});
 	filesChecked.push(...creative.filesChecked);
 	errors.push(...creative.errors);
+	// H-504 · prompt upgrade-v1 (opcional en fixtures parciales).
+	const upgrade = validateUpgradeContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...upgrade.filesChecked);
+	errors.push(...upgrade.errors);
 
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);

@@ -16,6 +16,8 @@ import type {
 	C1StructureSource,
 	CreativeContentSource,
 	CreativeDirectory,
+	UpgradeContentSource,
+	UpgradeDirectory,
 	WritingPlanDirectory,
 	WritingPlanGenre,
 	WritingPlanSource,
@@ -138,6 +140,14 @@ import {
 } from '../domain/legal';
 import { detectC1Structures } from '../domain/c1-structures';
 import {
+	renderUpgradePrompt as renderUpgradeDomainPrompt,
+	validateUpgradeExample,
+	validateUpgradeExampleOutput,
+	validateUpgradeSelectOutput,
+	validateUpgradeOutput,
+	validateUpgradeVerifyOutput
+} from '../domain/upgrade';
+import {
 	renderChunkUsePrompt,
 	renderCreativeTaskPrompt,
 	validateChunkUseOutput,
@@ -171,6 +181,8 @@ export interface ContentServiceDeps {
 	writingPlanSource: WritingPlanSource;
 	/** H-503: prompts `creative-task-v1` y `chunk-use-v1`. */
 	creativeSource: CreativeContentSource;
+	/** H-504: prompt `upgrade-v1` y catálogo de mejora. */
+	upgradeSource: UpgradeContentSource;
 	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
 	evaluationSource: EvaluationContentSource;
 	/** H-304: prompt/schema de la ficha de captura generada (`capture-card-v1`). */
@@ -213,6 +225,8 @@ export interface ContentService {
 	writingPlan: WritingPlanDirectory;
 	/** H-503: consigna creativa y uso de chunks (marcos C-07). */
 	creative: CreativeDirectory;
+	/** H-504: pasada de mejora (candidatas/ejemplo/verificación/RN-89). */
+	upgrade: UpgradeDirectory;
 }
 
 export type {
@@ -380,6 +394,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		c1Structures,
 		writingPlanSource,
 		creativeSource,
+		upgradeSource,
 		evaluationSource,
 		captureCardSource,
 		chunkProposer,
@@ -1768,6 +1783,31 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 	const writingPlan: WritingPlanDirectory = {
 		genres: (): Promise<WritingPlanGenre[]> => writingPlanSource.genres()
 	};
+	const upgrade: UpgradeDirectory = {
+		catalog: () => upgradeSource.catalog(),
+		renderUpgradePrompt: async (input) =>
+			renderUpgradeDomainPrompt(await upgradeSource.prompt(), await upgradeSource.catalog(), input),
+		renderUpgradeSelectPrompt: async (input) =>
+			renderUpgradeDomainPrompt(await upgradeSource.prompt(), await upgradeSource.catalog(), {
+				...input,
+				mode: 'select'
+			}),
+		renderUpgradeExamplePrompt: async (input) =>
+			renderUpgradeDomainPrompt(await upgradeSource.prompt(), await upgradeSource.catalog(), {
+				...input,
+				mode: 'example'
+			}),
+		renderUpgradeVerifyPrompt: async (input) =>
+			renderUpgradeDomainPrompt(await upgradeSource.prompt(), await upgradeSource.catalog(), {
+				...input,
+				mode: 'verify'
+			}),
+		validateUpgradeOutput: (input) => validateUpgradeOutput(input),
+		validateUpgradeSelectOutput: (input) => validateUpgradeSelectOutput(input),
+		validateUpgradeVerifyOutput: (input) => validateUpgradeVerifyOutput(input),
+		validateUpgradeExample: (input) => validateUpgradeExample(input),
+		validateUpgradeExampleOutput: (input) => validateUpgradeExampleOutput(input)
+	};
 	const creative: CreativeDirectory = {
 		renderTaskPrompt: async (input) => {
 			const [prompt, genres] = await Promise.all([
@@ -1794,7 +1834,8 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		c07,
 		evaluation,
 		writingPlan,
-		creative
+		creative,
+		upgrade
 	};
 
 }

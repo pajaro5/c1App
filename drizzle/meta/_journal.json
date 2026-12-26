@@ -183,6 +183,13 @@
       "when": 1798310000000,
       "tag": "0029_h503_creative_weekly",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798320000000,
+      "tag": "0030_h504_upgrade_pass",
+      "breakpoints": true
     }
   ]
 }
