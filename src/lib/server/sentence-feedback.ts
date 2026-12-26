@@ -429,6 +429,22 @@ export async function evaluateSentenceFeedback(input: {
 }
 
 /**
+ * H-307 · lectura idempotente para el reenvío del mismo `attemptId`: devuelve
+ * la misma data (`result`/`fallback`/`consent`) sin llamar al LLM ni tocar
+ * planning/learner (el ítem ya está `noticed`). `null` si aún no hay fila.
+ */
+export async function getExistingSentenceFeedback(
+	learnerId: string,
+	attemptId: string,
+	sentence: string
+): Promise<SentenceFeedbackData | null> {
+	const text = typeof sentence === 'string' ? sentence.trim() : '';
+	if (text.length === 0) return null;
+	const row = await findFeedback(learnerId, attemptId);
+	return row ? dataOf(row, text) : null;
+}
+
+/**
  * `?/report-sentence-feedback`: dueño, solo `done`, idempotente y audita
  * `sentence_feedback.reported` una sola vez (ids, sin frase/PII).
  */

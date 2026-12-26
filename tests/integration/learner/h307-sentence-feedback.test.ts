@@ -18,6 +18,7 @@ import {
 import {
 	SentenceFeedbackError,
 	evaluateSentenceFeedback,
+	getExistingSentenceFeedback,
 	listReportedSentenceFeedback,
 	reportSentenceFeedback
 } from '../../../src/lib/server/sentence-feedback';
@@ -181,6 +182,8 @@ describe('H-307 · sentence_feedback (app root)', () => {
 			definition: 'to postpone something'
 		});
 		expect(first).toMatchObject({ status: 'consent', sentence: SENTENCE, reported: false });
+		// Reenvío con el mismo attemptId tras consent: misma data consent (0 llamada).
+		expect(await getExistingSentenceFeedback(learnerId, attemptId, SENTENCE)).toEqual(first);
 		const row = await pool.query<{ status: string; prompt_version: string }>(
 			`select status, prompt_version from learner.sentence_feedback where attempt_id=$1`,
 			[attemptId]
@@ -236,6 +239,8 @@ describe('H-307 · sentence_feedback (app root)', () => {
 		expect(first.example).toBeTruthy();
 		expect(first.explanation?.toLowerCase().startsWith(CHUNK)).toBe(true);
 		expect(first.explanation).not.toContain('I put off the meeting until Friday');
+		// Reenvío del mismo attemptId (ítem ya noticed): misma data, 0 llamada.
+		expect(await getExistingSentenceFeedback(learnerId, attemptId, SENTENCE)).toEqual(first);
 		// Idempotente: mismo attempt → misma fila, 0 llamada nueva/0 fila nueva.
 		setFake('incorrect', 'none');
 		const again = await evaluateSentenceFeedback({
@@ -331,6 +336,8 @@ describe('H-307 · sentence_feedback (app root)', () => {
 				definition: 'to postpone something'
 			});
 			expect(result).toMatchObject({ status: 'fallback', reported: false });
+			// Reenvío del mismo attemptId → mismo fallback, sin reintento.
+			expect(await getExistingSentenceFeedback(learnerId, attemptId, SENTENCE)).toEqual(result);
 			expect(result).not.toHaveProperty('verdict');
 			const row = await pool.query<{ status: string; failure_code: string }>(
 				`select status, failure_code from learner.sentence_feedback where attempt_id=$1`,

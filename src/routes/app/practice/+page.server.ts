@@ -43,6 +43,7 @@ import {
 import {
 	SentenceFeedbackError,
 	evaluateSentenceFeedback,
+	getExistingSentenceFeedback,
 	reportSentenceFeedback
 } from '$lib/server/sentence-feedback';
 
@@ -232,6 +233,13 @@ async function completeFirstEncounterAction(event: RequestEvent) {
 		}
 	}
 	try {
+		// H-307 · idempotencia del reenvío: mismo `attemptId` con fila de
+		// feedback (result/fallback/consent) → misma data, 0 llamada, sin pasar
+		// por planning (el ítem ya está `noticed`; un id NUEVO sí da invalid_state).
+		if (personalSentence.length > 0) {
+			const existing = await getExistingSentenceFeedback(actor.userId, attemptId, personalSentence);
+			if (existing) return { sentenceFeedback: existing };
+		}
 		// H-304: planning decide el cupo RN-01; si está lleno devuelve pending
 		// (ítem sigue captured) y la ruta responde sin redirect.
 		const outcome = await getPlanning().completeFirstEncounter(actor, {
@@ -268,6 +276,16 @@ async function completeFirstEncounterAction(event: RequestEvent) {
 		});
 		return { sentenceFeedback: feedback };
 	} catch (caught) {
+		// Carrera de doble envío: si otra petición ya guardó el feedback de este
+		// attemptId, devolver la misma data en vez de invalid_state.
+		if (personalSentence.length > 0) {
+			const existing = await getExistingSentenceFeedback(
+				actor.userId,
+				attemptId,
+				personalSentence
+			).catch(() => null);
+			if (existing) return { sentenceFeedback: existing };
+		}
 		if (caught instanceof SentenceFeedbackError) {
 			if (caught.code === 'too_long' || caught.code === 'sentence_required') {
 				return fail(400, { error: caught.code });
