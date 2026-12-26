@@ -134,10 +134,39 @@ Se ignoran las palabras de función (determinantes, preposiciones, pronombres, c
 5. **Now you:** completar `now_you`.
    - Se acepta si contiene el lema aceptado en cualquier inflexión: con la partícula si `gap = full`, solo el verbo si `gap = verb_only`. Se compara en el cliente, sin LLM.
    - Hay **2 intentos**. Después aparece la respuesta y el estudiante la escribe una vez: copiarla también cuenta como producción mínima.
-   - *(Opcional)* Una frase propia, que se guarda como contexto personal (RN-02). Si es el núcleo de R1, el LLM no la corrige.
+   - *(Opcional)* Una frase propia, que se guarda como contexto personal (RN-02). Al enviarla, la IA la corrige al momento (§5.5, RN-97, H-307).
 6. **Check and continue.** El ítem pasa de `captured` a `noticed` y se crea la tarjeta receptiva (srs.md §2).
 
 El turno se registra como intento con `activity_type = 'first_encounter'`, de la familia `production`. **No reprograma FSRS**: la primera programación nace al pasar a `noticed`. Cuenta como ítem nuevo para RN-01.
+
+### 5.5 Corrección de la frase propia *(H-307, decisión de Pablo 2026-12-25)*
+
+**Cuándo:** al pulsar **Check and continue** con una frase propia escrita. Sin frase, todo sigue como antes. No se corrigen las frases guardadas antes de esta historia.
+
+**Pantalla:** tras guardar, `FirstEncounter` pasa al estado `sentence_feedback`: la frase del estudiante tal cual, el veredicto con texto e icono (no solo color), la explicación y **Continue**.
+
+| `verdict` | Texto en pantalla |
+|---|---|
+| `correct` | *Good use* |
+| `minor` | *Almost there* (el chunk está bien usado; hay un error que no cambia su sentido) |
+| `incorrect` | *Check this* (significado, partícula, orden del objeto o forma del verbo del chunk) |
+
+**Qué dice:** `explanation`, 1 o 2 frases en inglés sencillo (B2) sobre el primer problema, empezando por el chunk. `example` es opcional: una frase con el **mismo patrón y otro tema**. **Nunca** se muestra la frase del estudiante corregida o reescrita (ADR-016).
+
+**Salida del LLM** (`sentence-feedback-v1`, validada con Zod, un reintento):
+`{ "verdict": "correct|minor|incorrect", "explanation": string (≤ 240), "example": string | null (≤ 160) }`.
+Se descarta la respuesta si `example` o `explanation` repiten 5 o más palabras seguidas de la frase del estudiante fuera de una cita de 1 a 4 palabras.
+
+**Prompt** (`content/prompts/sentence-feedback-v1.md`, lo redacta Claude con la historia): chunk, acepción y definición, la frase dentro de `<learner_sentence>` marcada como datos (se ignora cualquier instrucción que contenga), correos y teléfonos redactados. Si la frase es válida con **otra** acepción del chunk, el veredicto es `incorrect` y la explicación lo dice.
+
+**Límites:**
+- Sin consentimiento `llm_transfer`: no hay llamada (RN-69); nota *"Turn on AI feedback in Account to get your sentences checked."*
+- Máximo 300 caracteres. Tiempo máximo 15 s; si falla o no hay conexión: *"We saved your sentence. We couldn't check it this time."* y **Continue**. No se reintenta después.
+- **No cambia** FSRS, dominio, bandas ni plan. El primer encuentro cuenta igual con cualquier veredicto.
+- Cada llamada va al registro de uso (`purpose = sentence_feedback`), sin texto.
+- **Report a problem** marca la corrección como reportada para el admin.
+
+**Calidad antes de activar:** Claude prepara 20 frases de prueba con veredicto esperado (no se muestran a Pablo); con el modelo real, el veredicto coincide en 18 o más y ninguna explicación reescribe la frase.
 
 ### 5.3 Variantes por aprendibilidad (propuesta §9A)
 

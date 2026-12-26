@@ -712,6 +712,30 @@ Escenario: Aviso de pending solo al completar
 
 ---
 
+**H-307 · Corrección al momento de la frase propia** · M *(docs-v0.8.54, decisión de Pablo)*
+Como estudiante, quiero saber enseguida si usé bien el phrasal verb en mi propia frase, para corregirme mientras recuerdo lo que quería decir.
+- CU: CU-31 · RN-97, RN-69 · Spec: `docs/specs/primer-encuentro.md` §5.5 · Pantalla: `FirstEncounter` (estado `sentence_feedback`) · Dependencias: H-304, H-410 (hechas)
+
+```gherkin
+Escenario: Frase con un error
+  Dado un estudiante con consentimiento llm_transfer
+  Cuando envía su frase propia
+  Entonces ve su frase, el veredicto, una explicación corta y "Continue"
+  Y nunca ve su frase reescrita
+
+Escenario: Sin consentimiento
+  Cuando envía su frase propia
+  Entonces no hay llamada al LLM y ve cómo activar la corrección
+
+Escenario: La IA no responde
+  Cuando la llamada falla, tarda más de 15 s o no hay conexión
+  Entonces la frase queda guardada, ve el aviso y puede continuar
+
+Escenario: El repaso no cambia
+  Cuando el veredicto es "incorrect"
+  Entonces el ítem pasa a noticed igual y no se reprograma FSRS
+```
+
 **H-305 · Marcos y estructuras entran al repaso** · L *(v0.8.43, decisiones de Pablo)*
 Como estudiante, quiero que los marcos funcionales y las estructuras C1 entren a mi repaso en orden y cuando me los encuentre, para usarlos al escribir.
 - CU: CU-45 · RN-93, RN-94, RN-95 · Spec: `docs/specs/funciones-estructuras.md` §2–8 (docs-v0.8.48) · Dependencias: H-202, H-207, H-301, C-07 (revisado) · La activación al producir se cierra en H-504
