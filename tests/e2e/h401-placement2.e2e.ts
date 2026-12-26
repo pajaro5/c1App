@@ -630,7 +630,22 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
         .locator('#placement-listening audio')
         .first()
         .evaluate((element) => element.getAttribute('src') ?? '');
-      expect(audioSrc, 'audio data URL tras play').toMatch(/^data:audio\//);
+      expect(audioSrc, 'audio blob URL tras play (CSP media-src blob:)').toMatch(/^blob:/);
+      // Regresión: la CSP (`media-src 'self' blob:`) bloqueaba el data URL y el
+      // audio quedaba mudo con MEDIA_ERR_SRC_NOT_SUPPORTED; debe decodificar.
+      await expect
+        .poll(
+          () =>
+            page
+              .locator('#placement-listening audio')
+              .first()
+              .evaluate((element) => {
+                const a = element as HTMLAudioElement;
+                return a.error ? `error:${a.error.code}` : a.readyState >= 2 ? 'ok' : 'loading';
+              }),
+          { timeout: 8_000 },
+        )
+        .toBe('ok');
       expect(
         (await fetchPlacementBlock2(email))!.result?.listening?.plays?.LX1,
         'plays LX1 = 1',
@@ -743,7 +758,11 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
       await page.locator('#listening-play-again').click();
       await page.waitForTimeout(180);
       const reviewAudio = page.locator('#placement-review audio');
-      await expect(reviewAudio).toHaveAttribute('src', /^data:audio\//);
+      await expect(reviewAudio).toHaveAttribute('src', /^blob:/);
+      expect(
+        await reviewAudio.evaluate((element) => (element as HTMLAudioElement).error?.code ?? null),
+        'audio de review decodifica',
+      ).toBeNull();
       expect(
         await reviewAudio.evaluate((element) => (element as HTMLAudioElement).playbackRate),
         'playbackRate 0.75',
