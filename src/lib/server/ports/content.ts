@@ -37,6 +37,13 @@ import type {
 	C1StructuresResult
 } from '../modules/content/domain/c1-structures';
 import type {
+	SentenceFeedbackFakeProfile,
+	SentenceFeedbackPromptContent,
+	SentenceFeedbackRequestInput,
+	SentenceFeedbackRequestResult,
+	SentenceFeedbackValidationResult
+} from '../modules/content/domain/sentence-feedback';
+import type {
 	WritingFeedbackPublicInput,
 	WritingFeedbackResult,
 	WritingOutputValidationResult
@@ -49,6 +56,16 @@ import type {
 	MinimalCaptureCardSeed,
 	MinimalCardReason
 } from '../modules/content/domain/capture-card';
+
+export type {
+	SentenceFeedbackFakeProfile,
+	SentenceFeedbackOutput,
+	SentenceFeedbackPromptContent,
+	SentenceFeedbackRequestInput,
+	SentenceFeedbackRequestResult,
+	SentenceFeedbackValidationReason,
+	SentenceFeedbackValidationResult
+} from '../modules/content/domain/sentence-feedback';
 
 export type {
 	LowConfidenceSource,
@@ -1118,6 +1135,33 @@ export interface C07RecognitionItem {
 /** H-402: fuente YAML de C-07 para la detección determinista de estructuras. */
 export interface C1StructureSource {
 	list(): Promise<C1StructureDefinition[]>;
+}
+
+/** H-307: fuente del prompt `sentence-feedback-v1` (content/prompts). */
+export interface SentenceFeedbackSource {
+	prompt(): Promise<SentenceFeedbackPromptContent>;
+}
+
+/** H-307: API de corrección de la frase propia para auth (sin LLM/BD aquí). */
+export interface SentenceFeedbackDirectory {
+	prompt(): Promise<SentenceFeedbackPromptContent>;
+	/**
+	 * Renderiza system/user con `{{chunk}}/{{sense}}/{{definition}}` y la frase
+	 * redactada (emails/teléfonos) dentro de `<learner_sentence>`. No llama al LLM.
+	 */
+	request(input: SentenceFeedbackRequestInput): Promise<SentenceFeedbackRequestResult>;
+	/** Valida Zod + límites + inicio por chunk + 5+ palabras/cita + PII. Sync. */
+	validateOutput(input: {
+		output: unknown;
+		sentence: string;
+		chunk: string;
+	}): SentenceFeedbackValidationResult;
+	/** Salida determinista para `AI_MODE=fake`/tests; no es calidad real. */
+	fakeOutput(input: {
+		chunk: string;
+		sentence: string;
+		profile?: SentenceFeedbackFakeProfile;
+	}): unknown;
 }
 
 /** API C-07 de content para la app (auth/planning/activities). */

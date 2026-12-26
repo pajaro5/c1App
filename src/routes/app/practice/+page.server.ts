@@ -40,6 +40,12 @@ import {
 	PlanningRuleError,
 	type PlanningService
 } from '$lib/server/planning';
+import {
+	SentenceFeedbackError,
+	evaluateSentenceFeedback,
+	getExistingSentenceFeedback,
+	reportSentenceFeedback
+} from '$lib/server/sentence-feedback';
 
 function denyPage(decision: DenialDecision): never {
 	throw error(
@@ -200,13 +206,40 @@ async function completeFirstEncounterAction(event: RequestEvent) {
 	const attemptsRaw = formString(form, 'nowYouAttempts').trim();
 	const copiedRaw = formString(form, 'copied').trim();
 	const personalSentenceRaw = formString(form, 'personalSentence');
+	const personalSentence = personalSentenceRaw.trim();
 	const latencyMs = Math.round(formNumber(form, 'latencyMs', 0));
 	const nowYouAttempts = attemptsRaw === '1' ? 1 : attemptsRaw === '2' ? 2 : attemptsRaw === '3' ? 3 : null;
 	const copied = copiedRaw === '1' || copiedRaw === 'true';
 	if (!learnerItemId || !attemptId || nowYouAttempts === null) {
 		return fail(400, { error: 'invalid_attempt' as const });
 	}
+	// H-307: máximo 300 caracteres (validación de servidor; UI además maxlength).
+	if (personalSentence.length > 300) return fail(400, { error: 'too_long' as const });
+	// H-307: la frase se corrige con el chunk/definición de la ficha actual.
+	let feedbackContext = { chunk: '', sense: '', definition: '' };
+	if (personalSentence.length > 0) {
+		try {
+			const state = await getPlanning().getPracticeState(actor);
+			const encounter = state?.firstEncounter;
+			if (encounter) {
+				feedbackContext = {
+					chunk: encounter.form ?? '',
+					sense: encounter.senseId ?? '',
+					definition: encounter.definition ?? ''
+				};
+			}
+		} catch {
+			// Sin ficha recuperable: la llamada fallará y se devolverá fallback.
+		}
+	}
 	try {
+		// H-307 · idempotencia del reenvío: mismo `attemptId` con fila de
+		// feedback (result/fallback/consent) → misma data, 0 llamada, sin pasar
+		// por planning (el ítem ya está `noticed`; un id NUEVO sí da invalid_state).
+		if (personalSentence.length > 0) {
+			const existing = await getExistingSentenceFeedback(actor.userId, attemptId, personalSentence);
+			if (existing) return { sentenceFeedback: existing };
+		}
 		// H-304: planning decide el cupo RN-01; si está lleno devuelve pending
 		// (ítem sigue captured) y la ruta responde sin redirect.
 		const outcome = await getPlanning().completeFirstEncounter(actor, {
@@ -215,16 +248,50 @@ async function completeFirstEncounterAction(event: RequestEvent) {
 			nowYou,
 			nowYouAttempts,
 			copied,
-			personalSentence: personalSentenceRaw.trim().length > 0 ? personalSentenceRaw : null,
+			personalSentence: personalSentence.length > 0 ? personalSentence : null,
 			latencyMs
 		});
 		if (outcome.pendingTomorrow) {
+			// H-307: RN-01 lleno → H-304, sin LLM ni feedback (frase ya guardada).
 			return {
 				pendingTomorrow: true as const,
 				pendingFor: outcome.pendingFor
 			};
 		}
+		if (personalSentence.length === 0) {
+			throw redirect(303, '/app/practice');
+		}
+		// H-307 · síncrono: el FirstEncounter ya quedó guardado (Attempt/noticed/
+		// FSRS intactos); ahora se corrige la frase (15 s, un reintento) y se
+		// devuelve data sin redirect para que la UI pinte `sentence_feedback`.
+		const feedback = await evaluateSentenceFeedback({
+			learnerId: actor.userId,
+			attemptId,
+			learnerItemId,
+			senseId: feedbackContext.sense.length > 0 ? feedbackContext.sense : null,
+			sentence: personalSentence,
+			chunk: feedbackContext.chunk,
+			sense: feedbackContext.sense,
+			definition: feedbackContext.definition
+		});
+		return { sentenceFeedback: feedback };
 	} catch (caught) {
+		// Carrera de doble envío: si otra petición ya guardó el feedback de este
+		// attemptId, devolver la misma data en vez de invalid_state.
+		if (personalSentence.length > 0) {
+			const existing = await getExistingSentenceFeedback(
+				actor.userId,
+				attemptId,
+				personalSentence
+			).catch(() => null);
+			if (existing) return { sentenceFeedback: existing };
+		}
+		if (caught instanceof SentenceFeedbackError) {
+			if (caught.code === 'too_long' || caught.code === 'sentence_required') {
+				return fail(400, { error: caught.code });
+			}
+			throw caught;
+		}
 		if (caught instanceof PlanningRuleError || caught instanceof LearnerRuleError) {
 			return fail(400, { error: firstEncounterErrorCode(caught.code) });
 		}
@@ -265,10 +332,37 @@ async function reportFirstEncounterAction(event: RequestEvent) {
 	throw redirect(303, '/app/practice');
 }
 
+/**
+ * H-307 `?/report-sentence-feedback`: marca la corrección como reportada para
+ * admin (solo dueño, idempotente, solo `done`; fallback/consent → 409).
+ * Devuelve data plana; la auditoría `sentence_feedback.reported` (solo ids) se
+ * escribe una vez en `reportSentenceFeedback`.
+ */
+async function reportSentenceFeedbackAction(event: RequestEvent) {
+	const actor = await requireLearner(event);
+	const form = await event.request.formData();
+	const attemptId = formString(form, 'attemptId').trim();
+	if (attemptId.length === 0) return fail(400, { error: 'invalid_attempt' as const });
+	try {
+		await reportSentenceFeedback(actor.userId, actor.userId, attemptId);
+		return { ok: true as const, reported: true as const };
+	} catch (caught) {
+		if (caught instanceof SentenceFeedbackError) {
+			if (caught.code === 'not_reportable') {
+				return fail(409, { error: 'not_reportable' as const });
+			}
+			if (caught.code === 'not_found') return fail(404, { error: 'not_found' as const });
+		}
+		throw caught;
+	}
+}
+
 export const actions: Actions = {
 	/** H-207: `?/first-encounter` (alias `?/encounter`): completa el primer encuentro. */
 	'first-encounter': completeFirstEncounterAction,
 	encounter: completeFirstEncounterAction,
+	/** H-307: reporta la corrección de la frase (admin; solo `done`). */
+	'report-sentence-feedback': reportSentenceFeedbackAction,
 	/** H-207: `?/report`: Report a problem de la ficha (reported + audit). */
 	report: reportFirstEncounterAction,
 

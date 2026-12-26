@@ -7,7 +7,7 @@
  *   (family `production`), **sin `review_logs`** (no reprograma FSRS);
  * - idempotencia por `attemptId` (dos envíos → 1 Attempt, sin reaplicar);
  * - Now you: `nowYouAttempts` 1|2|3 y `copied` coherentes; frase propia
- *   opcional (RN-02) en `response`/`result` (sin tabla nueva; máx 280);
+ *   opcional (RN-02) en `response`/`result` (sin tabla nueva; máx 300, H-307);
  * - validaciones (ítem no captured → `invalid_state_transition`; intento mal
  *   formado → `invalid_attempt`; id reutilizado en otro ítem → `attempt_conflict`);
  * - reset #190 borra el intento (attempts ya lo cubre; sin tabla nueva).
@@ -290,7 +290,7 @@ describe('H-207 · recordFirstEncounter (learner + BD real)', () => {
 			{ nowYouAttempts: 4 as unknown as 1 },
 			{ nowYouAttempts: 3 as const, copied: false },
 			{ nowYouAttempts: 2 as const, copied: true },
-			{ personalSentence: 'x'.repeat(281) },
+			{ personalSentence: 'x'.repeat(301) },
 			{ attemptId: 'no-es-uuid' },
 			{ learnerItemId: 'no-es-uuid' }
 		];
@@ -346,6 +346,39 @@ describe('H-207 · recordFirstEncounter (learner + BD real)', () => {
 				result: { correct: true }
 			})
 		).rejects.toMatchObject({ code: 'item_not_practicable' });
+	});
+
+	it('H-307: frase propia de 300 caracteres se acepta; 301 → invalid_attempt (sin Attempt)', async () => {
+		const sentence300 = 'a'.repeat(300);
+		const first = await createLearnerUser();
+		const sense300 = await createSenseFixture();
+		const seeded300 = await learner.seedCapturedItem(first.learnerId, {
+			senseId: sense300,
+			now: new Date(MON_8)
+		});
+		const ok = await learner.recordFirstEncounter(
+			first.learnerId,
+			input(seeded300.item.id, { personalSentence: sentence300 })
+		);
+		expect(ok.personalSentence).toBe(sentence300);
+		expect(ok.personalSentence?.length).toBe(300);
+		expect((await attemptRows(first.learnerId))[0]?.response).toMatchObject({
+			personalSentence: sentence300
+		});
+
+		const second = await createLearnerUser();
+		const sense301 = await createSenseFixture();
+		const seeded301 = await learner.seedCapturedItem(second.learnerId, {
+			senseId: sense301,
+			now: new Date(MON_8)
+		});
+		await expect(
+			learner.recordFirstEncounter(
+				second.learnerId,
+				input(seeded301.item.id, { personalSentence: 'a'.repeat(301) })
+			)
+		).rejects.toMatchObject({ code: 'invalid_attempt' });
+		expect(await attemptRows(second.learnerId)).toHaveLength(0);
 	});
 
 	it('#190: deleteLearnerData borra el intento first_encounter; no hay tabla nueva de learner', async () => {

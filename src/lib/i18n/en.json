@@ -449,6 +449,13 @@
     "signedInAs": "Signed in as {email}",
     "intro": "You're signed in as an admin. Admin tools will appear here in a later update.",
     "accountLink": "Go to your account",
+    "sentenceFeedback": {
+      "title": "Reported sentence feedback",
+      "intro": "Corrections reported by learners. The learner's sentence is not shown here.",
+      "empty": "No reported sentence feedback.",
+      "exampleLabel": "Example",
+      "reportedLabel": "Reported"
+    },
     "reported": {
       "title": "Reported cards",
       "intro": "Cards learners have reported. They stay out of first encounters until a curator fixes them.",
@@ -1106,6 +1113,27 @@
       "attempt": "Attempt {current} of 2",
       "ownSentenceLabel": "Your own sentence (optional)",
       "ownSentenceHint": "Use the chunk in a sentence of your own. You can skip this.",
+      "sentenceFeedback": {
+        "yourSentence": "Your sentence",
+        "checking": "Checking your sentence…",
+        "verdicts": {
+          "correct": "Good use",
+          "minor": "Almost there",
+          "incorrect": "Check this"
+        },
+        "exampleLabel": "Example",
+        "fallback": "We saved your sentence. We couldn't check it this time.",
+        "consent": "Turn on AI feedback in Account to get your sentences checked.",
+        "accountLink": "Account",
+        "report": "Report a problem",
+        "reportTitle": "Report this correction?",
+        "reportText": "If the check was wrong, report it. We'll review it.",
+        "reportSubmit": "Report correction",
+        "reportCancel": "Cancel",
+        "reported": "Reported.",
+        "reportError": "We couldn't report this correction. Please try again.",
+        "tooLong": "Your sentence can be up to 300 characters."
+      },
       "check": "Check and continue",
       "blank": "blank",
       "feedback": {
