@@ -519,14 +519,15 @@ export async function cleanupH304Books(bookIds: string[]): Promise<void> {
   });
 }
 
-/** Fecha local `YYYY-MM-DD` (mismo criterio que la app para `pending_for`). */
+/** Fecha local `YYYY-MM-DD` en la zona de la app (Bogotá), no la del runner. */
 export function localDay(offsetDays = 0): string {
-  const date = new Date();
-  date.setDate(date.getDate() + offsetDays);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  const date = new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
 }
 
 export function nextLocalDay(): string {
