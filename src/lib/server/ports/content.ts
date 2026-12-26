@@ -33,6 +33,15 @@ import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
 import type { FrameFunction, StructureGroup } from '../modules/content/domain/c07';
 import type {
+	ChallengeAnchor,
+	ChallengeCriterion,
+	ChallengeOutputValidationInput,
+	ChallengeOutputValidationResult,
+	ChallengePromptContent,
+	ChallengeRenderedPrompt,
+	ChallengeRenderPromptInput
+} from '../modules/content/domain/challenge';
+import type {
 	C1StructureDefinition,
 	C1StructuresResult
 } from '../modules/content/domain/c1-structures';
@@ -49,6 +58,17 @@ import type {
 	MinimalCaptureCardSeed,
 	MinimalCardReason
 } from '../modules/content/domain/capture-card';
+
+export type {
+	ChallengeAnchor,
+	ChallengeCriterion,
+	ChallengeMode,
+	ChallengeOutputValidationInput,
+	ChallengeOutputValidationResult,
+	ChallengePromptContent,
+	ChallengeRenderedPrompt,
+	ChallengeRenderPromptInput
+} from '../modules/content/domain/challenge';
 
 export type {
 	LowConfidenceSource,
@@ -1351,6 +1371,11 @@ export interface CaptureChunkPromptContent {
 	digest: string;
 }
 
+/** H-613: fuente del prompt `challenge-v1` (content/prompts). */
+export interface ChallengeContentSource {
+	prompt(): Promise<ChallengePromptContent>;
+}
+
 /** API de evaluación/calibración de content (auth/activities; sin PII). */
 export interface EvaluationDirectory {
 	/** Set C-04 + rúbricas + prompts + schema de salida (Writing 32 / Speaking 8). */
@@ -1369,6 +1394,24 @@ export interface EvaluationDirectory {
 	 * copian 6+ palabras se descartan (ADR-016).
 	 */
 	validateWritingOutput(input: WritingFeedbackPublicInput): Promise<WritingOutputValidationResult>;
+	/**
+	 * H-613 · renderiza `challenge-v1` (mismo prompt para rerun/panel; panel = 3
+	 * corridas en auth). Anclas C-04 Writing de banda dada + pedida; `taskRef`
+	 * obligatorio (sin default AT-E2). `null` si entrada/task inválidos.
+	 */
+	renderChallengePrompt(input: ChallengeRenderPromptInput): Promise<ChallengeRenderedPrompt | null>;
+	/** H-613 · anclas C-04 Writing de banda dada/pedida (metadatos; 32, sin añadir). */
+	challengeAnchors(input: {
+		criterion: ChallengeCriterion;
+		originalBand: number;
+		requestedBand: number;
+	}): Promise<ChallengeAnchor[]>;
+	/**
+	 * H-613 · valida `challenge-v1` (schema/versión, criterion, band 0–5,
+	 * evidence 1–3 citas literales, learner quote, explanation ≤400, sin
+	 * reescritura). Sync.
+	 */
+	validateChallengeOutput(input: ChallengeOutputValidationInput): ChallengeOutputValidationResult;
 	/** H-411 · vista de feedback `writing-feedback-v1` (strength, ≤2 mejoras, Why this band?, citas con offsets, labels/σ/versiones). */
 	writingFeedback(input: WritingFeedbackPublicInput): Promise<WritingFeedbackResult>;
 }

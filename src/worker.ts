@@ -57,6 +57,7 @@ import {
 	runSpeechAssessOnce,
 	runSpeechRetentionOnce
 } from './lib/server/speech';
+import { runChallengesOnce } from './lib/server/challenges';
 
 export const DEFAULT_VAPID_SUBJECT = 'mailto:admin@c1app.test';
 
@@ -94,6 +95,7 @@ export type WorkerArgs =
 	| { mode: 'writing' }
 	| { mode: 'speechAssess' }
 	| { mode: 'speechRetention' }
+	| { mode: 'challenges' }
 	| { mode: 'help' }
 	| { mode: 'error'; message: string };
 
@@ -104,6 +106,7 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 	let writing = false;
 	let speechAssess = false;
 	let speechRetention = false;
+	let challenges = false;
 	let help = false;
 	let nowRaw: string | undefined;
 	const extra: string[] = [];
@@ -118,6 +121,7 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 		else if (arg === '--writing-evaluations') writing = true;
 		else if (arg === '--speech-assess') speechAssess = true;
 		else if (arg === '--speech-retention') speechRetention = true;
+		else if (arg === '--challenges') challenges = true;
 		else if (arg === '--now') {
 			const value = argv[i + 1];
 			if (value === undefined || value.startsWith('-')) {
@@ -134,8 +138,11 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 		if (writing) {
 			return { mode: 'error', message: '--writing-evaluations se usa con --once' };
 		}
-		if (speechAssess || speechRetention) {
-			return { mode: 'error', message: '--speech-assess/--speech-retention se usan con --once' };
+		if (speechAssess || speechRetention || challenges) {
+			return {
+				mode: 'error',
+				message: '--speech-assess/--speech-retention/--challenges se usan con --once'
+			};
 		}
 		if (nowRaw !== undefined) return { mode: 'error', message: '--now solo se usa con --once' };
 		return captureCards ? { mode: 'run', captureCards: true } : { mode: 'run' };
@@ -148,6 +155,7 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 	}
 	if (speechAssess) return { mode: 'speechAssess' };
 	if (speechRetention) return { mode: 'speechRetention' };
+	if (challenges) return { mode: 'challenges' };
 	if (nowRaw !== undefined) {
 		const parsed = new Date(nowRaw);
 		if (Number.isNaN(parsed.getTime())) {
@@ -472,6 +480,17 @@ async function main(): Promise<void> {
 	}
 	if (parsed.mode === 'writing') {
 		process.exitCode = await runWritingOnce();
+		return;
+	}
+	if (parsed.mode === 'challenges') {
+		try {
+			const summary = await runChallengesOnce();
+			process.stdout.write(`${JSON.stringify(summary)}\n`);
+			process.exitCode = 0;
+		} catch (error) {
+			process.stderr.write(`worker: challenges falló (${errorMessage(error)}).\n`);
+			process.exitCode = 1;
+		}
 		return;
 	}
 	if (parsed.mode === 'speechAssess') {

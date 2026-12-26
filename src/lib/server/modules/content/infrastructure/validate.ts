@@ -43,7 +43,8 @@
  * H-304: añade el prompt y el schema JSON de la ficha de captura
  * (`prompts/capture-card-v1.md` + `schemas/capture-card-v1.json`; 2 archivos,
  * grupo opcional si faltan ambos) → 79 con H-304. H-411 añade
- * `schemas/writing-feedback-v1.json` (+1) → en total **80 archivos**. El prompt
+ * `schemas/writing-feedback-v1.json` (+1) → 80 archivos; H-613 añade
+ * `prompts/challenge-v1.md` (+1) → en total **81 archivos**. El prompt
  * de captura no lleva placeholders: el input JSON es solo
  * `{chunk, definition, category}` y la salida no incluye `example_context`
  * (la frase del libro es privada).
@@ -76,6 +77,7 @@ import { loadC07Content } from './c07-content';
 import { validateCaptureCardContent } from './capture-card-content';
 import { validateEvaluationContent } from './evaluation-content';
 import { validateWritingFeedbackContent } from './writing-feedback-content';
+import { validateChallengeContent } from './challenge-content';
 
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -3345,6 +3347,13 @@ export function validateContentDir(
 	});
 	filesChecked.push(...writingFeedback.filesChecked);
 	errors.push(...writingFeedback.errors);
+	// H-613 · prompt challenge-v1 (grupo opcional si falta en fixtures parciales).
+	const challenge = validateChallengeContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...challenge.filesChecked);
+	errors.push(...challenge.errors);
 
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);

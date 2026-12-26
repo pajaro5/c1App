@@ -560,7 +560,7 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 80 archivos con C-08, C-07, H-410, H-304 y H-411; en H-208 eran 18/27),
+  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 81 archivos con C-08, C-07, H-410, H-304, H-411 y H-613; en H-208 eran 18/27),
   C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
@@ -897,7 +897,7 @@ estructuras por `group`/`seedOrder`; orden combinado **marcos → estructuras**.
   - La release suma `frame_details`, `grammar_structures` y
     `grammar_patterns` al `summary` (`lexical_items`/`lexical_senses` incluyen
     los marcos).
-- **`content:validate` = 27 archivos en H-305 (hoy 80 con H-410, H-304 y H-411)**: añade `functions/frames.yaml`,
+- **`content:validate` = 27 archivos en H-305 (hoy 81 con H-410, H-304, H-411 y H-613)**: añade `functions/frames.yaml`,
   `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
   es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
   patrones 0.1.0), 40 marcos = 10 funciones × 4 con **2 de ola 1 + 2 de ola 2**
@@ -1211,7 +1211,7 @@ se lee en runtime. `evaluacion.md` §10 (`content.anchors`) queda **diferido**
 Result de Writing; qa el e2e. **No se cambia el prompt `writing-eval-v1`, ni
 `eval-output-v1`, ni `writing-v2`, ni las anclas**: no hay recalibración. H-411
 añade **1 archivo** a `content:validate`: `content/schemas/writing-feedback-v1.json`
-→ **80 archivos** (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411).
+→ **80 archivos** en H-411 (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411); **81** con H-613 (+ prompt `challenge-v1`).
 
 - **`getContent().evaluation.validateWritingOutput({output, text})`** →
   `{ok:true, output, bands, partial, dropped:{quotes, improvements, strength}}
@@ -1265,7 +1265,7 @@ añade **1 archivo** a `content:validate`: `content/schemas/writing-feedback-v1.
   `EvaluationOutputSchema` sigue con `.max(2)` para H-410) para que content
   las recorte sin `pending`.
 - **Tests** `tests/integration/content/h411-writing-feedback.test.ts` (10):
-  `content:validate` 80 + 6 negativos del schema; salida válida; cita inválida
+  `content:validate` 80 en H-411 (81 con H-613) + 6 negativos del schema; salida válida; cita inválida
   → sin banda/partial; strength inválido → null/partial; cita de mejora
   inválida, suggestion con 6+ palabras, >2 recortadas, 0 mejoras; schema/
   criterios inválidos → `ok:false`; offsets UTF-16/quote original con comillas
@@ -1355,3 +1355,17 @@ el **C-02 validado existente**, sin archivos nuevos y con **`content:validate` =
   sin solape y ordenada. Sin ítems/claves ni valores de ejemplo en el test.
 - **Merge H-401:** H-401 ya está integrado en main (`043dc49`); se conservan la validación listening/tests H-401 y la validación PW-1/detector H-402 en `validate.ts`/tests; C-02 no cambia. `H-304` `tests/integration/content/h304-capture-card.test.ts`
   actualizado a 80.
+
+## H-613 · Impugnación y panel IA: `challenge-v1` (`evaluacion.md` §8/§8.1, ADR-042)
+
+**Solo Writing / H-411; sin archivos content nuevos ni cambios de prompt/rúbrica/anclas/`writing-eval-v1`/external; `content:validate` = 81** (+1 al validar el prompt existente `challenge-v1.md`; sin 20 casos nuevos). Candidatos/drift y Speaking **fuera** de H-613.
+
+- **Prompt** `content/prompts/challenge-v1.md` (sin cambios de contenido): `version: challenge-v1`, `rubric: "{{rubric_version}}"`, `output_schema: challenge-v1`, `temperature: 0.2`, `runs: 1` (panel = 3 corridas independientes en auth; comentario), `status: draft`; placeholders `rubric_version/rubric/anchors/genre/task/criterion/first_band/requested_band/quote/reason/learner_text`; `<challenge>` y `<learner_text>` como datos; salida `challenge-v1`: `schema_version, criterion, band 0–5, evidence 1–3 citas literales, explanation ≤400, learner_quote_supports_higher_band`; nunca inventar/cambiar citas ni reescribir. La validación ignora comentarios de autor y exige placeholders/datos/schema/reglas (citas, no reescritura, panel 3/mediana); no exige cambios al prompt.
+- **API** `getContent().evaluation` (`src/lib/server/modules/content/domain/challenge.ts` + `infrastructure/challenge-content.ts`; sin BD/LLM/red):
+  - `await renderChallengePrompt({mode:'rerun'|'panel', criterion, firstBand, requestedBand, quote, reason?, learnerText, taskRef, genre?})` → `{prompt, promptVersion:'challenge@v1+<sha8>', rubricVersion:'writing-v2', anchorSetVersion:'anchors-writing-v1', outputSchemaVersion:'challenge-v1', mode, criterion, taskRef, genre} | null`. **`taskRef` obligatorio** (sin default `AT-E2`; `genre` fallback del task; `quote` 3–200 literal; `requestedBand > firstBand`; 0–5; `reason` ≤240; `learnerText` no vacío); **mismo prompt para rerun/panel**; panel usa anclas C-04 Writing de **banda dada + pedida** (32, sin añadir); `rerun`/panel los orquesta auth (1 corrida / 3 independientes + mediana). No llama al LLM.
+  - `await challengeAnchors({criterion, originalBand, requestedBand})` → metadatos `{id, genre, set, band, bands}` (sin textos) de las anclas Writing cuya banda en el criterio es dada o pedida; mismas 32; inválidos → `[]`; no añade anclas.
+  - `validateChallengeOutput({output, learnerText, learnerQuote, criterion, requestedBand})` **sync** → `{ok:true, output, band, supportsHigherBand} | {ok:false, reasons}`. Schema estricto/versión, `criterion` = input (Writing), `band` 0–5, `evidence` 1–3 citas **literales** del texto, `learnerQuote` literal, `explanation` ≤400, `learner_quote_supports_higher_band` bool; **no reescritura**: explicación sin 5+ palabras seguidas del texto → `explanation_rewrites_text`; citas no literales → `ok:false` (auth → `pending`/retry; no se descartan). No decide `changed/kept` (auth: `band > originalBand`).
+  - Prompt sin cambios; `challenge-v1` se añade a `content:validate` (+1 → 81); sin schema JSON nuevo; sin archivos content nuevos.
+- **Panel IA**: 3 corridas independientes `challenge-v1` `mode='panel'` con las anclas de banda dada/pedida; **mediana** en auth; `panel_candidate` solo si las 3 coinciden; candidatos/drift/calibración **no** entran en H-613 (H-611/admin posterior); sin 20 casos; sin Speaking.
+- **Tests** `tests/integration/content/h613-challenge.test.ts` (9): `content:validate` 81 + prompt válido y 8 negativos (placeholder/datos/no rewrite/citas/schema/campo prohibido/runs/email) con fixtures temporales; `challengeAnchors` (32, bandas dada+pedida, metadatos sin textos, inválidos vacío, no añade); `renderChallengePrompt` rerun/panel (mismo prompt, task real sin default, quote/reason/learnerText, anclas seleccionadas, genre email no forzado, null en entradas inválidas); validador (válido 0/3/5, schema/criterio/banda/evidence/citas literales/learner quote/reescritura 5+/cita corta permitida). Textos sintéticos; sin copiar consignas/anclas/textos/ítems.
+- **Pendiente/auth:** `purpose='challenge_eval'` sin texto/quote en ledger; 1 rerun → `changed` si sube / `kept`; panel 3+mediana; persistencia/versiones/estados §8.1. Content no orquesta ni toca H-411/H-410/estimaciones. Sin ítems/claves/PII.

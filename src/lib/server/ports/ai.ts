@@ -17,7 +17,8 @@ export type LlmPurpose =
 	| 'calibration'
 	| 'external_reference'
 	| 'chunk'
-	| 'capture_card';
+	| 'capture_card'
+	| 'challenge_eval';
 
 export interface LlmUsageTokens {
 	promptTokens: number;

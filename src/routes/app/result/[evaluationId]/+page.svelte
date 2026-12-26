@@ -3,6 +3,7 @@
   import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import WritingResult from '$lib/components/writing/WritingResult.svelte';
   import { normalizeWritingResult } from '$lib/client/writing';
+  import { normalizeChallenges } from '$lib/client/challenge';
   import { copy } from '$lib/i18n';
 
   // H-411 · `/app/result/[evaluationId]` (Result Writing H-233): load/acciones
@@ -17,6 +18,8 @@
   } = $props();
 
   const result = $derived(normalizeWritingResult(data));
+  // H-613 · impugnaciones por criterio (load extendido; null si no vienen).
+  const challenges = $derived(normalizeChallenges(data));
   const errorCode = $derived(form?.error ?? null);
 </script>
 
@@ -26,5 +29,5 @@
 
 <AppShell variant="learner" wide="wide">
   <LearnerSidebar />
-  <WritingResult {result} {errorCode} />
+  <WritingResult {result} {errorCode} {challenges} />
 </AppShell>
