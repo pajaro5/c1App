@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.58` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.55` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.54` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.53` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
@@ -59,6 +60,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.58 (2026-12-26)
+
+**Qué cambió:** **H-403 (#216, task-135)**, contrato de Speaking grabado, sin código. `placement.md` **§8/§8.1** y `estados-y-copy.md` §4: `/app/placement/speaking`; **3 audios separados** (PS-2 60 s + 2×PS-4 60 s; `production-prompts.yaml`; sin `speaking.yaml`); consentimiento **`voice_recording`/`voice-recording-v1`** antes de grabar (`?/consent`, enlace Account; sin él no graba/sube); **`llm_transfer`** solo para GR/LR/DM (sin él `not_authorized`, 0 LLM, retry); **sube el servidor en `?/submit`** (multipart 3 audios + 3 `attemptId` cliente; 3 assessments H-412 `speaking_eval`, `scripted=false`, sin referenceText, locale perfil; audio nunca al LLM); una re-grabación por clip antes de enviar; **3 Attempts speaking** + **una evaluation kind speaking** (`task_ref='PS-2'`, `self_assessment=null`, sin autoevaluación); **H-403 añade motor/orquestador Speaking** (no existe en H-410/H-411) y worker `--speaking-evaluations --once`; H-410 `speaking-v1` sobre **transcripción combinada** (PS-2 + preguntas PS-4; **PS-4 no va al pack ni se renderiza**; 2 corridas+3.ª, pending/retry, Low confidence calibración/dispersión); **PRON** = `PronScore` Azure (H-412 lo expone/guarda: **migración 0025** `speech_assessments.pron_score`), media ponderada por duración → tabla §2.3; bandas **S.GR/S.LR/S.DM/S.PRON**, `AI evaluation · not an official score`/`Low confidence`, sin IC/GA/score/pass; `partial` si falta PRON (sin inventar), `pending`/retry, `not_authorized`; **5a sin micrófono**: `?/skip-speaking` sin audio, prior C-01, Speaking **σ=25**, `result.speaking.noMic`, `reviewSignal='speaking_self_assessment_only'` para H-404; **`Block 3 saved.`** al submit/skip, block 3 `completed`, `completedBlocks=3`, hub `nextStep='result'`, CTA `Go to your starting point` → `/app/placement/result` (H-404 no implementado); content: PS-2/PS-4 + 8 anclas C-04 existentes; **`validateSpeakingOutput`** (GR/LR/DM; sin IC/GA; +0 archivos, sin 20 casos); H-410/H-411 Writing y H-412 (salvo `pronScore`) intactos; sin H-404/H-613/H-504; A/B 404; sin audio/texto en logs/URLs/audit/HTML. `backlog-mvp` H-403, H-404.
+
+**Qué revisar:** H-403 (auth/ui/qa/content): `placement.md` §8/§8.1, consentimiento voice_recording/llm_transfer, 3 clips y subida servidor, orquestación speech+speaking-v1, `pronScore`/0025, bandas/low confidence/pending/retry/not_authorized, 5a σ25 y señal weekly, `Block 3 saved.`/`completedBlocks=3`/CTA H-404; content `validateSpeakingOutput`/PS-4 fuera del pack; sin transcripciones ni PII.
 
 ## docs-v0.8.55 (2026-12-25)
 
