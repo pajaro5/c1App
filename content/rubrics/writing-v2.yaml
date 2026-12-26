@@ -3,6 +3,7 @@
 # p. 24) pide que todo sea pertinente y que el lector quede informado. Descriptores: redacción ORIGINAL de Claude, escrita a partir de esa escala.
 # Los otros tres criterios son iguales a writing-v1 (validados por Pablo el 2026-12-23).
 # Falta comprobar Content con textos distintos a los 13 de external-check-2026-12-23.yaml.
+# 2026-12-25: guía de Content y banda 3 ajustadas en el mismo borrador (§6.4: DeepSeek puntuaba Content ~1,3 bandas por debajo de Cambridge). Obliga a recalibrar con --force.
 version: writing-v2
 status: draft
 supersedes: writing-v1
@@ -11,10 +12,10 @@ criteria:
   content:
     subskills: [W1.CONTENT, W2.CONTENT]
     question: "Does the text include everything the task asks for, so the reader is fully informed?"
-    guidance: "Judge what is said, not how well it is written. A point needs as much development as the task verb asks for: 'say' or 'state' needs little; 'explain' or 'discuss' needs a reason or detail."
+    guidance: "Judge only relevance and coverage, never how well or how fully an idea is argued. If every point the task asks for is addressed and nothing important is off topic, give 5, even when a point is short, simple or badly expressed: weak development, language, tone and order belong to the other criteria. Give 4 for one small irrelevance or one point that is barely touched."
     bands:
       5: {descriptor: "Everything the task asks for is there and on topic; the reader has all the information they need.", next_step: null}
-      3: {descriptor: "Most of what the task asks for is there, but a point is missing, too brief for what was asked, or off topic; the reader is informed in general.", next_step: "Check the task again and complete the point that is missing or too brief."}
+      3: {descriptor: "A required point is missing, or some of the text is off topic; the reader is informed in general.", next_step: "Check the task again and add the point that is missing."}
       1: {descriptor: "Part of the task is misunderstood or much of the text is off topic; the reader learns little of what they need.", next_step: "Underline each thing the task asks for and answer them one by one."}
   communicative_achievement:
     subskills: [W1.CA, W2.CA]

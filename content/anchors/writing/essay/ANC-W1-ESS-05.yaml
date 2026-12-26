@@ -14,7 +14,7 @@ text: |
 words: 224
 origin: synthetic
 bands:
-  content: 4
+  content: 5
   communicative_achievement: 2
   organisation: 2
   language: 2
@@ -26,10 +26,11 @@ justification:
 grading_runs:            # las dos pasadas con writing-v1
   - {content: 3, communicative_achievement: 2, organisation: 2, language: 2}
   - {content: 3, communicative_achievement: 2, organisation: 2, language: 2}
+# 2026-12-25: tercera lectura de Claude, sin ver las notas (CA, Organisation, Language: mediana de 3; Content: regla nueva).
 regrades:
   - criterion: content
     rubric: writing-v2
-    band: 4
+    band: 5
     previous_rubric: writing-v1
     previous_band: 3
     previous_justification: "Two methods and a choice are covered, but reasons are undeveloped."

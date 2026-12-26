@@ -83,3 +83,11 @@ Cambió la nota de 17 de los 32 textos.
 
 - **Falta comprobarlo con textos distintos.** Quien escribió `writing-v2` ya conocía el resultado de los 13 textos, así que repetir la prueba con ellos no serviría como confirmación.
 - **Ya no hay anclas con Content de 0 a 2.** El evaluador no tendrá ejemplos de una respuesta que no cumple la tarea. Conviene escribir 2 o 3 antes de H-410.
+
+## Ajuste de Content y tercera lectura (2026-12-25)
+
+- **Rúbrica:** la guía de Content y la banda 3 de `writing-v2` (borrador) se alinean con la escala publicada: pertinencia y cobertura, no desarrollo.
+- **Anclas:** tercera lectura de Claude sin ver las notas, pero conociendo que la calibración las mostraba estrictas (no es independiente). CA, Organisation y Language: mediana de 3. Content: regla nueva. 16 notas en 10 archivos; LET-06 no cambia (ancla de banda baja del set de prompt).
+- **Calibración (24 anclas, deepseek-flash):** no pasa. ±1 99 %, exacto 59 %; CA sesgo +0,54; Organisation +0,58 y exacto 42 %.
+- **Cambridge (7 de 13 muestras, 2 pasadas):** Content ±1 92 % (antes 50 %), sesgo −0,64 (antes −1,36); los otros tres, ±1 100 % y sesgo ≤ +0,43. No pasa por Content.
+- Las 6 muestras del handbook no traen consigna y no se probaron. No se sigue ajustando contra estas 7 muestras, para no sobreajustar.
