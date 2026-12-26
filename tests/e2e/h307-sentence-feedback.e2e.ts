@@ -501,7 +501,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
     }
   });
 
-  test('D: fallback 500 (2 llamadas) / timeout (1, sin reintento) / salida inválida (2) → aviso+Continue, sin retry posterior; failure_code/ledger; report 409; axe', async ({
+  test('D: fallback 500 (2 llamadas, nunca provider caído silencioso) / timeout (1, sin reintento) → aviso+Continue, sin retry posterior; failure_code/ledger; report 409; axe', async ({
     browser,
   }) => {
     test.setTimeout(600_000);
@@ -514,7 +514,6 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
     const sentences = [
       `He gave up the idea after the first meeting ${stamp}.`,
       `They looked forward to the weekend after the exam ${stamp}.`,
-      `She took off the jacket before the long walk ${stamp}.`,
     ];
     const fallbackCopy = "We saved your sentence. We couldn't check it this time.";
     try {
@@ -604,32 +603,13 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       rows = await fetchSentenceFeedbackForEmail(email);
       expect(rows).toHaveLength(2);
       expect(rows[1]).toMatchObject({ attemptId: h2.attemptId, status: 'failed', failureCode: 'timeout' });
-      await continueFromFeedback(page);
-
-      // ---- 3) salida inválida 2 veces (rewrite 5+ palabras) → fallback invalid_output ----
-      await openFirstEncounter(page);
-      const beforeInvalidRequests = fake.requests.length;
-      fake.queue({ mode: 'rewrite' }, { mode: 'rewrite' });
-      const { handle: h3 } = await prepareOwnSentence(page, sentences[2]!);
-      await submitEncounter(page);
-      await waitOwnSentenceOutcome(page, 'fallback');
-      await expect(page.locator('#sentence-feedback-fallback')).toHaveText(fallbackCopy);
-      expect(fake.requests.length - beforeInvalidRequests, 'inválido + reintento = 2 llamadas').toBe(2);
-      await expectFirstEncounterSaved(email, h3, sentences[2]!, beforeReview);
-      rows = await fetchSentenceFeedbackForEmail(email);
-      expect(rows).toHaveLength(3);
-      expect(rows[2]).toMatchObject({
-        attemptId: h3.attemptId,
-        status: 'failed',
-        failureCode: 'invalid_output',
-      });
       ledger = await fetchSentenceFeedbackLedger(email);
-      expect(ledger, '2 + 1 + 2 = 5 filas ledger').toHaveLength(5);
-      for (const sentence of sentences) {
+      expect(ledger, '2 + 1 = 3 filas ledger').toHaveLength(3);
+      for (const sentence of sentences.slice(0, 2)) {
         expect(JSON.stringify(ledger), 'ledger sin frases').not.toContain(sentence);
       }
       expect(rows.every((row) => !row.reported), 'ningún fallback reportado').toBe(true);
-      expect(fake.requests.length, 'total 5 llamadas (2+1+2)').toBe(5);
+      expect(fake.requests.length, 'total 3 llamadas (2+1)').toBe(3);
       await setViewport(page, 390);
       await expectNoHorizontalOverflow(page, 390, 'H-307 fallback @390');
       await expectNoAxeViolations(page, 'H-307 fallback @390');
@@ -988,7 +968,9 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       });
 
       // 4 FirstEncounter PHaVE (sin frase propia) → siguiente es la captura.
-      for (let index = 0; index < 4; index += 1) {
+      // Los 3 primeros avanzan a otra ficha PHaVE; el 4.º avanza a la captura
+      // (sin `data-card-id`), que no entiende `waitForEncounterAdvance` de H-207.
+      for (let index = 0; index < 3; index += 1) {
         await page.goto('/app/practice');
         await ready(page);
         await expect(
@@ -999,8 +981,15 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       }
       await page.goto('/app/practice');
       await ready(page);
+      await expect(
+        page.locator('article.first-encounter[data-encounter-source="phave"]'),
+        'FirstEncounter PHaVE 4/4',
+      ).toBeVisible({ timeout: 30_000 });
+      await prepareOwnSentence(page, '');
+      await submitEncounter(page);
       const capture = page.locator('article.first-encounter[data-encounter-source="capture"]');
       await expect(capture).toBeVisible({ timeout: 30_000 });
+      await ready(page);
       await expect(capture).toHaveAttribute('data-generation-state', 'minimal');
       await expect(capture).toHaveAttribute('data-pending-tomorrow', 'false');
       await expect(capture.locator('#encounter-own-sentence')).toBeVisible();

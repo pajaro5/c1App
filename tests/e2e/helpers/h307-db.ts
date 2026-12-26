@@ -1,5 +1,4 @@
 import pg from 'pg';
-import { cleanupH304LearnerData } from './h304-db';
 
 /**
  * H-307 · helpers de BD del e2e `sentence_feedback` (solo learners e2e).
@@ -260,10 +259,11 @@ export async function countReviewLogsForEmail(email: string): Promise<number> {
 }
 
 /**
- * Limpia lo creado por H-307 para un learner e2e, antes de
- * `cleanupE2eAccounts`: feedback (FK a attempts), ledger, auditoría y
- * ReviewLogs; después `cleanupH304LearnerData` borra contexts/pending/
- * attempts/learner_items/captures/books. No toca otros usuarios.
+ * Limpia todo lo creado por H-307 para un learner e2e y **también su cuenta**
+ * (invitación/consentimientos/usuario): el ledger `sentence_feedback` y las
+ * filas de intento/ítem se borran antes de eliminar al usuario, de modo que
+ * `cleanupE2eAccounts` (que se llama después) no deje huérfanos si falla un
+ * paso intermedio. No toca otros usuarios ni calibración/audio.
  */
 export async function cleanupH307ForEmail(email: string): Promise<void> {
   await withClient(async (client) => {
@@ -273,7 +273,8 @@ export async function cleanupH307ForEmail(email: string): Promise<void> {
     );
     const userId = rows[0]?.id;
     if (!userId) return;
-    await client.query('delete from learner.sentence_feedback where learner_id = $1', [userId]);
+    // Orden por FKs: feedback antes de attempts; review_logs antes de items;
+    // ledger/auditoría independientes; usuario al final (invitación/consents antes).
     await client.query("delete from ai.usage_ledger where learner_id = $1 and purpose = 'sentence_feedback'", [
       userId,
     ]);
@@ -281,10 +282,22 @@ export async function cleanupH307ForEmail(email: string): Promise<void> {
       "delete from public.audit_log where action = 'sentence_feedback.reported' and actor_id = $1",
       [userId],
     );
+    await client.query('delete from learner.sentence_feedback where learner_id = $1', [userId]);
     await client.query(
       'delete from learner.review_logs where learner_item_id in (select id from learner.learner_items where learner_id = $1)',
       [userId],
     );
+    await client.query('delete from learner.contexts where learner_id = $1', [userId]);
+    await client.query('delete from learner.first_encounter_pending where learner_id = $1', [userId]);
+    await client.query('delete from learner.attempts where learner_id = $1', [userId]);
+    await client.query('delete from learner.learner_items where learner_id = $1', [userId]);
+    await client.query('delete from content.captures where learner_id = $1', [userId]);
+    await client.query('delete from content.books where learner_id = $1', [userId]);
+    await client.query('delete from identity.invitations where lower(email) = lower($1)', [email]);
+    await client.query(
+      'delete from identity.consents where user_id = (select id from identity.users where id = $1)',
+      [userId],
+    );
+    await client.query('delete from identity.users where id = $1', [userId]);
   });
-  await cleanupH304LearnerData(email);
 }
