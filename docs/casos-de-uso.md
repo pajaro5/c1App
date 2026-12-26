@@ -5,6 +5,8 @@
 **Fecha:** 2026-12-21
 **Estado:** Borrador v0.8.25. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
 
+**Cambios en v0.8.26 (docs-v0.8.54):** RN-97 y H-307: la IA corrige al momento la frase propia del primer encuentro.
+
 **Cambios en v0.8.25 (docs-v0.8.47, H-303/task-84):** RN-14 cuenta capturas **confirmadas** `high_value` (no sugeridas), umbral 15 en `triage-v1`, aviso al confirmar la 16.ª; RN-13/RN-15 precisan que la sugerencia no crea ítems, que un toque confirma y que las no-PHaVE `high_value` crean/reutilizan su acepción runtime. Detalle en `docs/specs/primer-encuentro.md` §4.
 
 **Cambios en v0.8.24 (docs-v0.8.45, auditoría #232, R-04–R-07):** R-04: CU-16 con dos corridas, media redondeada, tercera corrida/mediana y `low_confidence`; autoevaluación antes de ver; 3f ya no remite al panel IA (solo impugnación, RN-93). R-05: §4.1 regenerada desde el backlog (sin H-601/H-607; con H-207/H-209/H-305/H-306/H-405/H-613/H-614; CU-02a a R2; CU-53 en H-612), hilo y MoSCoW revisados, §6 ampliada y script `scripts/check-docs-cu-h.mjs`. R-06: CU-01 y §1 solo `learner`/`admin`, sin rol `tutor` ni `/tutor`; RN-56 lo fija. R-07: §0 ordenada (S6/S7/S8), §7 al día y las dos alternativas `*b` de CU-01 desdobladas (`*b` cerrar sesión en todos los dispositivos, `*c` cuenta desactivada/rol cambiado).
@@ -731,13 +733,14 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 - **RN-82 (v0.8.17).** Retirar el consentimiento de voz borra el audio guardado en menos de 24 h (§3).
 - **RN-54.** *(Anulada por ADR-041.)* No confundir con el panel IA, que es RN-93.
 - **RN-93 (v0.8.44, ADR-042).** Si tras la reevaluación el estudiante sigue en desacuerdo con una banda, puede pasarla al **panel IA**: 3 corridas y la mediana es la banda final (CU-25a; `docs/specs/reparto-papeles.md` §4).
+- **RN-97 (v0.8.26, H-307).** La frase propia del primer encuentro recibe corrección inmediata de la IA: veredicto, explicación y, si ayuda, un ejemplo con otro tema. Nunca se reescribe la frase del estudiante (ADR-016), exige `llm_transfer` (RN-69) y no cambia el repaso ni las bandas (`docs/specs/primer-encuentro.md` §5.5).
 - **RN-55 (v0.8.44, ADR-042).** La aprendibilidad de una acepción llega **nula** de la importación y la **asigna una regla** con la evidencia agregada (`docs/specs/tutor-ia.md` §6); el admin puede cambiarla. Queda auditada y solo afecta siembras futuras. Nula no bloquea nada.
 
 **Revisión MoSCoW (v0.8.45, R-05):** se mantiene la prioridad de la tabla; se añaden las correspondencias que faltaban: CU-02a → H-405 (R2), CU-18/CU-25a → H-613 (R3), CU-53 → H-612 (R3), CU-45 → H-305 (R2), CU-01 → H-306 (R2), CU-01 \*b → H-209 (R1) y CU-24 → H-306 (R2). H-614 no tiene CU (RN-55, aprendibilidad; R3). Se quitan las referencias a H-601/H-607 (no existen; CU-55 quedó eliminado por ADR-041 y la nota de CU-53 vive en H-612).
 
 **Alcance (v0.8.2, P0-01):** el hilo de abajo es el **MVP-1** (termina en R4). El **MVP-0** es su tramo hasta **(R1)**. Criterios de salida en `propuesta.md` §14.0. Los Must que no están en este hilo se programan en P0-02.
 
-**Hilo mínimo del MVP (v0.8.45, en orden de construcción):** CU-01 (H-004/H-005) → CU-02 paso 1 (H-104) → CU-02b/CU-03 (H-105) → CU-02c (H-106) → CU-02d etapa 1 (H-107) → CU-59 (H-108) → CU-47 (H-101) → CU-45/CU-09 (H-202) → CU-10 (H-204) → CU-11 (H-203) → CU-14 (H-201) → CU-22/CU-22a (H-205) → CU-19 (H-206) → CU-31/CU-45 (H-207) → H-209 → H-210 → H-208 **(R1)** → CU-05/CU-36 (H-301) → CU-06/CU-07/CU-07a/CU-29 (H-302) → CU-30/30a/30b (H-303) → CU-31 (H-304) → CU-45 (H-305) → CU-01/CU-24 (H-306) → CU-02d etapa 2/CU-02e (H-401) → CU-02f (H-402) → CU-02g/CU-24b (H-403) → CU-16 (H-411) → CU-02 paso 6/CU-59 (H-404) → CU-02a (H-405) → CU-32/CU-42 (H-501) → CU-15b (H-502) → CU-15/CU-33 (H-503) → CU-44 (H-504) **(R2)** → CU-18/CU-25a (H-613) → CU-56/CU-60/CU-53 (H-611/H-612) → CU-24/CU-24a (H-608) → H-614 **(R3)** → CU-51/51a/51c (H-701) → CU-37/37a/41 (H-702) → CU-57/57a (H-703) → CU-20/CU-48 (H-704) **(R4)**. El orden vigente de construcción es el de `docs/backlog-mvp.md`; H-207/H-209/H-305/H-306/H-405/H-613/H-614 se añadieron en R-05.
+**Hilo mínimo del MVP (v0.8.45, en orden de construcción):** CU-01 (H-004/H-005) → CU-02 paso 1 (H-104) → CU-02b/CU-03 (H-105) → CU-02c (H-106) → CU-02d etapa 1 (H-107) → CU-59 (H-108) → CU-47 (H-101) → CU-45/CU-09 (H-202) → CU-10 (H-204) → CU-11 (H-203) → CU-14 (H-201) → CU-22/CU-22a (H-205) → CU-19 (H-206) → CU-31/CU-45 (H-207) → H-209 → H-210 → H-208 **(R1)** → CU-05/CU-36 (H-301) → CU-06/CU-07/CU-07a/CU-29 (H-302) → CU-30/30a/30b (H-303) → CU-31 (H-304) → CU-31 (H-307) → CU-45 (H-305) → CU-01/CU-24 (H-306) → CU-02d etapa 2/CU-02e (H-401) → CU-02f (H-402) → CU-02g/CU-24b (H-403) → CU-16 (H-411) → CU-02 paso 6/CU-59 (H-404) → CU-02a (H-405) → CU-32/CU-42 (H-501) → CU-15b (H-502) → CU-15/CU-33 (H-503) → CU-44 (H-504) **(R2)** → CU-18/CU-25a (H-613) → CU-56/CU-60/CU-53 (H-611/H-612) → CU-24/CU-24a (H-608) → H-614 **(R3)** → CU-51/51a/51c (H-701) → CU-37/37a/41 (H-702) → CU-57/57a (H-703) → CU-20/CU-48 (H-704) **(R4)**. El orden vigente de construcción es el de `docs/backlog-mvp.md`; H-207/H-209/H-305/H-306/H-405/H-613/H-614 se añadieron en R-05.
 
 ### 4.1 Correspondencia con el backlog (v0.8.45)
 
@@ -767,7 +770,7 @@ Cada historia del backlog cita su caso de uso. Esta tabla se **regenera desde `d
 | CU-05, CU-36 | H-301 | `Main` | R2 |
 | CU-06, CU-07, CU-07a, CU-29 | H-302 | `Reader` | R2 |
 | CU-30, CU-30a, CU-30b | H-303 | `Reader` | R2 |
-| CU-31 | H-207, H-304 | `FirstEncounter` | R1, R2 |
+| CU-31 | H-207, H-304, H-307 | `FirstEncounter` | R1, R2 |
 | CU-16 | H-411 | `Creative` (feedback) | R2 |
 | CU-18, CU-25a | H-613 | — (`Feedback`/panel IA) | R3 |
 | CU-32, CU-42 | H-501 | `Comprehension` | R2 |
