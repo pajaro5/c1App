@@ -1,105 +1,105 @@
-﻿# E2E de R0, R1, R1.1, R1.2, Phase 2, H-201â€“H-204, H-205, H-206, H-207, H-207 bis, H-208, H-209, H-210, H-301, H-302, H-303, H-305 (marcos/estructuras C-07), H-304 (ficha de captura/RN-01), H-410 (LLM/calibraciÃ³n), H-411 (evaluaciÃ³n Writing asÃ­ncrona, autoevaluaciÃ³n y feedback), H-401 (bloque 2: Stage 2, Listening Ã—2, review y hub), H-402 (bloque 3: PlacementWriting, timer 25 min, evaluaciÃ³n y estructuras C1), H-307 (sentence_feedback: correcciÃ³n al momento de la frase propia), H-412 (voz: adaptadores, gateway, acento y tope), H-233 (color y escritorio), H-306 y H-306b (escritorio consent/legal) (Playwright)
+# E2E de R0, R1, R1.1, R1.2, Phase 2, H-201–H-204, H-205, H-206, H-207, H-207 bis, H-208, H-209, H-210, H-301, H-302, H-303, H-305 (marcos/estructuras C-07), H-304 (ficha de captura/RN-01), H-410 (LLM/calibración), H-411 (evaluación Writing asíncrona, autoevaluación y feedback), H-401 (bloque 2: Stage 2, Listening ×2, review y hub), H-402 (bloque 3: PlacementWriting, timer 25 min, evaluación y estructuras C1), H-307 (sentence_feedback: corrección al momento de la frase propia), H-412 (voz: adaptadores, gateway, acento y tope), H-233 (color y escritorio), H-306 y H-306b (escritorio consent/legal) (Playwright)
 
-VerificaciÃ³n de H-004 (SignIn), accesibilidad de SignIn/check-email, humo de
-despliegue (H-003), la evaluaciÃ³n inicial de R1 (H-104 bienvenida y estado,
-H-105 perfil/metas/autoevaluaciÃ³n y Account, H-106 vocabulario y PHaVE), el
-responsive de R1.1 en PC/mÃ³vil, R1.2 (H-107 etapa 1 de Use of English y
+Verificación de H-004 (SignIn), accesibilidad de SignIn/check-email, humo de
+despliegue (H-003), la evaluación inicial de R1 (H-104 bienvenida y estado,
+H-105 perfil/metas/autoevaluación y Account, H-106 vocabulario y PHaVE), el
+responsive de R1.1 en PC/móvil, R1.2 (H-107 etapa 1 de Use of English y
 Reading; H-108 PlacementResult provisional y Today con tarea guiada), las
 correcciones Phase 2 (#190 reset de progreso del aprendiz; #191/#192 forma
-completa del verbo PHaVE en el banco y en el encabezado), la prÃ¡ctica diaria
-H-203/H-204 (Today con sesiÃ³n provisional, `/app/practice`, RN-03 y cierre), el
+completa del verbo PHaVE en el banco y en el encabezado), la práctica diaria
+H-203/H-204 (Today con sesión provisional, `/app/practice`, RN-03 y cierre), el
 repertorio H-206 (`/app/progress`: conteo por estado y enlace desde Today), el
 primer encuentro H-207 (ficha C-08, Now you con 2 intentos/copia, report y
-FirstEncounter en la sesiÃ³n), el recordatorio diario H-208 (preferencias y
+FirstEncounter en la sesión), el recordatorio diario H-208 (preferencias y
 push opcional en `/account`, aviso N-L1 in-app en Today y reset #190), la PWA
 H-205 **PR1** (service worker global, shell offline `/offline-shell`,
-NetworkOnly, `no-store`/CSP, aviso iOS y banner "Update ready Â· Restart") y el
-seguimiento H-207 bis (`/admin` lista las fichas C-08 `reported` como resÃºmenes
+NetworkOnly, `no-store`/CSP, aviso iOS y banner "Update ready · Restart") y el
+seguimiento H-207 bis (`/admin` lista las fichas C-08 `reported` como resúmenes
 seguros, solo admin), el sync offline H-205 **PR2** (`h205-sync-api.e2e.ts` y
-`h205-sync-client.e2e.ts`: push/pull real, recÃ¡lculo, 60 intentos, Dexie/outbox
-por usuario, 401 `expired`/`revoked`) y la sesiÃ³n offline H-205 **PR3**
-(`h205-offline.e2e.ts`: Today/prÃ¡ctica/progreso/Account locales desde Dexie,
-pending evaluation, cierre con `session.completed`, 7/3 dÃ­as, cierre offline con
+`h205-sync-client.e2e.ts`: push/pull real, recálculo, 60 intentos, Dexie/outbox
+por usuario, 401 `expired`/`revoked`) y la sesión offline H-205 **PR3**
+(`h205-offline.e2e.ts`: Today/práctica/progreso/Account locales desde Dexie,
+pending evaluation, cierre con `session.completed`, 7/3 días, cierre offline con
 `pendingRevoke`/BroadcastChannel; **build-only**, contra `pnpm build` +
 servidor 4173) y la lectura privada R2 **H-301** (`h301-reading.e2e.ts`:
-libros/capÃ­tulos en Main "Reading now", pasaje 150â€“3000, 4500â†’fragmento,
+libros/capítulos en Main "Reading now", pasaje 150–3000, 4500→fragmento,
 duplicado, privacidad A/B/admin/tutor y acciones directas sin volcar el texto),
 el aviso de privacidad obligatorio y los consentimientos R2 **H-306**
 (`h306-consents.e2e.ts`: gate `/consent/privacy`, `privacy_notice` versionado,
 `llm_transfer` en `/consent/llm`, Account "Privacy & consents", revocar con
-`revoked_at` y volver a dar con fila nueva, auditorÃ­a sin PII), el gate en
+`revoked_at` y volver a dar con fila nueva, auditoría sin PII), el gate en
 todos los logins e2e (los helpers aceptan el aviso una vez) y el **escritorio
 de consentimientos y `/legal`** (`h306b-desktop.e2e.ts`: privacidad 72rem con
-main 40rem + aside sticky 18rem/TOC, LLM 40rem, legal autÃ³nomo con
+main 40rem + aside sticky 18rem/TOC, LLM 40rem, legal autónomo con
 `/legal.css`, TOC, print y 404; task-72/#226) y el **Reader con captura R2
-H-302** (`h302-reader.e2e.ts`: `Reading now` â†’ `/app/read/[bookId]/[chapterId]`,
-glosa C-11 con lematizaciÃ³n, chunks PHaVE/C-07 con toggle, captura rÃ¡pida y
-manual, offlineâ†’sync, atribuciÃ³n wordfreq/WordNet, privacidad A/B) y la **UI de
-color y escritorio H-233** (`h233-color-sidebar.e2e.ts`: menÃº lateral â‰¥64rem,
+H-302** (`h302-reader.e2e.ts`: `Reading now` → `/app/read/[bookId]/[chapterId]`,
+glosa C-11 con lematización, chunks PHaVE/C-07 con toggle, captura rápida y
+manual, offline→sync, atribución wordfreq/WordNet, privacidad A/B) y la **UI de
+color y escritorio H-233** (`h233-color-sidebar.e2e.ts`: menú lateral ≥64rem,
 Today con rail, Progress con 5 tarjetas/Knowledge map, Result/Account/Perfil,
-admin y Sign in, panel de actividad y anchos 320â€“1920) y el
-**triage y la propuesta de chunk H-303** (`h303-triage.e2e.ts`: reglas 1â€“6,
-acepciÃ³n PHaVE, runtime no-PHaVE, RN-14, contextos, offlineâ†’sync, A/B) y los
-**marcos/estructuras C-07 H-305** (`h305-frames.e2e.ts`: fin de capÃ­tulo â†’
-â€œSpot itâ€, noticing, RN-93, 7 dÃ­as, estructuras por grupo, RN-01 y turno nuevo
+admin y Sign in, panel de actividad y anchos 320–1920) y el
+**triage y la propuesta de chunk H-303** (`h303-triage.e2e.ts`: reglas 1–6,
+acepción PHaVE, runtime no-PHaVE, RN-14, contextos, offline→sync, A/B) y los
+**marcos/estructuras C-07 H-305** (`h305-frames.e2e.ts`: fin de capítulo →
+“Spot it”, noticing, RN-93, 7 días, estructuras por grupo, RN-01 y turno nuevo
 `frame_recognition`/`structure_recognition` en Practice) y el **adaptador LLM
-y la calibraciÃ³n H-410** (`h410-calibration.e2e.ts`: `pnpm calibrate` con
+y la calibración H-410** (`h410-calibration.e2e.ts`: `pnpm calibrate` con
 DeepSeek HTTP falso/fake, anclas C-04, referencia externa, puerta
 `Calibration` de `/admin`, aprobar/rechazar y **Low confidence**) y la
-**ficha de captura y RN-01 H-304** (`h304-captures.e2e.ts`: generaciÃ³n
-worker-first con HTTP falso, ficha generada/mÃ­nima, Now You â†’ `noticed`,
-contexto/familia, `reported` y pending de RN-01), y la **evaluaciÃ³n Writing asÃ­ncrona, autoevaluaciÃ³n y feedback H-411** (`h411-writing.e2e.ts`: `/app/writing` PW-1 150â€“180, job `writing-evaluation` con 2/3 corridas, `pending`/retry, `partial`/sin evidencia, autoevaluaciÃ³n 0â€“5 que oculta el feedback hasta responder, `Why this band?`, citas con offsets, Low confidence/Ïƒ y privacidad), el **bloque 2 de la evaluaciÃ³n inicial H-401** (`h401-placement2.e2e.ts`: Stage 2 C-02 partes 1â€“5 sin Reading 7, Listening LX1/LX3 con **mÃ¡ximo 2 reproducciones** y review read-only con transcripciÃ³n/velocidad, hub `PlacementStart` y `Continue to Block 3`; sin H-402â€“404 ni score), el **sentence_feedback H-307** (`h307-sentence-feedback.e2e.ts`: `FirstEncounter` â†’ `#encounter-sentence-feedback` con veredicto/explicaciÃ³n/ejemplo/Continue, sin reescritura, fallback/consent, reportâ†’admin y `pendingTomorrow`; harness 5174 + HTTP falso 5117), el **bloque 3 Writing H-402** (`h402-placement-writing.e2e.ts`: `/app/placement/writing` en la misma ruta, PW-1 150â€“180, timer de servidor 25 min sin autoenvÃ­o, motor H-411 sin autoevaluaciÃ³n, bandas/Low confidence, estructuras C1 usadas/evitadas; sin H-403/H-404), y la **voz H-412** (`h412-voice.e2e.ts`: adaptadores/gateway de voz, prosodia en-US vs en-GB, fallback/cortacircuitos, `speech.assess`/`speech.retention`, acento en Account `#account-voice`, tope de voz y `/admin` `#admin-voice-usage`; H-412 **no** tiene UI de Speaking/grabaciÃ³n/shadowing). Los specs
-y el **reproductor de Listening review H-401 bis (#237)** (`h401bis-review-player.e2e.ts`: Playâ†”Pause, Start again, barra con tiempo actual/total y teclado, velocidad persistente, un extracto pausa al otro, `ended`â†’Play 0, recarga y bloque intacto; componente reutilizable `ReviewPlayer`). se llaman `*.e2e.ts` para que Vitest
+**ficha de captura y RN-01 H-304** (`h304-captures.e2e.ts`: generación
+worker-first con HTTP falso, ficha generada/mínima, Now You → `noticed`,
+contexto/familia, `reported` y pending de RN-01), y la **evaluación Writing asíncrona, autoevaluación y feedback H-411** (`h411-writing.e2e.ts`: `/app/writing` PW-1 150–180, job `writing-evaluation` con 2/3 corridas, `pending`/retry, `partial`/sin evidencia, autoevaluación 0–5 que oculta el feedback hasta responder, `Why this band?`, citas con offsets, Low confidence/σ y privacidad), el **bloque 2 de la evaluación inicial H-401** (`h401-placement2.e2e.ts`: Stage 2 C-02 partes 1–5 sin Reading 7, Listening LX1/LX3 con **máximo 2 reproducciones** y review read-only con transcripción/velocidad, hub `PlacementStart` y `Continue to Block 3`; sin H-402–404 ni score), el **sentence_feedback H-307** (`h307-sentence-feedback.e2e.ts`: `FirstEncounter` → `#encounter-sentence-feedback` con veredicto/explicación/ejemplo/Continue, sin reescritura, fallback/consent, report→admin y `pendingTomorrow`; harness 5174 + HTTP falso 5117), el **bloque 3 Writing H-402** (`h402-placement-writing.e2e.ts`: `/app/placement/writing` en la misma ruta, PW-1 150–180, timer de servidor 25 min sin autoenvío, motor H-411 sin autoevaluación, bandas/Low confidence, estructuras C1 usadas/evitadas; sin H-403/H-404), y la **voz H-412** (`h412-voice.e2e.ts`: adaptadores/gateway de voz, prosodia en-US vs en-GB, fallback/cortacircuitos, `speech.assess`/`speech.retention`, acento en Account `#account-voice`, tope de voz y `/admin` `#admin-voice-usage`; H-412 **no** tiene UI de Speaking/grabación/shadowing). Los specs
+y el **reproductor de Listening review H-401 bis (#237)** (`h401bis-review-player.e2e.ts`: Play↔Pause, Start again, barra con tiempo actual/total y teclado, velocidad persistente, un extracto pausa al otro, `ended`→Play 0, recarga y bloque intacto; componente reutilizable `ReviewPlayer`). se llaman `*.e2e.ts` para que Vitest
 se llaman `*.e2e.ts` para que Vitest
 (`tests/**/*.test.ts`) no los recoja.
 
-## QuÃ© cubre
+## Qué cubre
 
 | Spec | Escenario |
 |---|---|
-| `signin.e2e.ts` | Enlace mÃ¡gico con invitaciÃ³n â†’ sesiÃ³n â†’ `/app` (learner) y `/` â†’ `/app`; enlace de un solo uso; cÃ³digo de 6 dÃ­gitos con 1 intento fallido y luego acierto (tutor â†’ `/account`); invitaciÃ³n admin â†’ `/admin`; `/admin` con learner â†’ 403; `/account` para metas y sign out; enlace vencido (token caducado) â†’ aviso y pedir otro; correo sin invitaciÃ³n â†’ mismo mensaje neutral y sin correo en Mailpit (RN-59); Google oculto sin credenciales (ADR-037). |
-| `accessibility.e2e.ts` | axe WCAG 2.2 AA sin violaciones en `/sign-in` y `/sign-in/check-email`; sin scroll horizontal a 320 px; `lang="en"`; objetivos tÃ¡ctiles â‰¥ 44 px; skip link (primer Tab + Enter â†’ `main`); foco visible (outline â‰¥ 2 px); flujo completo solo con teclado hasta `/account` (rol tutor). |
+| `signin.e2e.ts` | Enlace mágico con invitación → sesión → `/app` (learner) y `/` → `/app`; enlace de un solo uso; código de 6 dígitos con 1 intento fallido y luego acierto (tutor → `/account`); invitación admin → `/admin`; `/admin` con learner → 403; `/account` para metas y sign out; enlace vencido (token caducado) → aviso y pedir otro; correo sin invitación → mismo mensaje neutral y sin correo en Mailpit (RN-59); Google oculto sin credenciales (ADR-037). |
+| `accessibility.e2e.ts` | axe WCAG 2.2 AA sin violaciones en `/sign-in` y `/sign-in/check-email`; sin scroll horizontal a 320 px; `lang="en"`; objetivos táctiles ≥ 44 px; skip link (primer Tab + Enter → `main`); foco visible (outline ≥ 2 px); flujo completo solo con teclado hasta `/account` (rol tutor). |
 | `smoke.e2e.ts` (`@smoke`) | Humo de despliegue sin Mailpit ni BD de test: `/sign-in` y `/sign-in/check-email` responden, `lang="en"`, skip link, `/api/health` con DB viva, sin errores de consola ni 5xx. Autenticado opcional con `E2E_STORAGE_STATE`. |
-| `responsive.e2e.ts` | **R1.1**: geometrÃ­a real a 320/390/768/1280/1920 sin scroll horizontal â€” `/app` con 3 bloques en fila a â‰¥64rem y apilados en mÃ³vil/768; `/account` 2 columnas (datos + sign out \| metas) a â‰¥64rem y 1 columna en mÃ³vil/768; perfil 2 columnas (perfil \| autoevaluaciÃ³n) a â‰¥64rem; vocab con columna de lectura ~40rem (nunca 416 px); contenido > 700 px a 1280/1920 y columna ~40rem a 768; SignIn sigue estrecho (~416 px) a propÃ³sito; axe a 1280 y 1920 en `/app`, Account, perfil y vocab. **#233**: sigue verde sin cambios (su `/app` es el hub con bloque 1 incompleto, sin sidebar; Account con metas, perfil y SignIn mantienen sus medidas; el escritorio con sidebar/rail se cubre en `h233-color-sidebar.e2e.ts`). |
-| `placement.e2e.ts` | **H-104**: `/app` (3 bloques con duraciÃ³n, "There is no pass or fail", progressbar 0/3), `GET /api/v1/placement/session` (learner nuevo 200, anÃ³nimo 401, tutor 403 `forbidden_role`), Pause â†’ `/app` â†’ "Continue block 1" retoma el Ã­tem pendiente, y `/app` tras H-106 con bloque 1 en curso y CTA "Continue block 1" â†’ `/app/placement/stage1` (sin "stage 1 (coming next)"). **H-105**: perfil solo con teclado (minutos 3 y 90 â†’ "Choose between 5 and 60 minutes a day", 10 descriptores, interÃ©s, sin nivel/banda/pass/fail), y Account â†’ Goals and preferences (minutos + fecha de examen se guardan, "Your goals are saved.", perfil prefijado). **H-106**: 80 palabras y 20 phrasal verbs leÃ­dos de `content/placement/*.yaml` en runtime; 6 pseudopalabras marcadas â†’ "Low reliability" y rango Â±30 %; 9/10 y 4/10 en PHaVE â†’ "Band 2"; verifica en BD 13 `learner_items` `recognized` con `origin=placement` y ambas tarjetas, y `placement_sessions` en curso con el resultado; axe/320 en words, phrases y result. |
-| `stage1.e2e.ts` | **H-107** (CU-02d, RN-44): 12 preguntas de enrutamiento; 8/12 â†’ etapa 2 `hard` y 7/12 â†’ `easy` (persistido en `placement_sessions.stage2_route` y `result.stage1`; API `nextStep:'result'`, `steps.stage1:'done'`, `blocks[0].stage2Route`); retoma en la pregunta 7 con las 6 respuestas anteriores guardadas tras Pause â†’ `/app` â†’ "Continue block 1" y tras recargar; respuesta abierta de Part 4 aceptada con mayÃºsculas y doble espacio, fuera de lista/parcial incorrecta (sin correcciÃ³n parcial); secciones por marcas (Reading 9, UoE 8 â†’ 8/12 = R 9/9 y UoE 3/8; 7/12 = R 9/9 y UoE 1/8); primera pregunta solo con teclado (radios con flechas + Tab + Enter); sin `acceptedAnswers`/`answer_text`/`answerIndex`/`explanation` ni aceptadas visibles en el DOM; axe y reflow 320/390/768/1280/1920 (main 640). |
-| `phase2.e2e.ts` | **Phase 2 Â· #190 + #191/#192**: un flujo real completo â€” learner A (perfil â†’ 80 palabras â†’ 20 phrasal verbs comprobando en cada Ã­tem que `.vocab__verb` muestra `Phrasal verb: {display_verb ?? verb}` del YAML v1.1.0, con los 4 verbos de 3 palabras â†’ etapa 1 â†’ result â†’ Today con una tarea Done) y learner B (perfil + 1 palabra). Simula una sesiÃ³n H-106 "antigua" (resultado persistido con banda 1/0 reconocidas y tarjetas degradadas): recargar `vocab`/`/app`/API **no recalcula ni re-siembra**. En `/account`: secciÃ³n reset visible con flag on, `#reset-trigger` â†’ confirmaciÃ³n inline (`#reset-confirm`, foco en "Yes, reset my progress"; Cancel y Escape cierran y devuelven el foco; no borran), confirmaciÃ³n â†’ 303 `/account?reset=1`, Alert "Your test progress has been reset. Your account is unchanged.", enlace a `/app`, metas fuera, reset sigue disponible, cuenta/sesiÃ³n siguen. En BD: las 8 tablas del learner A a 0 (incluye un ajuste de plan sembrado como fixture), B intacto y con sesiÃ³n viva, identidad/invitaciÃ³n/sesiÃ³n/tokens y `content.*` intactos, una fila `audit_log` `learner.progress_reset` con actor=subject=A, `details = {source:'account', counts:{8 claves planas}, total}` y sin email/nombre; `/app` vuelve a "Find your starting point" (Start block 1, 0/3) y se repite perfilâ†’80+20 (encabezados `displayVerb` de nuevo)â†’etapa 1â†’result con datos recreados (13 reconocidas, 5 estimaciones, 7 observaciones, 2 snapshots, banda 2) y un solo reset auditado. Flag off de la acciÃ³n y CLI se cubren en integraciÃ³n/CLI (`ALLOW_LEARNER_RESET` sin el flag no pinta secciÃ³n ni permite reset; `pnpm learner:reset` con `--yes`/prompt/cÃ³digos). |
-| `session.e2e.ts` | **H-203/H-204**: learner con bloque 1 completo llega a Today (plan provisional + aviso "Blocks 2 and 3 are still to comeâ€¦", `section.today__session[data-session-state]` con Review/Block/Close y CTA "Start today's session" â†’ `/app/practice`, tareas guiadas H-108 intactas). Se preparan en BD sus 13 Ã­tems reconocidos de H-106 para que la sesiÃ³n incluya las 4 actividades â€”Fill in the Blanks (reconocidaâ†’productiva), Drag the Words y Multiple Choice (noticed, los dos primeros turnos por su menor retrievability y con actividades distintas: el `previous` de la sesiÃ³n evita repetir Drag) y Write it from the definition (produced_free)â€” y un Ã­tem que sube hoy (recognized con avance de ayer â†’ produced_cued). En `/app/practice` cada turno se resuelve por `data-card-id`/C-08 en runtime, se responde con los controles reales (controles â‰¥44Ã—44, sin claves/feedback antes de enviar, axe y sin scroll a 320/390/768/1280/1920), se comprueba estadoâ†’actividad e intercalado Drag/MC, Pause â†’ `/app/today` ("Continue today's session") y recarga retoman el mismo `activityId`, y en BD `learner.attempts`/`review_logs` 1:1 con `map-v1`/`fsrs-params-v1`/`6.0.1`, `grade = mapAttemptToGrade(latencia real)`, `family/track/examPart` por actividad, FSRS antes/despuÃ©s y un solo `state_beforeâ‰ state_after`. **RN-03**: se retrocede `planning.practice_sessions.started_at` a T+1 min (T=20, tope 24) y al recargar aparece `.practice__cap` ("You've reached your target timeâ€¦", "Finish today's session") â†’ cierre: "You moved up 1 chunk", `.moved-up` "Recognized â†’ Produced with a cue", "One chunk for tomorrow" obligatorio (error role=alert sin elegir), Finish â†’ `/app/today` con "Today's session is complete." y sin CTA de sesiÃ³n; `one_chunk_item_id` y `closed_at` guardados; lo pendiente no cambia estados; una tarea guiada H-108 sigue funcionando (Done + reflexiÃ³n). |
-| `first-encounter.e2e.ts` | **H-207** (CU-31, FirstEncounter): learner con bloque 1 completo al que se le dejan los 13 repasos no vencidos y se le siembran **5 `captured`** de fichas C-08 con **metÃ¡fora** (las idiomÃ¡ticas/abstractas; C-08 no trae `learnability`). Al abrir `/app/practice` la cola sirve **4 FirstEncounter** (RN-01: el 5.Âº queda fuera). En la ficha: forma, definiciÃ³n, `usage_pct`, contexto, partners, otro registro y **metÃ¡fora visible en la pantalla principal**; `unreviewed` â†’ "AI-generated card"; R1 sin audio/imagen/IPA/More; **sin claves/aceptadas en DOM/inputs** (solo los hidden acordados; `#encounter-reveal*` no existe antes de 2 fallos; `acceptedLemmas` solo viaja en hidrataciÃ³n). Now you: vacÃ­o no consume intento; 1.er fallo "Not quite" + "Attempt 2 of 2" conservando lo tecleado; 2.Âº fallo â†’ `#encounter-reveal` con la respuesta y "Type it once to finish."; copia mala no consume; copia exacta con puntuaciÃ³n + frase propia; acierto al 1.er intento. **Report**: `#encounter-report` â†’ confirm (`role=group`, foco en Cancel, Escape/Cancel devuelven foco), "Report card" â†’ `content.encounter_cards.status='reported'` e `image_status='reported'`, auditorÃ­a `content.encounter_reported` (`actor_id`=aprendiz, `subject_type='content_card'`, `subject_id`=senseId, `details={learner_id,sense_id,card_id}`, sin PII/email) y **no vuelve a salir**: la 3.Âª ficha se reporta y entra la 5.Âª como sustituto (sigue 4/dÃ­a). Al completar los 4: cierre sin movedUp ni one chunk (no hubo repasos), Finish directo â†’ Today "Today's session is complete." con H-108 intacto. BD: 4 Attempt `first_encounter` (`production`/`productive`/`RUE1`, 0 ReviewLogs), 4 Ã­tems `noticed` con receptiva y sin productiva, 1 `captured` reportado, 13 repasos intactos; `nowYouAttempts`/`copied`/`personalSentence` guardados. Reflow 320â€“1920, axe 390/1280/1920 y en el cierre. |
-| `repertoire.e2e.ts` | **H-206** (CU-19, pantalla `Progress`, secciÃ³n Repertoire): learner con bloque 1 completo llega a Today y ve el enlace "View your repertoire" (`href="/app/progress"`) y "View your starting point" en `#today-rail #today-links` (no en `.today__main`), y las tareas guiadas H-108 en la columna main; se siembran en BD 3 Ã­tems `noticed` + 2 `recognized` (sentidos PHaVE reales) y `/app/progress` muestra `h1` "Progress", `h2` "Repertoire", las 6 filas `li.progress__row[data-state][data-count]` en orden fijo con "3 Noticed" y "2 Recognized" (y "0 â€¦" en el resto), `data-count` y texto exacto "N {estado}", sin mostrar lemas/ids de Ã­tems; estado vacÃ­o (`data-empty="true"` con "Nothing in your repertoire yet" y "Items you practise will appear here by stage.") tras borrar sus Ã­tems; sin "pass"/"fail" en el copy; reflow 320â€“1920 (dashboard 1056 con sidebar a â‰¥64rem; columna ~40rem a 768) y axe a 390/1280/1920. AutorizaciÃ³n: anÃ³nimo â†’ `/sign-in`; aprendiz nuevo sin perfil/plan â†’ `/app/progress` vacÃ­o (no exige bloque 1); tutor y admin â†’ **403**. |
-| `admin-reported.e2e.ts` | **H-207 bis**: `/admin` lista las fichas C-08 `reported` como resÃºmenes seguros. **Solo admin**: anÃ³nimo â†’ `/sign-in`; learner/tutor â†’ 403 sin secciÃ³n; admin â†’ 200. VacÃ­o: `section.admin__reported[aria-labelledby="reported-title"]`, `#reported-title` "Reported cards", intro, `p.admin__reported-empty[data-empty="true"]` "No reported cards." y **sin** `ul.admin__reported-list`; consola admin existente (h1 "Admin", "Signed in as", Sign out, enlace a `/account`) intacta. Con una ficha marcada `reported` en `content.encounter_cards` (seed/restore con `helpers/admin-reported-db.ts`): un `li.admin__reported-item[data-card-id][data-sense-id]` con form, meta `PHV-xxx-y Â· Band N`, definiciÃ³n y estado "Reported"; **sin** `now_you` (frase), `acceptedLemmas`, respuestas, ejemplo, metÃ¡fora ni partners en DOM/HTML hidratado ni en el texto visible; solo aparece la reportada (no las 288 unreviewed). Reflow 320â€“1920 y axe 390/1280/1920 (vacÃ­o y con ficha). El spec deja el catÃ¡logo sin reportadas al empezar y restaura su ficha al terminar (la auditorÃ­a append-only de reportes no se toca). |
-| `reminder.e2e.ts` | **H-208** (N-L1, notificaciones.md Â§2/Â§3.1/Â§5/Â§6/Â§8): `/account` muestra `section#account-reminder` (solo learner con perfil; tutor/admin sin secciÃ³n; anÃ³nimo â†’ `/sign-in`) con hora del recordatorio, horas de silencio y push. Guardado (`?/reminder` â†’ `/account?reminder=1` + `#reminder-saved`), persistencia sin query y error `invalid_quiet` con `#reminder-error` y valores conservados. **Permiso de notificaciones solo al pulsar "Remind me"**: con `addInitScript` se instrumentan `Notification.requestPermission`, `serviceWorker.register` y `PushManager.subscribe/unsubscribe` y se cuentan llamadas (0 al cargar, al guardar y al abrir/cerrar reset; 1 al pulsar "Remind me" â†’ `/account?push=on`, `data-push-state="on"`, suscripciÃ³n en BD; `Turn off reminders` â†’ `unsubscribe` + `?/push` off â†’ estado off y BD limpia; bloqueado/iOS/unsupported con su ayuda y sin botÃ³n ni permiso). Today: scan N-L1 real con reloj inyectado (`tsx src/worker.ts --once --now <ISO>`, sin pg-boss) â†’ `section#today-reminder[data-notice-id]` entre la sesiÃ³n y las tareas guiadas, tÃ­tulo/cuerpo leÃ­dos de `content/notifications/n-l1-reminder.yaml` (sin `streak/missed/lost`), "Mark as read" â†’ `read_at` en BD y aviso fuera; con Today `done` el aviso se suprime aunque la fila siga sin leer; reset #190 borra preferencias, suscripciones y notificaciones, conserva cuenta/sesiÃ³n y audita los conteos (8 claves base + `practice_sessions` + `notifications`/`notification_preferences`/`push_subscriptions`, sin PII). Reflow 320â€“1920 y axe 390/1280/1920. |
-| `pwa.e2e.ts` | **H-205 PR1** (PWA/SW/shell offline/NetworkOnly/no-store; `pwa-seguridad` Â§2/Â§5/Â§6): `helpers/pwa.ts` crea un fixture temporal `static/content/qa-cache-probe.txt` (se borra en `afterAll`; no se commitea) para probar CacheFirst `/content/**` y lee cachÃ©s/mensajes del SW real. **SW global**: `/sw.js` scope `/`, `GET_VERSION` (`dev`, `c1app-precache-dev`), `GET_CACHE_NAMES`, precache con `/offline-shell` + manifest + iconos, limpieza de un `c1app-precache-old` sembrado antes de instalar (se conserva `c1app-content-v1`), handlers push H-208 + `SKIP_WAITING` en el SW servido y `PushManager`; ninguna cachÃ© guarda `/api` ni HTML. **Manifest/head**: `link[rel=manifest]` â†’ `/manifest.webmanifest`, `theme-color #0f6e6e`, apple-touch-icon/icon, manifest 200 (`start_url /app/today`, `standalone`, 3 iconos) e iconos PNG 200. **No-store/CSP**: `/`, `/sign-in`, `/app`, `/account`, `/api/*`, `/auth/signin` (303), `/tutor` (404), `/app/today` autenticada 200, 401 de API y 303 de `/app/today` sin perfil con `no-store`; CSP con nonce distinto por respuesta, `frame-ancestors 'none'`, `form-action 'self'`; `/offline-shell`, assets, manifest e iconos sin no-store; `/sw.js` `no-cache`. **Dev caveats** (documentados; producciÃ³n los cubre Caddy + smoke): el 303 de `/app`, `/account`, `/admin` sin sesiÃ³n y `/auth/signin` conservan `Set-Cookie` de Auth.js y no llevan `no-store`; el 403 de `/admin` para learner (guard con `error()`) tampoco lo lleva en dev. **Offline** (`context.setOffline`): `/app/today` â†’ shell `/offline-shell` SSR (h1 "You're offline", copy, `#offline-retry` â†’ `/`, URL original, sin `#network-status` en dev), `/admin`/`/tutor`/`/auth/signin` â†’ shell; `/api/**` no responde datos ni estÃ¡ en cachÃ©; POST no se sirve de cachÃ©; `/content/**` e iconos salen de cachÃ© (tope 300 con 301 dummy + TTL 30 dÃ­as con entrada caducada); ninguna navegaciÃ³n HTML en cachÃ©; online se recupera. **Today**: aviso iOS `#ios-install-notice` una vez (marca `c1app:ios-install-notice:v1`), no en `/account` ni standalone (`matchMedia` simulado), `#network-status` offline/online (~4 s), Today intacto (tareas H-108, sesiÃ³n, enlaces H-206/H-207, recordatorio H-208), axe 390/1280/1920 y 320â€“1920. **Update** con SW falso (`controller`+`waiting`): `#pwa-update` + `#pwa-update-restart` visibles, ocultos en `/app/practice`, Restart â†’ `SKIP_WAITING` + `controllerchange` + **una** recarga; primera instalaciÃ³n (`waiting` sin `controller`) sin banner ni recarga. El update real v1â†’v2 con build estÃ¡ verificado por infra en `docs/runbooks/pwa.md` Â§4. |
-| `h209-security.e2e.ts` | **H-209** (seguridad: "Sign out everywhere" + CSP/inyecciÃ³n; `pwa-seguridad` Â§5/Â§7, `cuentas`): `helpers/security-db.ts` lee `identity.sessions` y `public.audit_log` y escribe `display_name` del learner e2e. **Sign out everywhere (learner, 2 contextos/dispositivos)**: `section#security[data-security="true"]` con `#security-title` "Security", `#security-intro`, `#signout-all-trigger` "Sign out everywhere" (`aria-describedby`), `form.account__signout` "Sign out" normal intacto; el trigger abre `#signout-all-confirm[role="group"]` con tÃ­tulo/texto/CTA "Yes, sign out everywhere"/"Cancel", **foco en `#signout-all-submit`**, sin revocar (`identity.sessions` = 2, sin auditorÃ­a); Escape y Cancel cierran y devuelven foco al trigger; axe 390/1280/1920 y 320â€“1920 con la confirmaciÃ³n abierta; confirmar â†’ 303 `/sign-in`, `identity.sessions` = 0, `identity.sessions_revoked` **1** fila `{count:2, reason:'sign_out_all'}` y `identity.session_revoked` **2**, `details` sin email/PII y actor = subject; el dispositivo B acaba en `/sign-in` (`/account` y `/app`) y su cookie vieja en `/api/v1/notifications` â†’ 401 `application/problem+json` `session_revoked`. **Roles**: tutor y admin ven Security y confirman (count 1); anÃ³nimo `/account` â†’ `/sign-in` sin secciÃ³n; el sign out normal no usa `sessions_revoked` y revoca solo su sesiÃ³n. **InyecciÃ³n/CSP**: `display_name` = `<script>window.__xss=1</script><img src=x onerror="window.__xss=2">` se pinta **literal** en `/app` `p.start__welcome` ("Welcome, â€¦"), `window.__xss` sigue `undefined`, sin `img[src="x"]`/`[onerror]`/`<script>`/`<img>` en el HTML del saludo; `/account` tampoco ejecuta ni inyecta; CSP de `/app` y `/account` con `script-src 'self' 'nonce-â€¦'`, `default-src 'self'` y `frame-ancestors 'none'`, scripts con `nonce`; reflow de `/app` con el nombre largo 320â€“1920. |
-| `h205-sync-api.e2e.ts` | **H-205 PR2** (sync offline; `sync.md` Â§3.2â€“3.4/Â§4/Â§6/Â§8, `pwa-seguridad` Â§1â€“Â§2): API REAL contra `pnpm dev` con cookie de Auth.js y aprendiz e2e (`completeBlock1ToToday`), sin duplicar los tests de dominio/servicio/HTTP-con-dobles de auth. **Auth/errores**: sin cookie o cookie inventada â†’ 401 `application/problem+json` `session_expired` (push y pull) + `no-store`; sesiÃ³n borrada sin auditorÃ­a con cookie vÃ¡lida â†’ `session_expired`; cookie capturada antes de `Sign out` (audita `identity.session_revoked`) â†’ `session_revoked`; tutor/admin â†’ 403 `forbidden_role`; 415 `unsupported_media_type`, JSON roto â†’ 400 `invalid_batch`, `Origin` cruzado â†’ 403 `invalid_origin`, 201 mutaciones â†’ 400 `batch_too_large`, cursor `abc`/`-1`/`1.5` â†’ 400 `invalid_cursor`; lote vacÃ­o 200 + pull vacÃ­o (`contentVersion` = release actual). **12 intentos offline** (4 FE + 4 reconocimientos sobre esos + 4 en Ã­tems placement): 3 lotes accepted en orden, 12 intentos en BD y en pull una vez/en orden, estado del pull = `learner_items` de BD; reintento exacto â†’ `duplicate` sin duplicar; mismo intento con otra mutaciÃ³n â†’ `duplicate`, con otro Ã­tem â†’ `attempt_conflict`; rechazos `unsupported_type`/`invalid_payload`/`item_not_found`/`invalid_transition`/envelope sin uuid â†’ `mutation_id:''` sin intentos, `processed_mutations` ni marcar la mutaciÃ³n; `clock_skew` +10 min â†’ `clockSkew:true` con `occurredAt â‰ˆ receivedAt`, +4 min â†’ `false`; pull con `plans` (serverSeq), `estimates`, `contentVersion`; **aislamiento**: B no ve a A, no puede escribir en Ã­tem de A (`item_not_found`) y reutilizar `mutation_id` de A â†’ `mutation_conflict`. **RecÃ¡lculo**: `helpers/sync-db.ts` backdatea 4 dÃ­as el Ã­tem; A recibe martes y luego lunes â†’ el Ã­tem sale en el pull incremental con `serverSeq` > cursor, 2 intentos ordenados, 2 `review_logs` (regenerados, no 3) y estado = BD; B (control) recibe lunesâ†’martes y acaba con el mismo `masteryState`/`advanceDays`/`consecutiveAgain`/FSRS (sin `cardId`). **60 intentos en 3 dÃ­as** (20/dÃ­a) â†’ una vez y en orden, 60 `review_logs`, reintento dÃ­a 2 â†’ 20 `duplicate`; **retenciÃ³n**: push poda `processed_mutations` >30 dÃ­as. **PaginaciÃ³n**: 501 intentos directos en BD â†’ primera pÃ¡gina 500 filas, `hasMore`, cursor exclusivo, pÃ¡ginas siguientes â‰¤500, 501 intentos y todos los Ã­tems sin duplicar, pÃ¡gina final vacÃ­a. |
-| `h205-sync-client.e2e.ts` | **H-205 PR2 Â· cliente** (Dexie/outbox/sync): importa los mÃ³dulos cliente reales en dev (`/src/lib/client/db.ts`, `/src/lib/client/sync.ts`; Vite sirve TS) y usa `enqueueSyncMutation`/`requestSync`/`syncStatus` con IndexedDB y API reales. **Dexie por usuario**: A (`c1app-<A>`) encola y sincroniza (el intento llega al servidor, outbox vacÃ­a, `#account-sync[data-sync-state="synced"]`, `Everything is synced.`); offline el pendiente queda en la outbox y al volver la red se sube; B (otra cuenta) no ve outbox/rechazados/Ã­tems de A y su base `c1app-<B>` convive con la de A; A vuelve, conserva su cachÃ© y sube lo suyo sin mezclar lo de B. **401**: `session_expired` (interceptando el push con `application/problem+json`) conserva la cola y la cachÃ©, `data-sync-state="expired"` y su copy; al quitar el 401 se sube; `session_revoked` borra `c1app-<id>`, anota `lost` en `c1app-meta`, redirige a `/sign-in` sin subir la pendiente y, al re-entrar, `#sync-lost` ("Some answers weren't sent", "1 answer couldn't be sent.") con `#sync-lost-dismiss` "Got it" que lo descarta y persiste la ausencia tras recargar. **Rechazado**: un `first_encounter.completed` sobre un Ã­tem no `captured` sale de la outbox, no crea intento, queda en Dexie y en `#sync-rejected` ("Answers not sent") con tipo legible, fecha, texto del estudiante y motivo legible sin cÃ³digos internos; persiste al recargar; offline/online en `#sync-status`; axe 390/1280/1920 y sin scroll 320â€“1920 en Account con `#sync-lost`/`#sync-rejected`. |
-| `h205-offline.e2e.ts` | **H-205 PR3 Â· offline real (build-only; se salta sin `E2E_OFFLINE_BUILD=1`)** (`pwa-seguridad` Â§3â€“Â§4/Â§7, `sync.md` Â§5â€“Â§7, `srs.md` Â§4.4): `helpers/offline-browser.ts` inspecciona IndexedDB/CacheStorage **sin importar mÃ³dulos** (build no sirve `/src`): base `c1app-<id>` (outbox, `learnerItems`, `rejected`, â€¦) y `c1app-meta` (`user:<id>` con `lastValidatedAt`/`offlineUntil`, `lastUser`, `pendingRevoke:<id>`, `lost:<id>`); `helpers/offline-db.ts` prepara la BD (`makeOnlyReviewsDue`, `makePendingProductionItem`). **Seed**: login real â†’ `/app/today` online (espera `html[data-offline-bundle]` y la respuesta de `/api/v1/sync/offline-session`) â†’ reload hasta `navigator.serviceWorker.controller` â†’ `context.setOffline(true)`. **Test 1 (sync offlineâ†’online)**: Today local (`#offline-today`, `#offline-session-card[data-session-state]`, `#offline-start-session`), prÃ¡ctica offline (`#offline-practice`): Drag determinista con el helper de H-204 (`#practice-answer`/`.activity__options`/`#practice-feedback`) + `write_definition` **pending** ("Saved for checking", "This answer is saved on this device. It will be checked when you're back online.", `attempt.recorded.result=null`, **FSRS local intacto**) + 1 FirstEncounter (`first_encounter.completed`; sin `#encounter-report`); cierre (`#session-close-title`, `.session-close__pending` "One answer is still being checkedâ€¦", Finish â†’ `/app/today`, `data-session-state="done"`, `#offline-pending` "1 answer is waiting to be checked."); outbox incluye `session.completed` con `started_at`/`ended_at`; al volver online: `POST /api/v1/sync/push` sin rechazos + `pull` â†’ pending evaluada fake (`pendingEvaluation:false`, `good`, `correct:true`, `evaluation.evaluator='fake'`), mismo id de intento, `review_logs` 3 (2 `cued_recall` D1/D2 + production), `producedAfter.masteryState='produced_cued'`, `advance_days` incluye hoy (dÃ­a BogotÃ¡), `planning.practice_sessions` de hoy creada/cerrada (`closed_at`/`review_finished_at`), 4+FE intentos, outbox/rejected vacÃ­os, Dexie = servidor (estado y FSRS `stability/difficulty/reps/lapses`). **Test 2 (7/3 dÃ­as)**: mutando `c1app-meta` (offline): `lastValidatedAt=now-4d`/`offlineUntil=now+3d` â†’ `#offline-backup-notice` "Connect to back up your progress."; `offlineUntil=now-1d` â†’ `#offline-expired` "Connect to keep practising.", `data-session-state="expired"`, **sin CTA**; `/app/practice` â†’ `#offline-practice-blocked` y sin actividades; Progress (`#offline-progress`, filas `data-state`/`data-count`) y Account (`#offline-account`, `#account-sync`) siguen locales; `/offline-shell` directo y `/admin` â†’ shell genÃ©rico `#offline-shell` ("This area needs a connection."); `/app` offline con sesiÃ³n expirada no sirve HTML del servidor; axe 390/1280 y sin scroll 320â€“1920. **Test 3 (cierre offline con 1 pendiente)**: producciÃ³n pending Check â†’ "Saved for checking" â†’ Pause â†’ Today `#offline-pending` "1 answer is waiting to be checked."; Account: `#offline-signout-open` â†’ `#offline-signout-dialog` "Sign out?", `#offline-stay` enfocado, "You have 1 unsynced answer on this device." / "Sign out and delete 1 unsynced answer" (texto exacto); **Stay** cierra y conserva base/outbox; **Cancel** del paso DELETE vuelve atrÃ¡s; DELETE exacto (minÃºsculas â†’ disabled; mayÃºsculas â†’ enabled); confirmar â†’ `pendingRevoke:<id>` en `c1app-meta`, `c1app-<id>`/`user:`/`lastUser`/`lost:` borrados, sin claves de cachÃ© con el userId, `BroadcastChannel('c1app-auth')` â†’ **2.Âª pestaÃ±a** en `/account` va a `/sign-in` (shell genÃ©rico offline), online: `/sign-in` procesa `pendingRevoke` (`POST /account?/signout`), `pendingRevoke` limpio, 0 sesiones, **cookie vieja** `/api/v1/me` â†’ 401 `session_revoked`. **No hay audio offline** (el SW solo cachea `/content/**` visitado; no se precachea audio) y **FE offline solo de `captured` existentes** (abrir Practice online antes; el bundle es **read-only**: no crea sesiÃ³n ni siembra). |
-| `h210-audio.e2e.ts` | **H-210** (audio C-08; `content`/`practice`): `helpers/audio-cli.ts` levanta un **TTS HTTP falso** local (`AZURE_SPEECH_ENDPOINT`, claves fake, `AI_MODE=real`; sin Azure real ni claves de Pablo) y ejecuta el **CLI real** `pnpm content:audio --only <cardId> --force` de forma asÃ­ncrona (el TTS falso vive en el proceso del test); el MP3 cae en `.data/content-audio/phave/{cardId}.mp3` del worktree, que es lo que lee la app. Fixture H-207 (1 ficha con metÃ¡fora `captured`, repasos no vencidos): **sin audio** `#encounter-audio` no existe y `GET /media/phave/{id}.mp3` â†’ 404; tras el CLI (`audio_key=phave/{id}.mp3`, MP3 con cabecera `ID3`, manifest) y recargar prÃ¡ctica, `article.first-encounter[data-card-id]` muestra `#encounter-audio` (`aria-label` "Play pronunciation"), al pulsarlo pide `/media/phave/{id}.mp3` â†’ 200 `audio/mpeg`; `GET /media/...` directo 200 `audio/mpeg`, `cache-control: public, max-age=86400`, bytes del MP3; bloqueados 404/400 `/media/other/â€¦`, `PHV-999-99`, extensiÃ³n `.webp`, traversal `..%2F..%2Fpackage.json`, `/media/package.json`; axe 390/1280/1920 y sin scroll 320â€“1920 con el botÃ³n; al quitar `audio_key` y el archivo, el botÃ³n desaparece y `/media` vuelve a 404. Limpieza: `audio_key` a null, `.data/content-audio` se borra si no existÃ­a, cuentas e2e; `c1` queda con 288 fichas sin audio ni reportes. El CLI sin clave/`AI_MODE=fake`, idempotencia, `--force`, `reported` y reimport se cubren ademÃ¡s en `tests/integration/r1/h210-audio-cli.test.ts` (CLI real sobre `c1_test`, storage temporal, TTS falso). |
-| `h233-color-sidebar.e2e.ts` | **H-233 Â· color y escritorio** (design-system v0.3 Â§2.1/Â§4.1/Â§4.4, `DesktopLearner.dc.html`; card #233, task-83; 4 tests, ~3 min; `H233_SCREENSHOT_DIR` guarda capturas). **A aprendiz**: `/app` con bloque 1 incompleto â†’ focus sin `#learner-sidebar` ni barra inferior, `main#main-content` 1152, axe/scroll 320â€“1920; Profile (`Start block 1`) con `#learner-sidebar` 224, `#sidebar-today` `aria-current="page"`, Back H-108 y main 896; bloque 1 completo â†’ `/app` con sidebar 224 (Today, Read, Practice, Progress; **sin Write**; Account abajo; `#sidebar-read` activo; `href` de Read `/app#reading-now`), `main#main-content` 1056 y topbar oculta; Enter en `#sidebar-today` â†’ `/app/today`; **Today**: `#today-rail` 320 (`aria-label="This week and quick links"`, `#today-week-title`, `#today-rail-reminder-title`, `#today-links` con â€œView your repertoireâ€ `/app/progress`, â€œView your starting pointâ€ `/app/placement/result` y â€œManage in Accountâ€; esos enlaces no estÃ¡n en `.today__main`, que mide 640), `main` 1056, rail sticky a 1280, debajo de main a 1024 (main 800), 768 â†’ columna 640 y rail debajo, 1920 y 390; **Progress**: 5 `li.skill-card[data-skill="reading|use_of_english|writing|listening|speaking"]` en fila, `#progress-estimates[data-readonly="true"]` sin inputs, `#knowledge-map[data-state="insufficient"]` + `#map-empty` â€œNot enough evidence yetâ€ (sin SVG/nodos/barras), `.progress__repertoire` a la derecha; **Result** (`/app/placement/result`): `#sidebar-today` activo (placement*), `ul.skills > li.skill` 5, `.plan-card` 640 + `.result__tiles` 320 + `.result__actions` a la derecha, Back H-108; **Account**: `#learner-sidebar-account` activo, `main` 1024, `.account` â‰¤960, topbar oculta â‰¥64 y visible en 390; 390: `#learner-sidebar` fuera del DOM (count 0) y sin `nav.shell__bottom`; axe 390/1024/1280/1920 y sin scroll 320â€“1920. **B admin/Sign in**: `#admin-sidebar` 256 con `#admin-sidebar-brand`, `#admin-sidebar-overview` (aria-current), `#admin-sidebar-reported` â†’ `/admin#reported-title`, `#admin-sidebar-account` â†’ `/account`; `#reported-title`, `p.admin__signed-in`; main 1024 a 1280 y 1088 a 1920; topbar oculta; Account de admin y tutor sin `#admin-sidebar`/`#learner-sidebar`; SignIn: `aside.shell__band` `rgb(0,96,196)` con â€œC1 Advancedâ€, 640 a 1280, `main` 416 a 1280/1920; 390 â†’ banda 390Ã—~112 y main 390; topbar `toBeHidden()` (existe en el DOM). **C bloque 1**: Profile con sidebar; `#activity-panel` en vocab y stage1 (`role="region"`, `aria-label="Activity details"`, `#activity-panel-title`, `#activity-panel-exam`, `#activity-panel-progress` â€œQuestion X of Yâ€, `#activity-panel-instructions`; en stage1 sin `#activity-panel-time`; **0 botones/inputs/enlaces y sin texto de respuesta/pista/clave**), `aside.shell__rail` 320 a la derecha de `main` 640 y encima en 390; H-106 â€œYour starting pointâ€ en `/app/placement/vocab` (focus, sin sidebar/rail/panel); stage1 â€œQuestion 1 of 12â€; Result H-108 con sidebar, skills, plan 640/tiles 320, Back y â€œStart my planâ€ â†’ Today. **D prÃ¡ctica**: Today â†’ `/app/practice` sin sidebar, `#practice-instruction` (el h1 activo es la instrucciÃ³n, no â€œPracticeâ€), panel y rail (1280 derecha; 390 encima). |
-| `h303-triage.e2e.ts` | **H-303 Â· R2** (triage determinista, propuesta de chunk, acepciÃ³n y contextos; `primer-encuentro` Â§4, docs-v0.8.47; CU-30/30a/30b, RN-14/15/17; card #207; decisiones task-84; `helpers/triage-db.ts` lee `content.captures` (triage*), `learner.contexts`, `learner.learner_items`, `content.lexical_items`/`lexical_senses` runtime y siembra estimaciones/RN-14; 3 tests, ~3 min; `H303_SCREENSHOT_DIR` guarda capturas). **A**: pasaje sintÃ©tico con un verbo PHaVE multi-acepciÃ³n (runtime, â‰¥2 sentidos) + marco C-07 multi-palabra + `reluctant`/`curious`/`hesitated`/`glanced`; reglas: R4 con Reading â‰¥180 (`high_value`/`less_common`, â€œLess common. Worth it at C1.â€), R4 con Reading 170 y sin estimaciones (`low_frequency`/`less_common`), R6 con palabra real Zipf <2,5 (`low_frequency`/`rare_word`, â€œRare word. Keep it as a gloss?â€), R5 desconocida (`book_only`/`book_specific`, â€œLooks specific to this book.â€), R2 multi-palabra frecuente `quiet practice` (`high_value`/`useful_chunk`, â€œUseful chunk.â€), R1 chunk PHaVE (`high_value`/`core_list`); `triage_suggested`/`triage_reason`/`triage_rules_version='triage-v1'`, `aria-pressed` solo en el final, opciones sin marcar al sugerir; **fake ChunkProposer** (`AI_MODE=fake`): multi-palabra 2â€“8 â†’ propone la selecciÃ³n; palabra suelta dentro de chunk PHaVE/C-07 â†’ propone el chunk; `.reader-chunk-accept`/`.reader-chunk-reject` con `data-chunk-accepted`/`data-proposed-chunk`; rechazar no recalcula (single `give` â†’ `common_exam`; multi frecuente â†’ R2) y aceptar actualiza `selection` y re-triagea (single `give` + `give up` â†’ R1 `core_list`), sin auto-confirmar; **PHaVE multi-acepciÃ³n**: selector `role=group` con opciones solo definiciÃ³n y ninguna `aria-pressed="true"`, elegir `senseId` â†’ Ã­tem `captured` (nunca noticed) `origin='capture'` + `capture_id` + contexto `book` (texto = frase, `source=captureId`); segunda captura del chunk â†’ mismo Ã­tem, contexto aÃ±adido, `capture_id` intacto; **no-PHaVE** `reluctant` confirmada â†’ `lexical_items` runtime (`origin='capture'`, `kind='word'`, `pos='a'`, `lemma='reluctant'`) + sense con glosa, Ã­tem+contexto; re-triage a `book_only` prÃ­stino borra Ã­tem/contexto, limpia `learner_item_id`/`sense_id`, conserva la acepciÃ³n runtime; re-alta high recrea Ã­tem/contexto y reutiliza la acepciÃ³n (1 lexical/1 sense); **C-07** tap de chunk â†’ R2 `useful_chunk`; confirmar high queda `triaged` sin Ã­tem/contexto (`learnerItemId`/`senseId` null; pendiente H-305) y cuenta RN-14; privacidad (`sentence`/contexto fuera de URL/`__data.json`/lista/audit); axe 390/1280 y scroll 320â€“1920. **B (RN-14)**: 14 capturas confirmadas high sembradas; `hesitated` sugerida high (no cuenta ni avisa) â†’ confirmar = 15.Âª (sin aviso); `glanced` sugerida high (no avisa) â†’ confirmar = 16.Âª â†’ `.reader-overload[role="status"]` no bloqueante (â€œmore than 15 high-value capturesâ€); bajar `glanced` a `book_only` â†’ 15, aviso desaparece, Ã­tem/contexto prÃ­stinos borrados, acepciÃ³n `glance` runtime conservada; re-alta high â†’ 16, aviso visible, Ã­tem/contexto recreados; `chapterHighValueCount`. **C (offline/A-B/contextos)**: captura offline de `curious` â†’ `pending` sin triage; volver online â†’ `triaged` + sugerencia, `triageFinal` null, sin Ã­tem/contexto; confirmar offline encola `capture.updated` (BD sin aplicar) y al volver online â†’ `resolved` + Ã­tem `captured` + contexto `book`; segunda captura con frase de 40 palabras (439 chars) â†’ reutiliza Ã­tem/acepciÃ³n y `contexts.text` â‰¤400 cortado en lÃ­mite de palabra (prefijo de la frase, sin elipsis); `pull.contexts` del dueÃ±o con `{id,learnerItemId,kind,text,source,createdAt,serverSeq}` (sin `sentence`), 2 contextos; B sin marcadores/contextos, Reader ajeno 404; admin/tutor sin marcadores; `audit_log` sin frase/contexto; Reader `__data.json` sin claves `sentence`/`captures`/`contexts`, `/app/__data.json` sin pasaje/frases; axe 390/1280/1920 y scroll 320â€“1920. Claves BD: `triage-v1`, `overloadHighValuePerChapter=15`, `0014` (`triage_reason`, `lexical_items.origin`), `0015` (`contexts`, `learner_items.capture_id`); limpieza en `afterAll` de `lexical_items`/`lexical_senses` runtime (`origin='capture'`) tras `cleanupE2eAccounts` (contexts/Ã­tems/capturas por cascada). |
-| `h305-frames.e2e.ts` | **H-305 Â· R2** (marcos/estructuras C-07 al repaso; `funciones-estructuras.md` Â§1â€“8, docs-v0.8.48, CU-45, RN-93/94/95/RN-01, card #209; `helpers/h305-db.ts`; 4 tests, ~3 min). **A**: pasaje sintÃ©tico con `example` de 4 marcos de ola 1 (runtime `frames.yaml`): terminar capÃ­tulo â†’ `#reader-spot-it[data-chapter-finished="true"]` con `li.spot-it__item[data-frame-id][data-function][data-wave][data-noticed]`, frase + `mark.spot-it__match` (offsets), `Spot it: {functionLabel}`, `New tomorrow`/`Joins your review as new tomorrow.`, foco en `#reader-spot-it-title`, `#reader-finish-status`; Ã­tems `noticed` (`origin='core'`, `productive_fsrs=null`, sin `produced_*`), contextos `book` (`source=chapterId`, frase â‰¤400), snapshot `chapter_finishes`, idempotencia (recarga/2.Âº POST), Reading now `li.reading-chapter[data-finished="true"]` + badge `Finished`, privacidad (dueÃ±o: `chapterFinished`/`spotIt` con `phrase`; sin `"sentence":`; `/app`/B/audit sin marcadores), axe/scroll 320â€“1920. **B**: capÃ­tulo sin marcos â†’ vacÃ­o honesto `#reader-spot-it-empty[data-empty="true"]`; teclado; offline `#reader-finish-hint` + botÃ³n disabled; error de red â†’ `#reader-finish-error[role="alert"]`, sin Spot falso; reintento; B/admin/tutor: Reader/finish ajenos 404/no-2xx y sin frase. **C**: catÃ¡logo importado (40 marcos = 10 funciones Ã— 4 con 2+2 olas, `use` RN-95; 19 estructuras en grupos 1â€“4 con 3 `layer='cohesion'`; 13 patrones; orden grupo/seed_order); RN-93 (ola 2 detectada no noticia con ola 1 solo `noticed`; noticia con los 2 de ola 1 `produced_free`); fallback 7 dÃ­as (mÃ¡x 1/dÃ­a; marcos por catÃ¡logo/RN-93 â†’ estructuras por grupo/seed_order; contextos `authentic` `frame-example:<senseId>`/`structure-example:<structureId>`; el fallback de hoy no se sirve hoy); `GET /api/v1/plan/queue`. **D**: 4 `FirstEncounter` PHaVE (H-207 intacto) + 6 turnos C-07 (3 marcos + 3 estructuras; RN-01 10 = 4 PHaVE + 6 C-07; 4.Âª estructura queda `noticed`): `article.activity[data-activity=frame_recognition|structure_recognition][data-item-type][data-c07-id]`, sin `data-card-id`/`cardId`, instrucciÃ³n kind-specific (`Choose the frame that fits.`/`Choose the sentence that uses it.`), 4 radios/opciones, sin pistas/definiciÃ³n/contexto ni correcta marcada, sin C-08/PHaVE/wave/group/detect; `#practice-feedback[role=status][aria-live=polite]`: `Correct`/`Not quite`, marco `Answer:`+`Example:`+`note`/`Use:`/`Register:`, estructura `Example:`(+`Answer:` en fallo)+`name Â· pattern`/`commonError`/`Register:`; acierto avanza receptiva, fallo no sube ni borra/crea, intentos solo `frame_recognition`/`structure_recognition` (`track='receptive'`, `family='recognition'`), sin `produced_*`/producciÃ³n C-07; cola tras sesiÃ³n: 6 C-07 `unserved:false` + 4 PHaVE; axe/scroll 320â€“1920. |
-| `h304-captures.e2e.ts` | **H-304 Â· R2** (ficha de captura, FirstEncounter de captura, Now You, familia, report y RN-01; `primer-encuentro.md` Â§5â€“Â§6 v1.4, `docs/h304-capture-card` **`15330bc`**, CU-31, RN-01/RN-02/RN-69, card #208; `helpers/h304-cards.ts` (HTTP falso de la ficha `capture-card-v1` + runner del worker `capture-card`) y `helpers/h304-db.ts` (ficha/`first_encounter_pending`/Ã­tems/intentos/fixtures/limpieza); **2 tests, ~3,7 min**). **A Â· generaciÃ³n/mÃ­nima/Now You/report/A-B/privacidad**: captura `high_value` runtime no-PHaVE (fixture directa equivalente al alta H-303: acepciÃ³n `origin='capture'` + Ã­tem `captured` + contexto `book`; libro/capÃ­tulo propios con tÃ­tulo Ãºnico para el validador) â†’ `/app/practice`: 4 FirstEncounter PHaVE primero y despuÃ©s la captura; con consentimiento y sin ficha la carga devuelve **mÃ­nima `not_ready`** y **solo encola** (0 llamadas al LLM en la request; el HTTP falso no recibe nada) â†’ `pnpm worker -- --capture-cards --once` con `AI_MODE=real` + `DEEPSEEK_BASE_URL` falso: **1 peticiÃ³n** `POST /chat/completions` con `Bearer` (key falsa) y body `model=deepseek-flash`, `temperature 0.2`, `response_format {type:json_object}`, `stream:false`, `messages` system+user; el **user JSON contiene solo** `{chunk, definition, category}` (nunca la frase del libro, el tÃ­tulo, email, captureId, senseId ni ids) â†’ ficha compartida `content.encounter_cards` `source='ai'`/`status='unreviewed'`/`content_version='capture-card-v1'`, `example_context` inexistente (sin frase), `ipa/usage_pct/image/audio` null, `family`/`partners`/`now_you`; recarga â†’ `data-encounter-source=capture`, `data-card-source=ai`, `data-card-status=unreviewed`, `data-generation-state=ready`, `data-capture-id`/`data-learner-item`/`data-sense-id`, `#encounter-ai` â€œAI-generated cardâ€, `#encounter-report`, `#encounter-context[data-context-kind=book]` con la frase del dueÃ±o, `#encounter-family`/`#encounter-partners`/`#encounter-other-register`, sin audio/IPA/imagen; `Now You` (2 fallosâ†’revealâ†’copia) â†’ `capturedâ†’noticed` (nunca `produced_*`), receptiva created y productiva null, **1** Attempt `first_encounter`/familia `production`, **1** contexto `book` `source=captureId` (reutilizado sin duplicar), familia de la ficha (UoE 3); idempotencia (recargar no repite FE ni duplica Ã­tem/contexto/intento); **C (misma acepciÃ³n, sin consentimiento)**: `#encounter-minimal` â€œMinimal cardâ€, `data-card-source=minimal`, `data-generation-state=minimal`, `data-minimal-reason=no_consent`, sin AI/report/familia/partners/ejemplo, con su propia frase y `#now-you` con hueco; no ve la frase de A ni la ficha AI; **B (misma acepciÃ³n, con consentimiento)**: ve la **ficha generada compartida** con su propia frase (`#encounter-context` = suya, nunca la de A; tampoco en HTML/`__data.json`/URL); **Report a problem** (diÃ¡logo H-207 con Escape/Cancel) â†’ `?/report`: `status='reported'`, Ã­tem B sigue `captured` sin intento, auditorÃ­a `content.encounter_reported` con solo ids internos (`card_id:null`, `sense_id`, `learner_id`; sin frase/email/clave), `subject=senseId`; tras reportar **B ve mÃ­nima `reported`** (sin AI/report/familia, su frase) y C ve **mÃ­nima `no_consent`** (precedencia RN-69: sin consentimiento nunca se usa la compartida; ambos â€œpasan a mÃ­nimaâ€); el worker no regenera `reported` (0 peticiones); admin/tutor no ven la frase de A/B/C; **F (2 fallos del worker)**: HTTP falso invÃ¡lido (`invalid-definition-always`) â†’ **2 peticiones** (1 intento + 1 reintento; payload solo 3 campos, sin frase/tÃ­tulo/email/ids), sin fila, recarga â†’ mÃ­nima `not_ready`/`llm_unavailable`, sin AI/report/familia, completa con `Now You` de la frase del libro â†’ `noticed`+receptiva+contexto (sin familia); axe/scroll 320â€“1920 y foco. **B Â· RN-01 pending**: 4 PHaVE nuevos + 10 C-07 sembrados (`seedC07Noticed`, ola 1 + estructuras) â†’ `queue.newItems` **10**; PHaVE FEs completan normal (H-207 intacto; el pending es **solo** de captura); captura (mÃ­nima `not_ready`) al completar con `newEnteredToday=10` â†’ `?/first-encounter` devuelve **`{pendingTomorrow:true,pendingFor:maÃ±ana}` sin redirect**; Ã­tem **sigue `captured`**, sin FSRS/noticed, Attempt `first_encounter` registrado, fila `learner.first_encounter_pending` (`pending_for` maÃ±ana, `attempt_id`), contexto `book` existente; UI `#encounter-pending[role=status]` â€œPending for tomorrowâ€ + copy â€œSaved. Today's new-item limit is full, so this item joins your review tomorrow.â€, `#encounter-continue`, `data-pending-tomorrow=true`, `data-pending-for=maÃ±ana`, foco, sin Now You/form; **sin cupo** (`pending_for` a ayer, C-07 siguen llenando 10) â†’ sigue `captured`/pending, sin FSRS; **con cupo** (borrar C-07 â†’ `newItems=4` PHaVE) â†’ `computeAndSeedQueue` promueve **primero** a `noticed` + receptiva `good` (FSRS reps>0), productiva null, borra pending, 1 intento/contexto, no repite FirstEncounter; `queue.firstEncounters` vacÃ­o y el promovido no vuelve como FE; axe/scroll 320â€“1920. **Decisiones/ajustes del pase**: gateway de content importado **estÃ¡ticamente** en `auth/planning.ts` (un import dinÃ¡mico `@vite-ignore` fallaba en dev/SSR y dejaba el FE de captura en cierre â€œWell doneâ€); `appendCaptureFirstEncounters` no omite capturas `reported` (se sirve mÃ­nima `reported`; PHaVE reportadas siguen excluidas) y no traga errores; `completeFirstEncounter` aplica pending RN-01 **solo** a `origin='capture'` (PHaVE/H-207 y C-07/H-305 intactos); `FirstEncounter` cierra el confirm de report al re-servirse como mÃ­nima (`reportOpen && canReport`/reset) y, si la acciÃ³n devuelve `pendingTomorrow`, **no** recarga: estado local `#encounter-pending`/`#encounter-continue` con `data-pending-for` del valor local; precedencia `no_consent` antes de `reported` (confirmada por lead) â†’ B=`reported`, C=`no_consent`; `helpers/stage1.ts` espera hidrataciÃ³n y verifica la respuesta escrita antes de Next (flake bajo carga); `helpers/encounter.ts` no se tocÃ³ (el FE de captura usa `data-sense-id`); `helpers/h304-db.ts` no lee `example_context` (no existe en `encounter_cards`). **Resultados H-304**: `h304-captures` **2/2** (A+B, 3,7 min); `--list` **73 tests / 28 archivos â†’ CI 69+4**; `content:validate` **79**; `pnpm test`/`check` y regresiones se anotan al cerrar. **Sin `DEEPSEEK_API_KEY` real**: la generaciÃ³n real con `deepseek-flash` queda pendiente de la clave de Pablo; el e2e usa HTTP falso + `AI_MODE=real` en el worker (dev sigue `AI_MODE=fake`: on-demand solo encola) o `AI_MODE=fake`+`LLM_FAKE_PROFILE=fail`; la mÃ­nima no persiste y no se reporta; `Report a problem` solo en ficha compartida AI `unreviewed`; H-304 no implementa `validated`/regeneraciÃ³n/UI admin de reportadas/CU-41; H-411/H-504 fuera. |
-| `h410-calibration.e2e.ts` | **H-410 Â· R2** (LLM DeepSeek/calibraciÃ³n; `llm.md` Â§1â€“7, `evaluacion.md` Â§6, `reparto-papeles.md` Â§5, CU-25, card #211; `helpers/h410-calibration.ts`/`h410-db.ts`; 2 tests, ~1,5 min). **A (CLI, `c1_test` local / `c1` CI si no hay `TEST_DATABASE_URL`, con limpieza a baseline)**: `pnpm calibrate --help`; `--now` invÃ¡lido y `AI_MODE=real` sin `LLM_PROVIDER`/`DEEPSEEK_API_KEY`/`DEEPSEEK_BASE_URL`/`LLM_MODEL` â†’ **exit 2 sin tocar BD**; `AI_MODE=fake` (`LLM_FAKE_PROFILE=pass|fail`): pass â†’ run `passed=true` (Writing 24 anclas â†’ 96 ratings; within1/exacto 100 %, sesgo 0, `n=96`; 4 criterios Writing), `promptVersion` `writing-eval@v1+sha8`, `rubricVersion=writing-v2`, `anchorSetVersion=anchors-writing-v1`, `autoTrigger=manual`, `decision=pending`, `external {present:true,current:false,currentPassing:false}`; segundo `calibrate` sin cambios â†’ exit 0 `up_to_date` sin escribir; `--force` â†’ run manual; `--now` +31 dÃ­as â†’ `monthly`; fail (âˆ’2 bandas) â†’ run `passed=false`, within1/exacto < umbral, sesgo <âˆ’0,5, exit 0; **`--external-dir` `report.json`** (sin textos, `predicted`/`reference`): passing + fake â†’ `externalPassing=true` y resumen `extPassed:true, lowConfidence:false`; failing vÃ¡lido â†’ exit 0, run guardado, `currentPassing:false`; modelo no vigente (`deepseek-flash` en fake) â†’ exit 2 sin run; **HTTP falso** (DeepSeek/OpenAI-compatible): `AI_MODE=real` + key/base/model falsos â†’ 24 `POST /chat/completions` con `Authorization: Bearer`, `model=deepseek-flash`, `temperature:0.2`, `response_format:{type:'json_object'}`, `stream:false`, `messages` system+user (ancla en runtime de C-04, sin copiar textos); run `passed=true`; 503 una vez â†’ 25 peticiones y Ã©xito; 503 persistente â†’ 3 intentos, exit 1 sin run; JSON invÃ¡lido una vez â†’ 25 y Ã©xito; persistente â†’ exit 1 sin run; HTTP + report `model:'deepseek-flash'` passing â†’ `currentPassing=true`; salida sin clave/Bearer/PII/ids de ancla. **B (`/admin`, `c1`)**: vacÃ­o `#admin-calibration[data-calibration-gate=empty][data-low-confidence=true]` + `#admin-calibration-empty` + aviso Low confidence, sin mÃ©tricas/criterios/botones; learner/tutor `/admin` no 200 y sin secciÃ³n/acciÃ³n; run fake pass sin external â†’ `pending`, `data-passes=true`, `data-external-reference=true`, **`data-external-passing=false`**, `data-low-confidence=true`, `data-trigger=manual`, run-id, 5 mÃ©tricas totales (`data-metric`/`data-value`) y 4 criterios Writing (`data-criterion`/`data-within1`/`data-exact`/`data-bias`/`data-pass`), versiones, fecha, external present, `aiUsage` no pintado; sin clave/textos de ancla/`qah410` en HTML/`__data.json`; rechazo directo sin motivo â†’ **400 `reason_required`** sin auditorÃ­a; aprobar por teclado (Enter, foco en confirm, Escape/cancelar), motivo opcional â†’ 303 `/admin#admin-calibration`, `approved`, status, sin botones, **Low confidence sigue true** (external no pasa), reload persiste; **409 `already_decided`**; nuevo run â†’ `pending`; rechazo vacÃ­o â†’ `#admin-calibration-reason-error` sin envÃ­o; con motivo â†’ `rejected`, motivo visible en `/admin`, status; **`--external-dir` passing + aprobar â†’ `lowConfidence=false`** y desaparece `#admin-calibration-low-confidence`; `--now` +31 dÃ­as â†’ `data-trigger=monthly`, pending + Low confidence; auditorÃ­a `assessment.calibration_decided` (solo run/decisiÃ³n/versiones/modelo/`reason_present`; **sin** texto del motivo, emails, ancla ni clave); axe 320/390/1280/1920 y scroll 320â€“1920. **Sin `DEEPSEEK_API_KEY` real**: no se llama a DeepSeek; la referencia externa vigente (writing-v2/DeepSeek) queda pendiente de Pablo; con los datos actuales `external current=false/currentPassing=false` â†’ Low confidence incluso aprobando; `--external-dir` fake es el camino de test para `currentPassing=true`/`lowConfidence=false`. |
-| `h411-writing.e2e.ts` | **H-411 Â· R2** (evaluaciÃ³n Writing asÃ­ncrona, autoevaluaciÃ³n antes de ver y feedback; `evaluacion.md` Â§12 v1.2/Â§12.5, `docs/h411-writing` **`fc7b488`**, CU-16, RN-10/11/12/69, card #213; `helpers/h411-eval.ts` (HTTP falso secuencial de `eval-output-v1`: bandas por corrida, `invalid-json`, `provider-error`, `no-evidence`, `invalid-strength`, `copy-suggestion`, `extra-improvement`; extrae el **Ãºltimo** `<learner_text>`) y `helpers/h411-db.ts` (evaluations 0021, attempts writing, worker `--writing-evaluations --once`, limpieza, fugas en audit/ledger, fixture `low_confidence_source`); **3 tests, ~4,5 min**). **A Â· flujo base (`AI_MODE=fake`)**: `/app/writing` PW-1, contador 160, 149/181 rechazados en cliente con `#writing-error` â€œYour answer must be 150â€“180 words.â€ (sin Attempt); sin `llm_transfer` el submit guarda Attempt+evaluation `not_authorized`; con consentimiento `?/submit` â†’ Attempt `writing`/`free_production`/`W1`/`W1.*`/`response={text,taskRef:'PW-1',genre:'essay',wordCount}` + evaluation `queued` â†’ 303 `/app/result/[id]`; `#result-evaluating`/`data-polling=true` y **0 feedback/bandas**; worker fake â†’ `{processed:1,completed:1}` exit 0 (sin texto/email/clave), 2 corridas, `completed`, `model='fake'`, versiones RN-11; recarga: `#result-self-assessment` 4 fieldsets 0â€“5, `#feedback` **no existe**, HTML/`__data.json` sin bandas/citas/strength/mejoras/why/lowConfidence/versiones, `data-low-confidence=false`/`source=none`/`sigma=""`/`run-count=""`; envÃ­o vacÃ­o â†’ `#self-assess-error`; self 4/3/3/3 â†’ `data-self-assessed=true`, form desaparece, `#feedback` con `#feedback-ai-label` exacto, `#feedback-low-confidence`+`#feedback-sigma` â€œÏƒ 15â€ (calibraciÃ³n sin aprobar), `strength` primero, mejoras 0â€“2, 4 criterios con `[data-band]`/`#feedback-band-{c}`/citas `mark[data-quote-start][data-quote-end]` (`essay.slice(start,end)` exacto), `#feedback-why-{c}` `<details>` â€œWhy this band?â€ abierto por teclado; `#feedback-compare` lado a lado self/AI; recarga inmutable; sin `#feedback-disagree`; axe 390/1280 y scroll 320â€“1920 en Result/Writing; URL sin texto; otro learner 404 y `__data.json` ajena = error de load (200/403/404) sin texto/feedback. **B Â· variantes HTTP falso + Low confidence**: JSON invÃ¡lido 2Ã— â†’ `pending` (2 peticiones), aviso exacto, `#result-retry` â€œTry againâ€, sin self/feedback; retry â†’ queued â†’ worker â†’ completed; proveedor 503 persistente â†’ `pending` â†’ retry con fake vÃ¡lido â†’ completed; cita invÃ¡lida en `language` â†’ banda omitida (`data-no-evidence=true`, sin `[data-band]`, `#feedback-no-evidence-language`, `partial` oculto pre-self y visible tras self); `strength` invÃ¡lido â†’ sin `#feedback-strength` + `partial`; suggestion con 8 palabras seguidas del texto â†’ mejora descartada (0, â€œNo improvement suggestions this time.â€, no partial); 3 mejoras â†’ **completed con 2** (recorte, no retry); 2 corridas [5,4,4,3]/[4,4,3,3] â†’ `floor` [4,4,3,3], 2 peticiones sin 3.Âª, `run-count=2`/`third-run=false` (ocultos pre-self), low por calibraciÃ³n (external failing) Ïƒ15; 3 corridas [5,5,5,5]/[2,2,2,2]/[4,4,4,4] â†’ mediana 4, `run-count=3`/`third-run=true`, low `both` Ïƒ15 (calibraciÃ³n fake no vigente para `deepseek-flash`), fixture `low_confidence_source=dispersion` â†’ `Low confidence`/Ïƒ15/`source=dispersion`; **calibraciÃ³n fake+`--external-dir`**: passing + admin approve â†’ evaluaciÃ³n fake sin Low confidence Ïƒ10 (`calibrated=true`, `source=null`); failing + approve â†’ low Ïƒ15 por calibraciÃ³n (`calibrated=true`, external failing no exime). Admin real en `/admin` (`#admin-calibration[data-calibration-gate]`, `#admin-calibration-approve`, confirm, `data-decision=approved`), limpieza de `calibration_runs`/audit/ledger. **C Â· `not_authorized`/privacidad/roles**: sin consentimiento â†’ `not_authorized` (output/runs null, Attempt sÃ­, 0 LLM/job), `#result-unauthorized` + enlace `/consent/llm`, sin `#result-retry`; retry directo sin consent â†’ 400 `consent_required`; consentir + retry â†’ queued â†’ worker â†’ completed; dueÃ±o C2 completo; C1/admin/tutor no ven Result (403/404) ni `__data.json` (error sin texto/feedback), `/admin`/`/account` sin texto, admin/tutor no acceden a `/app/writing`; audit/ledger sin texto; `data-*` sin texto; axe/scroll. `c1`/`c1_test` baseline al final; sin `DEEPSEEK_API_KEY` (HTTP falso + `AI_MODE=fake`; `LLM_FAKE_PROFILE=fail` no aplica a Writing). |
-| `h307-sentence-feedback.e2e.ts` | **H-307 Â· R2** (correcciÃ³n al momento de la frase propia; `primer-encuentro.md` Â§5.5/Â§5.5.1, RN-97/RN-69, CU-31, ADR-016; task-127; **7 tests, ~4,2 min**; harness: **2.Âº dev server 5174** con `AI_MODE=real`+`LLM_PROVIDER=deepseek`+`DEEPSEEK_BASE_URL=http://127.0.0.1:5117`+`DEEPSEEK_API_KEY=test` (LLM real apuntando a un **HTTP falso local**, sin red ni clave real) + `SENTENCE_FEEDBACK_TIMEOUT_MS=1200`; `helpers/h307-llm.ts` (HTTP falso en 5117, cola de respuestas/500/timeout), `h307-db.ts` (0024, ledger, audit, limpieza), `h307-flow.ts` (preludio PHaVE H-207 + frase propia); 5173 sigue en fake; `E2E_BASE_URL`/`PROD_URL` â†’ h307 se salta). **A Â· consentido + `incorrect` + checking + ejemplo**: preludio real bloque 1 â†’ `/app/practice` PHaVE â†’ 2 fallos/reveal/copia + `#encounter-own-sentence` â†’ `?/first-encounter` sÃ­ncrono; `#encounter-sentence-feedback[data-state="checking"][data-reported="false"]` con `#sentence-feedback-loading[role=status]` â€œChecking your sentenceâ€¦â€, sin Continue/report; luego `result`; `#sentence-feedback-verdict[data-verdict="incorrect"][role=status]` â€œCheck thisâ€ con icono `aria-hidden`+texto; `#sentence-feedback-explanation`; `#sentence-feedback-example` â€œExample: â€¦â€; `#sentence-feedback-sentence` tal cual; **nunca** frase reescrita (solo una frase; explicaciÃ³n/ejemplo sin 5+ palabras seguidas de la frase ni marcador); `#sentence-feedback-report`; Continue href `/app/practice`; DB `learner.sentence_feedback` done/verdict/explanation/example/sin frase; Attempt `first_encounter` 1 con la frase, Ã­tem `noticed`+receptiva, productiva null, **sin ReviewLogs**, 1 ledger `sentence_feedback` sin texto; 1 llamada `Bearer test`/`deepseek-flash`; Continue â†’ `/app/practice` (recarga/continuar no re-sirve ni llama); axe/scroll/targets â‰¥44. **B Â· `minor` + `example:null` + 300 chars + >300**: directo 301 chars â†’ 400 `too_long` **antes** de Attempt/feedback (0 llamada); frase de **300** aceptada; `Almost there`; `#sentence-feedback-example` ausente; explicaciÃ³n/DB example null; reenvÃ­o mismo `attemptId` â†’ misma data y 0 llamada (idempotente); ledger sin texto. **C Â· sin `llm_transfer` â†’ `consent`**: nota exacta â€œTurn on AI feedback in Account to get your sentences checked.â€ + link Account `/account`; frase; sin verdict/explanation/example/report/fallback; **0 llamada, 0 ledger**; fila `not_authorized`; Attempt/noticed/FSRS/ReviewLogs igual; Continue; report directo â†’ 409 `not_reportable`; axe/targets. **D Â· fallback 500 + timeout**: HTTP falso 500Ã—2 â†’ reintento interno (2 llamadas, ledger 2 error) â†’ `fallback` aviso â€œWe saved your sentence. We couldn't check it this time.â€ + Continue, sin verdict/report/reintento; frase en Attempt, notice/FSRS igual; reenvÃ­o mismo attempt â†’ misma data fallback **0 llamada**; report â†’ 409; 2.Âº caso timeout (delay 3 s > presupuesto 1.2 s) â†’ **1 llamada**, `failure_code=timeout`, sin reintento; ledger 3 filas error sin texto; axe/targets. **E Â· Report â†’ admin + A/B/roles**: admin ve `#admin-sentence-feedback` vacÃ­o â€œNo reported sentence feedback.â€; A pulsa `#sentence-feedback-report` â†’ confirm propio `#sentence-feedback-report-confirm` (Cancel/Escape) â†’ `-submit` â†’ `#sentence-feedback-reported[role=status]` â€œReported.â€, estado `reported`/`data-reported="true"`, conserva veredicto/explicaciÃ³n/ejemplo, oculta report; fila reportada con `reported_at`; auditorÃ­a `sentence_feedback.reported` **1**, solo ids (sin frase/email/clave); segundo report directo â†’ 200 idempotente sin segunda auditorÃ­a; admin `[data-sentence-feedback-report][data-attempt-id][data-sense-id][data-verdict]` con explicaciÃ³n/ejemplo y sin frase/email en la secciÃ³n; `/admin` no expone la frase (el panel puede listar cuentas en su consola); B no ve frase/feedback de A (HTML/`__data.json`), report ajeno â†’ 409; tutor/admin `/app/practice` 403; learner/tutor `/admin` 403; anÃ³nimo â†’ sign-in; 1 sola llamada. **F Â· offline antes de guardar**: `ctx.setOffline(true)` + submit â†’ `#encounter-error` â€œWe couldn't checkâ€¦â€ conservando frase, **sin** Attempt/feedback/fallback/0 llamada; al volver online â†’ `correct`/â€œGood useâ€ (example null); reenvÃ­o mismo attempt â†’ misma data/0 llamada; Continuar/recargar no re-sirve; axe/scroll. **G Â· captura H-304 + `pendingTomorrow`**: 10 marcos C-07 (ayer) + 4 PHaVE + captura `minimal`; frase propia en captura con RN-01 lleno â†’ solo `{pendingTomorrow:true}`: **0 llamada/0 ledger/0 feedback**, Attempt con la frase, Ã­tem sigue `captured` sin receptiva, `#encounter-pending[role=status]` + Continue, report 409; sin feedback. **Fixes reales cazados** (app, durante QA): `FIRST_ENCOUNTER_PERSONAL_MAX` 280â†’300 en `learner/application/service.ts` (300 chars se guardan; 301 â†’ `too_long`/invalid; antes 280â€“300 daban 400 `invalid_attempt`); idempotencia del reenvÃ­o con mismo `attemptId` tras result/fallback/consent en `completeFirstEncounterAction` (consulta `learner.sentence_feedback` antes de planning y devuelve la misma data/0 llamada; antes 400 `invalid_state` con Ã­tem ya `noticed`); Continue del feedback con `data-sveltekit-reload` (un `<Link href="/app/practice">` a la misma URL no navegaba y dejaba el feedback en pantalla); cleanup H-307 propio y robusto (ledger/audit/feedback/review_logs/attempts/items/contextos/books + invitaciÃ³n/consent/usuario; antes podÃ­a dejar ledger/cuenta). **Ajustes QA**: harness 2.Âº server + HTTP falso; `SENTENCE_FEEDBACK_TIMEOUT_MS`; aserciones de auditorÃ­a (subject id interno) y de admin (email de cuentas fuera de la secciÃ³n de sentence feedback); verificaciÃ³n de no reescritura por 5-gramas + marcador; F usa `prepareOwnSentence` para cortar antes del submit; G recorre 3 PHaVE con `failTwiceRevealAndCopy` y el 4.Âº con `prepareOwnSentence('')` porque la captura no tiene `data-card-id` (H-207 helper); limpieza propia `cleanupH307ForEmail` (ledger/audit/feedback/review_logs/attempts/items/contextos/books + invitaciÃ³n/consent/usuario) porque el cleanup de cuentas no borraba el ledger si fallaba un paso. **Calidad real**: content corre los 20 casos con DeepSeek real (`deepseek-flash`, `sentence-feedback@v1+58fe27b3`): **20/20** veredictos, **0 reescrituras** (guard 5+), 0 invÃ¡lidos/reintentos, examples 20/0; fixture `sentence-feedback-cases.v1.json` (20; no servido; QA solo conteo) + test content 10/10; agregado en `work/qa-arch/h307-quality-aggregate.md`; **QA no llama real ni toca `.env`**. **Resultados H-307**: `h307-sentence-feedback` **7/7 (full 4,2 min; 4,1 min y 4,2 min en 2 pasadas completas)**; `--list`: **92 tests / 33 archivos â†’ CI 88+4**; `pnpm check`: **289/0** (svelte-check 0/0, eslint 0, arquitectura 289/0); `content:validate` **81** (content 32/263; `h307-sentence-feedback` content 10/10); `pnpm test`: **123 archivos / 1200 tests** (401,2 s; incluye content 32/263 y `h307-sentence-feedback` de learner); regresiones: **32/32 Ãºnicos en local**: H-304 2/2, H-207 1/1, H-108 2/2, H-401 3/3, H-402 3/3, H-411 A 1/1 + C 1/1 (**B local bloqueado por calibraciÃ³n real/H-410 bis**; CI), H-412 3/3, H-233 4/4, signin 5/5, a11y 2/2, pwa 5/5. La primera pasada dio 4 fallos (H-304 A, H-412 A, PWA Ã—2) por un **`vite dev` viejo en 5173** de `repo/` (Playwright lo reutilizÃ³: `azure` en vez de fake, `/content` 404, stage1 timeout); se parÃ³ ese dev server (con aviso a lead) y H-304/H-412/PWA pasaron **10/10** con 5173 fresco+fake. H-410 A/B no relanzados (calibraciÃ³n real intacta).; **`c1`**: e2e 0; `learner.sentence_feedback` 0; ledger `sentence_feedback` 0; audit `sentence_feedback.reported` 0; audio **288**; **`calibration_runs` 5 reales** (1301f983 pasa + 4 deepseek previos; intactos); `placement_sessions` block 2 = 4 (3 huÃ©rfanas + sesiÃ³n real de Pablo) y block 3 = 1 (real de Pablo, no e2e); attempts globales 44; ledger global 0 (se limpiaron 3 filas `capture_card` huÃ©rfanas de las regresiones H-304); `.env` intacto; sin tocar `.env`/audio/calibraciÃ³n.; **`c1_test`**: `pnpm test` **123/1200** sobre `c1_test`; e2e 0; `content_releases` **1** fixture (baseline H-402 2); `placement_sessions`/attempts/evaluations/sentence_feedback 0; `calibration_runs` 0.; capturas (7): `work/qa-arch/h307-shots`: `h307-result-1280`, `h307-result-390`, `h307-result-minor-1280`, `h307-consent-1280`, `h307-consent-390`, `h307-fallback-1280`, `h307-result-correct-1280`. **Sin full e2e local**; H-410 B no relanzado; H-411 B local bloqueado por calibraciÃ³n real/H-410 bis (CI lo cubre); H-403/H-404/H-504 fuera; H-304/H-207/H-108 intactos. |
-| `h401bis-review-player.e2e.ts` | **H-401 bis Â· #237** (reproductor de Listening **review**: Playâ†”Pause, Start again, barra con tiempo actual/total y teclado, velocidad persistente, un extracto pausa al otro, `ended`â†’Play 0, sin lÃ­mite, metadatos sin Play; `placement.md` Â§4.1 y `estados-y-copy` Â§4, docs `dc511c4`/`b3ec506`, task-128/129/130; `helpers/h401bis-flow.ts`; **3 tests, ~2,1 min**). **A Â· LX1**: metadatos sin Play (`data-duration-ms`/total/`max=floor`/seek/Start again listos), `[data-review-player]` `role=group` aria `Review player: extract 1`, play aria `Play extract 1`/`Pause extract 1` sin `aria-pressed`, Start again aria `Start again: extract 1`, seek aria `Position in extract 1`/`aria-valuetext` `0:07 of 0:34`, time `0:07 / 0:34` (`aria-live=off`), speed `Playback speed: extract 1`; Playâ†’Pause conserva posiciÃ³n; Play reanuda; Start again 0 + playing; 0.75/1.25 se mantienen al pausar/reanudar/Start again y cambiar velocidad no reinicia/pausa; Home/flechas Â±1 s/End; seek sonando <fin sigue sonando; pausado/ended + seek <fin queda pausado; End/endedâ†’`ended` (tambiÃ©n con duraciÃ³n 34,188 s: `max=34`, `data-current-ms=34188`), Playâ†’0; final naturalâ†’`ended`; sin lÃ­mite; sin `?/play`/contador; targets â‰¥44; axe/scroll. **B Â· dos extractos**: Play/Start again de LX1 pausa LX3 y viceversa conservando posiciÃ³n/velocidad; velocidades independientes 0.75/1.25; `ended` no auto-reproduce al otro; transcripciÃ³n visible, 6 preguntas/24 radios read-only, sin `<details>`; Continue `#placement-continue-block3`; directos `?/answer`/`?/submit`/`?/play` â†’ 409 `invalid_state`; `?/play` 0 en review; axe 390/1280/1920 y 320/390/768/1280/1920 sin scroll; targets. **C Â· bloque + recarga**: en bloque sin `#listening-review-*`/`[data-review-player]`/transcripciÃ³n, `#listening-audio` Ãºnico, offline â€œAudio needs a connection.â€ + `Try again` sin consumir, 2 plays, 3.Âª 409 `no_plays_left`, `No plays left`/contador, recarga conserva contador y bloque; LX1â†’LX3â†’review; recarga en review conserva transcripciÃ³n/respuestas/velocidad 0.75/1.25 y vuelve a `paused`/0 sin `?/play` ni contador; directos 409; Continue. **H-401 B**: actualizado **solo review** a IDs `-LX1`/`-LX3` y audio por extracto (`#listening-review-audio-*`); bloque/2 plays/3.Âª 409/offline/read-only/directos/Continue sin cambios. **H-401 bis** retira `#listening-play-again`/`-2` y `#listening-speed`/`-2`; conserva `#listening-transcript`/`-2`, `#listening-review-status`, `#placement-review`, `#placement-continue-block3`. **Fixes reales cazados**: (1) bucle del `$effect` de `ReviewPlayer` (`blobUrl` era `$state` y `emit()` leÃ­a estado dentro del efecto â†’ se recreaba/revocaba el blob; audio `NO_SOURCE`, `duration=null`, `data-duration-ms=0`): `blobUrl` no reactivo + `emit()` untracked â†’ un solo blob y metadatos sin Play; (2) `End` con duraciÃ³n no entera (34,188 s): range step 1 quedaba en 34,0 y no marcaba `ended`; `max=floor(duration)` y `value >= max` â†’ pausa si suena, `currentTime=duraciÃ³n`, `currentMs=durationMs`, `ended`, Playâ†’0, `onPauseEvent`/`onSeeked` coherentes; (3) ARIA exacta de contrato (`Play extract n`/`Start again: extract n`/`Position in extract n`/`Playback speed: extract n`, root `role=group`, sin `aria-pressed`) y `speedIdPrefix` `listening-review-speed`; (4) QA: `cleanupH401bis` robusto (limpieza directa por FKs si `cleanupE2eAccounts` deja cuenta/invitaciÃ³n/sesiÃ³n), H-401 B locators de audio por extracto y tracker de `?/play` limitado a review. **Regresiones**: H-401 A/B 2/2; H-402 3/3; H-411 A 1/1 (**B local bloqueado por calibraciÃ³n real/H-410 bis**; CI); H-412 3/3; H-233 4/4; H-108 2/2; H-207 1/1; signin 5/5; a11y 2/2; pwa 5/5 â†’ **28/28**; **H-307 no estÃ¡ en main** (PR #91 con CI bloqueada por Actions, runner_id 0; no se relanzÃ³). **Resultados**: `h401bis-review-player` **3/3 (full 2,1 min; A 52 s, C 37,5 s)**; `--list`: **88 tests / 33 archivos â†’ CI 84+4**; `pnpm check`: **287/0** (svelte-check 0/0, eslint 0, arquitectura 287/0); `content:validate` **80**; `pnpm test`: **121 archivos / 1184 tests** (484,1 s); capturas: `work/qa-arch/h401bis-shots` (6): `h401bis-review-1280`, `h401bis-review-390`, `h401bis-review-two-1280`, `h401bis-review-two-390`, `h401bis-review-1920`, `h401bis-review-reloaded-1280`. **`c1`**: e2e 0; invitaciones e2e 0; block 2 = 4 (3 huÃ©rfanas previas + sesiÃ³n real de Pablo), block 3 = 1 (real de Pablo); audio **288**; **`calibration_runs` 5 reales** intactos; attempts globales 44; ledger 0; sin leftovers de H-401 bis (se limpiaron 3 sesiones block 2 huÃ©rfanas recientes de H-401 A/B y una cuenta/invitaciÃ³n H-401 bis previa al cleanup robusto). **`c1_test`**: baseline (e2e/sesiones/attempts/evals 0; releases 1; sin calibraciÃ³n). **Sin full e2e local**; H-307 congelado/CI bloqueada; H-410 B no; H-403/H-404 fuera. **Dev local**: el H-307 de 5173 quedÃ³ para Pablo; H-401 bis se validÃ³ con Vite propio 5175 + `E2E_BASE_URL=http://localhost:5175` (mismo cÃ³digo; en CI el `webServer` arranca 5173). Sin Ã­tems/claves/PII. |
-| `h402-placement-writing.e2e.ts` | **H-402 Â· R2** (bloque 3 Writing: PW-1 150â€“180, timer 25 min, evaluaciÃ³n H-411 sin autoevaluaciÃ³n, bandas/Low confidence, estructuras C1; `placement.md` Â§7 `8d51efb`/`5cea5e0`, task-118/122, H-402; `helpers/h402-flow.ts` (preludio real H-401), `helpers/h402-db.ts`; reutiliza `h411-db`/`h411-eval`; **3 tests, ~3,2 min**). **A Â· flujo/consentimiento/bandas/estructuras/hub**: preludio real H-401 (bloque 1 + Stage 2 + Listening) â†’ hub `#placement-block3-cta` â€œContinue to Block 3â€ â†’ `/app/placement/writing`; `#placement-writing[data-state="writing"][data-attempt-id]`; `#writing-prompt` (PW-1 sin copiar), `#writing-draft`, `#writing-wordcount` â€œWords: n of 150â€“180â€, `#writing-hint` exacto, `#writing-timer[role="timer"][aria-label="Time left: X minutes Y seconds"]` sin aria-live, `#writing-time-up`; sin autoevaluaciÃ³n/Result H-411; 160 palabras â†’ `Within the target length.`; `?/submit` sin `llm_transfer` â†’ Attempt + evaluation **`not_authorized`** (0 LLM/0 job, `self_assessment=null`), `#writing-not-authorized` + `/consent/llm`, sin bandas/label/Low confidence, **estructuras visibles**, Continue href `/app/placement/speaking`; re-`?/submit` con mismo `attemptId` idempotente (1 Attempt/evaluation); consentir + `#writing-retry` â†’ queued/running â†’ worker fake â†’ `completed`; `#writing-ai-label` exacto, `#writing-low-confidence` (calibraciÃ³n; sin Ïƒ), `#placement-bands` 4 `[data-criterion]` 0â€“5, sin total/score/pass/fail/Provisional/Ïƒ; `#placement-structures-used`/`-avoided` (13 detectables/11 W1; DB `{code,name,group,seedOrder}`, orden, disjoint, DOM=DB; estables antes/despuÃ©s de evaluar); `#writing-back` â†’ `/app`; hub intacto (Review Block 2 + Continue to Block 3; sin â€œBlock 3 saved.â€/â€œGo to your starting pointâ€); block 3 `in_progress`, 1 sesiÃ³n, sin block 4; c1 audio sin cambios (288 local); axe/scroll. **B Â· timer/pausa/recarga/time-up/offline + longitud/pending/retry/3.Âª dispersa**: consentido; timer corre (sin `aria-live`); <150 â†’ `#writing-error` â€œWrite at least 150 words.â€ sin Attempt/evaluation; 190 palabras â†’ `Over the target length. You can still submit.`; `#writing-pause` â†’ `/app` (guarda draft+restante+pausedAt) â†’ hub Continue â†’ Writing reanuda restante (no 25:00) y borrador; recarga conserva; offline: borrador local conservado, `?/save` no persiste en servidor, `?/submit` â†’ `#writing-error` conservando texto y 0 Attempt; online guarda; time-up forzado en DB â†’ `#writing-time-up` role=status, `data-state="expired"`, **sin autoenvÃ­o** (0 Attempt/evaluation), se puede seguir escribiendo (190) y enviar tras deadline; envÃ­o â†’ queued â†’ worker HTTP falso `provider-error` â†’ `pending` (aviso, `#writing-retry`, estructuras visibles, sin bandas); retry â†’ worker HTTP falso `[5,5,5,5]`,`[2,2,2,2]`,`[4,4,4,4]` â†’ **3.Âª corrida**, bandas mediana 4, `Low confidence` (`dispersion`/`both`), 1 Attempt, estructuras estables; Continue href; block 3 in_progress; axe/scroll. **C Â· partial + guards/roles/A-B/privacidad**: consentido; HTTP falso `no-evidence` (`language`) â†’ `partial`; `#writing-partial`, 3 bandas y `[data-criterion="language"]` sin `data-band` + â€œNot enough evidence yetâ€, Low confidence/label; estructuras; Continue; `?/self-assessment` no existe (>=400; `self_assessment=null`); sin Result H-411; hub intacto, sin Block 3 saved/Go starting point; guards: otro learner sin bloque 1/2 â†’ paso pendiente (`/app/placement/(profile|stage1|stage2|listening)`), sin Writing/CTA, no ve ensayo/evaluaciÃ³n de A; admin/tutor 403; anÃ³nimo sign-in; dueÃ±o ve su evaluaciÃ³n; sin claves/Ã­tems/PII; c1 audio sin cambios (288 local); axe/scroll. **Fixes reales cazados** (app, durante QA): sin fixes de app: A/B/C verdes en la primera pasada completa; Ãºnico ajuste QA: `group` de estructuras es **numÃ©rico (1â€“4)** (`StructureGroup`), `expectStructureShape` acepta `string|number` y `helpers/h402-db.ts` tipa `group: number|string`; UI normaliza 1|"1"|"g1" â†’ â€œGroup 1â€; el resto del contrato (objetos planos, 303 misma ruta + `invalidateAll`, guards, timer, timeout) ya venÃ­a de H-401/H-411. AÃ±adido `cleanupPlacementWritingForEmail` (QA) para que el preludio real/el bloque 3 no dejen sesiones/observaciones/estimates/plan huÃ©rfanos (sin Ã©l quedaban 7 sesiones block=3 e2e; ver baseline c1). **Ajustes QA**: `#writing-form`/raÃ­z `attemptId`; `?/play`-like devalue no aplica (`?/save`/`?/pause`/`?/submit`/`?/retry-evaluation`); `?/self-assessment` ausente; `#writing-retry` 0 sin consentimiento y 1 tras consentir; `#writing-time-up` role=status; `#writing-timer` aria â€œTime left: X minutes Y secondsâ€ y texto visible mm:ss; `aria-live` solo en wordcount/status, no en timer; `?/pause` 303 `/app` y reanudaciÃ³n por hub; `data-state` raÃ­z; `#placement-continue-speaking` en pending/not_authorized/completed/partial; estructuras `None detected.`/`None.`; `?/submit` idempotente directo. **Notas**: H-401 hub `Continue to Block 3` entra a Writing; H-402 **no** toca hub; bloque 3 **no** se completa (H-403/H-404 fuera), `completedBlocks=2`; sin `Block 3 saved.`/`Go to your starting point`; `#placement-continue-speaking` href `/app/placement/speaking` (**no se navega**); estructuras C-07 **13 detectables/11 W1/6 fuera** (content `detectStructures`; auth en `?/submit` tras Attempt; sin LLM/prompt/schema); `?/submit` acepta tras deadline; time-up no autoenvÃ­o; `?/save`/`?/pause` en submitted â†’ 409; H-411 self-assessment/Ïƒ/evidencia/mejoras quedan fuera de H-402. **Resultados H-402**: `h402-placement-writing` **3/3 (full 3,2 min; A 1,4 min, B 1,3 min, C 1,3 min); 9 capturas**; `--list`: **85 tests / 32 archivos â†’ CI 81+4**; `pnpm check`: **286/0** (svelte-check 0/0, eslint 0, arquitectura 286/0); `content:validate` **80** (content 31/253, `h402-placement-writing-content` 6/6); `pnpm test`: **121 archivos / 1184 tests** (423,1 s); regresiones: H-401 3/3; H-411 A 1/1 + C 1/1 (**B local bloqueado por calibraciÃ³n real/H-410 bis**: `runCalibrate` 180 s Ã— y timeout 900 s; H-411 B ya verde en CI #83 y en CI #86; no se relanza local para no tocar calibraciÃ³n real); H-412 3/3; H-108 2/2; H-233 4/4; signin 5/5; a11y 2/2; pwa 5/5 â†’ 25+2 locales; H-410 B no relanzado; **`c1`**: e2e 0; block 2/3 e2e 0; `placement_sessions` global **753/749 huÃ©rfanas** (se limpiaron 75 sesiones huÃ©rfanas recientes de e2e de H-401/H-402; baseline H-401 792; las 14 no-e2e con usuario intactas); attempts/evaluations/ledger e2e 0; audio **288**; calibraciÃ³n real intacta: `calibration_runs` **5** (run real `1301f983` internal pasa + 4 runs reales deepseek previos; el run **fake** que dejÃ³ mi H-411 B local se eliminÃ³); `.env` intacto; **`c1_test`**: `pnpm test` 121/1184 sobre `c1_test`; e2e 0; `placement_sessions`/attempts/evaluations 0; `content_releases` **2** fixtures (H-401 + writing-v3/H-402; baseline H-401 1); `calibration_runs` 0; capturas (9): `work/qa-arch/h402-shots`: `h402-writing-1280`, `h402-writing-not-authorized-1280`, `h402-writing-result-1280`, `h402-writing-result-390`, `h402-writing-time-up-1280`, `h402-writing-pending-1280`, `h402-writing-result-dispersion-1280`, `h402-writing-result-partial-1280`, `h402-writing-result-partial-390`. **Sin full e2e local**; H-410 B no relanzado en c1 (run real de calibraciÃ³n de Pablo; CI limpia); H-403/H-404 fuera. |
-| `h401-placement2.e2e.ts` | **H-401 Â· R2** (bloque 2: Stage 2 C-02 partes 1â€“5 sin Reading 7; Listening LX1/LX3 Ã—2 y review read-only; hub `PlacementStart`; `docs/specs/placement.md` `48ecf93`, task-113/117, H-401; `helpers/h401-db.ts`; **3 tests, ~2,4 min**). **A Â· Stage 2/hub (ruta hard)**: `#placement-block2-cta` â€œStart Block 2â€; `#placement-stage2[data-state="stage2|saving|error"][data-part]` 1â†’5; `#stage2-progress` dinÃ¡mico (max 5); 3/3/3/2/3 Ã­tems; choice 4 opciones / open; respuesta vacÃ­a permitida; recarga reanuda; `#stage2-pause` (`?/pause`) guarda y vuelve a `/app`; offline `?/save` â†’ `#stage2-error` + `data-state="error"`, conserva lo escrito y reintenta; Ãºltima â†’ 303 `/app/placement/listening`; sin â€œBlock 2 saved.â€/score/timer/review/Previous; sin claves (`acceptedAnswers`/`answer_text`/`explanation`â€¦) en HTML/`__data.json`; hub â€œContinue Block 2â€; axe/scroll 320â€“1920. **B Â· Listening/review**: LX1 2 preguntas â†’ LX3 4 â†’ review; `#listening-audio` Ãºnico botÃ³n (`Play extract`â†’`Play again`â†’`No plays left` disabled) con `data-plays-left`; `#listening-plays-left` role=status; offline â€œAudio needs a connection.â€ + `Try again` sin llamar `?/play` (plays 0); 2 plays, 3.Âª/recarga â†’ **409 `no_plays_left`**, sin reset; `?/answer` autosave; `?/submit`; `?review=1` antes de LX3 â†’ bloque sin transcript/velocidad; review `data-state="review"`, `#placement-review`, `#listening-review-status` â€œBlock 2 saved.â€, `[data-review-extract]`Ã—2, `#listening-transcript`/`-2` visibles (sin `<details>`), 0.75Ã—/1Ã—/1.25Ã— `#listening-speed`/`-2` + `playbackRate`, Play again sin lÃ­mite, respuestas read-only (24 radios/6 marcadas), sin Pause; `?/answer`/`?/submit`/`?/play` directos â†’ **409 `invalid_state`**; reload mantiene review/transcript/respuestas/velocidad; `#placement-continue-block3` href `/app/placement/writing` (no se navega; H-402); hub â€œReview Block 2â€ + `#placement-block3-cta` â€œContinue to Block 3â€; DB `result` `{version:1, scoringVersion:'placement-block2-v1', stage2:{...}, listening:{plays:{LX1:2,LX3:2}, answers, submittedExtracts:['LX1','LX3'], submittedAt}}` sin `stage2_answers`/`listening_answers`; **3 observaciones** `source='placement'`, `ref_id` block 2: reading/UoE Ïƒ9 (raw_max 9/10) y listening Ïƒ12 (raw_max 6), `occurred_at=listening.submittedAt`, `conversion-v1`; **5 estimates** nuevas (`estimate-v1`, `computed_at` comÃºn; listening source placement); CU-59 idempotente (reload/re-submit 409 no duplican obs/estimates/snapshots); sin score/pass-fail; sin block 3; axe/scroll. **C Â· guards/roles/privacidad**: learner sin bloque 1 â†’ `/app/placement/stage2`/listening redirige al paso pendiente del bloque 1 (perfil), sin Stage2/Listening/CTA; B no ve Placement de A; admin/tutor 403 en `/app/placement/*` y `/app`; anÃ³nimo â†’ sign-in; C-02 audio `lx1.mp3`/`lx3.mp3` no vacÃ­o; **`c1` audio sin cambios** (288 local/0-1 CI; se captura antes); sin claves/score; axe/scroll hub inicial. **Fixes reales cazados por el e2e**: `normalizeStage2` de UI ignoraba `currentPart`/`answered` numÃ©ricos del load â†’ no avanzaba de parte; `?/play`/`?/answer` devolvÃ­an `json()` en form action â†’ 500 no serializable (objeto plano); `block1_incomplete` lanzaba 500 en vez de redirect al bloque 1; `?/play` devalue wrapper en enhanced form (se valida por DOM); `result.version` final **`1` + `scoringVersion:'placement-block2-v1'`** (product `48ecf93`), sin `stage2_answers`; 3.Âª â†’ **409 `no_plays_left`** (no `play_limit`). **Notas**: `GET /api/v1/placement/session` conserva `nextStep:'result'` tras bloque 1 (H-107/H-108) mientras el hub `/app` ofrece â€œStart Block 2â€ (deuda H-107/H-108; el e2e asertÃ³ hub/CTA); **H-108 e2e actualizado solo en su tramo de hub** (H-401: bloque 2 In progress/Start Block 2, `Later` 1, sin enlace al resultado; el resultado H-108 se abre por su ruta y Today intacto); H-107 sin cambios; `?/continue` action 303 `/app/placement/writing` (el CTA es `<a href>`); C-02 audio pregenerado; `.env` real â†’ override fake. |
-| `h412-voice.e2e.ts` | **H-412 Â· R2** (voz: adaptadores Azure/Google/fake/ElevenLabs scripts, gateway y tope; `voz.md` Â§11 v1.1, `docs/h412-voice`, task-108/111, H-412; `helpers/h412-db.ts` (consent `voice_recording`, ledger 80/100, assessments/outbox/tts_cache, retenciÃ³n, runner `--speech-assess`/`--speech-retention`) y `helpers/h412-voice.ts` (HTTP falso Azure/Google, WAV fixture, APIs `/api/v1/voice/*`); **3 tests, ~2,3 min**). **A Â· Account + APIs fake**: `#account-voice` dentro de `?/goals` parcial (en-USâ†’en-GB, helper â€œProsody isn't scored for British English.â€, `#voice-locale-save`/`#voice-locale-status` â€œSaved.â€/`#voice-locale-error`, `data-speech-locale`, persistencia, Goalsâ†’Voiceâ†’Sign out, roles admin/tutor sin secciÃ³n); `GET /api/v1/voice/status` (speechLocale/voiceConsent/budget/capabilities); `POST /api/v1/voice/tts` (data URL, voz en-GB, cachÃ© `cached:true`, lÃ­mite 300, ledger `speech-pricing-2026-12-22`); `POST /api/v1/voice/assessments` multipart `audio`/`attemptId`/`context`/`scripted` â†’ 202 `{assessmentId,status:'pending'}` (validaciones `invalid_context`/`invalid_scripted`/`reference_text_required`/`audio_required`/`unsupported_audio`); worker fake â†’ `done` (en-GB prosody null + copy; en-US 72; shadowing `referenceText`); outbox `SpeechAssessed` **snake_case exacto** `{assessment_id,attempt_id,learner_id,status,scores,locale}` sin audio/transcript/words; ajeno 404; consent `voice_recording` (sin Ã©l 403 `voice_consent_required`; `llm_transfer` no aplica; TTS sÃ­); privacidad (sin audio/transcript/claves en Account/`__data.json`/audit/ledger/URL); axe/scroll. **B Â· tope/admin/retenciÃ³n**: ledger 2.4â†’`warning` (80 %; TTS/shadowing siguen) y 3.0â†’`exhausted` (100 %; TTS `{available:false,reason:'voice_budget'}` incluso desde cachÃ©; shadowing 409 `voice_budget`; speaking_eval 202 y se evalÃºa); `/admin` `#admin-voice-usage` (`data-voice-spend/state`, `#admin-voice-warning`/`-exhausted`), `#admin-voice-pending`, `[data-voice-pending]`, reproceso, sin audio/transcript/PII, learner 403/sin bloque; `--speech-retention --once`: pending vencido â†’ `unavailable` `audio_expired` + outbox unavailable scores null, retry 409 `not_retryable`; done conserva transcripciÃ³n/puntuaciones y borra audio; revocaciÃ³n `voice_recording` borra audio y nuevo assess 403; axe/scroll admin/Account. **C Â· HTTP falso Azure/Google con worker**: Azure ok (scores 0â€“100/prosodia, `Ocp-Apim-Subscription-Key` dummy, `EnableProsodyAssessment` true en-US / false en-GB, `ReferenceText` en shadowing); Azure 503 persistente â†’ 5 scans â†’ DLQ con assessment **pending** (`retryCount=5`, audio conservado, sin outbox, stderr `[speech] assess DLQ`), admin `[data-voice-pending][data-voice-dlq="true"]` + `#admin-voice-retry-{id}`/`?/reprocess-speech` (reset retry_count/failure_code) y recuperaciÃ³n con Azure ok; Google assess â†’ `unavailable` `assessment_unavailable` (sin scores/transcript inventados) + outbox unavailable; sin audio al LLM; sin claves/audio/transcript en admin/audit/ledger/worker; axe/scroll. TTS fallback/cortacircuitos/transcribe/adaptadores HTTP falsos quedan en la integraciÃ³n de auth (`h412-speech`, 12/12). `c1` audio 288 local / baseline CI (sin cambios); `c1_test` baseline. **OJO `.env` local**: si `AI_MODE=real` (calibraciÃ³n/smoke real de Pablo), lanzar e2e locales con `AI_MODE=fake SPEECH_PRIMARY=fake SPEECH_FALLBACK=''`; CI ya es fake; no tocar `.env` ni las filas `llm/deepseek`. |
-| `h302-reader.e2e.ts` | **H-302 Â· R2** (Reader con captura; `primer-encuentro` Â§3â€“4, CU-06/07/07a/29, RN-13/RN-69, ADR-010; card #206; `helpers/captures-db.ts` lee `content.captures`/auditorÃ­a; `helpers/accounts.ts` borra `content.captures` antes de capÃ­tulos/libros; 3 tests, ~4 min). **A (online)**: desde `Reading now`, el capÃ­tulo es `a.reading-chapter__link` (texto "Chapter 1" + `span.reading-chapter__read` "Read") â†’ `/app/read/[bookId]/[chapterId]`; Reader `#reader` con `#reader-title` "Chapter 1", `#reader-chapter-title`/`#reader-book`, `#reader-back` â†’ `/app`, `#reader-capture-count` "0 captures" y `#reader-captures-empty`; **atribuciÃ³n siempre visible** `#reader-attribution`: `#reader-attr-wordfreq` "wordfreq 3.1.1 (Robyn Speer), CC BY-SA 4.0" â†’ `https://github.com/rspeer/wordfreq` y `#reader-attr-wordnet` "Open English WordNet 2026, CC BY 4.0" â†’ `https://github.com/globalwordnet/english-wordnet`, ambos `target="_blank" rel="noopener noreferrer"`; pasaje sintÃ©tico en `#reader-passage` con chunks server-side `.reader__chunk[data-start][data-end][data-kind="phave|frame"]` (â‰¥1 de cada; el spec lee en runtime un `example` de `content/functions/frames.yaml` y un `verb` de `phave-list-2014.json`, sin copiarlos) con `data-highlighted="true"` y toggle `#reader-highlight-toggle` (`aria-pressed`, "Hide/Show highlights"; al ocultar `data-highlighted="false"`, siguen siendo botones); `main#main-content` 640 a 1280/1920, axe 390/1280 y sin scroll 320â€“1920. **Glosa C-11**: tocar `hesitated` â†’ panel `#reader-capture-panel` enfocado, `#reader-selected-text`/`#reader-selected-kind` `word`, `#reader-gloss` no vacÃ­o, `#reader-lemma` "Lemma: hesitate", `#reader-zipf` 3.79, `#reader-gloss-attribution` "Open English WordNet 2026 Â· CC BY 4.0" y `#reader-zipf-attribution` "Zipf: wordfreq 3.1.1 Â· CC BY-SA 4.0"; Escape cierra y devuelve foco a la palabra; `glanced` â†’ lema `glance`, zipf **3.91**; `#reader-save` "Save word" â†’ `#reader-capture-status` "Saved." (enfocado), lista `li.reader-capture[data-status="synced"]` con `.reader-capture__gloss`, "1 capture"; fila en `content.captures`: id UUID v7 cliente, `selection:'glanced'`, `sentence` con marcador privado â‰¤40 palabras, `channel:'manual'`, `lemma:'glance'`, `zipf` 3.91, `gloss` no nulo, `status:'triaged'`, `triageSuggested:'high_value'`, `triageReason:'common_exam'`, `triageRulesVersion:'triage-v1'`, `triageFinal:null`, `proposedChunk:null`, `chunkAccepted:null`, `server_seq` >0; chunk PHaVE â†’ `#reader-selected-kind` `chunk`, "Save chunk", captura con `selection` = texto del chunk y frase â‰¤40; **manual CU-07a**: `#reader-manual-toggle` â†’ `#reader-manual-form` (foco `#reader-manual-word`), cancelar devuelve foco al toggle; vacÃ­o â†’ "Write the word or expression."; >200 caracteres â†’ "Keep it to 200 characters or fewer."; frase >40 palabras â†’ "Use at most 40 words in the sentence." (foco a la frase); `reluctant` + frase de 6 palabras â†’ contador "6 / 40 words", "Save capture", fila manual con `lemma:'reluctant'` y glosa, "3 captures"; recarga: las 3 sincronizadas persisten (`data-status="synced"`, `data-capture-status="triaged"`, `.reader-capture__gloss`), sin `#reader-rejected-notice`; `#reader-back` â†’ `/app`. **Privacidad**: `sentence`/pasaje nunca en URL; `/app/__data.json` sin pasaje ni frase; el `__data.json` del Reader **sÃ­** lleva el pasaje propio (la frase detectada es substring) pero **no** las claves `"sentence":`, `"captures"`, `"selection":`; la lista no muestra la frase; `audit_log` sin frase/pasaje/selecciÃ³n. **C (offlineâ†’sync)**: `context.setOffline(true)` â†’ tocar `glanced` â†’ `#reader-gloss-offline` (sin `#reader-gloss`), guardar â†’ "Saved on this device. The gloss will appear when you sync.", `li.reader-capture[data-status="pending"]` con `.reader-capture__pending` ("Gloss will appear when you sync.") e id cliente, sin fila en servidor; manual offline (`reluctant` + frase) tambiÃ©n pending (2); `setOffline(false)` â†’ sync automÃ¡tico (SyncBoot) â†’ `data-status="synced"` + `.reader-capture__gloss` en ambas, `content.captures` con `lemma`/`zipf`/`gloss`/`server_seq`/`sentence` privada; `__data.json` sin claves `sentence`/`captures`/`selection`; lista/auditorÃ­a sin frase. **A/B/admin/tutor**: A captura manual `qah302câ€¦` + frase `qah302sâ€¦`; B (bloque 1) ve `#reading-empty`, su `/app` HTML/`__data.json` sin marcadores, `/app/read/...` de A â†’ **404** "This page isn't available." sin `#reader` ni marcadores, su `GET /api/v1/sync/pull?cursor=0` sin captura/frase/pasaje de A; el pull de A **sÃ­** trae su captura y su frase (dueÃ±o); admin `/admin`/`/admin/__data.json`/`/account` y tutor `/account`/`/account/__data.json` sin marcadores; `audit_log` de A sin frase/selecciÃ³n/pasaje; H-301: `#reading-now`/libros intactos y capÃ­tulo enlazado. |
-| `h306b-desktop.e2e.ts` | **H-306b Â· escritorio consent/legal** (task-72/#226; design-system v0.2 Â§4.4.1â€“4.4.2 y `ConsentLegal.dc.html`; 3 tests, ~30 s; sin flags; capturas opcionales con `H306_SCREENSHOT_DIR`, no se commitean). **Privacidad (gate, sin aceptar)**: shell `focus`+`wide="wide"`; a 1280/1920 `main#main-content` **1152** (72rem), `#privacy-layout` **960** (60rem) centrado, `#privacy-main` **640**, `#privacy-aside` **288**, gap **32**, `align-items:start`; `#privacy-aside` sticky; TOC escritorio `nav#privacy-toc-desktop` (`aria-label="On this page"`, 9 enlaces de 44 px a `#privacy-section-1..9`), TOC mÃ³vil `details#privacy-toc-mobile` (summary "Contents" 44 px, cerrado, `nav[aria-label="Contents"]`); **`display:none` real** del TOC contrario en cada breakpoint (`#privacy-toc-mobile` a â‰¥64, `#privacy-toc-desktop` a <64); `#privacy-legal-link` y `#privacy-decision` solo en el aside; `#privacy-signout` Ãºnico en `header.shell__topbar`/`.shell__topbar-end` (form `?/signout`); foco inicial en `#privacy-consent-title`; 9 secciones `#privacy-section-N` (ids Ãºnicos; `scroll-margin-block-start` 32); ancla del TOC (hash, secciÃ³n 5 a 32 px del borde, scroll, heading visible) y teclado Enter en enlace â†’ secciÃ³n 9 visible; **768**: una columna (`main#main-content` 640; `#privacy-layout`/`#privacy-main`/`#privacy-aside` **608** = 640 âˆ’ padding 16Ã—2), aside debajo y no sticky, TOC mÃ³vil visible; **390**: `main#main-content` 390, columnas **358**, aside despuÃ©s del contenido, `details` cerrado â†’ abrir â†’ 9 enlaces 44 px â†’ ancla a secciÃ³n 7; **320**: sin scroll; axe 320/390/768/1280/1920 y sin scroll horizontal; aceptar desde el layout mÃ³vil â†’ `/app`. **LLM**: `focus`+`wide="reading"`; `main#main-content` 640 a 768/1280/1920, 390 a 390, centrado, sin aside/TOC; "I agree"/"Not now" 44 px en fila a 1280; axe/scroll 320â€“1920. **`/legal`**: vigente v2: ES (11 secciones, footer `privacy-notice-v2.es`) y EN (9, footer `privacy-notice-v2`); HTML autÃ³nomo: `main#legal.legal`, `header#legal-header`, `a#legal-back` ("â† C1 Advanced", href `/`, flecha `aria-hidden`), `nav#legal-toc` (`aria-label` "Contenido"/"Contents"), `div#legal-body`, `section#legal-section-N > h2` (h2 sin attrs; id en la secciÃ³n), `footer#legal-footer`; `<link rel="stylesheet" href="/legal.css">`; **sin `<script>`, `<style>`, `style=` ni `on*=`**; `/legal.css` 200 `text/css` con `@media print`; 58rem = `#legal-wrap` **928**, `#legal-body` **640**, `#legal-toc` **256**, gap **32**, TOC a la derecha y sticky a 1280/1920; una columna con cabecera â†’ TOC â†’ cuerpo a 768/390/320 y enlaces 44 px; anclas + teclado; **print** (`emulateMedia({media:'print'})`): `#legal-toc` y `#legal-back` `display:none`, fondo blanco `rgb(255,255,255)`, `box-shadow:none`, footer visible, sin overflow; 404 en `/legal/no-existe`, `/legal/privacy-notice-v3`, `/legal/privacy-notice-v2.es.md` y traversal (sin TOC ni `main#legal`); `Cache-Control: public`; CSP `style-src 'self'` solo si el entorno la envÃ­a (en dev no hay CSP: la ponen hooks/Caddy y no hay inline). Texto legal intacto (proveedores/China/borrador), sin copiarlo. **v1 como registro**: `/legal/privacy-notice-v1(.es)` sigue 200 (TOC/footer v1, misma hoja y sin scripts) pero el aviso activo enlaza v2. **No duplica flujos**: gate/aceptar/A-B/versiones/llm/revocar siguen en `h306-consents.e2e.ts`, actualizado a `#privacy-main` 640/960/288 y `main#main-content` 640. |
-| `h306-consents.e2e.ts` | **H-306 Â· R2** (aviso de privacidad obligatorio, `privacy_notice`, `llm_transfer` y revocaciÃ³n; `privacidad` Â§3, RN-69, CU-01/CU-24, `modelo-datos` Â§3.1, auditorÃ­a R-01/R-02; card #210; `helpers/consents.ts` acepta el aviso, `helpers/consents-db.ts` lee filas/auditorÃ­a y prepara fixtures `privacy-notice-v1`/cuenta sin aviso; `helpers/accounts.ts` borra `identity.consents` antes de users). **Gate**: toda cuenta autenticada (learner, admin y tutor) sin `privacy_notice` activo con la versiÃ³n vigente es redirigida a **`/consent/privacy`** desde `/app*`, `/account` y `/admin*`; exentas `/sign-in*`, `/auth/*`, `/offline-shell`, `/legal/*`, assets, `/consent/privacy` y las acciones de sign out; las APIs no se bloquean y `?/signout`/`?/signout-all` no quedan atrapados. Aceptar â†’ `/app` (learner), `/admin` (admin) o `/account` (tutor); sin `returnTo` en el aviso. **Test 1 (gate)**: anÃ³nimo `/consent/privacy` â†’ `/sign-in`; legal ES `/legal/privacy-notice-v2.es` y EN pÃºblicos 200 HTML (ES en espaÃ±ol, versiÃ³n y borrador); A sin aviso: todas las rutas gated (incluida `/consent/llm`) caen a `/consent/privacy`; `#privacy-consent` con `#privacy-consent-title` "Privacy notice" enfocado, `#privacy-consent-version` con `privacy-notice-v2`, `#privacy-draft-notice` (borrador de content), `#privacy-consent-content` (DeepSeek/China), `#privacy-legal-link` (`/legal/privacy-notice-v2.es`, `target=_blank`), `#privacy-signout`; reflow 320â€“1920 y axe 390/1280/1920 (sin marcar, error y marcado); sin marcar: `#privacy-accept-submit` â†’ `#privacy-consent-error` "Please tick the box to accept the privacy notice." y foco en `#privacy-accept`, sin fila; POST directo a `/consent/privacy?/accept` sin `accept=1` â†’ `type:'failure'`, `status:400`, `privacy_accept_required`, sin fila; marcar + Enter en `#privacy-accept-submit` â†’ `/app` y fila `privacy_notice` vigente (`subject_id` null, `revoked_at` null) + auditorÃ­a `identity.consent_granted` `{kind:'privacy_notice', document_version:'privacy-notice-v2'}` sin PII; doble POST â†’ `type:'redirect'`, `status:303`, `/app`, sin fila ni auditorÃ­a nueva; con aviso vigente `/consent/privacy` redirige a `/app`; B tiene su propio aviso/fila y no toca las de A; **cuenta existente sin aviso** (se borra la fila de A): `/app` â†’ gate y re-acepta; **versiÃ³n antigua** `privacy-notice-v1` (fixture, registro): `/app` â†’ gate; aceptar v2 revoca la fila vieja (`revoked_at`, `granted_at`/`document_version` v1 intactos) y crea una nueva v2; auditorÃ­a `replaces_version:'privacy-notice-v1'`; sign out desde el aviso (`#privacy-signout`) â†’ `/sign-in` y sin sesiÃ³n `/consent/privacy` â†’ `/sign-in`; admin: gate â†’ acepta â†’ `/admin`, Account con fila privacy + legal y **sin** `#privacy-consent-llm`/`#llm-grant-link`/`#llm-revoke-open`, `/consent/llm` 403; tutor: gate â†’ `/account` con fila privacy + legal y sin LLM, `/consent/llm` 403, `POST /account?/revoke-llm` â†’ `failure`/403 `forbidden`; auditorÃ­a sin PII en todos. **Test 2 (`llm_transfer` + Account)**: A acepta el aviso (helper) y en `/account` ve `#privacy-consents`, `#privacy-consent-notice[data-state=active]` ("Accepted on 24 Dec 2026"), versiÃ³n y legal; `#privacy-consent-llm[data-state=none]`, `#llm-grant-link` â†’ `/consent/llm`; B sin `llm_transfer`; `/consent/llm`: `#llm-consent`, tÃ­tulo "Can we use AI to check your writing?" enfocado, `#llm-consent-body` (DeepSeek/China y quÃ© pasa sin consentimiento), `#llm-consent-version` `llm-transfer-v1`, `#llm-legal-link`, "I agree"/"Not now", overflow 320â€“1920 y axe; rechazar (`#llm-consent-decline`) â†’ `/account` sin fila ni auditorÃ­a de concesiÃ³n; aceptar â†’ `/account`, fila `llm_transfer` v1 activa, Account `data-state=active` ("On", versiÃ³n, fecha), `#llm-revoke-open`, sin `#llm-grant-link`, auditorÃ­a `{kind:'llm_transfer', document_version:'llm-transfer-v1'}` sin PII; revisitar `/consent/llm` activo â†’ `#llm-consent-continue` â†’ `/account` sin duplicar; revocar: `#llm-revoke-open` â†’ `#llm-revoke-confirm` (`role=group`, "Withdraw AI checking consent?", texto de consecuencias y DeepSeek), reflow/axe, **ESC** y `#llm-revoke-cancel` conservan (foco vuelve a `#llm-revoke-open`), `#llm-revoke-submit` â†’ `/account?consents=llm_revoked`, `#account-consents-notice` "Your consent was withdrawn. â€¦", estado none, `#llm-grant-link` visible tambiÃ©n con la query, fila antigua con `revoked_at` y `granted_at`/`document_version`/id intactos, sin activas, auditorÃ­a `identity.consent_revoked` sin PII; sin query el aviso no persiste; volver a dar â†’ **fila nueva** (2 filas, 1 activa, antigua intacta), el Ã­ndice Ãºnico parcial rechaza un segundo `llm_transfer` activo directo en BD (`23505`); B concede aparte y A no cambia; 2 concesiones auditadas; axe en Account activo y en la confirmaciÃ³n. **No** se copian textos legales ni Ã­tems/claves; la auditorÃ­a se valida por forma (sin `@` ni nombre, claves `kind`/`document_version`/`replaces_version`). |
-| `h301-reading.e2e.ts` | **H-301 Â· R2** (registrar libro y capÃ­tulo, importar el pasaje; `lectura-escritura` Â§2, RN-87, ADR-010; Main "Reading now"; `helpers/reading-db.ts` lee `content.books`/`chapters` y genera pasajes sintÃ©ticos `makePassage`; `helpers/accounts.ts` borra capÃ­tulos/libros e2e antes de users porque `books.learner_id` no tiene cascade). La secciÃ³n `#reading-now` solo se pinta con `completedBlocks >= 1` (en `/app`; `completeBlock1ToToday` termina en `/app/today` â†’ hay que ir a `/app`). **Test 1 (A)**: estado vacÃ­o (`#reading-empty`, solo `#reading-add-book`) y teclado (focus + Enter â†’ `#reading-book-form` con foco en `#reading-book-title`); tÃ­tulo de libro vacÃ­o â†’ "Enter the book title." sin guardar; libro con autor y libro sin autor (varios), orden sin asumir (content: mÃ¡s reciente primero), capÃ­tulos por nÃºmero; `#reading-add-chapter` solo con libros y foco en `#reading-chapter-book`; 150 palabras con tÃ­tulo, 3000 sin tÃ­tulo (opcional â†’ `null`), contador `#reading-word-count` ("N words"/"1 word"; se compara el nÃºmero), 149 â†’ "Add at least 150 words. You have 149." sin guardar; duplicado del servidor â†’ "Chapter 1 is already in this book. Choose another number." con **number/title/passage conservados** y foco en `#reading-chapter-number`; 3001 â†’ `#reading-fragment-step` ("Choose a fragment", intro con las palabras, `#reading-fragment-passage` precargada con las primeras 3000, contador `#reading-fragment-count`, foco); fragmento >3000 ("The fragment has N words. Keep it to 3,000 or fewer.") y <150 ("The fragment needs at least 150 words. It has N.") â†’ error visible y `#reading-fragment-use` **disabled**; 2999 â†’ se guarda **solo el fragmento** (el original de 3001 no estÃ¡ en BD); 4500 â†’ `#reading-fragment-back` conserva el original exacto en `#reading-chapter-passage` (contador 4500) y al guardar se almacenan las primeras 3000; recarga: lista completa sin ningÃºn pasaje en `#reading-books`/HTML/`/app/__data.json` (sin `"passage":`); axe 390/1280/1920 y sin overflow 320â€“1920 en lista, formulario de libro, formulario de capÃ­tulo y paso fragmento; cancelar no guarda. **Test 2 (A/B/admin/tutor)**: A registra libro+capÃ­tulo+pasaje con marcador Ãºnico (`qasecretâ€¦`, 160 palabras) y ve su libro pero nunca su pasaje en HTML ni `/app/__data.json`; B (bloque 1) ve `#reading-empty` y nada de A en HTML/`__data.json`; A no ve el libro de B; **acciones directas** (`POST /app?/addBook` y `/app?/addChapter` con `x-sveltekit-action: true` + `accept: application/json`; SvelteKit responde **HTTP 200** con `{type:'failure', status:400, data}` y `data` serializado con **devalue**) para tÃ­tulo vacÃ­o, 149, 3001, 4500, duplicado, libro ajeno/inexistente y nÃºmero invÃ¡lido â†’ `type:'failure'`, `status:400`, `success:false`, `errorCode`, `words` (149/3001/4500), respuesta y `values` **sin pasaje** (`"passage":` ausente; `values` sin el marcador) y sin guardar filas; URL sin marcador; `/admin` (admin) y `/account`, `/tutor` (404), `/app` (403) sin datos de A; APIs de admin/tutor (`/api/v1/sync/pull` y `/plan/current` â†’ 403) y de B (`/me`, `/plan/current`, `/notifications`, `/sync/pull?cursor=0`) sin tokens de A ni `"passage":`; el pull de A en H-301 tampoco lleva books/chapters/pasaje (H-305); BD solo con filas propias y `audit_log` sin el pasaje. |
-| `placement-result.e2e.ts` | **H-108** (CU-59): flujo real perfil (20 min, "Quite well") â†’ vocabulario/PHaVE (6 pseudo, PHaVE 9/10 y 4/10) â†’ etapa 1 (8/12, R 9/9, UoE 3/8) â†’ `/app/placement/result` â†’ `/app` (bloque 1 Done, "Block 1 is completeâ€¦", CTA "View your starting point", progressbar 1/3) â†’ `/app/today`. Comprueba rangos por destreza (enteros hacia fuera, en dash) frente a `assessment.estimates` (5 filas, todas `provisional`, L/W/S `self_assessment` con Ïƒ15 y rango mÃ¡s ancho, R/UoE `placement` Ïƒ11), 5 etiquetas "Provisional", 5 observaciones de autoevaluaciÃ³n + 2 de etapa 1 (`score_observations`), plan de 2 semanas (2 snapshots `provisional`, `plan-v1`, allocation â‰¥10 % y suma 100, PHaVE band 2, nuevos/dÃ­a 10 con T=20, ensayo, guardas G1/G3/G5/G7, slots con `examPart`, R/L/S `self_reported`, UoE `in_app`, Writing `weekly_writing`, tÃ­tulos/reflexiÃ³n), UI del reparto (`role="img"` aria + leyenda), tiles de vocabulario/PHaVE, CTAs, ausencia de `pass|fail|aprobado|reprobado` en result y Today (el `/app` welcome y el resultado H-106 conservan "There is no pass or fail" de H-104); `GET /api/v1/plan/current` (learner 200 `{plan}` tras bloque 1 / `{plan:null}` sin Ã©l, anÃ³nimo 401, tutor y admin 403 `forbidden_role`); Today: tarea guiada de Listening `self_reported` con Done + reflexiÃ³n (vacÃ­o â†’ error de cliente; guarda en `planning.slot_completions`; estimaciones y observaciones sin cambios; 2 snapshots sin cambios); responsive 320/390/768/1280/1920 (result 2 columnas `.result__main` \| `.result__aside` a â‰¥64rem, main 896; Today 640) y axe a 1280/1920. |
+| `responsive.e2e.ts` | **R1.1**: geometría real a 320/390/768/1280/1920 sin scroll horizontal — `/app` con 3 bloques en fila a ≥64rem y apilados en móvil/768; `/account` 2 columnas (datos + sign out \| metas) a ≥64rem y 1 columna en móvil/768; perfil 2 columnas (perfil \| autoevaluación) a ≥64rem; vocab con columna de lectura ~40rem (nunca 416 px); contenido > 700 px a 1280/1920 y columna ~40rem a 768; SignIn sigue estrecho (~416 px) a propósito; axe a 1280 y 1920 en `/app`, Account, perfil y vocab. **#233**: sigue verde sin cambios (su `/app` es el hub con bloque 1 incompleto, sin sidebar; Account con metas, perfil y SignIn mantienen sus medidas; el escritorio con sidebar/rail se cubre en `h233-color-sidebar.e2e.ts`). |
+| `placement.e2e.ts` | **H-104**: `/app` (3 bloques con duración, "There is no pass or fail", progressbar 0/3), `GET /api/v1/placement/session` (learner nuevo 200, anónimo 401, tutor 403 `forbidden_role`), Pause → `/app` → "Continue block 1" retoma el ítem pendiente, y `/app` tras H-106 con bloque 1 en curso y CTA "Continue block 1" → `/app/placement/stage1` (sin "stage 1 (coming next)"). **H-105**: perfil solo con teclado (minutos 3 y 90 → "Choose between 5 and 60 minutes a day", 10 descriptores, interés, sin nivel/banda/pass/fail), y Account → Goals and preferences (minutos + fecha de examen se guardan, "Your goals are saved.", perfil prefijado). **H-106**: 80 palabras y 20 phrasal verbs leídos de `content/placement/*.yaml` en runtime; 6 pseudopalabras marcadas → "Low reliability" y rango ±30 %; 9/10 y 4/10 en PHaVE → "Band 2"; verifica en BD 13 `learner_items` `recognized` con `origin=placement` y ambas tarjetas, y `placement_sessions` en curso con el resultado; axe/320 en words, phrases y result. |
+| `stage1.e2e.ts` | **H-107** (CU-02d, RN-44): 12 preguntas de enrutamiento; 8/12 → etapa 2 `hard` y 7/12 → `easy` (persistido en `placement_sessions.stage2_route` y `result.stage1`; API `nextStep:'result'`, `steps.stage1:'done'`, `blocks[0].stage2Route`); retoma en la pregunta 7 con las 6 respuestas anteriores guardadas tras Pause → `/app` → "Continue block 1" y tras recargar; respuesta abierta de Part 4 aceptada con mayúsculas y doble espacio, fuera de lista/parcial incorrecta (sin corrección parcial); secciones por marcas (Reading 9, UoE 8 → 8/12 = R 9/9 y UoE 3/8; 7/12 = R 9/9 y UoE 1/8); primera pregunta solo con teclado (radios con flechas + Tab + Enter); sin `acceptedAnswers`/`answer_text`/`answerIndex`/`explanation` ni aceptadas visibles en el DOM; axe y reflow 320/390/768/1280/1920 (main 640). |
+| `phase2.e2e.ts` | **Phase 2 · #190 + #191/#192**: un flujo real completo — learner A (perfil → 80 palabras → 20 phrasal verbs comprobando en cada ítem que `.vocab__verb` muestra `Phrasal verb: {display_verb ?? verb}` del YAML v1.1.0, con los 4 verbos de 3 palabras → etapa 1 → result → Today con una tarea Done) y learner B (perfil + 1 palabra). Simula una sesión H-106 "antigua" (resultado persistido con banda 1/0 reconocidas y tarjetas degradadas): recargar `vocab`/`/app`/API **no recalcula ni re-siembra**. En `/account`: sección reset visible con flag on, `#reset-trigger` → confirmación inline (`#reset-confirm`, foco en "Yes, reset my progress"; Cancel y Escape cierran y devuelven el foco; no borran), confirmación → 303 `/account?reset=1`, Alert "Your test progress has been reset. Your account is unchanged.", enlace a `/app`, metas fuera, reset sigue disponible, cuenta/sesión siguen. En BD: las 8 tablas del learner A a 0 (incluye un ajuste de plan sembrado como fixture), B intacto y con sesión viva, identidad/invitación/sesión/tokens y `content.*` intactos, una fila `audit_log` `learner.progress_reset` con actor=subject=A, `details = {source:'account', counts:{8 claves planas}, total}` y sin email/nombre; `/app` vuelve a "Find your starting point" (Start block 1, 0/3) y se repite perfil→80+20 (encabezados `displayVerb` de nuevo)→etapa 1→result con datos recreados (13 reconocidas, 5 estimaciones, 7 observaciones, 2 snapshots, banda 2) y un solo reset auditado. Flag off de la acción y CLI se cubren en integración/CLI (`ALLOW_LEARNER_RESET` sin el flag no pinta sección ni permite reset; `pnpm learner:reset` con `--yes`/prompt/códigos). |
+| `session.e2e.ts` | **H-203/H-204**: learner con bloque 1 completo llega a Today (plan provisional + aviso "Blocks 2 and 3 are still to come…", `section.today__session[data-session-state]` con Review/Block/Close y CTA "Start today's session" → `/app/practice`, tareas guiadas H-108 intactas). Se preparan en BD sus 13 ítems reconocidos de H-106 para que la sesión incluya las 4 actividades —Fill in the Blanks (reconocida→productiva), Drag the Words y Multiple Choice (noticed, los dos primeros turnos por su menor retrievability y con actividades distintas: el `previous` de la sesión evita repetir Drag) y Write it from the definition (produced_free)— y un ítem que sube hoy (recognized con avance de ayer → produced_cued). En `/app/practice` cada turno se resuelve por `data-card-id`/C-08 en runtime, se responde con los controles reales (controles ≥44×44, sin claves/feedback antes de enviar, axe y sin scroll a 320/390/768/1280/1920), se comprueba estado→actividad e intercalado Drag/MC, Pause → `/app/today` ("Continue today's session") y recarga retoman el mismo `activityId`, y en BD `learner.attempts`/`review_logs` 1:1 con `map-v1`/`fsrs-params-v1`/`6.0.1`, `grade = mapAttemptToGrade(latencia real)`, `family/track/examPart` por actividad, FSRS antes/después y un solo `state_before≠state_after`. **RN-03**: se retrocede `planning.practice_sessions.started_at` a T+1 min (T=20, tope 24) y al recargar aparece `.practice__cap` ("You've reached your target time…", "Finish today's session") → cierre: "You moved up 1 chunk", `.moved-up` "Recognized → Produced with a cue", "One chunk for tomorrow" obligatorio (error role=alert sin elegir), Finish → `/app/today` con "Today's session is complete." y sin CTA de sesión; `one_chunk_item_id` y `closed_at` guardados; lo pendiente no cambia estados; una tarea guiada H-108 sigue funcionando (Done + reflexión). |
+| `first-encounter.e2e.ts` | **H-207** (CU-31, FirstEncounter): learner con bloque 1 completo al que se le dejan los 13 repasos no vencidos y se le siembran **5 `captured`** de fichas C-08 con **metáfora** (las idiomáticas/abstractas; C-08 no trae `learnability`). Al abrir `/app/practice` la cola sirve **4 FirstEncounter** (RN-01: el 5.º queda fuera). En la ficha: forma, definición, `usage_pct`, contexto, partners, otro registro y **metáfora visible en la pantalla principal**; `unreviewed` → "AI-generated card"; R1 sin audio/imagen/IPA/More; **sin claves/aceptadas en DOM/inputs** (solo los hidden acordados; `#encounter-reveal*` no existe antes de 2 fallos; `acceptedLemmas` solo viaja en hidratación). Now you: vacío no consume intento; 1.er fallo "Not quite" + "Attempt 2 of 2" conservando lo tecleado; 2.º fallo → `#encounter-reveal` con la respuesta y "Type it once to finish."; copia mala no consume; copia exacta con puntuación + frase propia; acierto al 1.er intento. **Report**: `#encounter-report` → confirm (`role=group`, foco en Cancel, Escape/Cancel devuelven foco), "Report card" → `content.encounter_cards.status='reported'` e `image_status='reported'`, auditoría `content.encounter_reported` (`actor_id`=aprendiz, `subject_type='content_card'`, `subject_id`=senseId, `details={learner_id,sense_id,card_id}`, sin PII/email) y **no vuelve a salir**: la 3.ª ficha se reporta y entra la 5.ª como sustituto (sigue 4/día). Al completar los 4: cierre sin movedUp ni one chunk (no hubo repasos), Finish directo → Today "Today's session is complete." con H-108 intacto. BD: 4 Attempt `first_encounter` (`production`/`productive`/`RUE1`, 0 ReviewLogs), 4 ítems `noticed` con receptiva y sin productiva, 1 `captured` reportado, 13 repasos intactos; `nowYouAttempts`/`copied`/`personalSentence` guardados. Reflow 320–1920, axe 390/1280/1920 y en el cierre. |
+| `repertoire.e2e.ts` | **H-206** (CU-19, pantalla `Progress`, sección Repertoire): learner con bloque 1 completo llega a Today y ve el enlace "View your repertoire" (`href="/app/progress"`) y "View your starting point" en `#today-rail #today-links` (no en `.today__main`), y las tareas guiadas H-108 en la columna main; se siembran en BD 3 ítems `noticed` + 2 `recognized` (sentidos PHaVE reales) y `/app/progress` muestra `h1` "Progress", `h2` "Repertoire", las 6 filas `li.progress__row[data-state][data-count]` en orden fijo con "3 Noticed" y "2 Recognized" (y "0 …" en el resto), `data-count` y texto exacto "N {estado}", sin mostrar lemas/ids de ítems; estado vacío (`data-empty="true"` con "Nothing in your repertoire yet" y "Items you practise will appear here by stage.") tras borrar sus ítems; sin "pass"/"fail" en el copy; reflow 320–1920 (dashboard 1056 con sidebar a ≥64rem; columna ~40rem a 768) y axe a 390/1280/1920. Autorización: anónimo → `/sign-in`; aprendiz nuevo sin perfil/plan → `/app/progress` vacío (no exige bloque 1); tutor y admin → **403**. |
+| `admin-reported.e2e.ts` | **H-207 bis**: `/admin` lista las fichas C-08 `reported` como resúmenes seguros. **Solo admin**: anónimo → `/sign-in`; learner/tutor → 403 sin sección; admin → 200. Vacío: `section.admin__reported[aria-labelledby="reported-title"]`, `#reported-title` "Reported cards", intro, `p.admin__reported-empty[data-empty="true"]` "No reported cards." y **sin** `ul.admin__reported-list`; consola admin existente (h1 "Admin", "Signed in as", Sign out, enlace a `/account`) intacta. Con una ficha marcada `reported` en `content.encounter_cards` (seed/restore con `helpers/admin-reported-db.ts`): un `li.admin__reported-item[data-card-id][data-sense-id]` con form, meta `PHV-xxx-y · Band N`, definición y estado "Reported"; **sin** `now_you` (frase), `acceptedLemmas`, respuestas, ejemplo, metáfora ni partners en DOM/HTML hidratado ni en el texto visible; solo aparece la reportada (no las 288 unreviewed). Reflow 320–1920 y axe 390/1280/1920 (vacío y con ficha). El spec deja el catálogo sin reportadas al empezar y restaura su ficha al terminar (la auditoría append-only de reportes no se toca). |
+| `reminder.e2e.ts` | **H-208** (N-L1, notificaciones.md §2/§3.1/§5/§6/§8): `/account` muestra `section#account-reminder` (solo learner con perfil; tutor/admin sin sección; anónimo → `/sign-in`) con hora del recordatorio, horas de silencio y push. Guardado (`?/reminder` → `/account?reminder=1` + `#reminder-saved`), persistencia sin query y error `invalid_quiet` con `#reminder-error` y valores conservados. **Permiso de notificaciones solo al pulsar "Remind me"**: con `addInitScript` se instrumentan `Notification.requestPermission`, `serviceWorker.register` y `PushManager.subscribe/unsubscribe` y se cuentan llamadas (0 al cargar, al guardar y al abrir/cerrar reset; 1 al pulsar "Remind me" → `/account?push=on`, `data-push-state="on"`, suscripción en BD; `Turn off reminders` → `unsubscribe` + `?/push` off → estado off y BD limpia; bloqueado/iOS/unsupported con su ayuda y sin botón ni permiso). Today: scan N-L1 real con reloj inyectado (`tsx src/worker.ts --once --now <ISO>`, sin pg-boss) → `section#today-reminder[data-notice-id]` entre la sesión y las tareas guiadas, título/cuerpo leídos de `content/notifications/n-l1-reminder.yaml` (sin `streak/missed/lost`), "Mark as read" → `read_at` en BD y aviso fuera; con Today `done` el aviso se suprime aunque la fila siga sin leer; reset #190 borra preferencias, suscripciones y notificaciones, conserva cuenta/sesión y audita los conteos (8 claves base + `practice_sessions` + `notifications`/`notification_preferences`/`push_subscriptions`, sin PII). Reflow 320–1920 y axe 390/1280/1920. |
+| `pwa.e2e.ts` | **H-205 PR1** (PWA/SW/shell offline/NetworkOnly/no-store; `pwa-seguridad` §2/§5/§6): `helpers/pwa.ts` crea un fixture temporal `static/content/qa-cache-probe.txt` (se borra en `afterAll`; no se commitea) para probar CacheFirst `/content/**` y lee cachés/mensajes del SW real. **SW global**: `/sw.js` scope `/`, `GET_VERSION` (`dev`, `c1app-precache-dev`), `GET_CACHE_NAMES`, precache con `/offline-shell` + manifest + iconos, limpieza de un `c1app-precache-old` sembrado antes de instalar (se conserva `c1app-content-v1`), handlers push H-208 + `SKIP_WAITING` en el SW servido y `PushManager`; ninguna caché guarda `/api` ni HTML. **Manifest/head**: `link[rel=manifest]` → `/manifest.webmanifest`, `theme-color #0f6e6e`, apple-touch-icon/icon, manifest 200 (`start_url /app/today`, `standalone`, 3 iconos) e iconos PNG 200. **No-store/CSP**: `/`, `/sign-in`, `/app`, `/account`, `/api/*`, `/auth/signin` (303), `/tutor` (404), `/app/today` autenticada 200, 401 de API y 303 de `/app/today` sin perfil con `no-store`; CSP con nonce distinto por respuesta, `frame-ancestors 'none'`, `form-action 'self'`; `/offline-shell`, assets, manifest e iconos sin no-store; `/sw.js` `no-cache`. **Dev caveats** (documentados; producción los cubre Caddy + smoke): el 303 de `/app`, `/account`, `/admin` sin sesión y `/auth/signin` conservan `Set-Cookie` de Auth.js y no llevan `no-store`; el 403 de `/admin` para learner (guard con `error()`) tampoco lo lleva en dev. **Offline** (`context.setOffline`): `/app/today` → shell `/offline-shell` SSR (h1 "You're offline", copy, `#offline-retry` → `/`, URL original, sin `#network-status` en dev), `/admin`/`/tutor`/`/auth/signin` → shell; `/api/**` no responde datos ni está en caché; POST no se sirve de caché; `/content/**` e iconos salen de caché (tope 300 con 301 dummy + TTL 30 días con entrada caducada); ninguna navegación HTML en caché; online se recupera. **Today**: aviso iOS `#ios-install-notice` una vez (marca `c1app:ios-install-notice:v1`), no en `/account` ni standalone (`matchMedia` simulado), `#network-status` offline/online (~4 s), Today intacto (tareas H-108, sesión, enlaces H-206/H-207, recordatorio H-208), axe 390/1280/1920 y 320–1920. **Update** con SW falso (`controller`+`waiting`): `#pwa-update` + `#pwa-update-restart` visibles, ocultos en `/app/practice`, Restart → `SKIP_WAITING` + `controllerchange` + **una** recarga; primera instalación (`waiting` sin `controller`) sin banner ni recarga. El update real v1→v2 con build está verificado por infra en `docs/runbooks/pwa.md` §4. |
+| `h209-security.e2e.ts` | **H-209** (seguridad: "Sign out everywhere" + CSP/inyección; `pwa-seguridad` §5/§7, `cuentas`): `helpers/security-db.ts` lee `identity.sessions` y `public.audit_log` y escribe `display_name` del learner e2e. **Sign out everywhere (learner, 2 contextos/dispositivos)**: `section#security[data-security="true"]` con `#security-title` "Security", `#security-intro`, `#signout-all-trigger` "Sign out everywhere" (`aria-describedby`), `form.account__signout` "Sign out" normal intacto; el trigger abre `#signout-all-confirm[role="group"]` con título/texto/CTA "Yes, sign out everywhere"/"Cancel", **foco en `#signout-all-submit`**, sin revocar (`identity.sessions` = 2, sin auditoría); Escape y Cancel cierran y devuelven foco al trigger; axe 390/1280/1920 y 320–1920 con la confirmación abierta; confirmar → 303 `/sign-in`, `identity.sessions` = 0, `identity.sessions_revoked` **1** fila `{count:2, reason:'sign_out_all'}` y `identity.session_revoked` **2**, `details` sin email/PII y actor = subject; el dispositivo B acaba en `/sign-in` (`/account` y `/app`) y su cookie vieja en `/api/v1/notifications` → 401 `application/problem+json` `session_revoked`. **Roles**: tutor y admin ven Security y confirman (count 1); anónimo `/account` → `/sign-in` sin sección; el sign out normal no usa `sessions_revoked` y revoca solo su sesión. **Inyección/CSP**: `display_name` = `<script>window.__xss=1</script><img src=x onerror="window.__xss=2">` se pinta **literal** en `/app` `p.start__welcome` ("Welcome, …"), `window.__xss` sigue `undefined`, sin `img[src="x"]`/`[onerror]`/`<script>`/`<img>` en el HTML del saludo; `/account` tampoco ejecuta ni inyecta; CSP de `/app` y `/account` con `script-src 'self' 'nonce-…'`, `default-src 'self'` y `frame-ancestors 'none'`, scripts con `nonce`; reflow de `/app` con el nombre largo 320–1920. |
+| `h205-sync-api.e2e.ts` | **H-205 PR2** (sync offline; `sync.md` §3.2–3.4/§4/§6/§8, `pwa-seguridad` §1–§2): API REAL contra `pnpm dev` con cookie de Auth.js y aprendiz e2e (`completeBlock1ToToday`), sin duplicar los tests de dominio/servicio/HTTP-con-dobles de auth. **Auth/errores**: sin cookie o cookie inventada → 401 `application/problem+json` `session_expired` (push y pull) + `no-store`; sesión borrada sin auditoría con cookie válida → `session_expired`; cookie capturada antes de `Sign out` (audita `identity.session_revoked`) → `session_revoked`; tutor/admin → 403 `forbidden_role`; 415 `unsupported_media_type`, JSON roto → 400 `invalid_batch`, `Origin` cruzado → 403 `invalid_origin`, 201 mutaciones → 400 `batch_too_large`, cursor `abc`/`-1`/`1.5` → 400 `invalid_cursor`; lote vacío 200 + pull vacío (`contentVersion` = release actual). **12 intentos offline** (4 FE + 4 reconocimientos sobre esos + 4 en ítems placement): 3 lotes accepted en orden, 12 intentos en BD y en pull una vez/en orden, estado del pull = `learner_items` de BD; reintento exacto → `duplicate` sin duplicar; mismo intento con otra mutación → `duplicate`, con otro ítem → `attempt_conflict`; rechazos `unsupported_type`/`invalid_payload`/`item_not_found`/`invalid_transition`/envelope sin uuid → `mutation_id:''` sin intentos, `processed_mutations` ni marcar la mutación; `clock_skew` +10 min → `clockSkew:true` con `occurredAt ≈ receivedAt`, +4 min → `false`; pull con `plans` (serverSeq), `estimates`, `contentVersion`; **aislamiento**: B no ve a A, no puede escribir en ítem de A (`item_not_found`) y reutilizar `mutation_id` de A → `mutation_conflict`. **Recálculo**: `helpers/sync-db.ts` backdatea 4 días el ítem; A recibe martes y luego lunes → el ítem sale en el pull incremental con `serverSeq` > cursor, 2 intentos ordenados, 2 `review_logs` (regenerados, no 3) y estado = BD; B (control) recibe lunes→martes y acaba con el mismo `masteryState`/`advanceDays`/`consecutiveAgain`/FSRS (sin `cardId`). **60 intentos en 3 días** (20/día) → una vez y en orden, 60 `review_logs`, reintento día 2 → 20 `duplicate`; **retención**: push poda `processed_mutations` >30 días. **Paginación**: 501 intentos directos en BD → primera página 500 filas, `hasMore`, cursor exclusivo, páginas siguientes ≤500, 501 intentos y todos los ítems sin duplicar, página final vacía. |
+| `h205-sync-client.e2e.ts` | **H-205 PR2 · cliente** (Dexie/outbox/sync): importa los módulos cliente reales en dev (`/src/lib/client/db.ts`, `/src/lib/client/sync.ts`; Vite sirve TS) y usa `enqueueSyncMutation`/`requestSync`/`syncStatus` con IndexedDB y API reales. **Dexie por usuario**: A (`c1app-<A>`) encola y sincroniza (el intento llega al servidor, outbox vacía, `#account-sync[data-sync-state="synced"]`, `Everything is synced.`); offline el pendiente queda en la outbox y al volver la red se sube; B (otra cuenta) no ve outbox/rechazados/ítems de A y su base `c1app-<B>` convive con la de A; A vuelve, conserva su caché y sube lo suyo sin mezclar lo de B. **401**: `session_expired` (interceptando el push con `application/problem+json`) conserva la cola y la caché, `data-sync-state="expired"` y su copy; al quitar el 401 se sube; `session_revoked` borra `c1app-<id>`, anota `lost` en `c1app-meta`, redirige a `/sign-in` sin subir la pendiente y, al re-entrar, `#sync-lost` ("Some answers weren't sent", "1 answer couldn't be sent.") con `#sync-lost-dismiss` "Got it" que lo descarta y persiste la ausencia tras recargar. **Rechazado**: un `first_encounter.completed` sobre un ítem no `captured` sale de la outbox, no crea intento, queda en Dexie y en `#sync-rejected` ("Answers not sent") con tipo legible, fecha, texto del estudiante y motivo legible sin códigos internos; persiste al recargar; offline/online en `#sync-status`; axe 390/1280/1920 y sin scroll 320–1920 en Account con `#sync-lost`/`#sync-rejected`. |
+| `h205-offline.e2e.ts` | **H-205 PR3 · offline real (build-only; se salta sin `E2E_OFFLINE_BUILD=1`)** (`pwa-seguridad` §3–§4/§7, `sync.md` §5–§7, `srs.md` §4.4): `helpers/offline-browser.ts` inspecciona IndexedDB/CacheStorage **sin importar módulos** (build no sirve `/src`): base `c1app-<id>` (outbox, `learnerItems`, `rejected`, …) y `c1app-meta` (`user:<id>` con `lastValidatedAt`/`offlineUntil`, `lastUser`, `pendingRevoke:<id>`, `lost:<id>`); `helpers/offline-db.ts` prepara la BD (`makeOnlyReviewsDue`, `makePendingProductionItem`). **Seed**: login real → `/app/today` online (espera `html[data-offline-bundle]` y la respuesta de `/api/v1/sync/offline-session`) → reload hasta `navigator.serviceWorker.controller` → `context.setOffline(true)`. **Test 1 (sync offline→online)**: Today local (`#offline-today`, `#offline-session-card[data-session-state]`, `#offline-start-session`), práctica offline (`#offline-practice`): Drag determinista con el helper de H-204 (`#practice-answer`/`.activity__options`/`#practice-feedback`) + `write_definition` **pending** ("Saved for checking", "This answer is saved on this device. It will be checked when you're back online.", `attempt.recorded.result=null`, **FSRS local intacto**) + 1 FirstEncounter (`first_encounter.completed`; sin `#encounter-report`); cierre (`#session-close-title`, `.session-close__pending` "One answer is still being checked…", Finish → `/app/today`, `data-session-state="done"`, `#offline-pending` "1 answer is waiting to be checked."); outbox incluye `session.completed` con `started_at`/`ended_at`; al volver online: `POST /api/v1/sync/push` sin rechazos + `pull` → pending evaluada fake (`pendingEvaluation:false`, `good`, `correct:true`, `evaluation.evaluator='fake'`), mismo id de intento, `review_logs` 3 (2 `cued_recall` D1/D2 + production), `producedAfter.masteryState='produced_cued'`, `advance_days` incluye hoy (día Bogotá), `planning.practice_sessions` de hoy creada/cerrada (`closed_at`/`review_finished_at`), 4+FE intentos, outbox/rejected vacíos, Dexie = servidor (estado y FSRS `stability/difficulty/reps/lapses`). **Test 2 (7/3 días)**: mutando `c1app-meta` (offline): `lastValidatedAt=now-4d`/`offlineUntil=now+3d` → `#offline-backup-notice` "Connect to back up your progress."; `offlineUntil=now-1d` → `#offline-expired` "Connect to keep practising.", `data-session-state="expired"`, **sin CTA**; `/app/practice` → `#offline-practice-blocked` y sin actividades; Progress (`#offline-progress`, filas `data-state`/`data-count`) y Account (`#offline-account`, `#account-sync`) siguen locales; `/offline-shell` directo y `/admin` → shell genérico `#offline-shell` ("This area needs a connection."); `/app` offline con sesión expirada no sirve HTML del servidor; axe 390/1280 y sin scroll 320–1920. **Test 3 (cierre offline con 1 pendiente)**: producción pending Check → "Saved for checking" → Pause → Today `#offline-pending` "1 answer is waiting to be checked."; Account: `#offline-signout-open` → `#offline-signout-dialog` "Sign out?", `#offline-stay` enfocado, "You have 1 unsynced answer on this device." / "Sign out and delete 1 unsynced answer" (texto exacto); **Stay** cierra y conserva base/outbox; **Cancel** del paso DELETE vuelve atrás; DELETE exacto (minúsculas → disabled; mayúsculas → enabled); confirmar → `pendingRevoke:<id>` en `c1app-meta`, `c1app-<id>`/`user:`/`lastUser`/`lost:` borrados, sin claves de caché con el userId, `BroadcastChannel('c1app-auth')` → **2.ª pestaña** en `/account` va a `/sign-in` (shell genérico offline), online: `/sign-in` procesa `pendingRevoke` (`POST /account?/signout`), `pendingRevoke` limpio, 0 sesiones, **cookie vieja** `/api/v1/me` → 401 `session_revoked`. **No hay audio offline** (el SW solo cachea `/content/**` visitado; no se precachea audio) y **FE offline solo de `captured` existentes** (abrir Practice online antes; el bundle es **read-only**: no crea sesión ni siembra). |
+| `h210-audio.e2e.ts` | **H-210** (audio C-08; `content`/`practice`): `helpers/audio-cli.ts` levanta un **TTS HTTP falso** local (`AZURE_SPEECH_ENDPOINT`, claves fake, `AI_MODE=real`; sin Azure real ni claves de Pablo) y ejecuta el **CLI real** `pnpm content:audio --only <cardId> --force` de forma asíncrona (el TTS falso vive en el proceso del test); el MP3 cae en `.data/content-audio/phave/{cardId}.mp3` del worktree, que es lo que lee la app. Fixture H-207 (1 ficha con metáfora `captured`, repasos no vencidos): **sin audio** `#encounter-audio` no existe y `GET /media/phave/{id}.mp3` → 404; tras el CLI (`audio_key=phave/{id}.mp3`, MP3 con cabecera `ID3`, manifest) y recargar práctica, `article.first-encounter[data-card-id]` muestra `#encounter-audio` (`aria-label` "Play pronunciation"), al pulsarlo pide `/media/phave/{id}.mp3` → 200 `audio/mpeg`; `GET /media/...` directo 200 `audio/mpeg`, `cache-control: public, max-age=86400`, bytes del MP3; bloqueados 404/400 `/media/other/…`, `PHV-999-99`, extensión `.webp`, traversal `..%2F..%2Fpackage.json`, `/media/package.json`; axe 390/1280/1920 y sin scroll 320–1920 con el botón; al quitar `audio_key` y el archivo, el botón desaparece y `/media` vuelve a 404. Limpieza: `audio_key` a null, `.data/content-audio` se borra si no existía, cuentas e2e; `c1` queda con 288 fichas sin audio ni reportes. El CLI sin clave/`AI_MODE=fake`, idempotencia, `--force`, `reported` y reimport se cubren además en `tests/integration/r1/h210-audio-cli.test.ts` (CLI real sobre `c1_test`, storage temporal, TTS falso). |
+| `h233-color-sidebar.e2e.ts` | **H-233 · color y escritorio** (design-system v0.3 §2.1/§4.1/§4.4, `DesktopLearner.dc.html`; card #233, task-83; 4 tests, ~3 min; `H233_SCREENSHOT_DIR` guarda capturas). **A aprendiz**: `/app` con bloque 1 incompleto → focus sin `#learner-sidebar` ni barra inferior, `main#main-content` 1152, axe/scroll 320–1920; Profile (`Start block 1`) con `#learner-sidebar` 224, `#sidebar-today` `aria-current="page"`, Back H-108 y main 896; bloque 1 completo → `/app` con sidebar 224 (Today, Read, Practice, Progress; **sin Write**; Account abajo; `#sidebar-read` activo; `href` de Read `/app#reading-now`), `main#main-content` 1056 y topbar oculta; Enter en `#sidebar-today` → `/app/today`; **Today**: `#today-rail` 320 (`aria-label="This week and quick links"`, `#today-week-title`, `#today-rail-reminder-title`, `#today-links` con “View your repertoire” `/app/progress`, “View your starting point” `/app/placement/result` y “Manage in Account”; esos enlaces no están en `.today__main`, que mide 640), `main` 1056, rail sticky a 1280, debajo de main a 1024 (main 800), 768 → columna 640 y rail debajo, 1920 y 390; **Progress**: 5 `li.skill-card[data-skill="reading|use_of_english|writing|listening|speaking"]` en fila, `#progress-estimates[data-readonly="true"]` sin inputs, `#knowledge-map[data-state="insufficient"]` + `#map-empty` “Not enough evidence yet” (sin SVG/nodos/barras), `.progress__repertoire` a la derecha; **Result** (`/app/placement/result`): `#sidebar-today` activo (placement*), `ul.skills > li.skill` 5, `.plan-card` 640 + `.result__tiles` 320 + `.result__actions` a la derecha, Back H-108; **Account**: `#learner-sidebar-account` activo, `main` 1024, `.account` ≤960, topbar oculta ≥64 y visible en 390; 390: `#learner-sidebar` fuera del DOM (count 0) y sin `nav.shell__bottom`; axe 390/1024/1280/1920 y sin scroll 320–1920. **B admin/Sign in**: `#admin-sidebar` 256 con `#admin-sidebar-brand`, `#admin-sidebar-overview` (aria-current), `#admin-sidebar-reported` → `/admin#reported-title`, `#admin-sidebar-account` → `/account`; `#reported-title`, `p.admin__signed-in`; main 1024 a 1280 y 1088 a 1920; topbar oculta; Account de admin y tutor sin `#admin-sidebar`/`#learner-sidebar`; SignIn: `aside.shell__band` `rgb(0,96,196)` con “C1 Advanced”, 640 a 1280, `main` 416 a 1280/1920; 390 → banda 390×~112 y main 390; topbar `toBeHidden()` (existe en el DOM). **C bloque 1**: Profile con sidebar; `#activity-panel` en vocab y stage1 (`role="region"`, `aria-label="Activity details"`, `#activity-panel-title`, `#activity-panel-exam`, `#activity-panel-progress` “Question X of Y”, `#activity-panel-instructions`; en stage1 sin `#activity-panel-time`; **0 botones/inputs/enlaces y sin texto de respuesta/pista/clave**), `aside.shell__rail` 320 a la derecha de `main` 640 y encima en 390; H-106 “Your starting point” en `/app/placement/vocab` (focus, sin sidebar/rail/panel); stage1 “Question 1 of 12”; Result H-108 con sidebar, skills, plan 640/tiles 320, Back y “Start my plan” → Today. **D práctica**: Today → `/app/practice` sin sidebar, `#practice-instruction` (el h1 activo es la instrucción, no “Practice”), panel y rail (1280 derecha; 390 encima). |
+| `h303-triage.e2e.ts` | **H-303 · R2** (triage determinista, propuesta de chunk, acepción y contextos; `primer-encuentro` §4, docs-v0.8.47; CU-30/30a/30b, RN-14/15/17; card #207; decisiones task-84; `helpers/triage-db.ts` lee `content.captures` (triage*), `learner.contexts`, `learner.learner_items`, `content.lexical_items`/`lexical_senses` runtime y siembra estimaciones/RN-14; 3 tests, ~3 min; `H303_SCREENSHOT_DIR` guarda capturas). **A**: pasaje sintético con un verbo PHaVE multi-acepción (runtime, ≥2 sentidos) + marco C-07 multi-palabra + `reluctant`/`curious`/`hesitated`/`glanced`; reglas: R4 con Reading ≥180 (`high_value`/`less_common`, “Less common. Worth it at C1.”), R4 con Reading 170 y sin estimaciones (`low_frequency`/`less_common`), R6 con palabra real Zipf <2,5 (`low_frequency`/`rare_word`, “Rare word. Keep it as a gloss?”), R5 desconocida (`book_only`/`book_specific`, “Looks specific to this book.”), R2 multi-palabra frecuente `quiet practice` (`high_value`/`useful_chunk`, “Useful chunk.”), R1 chunk PHaVE (`high_value`/`core_list`); `triage_suggested`/`triage_reason`/`triage_rules_version='triage-v1'`, `aria-pressed` solo en el final, opciones sin marcar al sugerir; **fake ChunkProposer** (`AI_MODE=fake`): multi-palabra 2–8 → propone la selección; palabra suelta dentro de chunk PHaVE/C-07 → propone el chunk; `.reader-chunk-accept`/`.reader-chunk-reject` con `data-chunk-accepted`/`data-proposed-chunk`; rechazar no recalcula (single `give` → `common_exam`; multi frecuente → R2) y aceptar actualiza `selection` y re-triagea (single `give` + `give up` → R1 `core_list`), sin auto-confirmar; **PHaVE multi-acepción**: selector `role=group` con opciones solo definición y ninguna `aria-pressed="true"`, elegir `senseId` → ítem `captured` (nunca noticed) `origin='capture'` + `capture_id` + contexto `book` (texto = frase, `source=captureId`); segunda captura del chunk → mismo ítem, contexto añadido, `capture_id` intacto; **no-PHaVE** `reluctant` confirmada → `lexical_items` runtime (`origin='capture'`, `kind='word'`, `pos='a'`, `lemma='reluctant'`) + sense con glosa, ítem+contexto; re-triage a `book_only` prístino borra ítem/contexto, limpia `learner_item_id`/`sense_id`, conserva la acepción runtime; re-alta high recrea ítem/contexto y reutiliza la acepción (1 lexical/1 sense); **C-07** tap de chunk → R2 `useful_chunk`; confirmar high queda `triaged` sin ítem/contexto (`learnerItemId`/`senseId` null; pendiente H-305) y cuenta RN-14; privacidad (`sentence`/contexto fuera de URL/`__data.json`/lista/audit); axe 390/1280 y scroll 320–1920. **B (RN-14)**: 14 capturas confirmadas high sembradas; `hesitated` sugerida high (no cuenta ni avisa) → confirmar = 15.ª (sin aviso); `glanced` sugerida high (no avisa) → confirmar = 16.ª → `.reader-overload[role="status"]` no bloqueante (“more than 15 high-value captures”); bajar `glanced` a `book_only` → 15, aviso desaparece, ítem/contexto prístinos borrados, acepción `glance` runtime conservada; re-alta high → 16, aviso visible, ítem/contexto recreados; `chapterHighValueCount`. **C (offline/A-B/contextos)**: captura offline de `curious` → `pending` sin triage; volver online → `triaged` + sugerencia, `triageFinal` null, sin ítem/contexto; confirmar offline encola `capture.updated` (BD sin aplicar) y al volver online → `resolved` + ítem `captured` + contexto `book`; segunda captura con frase de 40 palabras (439 chars) → reutiliza ítem/acepción y `contexts.text` ≤400 cortado en límite de palabra (prefijo de la frase, sin elipsis); `pull.contexts` del dueño con `{id,learnerItemId,kind,text,source,createdAt,serverSeq}` (sin `sentence`), 2 contextos; B sin marcadores/contextos, Reader ajeno 404; admin/tutor sin marcadores; `audit_log` sin frase/contexto; Reader `__data.json` sin claves `sentence`/`captures`/`contexts`, `/app/__data.json` sin pasaje/frases; axe 390/1280/1920 y scroll 320–1920. Claves BD: `triage-v1`, `overloadHighValuePerChapter=15`, `0014` (`triage_reason`, `lexical_items.origin`), `0015` (`contexts`, `learner_items.capture_id`); limpieza en `afterAll` de `lexical_items`/`lexical_senses` runtime (`origin='capture'`) tras `cleanupE2eAccounts` (contexts/ítems/capturas por cascada). |
+| `h305-frames.e2e.ts` | **H-305 · R2** (marcos/estructuras C-07 al repaso; `funciones-estructuras.md` §1–8, docs-v0.8.48, CU-45, RN-93/94/95/RN-01, card #209; `helpers/h305-db.ts`; 4 tests, ~3 min). **A**: pasaje sintético con `example` de 4 marcos de ola 1 (runtime `frames.yaml`): terminar capítulo → `#reader-spot-it[data-chapter-finished="true"]` con `li.spot-it__item[data-frame-id][data-function][data-wave][data-noticed]`, frase + `mark.spot-it__match` (offsets), `Spot it: {functionLabel}`, `New tomorrow`/`Joins your review as new tomorrow.`, foco en `#reader-spot-it-title`, `#reader-finish-status`; ítems `noticed` (`origin='core'`, `productive_fsrs=null`, sin `produced_*`), contextos `book` (`source=chapterId`, frase ≤400), snapshot `chapter_finishes`, idempotencia (recarga/2.º POST), Reading now `li.reading-chapter[data-finished="true"]` + badge `Finished`, privacidad (dueño: `chapterFinished`/`spotIt` con `phrase`; sin `"sentence":`; `/app`/B/audit sin marcadores), axe/scroll 320–1920. **B**: capítulo sin marcos → vacío honesto `#reader-spot-it-empty[data-empty="true"]`; teclado; offline `#reader-finish-hint` + botón disabled; error de red → `#reader-finish-error[role="alert"]`, sin Spot falso; reintento; B/admin/tutor: Reader/finish ajenos 404/no-2xx y sin frase. **C**: catálogo importado (40 marcos = 10 funciones × 4 con 2+2 olas, `use` RN-95; 19 estructuras en grupos 1–4 con 3 `layer='cohesion'`; 13 patrones; orden grupo/seed_order); RN-93 (ola 2 detectada no noticia con ola 1 solo `noticed`; noticia con los 2 de ola 1 `produced_free`); fallback 7 días (máx 1/día; marcos por catálogo/RN-93 → estructuras por grupo/seed_order; contextos `authentic` `frame-example:<senseId>`/`structure-example:<structureId>`; el fallback de hoy no se sirve hoy); `GET /api/v1/plan/queue`. **D**: 4 `FirstEncounter` PHaVE (H-207 intacto) + 6 turnos C-07 (3 marcos + 3 estructuras; RN-01 10 = 4 PHaVE + 6 C-07; 4.ª estructura queda `noticed`): `article.activity[data-activity=frame_recognition|structure_recognition][data-item-type][data-c07-id]`, sin `data-card-id`/`cardId`, instrucción kind-specific (`Choose the frame that fits.`/`Choose the sentence that uses it.`), 4 radios/opciones, sin pistas/definición/contexto ni correcta marcada, sin C-08/PHaVE/wave/group/detect; `#practice-feedback[role=status][aria-live=polite]`: `Correct`/`Not quite`, marco `Answer:`+`Example:`+`note`/`Use:`/`Register:`, estructura `Example:`(+`Answer:` en fallo)+`name · pattern`/`commonError`/`Register:`; acierto avanza receptiva, fallo no sube ni borra/crea, intentos solo `frame_recognition`/`structure_recognition` (`track='receptive'`, `family='recognition'`), sin `produced_*`/producción C-07; cola tras sesión: 6 C-07 `unserved:false` + 4 PHaVE; axe/scroll 320–1920. |
+| `h304-captures.e2e.ts` | **H-304 · R2** (ficha de captura, FirstEncounter de captura, Now You, familia, report y RN-01; `primer-encuentro.md` §5–§6 v1.4, `docs/h304-capture-card` **`15330bc`**, CU-31, RN-01/RN-02/RN-69, card #208; `helpers/h304-cards.ts` (HTTP falso de la ficha `capture-card-v1` + runner del worker `capture-card`) y `helpers/h304-db.ts` (ficha/`first_encounter_pending`/ítems/intentos/fixtures/limpieza); **2 tests, ~3,7 min**). **A · generación/mínima/Now You/report/A-B/privacidad**: captura `high_value` runtime no-PHaVE (fixture directa equivalente al alta H-303: acepción `origin='capture'` + ítem `captured` + contexto `book`; libro/capítulo propios con título único para el validador) → `/app/practice`: 4 FirstEncounter PHaVE primero y después la captura; con consentimiento y sin ficha la carga devuelve **mínima `not_ready`** y **solo encola** (0 llamadas al LLM en la request; el HTTP falso no recibe nada) → `pnpm worker -- --capture-cards --once` con `AI_MODE=real` + `DEEPSEEK_BASE_URL` falso: **1 petición** `POST /chat/completions` con `Bearer` (key falsa) y body `model=deepseek-flash`, `temperature 0.2`, `response_format {type:json_object}`, `stream:false`, `messages` system+user; el **user JSON contiene solo** `{chunk, definition, category}` (nunca la frase del libro, el título, email, captureId, senseId ni ids) → ficha compartida `content.encounter_cards` `source='ai'`/`status='unreviewed'`/`content_version='capture-card-v1'`, `example_context` inexistente (sin frase), `ipa/usage_pct/image/audio` null, `family`/`partners`/`now_you`; recarga → `data-encounter-source=capture`, `data-card-source=ai`, `data-card-status=unreviewed`, `data-generation-state=ready`, `data-capture-id`/`data-learner-item`/`data-sense-id`, `#encounter-ai` “AI-generated card”, `#encounter-report`, `#encounter-context[data-context-kind=book]` con la frase del dueño, `#encounter-family`/`#encounter-partners`/`#encounter-other-register`, sin audio/IPA/imagen; `Now You` (2 fallos→reveal→copia) → `captured→noticed` (nunca `produced_*`), receptiva created y productiva null, **1** Attempt `first_encounter`/familia `production`, **1** contexto `book` `source=captureId` (reutilizado sin duplicar), familia de la ficha (UoE 3); idempotencia (recargar no repite FE ni duplica ítem/contexto/intento); **C (misma acepción, sin consentimiento)**: `#encounter-minimal` “Minimal card”, `data-card-source=minimal`, `data-generation-state=minimal`, `data-minimal-reason=no_consent`, sin AI/report/familia/partners/ejemplo, con su propia frase y `#now-you` con hueco; no ve la frase de A ni la ficha AI; **B (misma acepción, con consentimiento)**: ve la **ficha generada compartida** con su propia frase (`#encounter-context` = suya, nunca la de A; tampoco en HTML/`__data.json`/URL); **Report a problem** (diálogo H-207 con Escape/Cancel) → `?/report`: `status='reported'`, ítem B sigue `captured` sin intento, auditoría `content.encounter_reported` con solo ids internos (`card_id:null`, `sense_id`, `learner_id`; sin frase/email/clave), `subject=senseId`; tras reportar **B ve mínima `reported`** (sin AI/report/familia, su frase) y C ve **mínima `no_consent`** (precedencia RN-69: sin consentimiento nunca se usa la compartida; ambos “pasan a mínima”); el worker no regenera `reported` (0 peticiones); admin/tutor no ven la frase de A/B/C; **F (2 fallos del worker)**: HTTP falso inválido (`invalid-definition-always`) → **2 peticiones** (1 intento + 1 reintento; payload solo 3 campos, sin frase/título/email/ids), sin fila, recarga → mínima `not_ready`/`llm_unavailable`, sin AI/report/familia, completa con `Now You` de la frase del libro → `noticed`+receptiva+contexto (sin familia); axe/scroll 320–1920 y foco. **B · RN-01 pending**: 4 PHaVE nuevos + 10 C-07 sembrados (`seedC07Noticed`, ola 1 + estructuras) → `queue.newItems` **10**; PHaVE FEs completan normal (H-207 intacto; el pending es **solo** de captura); captura (mínima `not_ready`) al completar con `newEnteredToday=10` → `?/first-encounter` devuelve **`{pendingTomorrow:true,pendingFor:mañana}` sin redirect**; ítem **sigue `captured`**, sin FSRS/noticed, Attempt `first_encounter` registrado, fila `learner.first_encounter_pending` (`pending_for` mañana, `attempt_id`), contexto `book` existente; UI `#encounter-pending[role=status]` “Pending for tomorrow” + copy “Saved. Today's new-item limit is full, so this item joins your review tomorrow.”, `#encounter-continue`, `data-pending-tomorrow=true`, `data-pending-for=mañana`, foco, sin Now You/form; **sin cupo** (`pending_for` a ayer, C-07 siguen llenando 10) → sigue `captured`/pending, sin FSRS; **con cupo** (borrar C-07 → `newItems=4` PHaVE) → `computeAndSeedQueue` promueve **primero** a `noticed` + receptiva `good` (FSRS reps>0), productiva null, borra pending, 1 intento/contexto, no repite FirstEncounter; `queue.firstEncounters` vacío y el promovido no vuelve como FE; axe/scroll 320–1920. **Decisiones/ajustes del pase**: gateway de content importado **estáticamente** en `auth/planning.ts` (un import dinámico `@vite-ignore` fallaba en dev/SSR y dejaba el FE de captura en cierre “Well done”); `appendCaptureFirstEncounters` no omite capturas `reported` (se sirve mínima `reported`; PHaVE reportadas siguen excluidas) y no traga errores; `completeFirstEncounter` aplica pending RN-01 **solo** a `origin='capture'` (PHaVE/H-207 y C-07/H-305 intactos); `FirstEncounter` cierra el confirm de report al re-servirse como mínima (`reportOpen && canReport`/reset) y, si la acción devuelve `pendingTomorrow`, **no** recarga: estado local `#encounter-pending`/`#encounter-continue` con `data-pending-for` del valor local; precedencia `no_consent` antes de `reported` (confirmada por lead) → B=`reported`, C=`no_consent`; `helpers/stage1.ts` espera hidratación y verifica la respuesta escrita antes de Next (flake bajo carga); `helpers/encounter.ts` no se tocó (el FE de captura usa `data-sense-id`); `helpers/h304-db.ts` no lee `example_context` (no existe en `encounter_cards`). **Resultados H-304**: `h304-captures` **2/2** (A+B, 3,7 min); `--list` **73 tests / 28 archivos → CI 69+4**; `content:validate` **79**; `pnpm test`/`check` y regresiones se anotan al cerrar. **Sin `DEEPSEEK_API_KEY` real**: la generación real con `deepseek-flash` queda pendiente de la clave de Pablo; el e2e usa HTTP falso + `AI_MODE=real` en el worker (dev sigue `AI_MODE=fake`: on-demand solo encola) o `AI_MODE=fake`+`LLM_FAKE_PROFILE=fail`; la mínima no persiste y no se reporta; `Report a problem` solo en ficha compartida AI `unreviewed`; H-304 no implementa `validated`/regeneración/UI admin de reportadas/CU-41; H-411/H-504 fuera. |
+| `h410-calibration.e2e.ts` | **H-410 · R2** (LLM DeepSeek/calibración; `llm.md` §1–7, `evaluacion.md` §6, `reparto-papeles.md` §5, CU-25, card #211; `helpers/h410-calibration.ts`/`h410-db.ts`; 2 tests, ~1,5 min). **A (CLI, `c1_test` local / `c1` CI si no hay `TEST_DATABASE_URL`, con limpieza a baseline)**: `pnpm calibrate --help`; `--now` inválido y `AI_MODE=real` sin `LLM_PROVIDER`/`DEEPSEEK_API_KEY`/`DEEPSEEK_BASE_URL`/`LLM_MODEL` → **exit 2 sin tocar BD**; `AI_MODE=fake` (`LLM_FAKE_PROFILE=pass|fail`): pass → run `passed=true` (Writing 24 anclas → 96 ratings; within1/exacto 100 %, sesgo 0, `n=96`; 4 criterios Writing), `promptVersion` `writing-eval@v1+sha8`, `rubricVersion=writing-v2`, `anchorSetVersion=anchors-writing-v1`, `autoTrigger=manual`, `decision=pending`, `external {present:true,current:false,currentPassing:false}`; segundo `calibrate` sin cambios → exit 0 `up_to_date` sin escribir; `--force` → run manual; `--now` +31 días → `monthly`; fail (−2 bandas) → run `passed=false`, within1/exacto < umbral, sesgo <−0,5, exit 0; **`--external-dir` `report.json`** (sin textos, `predicted`/`reference`): passing + fake → `externalPassing=true` y resumen `extPassed:true, lowConfidence:false`; failing válido → exit 0, run guardado, `currentPassing:false`; modelo no vigente (`deepseek-flash` en fake) → exit 2 sin run; **HTTP falso** (DeepSeek/OpenAI-compatible): `AI_MODE=real` + key/base/model falsos → 24 `POST /chat/completions` con `Authorization: Bearer`, `model=deepseek-flash`, `temperature:0.2`, `response_format:{type:'json_object'}`, `stream:false`, `messages` system+user (ancla en runtime de C-04, sin copiar textos); run `passed=true`; 503 una vez → 25 peticiones y éxito; 503 persistente → 3 intentos, exit 1 sin run; JSON inválido una vez → 25 y éxito; persistente → exit 1 sin run; HTTP + report `model:'deepseek-flash'` passing → `currentPassing=true`; salida sin clave/Bearer/PII/ids de ancla. **B (`/admin`, `c1`)**: vacío `#admin-calibration[data-calibration-gate=empty][data-low-confidence=true]` + `#admin-calibration-empty` + aviso Low confidence, sin métricas/criterios/botones; learner/tutor `/admin` no 200 y sin sección/acción; run fake pass sin external → `pending`, `data-passes=true`, `data-external-reference=true`, **`data-external-passing=false`**, `data-low-confidence=true`, `data-trigger=manual`, run-id, 5 métricas totales (`data-metric`/`data-value`) y 4 criterios Writing (`data-criterion`/`data-within1`/`data-exact`/`data-bias`/`data-pass`), versiones, fecha, external present, `aiUsage` no pintado; sin clave/textos de ancla/`qah410` en HTML/`__data.json`; rechazo directo sin motivo → **400 `reason_required`** sin auditoría; aprobar por teclado (Enter, foco en confirm, Escape/cancelar), motivo opcional → 303 `/admin#admin-calibration`, `approved`, status, sin botones, **Low confidence sigue true** (external no pasa), reload persiste; **409 `already_decided`**; nuevo run → `pending`; rechazo vacío → `#admin-calibration-reason-error` sin envío; con motivo → `rejected`, motivo visible en `/admin`, status; **`--external-dir` passing + aprobar → `lowConfidence=false`** y desaparece `#admin-calibration-low-confidence`; `--now` +31 días → `data-trigger=monthly`, pending + Low confidence; auditoría `assessment.calibration_decided` (solo run/decisión/versiones/modelo/`reason_present`; **sin** texto del motivo, emails, ancla ni clave); axe 320/390/1280/1920 y scroll 320–1920. **Sin `DEEPSEEK_API_KEY` real**: no se llama a DeepSeek; la referencia externa vigente (writing-v2/DeepSeek) queda pendiente de Pablo; con los datos actuales `external current=false/currentPassing=false` → Low confidence incluso aprobando; `--external-dir` fake es el camino de test para `currentPassing=true`/`lowConfidence=false`. |
+| `h411-writing.e2e.ts` | **H-411 · R2** (evaluación Writing asíncrona, autoevaluación antes de ver y feedback; `evaluacion.md` §12 v1.2/§12.5, `docs/h411-writing` **`fc7b488`**, CU-16, RN-10/11/12/69, card #213; `helpers/h411-eval.ts` (HTTP falso secuencial de `eval-output-v1`: bandas por corrida, `invalid-json`, `provider-error`, `no-evidence`, `invalid-strength`, `copy-suggestion`, `extra-improvement`; extrae el **último** `<learner_text>`) y `helpers/h411-db.ts` (evaluations 0021, attempts writing, worker `--writing-evaluations --once`, limpieza, fugas en audit/ledger, fixture `low_confidence_source`); **3 tests, ~4,5 min**). **A · flujo base (`AI_MODE=fake`)**: `/app/writing` PW-1, contador 160, 149/181 rechazados en cliente con `#writing-error` “Your answer must be 150–180 words.” (sin Attempt); sin `llm_transfer` el submit guarda Attempt+evaluation `not_authorized`; con consentimiento `?/submit` → Attempt `writing`/`free_production`/`W1`/`W1.*`/`response={text,taskRef:'PW-1',genre:'essay',wordCount}` + evaluation `queued` → 303 `/app/result/[id]`; `#result-evaluating`/`data-polling=true` y **0 feedback/bandas**; worker fake → `{processed:1,completed:1}` exit 0 (sin texto/email/clave), 2 corridas, `completed`, `model='fake'`, versiones RN-11; recarga: `#result-self-assessment` 4 fieldsets 0–5, `#feedback` **no existe**, HTML/`__data.json` sin bandas/citas/strength/mejoras/why/lowConfidence/versiones, `data-low-confidence=false`/`source=none`/`sigma=""`/`run-count=""`; envío vacío → `#self-assess-error`; self 4/3/3/3 → `data-self-assessed=true`, form desaparece, `#feedback` con `#feedback-ai-label` exacto, `#feedback-low-confidence`+`#feedback-sigma` “σ 15” (calibración sin aprobar), `strength` primero, mejoras 0–2, 4 criterios con `[data-band]`/`#feedback-band-{c}`/citas `mark[data-quote-start][data-quote-end]` (`essay.slice(start,end)` exacto), `#feedback-why-{c}` `<details>` “Why this band?” abierto por teclado; `#feedback-compare` lado a lado self/AI; recarga inmutable; sin `#feedback-disagree`; axe 390/1280 y scroll 320–1920 en Result/Writing; URL sin texto; otro learner 404 y `__data.json` ajena = error de load (200/403/404) sin texto/feedback. **B · variantes HTTP falso + Low confidence**: JSON inválido 2× → `pending` (2 peticiones), aviso exacto, `#result-retry` “Try again”, sin self/feedback; retry → queued → worker → completed; proveedor 503 persistente → `pending` → retry con fake válido → completed; cita inválida en `language` → banda omitida (`data-no-evidence=true`, sin `[data-band]`, `#feedback-no-evidence-language`, `partial` oculto pre-self y visible tras self); `strength` inválido → sin `#feedback-strength` + `partial`; suggestion con 8 palabras seguidas del texto → mejora descartada (0, “No improvement suggestions this time.”, no partial); 3 mejoras → **completed con 2** (recorte, no retry); 2 corridas [5,4,4,3]/[4,4,3,3] → `floor` [4,4,3,3], 2 peticiones sin 3.ª, `run-count=2`/`third-run=false` (ocultos pre-self), low por calibración (external failing) σ15; 3 corridas [5,5,5,5]/[2,2,2,2]/[4,4,4,4] → mediana 4, `run-count=3`/`third-run=true`, low `both` σ15 (calibración fake no vigente para `deepseek-flash`), fixture `low_confidence_source=dispersion` → `Low confidence`/σ15/`source=dispersion`; **calibración fake+`--external-dir`**: passing + admin approve → evaluación fake sin Low confidence σ10 (`calibrated=true`, `source=null`); failing + approve → low σ15 por calibración (`calibrated=true`, external failing no exime). Admin real en `/admin` (`#admin-calibration[data-calibration-gate]`, `#admin-calibration-approve`, confirm, `data-decision=approved`), limpieza de `calibration_runs`/audit/ledger. **C · `not_authorized`/privacidad/roles**: sin consentimiento → `not_authorized` (output/runs null, Attempt sí, 0 LLM/job), `#result-unauthorized` + enlace `/consent/llm`, sin `#result-retry`; retry directo sin consent → 400 `consent_required`; consentir + retry → queued → worker → completed; dueño C2 completo; C1/admin/tutor no ven Result (403/404) ni `__data.json` (error sin texto/feedback), `/admin`/`/account` sin texto, admin/tutor no acceden a `/app/writing`; audit/ledger sin texto; `data-*` sin texto; axe/scroll. `c1`/`c1_test` baseline al final; sin `DEEPSEEK_API_KEY` (HTTP falso + `AI_MODE=fake`; `LLM_FAKE_PROFILE=fail` no aplica a Writing). |
+| `h307-sentence-feedback.e2e.ts` | **H-307 · R2** (corrección al momento de la frase propia; `primer-encuentro.md` §5.5/§5.5.1, RN-97/RN-69, CU-31, ADR-016; task-127; **7 tests, ~4,2 min**; harness: **2.º dev server 5174** con `AI_MODE=real`+`LLM_PROVIDER=deepseek`+`DEEPSEEK_BASE_URL=http://127.0.0.1:5117`+`DEEPSEEK_API_KEY=test` (LLM real apuntando a un **HTTP falso local**, sin red ni clave real) + `SENTENCE_FEEDBACK_TIMEOUT_MS=1200`; `helpers/h307-llm.ts` (HTTP falso en 5117, cola de respuestas/500/timeout), `h307-db.ts` (0024, ledger, audit, limpieza), `h307-flow.ts` (preludio PHaVE H-207 + frase propia); 5173 sigue en fake; `E2E_BASE_URL`/`PROD_URL` → h307 se salta). **A · consentido + `incorrect` + checking + ejemplo**: preludio real bloque 1 → `/app/practice` PHaVE → 2 fallos/reveal/copia + `#encounter-own-sentence` → `?/first-encounter` síncrono; `#encounter-sentence-feedback[data-state="checking"][data-reported="false"]` con `#sentence-feedback-loading[role=status]` “Checking your sentence…”, sin Continue/report; luego `result`; `#sentence-feedback-verdict[data-verdict="incorrect"][role=status]` “Check this” con icono `aria-hidden`+texto; `#sentence-feedback-explanation`; `#sentence-feedback-example` “Example: …”; `#sentence-feedback-sentence` tal cual; **nunca** frase reescrita (solo una frase; explicación/ejemplo sin 5+ palabras seguidas de la frase ni marcador); `#sentence-feedback-report`; Continue href `/app/practice`; DB `learner.sentence_feedback` done/verdict/explanation/example/sin frase; Attempt `first_encounter` 1 con la frase, ítem `noticed`+receptiva, productiva null, **sin ReviewLogs**, 1 ledger `sentence_feedback` sin texto; 1 llamada `Bearer test`/`deepseek-flash`; Continue → `/app/practice` (recarga/continuar no re-sirve ni llama); axe/scroll/targets ≥44. **B · `minor` + `example:null` + 300 chars + >300**: directo 301 chars → 400 `too_long` **antes** de Attempt/feedback (0 llamada); frase de **300** aceptada; `Almost there`; `#sentence-feedback-example` ausente; explicación/DB example null; reenvío mismo `attemptId` → misma data y 0 llamada (idempotente); ledger sin texto. **C · sin `llm_transfer` → `consent`**: nota exacta “Turn on AI feedback in Account to get your sentences checked.” + link Account `/account`; frase; sin verdict/explanation/example/report/fallback; **0 llamada, 0 ledger**; fila `not_authorized`; Attempt/noticed/FSRS/ReviewLogs igual; Continue; report directo → 409 `not_reportable`; axe/targets. **D · fallback 500 + timeout**: HTTP falso 500×2 → reintento interno (2 llamadas, ledger 2 error) → `fallback` aviso “We saved your sentence. We couldn't check it this time.” + Continue, sin verdict/report/reintento; frase en Attempt, notice/FSRS igual; reenvío mismo attempt → misma data fallback **0 llamada**; report → 409; 2.º caso timeout (delay 3 s > presupuesto 1.2 s) → **1 llamada**, `failure_code=timeout`, sin reintento; ledger 3 filas error sin texto; axe/targets. **E · Report → admin + A/B/roles**: admin ve `#admin-sentence-feedback` vacío “No reported sentence feedback.”; A pulsa `#sentence-feedback-report` → confirm propio `#sentence-feedback-report-confirm` (Cancel/Escape) → `-submit` → `#sentence-feedback-reported[role=status]` “Reported.”, estado `reported`/`data-reported="true"`, conserva veredicto/explicación/ejemplo, oculta report; fila reportada con `reported_at`; auditoría `sentence_feedback.reported` **1**, solo ids (sin frase/email/clave); segundo report directo → 200 idempotente sin segunda auditoría; admin `[data-sentence-feedback-report][data-attempt-id][data-sense-id][data-verdict]` con explicación/ejemplo y sin frase/email en la sección; `/admin` no expone la frase (el panel puede listar cuentas en su consola); B no ve frase/feedback de A (HTML/`__data.json`), report ajeno → 409; tutor/admin `/app/practice` 403; learner/tutor `/admin` 403; anónimo → sign-in; 1 sola llamada. **F · offline antes de guardar**: `ctx.setOffline(true)` + submit → `#encounter-error` “We couldn't check…” conservando frase, **sin** Attempt/feedback/fallback/0 llamada; al volver online → `correct`/“Good use” (example null); reenvío mismo attempt → misma data/0 llamada; Continuar/recargar no re-sirve; axe/scroll. **G · captura H-304 + `pendingTomorrow`**: 10 marcos C-07 (ayer) + 4 PHaVE + captura `minimal`; frase propia en captura con RN-01 lleno → solo `{pendingTomorrow:true}`: **0 llamada/0 ledger/0 feedback**, Attempt con la frase, ítem sigue `captured` sin receptiva, `#encounter-pending[role=status]` + Continue, report 409; sin feedback. **Fixes reales cazados** (app, durante QA): `FIRST_ENCOUNTER_PERSONAL_MAX` 280→300 en `learner/application/service.ts` (300 chars se guardan; 301 → `too_long`/invalid; antes 280–300 daban 400 `invalid_attempt`); idempotencia del reenvío con mismo `attemptId` tras result/fallback/consent en `completeFirstEncounterAction` (consulta `learner.sentence_feedback` antes de planning y devuelve la misma data/0 llamada; antes 400 `invalid_state` con ítem ya `noticed`); Continue del feedback con `data-sveltekit-reload` (un `<Link href="/app/practice">` a la misma URL no navegaba y dejaba el feedback en pantalla); cleanup H-307 propio y robusto (ledger/audit/feedback/review_logs/attempts/items/contextos/books + invitación/consent/usuario; antes podía dejar ledger/cuenta). **Ajustes QA**: harness 2.º server + HTTP falso; `SENTENCE_FEEDBACK_TIMEOUT_MS`; aserciones de auditoría (subject id interno) y de admin (email de cuentas fuera de la sección de sentence feedback); verificación de no reescritura por 5-gramas + marcador; F usa `prepareOwnSentence` para cortar antes del submit; G recorre 3 PHaVE con `failTwiceRevealAndCopy` y el 4.º con `prepareOwnSentence('')` porque la captura no tiene `data-card-id` (H-207 helper); limpieza propia `cleanupH307ForEmail` (ledger/audit/feedback/review_logs/attempts/items/contextos/books + invitación/consent/usuario) porque el cleanup de cuentas no borraba el ledger si fallaba un paso. **Calidad real**: content corre los 20 casos con DeepSeek real (`deepseek-flash`, `sentence-feedback@v1+58fe27b3`): **20/20** veredictos, **0 reescrituras** (guard 5+), 0 inválidos/reintentos, examples 20/0; fixture `sentence-feedback-cases.v1.json` (20; no servido; QA solo conteo) + test content 10/10; agregado en `work/qa-arch/h307-quality-aggregate.md`; **QA no llama real ni toca `.env`**. **Resultados H-307**: `h307-sentence-feedback` **7/7 (full 4,2 min; 4,1 min y 4,2 min en 2 pasadas completas)**; `--list`: **92 tests / 33 archivos → CI 88+4**; `pnpm check`: **289/0** (svelte-check 0/0, eslint 0, arquitectura 289/0); `content:validate` **81** (content 32/263; `h307-sentence-feedback` content 10/10); `pnpm test`: **123 archivos / 1200 tests** (401,2 s; incluye content 32/263 y `h307-sentence-feedback` de learner); regresiones: **32/32 únicos en local**: H-304 2/2, H-207 1/1, H-108 2/2, H-401 3/3, H-402 3/3, H-411 A 1/1 + C 1/1 (**B local bloqueado por calibración real/H-410 bis**; CI), H-412 3/3, H-233 4/4, signin 5/5, a11y 2/2, pwa 5/5. La primera pasada dio 4 fallos (H-304 A, H-412 A, PWA ×2) por un **`vite dev` viejo en 5173** de `repo/` (Playwright lo reutilizó: `azure` en vez de fake, `/content` 404, stage1 timeout); se paró ese dev server (con aviso a lead) y H-304/H-412/PWA pasaron **10/10** con 5173 fresco+fake. H-410 A/B no relanzados (calibración real intacta).; **`c1`**: e2e 0; `learner.sentence_feedback` 0; ledger `sentence_feedback` 0; audit `sentence_feedback.reported` 0; audio **288**; **`calibration_runs` 5 reales** (1301f983 pasa + 4 deepseek previos; intactos); `placement_sessions` block 2 = 4 (3 huérfanas + sesión real de Pablo) y block 3 = 1 (real de Pablo, no e2e); attempts globales 44; ledger global 0 (se limpiaron 3 filas `capture_card` huérfanas de las regresiones H-304); `.env` intacto; sin tocar `.env`/audio/calibración.; **`c1_test`**: `pnpm test` **123/1200** sobre `c1_test`; e2e 0; `content_releases` **1** fixture (baseline H-402 2); `placement_sessions`/attempts/evaluations/sentence_feedback 0; `calibration_runs` 0.; capturas (7): `work/qa-arch/h307-shots`: `h307-result-1280`, `h307-result-390`, `h307-result-minor-1280`, `h307-consent-1280`, `h307-consent-390`, `h307-fallback-1280`, `h307-result-correct-1280`. **Sin full e2e local**; H-410 B no relanzado; H-411 B local bloqueado por calibración real/H-410 bis (CI lo cubre); H-403/H-404/H-504 fuera; H-304/H-207/H-108 intactos. |
+| `h401bis-review-player.e2e.ts` | **H-401 bis · #237** (reproductor de Listening **review**: Play↔Pause, Start again, barra con tiempo actual/total y teclado, velocidad persistente, un extracto pausa al otro, `ended`→Play 0, sin límite, metadatos sin Play; `placement.md` §4.1 y `estados-y-copy` §4, docs `dc511c4`/`b3ec506`, task-128/129/130; `helpers/h401bis-flow.ts`; **3 tests, ~2,1 min**). **A · LX1**: metadatos sin Play (`data-duration-ms`/total/`max=floor`/seek/Start again listos), `[data-review-player]` `role=group` aria `Review player: extract 1`, play aria `Play extract 1`/`Pause extract 1` sin `aria-pressed`, Start again aria `Start again: extract 1`, seek aria `Position in extract 1`/`aria-valuetext` `0:07 of 0:34`, time `0:07 / 0:34` (`aria-live=off`), speed `Playback speed: extract 1`; Play→Pause conserva posición; Play reanuda; Start again 0 + playing; 0.75/1.25 se mantienen al pausar/reanudar/Start again y cambiar velocidad no reinicia/pausa; Home/flechas ±1 s/End; seek sonando <fin sigue sonando; pausado/ended + seek <fin queda pausado; End/ended→`ended` (también con duración 34,188 s: `max=34`, `data-current-ms=34188`), Play→0; final natural→`ended`; sin límite; sin `?/play`/contador; targets ≥44; axe/scroll. **B · dos extractos**: Play/Start again de LX1 pausa LX3 y viceversa conservando posición/velocidad; velocidades independientes 0.75/1.25; `ended` no auto-reproduce al otro; transcripción visible, 6 preguntas/24 radios read-only, sin `<details>`; Continue `#placement-continue-block3`; directos `?/answer`/`?/submit`/`?/play` → 409 `invalid_state`; `?/play` 0 en review; axe 390/1280/1920 y 320/390/768/1280/1920 sin scroll; targets. **C · bloque + recarga**: en bloque sin `#listening-review-*`/`[data-review-player]`/transcripción, `#listening-audio` único, offline “Audio needs a connection.” + `Try again` sin consumir, 2 plays, 3.ª 409 `no_plays_left`, `No plays left`/contador, recarga conserva contador y bloque; LX1→LX3→review; recarga en review conserva transcripción/respuestas/velocidad 0.75/1.25 y vuelve a `paused`/0 sin `?/play` ni contador; directos 409; Continue. **H-401 B**: actualizado **solo review** a IDs `-LX1`/`-LX3` y audio por extracto (`#listening-review-audio-*`); bloque/2 plays/3.ª 409/offline/read-only/directos/Continue sin cambios. **H-401 bis** retira `#listening-play-again`/`-2` y `#listening-speed`/`-2`; conserva `#listening-transcript`/`-2`, `#listening-review-status`, `#placement-review`, `#placement-continue-block3`. **Fixes reales cazados**: (1) bucle del `$effect` de `ReviewPlayer` (`blobUrl` era `$state` y `emit()` leía estado dentro del efecto → se recreaba/revocaba el blob; audio `NO_SOURCE`, `duration=null`, `data-duration-ms=0`): `blobUrl` no reactivo + `emit()` untracked → un solo blob y metadatos sin Play; (2) `End` con duración no entera (34,188 s): range step 1 quedaba en 34,0 y no marcaba `ended`; `max=floor(duration)` y `value >= max` → pausa si suena, `currentTime=duración`, `currentMs=durationMs`, `ended`, Play→0, `onPauseEvent`/`onSeeked` coherentes; (3) ARIA exacta de contrato (`Play extract n`/`Start again: extract n`/`Position in extract n`/`Playback speed: extract n`, root `role=group`, sin `aria-pressed`) y `speedIdPrefix` `listening-review-speed`; (4) QA: `cleanupH401bis` robusto (limpieza directa por FKs si `cleanupE2eAccounts` deja cuenta/invitación/sesión), H-401 B locators de audio por extracto y tracker de `?/play` limitado a review. **Regresiones**: H-401 A/B 2/2; H-402 3/3; H-411 A 1/1 (**B local bloqueado por calibración real/H-410 bis**; CI); H-412 3/3; H-233 4/4; H-108 2/2; H-207 1/1; signin 5/5; a11y 2/2; pwa 5/5 → **28/28**; **H-307 no está en main** (PR #91 con CI bloqueada por Actions, runner_id 0; no se relanzó). **Resultados**: `h401bis-review-player` **3/3 (full 2,1 min; A 52 s, C 37,5 s)**; `--list`: **88 tests / 33 archivos → CI 84+4**; `pnpm check`: **287/0** (svelte-check 0/0, eslint 0, arquitectura 287/0); `content:validate` **80**; `pnpm test`: **121 archivos / 1184 tests** (484,1 s); capturas: `work/qa-arch/h401bis-shots` (6): `h401bis-review-1280`, `h401bis-review-390`, `h401bis-review-two-1280`, `h401bis-review-two-390`, `h401bis-review-1920`, `h401bis-review-reloaded-1280`. **`c1`**: e2e 0; invitaciones e2e 0; block 2 = 4 (3 huérfanas previas + sesión real de Pablo), block 3 = 1 (real de Pablo); audio **288**; **`calibration_runs` 5 reales** intactos; attempts globales 44; ledger 0; sin leftovers de H-401 bis (se limpiaron 3 sesiones block 2 huérfanas recientes de H-401 A/B y una cuenta/invitación H-401 bis previa al cleanup robusto). **`c1_test`**: baseline (e2e/sesiones/attempts/evals 0; releases 1; sin calibración). **Sin full e2e local**; H-307 congelado/CI bloqueada; H-410 B no; H-403/H-404 fuera. **Dev local**: el H-307 de 5173 quedó para Pablo; H-401 bis se validó con Vite propio 5175 + `E2E_BASE_URL=http://localhost:5175` (mismo código; en CI el `webServer` arranca 5173). Sin ítems/claves/PII. |
+| `h402-placement-writing.e2e.ts` | **H-402 · R2** (bloque 3 Writing: PW-1 150–180, timer 25 min, evaluación H-411 sin autoevaluación, bandas/Low confidence, estructuras C1; `placement.md` §7 `8d51efb`/`5cea5e0`, task-118/122, H-402; `helpers/h402-flow.ts` (preludio real H-401), `helpers/h402-db.ts`; reutiliza `h411-db`/`h411-eval`; **3 tests, ~3,2 min**). **A · flujo/consentimiento/bandas/estructuras/hub**: preludio real H-401 (bloque 1 + Stage 2 + Listening) → hub `#placement-block3-cta` “Continue to Block 3” → `/app/placement/writing`; `#placement-writing[data-state="writing"][data-attempt-id]`; `#writing-prompt` (PW-1 sin copiar), `#writing-draft`, `#writing-wordcount` “Words: n of 150–180”, `#writing-hint` exacto, `#writing-timer[role="timer"][aria-label="Time left: X minutes Y seconds"]` sin aria-live, `#writing-time-up`; sin autoevaluación/Result H-411; 160 palabras → `Within the target length.`; `?/submit` sin `llm_transfer` → Attempt + evaluation **`not_authorized`** (0 LLM/0 job, `self_assessment=null`), `#writing-not-authorized` + `/consent/llm`, sin bandas/label/Low confidence, **estructuras visibles**, Continue href `/app/placement/speaking`; re-`?/submit` con mismo `attemptId` idempotente (1 Attempt/evaluation); consentir + `#writing-retry` → queued/running → worker fake → `completed`; `#writing-ai-label` exacto, `#writing-low-confidence` (calibración; sin σ), `#placement-bands` 4 `[data-criterion]` 0–5, sin total/score/pass/fail/Provisional/σ; `#placement-structures-used`/`-avoided` (13 detectables/11 W1; DB `{code,name,group,seedOrder}`, orden, disjoint, DOM=DB; estables antes/después de evaluar); `#writing-back` → `/app`; hub intacto (Review Block 2 + Continue to Block 3; sin “Block 3 saved.”/“Go to your starting point”); block 3 `in_progress`, 1 sesión, sin block 4; c1 audio sin cambios (288 local); axe/scroll. **B · timer/pausa/recarga/time-up/offline + longitud/pending/retry/3.ª dispersa**: consentido; timer corre (sin `aria-live`); <150 → `#writing-error` “Write at least 150 words.” sin Attempt/evaluation; 190 palabras → `Over the target length. You can still submit.`; `#writing-pause` → `/app` (guarda draft+restante+pausedAt) → hub Continue → Writing reanuda restante (no 25:00) y borrador; recarga conserva; offline: borrador local conservado, `?/save` no persiste en servidor, `?/submit` → `#writing-error` conservando texto y 0 Attempt; online guarda; time-up forzado en DB → `#writing-time-up` role=status, `data-state="expired"`, **sin autoenvío** (0 Attempt/evaluation), se puede seguir escribiendo (190) y enviar tras deadline; envío → queued → worker HTTP falso `provider-error` → `pending` (aviso, `#writing-retry`, estructuras visibles, sin bandas); retry → worker HTTP falso `[5,5,5,5]`,`[2,2,2,2]`,`[4,4,4,4]` → **3.ª corrida**, bandas mediana 4, `Low confidence` (`dispersion`/`both`), 1 Attempt, estructuras estables; Continue href; block 3 in_progress; axe/scroll. **C · partial + guards/roles/A-B/privacidad**: consentido; HTTP falso `no-evidence` (`language`) → `partial`; `#writing-partial`, 3 bandas y `[data-criterion="language"]` sin `data-band` + “Not enough evidence yet”, Low confidence/label; estructuras; Continue; `?/self-assessment` no existe (>=400; `self_assessment=null`); sin Result H-411; hub intacto, sin Block 3 saved/Go starting point; guards: otro learner sin bloque 1/2 → paso pendiente (`/app/placement/(profile|stage1|stage2|listening)`), sin Writing/CTA, no ve ensayo/evaluación de A; admin/tutor 403; anónimo sign-in; dueño ve su evaluación; sin claves/ítems/PII; c1 audio sin cambios (288 local); axe/scroll. **Fixes reales cazados** (app, durante QA): sin fixes de app: A/B/C verdes en la primera pasada completa; único ajuste QA: `group` de estructuras es **numérico (1–4)** (`StructureGroup`), `expectStructureShape` acepta `string|number` y `helpers/h402-db.ts` tipa `group: number|string`; UI normaliza 1|"1"|"g1" → “Group 1”; el resto del contrato (objetos planos, 303 misma ruta + `invalidateAll`, guards, timer, timeout) ya venía de H-401/H-411. Añadido `cleanupPlacementWritingForEmail` (QA) para que el preludio real/el bloque 3 no dejen sesiones/observaciones/estimates/plan huérfanos (sin él quedaban 7 sesiones block=3 e2e; ver baseline c1). **Ajustes QA**: `#writing-form`/raíz `attemptId`; `?/play`-like devalue no aplica (`?/save`/`?/pause`/`?/submit`/`?/retry-evaluation`); `?/self-assessment` ausente; `#writing-retry` 0 sin consentimiento y 1 tras consentir; `#writing-time-up` role=status; `#writing-timer` aria “Time left: X minutes Y seconds” y texto visible mm:ss; `aria-live` solo en wordcount/status, no en timer; `?/pause` 303 `/app` y reanudación por hub; `data-state` raíz; `#placement-continue-speaking` en pending/not_authorized/completed/partial; estructuras `None detected.`/`None.`; `?/submit` idempotente directo. **Notas**: H-401 hub `Continue to Block 3` entra a Writing; H-402 **no** toca hub; bloque 3 **no** se completa (H-403/H-404 fuera), `completedBlocks=2`; sin `Block 3 saved.`/`Go to your starting point`; `#placement-continue-speaking` href `/app/placement/speaking` (**no se navega**); estructuras C-07 **13 detectables/11 W1/6 fuera** (content `detectStructures`; auth en `?/submit` tras Attempt; sin LLM/prompt/schema); `?/submit` acepta tras deadline; time-up no autoenvío; `?/save`/`?/pause` en submitted → 409; H-411 self-assessment/σ/evidencia/mejoras quedan fuera de H-402. **Resultados H-402**: `h402-placement-writing` **3/3 (full 3,2 min; A 1,4 min, B 1,3 min, C 1,3 min); 9 capturas**; `--list`: **85 tests / 32 archivos → CI 81+4**; `pnpm check`: **286/0** (svelte-check 0/0, eslint 0, arquitectura 286/0); `content:validate` **80** (content 31/253, `h402-placement-writing-content` 6/6); `pnpm test`: **121 archivos / 1184 tests** (423,1 s); regresiones: H-401 3/3; H-411 A 1/1 + C 1/1 (**B local bloqueado por calibración real/H-410 bis**: `runCalibrate` 180 s × y timeout 900 s; H-411 B ya verde en CI #83 y en CI #86; no se relanza local para no tocar calibración real); H-412 3/3; H-108 2/2; H-233 4/4; signin 5/5; a11y 2/2; pwa 5/5 → 25+2 locales; H-410 B no relanzado; **`c1`**: e2e 0; block 2/3 e2e 0; `placement_sessions` global **753/749 huérfanas** (se limpiaron 75 sesiones huérfanas recientes de e2e de H-401/H-402; baseline H-401 792; las 14 no-e2e con usuario intactas); attempts/evaluations/ledger e2e 0; audio **288**; calibración real intacta: `calibration_runs` **5** (run real `1301f983` internal pasa + 4 runs reales deepseek previos; el run **fake** que dejó mi H-411 B local se eliminó); `.env` intacto; **`c1_test`**: `pnpm test` 121/1184 sobre `c1_test`; e2e 0; `placement_sessions`/attempts/evaluations 0; `content_releases` **2** fixtures (H-401 + writing-v3/H-402; baseline H-401 1); `calibration_runs` 0; capturas (9): `work/qa-arch/h402-shots`: `h402-writing-1280`, `h402-writing-not-authorized-1280`, `h402-writing-result-1280`, `h402-writing-result-390`, `h402-writing-time-up-1280`, `h402-writing-pending-1280`, `h402-writing-result-dispersion-1280`, `h402-writing-result-partial-1280`, `h402-writing-result-partial-390`. **Sin full e2e local**; H-410 B no relanzado en c1 (run real de calibración de Pablo; CI limpia); H-403/H-404 fuera. |
+| `h401-placement2.e2e.ts` | **H-401 · R2** (bloque 2: Stage 2 C-02 partes 1–5 sin Reading 7; Listening LX1/LX3 ×2 y review read-only; hub `PlacementStart`; `docs/specs/placement.md` `48ecf93`, task-113/117, H-401; `helpers/h401-db.ts`; **3 tests, ~2,4 min**). **A · Stage 2/hub (ruta hard)**: `#placement-block2-cta` “Start Block 2”; `#placement-stage2[data-state="stage2|saving|error"][data-part]` 1→5; `#stage2-progress` dinámico (max 5); 3/3/3/2/3 ítems; choice 4 opciones / open; respuesta vacía permitida; recarga reanuda; `#stage2-pause` (`?/pause`) guarda y vuelve a `/app`; offline `?/save` → `#stage2-error` + `data-state="error"`, conserva lo escrito y reintenta; última → 303 `/app/placement/listening`; sin “Block 2 saved.”/score/timer/review/Previous; sin claves (`acceptedAnswers`/`answer_text`/`explanation`…) en HTML/`__data.json`; hub “Continue Block 2”; axe/scroll 320–1920. **B · Listening/review**: LX1 2 preguntas → LX3 4 → review; `#listening-audio` único botón (`Play extract`→`Play again`→`No plays left` disabled) con `data-plays-left`; `#listening-plays-left` role=status; offline “Audio needs a connection.” + `Try again` sin llamar `?/play` (plays 0); 2 plays, 3.ª/recarga → **409 `no_plays_left`**, sin reset; `?/answer` autosave; `?/submit`; `?review=1` antes de LX3 → bloque sin transcript/velocidad; review `data-state="review"`, `#placement-review`, `#listening-review-status` “Block 2 saved.”, `[data-review-extract]`×2, `#listening-transcript`/`-2` visibles (sin `<details>`), 0.75×/1×/1.25× `#listening-speed`/`-2` + `playbackRate`, Play again sin límite, respuestas read-only (24 radios/6 marcadas), sin Pause; `?/answer`/`?/submit`/`?/play` directos → **409 `invalid_state`**; reload mantiene review/transcript/respuestas/velocidad; `#placement-continue-block3` href `/app/placement/writing` (no se navega; H-402); hub “Review Block 2” + `#placement-block3-cta` “Continue to Block 3”; DB `result` `{version:1, scoringVersion:'placement-block2-v1', stage2:{...}, listening:{plays:{LX1:2,LX3:2}, answers, submittedExtracts:['LX1','LX3'], submittedAt}}` sin `stage2_answers`/`listening_answers`; **3 observaciones** `source='placement'`, `ref_id` block 2: reading/UoE σ9 (raw_max 9/10) y listening σ12 (raw_max 6), `occurred_at=listening.submittedAt`, `conversion-v1`; **5 estimates** nuevas (`estimate-v1`, `computed_at` común; listening source placement); CU-59 idempotente (reload/re-submit 409 no duplican obs/estimates/snapshots); sin score/pass-fail; sin block 3; axe/scroll. **C · guards/roles/privacidad**: learner sin bloque 1 → `/app/placement/stage2`/listening redirige al paso pendiente del bloque 1 (perfil), sin Stage2/Listening/CTA; B no ve Placement de A; admin/tutor 403 en `/app/placement/*` y `/app`; anónimo → sign-in; C-02 audio `lx1.mp3`/`lx3.mp3` no vacío; **`c1` audio sin cambios** (288 local/0-1 CI; se captura antes); sin claves/score; axe/scroll hub inicial. **Fixes reales cazados por el e2e**: `normalizeStage2` de UI ignoraba `currentPart`/`answered` numéricos del load → no avanzaba de parte; `?/play`/`?/answer` devolvían `json()` en form action → 500 no serializable (objeto plano); `block1_incomplete` lanzaba 500 en vez de redirect al bloque 1; `?/play` devalue wrapper en enhanced form (se valida por DOM); `result.version` final **`1` + `scoringVersion:'placement-block2-v1'`** (product `48ecf93`), sin `stage2_answers`; 3.ª → **409 `no_plays_left`** (no `play_limit`). **Notas**: `GET /api/v1/placement/session` conserva `nextStep:'result'` tras bloque 1 (H-107/H-108) mientras el hub `/app` ofrece “Start Block 2” (deuda H-107/H-108; el e2e asertó hub/CTA); **H-108 e2e actualizado solo en su tramo de hub** (H-401: bloque 2 In progress/Start Block 2, `Later` 1, sin enlace al resultado; el resultado H-108 se abre por su ruta y Today intacto); H-107 sin cambios; `?/continue` action 303 `/app/placement/writing` (el CTA es `<a href>`); C-02 audio pregenerado; `.env` real → override fake. |
+| `h412-voice.e2e.ts` | **H-412 · R2** (voz: adaptadores Azure/Google/fake/ElevenLabs scripts, gateway y tope; `voz.md` §11 v1.1, `docs/h412-voice`, task-108/111, H-412; `helpers/h412-db.ts` (consent `voice_recording`, ledger 80/100, assessments/outbox/tts_cache, retención, runner `--speech-assess`/`--speech-retention`) y `helpers/h412-voice.ts` (HTTP falso Azure/Google, WAV fixture, APIs `/api/v1/voice/*`); **3 tests, ~2,3 min**). **A · Account + APIs fake**: `#account-voice` dentro de `?/goals` parcial (en-US→en-GB, helper “Prosody isn't scored for British English.”, `#voice-locale-save`/`#voice-locale-status` “Saved.”/`#voice-locale-error`, `data-speech-locale`, persistencia, Goals→Voice→Sign out, roles admin/tutor sin sección); `GET /api/v1/voice/status` (speechLocale/voiceConsent/budget/capabilities); `POST /api/v1/voice/tts` (data URL, voz en-GB, caché `cached:true`, límite 300, ledger `speech-pricing-2026-12-22`); `POST /api/v1/voice/assessments` multipart `audio`/`attemptId`/`context`/`scripted` → 202 `{assessmentId,status:'pending'}` (validaciones `invalid_context`/`invalid_scripted`/`reference_text_required`/`audio_required`/`unsupported_audio`); worker fake → `done` (en-GB prosody null + copy; en-US 72; shadowing `referenceText`); outbox `SpeechAssessed` **snake_case exacto** `{assessment_id,attempt_id,learner_id,status,scores,locale}` sin audio/transcript/words; ajeno 404; consent `voice_recording` (sin él 403 `voice_consent_required`; `llm_transfer` no aplica; TTS sí); privacidad (sin audio/transcript/claves en Account/`__data.json`/audit/ledger/URL); axe/scroll. **B · tope/admin/retención**: ledger 2.4→`warning` (80 %; TTS/shadowing siguen) y 3.0→`exhausted` (100 %; TTS `{available:false,reason:'voice_budget'}` incluso desde caché; shadowing 409 `voice_budget`; speaking_eval 202 y se evalúa); `/admin` `#admin-voice-usage` (`data-voice-spend/state`, `#admin-voice-warning`/`-exhausted`), `#admin-voice-pending`, `[data-voice-pending]`, reproceso, sin audio/transcript/PII, learner 403/sin bloque; `--speech-retention --once`: pending vencido → `unavailable` `audio_expired` + outbox unavailable scores null, retry 409 `not_retryable`; done conserva transcripción/puntuaciones y borra audio; revocación `voice_recording` borra audio y nuevo assess 403; axe/scroll admin/Account. **C · HTTP falso Azure/Google con worker**: Azure ok (scores 0–100/prosodia, `Ocp-Apim-Subscription-Key` dummy, `EnableProsodyAssessment` true en-US / false en-GB, `ReferenceText` en shadowing); Azure 503 persistente → 5 scans → DLQ con assessment **pending** (`retryCount=5`, audio conservado, sin outbox, stderr `[speech] assess DLQ`), admin `[data-voice-pending][data-voice-dlq="true"]` + `#admin-voice-retry-{id}`/`?/reprocess-speech` (reset retry_count/failure_code) y recuperación con Azure ok; Google assess → `unavailable` `assessment_unavailable` (sin scores/transcript inventados) + outbox unavailable; sin audio al LLM; sin claves/audio/transcript en admin/audit/ledger/worker; axe/scroll. TTS fallback/cortacircuitos/transcribe/adaptadores HTTP falsos quedan en la integración de auth (`h412-speech`, 12/12). `c1` audio 288 local / baseline CI (sin cambios); `c1_test` baseline. **OJO `.env` local**: si `AI_MODE=real` (calibración/smoke real de Pablo), lanzar e2e locales con `AI_MODE=fake SPEECH_PRIMARY=fake SPEECH_FALLBACK=''`; CI ya es fake; no tocar `.env` ni las filas `llm/deepseek`. |
+| `h302-reader.e2e.ts` | **H-302 · R2** (Reader con captura; `primer-encuentro` §3–4, CU-06/07/07a/29, RN-13/RN-69, ADR-010; card #206; `helpers/captures-db.ts` lee `content.captures`/auditoría; `helpers/accounts.ts` borra `content.captures` antes de capítulos/libros; 3 tests, ~4 min). **A (online)**: desde `Reading now`, el capítulo es `a.reading-chapter__link` (texto "Chapter 1" + `span.reading-chapter__read` "Read") → `/app/read/[bookId]/[chapterId]`; Reader `#reader` con `#reader-title` "Chapter 1", `#reader-chapter-title`/`#reader-book`, `#reader-back` → `/app`, `#reader-capture-count` "0 captures" y `#reader-captures-empty`; **atribución siempre visible** `#reader-attribution`: `#reader-attr-wordfreq` "wordfreq 3.1.1 (Robyn Speer), CC BY-SA 4.0" → `https://github.com/rspeer/wordfreq` y `#reader-attr-wordnet` "Open English WordNet 2026, CC BY 4.0" → `https://github.com/globalwordnet/english-wordnet`, ambos `target="_blank" rel="noopener noreferrer"`; pasaje sintético en `#reader-passage` con chunks server-side `.reader__chunk[data-start][data-end][data-kind="phave|frame"]` (≥1 de cada; el spec lee en runtime un `example` de `content/functions/frames.yaml` y un `verb` de `phave-list-2014.json`, sin copiarlos) con `data-highlighted="true"` y toggle `#reader-highlight-toggle` (`aria-pressed`, "Hide/Show highlights"; al ocultar `data-highlighted="false"`, siguen siendo botones); `main#main-content` 640 a 1280/1920, axe 390/1280 y sin scroll 320–1920. **Glosa C-11**: tocar `hesitated` → panel `#reader-capture-panel` enfocado, `#reader-selected-text`/`#reader-selected-kind` `word`, `#reader-gloss` no vacío, `#reader-lemma` "Lemma: hesitate", `#reader-zipf` 3.79, `#reader-gloss-attribution` "Open English WordNet 2026 · CC BY 4.0" y `#reader-zipf-attribution` "Zipf: wordfreq 3.1.1 · CC BY-SA 4.0"; Escape cierra y devuelve foco a la palabra; `glanced` → lema `glance`, zipf **3.91**; `#reader-save` "Save word" → `#reader-capture-status` "Saved." (enfocado), lista `li.reader-capture[data-status="synced"]` con `.reader-capture__gloss`, "1 capture"; fila en `content.captures`: id UUID v7 cliente, `selection:'glanced'`, `sentence` con marcador privado ≤40 palabras, `channel:'manual'`, `lemma:'glance'`, `zipf` 3.91, `gloss` no nulo, `status:'triaged'`, `triageSuggested:'high_value'`, `triageReason:'common_exam'`, `triageRulesVersion:'triage-v1'`, `triageFinal:null`, `proposedChunk:null`, `chunkAccepted:null`, `server_seq` >0; chunk PHaVE → `#reader-selected-kind` `chunk`, "Save chunk", captura con `selection` = texto del chunk y frase ≤40; **manual CU-07a**: `#reader-manual-toggle` → `#reader-manual-form` (foco `#reader-manual-word`), cancelar devuelve foco al toggle; vacío → "Write the word or expression."; >200 caracteres → "Keep it to 200 characters or fewer."; frase >40 palabras → "Use at most 40 words in the sentence." (foco a la frase); `reluctant` + frase de 6 palabras → contador "6 / 40 words", "Save capture", fila manual con `lemma:'reluctant'` y glosa, "3 captures"; recarga: las 3 sincronizadas persisten (`data-status="synced"`, `data-capture-status="triaged"`, `.reader-capture__gloss`), sin `#reader-rejected-notice`; `#reader-back` → `/app`. **Privacidad**: `sentence`/pasaje nunca en URL; `/app/__data.json` sin pasaje ni frase; el `__data.json` del Reader **sí** lleva el pasaje propio (la frase detectada es substring) pero **no** las claves `"sentence":`, `"captures"`, `"selection":`; la lista no muestra la frase; `audit_log` sin frase/pasaje/selección. **C (offline→sync)**: `context.setOffline(true)` → tocar `glanced` → `#reader-gloss-offline` (sin `#reader-gloss`), guardar → "Saved on this device. The gloss will appear when you sync.", `li.reader-capture[data-status="pending"]` con `.reader-capture__pending` ("Gloss will appear when you sync.") e id cliente, sin fila en servidor; manual offline (`reluctant` + frase) también pending (2); `setOffline(false)` → sync automático (SyncBoot) → `data-status="synced"` + `.reader-capture__gloss` en ambas, `content.captures` con `lemma`/`zipf`/`gloss`/`server_seq`/`sentence` privada; `__data.json` sin claves `sentence`/`captures`/`selection`; lista/auditoría sin frase. **A/B/admin/tutor**: A captura manual `qah302c…` + frase `qah302s…`; B (bloque 1) ve `#reading-empty`, su `/app` HTML/`__data.json` sin marcadores, `/app/read/...` de A → **404** "This page isn't available." sin `#reader` ni marcadores, su `GET /api/v1/sync/pull?cursor=0` sin captura/frase/pasaje de A; el pull de A **sí** trae su captura y su frase (dueño); admin `/admin`/`/admin/__data.json`/`/account` y tutor `/account`/`/account/__data.json` sin marcadores; `audit_log` de A sin frase/selección/pasaje; H-301: `#reading-now`/libros intactos y capítulo enlazado. |
+| `h306b-desktop.e2e.ts` | **H-306b · escritorio consent/legal** (task-72/#226; design-system v0.2 §4.4.1–4.4.2 y `ConsentLegal.dc.html`; 3 tests, ~30 s; sin flags; capturas opcionales con `H306_SCREENSHOT_DIR`, no se commitean). **Privacidad (gate, sin aceptar)**: shell `focus`+`wide="wide"`; a 1280/1920 `main#main-content` **1152** (72rem), `#privacy-layout` **960** (60rem) centrado, `#privacy-main` **640**, `#privacy-aside` **288**, gap **32**, `align-items:start`; `#privacy-aside` sticky; TOC escritorio `nav#privacy-toc-desktop` (`aria-label="On this page"`, 9 enlaces de 44 px a `#privacy-section-1..9`), TOC móvil `details#privacy-toc-mobile` (summary "Contents" 44 px, cerrado, `nav[aria-label="Contents"]`); **`display:none` real** del TOC contrario en cada breakpoint (`#privacy-toc-mobile` a ≥64, `#privacy-toc-desktop` a <64); `#privacy-legal-link` y `#privacy-decision` solo en el aside; `#privacy-signout` único en `header.shell__topbar`/`.shell__topbar-end` (form `?/signout`); foco inicial en `#privacy-consent-title`; 9 secciones `#privacy-section-N` (ids únicos; `scroll-margin-block-start` 32); ancla del TOC (hash, sección 5 a 32 px del borde, scroll, heading visible) y teclado Enter en enlace → sección 9 visible; **768**: una columna (`main#main-content` 640; `#privacy-layout`/`#privacy-main`/`#privacy-aside` **608** = 640 − padding 16×2), aside debajo y no sticky, TOC móvil visible; **390**: `main#main-content` 390, columnas **358**, aside después del contenido, `details` cerrado → abrir → 9 enlaces 44 px → ancla a sección 7; **320**: sin scroll; axe 320/390/768/1280/1920 y sin scroll horizontal; aceptar desde el layout móvil → `/app`. **LLM**: `focus`+`wide="reading"`; `main#main-content` 640 a 768/1280/1920, 390 a 390, centrado, sin aside/TOC; "I agree"/"Not now" 44 px en fila a 1280; axe/scroll 320–1920. **`/legal`**: vigente v2: ES (11 secciones, footer `privacy-notice-v2.es`) y EN (9, footer `privacy-notice-v2`); HTML autónomo: `main#legal.legal`, `header#legal-header`, `a#legal-back` ("← C1 Advanced", href `/`, flecha `aria-hidden`), `nav#legal-toc` (`aria-label` "Contenido"/"Contents"), `div#legal-body`, `section#legal-section-N > h2` (h2 sin attrs; id en la sección), `footer#legal-footer`; `<link rel="stylesheet" href="/legal.css">`; **sin `<script>`, `<style>`, `style=` ni `on*=`**; `/legal.css` 200 `text/css` con `@media print`; 58rem = `#legal-wrap` **928**, `#legal-body` **640**, `#legal-toc` **256**, gap **32**, TOC a la derecha y sticky a 1280/1920; una columna con cabecera → TOC → cuerpo a 768/390/320 y enlaces 44 px; anclas + teclado; **print** (`emulateMedia({media:'print'})`): `#legal-toc` y `#legal-back` `display:none`, fondo blanco `rgb(255,255,255)`, `box-shadow:none`, footer visible, sin overflow; 404 en `/legal/no-existe`, `/legal/privacy-notice-v3`, `/legal/privacy-notice-v2.es.md` y traversal (sin TOC ni `main#legal`); `Cache-Control: public`; CSP `style-src 'self'` solo si el entorno la envía (en dev no hay CSP: la ponen hooks/Caddy y no hay inline). Texto legal intacto (proveedores/China/borrador), sin copiarlo. **v1 como registro**: `/legal/privacy-notice-v1(.es)` sigue 200 (TOC/footer v1, misma hoja y sin scripts) pero el aviso activo enlaza v2. **No duplica flujos**: gate/aceptar/A-B/versiones/llm/revocar siguen en `h306-consents.e2e.ts`, actualizado a `#privacy-main` 640/960/288 y `main#main-content` 640. |
+| `h306-consents.e2e.ts` | **H-306 · R2** (aviso de privacidad obligatorio, `privacy_notice`, `llm_transfer` y revocación; `privacidad` §3, RN-69, CU-01/CU-24, `modelo-datos` §3.1, auditoría R-01/R-02; card #210; `helpers/consents.ts` acepta el aviso, `helpers/consents-db.ts` lee filas/auditoría y prepara fixtures `privacy-notice-v1`/cuenta sin aviso; `helpers/accounts.ts` borra `identity.consents` antes de users). **Gate**: toda cuenta autenticada (learner, admin y tutor) sin `privacy_notice` activo con la versión vigente es redirigida a **`/consent/privacy`** desde `/app*`, `/account` y `/admin*`; exentas `/sign-in*`, `/auth/*`, `/offline-shell`, `/legal/*`, assets, `/consent/privacy` y las acciones de sign out; las APIs no se bloquean y `?/signout`/`?/signout-all` no quedan atrapados. Aceptar → `/app` (learner), `/admin` (admin) o `/account` (tutor); sin `returnTo` en el aviso. **Test 1 (gate)**: anónimo `/consent/privacy` → `/sign-in`; legal ES `/legal/privacy-notice-v2.es` y EN públicos 200 HTML (ES en español, versión y borrador); A sin aviso: todas las rutas gated (incluida `/consent/llm`) caen a `/consent/privacy`; `#privacy-consent` con `#privacy-consent-title` "Privacy notice" enfocado, `#privacy-consent-version` con `privacy-notice-v2`, `#privacy-draft-notice` (borrador de content), `#privacy-consent-content` (DeepSeek/China), `#privacy-legal-link` (`/legal/privacy-notice-v2.es`, `target=_blank`), `#privacy-signout`; reflow 320–1920 y axe 390/1280/1920 (sin marcar, error y marcado); sin marcar: `#privacy-accept-submit` → `#privacy-consent-error` "Please tick the box to accept the privacy notice." y foco en `#privacy-accept`, sin fila; POST directo a `/consent/privacy?/accept` sin `accept=1` → `type:'failure'`, `status:400`, `privacy_accept_required`, sin fila; marcar + Enter en `#privacy-accept-submit` → `/app` y fila `privacy_notice` vigente (`subject_id` null, `revoked_at` null) + auditoría `identity.consent_granted` `{kind:'privacy_notice', document_version:'privacy-notice-v2'}` sin PII; doble POST → `type:'redirect'`, `status:303`, `/app`, sin fila ni auditoría nueva; con aviso vigente `/consent/privacy` redirige a `/app`; B tiene su propio aviso/fila y no toca las de A; **cuenta existente sin aviso** (se borra la fila de A): `/app` → gate y re-acepta; **versión antigua** `privacy-notice-v1` (fixture, registro): `/app` → gate; aceptar v2 revoca la fila vieja (`revoked_at`, `granted_at`/`document_version` v1 intactos) y crea una nueva v2; auditoría `replaces_version:'privacy-notice-v1'`; sign out desde el aviso (`#privacy-signout`) → `/sign-in` y sin sesión `/consent/privacy` → `/sign-in`; admin: gate → acepta → `/admin`, Account con fila privacy + legal y **sin** `#privacy-consent-llm`/`#llm-grant-link`/`#llm-revoke-open`, `/consent/llm` 403; tutor: gate → `/account` con fila privacy + legal y sin LLM, `/consent/llm` 403, `POST /account?/revoke-llm` → `failure`/403 `forbidden`; auditoría sin PII en todos. **Test 2 (`llm_transfer` + Account)**: A acepta el aviso (helper) y en `/account` ve `#privacy-consents`, `#privacy-consent-notice[data-state=active]` ("Accepted on 24 Dec 2026"), versión y legal; `#privacy-consent-llm[data-state=none]`, `#llm-grant-link` → `/consent/llm`; B sin `llm_transfer`; `/consent/llm`: `#llm-consent`, título "Can we use AI to check your writing?" enfocado, `#llm-consent-body` (DeepSeek/China y qué pasa sin consentimiento), `#llm-consent-version` `llm-transfer-v1`, `#llm-legal-link`, "I agree"/"Not now", overflow 320–1920 y axe; rechazar (`#llm-consent-decline`) → `/account` sin fila ni auditoría de concesión; aceptar → `/account`, fila `llm_transfer` v1 activa, Account `data-state=active` ("On", versión, fecha), `#llm-revoke-open`, sin `#llm-grant-link`, auditoría `{kind:'llm_transfer', document_version:'llm-transfer-v1'}` sin PII; revisitar `/consent/llm` activo → `#llm-consent-continue` → `/account` sin duplicar; revocar: `#llm-revoke-open` → `#llm-revoke-confirm` (`role=group`, "Withdraw AI checking consent?", texto de consecuencias y DeepSeek), reflow/axe, **ESC** y `#llm-revoke-cancel` conservan (foco vuelve a `#llm-revoke-open`), `#llm-revoke-submit` → `/account?consents=llm_revoked`, `#account-consents-notice` "Your consent was withdrawn. …", estado none, `#llm-grant-link` visible también con la query, fila antigua con `revoked_at` y `granted_at`/`document_version`/id intactos, sin activas, auditoría `identity.consent_revoked` sin PII; sin query el aviso no persiste; volver a dar → **fila nueva** (2 filas, 1 activa, antigua intacta), el índice único parcial rechaza un segundo `llm_transfer` activo directo en BD (`23505`); B concede aparte y A no cambia; 2 concesiones auditadas; axe en Account activo y en la confirmación. **No** se copian textos legales ni ítems/claves; la auditoría se valida por forma (sin `@` ni nombre, claves `kind`/`document_version`/`replaces_version`). |
+| `h301-reading.e2e.ts` | **H-301 · R2** (registrar libro y capítulo, importar el pasaje; `lectura-escritura` §2, RN-87, ADR-010; Main "Reading now"; `helpers/reading-db.ts` lee `content.books`/`chapters` y genera pasajes sintéticos `makePassage`; `helpers/accounts.ts` borra capítulos/libros e2e antes de users porque `books.learner_id` no tiene cascade). La sección `#reading-now` solo se pinta con `completedBlocks >= 1` (en `/app`; `completeBlock1ToToday` termina en `/app/today` → hay que ir a `/app`). **Test 1 (A)**: estado vacío (`#reading-empty`, solo `#reading-add-book`) y teclado (focus + Enter → `#reading-book-form` con foco en `#reading-book-title`); título de libro vacío → "Enter the book title." sin guardar; libro con autor y libro sin autor (varios), orden sin asumir (content: más reciente primero), capítulos por número; `#reading-add-chapter` solo con libros y foco en `#reading-chapter-book`; 150 palabras con título, 3000 sin título (opcional → `null`), contador `#reading-word-count` ("N words"/"1 word"; se compara el número), 149 → "Add at least 150 words. You have 149." sin guardar; duplicado del servidor → "Chapter 1 is already in this book. Choose another number." con **number/title/passage conservados** y foco en `#reading-chapter-number`; 3001 → `#reading-fragment-step` ("Choose a fragment", intro con las palabras, `#reading-fragment-passage` precargada con las primeras 3000, contador `#reading-fragment-count`, foco); fragmento >3000 ("The fragment has N words. Keep it to 3,000 or fewer.") y <150 ("The fragment needs at least 150 words. It has N.") → error visible y `#reading-fragment-use` **disabled**; 2999 → se guarda **solo el fragmento** (el original de 3001 no está en BD); 4500 → `#reading-fragment-back` conserva el original exacto en `#reading-chapter-passage` (contador 4500) y al guardar se almacenan las primeras 3000; recarga: lista completa sin ningún pasaje en `#reading-books`/HTML/`/app/__data.json` (sin `"passage":`); axe 390/1280/1920 y sin overflow 320–1920 en lista, formulario de libro, formulario de capítulo y paso fragmento; cancelar no guarda. **Test 2 (A/B/admin/tutor)**: A registra libro+capítulo+pasaje con marcador único (`qasecret…`, 160 palabras) y ve su libro pero nunca su pasaje en HTML ni `/app/__data.json`; B (bloque 1) ve `#reading-empty` y nada de A en HTML/`__data.json`; A no ve el libro de B; **acciones directas** (`POST /app?/addBook` y `/app?/addChapter` con `x-sveltekit-action: true` + `accept: application/json`; SvelteKit responde **HTTP 200** con `{type:'failure', status:400, data}` y `data` serializado con **devalue**) para título vacío, 149, 3001, 4500, duplicado, libro ajeno/inexistente y número inválido → `type:'failure'`, `status:400`, `success:false`, `errorCode`, `words` (149/3001/4500), respuesta y `values` **sin pasaje** (`"passage":` ausente; `values` sin el marcador) y sin guardar filas; URL sin marcador; `/admin` (admin) y `/account`, `/tutor` (404), `/app` (403) sin datos de A; APIs de admin/tutor (`/api/v1/sync/pull` y `/plan/current` → 403) y de B (`/me`, `/plan/current`, `/notifications`, `/sync/pull?cursor=0`) sin tokens de A ni `"passage":`; el pull de A en H-301 tampoco lleva books/chapters/pasaje (H-305); BD solo con filas propias y `audit_log` sin el pasaje. |
+| `placement-result.e2e.ts` | **H-108** (CU-59): flujo real perfil (20 min, "Quite well") → vocabulario/PHaVE (6 pseudo, PHaVE 9/10 y 4/10) → etapa 1 (8/12, R 9/9, UoE 3/8) → `/app/placement/result` → `/app` (bloque 1 Done, "Block 1 is complete…", CTA "View your starting point", progressbar 1/3) → `/app/today`. Comprueba rangos por destreza (enteros hacia fuera, en dash) frente a `assessment.estimates` (5 filas, todas `provisional`, L/W/S `self_assessment` con σ15 y rango más ancho, R/UoE `placement` σ11), 5 etiquetas "Provisional", 5 observaciones de autoevaluación + 2 de etapa 1 (`score_observations`), plan de 2 semanas (2 snapshots `provisional`, `plan-v1`, allocation ≥10 % y suma 100, PHaVE band 2, nuevos/día 10 con T=20, ensayo, guardas G1/G3/G5/G7, slots con `examPart`, R/L/S `self_reported`, UoE `in_app`, Writing `weekly_writing`, títulos/reflexión), UI del reparto (`role="img"` aria + leyenda), tiles de vocabulario/PHaVE, CTAs, ausencia de `pass|fail|aprobado|reprobado` en result y Today (el `/app` welcome y el resultado H-106 conservan "There is no pass or fail" de H-104); `GET /api/v1/plan/current` (learner 200 `{plan}` tras bloque 1 / `{plan:null}` sin él, anónimo 401, tutor y admin 403 `forbidden_role`); Today: tarea guiada de Listening `self_reported` con Done + reflexión (vacío → error de cliente; guarda en `planning.slot_completions`; estimaciones y observaciones sin cambios; 2 snapshots sin cambios); responsive 320/390/768/1280/1920 (result 2 columnas `.result__main` \| `.result__aside` a ≥64rem, main 896; Today 640) y axe a 1280/1920. |
 
 Los tests de placement, H-107, H-108, Phase 2 y H-203/H-204 no copian palabras,
-Ã­tems, opciones ni claves: leen el banco en runtime
+ítems, opciones ni claves: leen el banco en runtime
 (`tests/e2e/helpers/placement-content.ts`, `helpers/routing-content.ts` y
 `helpers/practice.ts` sobre `content/phave/encounters/band-*.yaml`). El flujo
 completo de H-106 (80+20) se reutiliza con `helpers/block1.ts`; el flujo
-bloque 1 â†’ Today con `helpers/session.ts`; las comprobaciones/fixtures de
+bloque 1 → Today con `helpers/session.ts`; las comprobaciones/fixtures de
 #190/#192 en `helpers/phase2-db.ts`; los intentos/ReviewLogs y estados de
-prÃ¡ctica en `helpers/practice-db.ts`.
+práctica en `helpers/practice-db.ts`.
 
 ## Requisitos en local
 
@@ -117,62 +117,62 @@ prÃ¡ctica en `helpers/practice-db.ts`.
 4. `pnpm content:import phave` (H-101): H-106 siembra `LearnerItem` recognized y
    necesita las 288 acepciones PHaVE en la BD. En CI se ejecuta tras migrar; el
    helper `ensurePhaveImported()` lo importa solo si faltan (nunca contra
-   `E2E_BASE_URL`). **H-207**: ademÃ¡s, `pnpm content:import encounters` carga
+   `E2E_BASE_URL`). **H-207**: además, `pnpm content:import encounters` carga
    las 288 fichas C-08 en `content.encounter_cards` (requiere PHaVE importada);
-   la sesiÃ³n de FirstEncounter y `first-encounter.e2e.ts` fallan si faltan. En
-   CI el job `e2e` debe ejecutarlo tras `content:import phave`; en local ya estÃ¡
+   la sesión de FirstEncounter y `first-encounter.e2e.ts` fallan si faltan. En
+   CI el job `e2e` debe ejecutarlo tras `content:import phave`; en local ya está
    importado en `c1`. `first-encounter.e2e.ts` restaura al terminar el `reported`
-   de las fichas que reporta (deja `c1` en 288 `unreviewed`). **H-305**: ademÃ¡s,
-   `pnpm content:import frames` carga C-07 (`content.functions/frames.yaml` â†’
+   de las fichas que reporta (deja `c1` en 288 `unreviewed`). **H-305**: además,
+   `pnpm content:import frames` carga C-07 (`content.functions/frames.yaml` →
    40 `lexical_items` kind `frame` + 40 `lexical_senses` + 40 `frame_details`,
-   `content/grammar/structures.yaml` â†’ 19 `grammar_structures`,
-   `content/grammar/patterns.yaml` â†’ 13 `grammar_patterns`); `h305-frames.e2e.ts`
+   `content/grammar/structures.yaml` → 19 `grammar_structures`,
+   `content/grammar/patterns.yaml` → 13 `grammar_patterns`); `h305-frames.e2e.ts`
    y el turno C-07 de Practice fallan si faltan (en CI, tras `content:import
-   encounters`; en local ya estÃ¡ importado en `c1`). Los bancos de
-   enrutamiento, las tareas guiadas y las fichas de prÃ¡ctica
+   encounters`; en local ya está importado en `c1`). Los bancos de
+   enrutamiento, las tareas guiadas y las fichas de práctica
    (`content/placement/routing-stage1.yaml`,
    `content/guided-tasks/guided-tasks.yaml`, `content/practice/phave-practice.yaml`)
    se leen del repo; C-08 (`content/phave/encounters/band-*.yaml`) se valida en
    el repo y se importa a `content.encounter_cards` para la app.
    `pnpm content:validate` valida **81** archivos (27 de R1/R2/C-07 + **50 de
    H-410**: 40 anclas C-04 Writing/Speaking, `writing/tasks.yaml`,
-   `external-references.yaml`, `external-check-2026-12-23.yaml`, 3 rÃºbricas, 2
-   prompts de evaluaciÃ³n, `scoring/conversion-v1.yaml` y
+   `external-references.yaml`, `external-check-2026-12-23.yaml`, 3 rúbricas, 2
+   prompts de evaluación, `scoring/conversion-v1.yaml` y
    `schemas/eval-output-v1.json` + **2 de H-304**: `prompts/capture-card-v1.md`
-   y `schemas/capture-card-v1.json` + **1 de H-411**: `schemas/writing-feedback-v1.json`; H-411 **no aÃ±ade prompt ni rÃºbrica**: reutiliza `writing-eval-v1`/`writing-v2`/`eval-output-v1`/`anchors-writing-v1` de H-410 y aÃ±ade validador determinista + vista `writing-feedback-v1`; content **31 archivos / 249 tests**). **H-304 no aÃ±ade import ni migraciÃ³n
-   content**: la ficha de captura reutiliza `content.encounter_cards` (acepciÃ³n
+   y `schemas/capture-card-v1.json` + **1 de H-411**: `schemas/writing-feedback-v1.json`; H-411 **no añade prompt ni rúbrica**: reutiliza `writing-eval-v1`/`writing-v2`/`eval-output-v1`/`anchors-writing-v1` de H-410 y añade validador determinista + vista `writing-feedback-v1`; content **31 archivos / 249 tests**). **H-304 no añade import ni migración
+   content**: la ficha de captura reutiliza `content.encounter_cards` (acepción
    runtime, `source='ai'`/`status='unreviewed'`/`content_version='capture-card-v1'`,
-   sin `example_context`); la mÃ­nima no se persiste; la Ãºnica migraciÃ³n H-304 es
-   `0020` learner (`learner.first_encounter_pending`) y `0019` queda intacta; H-411 aÃ±ade `0021` `assessment.evaluations` (+`task_ref`, `self_assessment_at`, sin `challenges`) sin tocar 0019/0020; H-412 aÃ±ade **0022** (`assessment.speech_assessments`, `assessment.speech_outbox`, `ai.tts_cache` y extensiÃ³n de `ai.usage_ledger`: `capability`/`units`/`unit`/`price_version`/`cached`/`outcome`) y **0023** (check `context in ('speaking_eval','shadowing')` sin default + `reference_text`); `speech_locale` ya existÃ­a; 0019â€“0021 intactas; H-412 **no aÃ±ade content** (`content:validate` 80; C-04 Speaking ya expuesto por H-410; `speech_locale` no altera `speaking-v1`) y su e2e usa `AI_MODE=fake`/`SPEECH_PRIMARY=fake` o HTTP falso local; la
-   generaciÃ³n vive en el worker `capture-card` (pg-boss, mÃ¡x. 2 intentos; la
-   carga on-demand solo encola y sirve mÃ­nima `not_ready`). **H-401 no aÃ±ade migraciÃ³n ni content**: usa `assessment.placement_sessions` block=2 (`stage2_route`, `result` `placement-block2-v1`, `in_progressâ†’completed`) y `score_observations`/`estimates`/plan existentes; C-02 ya validado (14+14 Ã­tems en partes 1â€“5, **Reading 7 fuera**, LX1 2/LX3 4, 6 preguntas, `plays:2`, audio `lx1.mp3`/`lx3.mp3` pregenerado, `script` `{speaker,text}`); `content:validate` 80; los tests de content (`h401-placement2-content` 4/4) aÃ±aden `ensureTestContentReleaseFixture()` solo para `c1_test`; el e2e H-401 relee C-02 en runtime (no copia Ã­tems/claves) y usa override fake si `.env` local estÃ¡ real; **H-307**: aÃ±ade **migraciÃ³n 0024** `learner.sentence_feedback` (una fila por Attempt; **sin la frase** del alumno, que sigue en `learner.attempts`; status done/failed/not_authorized, verdict/explanation/example, failure_code, prompt_version, reported/reported_at) y el prompt `content/prompts/sentence-feedback-v1.md` (`content:validate` 80â†’**81**; content 32 archivos/263 tests; fixture de 20 casos en `tests/integration/content/fixtures/`, no servido). **Sin LLM real en QA**: el config arranca el 5173 en fake (sin tocar H-303) y un **2.Âº dev server en 5174** con `AI_MODE=real`+`LLM_PROVIDER=deepseek`+`LLM_MODEL=deepseek-flash`+`DEEPSEEK_BASE_URL=http://127.0.0.1:5117`+`DEEPSEEK_API_KEY=test`+`SENTENCE_FEEDBACK_TIMEOUT_MS=1200`; el spec `h307` usa `test.use({ baseURL: 'http://localhost:5174' })` y arranca en `beforeAll` un HTTP falso local en 5117 (`helpers/h307-llm.ts`; sin red externa). Si `E2E_BASE_URL`/`PROD_URL` estÃ¡ definido no se arranca 5174 y h307 se salta. La calidad real (20 casos, DeepSeek, â‰¥18/20 y 0 reescrituras) la ejecuta **content** con la clave local de `.env` y solo reporta agregados; **QA no hace llamadas reales ni toca `.env`**; el test content de 20 casos corre en fake/CI.
-**H-402 no aÃ±ade migraciÃ³n ni content**: usa `assessment.placement_sessions` block 3 (`status='in_progress'`, `result` `{version:1, scoringVersion:'placement-block3-v1', writing:{...}}`), `learner.attempts` y `assessment.evaluations` (motor H-411, `self_assessment=null`); PW-1 ya en `content/placement/production-prompts.yaml`; C-07 `structures.yaml`/`patterns.yaml` con helper determinista `getContent().c07.detectStructures(text)` (13 detectables/11 W1/6 fuera; sin LLM, sin cambios de prompt/schema/calibraciÃ³n); `content:validate` 80; tests content 31/253 (`h402-placement-writing-content` 6/6); el e2e H-402 relee PW-1/C-07 en runtime (no copia consigna/notas/estructuras/claves) y usa override fake si `.env` local estÃ¡ real; **H-410 no necesita import en BD**: las
-   anclas/external/rÃºbrica/prompt/schema se leen como **YAML/JSON en runtime**
-   vÃ­a `getContent().evaluation` (`content.anchors` diferido); `pnpm calibrate`
+   sin `example_context`); la mínima no se persiste; la única migración H-304 es
+   `0020` learner (`learner.first_encounter_pending`) y `0019` queda intacta; H-411 añade `0021` `assessment.evaluations` (+`task_ref`, `self_assessment_at`, sin `challenges`) sin tocar 0019/0020; H-412 añade **0022** (`assessment.speech_assessments`, `assessment.speech_outbox`, `ai.tts_cache` y extensión de `ai.usage_ledger`: `capability`/`units`/`unit`/`price_version`/`cached`/`outcome`) y **0023** (check `context in ('speaking_eval','shadowing')` sin default + `reference_text`); `speech_locale` ya existía; 0019–0021 intactas; H-412 **no añade content** (`content:validate` 80; C-04 Speaking ya expuesto por H-410; `speech_locale` no altera `speaking-v1`) y su e2e usa `AI_MODE=fake`/`SPEECH_PRIMARY=fake` o HTTP falso local; la
+   generación vive en el worker `capture-card` (pg-boss, máx. 2 intentos; la
+   carga on-demand solo encola y sirve mínima `not_ready`). **H-401 no añade migración ni content**: usa `assessment.placement_sessions` block=2 (`stage2_route`, `result` `placement-block2-v1`, `in_progress→completed`) y `score_observations`/`estimates`/plan existentes; C-02 ya validado (14+14 ítems en partes 1–5, **Reading 7 fuera**, LX1 2/LX3 4, 6 preguntas, `plays:2`, audio `lx1.mp3`/`lx3.mp3` pregenerado, `script` `{speaker,text}`); `content:validate` 80; los tests de content (`h401-placement2-content` 4/4) añaden `ensureTestContentReleaseFixture()` solo para `c1_test`; el e2e H-401 relee C-02 en runtime (no copia ítems/claves) y usa override fake si `.env` local está real; **H-307**: añade **migración 0024** `learner.sentence_feedback` (una fila por Attempt; **sin la frase** del alumno, que sigue en `learner.attempts`; status done/failed/not_authorized, verdict/explanation/example, failure_code, prompt_version, reported/reported_at) y el prompt `content/prompts/sentence-feedback-v1.md` (`content:validate` 80→**81**; content 32 archivos/263 tests; fixture de 20 casos en `tests/integration/content/fixtures/`, no servido). **Sin LLM real en QA**: el config arranca el 5173 en fake (sin tocar H-303) y un **2.º dev server en 5174** con `AI_MODE=real`+`LLM_PROVIDER=deepseek`+`LLM_MODEL=deepseek-flash`+`DEEPSEEK_BASE_URL=http://127.0.0.1:5117`+`DEEPSEEK_API_KEY=test`+`SENTENCE_FEEDBACK_TIMEOUT_MS=1200`; el spec `h307` usa `test.use({ baseURL: 'http://localhost:5174' })` y arranca en `beforeAll` un HTTP falso local en 5117 (`helpers/h307-llm.ts`; sin red externa). Si `E2E_BASE_URL`/`PROD_URL` está definido no se arranca 5174 y h307 se salta. La calidad real (20 casos, DeepSeek, ≥18/20 y 0 reescrituras) la ejecuta **content** con la clave local de `.env` y solo reporta agregados; **QA no hace llamadas reales ni toca `.env`**; el test content de 20 casos corre en fake/CI.
+**H-402 no añade migración ni content**: usa `assessment.placement_sessions` block 3 (`status='in_progress'`, `result` `{version:1, scoringVersion:'placement-block3-v1', writing:{...}}`), `learner.attempts` y `assessment.evaluations` (motor H-411, `self_assessment=null`); PW-1 ya en `content/placement/production-prompts.yaml`; C-07 `structures.yaml`/`patterns.yaml` con helper determinista `getContent().c07.detectStructures(text)` (13 detectables/11 W1/6 fuera; sin LLM, sin cambios de prompt/schema/calibración); `content:validate` 80; tests content 31/253 (`h402-placement-writing-content` 6/6); el e2e H-402 relee PW-1/C-07 en runtime (no copia consigna/notas/estructuras/claves) y usa override fake si `.env` local está real; **H-410 no necesita import en BD**: las
+   anclas/external/rúbrica/prompt/schema se leen como **YAML/JSON en runtime**
+   vía `getContent().evaluation` (`content.anchors` diferido); `pnpm calibrate`
    y `/admin` usan `assessment.calibration_runs` (0019) y `ai.usage_ledger`.
    **Sin `DEEPSEEK_API_KEY`**: el e2e usa `AI_MODE=fake` o un **HTTP falso
-   local** con key falsa; jamÃ¡s toca DeepSeek real ni claves de Pablo.
+   local** con key falsa; jamás toca DeepSeek real ni claves de Pablo.
 5. **H-208 (recordatorio)**: el e2e de `/account` + push necesita
    `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` en el entorno del
-   servidor de desarrollo. En local estÃ¡n en `.env`; en CI se usa un **par de
-   test no secreto solo en el job `e2e`** (nunca en producciÃ³n real). Sin claves
+   servidor de desarrollo. En local están en `.env`; en CI se usa un **par de
+   test no secreto solo en el job `e2e`** (nunca en producción real). Sin claves
    la UI queda en estado `unavailable` (push desactivado; el in-app sigue). El
-   e2e **no arranca el worker ni pg-boss**: el permiso/suscripciÃ³n del navegador
-   se simulan con `addInitScript` y la notificaciÃ³n in-app se prepara en BD
-   para el learner e2e; el handler N-L1 (ventana, silencio, sesiÃ³n terminada,
-   dedupe, 410, reintentos) se prueba en integraciÃ³n con reloj y push inyectados.
+   e2e **no arranca el worker ni pg-boss**: el permiso/suscripción del navegador
+   se simulan con `addInitScript` y la notificación in-app se prepara en BD
+   para el learner e2e; el handler N-L1 (ventana, silencio, sesión terminada,
+   dedupe, 410, reintentos) se prueba en integración con reloj y push inyectados.
 6. Mailpit en `localhost:1025` (SMTP) y `localhost:8025` (API/UI).
 7. `pnpm seed` no es imprescindible: los tests crean sus propias invitaciones.
 8. **Phase 2 (#190)**: `ALLOW_LEARNER_RESET=true` en el `.env` del servidor de
-   desarrollo (ya viene asÃ­ en local; nunca en producciÃ³n real). El flag se lee
-   de `process.env` en cada request: un dev server arrancado **antes** de aÃ±adir
-   el flag no pinta el botÃ³n; hay que reiniciarlo. El caso flag off no se prueba
-   en e2e (requiere otro servidor): estÃ¡ en `tests/integration/learner/
+   desarrollo (ya viene así en local; nunca en producción real). El flag se lee
+   de `process.env` en cada request: un dev server arrancado **antes** de añadir
+   el flag no pinta el botón; hay que reiniciarlo. El caso flag off no se prueba
+   en e2e (requiere otro servidor): está en `tests/integration/learner/
    reset*.test.ts` (auth-dev) y `tests/integration/r1/h190-reset-cli.test.ts`
    (infra-dev); la CLI se puede probar con `ALLOW_LEARNER_RESET=false pnpm
    learner:reset <correo> --yes`.
-9. `phave-recognition.yaml` v1.1.0 (`display_verb` en 4 Ã­tems; `content:validate`
-   OK) y sin migraciones nuevas: las de Phase 2 son las mismas 0000â€“0005.
+9. `phave-recognition.yaml` v1.1.0 (`display_verb` en 4 ítems; `content:validate`
+   OK) y sin migraciones nuevas: las de Phase 2 son las mismas 0000–0005.
 
 `pnpm test:e2e` arranca `pnpm dev --host localhost --port 5173` si no hay ya un
 servidor en 5173; si hay uno levantado, lo reutiliza (salvo `CI=true`).
@@ -206,34 +206,34 @@ pnpm exec playwright test tests/e2e/h411-writing.e2e.ts
 pnpm exec playwright test tests/e2e/h412-voice.e2e.ts
 pnpm exec playwright test tests/e2e/h401-placement2.e2e.ts
 pnpm exec playwright test tests/e2e/h307-sentence-feedback.e2e.ts
-# H-307: el config arranca 5173 (fake) y el 2.Âº server 5174 (LLM real â†’ HTTP falso 5117) y el spec arranca el HTTP falso; sin clave real ni red. Si `.env` local estÃ¡ real, 5174 lo sobrescribe; para el resto de la suite local usar el override fake de siempre. Contra `E2E_BASE_URL`/`PROD_URL`, h307 se salta.
+# H-307: el config arranca 5173 (fake) y el 2.º server 5174 (LLM real → HTTP falso 5117) y el spec arranca el HTTP falso; sin clave real ni red. Si `.env` local está real, 5174 lo sobrescribe; para el resto de la suite local usar el override fake de siempre. Contra `E2E_BASE_URL`/`PROD_URL`, h307 se salta.
 pnpm exec playwright test tests/e2e/h402-placement-writing.e2e.ts
-# H-402 Â· Writing (si `.env` local estÃ¡ AI_MODE=real):
+# H-402 · Writing (si `.env` local está AI_MODE=real):
 AI_MODE=fake SPEECH_PRIMARY=fake SPEECH_FALLBACK='' pnpm exec playwright test tests/e2e/h402-placement-writing.e2e.ts
-# worker de evaluaciÃ³n Writing (H-411, tambiÃ©n para H-402): `--writing-evaluations --once`
-# H-401 Â· bloque 2 (si `.env` local estÃ¡ AI_MODE=real por calibraciÃ³n/smoke de Pablo):
+# worker de evaluación Writing (H-411, también para H-402): `--writing-evaluations --once`
+# H-401 · bloque 2 (si `.env` local está AI_MODE=real por calibración/smoke de Pablo):
 AI_MODE=fake SPEECH_PRIMARY=fake SPEECH_FALLBACK='' pnpm exec playwright test tests/e2e/h401-placement2.e2e.ts
-# H-401 bis Â· reproductor de review (H-401 B usa IDs -LX1/-LX3; H-307 no en main):
+# H-401 bis · reproductor de review (H-401 B usa IDs -LX1/-LX3; H-307 no en main):
 AI_MODE=fake SPEECH_PRIMARY=fake SPEECH_FALLBACK='' pnpm exec playwright test tests/e2e/h401bis-review-player.e2e.ts
 pnpm exec playwright test tests/e2e/h304-captures.e2e.ts
 pnpm exec playwright test tests/e2e/h233-color-sidebar.e2e.ts
 pnpm exec playwright test --list
 
-# H-304 Â· worker de fichas de captura (job `capture-card`, scan + genera; en e2e
+# H-304 · worker de fichas de captura (job `capture-card`, scan + genera; en e2e
 # con HTTP falso o AI_MODE=fake; la app/dev sigue en AI_MODE=fake)
 pnpm worker -- --capture-cards --once
 
-# H-411 Â· worker de evaluaciones Writing (job `writing-evaluation`: procesa la cola y sale)
+# H-411 · worker de evaluaciones Writing (job `writing-evaluation`: procesa la cola y sale)
 pnpm worker -- --writing-evaluations --once
 # e2e: el helper QA usa `pnpm exec tsx src/worker.ts --writing-evaluations --once`
 # (el `--` extra de pnpm lanzado desde Node no lo toleraba el parser; auth ya lo tolera)
 # Low confidence en e2e: `pnpm calibrate --force --now=<ISO> --external-dir=<report>` +
 # aprobar en `/admin` (fake passing/failing; ver `h411-writing.e2e.ts` B)
 
-# H-412 Â· worker de voz (jobs `speech.assess` / `speech.retention`; procesa y sale)
+# H-412 · worker de voz (jobs `speech.assess` / `speech.retention`; procesa y sale)
 pnpm worker -- --speech-assess --once
 pnpm worker -- --speech-retention --once
-# e2e local H-412 (si `.env` local estÃ¡ AI_MODE=real por la calibraciÃ³n/smoke real de Pablo):
+# e2e local H-412 (si `.env` local está AI_MODE=real por la calibración/smoke real de Pablo):
 AI_MODE=fake SPEECH_PRIMARY=fake SPEECH_FALLBACK='' pnpm exec playwright test tests/e2e/h412-voice.e2e.ts
 # HTTP falso (solo test/dev, claves dummy): SPEECH_PRIMARY=azure SPEECH_FALLBACK=google,
 # AZURE_SPEECH_TTS_ENDPOINT/AZURE_SPEECH_STT_ENDPOINT/GOOGLE_TTS_ENDPOINT/GOOGLE_STT_ENDPOINT,
@@ -241,11 +241,11 @@ AI_MODE=fake SPEECH_PRIMARY=fake SPEECH_FALLBACK='' pnpm exec playwright test te
 # Azure real smoke (manual, nunca CI; clave real en `.env`, no imprime clave/audio):
 AI_MODE=real SPEECH_PRIMARY=azure pnpm voice:smoke
 
-# H-410 Â· calibraciÃ³n (CLI, escribe en la BD de la app; fake local/CI sin clave)
+# H-410 · calibración (CLI, escribe en la BD de la app; fake local/CI sin clave)
 pnpm calibrate --help
 pnpm calibrate --force --now=2026-03-02T15:00:00.000Z   # AI_MODE=fake, LLM_FAKE_PROFILE=pass|fail
 
-# H-205 PR3 Â· offline real (build-only; sin E2E_OFFLINE_BUILD=1 el spec se salta)
+# H-205 PR3 · offline real (build-only; sin E2E_OFFLINE_BUILD=1 el spec se salta)
 pnpm build
 PORT=4173 HOST=localhost AUTH_URL=http://localhost:4173 ORIGIN=http://localhost:4173 \
   AUTH_TRUST_HOST=true node build
@@ -253,22 +253,22 @@ E2E_BASE_URL=http://localhost:4173 E2E_OFFLINE_BUILD=1 \
   pnpm exec playwright test tests/e2e/h205-offline.e2e.ts
 ```
 
-Total local: **92 tests en 33 archivos â†’ 88 passed + 4 skipped** (1 `@smoke` sin `E2E_STORAGE_STATE` + los 3 de `h205-offline.e2e.ts` build-only). Con `pnpm build` + servidor 4173 y `E2E_OFFLINE_BUILD=1`, `h205-offline.e2e.ts` da **3 passed**. En CI el job `e2e` (dev) corre lo mismo
-tras `pnpm db:migrate` (0000â€“0023) + `pnpm content:import phave` +
+Total local: **95 tests en 34 archivos → 91 passed + 4 skipped** (1 `@smoke` sin `E2E_STORAGE_STATE` + los 3 de `h205-offline.e2e.ts` build-only). Con `pnpm build` + servidor 4173 y `E2E_OFFLINE_BUILD=1`, `h205-offline.e2e.ts` da **3 passed**. En CI el job `e2e` (dev) corre lo mismo
+tras `pnpm db:migrate` (0000–0023) + `pnpm content:import phave` +
 `pnpm content:import encounters` + `pnpm content:import frames`; **no** importa
 anclas C-04 (YAML runtime) ni fichas de captura (se generan con el worker) ni
 necesita `DEEPSEEK_API_KEY` (H-304 usa HTTP falso local + `AI_MODE=real` en el
 worker y `AI_MODE=fake` en la app); su `env` exporta `ALLOW_LEARNER_RESET: 'true'`
-(solo e2e/CI; producciÃ³n real nunca lo lleva) para que `phase2.e2e.ts` vea el
-botÃ³n de reset y un **par VAPID de test no secreto** para `reminder.e2e.ts` (el
+(solo e2e/CI; producción real nunca lo lleva) para que `phase2.e2e.ts` vea el
+botón de reset y un **par VAPID de test no secreto** para `reminder.e2e.ts` (el
 job `test` no lo necesita). `session.e2e.ts`, `first-encounter.e2e.ts` y
 `reminder.e2e.ts` no necesitan flags especiales: usan la BD de la app para
-preparar los estados de los Ã­tems del propio learner e2e, retroceder
+preparar los estados de los ítems del propio learner e2e, retroceder
 `started_at` (RN-03), reportar/restaurar sus propias fichas C-08 y limpiar sus
 filas de `notifications.*` al borrar sus cuentas e2e.
 
 **H-206 en otro puerto** (si el `:5173` lo ocupa el worktree de H-207): el
-enlace mÃ¡gico redirige segÃºn `AUTH_URL` del `.env` (`http://localhost:5173`), asÃ­
+enlace mágico redirige según `AUTH_URL` del `.env` (`http://localhost:5173`), así
 que hay que arrancar el servidor de `repo-h206` con `AUTH_URL` acorde y pasar
 `E2E_BASE_URL`:
 
@@ -280,12 +280,12 @@ $env:E2E_BASE_URL = 'http://localhost:5174'
 pnpm exec playwright test tests/e2e/repertoire.e2e.ts
 ```
 
-Sin ese `AUTH_URL`, tras el enlace mÃ¡gico el navegador acaba en `:5173` (el otro
-worktree) y el enlace "View your repertoire" de Today no existe allÃ­. En CI y en
+Sin ese `AUTH_URL`, tras el enlace mágico el navegador acaba en `:5173` (el otro
+worktree) y el enlace "View your repertoire" de Today no existe allí. En CI y en
 la corrida normal (servidor propio en `:5173`) no hace falta: `AUTH_URL` y
 `E2E_BASE_URL` coinciden con el `.env`.
 
-Humo contra producciÃ³n (no arranca servidor ni necesita Mailpit/BD de test):
+Humo contra producción (no arranca servidor ni necesita Mailpit/BD de test):
 
 ```powershell
 $env:E2E_BASE_URL = 'https://<dominio>'
@@ -296,9 +296,9 @@ Variables:
 
 | Variable | Uso |
 |---|---|
-| `E2E_BASE_URL` / `PROD_URL` | URL externa; si estÃ¡ definida, no se lanza `webServer`. |
-| `DATABASE_URL` | BD de la app (local/CI, p. ej. `c1`): invitaciones de test, tokens vencidos, PHaVE y comprobaciones de H-106, H-107 (`placement_sessions.stage2_route`/`result.stage1`), H-108 (`estimates`, `score_observations`, `plan_snapshots`, `slot_completions`), Phase 2 (las 8 tablas del learner, `public.audit_log`, `content.*`, fixtures de sesiÃ³n antigua/ajuste de plan) y H-201/H-203/H-204 (`learner.attempts`, `learner.review_logs`, `planning.practice_sessions`, estados/vencimientos de `learner.learner_items`). |
-| `ALLOW_LEARNER_RESET` | `true` para que `/account` muestre "Reset test progress" y `?/reset` funcione en el dev server de e2e (flag leÃ­do por request; off por defecto). |
+| `E2E_BASE_URL` / `PROD_URL` | URL externa; si está definida, no se lanza `webServer`. |
+| `DATABASE_URL` | BD de la app (local/CI, p. ej. `c1`): invitaciones de test, tokens vencidos, PHaVE y comprobaciones de H-106, H-107 (`placement_sessions.stage2_route`/`result.stage1`), H-108 (`estimates`, `score_observations`, `plan_snapshots`, `slot_completions`), Phase 2 (las 8 tablas del learner, `public.audit_log`, `content.*`, fixtures de sesión antigua/ajuste de plan) y H-201/H-203/H-204 (`learner.attempts`, `learner.review_logs`, `planning.practice_sessions`, estados/vencimientos de `learner.learner_items`). |
+| `ALLOW_LEARNER_RESET` | `true` para que `/account` muestre "Reset test progress" y `?/reset` funcione en el dev server de e2e (flag leído por request; off por defecto). |
 | `MAILPIT_URL` | API de Mailpit (por defecto `http://localhost:8025`). |
 | `E2E_STORAGE_STATE` | Ruta a un `storageState` de un login real (por Mailpit) para el `@smoke` autenticado. Sin ella, ese test se salta. |
 
@@ -307,61 +307,61 @@ local para que el enlace del correo abra la app en los tests.
 
 ## Fixtures de BD
 
-- Cada test crea invitaciones **Ãºnicas** `e2e-<run>-<n>@example.test` (7 dÃ­as,
-  rol learner/tutor, o admin con capacidad `platform`) insertÃ¡ndolas en
+- Cada test crea invitaciones **únicas** `e2e-<run>-<n>@example.test` (7 días,
+  rol learner/tutor, o admin con capacidad `platform`) insertándolas en
   `identity.invitations` con `pg`. Es lo mismo que crea el admin al invitar:
   **no es un atajo de login** (RN-60); el login siempre se hace con el enlace o
-  el cÃ³digo que llegan a Mailpit. AsÃ­ se evita el lÃ­mite de 5 enlaces por
+  el código que llegan a Mailpit. Así se evita el límite de 5 enlaces por
   correo y hora (RN-57) y las colisiones entre ejecuciones.
 - El test de "enlace vencido" pone `expires` en el pasado en
   `identity.verification_tokens` para simular > 15 minutos.
-- `afterAll` borra las invitaciones y usuarios creados (`e2e-â€¦@example.test`);
+- `afterAll` borra las invitaciones y usuarios creados (`e2e-…@example.test`);
   `learner.*`, `assessment.*` y `planning.*` caen por `on delete cascade`.
-  Los tests de placement/H-107/H-108/Phase 2/H-203/H-204 leen ademÃ¡s la BD
+  Los tests de placement/H-107/H-108/Phase 2/H-203/H-204 leen además la BD
   (`learner.learner_items`, `learner.attempts`, `learner.review_logs`,
   `assessment.placement_sessions`, `assessment.estimates`,
   `assessment.score_observations`, `planning.plan_snapshots`,
   `planning.slot_completions`, `planning.practice_sessions`, `public.audit_log`)
-  antes de limpiar. `phase2.e2e.ts` escribe ademÃ¡s, **solo sobre sus propios
+  antes de limpiar. `phase2.e2e.ts` escribe además, **solo sobre sus propios
   learners e2e**, un ajuste de plan activo (`planning.plan_adjustments`) y
-  simula una sesiÃ³n H-106 antigua (resultado PHaVE persistido con banda 1/0
+  simula una sesión H-106 antigua (resultado PHaVE persistido con banda 1/0
   reconocidas y tarjetas `noticed`) para comprobar que no se recalcula; el
   reset y el `afterAll` lo limpian. `session.e2e.ts` prepara estados, vencimientos y tarjetas FSRS de los
   `learner_items` de su learner e2e (recognized con `advance_days` de ayer,
-  noticed con receptiva revisada hace 20 dÃ­as para que salgan primero por
-  retrievability, produced_free con productiva revisada hace 2 dÃ­as) para que
-  la sesiÃ³n muestre las 4 actividades, intercale Drag/MC y tenga un Ã­tem que
+  noticed con receptiva revisada hace 20 días para que salgan primero por
+  retrievability, produced_free con productiva revisada hace 2 días) para que
+  la sesión muestre las 4 actividades, intercale Drag/MC y tenga un ítem que
   suba hoy; retrocede `started_at` de su `planning.practice_sessions` para
   RN-03; nada de eso toca learners reales.
-- **No apuntes `DATABASE_URL` a una base de datos real/producciÃ³n**: estos
-  tests insertan y borran filas de identidad y de la evaluaciÃ³n.
-- Los tests de integraciÃ³n usan `TEST_DATABASE_URL` (otra base, p. ej.
+- **No apuntes `DATABASE_URL` a una base de datos real/producción**: estos
+  tests insertan y borran filas de identidad y de la evaluación.
+- Los tests de integración usan `TEST_DATABASE_URL` (otra base, p. ej.
   `c1_test`): en CI los jobs `test` y `e2e` usan contenedores y bases distintas.
   No ejecutes `pnpm test` y `pnpm test:e2e` en paralelo contra la misma BD.
 
 ## Notas
 
 - En dev, el HTML SSR aparece antes de que Svelte hidrate; los helpers esperan
-  `networkidle` + dos frames antes de teclear o pulsar. Si editas cÃ³digo
+  `networkidle` + dos frames antes de teclear o pulsar. Si editas código
   mientras corres los e2e, Vite puede recargar a mitad de un test (se vio un
   flake en el bucle de 80 palabras con HMR): edita con los e2e parados.
 - El flujo H-106 completo (80 palabras + 20 phrasal verbs) tarda ~25-45 s; el
   test tiene timeout de 300 s. El resto de placement, ~10 s cada uno; el
-  responsive (R1.1), ~10-15 s (varias pantallas Ã— 5 anchos). H-107/H-108
+  responsive (R1.1), ~10-15 s (varias pantallas × 5 anchos). H-107/H-108
   reutilizan el flujo completo: `stage1.e2e.ts` ~25 s por test y
   `placement-result.e2e.ts` ~30 s; `phase2.e2e.ts` hace dos flujos completos
-  (antes y despuÃ©s del reset) y tarda ~70 s (timeout 480 s); la suite completa
+  (antes y después del reset) y tarda ~70 s (timeout 480 s); la suite completa
   tarda ~4 min con un worker.
 - El responsive R1.1 (task-14) lo cubre `responsive.e2e.ts`; ui-dev no toca
   `tests/`. Usa `helpers/layout.ts` (cajas reales, fila/columna, sin scroll
-  horizontal a un ancho dado) y sustituye la suposiciÃ³n de columna estrecha a
-  1280 que habÃ­a antes en `/account` y en las pantallas del aprendiz. El
-  responsive/axe de las pantallas de R1.2 (etapa 1, result y Today) estÃ¡ en
+  horizontal a un ancho dado) y sustituye la suposición de columna estrecha a
+  1280 que había antes en `/account` y en las pantallas del aprendiz. El
+  responsive/axe de las pantallas de R1.2 (etapa 1, result y Today) está en
   `stage1.e2e.ts` y `placement-result.e2e.ts` para no repetir el flujo completo
   (bloque 1) una tercera vez.
 - H-107: la etapa 1 exige perfil + H-106 completos (si no, redirige a profile o
   vocab) y al terminar redirige a `/app/placement/result`. La respuesta se
-  guarda por Ã­tem (`result.stage1.answers`); mientras estÃ¡ en curso no hay
+  guarda por ítem (`result.stage1.answers`); mientras está en curso no hay
   `correct`/`route` totales. `stage2_route`/`result.stage1.route` se fijan al
   completar. El primer intento con teclado marca el radio con Space y se mueve
   con flechas (Tab solo enfoca). El e2e no asserta texto de explicaciones de
@@ -370,128 +370,128 @@ local para que el enlace del correo abra la app en los tests.
 - H-108 (#233): Result y Today llevan sidebar (Today activo) y dashboard 1056 a
   1280/1920; el HTML de Result es ahora `.result__skills` + `.result__tiles` +
   `.plan-card` + `.result__actions` (sin `.result__main`/`.result__aside`):
-  a â‰¥80rem rejilla plan 640 | tiles 320 | actions; por debajo, una columna en
-  orden DOM skills â†’ tiles â†’ plan â†’ actions (768: 640; 320/390: ancho mÃ³vil);
+  a ≥80rem rejilla plan 640 | tiles 320 | actions; por debajo, una columna en
+  orden DOM skills → tiles → plan → actions (768: 640; 320/390: ancho móvil);
   Today `#today-rail` 320 + `.today__main` 640. La UI de result redondea el
   rango **hacia fuera** a enteros
-  (`floor(lo)`â€“`ceil(hi)`, p. ej. 175.8â€“198.6 â†’ 175â€“199); el e2e compara contra
+  (`floor(lo)`–`ceil(hi)`, p. ej. 175.8–198.6 → 175–199); el e2e compara contra
   `assessment.estimates` con `floor`/`ceil`, no contra el decimal crudo. Las 5
-  destrezas son `provisional` en R1; L/W/S usan el prior de autoevaluaciÃ³n
-  (Ïƒ15) con rango mÃ¡s ancho. `pass|fail|aprobado|reprobado` se verifica ausente
+  destrezas son `provisional` en R1; L/W/S usan el prior de autoevaluación
+  (σ15) con rango más ancho. `pass|fail|aprobado|reprobado` se verifica ausente
   en result y Today; `/app` welcome y el resultado H-106 mantienen la frase
   "There is no pass or fail" exigida por H-104. Hoy no se implementan (y no se
-  asertan): recÃ¡lculo a mitad de semana/versiones, historial de gÃ©neros
+  asertan): recálculo a mitad de semana/versiones, historial de géneros
   persistido, SRS/PHaVE en Today (H-204), deshacer Done ni minutos acumulados.
-- Phase 2 Â· #190: con `ALLOW_LEARNER_RESET=true` el `/account` del learner
+- Phase 2 · #190: con `ALLOW_LEARNER_RESET=true` el `/account` del learner
   muestra `section.account__reset` (`#reset-title`, `#reset-trigger`), la
-  confirmaciÃ³n inline (`#reset-confirm`) con foco en `#reset-submit`, Cancel/
-  Escape que cierran y devuelven el foco, y el reset real (`?/reset` â†’ 303
-  `/account?reset=1` â†’ Alert de Ã©xito). Los errores (`disabled`/`forbidden`) y
+  confirmación inline (`#reset-confirm`) con foco en `#reset-submit`, Cancel/
+  Escape que cierran y devuelven el foco, y el reset real (`?/reset` → 303
+  `/account?reset=1` → Alert de éxito). Los errores (`disabled`/`forbidden`) y
   el flag off se cubren en `tests/integration/learner/reset*.test.ts`; la CLI
   (`pnpm learner:reset <correo> [--yes]`) en
-  `tests/integration/r1/h190-reset-cli.test.ts` (flag off â†’ exit 2, correo
-  inexistente â†’ 3, no learner â†’ 4, cancelado â†’ 5; Ã©xito con `--yes` y resumen).
-  AuditorÃ­a: `public.audit_log`, `action='learner.progress_reset'`,
+  `tests/integration/r1/h190-reset-cli.test.ts` (flag off → exit 2, correo
+  inexistente → 3, no learner → 4, cancelado → 5; éxito con `--yes` y resumen).
+  Auditoría: `public.audit_log`, `action='learner.progress_reset'`,
   `details={source, counts(8 claves planas), total}`, sin email/nombre/IP
   (actor_id null en CLI).
-- Phase 2 Â· #191/#192: el YAML v1.1.0 lleva `display_verb` en 4 Ã­tems (verb
-  base de 2 palabras + 1 partÃ­cula); el loader expone `displayVerb` (fallback
+- Phase 2 · #191/#192: el YAML v1.1.0 lleva `display_verb` en 4 ítems (verb
+  base de 2 palabras + 1 partícula); el loader expone `displayVerb` (fallback
   `verb`) y la UI pinta `Phrasal verb: {displayVerb}`. El e2e resuelve cada
-  Ã­tem por hidden `itemId` y compara con `display_verb ?? verb` leÃ­do en
-  runtime; no copia Ã­tems. `content:validate` (regla de partÃ­cula/preposiciones
+  ítem por hidden `itemId` y compara con `display_verb ?? verb` leído en
+  runtime; no copia ítems. `content:validate` (regla de partícula/preposiciones
   exentas, distractores de la misma banda, coherencia con la PHaVE List) y el
   loader tienen sus tests en `tests/integration/content/h192-phave-display.test.ts`
-  y `tests/integration/assessment/*`; QA aÃ±ade los invariantes externos del
+  y `tests/integration/assessment/*`; QA añade los invariantes externos del
   YAML en `tests/integration/r1/h191-phave-content.test.ts`.
-- Sesiones H-106 "1.0.0": no se guarda versiÃ³n del YAML por sesiÃ³n; los
+- Sesiones H-106 "1.0.0": no se guarda versión del YAML por sesión; los
   resultados (`result.vocabulary`/`result.phave` y `learner_items`) se leen tal
   cual y no se recalculan ni re-siembran al cambiar el banco. `phase2.e2e.ts`
   lo verifica simulando un resultado persistido con banda 1/0 reconocidas:
   recargar `vocab`, `/app` y la API lo deja igual; tras el reset, el flujo
   repetido con el banco v1.1.0 vuelve a producir banda 2 y 13 reconocidas.
-- H-201..H-204: `session.e2e.ts` cubre la prÃ¡ctica real de punta a punta
-  (Today â†’ `/app/practice` â†’ 4 actividades â†’ cierre) y `tests/integration/r1/
+- H-201..H-204: `session.e2e.ts` cubre la práctica real de punta a punta
+  (Today → `/app/practice` → 4 actividades → cierre) y `tests/integration/r1/
   h201-map-v1.test.ts` + `h201-attempts-service.test.ts` cubren `map-v1` (7/7)
   y el cableado real de `recordAttempt` con BD (7/7: idempotencia, RN-61/62/63,
-  RN-04, hard, `pending_evaluation`, 14 intentos idÃ©nticos â†’ mismas tarjetas,
-  `fsrs_after` reproducible y Â§3.3 `alsoReviewReceptive` con la receptiva
+  RN-04, hard, `pending_evaluation`, 14 intentos idénticos → mismas tarjetas,
+  `fsrs_after` reproducible y §3.3 `alsoReviewReceptive` con la receptiva
   revisada con tope `good` y un solo ReviewLog productivo). Dominio/vectores H-201, cola H-202, actividades
-  H-203 y sesiÃ³n H-204 tienen ademÃ¡s sus tests de auth-dev/product-architect
+  H-203 y sesión H-204 tienen además sus tests de auth-dev/product-architect
   (`tests/integration/learner/attempts.test.ts`, `tests/integration/planning/**`,
   `tests/integration/activities/**`), que se ejecutan en la misma suite.
-  `map-v1` y el `easy` rÃ¡pido (< 8 s en producciÃ³n) se verifican en integraciÃ³n
+  `map-v1` y el `easy` rápido (< 8 s en producción) se verifican en integración
   (la latencia real del e2e puede ser `good`/`easy`; el test compara la nota
-  con `mapAttemptToGrade` usando la latencia que enviÃ³ la UI).
-- H-204 Â· RN-03: en e2e no se esperan 21,6 min; se retrocede
-  `planning.practice_sessions.started_at` en BD a T+1 min (T=20 â†’ 21 min, tope
-  24 min) y al recargar el servidor ofrece terminar (`#practice-cap` â†’
-  "Finish today's session" â†’ cierre). El paso directo a cierre a 1,2Ã—T y el
-  reparto de presupuesto se cubren en integraciÃ³n con reloj inyectado.
-- H-203/H-204 Â· pass/fail: el regex de veredicto se aplica al copy de
+  con `mapAttemptToGrade` usando la latencia que envió la UI).
+- H-204 · RN-03: en e2e no se esperan 21,6 min; se retrocede
+  `planning.practice_sessions.started_at` en BD a T+1 min (T=20 → 21 min, tope
+  24 min) y al recargar el servidor ofrece terminar (`#practice-cap` →
+  "Finish today's session" → cierre). El paso directo a cierre a 1,2×T y el
+  reparto de presupuesto se cubren en integración con reloj inyectado.
+- H-203/H-204 · pass/fail: el regex de veredicto se aplica al copy de
   Today/result/cierre, **no** al texto de una actividad (un phrasal verb o su
-  contexto pueden contener "pass"/"fail" legÃ­timamente). Las tareas guiadas
-  H-108 (`article.guided-task`, Done + reflexiÃ³n, `?saved=1`) siguen intactas y
-  se comprueban antes y despuÃ©s de la sesiÃ³n.
+  contexto pueden contener "pass"/"fail" legítimamente). Las tareas guiadas
+  H-108 (`article.guided-task`, Done + reflexión, `?saved=1`) siguen intactas y
+  se comprueban antes y después de la sesión.
 - H-205 PR1: el SW se registra **globalmente** al cargar (root layout,
   `src/lib/client/sw.ts`); "Remind me" reutiliza la registration
-  (`getRegistration`), asÃ­ que `reminder.e2e.ts` espera `calls.register = 1`
+  (`getRegistration`), así que `reminder.e2e.ts` espera `calls.register = 1`
   al cargar/guardar/recargar y en los modos `blocked`/`ios`/`unsupported`
   (permiso/subscribe/unsubscribe no cambian). `expectNeutralCheckEmail` busca
   `role=status` dentro de `main` para no confundirse con el banner global
   `#pwa-update[role=status]`. En dev el fallback offline es el HTML SSR de
-  `/offline-shell` sin JS/CSS (los mÃ³dulos Vite no se precachean; errores de
-  consola esperados) â†’ se asertan h1/copy/`#offline-retry`, no `#network-status`.
-  El banner de update se cubre con un SW falso; el update real v1â†’v2 y el
-  no-store de producciÃ³n se verifican en build/Caddy (`docs/runbooks/pwa.md`,
+  `/offline-shell` sin JS/CSS (los módulos Vite no se precachean; errores de
+  consola esperados) → se asertan h1/copy/`#offline-retry`, no `#network-status`.
+  El banner de update se cubre con un SW falso; el update real v1→v2 y el
+  no-store de producción se verifican en build/Caddy (`docs/runbooks/pwa.md`,
   `scripts/smoke/headers.smoke.spec.ts`). El fixture `/content/qa-cache-probe.txt`
   existe solo durante el spec. `scripts/smoke/headers.smoke.spec.ts` no es
   Vitest/Playwright de este directorio.
 - H-306: `h306-consents.e2e.ts` (2 tests, ~45 s en dev) y el **gate de aviso**
   que afecta a **todos** los logins e2e. `helpers/consents.ts`
   `acceptPrivacyNoticeIfRequired(page)` espera a salir de `/sign-in*`/`/auth/*`
-  (necesario tras el submit de cÃ³digo/check-email), espera `networkidle` +
+  (necesario tras el submit de código/check-email), espera `networkidle` +
   `settleUi`, comprueba `/consent/privacy`, marca `#privacy-accept`, pulsa
-  `#privacy-accept-submit` y espera a salir de la pantalla (learner â†’ `/app`,
-  admin â†’ `/admin`, tutor â†’ `/account`); si el aviso ya estÃ¡ vigente no hace
+  `#privacy-accept-submit` y espera a salir de la pantalla (learner → `/app`,
+  admin → `/admin`, tutor → `/account`); si el aviso ya está vigente no hace
   nada. Se usa desde `signInWithMagicLink` (`helpers/placement.ts`, todos los
-  roles), desde `signin.e2e.ts` (learner nuevo, admin y tutor por cÃ³digo) y
+  roles), desde `signin.e2e.ts` (learner nuevo, admin y tutor por código) y
   desde `accessibility.e2e.ts` (tutor, flujo de teclado); `signInFreshLearner`,
   `completeBlock1ToToday` y los `createProfileLearner` de los tests lo heredan.
   **Los ids de `#privacy-consent*`/`#privacy-accept*`/`#privacy-signout` y
   `#llm-*`/`#privacy-consents`/`#llm-revoke-*` son los de `PRIVACY_CONSENT` y
-  `LlmConsent`/`PrivacyConsents.svelte`** (ver fila); los textos de copy estÃ¡n en
+  `LlmConsent`/`PrivacyConsents.svelte`** (ver fila); los textos de copy están en
   `src/lib/i18n/en.json` (`copy.consent.*`, `copy.account.privacy.*`): el
   borrador va en `#privacy-draft-notice` (fuera de `#privacy-consent-content`),
-  la fecha de Account es "Accepted on 24 Dec 2026", el aviso de revocaciÃ³n es
+  la fecha de Account es "Accepted on 24 Dec 2026", el aviso de revocación es
   "Your consent was withdrawn. Your future writing won't be checked with AI." y
-  `#llm-grant-link` estÃ¡ visible tambiÃ©n con `?consents=llm_revoked`.
+  `#llm-grant-link` está visible también con `?consents=llm_revoked`.
   `cleanupE2eAccounts` (`helpers/accounts.ts`) borra `identity.consents` antes
   de users (FK sin cascade; `to_regclass` para worktrees sin 0012);
-  `helpers/consents-db.ts` lee filas/auditorÃ­a y prepara fixtures
-  (`privacy-notice-v1` activa para probar la nueva versiÃ³n, borrar la fila para
-  simular cuenta existente sin aviso) y comprueba el Ã­ndice Ãºnico parcial
+  `helpers/consents-db.ts` lee filas/auditoría y prepara fixtures
+  (`privacy-notice-v1` activa para probar la nueva versión, borrar la fila para
+  simular cuenta existente sin aviso) y comprueba el índice único parcial
   insertando un segundo `llm_transfer` activo (error `23505`). En los tests,
-  `#llm-revoke-open` es un botÃ³n con handler JS: tras navegar a `/account` se
+  `#llm-revoke-open` es un botón con handler JS: tras navegar a `/account` se
   espera `networkidle` + `settleUi` + 150 ms (`waitReady`) antes de pulsarlo; lo
-  mismo aplica a `reminder.e2e.ts` (`waitPushReady` espera hidrataciÃ³n antes de
-  "Turn off reminders"; fallo de click pre-hidrataciÃ³n detectado en la suite
+  mismo aplica a `reminder.e2e.ts` (`waitPushReady` espera hidratación antes de
+  "Turn off reminders"; fallo de click pre-hidratación detectado en la suite
   H-301). Acciones directas: `POST /consent/privacy?/accept` con `accept=1`
-  (sin `accept=1` â†’ HTTP 200 `{type:'failure',status:400,data}` devalue con
-  `privacy_accept_required`, sin fila; doble â†’ `{type:'redirect',status:303,
+  (sin `accept=1` → HTTP 200 `{type:'failure',status:400,data}` devalue con
+  `privacy_accept_required`, sin fila; doble → `{type:'redirect',status:303,
   location:'/app'}` idempotente); `/consent/llm?/grant|?/decline` (solo
-  learner; no learner 403; sin aviso â†’ `/consent/privacy`; `returnTo` interno
+  learner; no learner 403; sin aviso → `/consent/privacy`; `returnTo` interno
   saneado, default `/account`; `/consent/*` excluido de `returnTo`); `POST
-  /account?/revoke-llm` (no learner â†’ `failure`/403 `forbidden`). AuditorÃ­a:
+  /account?/revoke-llm` (no learner → `failure`/403 `forbidden`). Auditoría:
   `identity.consent_granted` (`{kind, document_version, replaces_version?}`) e
   `identity.consent_revoked` (`{kind, document_version}`), `actor_id` =
   `subject_id` = user, `subject_type='user'`, sin correo/nombre/textos.
-  `content:validate` = **24** (v1 registro + v2 vigente, EN/ES); el texto legal es pÃºblico
+  `content:validate` = **24** (v1 registro + v2 vigente, EN/ES); el texto legal es público
   en `/legal/privacy-notice-v2` y `/legal/privacy-notice-v2.es` (HTML, sin PDF); v1 sigue
   servible como registro en `/legal/privacy-notice-v1[.es]`.
-  La integraciÃ³n QA estÃ¡ en `tests/integration/r2/h306-consents.test.ts` (8:
-  schema/0012, Ã­ndice parcial, inmutabilidad, servicio/versiones/revoke+regrant,
-  A/B, `voice_recording`, auditorÃ­a sin PII, gate/returnTo y guard de LLM con
-  espÃ­a 0/1/0 llamadas + real) y `h306-legal.test.ts` (3: aviso/versiones/
+  La integración QA está en `tests/integration/r2/h306-consents.test.ts` (8:
+  schema/0012, índice parcial, inmutabilidad, servicio/versiones/revoke+regrant,
+  A/B, `voice_recording`, auditoría sin PII, gate/returnTo y guard de LLM con
+  espía 0/1/0 llamadas + real) y `h306-legal.test.ts` (3: aviso/versiones/
   `content:validate` 24); auth cubre `tests/integration/identity/consents.test.ts`
   (7) y `guards.test.ts` (9, con `privacy_notice` sembrado para los actores que
   pasan la guarda). `c1`/`c1_test` quedan sin filas de consentimiento de
@@ -501,72 +501,72 @@ local para que el enlace del correo abra la app en los tests.
   y `h210-audio` test 1 fallan si `c1` tiene audio real (`audio_key` en 287/288
   fichas, p. ej. tras `pnpm content:audio` en `repo/`; `repo/.data/content-audio`
   guarda los 288 MP3 reales que QA no toca): ambos esperan el escenario "sin
-  audio" (`#encounter-audio` count 0); y `h205-sync-api` "pull paginado" agotÃ³
+  audio" (`#encounter-audio` count 0); y `h205-sync-api` "pull paginado" agotó
   `waitForStage1Advance` 90 s (flake de latencia del dev server). Tras limpiar
   `audio_key` en `c1` y reintentar, los 3 pasan en targeted (`first-encounter`
   32,8 s; `h210-audio` 1 passed; `h205-sync-api` 27,4 s); **es estado de
-  fixture, no regresiÃ³n**: con audio real en `c1` (lead re-enlaza los 288
+  fixture, no regresión**: con audio real en `c1` (lead re-enlaza los 288
   `audio_key` con `content:audio`, que reutiliza los MP3), `first-encounter` y
   `h210-audio` test 1 fallan si no se limpia `audio_key` antes (en CI `c1`
-  arranca sin audio). El stopgap de ui (`auth` + `wide="reading"`) quedÃ³
+  arranca sin audio). El stopgap de ui (`auth` + `wide="reading"`) quedó
   sustituido por task-72/**H-306b** (ver `- H-306b`): privacidad
   `focus`+`wide="wide"` (main 640 + aside 288 + TOC), LLM `focus`+`wide="reading"`
-  (main 640); `h306-consents.e2e.ts` se actualizÃ³ a `#privacy-main` 640/960/288 y
+  (main 640); `h306-consents.e2e.ts` se actualizó a `#privacy-main` 640/960/288 y
   `main#main-content` 640. En la corrida H-306 (52 tests) CI esperaba 48+4; con
-  H-306b el total es 55/22 â†’ 51+4. `pnpm check` final: svelte-check 0/0, eslint 0,
+  H-306b el total es 55/22 → 51+4. `pnpm check` final: svelte-check 0/0, eslint 0,
   arquitectura **211/0**; `pnpm test`: **83 archivos / 882 tests**; los 154
   `identity.consent_*` de `public.audit_log` en `c1` son append-only (no se
   borran; sin PII).
-- H-233: `h233-color-sidebar.e2e.ts` (4 tests; ~3 min) + estÃ¡tico
-  `tests/architecture/h233-color-tokens.test.ts` (Vitest, 4 tests). El estÃ¡tico
-  lee `docs/ux/design-system.md` Â§2.1 y exige que `src/app.css` defina con el
+- H-233: `h233-color-sidebar.e2e.ts` (4 tests; ~3 min) + estático
+  `tests/architecture/h233-color-tokens.test.ts` (Vitest, 4 tests). El estático
+  lee `docs/ux/design-system.md` §2.1 y exige que `src/app.css` defina con el
   mismo hex los `--color-*`/`--skill-*` documentados y los tokens de escritorio
   (`--dashboard-max` 80rem, `--sidebar-learner` 14rem, `--rail-width` 20rem,
   `--sidebar-width` 16rem); calcula contraste WCAG de los pares documentados
-  (texto â‰¥4.5, borde de control â‰¥3, cada destreza: `-on` sobre relleno y
-  `-strong` sobre blanco â‰¥4.5); falla si un componente/ruta/cliente/shared escribe
+  (texto ≥4.5, borde de control ≥3, cada destreza: `-on` sobre relleno y
+  `-strong` sobre blanco ≥4.5); falla si un componente/ruta/cliente/shared escribe
   `#hex`/`rgb()`/`hsl()`/`oklch()` (excepciones: `app.css`, `static/legal.css`,
   el HTML de correo `src/lib/server/auth/mail.ts`, y `theme-color` del `<meta>`
   en `+layout.svelte`, que debe ser exactamente `--color-primary`); y comprueba
-  `skill-tone` (5 destrezas â†’ `tone-*`; desconocidas sin color). El e2e mide:
-  sidebar aprendiz **solo â‰¥64rem y solo montada si es desktop** (en 390
+  `skill-tone` (5 destrezas → `tone-*`; desconocidas sin color). El e2e mide:
+  sidebar aprendiz **solo ≥64rem y solo montada si es desktop** (en 390
   `#learner-sidebar` count 0; en `/app` incompleto no hay nav; en
-  Today/Progress/Result/Account/Perfil sÃ­), 224 px; `/app` completo
+  Today/Progress/Result/Account/Perfil sí), 224 px; `/app` completo
   `main#main-content` 1056; Today rail 320 + columna `.today__main` 640 + sticky
-  â‰¥1280 + debajo a 1024 (`main` 800) + 640 a 768 + 390/1920; Account `main` 1024
-  y contenido â‰¤960; Profile `main` 896; admin sidebar 256 y `main` 1024/1088;
-  SignIn banda 640 y `main` 416 (390: 390Ã—~112 y 390). `#activity-panel` del
+  ≥1280 + debajo a 1024 (`main` 800) + 640 a 768 + 390/1920; Account `main` 1024
+  y contenido ≤960; Profile `main` 896; admin sidebar 256 y `main` 1024/1088;
+  SignIn banda 640 y `main` 416 (390: 390×~112 y 390). `#activity-panel` del
   rail de actividades se aserta `role="region"` + `aria-label="Activity details"`,
   con parte/progreso/instrucciones y **sin controles ni pistas/respuestas**;
-  en stage1 no hay `#activity-panel-time` (solo si hay tiempo, como prÃ¡ctica);
-  el rail va a la derecha de `main` 640 a â‰¥64 y encima en mÃ³vil. Claves de
+  en stage1 no hay `#activity-panel-time` (solo si hay tiempo, como práctica);
+  el rail va a la derecha de `main` 640 a ≥64 y encima en móvil. Claves de
   flujo: bloque 1 con helpers reales (`completeBlock1ToToday`,
   `fillProfileAndContinue`/`completeVocabAndPhave`/`openStage1FromResult`/
-  `answerStage1`); **H-106 â€œYour starting pointâ€ sigue en
+  `answerStage1`); **H-106 “Your starting point” sigue en
   `/app/placement/vocab`** (focus, sin sidebar/rail/panel) y **H-108** en
-  `/app/placement/result` (sidebar + Back + â€œStart my planâ€); en prÃ¡ctica activa
-  el h1 es `#practice-instruction`, no â€œPracticeâ€; en Today los enlaces
-  â€œView your repertoireâ€/â€œView your starting pointâ€ estÃ¡n en
+  `/app/placement/result` (sidebar + Back + “Start my plan”); en práctica activa
+  el h1 es `#practice-instruction`, no “Practice”; en Today los enlaces
+  “View your repertoire”/“View your starting point” están en
   `#today-rail #today-links` (no en `.today__main`); SignIn tiene
   `header.shell__topbar` en el DOM pero oculta (`toBeHidden()`), no ausente.
   Probado con `H233_SCREENSHOT_DIR=work/qa-arch/h233-shots` (capturas 390/1280/
   1920 de `/app`, Today, Progress, Result, Account, Profile, admin, SignIn,
-  vocab, stage1, H-106, prÃ¡ctica). H-206 (`repertoire.e2e.ts`) se actualizÃ³:
+  vocab, stage1, H-106, práctica). H-206 (`repertoire.e2e.ts`) se actualizó:
   5 tarjetas `li.skill-card[data-skill]` readonly, `#knowledge-map`/
-  `#map-empty`, 6 filas de repertorio intactas, vacÃ­o acotado a
+  `#map-empty`, 6 filas de repertorio intactas, vacío acotado a
   `.progress__repertoire`, enlaces de Today en el rail y `main` 1056 en
-  Progress/1280-1920; `responsive.e2e.ts` no necesitÃ³ cambios (sigue verde).
-  **Corrida final** (Ã¡rbol `342b0c5` + Reader P2 `a9fb703`; sin full e2e):
-  `H233_SCREENSHOT_DIR=work/qa-arch/h233-shots` â†’ **22 capturas** (390/1280/1920
+  Progress/1280-1920; `responsive.e2e.ts` no necesitó cambios (sigue verde).
+  **Corrida final** (árbol `342b0c5` + Reader P2 `a9fb703`; sin full e2e):
+  `H233_SCREENSHOT_DIR=work/qa-arch/h233-shots` → **22 capturas** (390/1280/1920
   de `/app`, Today, Progress, Result, Account, Profile, admin, SignIn, vocab,
-  stage1, H-106 y prÃ¡ctica; revisadas visualmente); `h233-color-sidebar` 4/4,
+  stage1, H-106 y práctica; revisadas visualmente); `h233-color-sidebar` 4/4,
   `repertoire` 2/2 y `responsive` 1/1 (**7/7**, 2,9 min). Regresiones en una
   corrida (13 archivos, 35 tests, 11 min): **32 passed + 3 failed por supuestos
-  del test/flake, no regresiones** â†’ `placement-result` esperaba
-  `.result__main`/`.result__aside` (Result pasÃ³ a `.result__skills` +
+  del test/flake, no regresiones** → `placement-result` esperaba
+  `.result__main`/`.result__aside` (Result pasó a `.result__skills` +
   `.result__tiles` + `.plan-card` + `.result__actions`; actualizado: 2/2),
-  `reminder` asumÃ­a Today 40rem (ahora dashboard 1056 con sidebar/rail a
-  â‰¥1280; helper actualizado: 3/3) y `stage1` agotÃ³ `waitForStage1Advance` 90 s
+  `reminder` asumía Today 40rem (ahora dashboard 1056 con sidebar/rail a
+  ≥1280; helper actualizado: 3/3) y `stage1` agotó `waitForStage1Advance` 90 s
   (flake de latencia en dev; 2/2 en retest). Retests: 2/2 + 3/3 + 2/2. Resto
   verde en la corrida: `h302-reader` 3/3 (**P2**: sidebar 224, `#sidebar-read`
   activo, rail 320 con `#reader-rail`/capturas, `#reader` 608, rail debajo a
@@ -574,18 +574,18 @@ local para que el enlace del correo abra la app en los tests.
   `h209-security` 3/3, `admin-reported` 3/3, `h306-consents` 2/2,
   `h306b-desktop` 3/3, `signin` 5/5, `accessibility` 2/2, `placement` 4/4 y
   `stage1` 2/2 (retest). **Total dirigido: 42 tests, todos verdes** (7 + 35).
-  `--list`: **62/24 â†’ CI 58+4**; `pnpm check`: svelte-check 0/0, eslint 0,
+  `--list`: **62/24 → CI 58+4**; `pnpm check`: svelte-check 0/0, eslint 0,
   arquitectura **221/0**; `content:validate` **24**; **`pnpm test` 91 archivos /
   926 tests** en exclusiva (298 s; incluye content/legal/captures de
   content-dev y `h233-color-tokens` 4/4; sin deadlocks). **No full e2e local**
-  (targeted + CI): `c1` audio **288 intacto**, no limpiÃ© `audio_key`, no toquÃ©
+  (targeted + CI): `c1` audio **288 intacto**, no limpié `audio_key`, no toqué
   `.data`/`repo/.data`; `c1`: e2e 0, captures 0, libros 1/consents 2 solo Pablo,
   cuentas manuales `ui-*`/`admin@example.test` sin datos; `c1_test`: baseline 0.
-  Ojo para futuros cambios de Result: <80rem el orden DOM es skills â†’ tiles â†’
-  plan â†’ actions (solo â‰¥80rem la rejilla pone plan 640 | tiles 320 | actions);
-  `#today-reminder` sigue en `.today__main` entre sesiÃ³n y tareas.
+  Ojo para futuros cambios de Result: <80rem el orden DOM es skills → tiles →
+  plan → actions (solo ≥80rem la rejilla pone plan 640 | tiles 320 | actions);
+  `#today-reminder` sigue en `.today__main` entre sesión y tareas.
   **CI #70**: la primera pasada de E2E dio `56 passed + 4 skipped + 1 flaky`
-  (`h301-reading`, `waitForStage1Advance` 90 s; retry âœ“) `+ 1 failed` real:
+  (`h301-reading`, `waitForStage1Advance` 90 s; retry ✓) `+ 1 failed` real:
   `pwa.e2e.ts` esperaba el theme-color antiguo `#0f6e6e`; actualizado a
   `#0060c4` en meta y manifest (`781acc9`, `5085c27`); `pwa.e2e` local **5/5**
   y CI **3/3**; #70 mergeado en `9e5d31c`. Queda como follow-up **#234** el
@@ -594,67 +594,67 @@ local para que el enlace del correo abra la app en los tests.
   (HTTP falso `capture-card-v1`: `valid`/`invalid-definition-always`/
   `invalid-now-you-always`/`invalid-schema-always`/`invalid-*-once`/`always-503`,
   spy de peticiones + runner `pnpm worker -- --capture-cards --once`) y
-  `helpers/h304-db.ts` (ficha compartida, `first_encounter_pending`, Ã­tems/intentos
-  del dueÃ±o, fixtures de captura high_value runtime y misma acepciÃ³n, libros
+  `helpers/h304-db.ts` (ficha compartida, `first_encounter_pending`, ítems/intentos
+  del dueño, fixtures de captura high_value runtime y misma acepción, libros
   propios, limpieza). Contrato `docs/h304-capture-card` **`15330bc`** (PR #76),
-  `primer-encuentro.md` Â§5â€“Â§6, CU-31, RN-01/RN-02/RN-69: **generaciÃ³n
-  worker-first** (job `capture-card`, mÃ¡x. 2 intentos; on-demand solo encola y
-  sirve mÃ­nima; nunca LLM en la request), input LLM **solo** `{chunk, definition,
-  category}` (el fake lo espÃ­a; sin frase/tÃ­tulo/learner/ids), ficha compartida
+  `primer-encuentro.md` §5–§6, CU-31, RN-01/RN-02/RN-69: **generación
+  worker-first** (job `capture-card`, máx. 2 intentos; on-demand solo encola y
+  sirve mínima; nunca LLM en la request), input LLM **solo** `{chunk, definition,
+  category}` (el fake lo espía; sin frase/título/learner/ids), ficha compartida
   `content.encounter_cards` `unreviewed`/`source='ai'`/`capture-card-v1` sin
-  `example_context` ni PII; **mÃ­nima privada** no persistida
+  `example_context` ni PII; **mínima privada** no persistida
   (`no_consent|reported|llm_unavailable|not_ready`; sin AI/report/familia/
-  partners/ejemplo/metÃ¡fora/imagen/audio; `#encounter-minimal`); **Now You** â†’
+  partners/ejemplo/metáfora/imagen/audio; `#encounter-minimal`); **Now You** →
   `noticed` (nunca `produced_*`), receptiva + productiva null, Attempt
   `first_encounter`/`production`, contexto `book` `source=captureId` reutilizado
-  (1, sin duplicar), familia/partners de la ficha (UoE 3 vÃ­a
+  (1, sin duplicar), familia/partners de la ficha (UoE 3 vía
   `captureCards.get`; actividad Part 3 fuera de H-304); **report** `?/report`
-  `learnerItemId` (+`senseId`) â†’ generada AI unreviewed `reported` (Ã­tem sigue
-  `captured`, deja de mostrarse/regenerarse, todos a mÃ­nima; auditorÃ­a
-  `content.encounter_reported` solo ids internos, `card_id:null`); mÃ­nima no
+  `learnerItemId` (+`senseId`) → generada AI unreviewed `reported` (ítem sigue
+  `captured`, deja de mostrarse/regenerarse, todos a mínima; auditoría
+  `content.encounter_reported` solo ids internos, `card_id:null`); mínima no
   reporta; **RN-01 pending** (`learner.first_encounter_pending`, 0020 learner):
   con 10 nuevos (`queue.newItems` PHaVE+C-07 + capturas entradas hoy) el FE de
-  **captura** no pasa a `noticed`: Ã­tem sigue `captured`, Attempt registrado,
-  sin FSRS, `pending_for` maÃ±ana; `?/first-encounter` devuelve
+  **captura** no pasa a `noticed`: ítem sigue `captured`, Attempt registrado,
+  sin FSRS, `pending_for` mañana; `?/first-encounter` devuelve
   `{pendingTomorrow:true,pendingFor}` **sin redirect**; UI
   `#encounter-pending[role=status]` + `#encounter-continue` + `data-pending-tomorrow`/
-  `data-pending-for`; sin cupo al dÃ­a siguiente sigue pending; con cupo se
+  `data-pending-for`; sin cupo al día siguiente sigue pending; con cupo se
   promueve primero a `noticed`+receptiva `good`/FSRS y se borra el pending, sin
-  repetir FE; **solo capturas** (PHaVE/H-207 4/dÃ­a con sustituto y C-07/H-305
+  repetir FE; **solo capturas** (PHaVE/H-207 4/día con sustituto y C-07/H-305
   intactos). **A/B/privacidad**: B con consentimiento ve la compartida con su
   propia frase (nunca la de A; tampoco en HTML/`__data.json`/URL); sin
-  consentimiento mÃ­nima `no_consent` (precedencia RN-69 confirmada por lead);
-  tras reportar B=`reported`, C sin consentimiento=`no_consent` (ambos mÃ­nima);
+  consentimiento mínima `no_consent` (precedencia RN-69 confirmada por lead);
+  tras reportar B=`reported`, C sin consentimiento=`no_consent` (ambos mínima);
   admin/tutor/audit sin frase; sin clave en salida/worker. **Fallos de
-  integraciÃ³n resueltos en el pase** (no QA): (1) `auth/planning.ts` importaba
-  `../capture-cards` dinÃ¡micamente con `@vite-ignore` â†’ fallaba en dev/SSR y el
-  FE de captura acababa en cierre â€œWell doneâ€; ahora import estÃ¡tico y sin
-  fallback silencioso; (2) `appendCaptureFirstEncounters` omitÃ­a capturas
-  `reported` â†’ B/C no veÃ­an la mÃ­nima; ahora se sirven (PHaVE reportadas siguen
-  excluidas); (3) `completeFirstEncounter` aplicaba pending RN-01 a PHaVE â†’
+  integración resueltos en el pase** (no QA): (1) `auth/planning.ts` importaba
+  `../capture-cards` dinámicamente con `@vite-ignore` → fallaba en dev/SSR y el
+  FE de captura acababa en cierre “Well done”; ahora import estático y sin
+  fallback silencioso; (2) `appendCaptureFirstEncounters` omitía capturas
+  `reported` → B/C no veían la mínima; ahora se sirven (PHaVE reportadas siguen
+  excluidas); (3) `completeFirstEncounter` aplicaba pending RN-01 a PHaVE →
   ahora solo `origin='capture'` (H-305 D/H-207 intactos); (4) `FirstEncounter`
-  dejaba el confirm de report abierto al re-servirse la mÃ­nima (`reportOpen &&
-  canReport`/reset) y al recibir `pendingTomorrow` hacÃ­a `update()` y perdÃ­a el
+  dejaba el confirm de report abierto al re-servirse la mínima (`reportOpen &&
+  canReport`/reset) y al recibir `pendingTomorrow` hacía `update()` y perdía el
   aviso (ahora estado local `#encounter-pending`/`#encounter-continue` y
-  `data-pending-for` local); (5) se endureciÃ³ `helpers/stage1.ts` (espera de
-  hidrataciÃ³n + verificaciÃ³n del valor antes de Next) por un flake de
+  `data-pending-for` local); (5) se endureció `helpers/stage1.ts` (espera de
+  hidratación + verificación del valor antes de Next) por un flake de
   placement bajo carga; (6) `helpers/h304-db.ts` no selecciona
   `example_context` (no existe en `encounter_cards`, la frase nunca se guarda).
   **Resultados H-304**: `h304-captures` **2/2** (A+B; 3,7 min y rerun final 3,5
-  min); `--list`: **73 tests / 28 archivos â†’ CI 69+4**; `pnpm check`:
+  min); `--list`: **73 tests / 28 archivos → CI 69+4**; `pnpm check`:
   svelte-check 0/0, eslint 0, arquitectura **259/0**; `content:validate`
   **79**; `pnpm test` **111 archivos / 1118 tests passed** (327,2 s; incluye
   `h304-capture-card` 10, `h304-planning-pending` 1, `h304-pending` 2,
   `first-encounter` 10, `h305-c07` 6 y content 28/233). **Regresiones
-  targeted: 21 archivos / 57 tests â†’ 57 passed, 0 failed** (21,3 min):
+  targeted: 21 archivos / 57 tests → 57 passed, 0 failed** (21,3 min):
   `h304-captures` 2/2, `h305-frames` **4/4** (D incluido), `first-encounter`
   **10/10**, `h303-triage` 3/3, `h302-reader` 3/3, `h301-reading` 2/2,
   `h233-color-sidebar` 4/4, `session` 1/1, `h306-consents` 2/2, `h306b-desktop`
   3/3, `signin` 5/5, `accessibility` 2/2, `pwa` 5/5, `responsive` 1/1,
   `repertoire` 2/2, `reminder` 3/3, `admin-reported` 3/3, `h209-security` 3/3,
   `placement` 4/4, `placement-result` 2/2, `h410-calibration` 2/2. **H-305/H-207
-  intactos** (no se tocÃ³ H-305; el pending RN-01 solo aplica a capturas y
-  PHaVE/H-207 conserva 4/dÃ­a con sustituto). **`c1`**: e2e 0, `content.captures`
+  intactos** (no se tocó H-305; el pending RN-01 solo aplica a capturas y
+  PHaVE/H-207 conserva 4/día con sustituto). **`c1`**: e2e 0, `content.captures`
   0, runtime (`lexical_items origin='capture'`) 0, `first_encounter_pending` 0,
   `encounter_cards` 288 (sin cambios), audio **288** intacto, `content.books` 1
   (baseline), `calibration_runs` 0, `frame_details` 40. **`c1_test`**: baseline
@@ -664,210 +664,210 @@ local para que el enlace del correo abra la app en los tests.
   `h304-ai-1280`, `h304-ai-390`, `h304-minimal-390`,
   `h304-minimal-reported-1280`, `h304-pending-1280`, `h304-pending-390`.
   **Sin `DEEPSEEK_API_KEY` real**: la
-  generaciÃ³n real con `deepseek-flash` queda pendiente de la clave de Pablo
+  generación real con `deepseek-flash` queda pendiente de la clave de Pablo
   (runbook); el e2e usa HTTP falso en el worker + `AI_MODE=fake` en la app.
 - H-307: `h307-sentence-feedback.e2e.ts` (**7 tests**; ~4,2 min) + `helpers/h307-{llm,db,flow}.ts`
-  + 2.Âº dev server 5174 en `playwright.config.ts` (el 5173 sigue en fake; H-303/chunk proposer y el resto
-  de specs no cambian). **Contrato**: `docs/h307-sentence-feedback` + `primer-encuentro.md` Â§5.5/Â§5.5.1
+  + 2.º dev server 5174 en `playwright.config.ts` (el 5173 sigue en fake; H-303/chunk proposer y el resto
+  de specs no cambian). **Contrato**: `docs/h307-sentence-feedback` + `primer-encuentro.md` §5.5/§5.5.1
   (`3a690c8`, PR #90), RN-97/RN-69, CU-31, ADR-016. **Flujo**: `FirstEncounter` (PHaVE H-207 y captura
-  H-304; misma acciÃ³n `?/first-encounter`) con `personalSentence` (>0, â‰¤300) guarda Attempt+noticed y
-  llama al LLM **sÃ­ncrono** (15 s totales, 1 reintento si falla dentro del presupuesto) y devuelve
+  H-304; misma acción `?/first-encounter`) con `personalSentence` (>0, ≤300) guarda Attempt+noticed y
+  llama al LLM **síncrono** (15 s totales, 1 reintento si falla dentro del presupuesto) y devuelve
   **data sin redirect** `{sentenceFeedback:{status:'result',verdict,explanation,example|null,sentence,
-  reported:false}|{status:'fallback',sentence,failureCode?}|{status:'consent',sentence}}`; sin frase â†’
-  303 `/app/practice`; **`pendingTomorrow` (RN-01 lleno, solo captura) â†’ H-304, 0 LLM/0 feedback**;
-  mismo `attemptId` â†’ misma data/0 llamada; recarga/Continue no re-sirve. **Pantalla**:
+  reported:false}|{status:'fallback',sentence,failureCode?}|{status:'consent',sentence}}`; sin frase →
+  303 `/app/practice`; **`pendingTomorrow` (RN-01 lleno, solo captura) → H-304, 0 LLM/0 feedback**;
+  mismo `attemptId` → misma data/0 llamada; recarga/Continue no re-sirve. **Pantalla**:
   `#encounter-sentence-feedback[data-state="checking|result|fallback|consent|reported"][data-reported]`;
   `#sentence-feedback-sentence` (tal cual, **nunca** reescrita); `#sentence-feedback-verdict[data-verdict]`
   con icono `aria-hidden`+texto (`Good use`/`Almost there`/`Check this`); `#sentence-feedback-explanation`;
-  `#sentence-feedback-example` `Example: â€¦` solo si no null; `#sentence-feedback-loading[role=status]`;
-  `#sentence-feedback-fallback[role=status]` â€œWe saved your sentence. We couldn't check it this time.â€;
-  `#sentence-feedback-consent[role=status]` â€œTurn on AI feedback in Account to get your sentences
-  checked.â€ + Account `/account`; `#sentence-feedback-report` + confirm propio (Cancel/Escape) +
-  `#sentence-feedback-reported[role=status]` â€œReported.â€; `#encounter-sentence-feedback-continue`
+  `#sentence-feedback-example` `Example: …` solo si no null; `#sentence-feedback-loading[role=status]`;
+  `#sentence-feedback-fallback[role=status]` “We saved your sentence. We couldn't check it this time.”;
+  `#sentence-feedback-consent[role=status]` “Turn on AI feedback in Account to get your sentences
+  checked.” + Account `/account`; `#sentence-feedback-report` + confirm propio (Cancel/Escape) +
+  `#sentence-feedback-reported[role=status]` “Reported.”; `#encounter-sentence-feedback-continue`
   (link `/app/practice` con `data-sveltekit-reload`); `#encounter-own-sentence` `maxlength=300`; error
-  `too_long` â†’ `#encounter-error` â€œYour sentence can be up to 300 characters.â€; red antes de guardar â†’
-  error H-304 sin fallback; offline â†’ fallback (o error antes de guardar segÃºn el caso); `incorrect` **no**
-  cambia FSRS/dominio/noticed: 1 Attempt `first_encounter`/production con la frase, Ã­tem `noticed` +
-  receptiva, productiva null, 0 ReviewLogs; **sin** bandas/plan/autoevaluaciÃ³n. **Datos/API**: migraciÃ³n
+  `too_long` → `#encounter-error` “Your sentence can be up to 300 characters.”; red antes de guardar →
+  error H-304 sin fallback; offline → fallback (o error antes de guardar según el caso); `incorrect` **no**
+  cambia FSRS/dominio/noticed: 1 Attempt `first_encounter`/production con la frase, ítem `noticed` +
+  receptiva, productiva null, 0 ReviewLogs; **sin** bandas/plan/autoevaluación. **Datos/API**: migración
   **0024** `learner.sentence_feedback` (sin la frase; status done/failed/not_authorized; failure_code
-  timeout|network|invalid_output|provider_error; prompt_version; reported/reported_at; Ãºnica por
-  Attempt); `?/report-sentence-feedback` (`attemptId`) â†’ `{ok:true,reported:true}` plano, idempotente,
-  dueÃ±o, solo done; fallback/consent/inexistente/ajeno â†’ **409 `not_reportable`**; auditorÃ­a
-  `sentence_feedback.reported` **solo ids** una vez; admin `#admin-sentence-feedback` (vacÃ­o â€œNo reported
-  sentence feedback.â€, `[data-sentence-feedback-report][data-attempt-id][data-sense-id][data-verdict]`,
-  explicaciÃ³n/ejemplo/fecha, **sin** frase/email/PII; no usa `?/report` de ficha). **Ledger**:
-  `purpose='sentence_feedback'`, sin texto; Ã©xito 1, fallo+reintento 2, timeout 1; fake/consent 0; sin
+  timeout|network|invalid_output|provider_error; prompt_version; reported/reported_at; única por
+  Attempt); `?/report-sentence-feedback` (`attemptId`) → `{ok:true,reported:true}` plano, idempotente,
+  dueño, solo done; fallback/consent/inexistente/ajeno → **409 `not_reportable`**; auditoría
+  `sentence_feedback.reported` **solo ids** una vez; admin `#admin-sentence-feedback` (vacío “No reported
+  sentence feedback.”, `[data-sentence-feedback-report][data-attempt-id][data-sense-id][data-verdict]`,
+  explicación/ejemplo/fecha, **sin** frase/email/PII; no usa `?/report` de ficha). **Ledger**:
+  `purpose='sentence_feedback'`, sin texto; éxito 1, fallo+reintento 2, timeout 1; fake/consent 0; sin
   LLM real (HTTP falso local con base+key `test`; `SENTENCE_FEEDBACK_FAKE` no se usa en e2e: no permite
   variar por test). **20 casos/calidad**: content ejecuta DeepSeek real (20/20, 0 reescrituras, 0
-  invÃ¡lidos/reintentos; fixture de 20 no servido; test content 10/10; agregado en
-  `work/qa-arch/h307-quality-aggregate.md`); QA no llama real ni toca `.env`; QA verificÃ³ fixture (20;
+  inválidos/reintentos; fixture de 20 no servido; test content 10/10; agregado en
+  `work/qa-arch/h307-quality-aggregate.md`); QA no llama real ni toca `.env`; QA verificó fixture (20;
   9 correct/2 minor/9 incorrect), test y agregado. **Fixes reales cazados** (app, durante QA):
-  `FIRST_ENCOUNTER_PERSONAL_MAX` 280â†’300 en `learner/application/service.ts` (300 chars se guardan; 301 â†’ `too_long`/invalid; antes 280â€“300 daban 400 `invalid_attempt`); idempotencia del reenvÃ­o con mismo `attemptId` tras result/fallback/consent en `completeFirstEncounterAction` (consulta `learner.sentence_feedback` antes de planning y devuelve la misma data/0 llamada; antes 400 `invalid_state` con Ã­tem ya `noticed`); Continue del feedback con `data-sveltekit-reload` (un `<Link href="/app/practice">` a la misma URL no navegaba y dejaba el feedback en pantalla); cleanup H-307 propio y robusto (ledger/audit/feedback/review_logs/attempts/items/contextos/books + invitaciÃ³n/consent/usuario; antes podÃ­a dejar ledger/cuenta). **Ajustes QA**: 2.Âº server 5174 + HTTP falso 5117 + `test.use({baseURL})`; skip con
-  `E2E_BASE_URL`/`PROD_URL`; aserciones de auditorÃ­a (subject = id interno) y de admin (email de cuentas
-  legÃ­timo en la consola admin; se acota a `#admin-sentence-feedback`/fila); no reescritura por 5-gramas
-  + marcador; D cubre 500Ã—2 (reintento) + timeout (1.2 s) y no la salida invÃ¡lida (guard 5+/Zod en
-  content 10/10 + auth integraciÃ³n); G usa PHaVE H-207 (3 con `failTwiceRevealAndCopy` + 4.Âº con
+  `FIRST_ENCOUNTER_PERSONAL_MAX` 280→300 en `learner/application/service.ts` (300 chars se guardan; 301 → `too_long`/invalid; antes 280–300 daban 400 `invalid_attempt`); idempotencia del reenvío con mismo `attemptId` tras result/fallback/consent en `completeFirstEncounterAction` (consulta `learner.sentence_feedback` antes de planning y devuelve la misma data/0 llamada; antes 400 `invalid_state` con ítem ya `noticed`); Continue del feedback con `data-sveltekit-reload` (un `<Link href="/app/practice">` a la misma URL no navegaba y dejaba el feedback en pantalla); cleanup H-307 propio y robusto (ledger/audit/feedback/review_logs/attempts/items/contextos/books + invitación/consent/usuario; antes podía dejar ledger/cuenta). **Ajustes QA**: 2.º server 5174 + HTTP falso 5117 + `test.use({baseURL})`; skip con
+  `E2E_BASE_URL`/`PROD_URL`; aserciones de auditoría (subject = id interno) y de admin (email de cuentas
+  legítimo en la consola admin; se acota a `#admin-sentence-feedback`/fila); no reescritura por 5-gramas
+  + marcador; D cubre 500×2 (reintento) + timeout (1.2 s) y no la salida inválida (guard 5+/Zod en
+  content 10/10 + auth integración); G usa PHaVE H-207 (3 con `failTwiceRevealAndCopy` + 4.º con
   `prepareOwnSentence('')`) y captura custom; limpieza robusta `cleanupH307ForEmail` (ledger/audit/
-  feedback/review_logs/attempts/items/contextos/books + invitaciÃ³n/consent/usuario; antes dejaba
-  ledger/algÃºn usuario si fallaba un paso). **Resultados H-307**: `h307-sentence-feedback` **7/7 (full 4,2 min; 4,1 min y 4,2 min en 2 pasadas completas)**;
-  `--list`: **92 tests / 33 archivos â†’ CI 88+4**; `pnpm check`: **289/0** (svelte-check 0/0, eslint 0, arquitectura 289/0); `content:validate` **81**
+  feedback/review_logs/attempts/items/contextos/books + invitación/consent/usuario; antes dejaba
+  ledger/algún usuario si fallaba un paso). **Resultados H-307**: `h307-sentence-feedback` **7/7 (full 4,2 min; 4,1 min y 4,2 min en 2 pasadas completas)**;
+  `--list`: **92 tests / 33 archivos → CI 88+4**; `pnpm check`: **289/0** (svelte-check 0/0, eslint 0, arquitectura 289/0); `content:validate` **81**
   (content 32/263; `h307-sentence-feedback` content 10/10); `pnpm test`: **123 archivos / 1200 tests** (401,2 s; incluye content 32/263 y `h307-sentence-feedback` de learner); regresiones:
-  **32/32 Ãºnicos en local**: H-304 2/2, H-207 1/1, H-108 2/2, H-401 3/3, H-402 3/3, H-411 A 1/1 + C 1/1 (**B local bloqueado por calibraciÃ³n real/H-410 bis**; CI), H-412 3/3, H-233 4/4, signin 5/5, a11y 2/2, pwa 5/5. La primera pasada dio 4 fallos (H-304 A, H-412 A, PWA Ã—2) por un **`vite dev` viejo en 5173** de `repo/` (Playwright lo reutilizÃ³: `azure` en vez de fake, `/content` 404, stage1 timeout); se parÃ³ ese dev server (con aviso a lead) y H-304/H-412/PWA pasaron **10/10** con 5173 fresco+fake. H-410 A/B no relanzados (calibraciÃ³n real intacta).; **`c1`**: e2e 0; `learner.sentence_feedback` 0; ledger `sentence_feedback` 0; audit `sentence_feedback.reported` 0; audio **288**; **`calibration_runs` 5 reales** (1301f983 pasa + 4 deepseek previos; intactos); `placement_sessions` block 2 = 4 (3 huÃ©rfanas + sesiÃ³n real de Pablo) y block 3 = 1 (real de Pablo, no e2e); attempts globales 44; ledger global 0 (se limpiaron 3 filas `capture_card` huÃ©rfanas de las regresiones H-304); `.env` intacto; sin tocar `.env`/audio/calibraciÃ³n.; **`c1_test`**: `pnpm test` **123/1200** sobre `c1_test`; e2e 0; `content_releases` **1** fixture (baseline H-402 2); `placement_sessions`/attempts/evaluations/sentence_feedback 0; `calibration_runs` 0.; capturas (7):
+  **32/32 únicos en local**: H-304 2/2, H-207 1/1, H-108 2/2, H-401 3/3, H-402 3/3, H-411 A 1/1 + C 1/1 (**B local bloqueado por calibración real/H-410 bis**; CI), H-412 3/3, H-233 4/4, signin 5/5, a11y 2/2, pwa 5/5. La primera pasada dio 4 fallos (H-304 A, H-412 A, PWA ×2) por un **`vite dev` viejo en 5173** de `repo/` (Playwright lo reutilizó: `azure` en vez de fake, `/content` 404, stage1 timeout); se paró ese dev server (con aviso a lead) y H-304/H-412/PWA pasaron **10/10** con 5173 fresco+fake. H-410 A/B no relanzados (calibración real intacta).; **`c1`**: e2e 0; `learner.sentence_feedback` 0; ledger `sentence_feedback` 0; audit `sentence_feedback.reported` 0; audio **288**; **`calibration_runs` 5 reales** (1301f983 pasa + 4 deepseek previos; intactos); `placement_sessions` block 2 = 4 (3 huérfanas + sesión real de Pablo) y block 3 = 1 (real de Pablo, no e2e); attempts globales 44; ledger global 0 (se limpiaron 3 filas `capture_card` huérfanas de las regresiones H-304); `.env` intacto; sin tocar `.env`/audio/calibración.; **`c1_test`**: `pnpm test` **123/1200** sobre `c1_test`; e2e 0; `content_releases` **1** fixture (baseline H-402 2); `placement_sessions`/attempts/evaluations/sentence_feedback 0; `calibration_runs` 0.; capturas (7):
   `work/qa-arch/h307-shots` (7): `h307-result-1280`, `h307-result-390`, `h307-result-minor-1280`,
   `h307-consent-1280`, `h307-consent-390`, `h307-fallback-1280`, `h307-result-correct-1280`. **Sin full
-  e2e local**; H-410 B no relanzado; H-411 B local bloqueado por calibraciÃ³n real/H-410 bis (CI lo
-  cubre); H-403/H-404/H-504 fuera; H-304/H-207/H-108 intactos; `0024` aditiva; calibraciÃ³n real/audio
+  e2e local**; H-410 B no relanzado; H-411 B local bloqueado por calibración real/H-410 bis (CI lo
+  cubre); H-403/H-404/H-504 fuera; H-304/H-207/H-108 intactos; `0024` aditiva; calibración real/audio
   288 intactos.
-- **H-401 bis (#237)**: `h401bis-review-player.e2e.ts` (3 tests; ~2,1 min: A 52 s, C 37,5 s) + `helpers/h401bis-flow.ts` (preludio real H-401/H-402: revisiÃ³n vÃ­a `completeBlock1AndBlock2ToHub` y bloque LX1 vÃ­a Stage 2; `playListeningOnce`, `postAction`, `cleanupH401bis`). A-C cubren el reproductor de review y el bloque; H-401 A/B se adaptan solo en review; H-401 bis retira `#listening-play-again`/`-2` y `#listening-speed`/`-2`. **H-307 no estÃ¡ en main** (PR #91 congelado; CI bloqueada por Actions, runner 0); **H-411 B** local bloqueado por calibraciÃ³n real/H-410 bis; H-410 A/B no relanzados. **Regresiones 28/28**: H-401 A/B, H-402 (3), H-411 A, H-412 (3), H-233 (4), H-108 (2), H-207, signin (5), a11y (2), pwa (5). **`c1`**: e2e 0; block 2 = 4 (3 huÃ©rfanas + Pablo); block 3 = 1 (Pablo real); audio 288; runs 5 reales; attempts 44; ledger 0; invitaciones 0. **`c1_test`**: baseline; releases 1. **Dev local**: Vite propio 5175 + `E2E_BASE_URL=http://localhost:5175` (el 5173 de H-307 quedÃ³ para Pablo); en CI, servidor normal 5173. Capturas 6 en `work/qa-arch/h401bis-shots`; sin Ã­tems/claves/PII.
+- **H-401 bis (#237)**: `h401bis-review-player.e2e.ts` (3 tests; ~2,1 min: A 52 s, C 37,5 s) + `helpers/h401bis-flow.ts` (preludio real H-401/H-402: revisión vía `completeBlock1AndBlock2ToHub` y bloque LX1 vía Stage 2; `playListeningOnce`, `postAction`, `cleanupH401bis`). A-C cubren el reproductor de review y el bloque; H-401 A/B se adaptan solo en review; H-401 bis retira `#listening-play-again`/`-2` y `#listening-speed`/`-2`. **H-307 no está en main** (PR #91 congelado; CI bloqueada por Actions, runner 0); **H-411 B** local bloqueado por calibración real/H-410 bis; H-410 A/B no relanzados. **Regresiones 28/28**: H-401 A/B, H-402 (3), H-411 A, H-412 (3), H-233 (4), H-108 (2), H-207, signin (5), a11y (2), pwa (5). **`c1`**: e2e 0; block 2 = 4 (3 huérfanas + Pablo); block 3 = 1 (Pablo real); audio 288; runs 5 reales; attempts 44; ledger 0; invitaciones 0. **`c1_test`**: baseline; releases 1. **Dev local**: Vite propio 5175 + `E2E_BASE_URL=http://localhost:5175` (el 5173 de H-307 quedó para Pablo); en CI, servidor normal 5173. Capturas 6 en `work/qa-arch/h401bis-shots`; sin ítems/claves/PII.
 - H-402: `h402-placement-writing.e2e.ts` (3 tests; ~3,2 min) + `helpers/h402-flow.ts`
-  (preludio real H-401: bloque 1/etapa 1 + Stage 2 + Listening/review â†’ hub â†’ Writing) y
-  `helpers/h402-db.ts` (sesiÃ³n block 3, `result`, forzar timer/time-up, recuentos); reutiliza
+  (preludio real H-401: bloque 1/etapa 1 + Stage 2 + Listening/review → hub → Writing) y
+  `helpers/h402-db.ts` (sesión block 3, `result`, forzar timer/time-up, recuentos); reutiliza
   `h411-db`/`h411-eval` (worker/evaluador HTTP falso) y `h401-db` (`c1` audio). **Contrato**:
-  `docs/specs/placement.md` Â§7 (`8d51efb`, PR #84) + estructuras C-07 (`5cea5e0`) +
+  `docs/specs/placement.md` §7 (`8d51efb`, PR #84) + estructuras C-07 (`5cea5e0`) +
   `estados-y-copy` Writing; H-402 entrega `/app/placement/writing` con escritura y resultado en
-  la misma ruta; **reutiliza el motor H-411 sin su autoevaluaciÃ³n/Result** (`self_assessment`
+  la misma ruta; **reutiliza el motor H-411 sin su autoevaluación/Result** (`self_assessment`
   null; bandas en cuanto `completed|partial`); **sin** H-403/H-404/H-613/H-504; hub `/app` sin
-  cambios (H-401); bloque 3 `in_progress` (sin â€œBlock 3 saved.â€/â€œGo to your starting pointâ€);
-  `Continue to Speaking` â†’ `/app/placement/speaking` (href; H-403 no implementado). **Timer
+  cambios (H-401); bloque 3 `in_progress` (sin “Block 3 saved.”/“Go to your starting point”);
+  `Continue to Speaking` → `/app/placement/speaking` (href; H-403 no implementado). **Timer
   25:00**: servidor (`startedAt`/`deadlineAt`/`remainingMs`/`pausedAt` en `result.writing`);
-  `#writing-timer` `role=timer`, aria â€œTime left: X minutes Y secondsâ€, sin `aria-live` por
-  segundo; `?/save` (borrador+restante; botÃ³n `#writing-save` â€œSave draftâ€ y autosave 15 s);
+  `#writing-timer` `role=timer`, aria “Time left: X minutes Y seconds”, sin `aria-live` por
+  segundo; `?/save` (borrador+restante; botón `#writing-save` “Save draft” y autosave 15 s);
   `?/pause` (solo topbar) guarda+detiene y **303 `/app`**; al reabrir por hub/Continue el
   servidor reanuda con el restante (`deadlineAt=now+remaining`, `pausedAt=null`); recargar en
-  writing no pausa; al 0 `#writing-time-up[role=status]` â€œTime's up. You can keep writing and
-  submit when you're ready.â€, **sin autoenvÃ­o**, no corta/borra, se puede seguir y enviar;
-  envÃ­o tras deadline aceptado; offline conserva borrador local (localStorage) y `?/save` se
-  omite; submit offline â†’ `#writing-error` conservando texto. **Longitud**: <150 â†’
-  `Write at least 150 words.` (cliente/servidor; 0 Attempt/eval); 150â€“180 â†’ `Within the target
-  length.`; >180 permitido â†’ `Over the target length. You can still submit.`; contador
-  `Words: n of 150â€“180`. **`?/submit`** idempotente por `attemptId` (hidden `#writing-form`/
+  writing no pausa; al 0 `#writing-time-up[role=status]` “Time's up. You can keep writing and
+  submit when you're ready.”, **sin autoenvío**, no corta/borra, se puede seguir y enviar;
+  envío tras deadline aceptado; offline conserva borrador local (localStorage) y `?/save` se
+  omite; submit offline → `#writing-error` conservando texto. **Longitud**: <150 →
+  `Write at least 150 words.` (cliente/servidor; 0 Attempt/eval); 150–180 → `Within the target
+  length.`; >180 permitido → `Over the target length. You can still submit.`; contador
+  `Words: n of 150–180`. **`?/submit`** idempotente por `attemptId` (hidden `#writing-form`/
   `data-attempt-id`): Attempt `writing`/`free_production`/`W1` + evaluation H-411 `queued` (job
-  `writing-evaluation`; 2 corridas, 3.Âª si diff â‰¥2, pending/retry, partial); sin `llm_transfer`
-  â†’ Attempt+texto y evaluation **`not_authorized`** (0 LLM/0 job), sin bandas, copy â€œAI
-  evaluation is off. You can still save your essay.â€; tras consentir `#writing-retry` â†’
-  `queued`. `queued/running` â€œYour feedback is on its way.â€; `pending` aviso + retry; `partial`
-  bandas disponibles + â€œNot enough evidence yetâ€; `Low confidence` por calibraciÃ³n o
-  dispersiÃ³n; **sin** total/score/pass-fail/Provisional/Ïƒ; 4 criterios 0â€“5 (`content`,
-  `communicative_achievement`, `organisation`, `language`), label exacto `AI evaluation Â· not
+  `writing-evaluation`; 2 corridas, 3.ª si diff ≥2, pending/retry, partial); sin `llm_transfer`
+  → Attempt+texto y evaluation **`not_authorized`** (0 LLM/0 job), sin bandas, copy “AI
+  evaluation is off. You can still save your essay.”; tras consentir `#writing-retry` →
+  `queued`. `queued/running` “Your feedback is on its way.”; `pending` aviso + retry; `partial`
+  bandas disponibles + “Not enough evidence yet”; `Low confidence` por calibración o
+  dispersión; **sin** total/score/pass-fail/Provisional/σ; 4 criterios 0–5 (`content`,
+  `communicative_achievement`, `organisation`, `language`), label exacto `AI evaluation · not
   an official score`; sin evidencia/strength/mejoras/why (H-411). **Estructuras C1**:
-  `detectStructures(text)` â†’ `{used,avoided}` de `{code,name,group,seedOrder}` (orden
-  `seedOrder`); 13 detectables (usadas = detectadas entre 13, tambiÃ©n no-W1), 11 W1 evitables
+  `detectStructures(text)` → `{used,avoided}` de `{code,name,group,seedOrder}` (orden
+  `seedOrder`); 13 detectables (usadas = detectadas entre 13, también no-W1), 11 W1 evitables
   (no detectadas), 6 fuera (sin regex; sin LLM/prompt/schema); auth lo llama en `?/submit`
-  **tras Attempt**, tambiÃ©n en `not_authorized`; guardado en `result.writing.structuresUsed/
+  **tras Attempt**, también en `not_authorized`; guardado en `result.writing.structuresUsed/
   structuresAvoided`; visible en pending/not_authorized; `#placement-structures-used`/
   `-avoided` con `[data-structure-code]`/`[data-structure-group]`/nombre; `None detected.`/
-  `None.`; sin claves/Ã­tems. **Bloque 3**: `result` `{version:1, scoringVersion:'placement-
-  block3-v1', writing:{...}}`; `status='in_progress'`; 1 sesiÃ³n block=3; sin block 4;
+  `None.`; sin claves/ítems. **Bloque 3**: `result` `{version:1, scoringVersion:'placement-
+  block3-v1', writing:{...}}`; `status='in_progress'`; 1 sesión block=3; sin block 4;
   `completedBlocks=2`; hub intacto; `Continue to Speaking` href `/app/placement/speaking`
-  (**no se navega**); `#writing-back`â†’`/app`; texto/estructuras solo dueÃ±o; A/B; admin/tutor 403;
-  anÃ³nimo sign-in; sin PII/claves/logs. **Fixes reales cazados** (app, durante QA):
-  sin fixes de app: A/B/C verdes en la primera pasada completa; Ãºnico ajuste QA: `group` de estructuras es **numÃ©rico (1â€“4)** (`StructureGroup`), `expectStructureShape` acepta `string|number` y `helpers/h402-db.ts` tipa `group: number|string`; UI normaliza 1|"1"|"g1" â†’ â€œGroup 1â€; el resto del contrato (objetos planos, 303 misma ruta + `invalidateAll`, guards, timer, timeout) ya venÃ­a de H-401/H-411. AÃ±adido `cleanupPlacementWritingForEmail` (QA) para que el preludio real/el bloque 3 no dejen sesiones/observaciones/estimates/plan huÃ©rfanos (sin Ã©l quedaban 7 sesiones block=3 e2e; ver baseline c1). **Ajustes QA**: preludio real H-401 (sin reproducir audio: solo responder/
-  entregar; H-401 cubre plays/offline); `#writing-form` hidden `attemptId` + raÃ­z
+  (**no se navega**); `#writing-back`→`/app`; texto/estructuras solo dueño; A/B; admin/tutor 403;
+  anónimo sign-in; sin PII/claves/logs. **Fixes reales cazados** (app, durante QA):
+  sin fixes de app: A/B/C verdes en la primera pasada completa; único ajuste QA: `group` de estructuras es **numérico (1–4)** (`StructureGroup`), `expectStructureShape` acepta `string|number` y `helpers/h402-db.ts` tipa `group: number|string`; UI normaliza 1|"1"|"g1" → “Group 1”; el resto del contrato (objetos planos, 303 misma ruta + `invalidateAll`, guards, timer, timeout) ya venía de H-401/H-411. Añadido `cleanupPlacementWritingForEmail` (QA) para que el preludio real/el bloque 3 no dejen sesiones/observaciones/estimates/plan huérfanos (sin él quedaban 7 sesiones block=3 e2e; ver baseline c1). **Ajustes QA**: preludio real H-401 (sin reproducir audio: solo responder/
+  entregar; H-401 cubre plays/offline); `#writing-form` hidden `attemptId` + raíz
   `data-attempt-id`; `#writing-save` manual+autosave; `#writing-pause` 303 `/app` y
-  reanudaciÃ³n por hub; `#writing-timer` aria â€œX minutes Y secondsâ€ y texto mm:ss; `#writing-
+  reanudación por hub; `#writing-timer` aria “X minutes Y seconds” y texto mm:ss; `#writing-
   time-up` role=status; `?/submit`/`?/retry-evaluation` 303 misma ruta con
   `update()+invalidateAll()`; `?/submit` idempotente directo (`x-sveltekit-action`); `?/self-
   assessment` inexistente; `#writing-retry` 0 sin consentimiento y 1 tras consentir; `#writing-
-  low-confidence` sin Ïƒ; 3.Âª dispersa con
+  low-confidence` sin σ; 3.ª dispersa con
   `startFakeWritingLlm` `[5,5,5,5]`,`[2,2,2,2]`,`[4,4,4,4]`; pending con `provider-error`;
   parcial con `no-evidence` (`language`); time-up forzando `remainingMs/deadlineAt` en DB
   (`h402-db`); H-401 `h401-db` llega con el merge de #83 (`countEncounterAudio`). **Resultados
-  H-402**: `h402-placement-writing` **3/3 (full 3,2 min; A 1,4 min, B 1,3 min, C 1,3 min); 9 capturas**; `--list`: **85 tests / 32 archivos â†’ CI
+  H-402**: `h402-placement-writing` **3/3 (full 3,2 min; A 1,4 min, B 1,3 min, C 1,3 min); 9 capturas**; `--list`: **85 tests / 32 archivos → CI
   81+4**; `pnpm check`: **286/0** (svelte-check 0/0, eslint 0, arquitectura 286/0); `content:validate` **80** (content 31/253; `h402-
-  placement-writing-content` 6/6); `pnpm test`: **121 archivos / 1184 tests** (423,1 s); regresiones: H-401 3/3; H-411 A 1/1 + C 1/1 (**B local bloqueado por calibraciÃ³n real/H-410 bis**: `runCalibrate` 180 s Ã— y timeout 900 s; H-411 B ya verde en CI #83 y en CI #86; no se relanza local para no tocar calibraciÃ³n real); H-412 3/3; H-108 2/2; H-233 4/4; signin 5/5; a11y 2/2; pwa 5/5 â†’ 25+2 locales; H-410 B no relanzado;
-  **`c1`**: e2e 0; block 2/3 e2e 0; `placement_sessions` global **753/749 huÃ©rfanas** (se limpiaron 75 sesiones huÃ©rfanas recientes de e2e de H-401/H-402; baseline H-401 792; las 14 no-e2e con usuario intactas); attempts/evaluations/ledger e2e 0; audio **288**; calibraciÃ³n real intacta: `calibration_runs` **5** (run real `1301f983` internal pasa + 4 runs reales deepseek previos; el run **fake** que dejÃ³ mi H-411 B local se eliminÃ³); `.env` intacto; **`c1_test`**: `pnpm test` 121/1184 sobre `c1_test`; e2e 0; `placement_sessions`/attempts/evaluations 0; `content_releases` **2** fixtures (H-401 + writing-v3/H-402; baseline H-401 1); `calibration_runs` 0; capturas (9):
+  placement-writing-content` 6/6); `pnpm test`: **121 archivos / 1184 tests** (423,1 s); regresiones: H-401 3/3; H-411 A 1/1 + C 1/1 (**B local bloqueado por calibración real/H-410 bis**: `runCalibrate` 180 s × y timeout 900 s; H-411 B ya verde en CI #83 y en CI #86; no se relanza local para no tocar calibración real); H-412 3/3; H-108 2/2; H-233 4/4; signin 5/5; a11y 2/2; pwa 5/5 → 25+2 locales; H-410 B no relanzado;
+  **`c1`**: e2e 0; block 2/3 e2e 0; `placement_sessions` global **753/749 huérfanas** (se limpiaron 75 sesiones huérfanas recientes de e2e de H-401/H-402; baseline H-401 792; las 14 no-e2e con usuario intactas); attempts/evaluations/ledger e2e 0; audio **288**; calibración real intacta: `calibration_runs` **5** (run real `1301f983` internal pasa + 4 runs reales deepseek previos; el run **fake** que dejó mi H-411 B local se eliminó); `.env` intacto; **`c1_test`**: `pnpm test` 121/1184 sobre `c1_test`; e2e 0; `placement_sessions`/attempts/evaluations 0; `content_releases` **2** fixtures (H-401 + writing-v3/H-402; baseline H-401 1); `calibration_runs` 0; capturas (9):
   `work/qa-arch/h402-shots` (9): `h402-writing-1280`, `h402-writing-not-authorized-1280`,
   `h402-writing-result-1280`, `h402-writing-result-390`, `h402-writing-time-up-1280`,
   `h402-writing-pending-1280`, `h402-writing-result-dispersion-1280`,
   `h402-writing-result-partial-1280`, `h402-writing-result-partial-390`. **Sin full e2e local**;
-  H-410 B no relanzado en c1 (run real de calibraciÃ³n de Pablo; CI limpia); H-403/H-404 fuera;
+  H-410 B no relanzado en c1 (run real de calibración de Pablo; CI limpia); H-403/H-404 fuera;
   H-402 no toca hub ni H-411 self-assessment.
 - H-401: `h401-placement2.e2e.ts` (3 tests; ~2,4 min: A 1,1 min, B 1,2 min, C 47 s) +
-  `helpers/h401-db.ts` (sesiÃ³n block 2, `result`, observaciones `ref_id`/Ïƒ, historial de
+  `helpers/h401-db.ts` (sesión block 2, `result`, observaciones `ref_id`/σ, historial de
   `estimates`, recuento de audio C-08). **Contrato**: `docs/specs/placement.md` (`48ecf93`, PR
-  #82) + `estados-y-copy` Â§bloque 2; H-401 entrega Stage 2 (C-02 partes 1â€“5: UoE 1â€“4 + Reading
-  5; **Reading 7 no existe/no se sirve**), Listening (LX1â†’LX3â†’review en la misma ruta) y hub
-  `/app`; **sin** H-402â€“404/Speaking; sin migraciÃ³n; sin score/resultado; sin Ã­tems/claves en
+  #82) + `estados-y-copy` §bloque 2; H-401 entrega Stage 2 (C-02 partes 1–5: UoE 1–4 + Reading
+  5; **Reading 7 no existe/no se sirve**), Listening (LX1→LX3→review en la misma ruta) y hub
+  `/app`; **sin** H-402–404/Speaking; sin migración; sin score/resultado; sin ítems/claves en
   HTML/`__data.json`/logs. **Stage 2**: una parte a la vez; `?/save` por parte (`answers` por
-  `itemId`; vacÃ­a permitida), Ãºltima â†’ 303 `/app/placement/listening`; `?/pause` guarda y
-  vuelve a `/app`; recarga reanuda; ruta RN-44 (`easy` <8/12, `hard` â‰¥8/12); sin
-  â€œBlock 2 saved.â€/Previous/timer/review/score; 14 Ã­tems (3/3/3/2/3), choice 4 opciones
+  `itemId`; vacía permitida), última → 303 `/app/placement/listening`; `?/pause` guarda y
+  vuelve a `/app`; recarga reanuda; ruta RN-44 (`easy` <8/12, `hard` ≥8/12); sin
+  “Block 2 saved.”/Previous/timer/review/score; 14 ítems (3/3/3/2/3), choice 4 opciones
   barajadas / open, `part4_instructions` visibles. **Listening**: `#listening-audio` es el
-  Ãºnico botÃ³n (`Play extract`â†’`Play again`â†’`No plays left` disabled; `data-plays-left`), 2
-  plays/extracto en servidor, 3.Âª/recarga â†’ **409 `no_plays_left`**; offline no llama a
-  `?/play` (no consume), â€œAudio needs a connection.â€ + Try again; `?/answer` autosave,
+  único botón (`Play extract`→`Play again`→`No plays left` disabled; `data-plays-left`), 2
+  plays/extracto en servidor, 3.ª/recarga → **409 `no_plays_left`**; offline no llama a
+  `?/play` (no consume), “Audio needs a connection.” + Try again; `?/answer` autosave,
   `?/submit` por extracto; **review** solo tras LX3: `data-state="review"`, `Block 2 saved.`
-  (role=status), `[data-review-extract]`Ã—2, `#listening-transcript`/`-2` texto plano visible,
-  Play again **sin lÃ­mite**, `#listening-speed` 0.75Ã—/1Ã—/1.25Ã— (`playbackRate`), respuestas
+  (role=status), `[data-review-extract]`×2, `#listening-transcript`/`-2` texto plano visible,
+  Play again **sin límite**, `#listening-speed` 0.75×/1×/1.25× (`playbackRate`), respuestas
   read-only (`disabled`), reload mantiene review/transcript/respuestas/velocidad; `?/answer`/
-  `?/submit`/`?/play` en review â†’ **409 `invalid_state`**; no se puede volver atrÃ¡s;
-  `?review=1` antes de LX3 â†’ bloque. **Hub**: `#placement-block2-cta[data-block="block2"]`
+  `?/submit`/`?/play` en review → **409 `invalid_state`**; no se puede volver atrás;
+  `?review=1` antes de LX3 → bloque. **Hub**: `#placement-block2-cta[data-block="block2"]`
   Start/Continue/Review Block 2; `completedBlocks=2` y bloque 3 `current` solo con review;
-  `#placement-block3-cta[data-block="block3"]` â€œContinue to Block 3â€ â†’ `/app/placement/writing`
+  `#placement-block3-cta[data-block="block3"]` “Continue to Block 3” → `/app/placement/writing`
   (href; H-402 no se crea; **no se navega**); `?/continue` 303 a writing. **Datos**:
   `result={version:1, scoringVersion:'placement-block2-v1', stage2:{route,answers,currentPart,
   submittedAt}, listening:{plays:{LX1,LX3},answers,submittedExtracts,submittedAt}}` (sin
-  `stage2_answers`/`listening_answers`); al entregar LX3 â†’ `completed_at`, 3 observaciones
-  `source='placement'` `ref_id` block2: reading Ïƒ9 (raw_max 9), UoE Ïƒ9 (raw_max 10), listening
-  Ïƒ12 (raw_max 6), `occurred_at=listening.submittedAt`, `conversion-v1`; 5 `estimates` nuevas
-  (`estimate-v1`, `computed_at` comÃºn; listening source placement; writing/speaking sin cambio
+  `stage2_answers`/`listening_answers`); al entregar LX3 → `completed_at`, 3 observaciones
+  `source='placement'` `ref_id` block2: reading σ9 (raw_max 9), UoE σ9 (raw_max 10), listening
+  σ12 (raw_max 6), `occurred_at=listening.submittedAt`, `conversion-v1`; 5 `estimates` nuevas
+  (`estimate-v1`, `computed_at` común; listening source placement; writing/speaking sin cambio
   de valor), CU-59 idempotente; bloque 3 no se crea; sin score. **Fixes reales cazados** (app,
-  durante QA): `normalizeStage2` UI ignoraba `currentPart`/`answered` numÃ©ricos del load (no
+  durante QA): `normalizeStage2` UI ignoraba `currentPart`/`answered` numéricos del load (no
   avanzaba de parte) y `normalizeListening`/`stage2` usan `idString`/`answeredFlag`;
-  `?/play`/`?/answer` devolvÃ­an `json()` desde form action â†’ 500 â€œnot serializableâ€ (objeto
+  `?/play`/`?/answer` devolvían `json()` desde form action → 500 “not serializable” (objeto
   plano); `block1_incomplete` lanzaba 500 en vez de redirect al paso pendiente del bloque 1;
   `update()+invalidateAll()` para 303 a la misma ruta (Stage2/Listening submit); offline
-  `result.type==='error'` â†’ `#stage2-error`/`data-state="error"` y conserva inputs; `?/play`
+  `result.type==='error'` → `#stage2-error`/`data-state="error"` y conserva inputs; `?/play`
   devalue wrapper en enhanced form (el e2e valida DOM/contador y que el payload lleve
   `data:audio`); `result.version` final **`1` + `scoringVersion`** (product `48ecf93`);
-  **3.Âª â†’ `no_plays_left`** (no `play_limit`). **Ajustes QA**: `?/play`/`?/answer` por
-  `x-sveltekit-action` para 409 directos; respuestas read-only = 24 radios (6 preguntas Ã— 4) y
+  **3.ª → `no_plays_left`** (no `play_limit`). **Ajustes QA**: `?/play`/`?/answer` por
+  `x-sveltekit-action` para 409 directos; respuestas read-only = 24 radios (6 preguntas × 4) y
   6 marcadas; audio fuera del form (se localiza en `#placement-listening audio`); **audio mudo
   real (bug Pablo)**: la CSP `media-src 'self' blob:` bloqueaba el `data:audio` del `?/play`
   (`MEDIA_ERR_SRC_NOT_SUPPORTED`; el e2e solo miraba el `src`); ahora el cliente decodifica el
   data URL a **blob URL** (`audio[src]` empieza por `blob:`), el servidor sigue entregando
-  `data:audio` solo en `?/play`/review, y el e2e exige `readyState â‰¥ 2` sin error (bloque y
+  `data:audio` solo en `?/play`/review, y el e2e exige `readyState ≥ 2` sin error (bloque y
   review); guard sin
   bloque 1 acepta el paso pendiente del bloque 1 (`profile`/`vocab`/`stage1`), no solo
   `stage1`; **H-108 e2e** actualizado solo en el tramo del hub (H-401: bloque 2 In progress/
-  Start Block 2, `Later` 1, sin â€œView your starting pointâ€ en el hub; el resultado H-108 se
+  Start Block 2, `Later` 1, sin “View your starting point” en el hub; el resultado H-108 se
   abre por su ruta y Today intacto); H-107 sin cambios. **`GET /api/v1/placement/session`**
   conserva `nextStep:'result'` tras bloque 1 (H-107/H-108) mientras el hub `/app` ofrece Start
-  Block 2 â†’ deuda H-107/H-108 documentada; el e2e asertÃ³ hub/CTA. **Resultados H-401**:
+  Block 2 → deuda H-107/H-108 documentada; el e2e asertó hub/CTA. **Resultados H-401**:
   `h401-placement2` **3/3** (full **2,4 min**; A 1,1 min, B 1,2 min, C 47 s); `--list`:
-  **82 tests / 31 archivos â†’ CI 78+4**; `pnpm check`: **281/0** (svelte-check 0/0, eslint 0, arquitectura 281/0; 281 tras merge H-412 + H-401); `content:validate` **80**
+  **82 tests / 31 archivos → CI 78+4**; `pnpm check`: **281/0** (svelte-check 0/0, eslint 0, arquitectura 281/0; 281 tras merge H-412 + H-401); `content:validate` **80**
   (content 30/247, `h401-placement2-content` 4/4); `pnpm test`: **119 archivos / 1173 tests passed** (584,5 s; incluye `h412-speech` 12, `h412-account-admin` 7, `h401-placement2` 2, content 30/247 con `h401-placement2-content` 4/4, `h411-evaluations` 7); regresiones:
-  **32 tests / 11 archivos**: H-107 2/2, H-108 2/2 (hub actualizado a H-401; rerun), H-209 3/3, H-233 4/4, H-306 2/2, H-306b 3/3, H-410 A 1/1, H-412 3/3 (tras merge main), signin 5/5, a11y 2/2, pwa 5/5; sin fallos; H-410 B no relanzado en c1 (run real de calibraciÃ³n de Pablo; CI limpia); **`c1`**: e2e 0; sesiones block 2 e2e 0 (`placement_sessions` global 792/14 no-e2e de seed/otros, intactas), audio **288** en local (baseline CI 0/1; el spec captura el conteo y aserta **sin cambios**, no 288 fijo), `calibration_runs` 1 real de Pablo intacta, `.env` intacto (`AI_MODE=real`; e2e con override fake); sin tocar calibraciÃ³n; **`c1_test`**: baseline 0 en e2e/placement_sessions/score_observations/estimates/audio/calibration_runs/voice consents; `content_releases` 1 (fixture idempotente `ensureTestContentReleaseFixture()` de auth/content para la FK de `placement_sessions`; c1_test); capturas (7):
+  **32 tests / 11 archivos**: H-107 2/2, H-108 2/2 (hub actualizado a H-401; rerun), H-209 3/3, H-233 4/4, H-306 2/2, H-306b 3/3, H-410 A 1/1, H-412 3/3 (tras merge main), signin 5/5, a11y 2/2, pwa 5/5; sin fallos; H-410 B no relanzado en c1 (run real de calibración de Pablo; CI limpia); **`c1`**: e2e 0; sesiones block 2 e2e 0 (`placement_sessions` global 792/14 no-e2e de seed/otros, intactas), audio **288** en local (baseline CI 0/1; el spec captura el conteo y aserta **sin cambios**, no 288 fijo), `calibration_runs` 1 real de Pablo intacta, `.env` intacto (`AI_MODE=real`; e2e con override fake); sin tocar calibración; **`c1_test`**: baseline 0 en e2e/placement_sessions/score_observations/estimates/audio/calibration_runs/voice consents; `content_releases` 1 (fixture idempotente `ensureTestContentReleaseFixture()` de auth/content para la FK de `placement_sessions`; c1_test); capturas (7):
   `work/qa-arch/h401-shots`: `h401-stage2-1280`, `h401-stage2-390`,
   `h401-listening-block-1280`, `h401-listening-review-1280`, `h401-listening-review-390`,
   `h401-hub-block2-1280`, `h401-hub-completed-1280`. **Sin full e2e local**; H-410 B no se
-  relanzÃ³ en local por la run real de calibraciÃ³n de Pablo (`c1` `calibration_runs` 1;
+  relanzó en local por la run real de calibración de Pablo (`c1` `calibration_runs` 1;
   CI limpia); Google/ElevenLabs fuera de H-401.
 - H-412: `h412-voice.e2e.ts` (3 tests; ~2,3 min) + `helpers/h412-db.ts` (consent
   `voice_recording` fixture, ledger 80/100, assessments/outbox/tts_cache,
-  fechas de retenciÃ³n, runner `--speech-assess`/`--speech-retention`, limpieza)
-  y `helpers/h412-voice.ts` (HTTP falso Azure/Google, WAV sintÃ©tico con
-  marcador, APIs `/api/v1/voice/*`). **Split**: integraciÃ³n auth `h412-speech`
-  (12/12; adaptadores HTTP falsos Azure/Google, TTS fallback/cachÃ©/circuito/
-  error, transcribe/fallback, assess sin fallback/pending/5â†’DLQ, tope,
-  consent, retenciÃ³n, outbox; `c1_test`), integraciÃ³n content
+  fechas de retención, runner `--speech-assess`/`--speech-retention`, limpieza)
+  y `helpers/h412-voice.ts` (HTTP falso Azure/Google, WAV sintético con
+  marcador, APIs `/api/v1/voice/*`). **Split**: integración auth `h412-speech`
+  (12/12; adaptadores HTTP falsos Azure/Google, TTS fallback/caché/circuito/
+  error, transcribe/fallback, assess sin fallback/pending/5→DLQ, tope,
+  consent, retención, outbox; `c1_test`), integración content
   `h412-account-admin` (7/7; Account/Admin y warning/exhausted), y este e2e.
-  **Contrato** (`voz.md` Â§11 v1.1, docs `c2b5f11`): H-412 **no** entrega UI de
-  Speaking/grabaciÃ³n/shadowing (H-403/CU-13/CU-43) ni graba; el audio entra
+  **Contrato** (`voz.md` §11 v1.1, docs `c2b5f11`): H-412 **no** entrega UI de
+  Speaking/grabación/shadowing (H-403/CU-13/CU-43) ni graba; el audio entra
   por `POST /api/v1/voice/assessments` multipart (`audio`,`attemptId`,
   `context` `speaking_eval|shadowing`, `scripted` `true|false`,
-  `referenceText` si shadowing) â†’ **202 exacto `{assessmentId,status:'pending'}`**
+  `referenceText` si shadowing) → **202 exacto `{assessmentId,status:'pending'}`**
   (solo inserta pending+guarda audio+encola; el proveedor lo llama el worker);
-  `GET /assessments/{id}` (dueÃ±o; ajeno 404) devuelve `assessmentId` (alias de
+  `GET /assessments/{id}` (dueño; ajeno 404) devuelve `assessmentId` (alias de
   `id`), `retryable`, `prosodyScored`/`prosodyNotice`, `referenceText` solo
   scripted, scores (auth los expone planos y el spec acepta plano/anidado);
-  `POST /assessments/{id}/retry` (dueÃ±o; solo pending/unavailable **con audio**;
-  `audio_expired` â†’ 409 `not_retryable`; admin por `?/reprocess-speech`).
+  `POST /assessments/{id}/retry` (dueño; solo pending/unavailable **con audio**;
+  `audio_expired` → 409 `not_retryable`; admin por `?/reprocess-speech`).
   **Acento**: Account `#account-voice` (form propio `action="?/goals"` parcial;
-  radios `#speech-locale-en-US`/`-en-GB`; `#voice-prosody-note` â€œProsody isn't
-  scored for British English.â€ siempre visible; `#voice-locale-save`;
-  `#voice-locale-status` â€œSaved.â€; `#voice-locale-error`; `data-speech-locale`;
-  solo learner; Goalsâ†’Voiceâ†’Sign out; H-233/H-306b intactos); el siguiente
+  radios `#speech-locale-en-US`/`-en-GB`; `#voice-prosody-note` “Prosody isn't
+  scored for British English.” siempre visible; `#voice-locale-save`;
+  `#voice-locale-status` “Saved.”; `#voice-locale-error`; `data-speech-locale`;
+  solo learner; Goals→Voice→Sign out; H-233/H-306b intactos); el siguiente
   TTS/assess usa el locale del perfil; en-GB guarda `prosody=null` aunque Azure
   devuelva ProsodyScore y devuelve `prosodyScored:false` + copia; en-US pide
   `EnableProsodyAssessment:true`/guarda prosodia. **Feedback/eventos**:
@@ -875,40 +875,40 @@ local para que el enlace del correo abra la app en los tests.
   (incl. `audio_expired`), payload snake_case exacto `{assessment_id,
   attempt_id, learner_id, status, scores, locale}`, `scores` null en
   unavailable, sin audio/transcript/words/referenceText; un evento por
-  transiciÃ³n. **Tope**: `AI_VOICE_BUDGET_USD_PER_LEARNER=3`, mes UTC, suma
+  transición. **Tope**: `AI_VOICE_BUDGET_USD_PER_LEARNER=3`, mes UTC, suma
   `capability in ('tts','stt','assess')`; 80 % `warning` (no pausa), 100 %
-  `exhausted`: TTS `{available:false,reason:'voice_budget'}` **tambiÃ©n desde
-  cachÃ©**, shadowing 409 `{error:'voice_budget'}`, **speaking_eval 202 y se
-  evalÃºa**; `/admin` `#admin-voice-usage` (`data-voice-spend/state`, avisos 80/
+  `exhausted`: TTS `{available:false,reason:'voice_budget'}` **también desde
+  caché**, shadowing 409 `{error:'voice_budget'}`, **speaking_eval 202 y se
+  evalúa**; `/admin` `#admin-voice-usage` (`data-voice-spend/state`, avisos 80/
   100, pendientes `[data-voice-pending]` con `data-voice-dlq`, reproceso
   `#admin-voice-retry-{id}`/`?/reprocess-speech`, `#admin-voice-status`
-  â€œSaved.â€, sin audio/transcript/PII; learner 403). **DLQ â‰  unavailable**: 5
-  scans fallidos de Azure (`--speech-assess --once` = 1 intento por pending) â†’
+  “Saved.”, sin audio/transcript/PII; learner 403). **DLQ ≠ unavailable**: 5
+  scans fallidos de Azure (`--speech-assess --once` = 1 intento por pending) →
   job DLQ con assessment **pending**, `retryCount=5`, audio conservado, sin
   outbox, stderr `[speech] assess DLQ`; admin `data-voice-dlq="true"` +
   reproceso (reset `retry_count`/`failure_code`); `unavailable` solo por
-  `audio_expired` (retenciÃ³n/revocaciÃ³n) o `AssessmentUnavailable` (Google
-  assess, sin puntuaciones inventadas). **RetenciÃ³n**:
+  `audio_expired` (retención/revocación) o `AssessmentUnavailable` (Google
+  assess, sin puntuaciones inventadas). **Retención**:
   `--speech-retention --once` borra audio vencido (90 d) o tras revocar
-  `voice_recording` (<24 h); pending sin audio â†’ `unavailable` + evento; done
-  conserva transcripciÃ³n/puntuaciones; retry sin audio 409. **Consent**:
-  `voice_recording` obligatorio para subir/guardar/evaluar (sin Ã©l 403
+  `voice_recording` (<24 h); pending sin audio → `unavailable` + evento; done
+  conserva transcripción/puntuaciones; retry sin audio 409. **Consent**:
+  `voice_recording` obligatorio para subir/guardar/evaluar (sin él 403
   `{error:'voice_consent_required'}`, 0 filas); `llm_transfer` no aplica; el
   audio nunca va al LLM (sin filas `llm` en ledger por voz). **HTTP falso**:
   e2e con `AI_MODE=fake`/`SPEECH_PRIMARY=fake` (APIs/Account/admin) y worker
   con env override `SPEECH_PRIMARY=azure`/`SPEECH_FALLBACK=google` + endpoints
   `AZURE_SPEECH_TTS_ENDPOINT`/`AZURE_SPEECH_STT_ENDPOINT`/`GOOGLE_TTS_ENDPOINT`/
-  `GOOGLE_STT_ENDPOINT`/`GOOGLE_SPEECH_API_KEY` dummy: Azure ok (scores 0â€“100),
-  Azure 503 persistente â†’ DLQ/reproceso, Google assess â†’ `unavailable`.
+  `GOOGLE_STT_ENDPOINT`/`GOOGLE_SPEECH_API_KEY` dummy: Azure ok (scores 0–100),
+  Azure 503 persistente → DLQ/reproceso, Google assess → `unavailable`.
   **Ajustes del pase e2e** (tests/helpers, no app): sign-in antes de conceder
-  `voice_recording` (el usuario aÃºn no existe); perfil fixture
+  `voice_recording` (el usuario aún no existe); perfil fixture
   `ensureLearnerProfile` para Account (`?/goals` exige fila de perfil; H-233/
   H-306 cubren el onboarding real); `__data.json` de Account con devalue (clave
   `speechLocale` + valor en nodos); `/admin` de learner responde 403 en la
   misma URL; C3/C4 heredan el locale en-GB de C2 (prosodia null + outbox
   `locale:'en-GB'`); normalizador de scores plano/anidado; `--speech-assess`
   con 5 scans para DLQ; capturas solo con `H412_SCREENSHOT_DIR`. **Correcciones
-  de app durante QA** (auth/content): `retrySpeechAssessment` sin audio â†’
+  de app durante QA** (auth/content): `retrySpeechAssessment` sin audio →
   409 `not_retryable` (audio_expired ya no devuelve 202); `budgetState` en
   micro-USD (2.4/3 = 80 % warning exacto; 3.0 = exhausted); `context`
   obligatorio `speaking_eval|shadowing` + check en 0023; `scripted`
@@ -916,18 +916,18 @@ local para que el enlace del correo abra la app en los tests.
   shadowing (`reference_text_required`, columna `reference_text`); GET con
   `assessmentId`/`retryable`; `getVoiceBudgetOverview` con spent/percent/state
   globales; voces `en-US-EmmaNeural`/`en-GB-HollieNeural`. **`.env` local**:
-  puede estar `AI_MODE=real` (calibraciÃ³n/smoke real de Pablo); los e2e
+  puede estar `AI_MODE=real` (calibración/smoke real de Pablo); los e2e
   locales de H-412 se lanzan con `AI_MODE=fake SPEECH_PRIMARY=fake
   SPEECH_FALLBACK=''` (CI ya fake); no se toca `.env` ni las **24 filas
-  `llm/deepseek`** de la calibraciÃ³n real de `c1` (se conservan). Un primer A
+  `llm/deepseek`** de la calibración real de `c1` (se conservan). Un primer A
   sin override hizo 1 llamada TTS real a Azure con una frase de prueba de
-  contenido/UI (sin audio de alumno; provider azure); se detectÃ³ y se relanzÃ³
-  con fake; se limpiÃ³ su fila de voz/`tts_cache`. **Resultados H-412**:
+  contenido/UI (sin audio de alumno; provider azure); se detectó y se relanzó
+  con fake; se limpió su fila de voz/`tts_cache`. **Resultados H-412**:
   `h412-voice` **3/3** (full 2,3 min; A 1,0 min, B 51,5 s, C 1,1 min);
-  `--list`: **79 tests / 30 archivos â†’ CI 75+4**; `pnpm check`: svelte-check
+  `--list`: **79 tests / 30 archivos → CI 75+4**; `pnpm check`: svelte-check
   0/0, eslint 0, arquitectura **277/0**; `content:validate` **80**; `pnpm test`:
-  **117 archivos / 1167 tests passed** (582,9 s; incluye `h412-speech` 12, `h412-account-admin` 7, `h411-evaluations` 7, content 31/249, `h304-capture-card` 10 y `h305-c07` 6); regresiones targeted: **10 archivos / 29 tests**: 27/29 en la primera pasada; **H-210** fallÃ³ por incompatibilidad preexistente del spec con `c1` audio 288 (asumÃ­a audio 0 y dejaba `audio_key=null`): se endureciÃ³ `tests/e2e/h210-audio.e2e.ts` para apartar/restaurar `audio_key`+MP3 (CI audio 0 no cambia) y el rerun dio **1/1** (c1 audio **288** restaurado; se copiÃ³ `.data/content-audio` al worktree); **H-410 B** no es ejecutable en local con la run real de calibraciÃ³n de Pablo en `c1` (`calibration_runs` 1 `deepseek-flash`, `passed=false`, `decision=pending`; el spec espera `empty`); **H-410 A 1/1**; su limpieza (`clearUsageLedger`) borrÃ³ las 24 filas `llm/deepseek` de la calibraciÃ³n real (incidente de limpieza reportado a Pablo/lead; la run y su decisiÃ³n siguen; no se relanza H-410 B en c1; en CI limpia deberÃ­a pasar); **resto 25/25**: h233 4/4, h306 2/2, h306b 3/3, h209 3/3, signin 5/5, a11y 2/2, pwa 5/5, h304 2/2; **`c1`**: e2e 0, speech_assessments 0, speech_outbox 0, tts_cache 0, voz ledger 0 (las 24 llm/deepseek se perdieron por el cleanup de H-410 B; `calibration_runs` 1 real de Pablo queda intacta), audio **288**, `.env` intacto (`AI_MODE=real`; los e2e locales van con override fake), auditorÃ­a de voz/calibraciÃ³n 0; **`c1_test`**:
-  baseline (0); `pnpm voice:smoke` real: `{"ok":true,"provider":"azure","locale":"en-US","chars":66,"bytes":24768,"cached":false,"voice":"en-US-EmmaNeural"}` (limpiado su `tts_cache`/fila de voz; sin imprimir clave/audio) (manual, sin CI; se limpiÃ³
+  **117 archivos / 1167 tests passed** (582,9 s; incluye `h412-speech` 12, `h412-account-admin` 7, `h411-evaluations` 7, content 31/249, `h304-capture-card` 10 y `h305-c07` 6); regresiones targeted: **10 archivos / 29 tests**: 27/29 en la primera pasada; **H-210** falló por incompatibilidad preexistente del spec con `c1` audio 288 (asumía audio 0 y dejaba `audio_key=null`): se endureció `tests/e2e/h210-audio.e2e.ts` para apartar/restaurar `audio_key`+MP3 (CI audio 0 no cambia) y el rerun dio **1/1** (c1 audio **288** restaurado; se copió `.data/content-audio` al worktree); **H-410 B** no es ejecutable en local con la run real de calibración de Pablo en `c1` (`calibration_runs` 1 `deepseek-flash`, `passed=false`, `decision=pending`; el spec espera `empty`); **H-410 A 1/1**; su limpieza (`clearUsageLedger`) borró las 24 filas `llm/deepseek` de la calibración real (incidente de limpieza reportado a Pablo/lead; la run y su decisión siguen; no se relanza H-410 B en c1; en CI limpia debería pasar); **resto 25/25**: h233 4/4, h306 2/2, h306b 3/3, h209 3/3, signin 5/5, a11y 2/2, pwa 5/5, h304 2/2; **`c1`**: e2e 0, speech_assessments 0, speech_outbox 0, tts_cache 0, voz ledger 0 (las 24 llm/deepseek se perdieron por el cleanup de H-410 B; `calibration_runs` 1 real de Pablo queda intacta), audio **288**, `.env` intacto (`AI_MODE=real`; los e2e locales van con override fake), auditoría de voz/calibración 0; **`c1_test`**:
+  baseline (0); `pnpm voice:smoke` real: `{"ok":true,"provider":"azure","locale":"en-US","chars":66,"bytes":24768,"cached":false,"voice":"en-US-EmmaNeural"}` (limpiado su `tts_cache`/fila de voz; sin imprimir clave/audio) (manual, sin CI; se limpió
   su `tts_cache`/fila de voz; sin imprimir clave/audio); capturas:
   `work/qa-arch/h412-shots` (5): `h412-account-voice-1280`,
   `h412-account-voice-390`, `h412-admin-voice-1280`, `h412-admin-voice-390`,
@@ -938,299 +938,299 @@ local para que el enlace del correo abra la app en los tests.
   (HTTP falso secuencial `eval-output-v1`: bandas por corrida, `invalid-json`,
   `provider-error`, `no-evidence`, `invalid-strength`, `copy-suggestion`,
   `extra-improvement`; el prompt `writing-eval-v1` menciona `<learner_text>` en
-  las instrucciones, el bloque de datos real es el **Ãºltimo** `<learner_text>`
-  antes del Ãºltimo cierre; las sugerencias-copia usan 8 palabras seguidas del
+  las instrucciones, el bloque de datos real es el **último** `<learner_text>`
+  antes del último cierre; las sugerencias-copia usan 8 palabras seguidas del
   ensayo y el fake de 3 mejoras devuelve 3 para que content recorte) y
   `helpers/h411-db.ts` (lectura de `assessment.evaluations`/attempts writing,
   runner del worker, limpieza, fugas en audit/ledger, fixture de
-  `low_confidence_source`). **Contrato**: `/app/writing` PW-1 150â€“180 â†’
-  `?/submit` â†’ Attempt `writing`/`free_production`/`W1`/`W1.*` +
-  evaluation `queued` â†’ 303 `/app/result/[evaluationId]`; sin `llm_transfer`
+  `low_confidence_source`). **Contrato**: `/app/writing` PW-1 150–180 →
+  `?/submit` → Attempt `writing`/`free_production`/`W1`/`W1.*` +
+  evaluation `queued` → 303 `/app/result/[evaluationId]`; sin `llm_transfer`
   Attempt + evaluation `not_authorized` (0 LLM/0 job); worker
   `pnpm worker -- --writing-evaluations --once` (cola y sale; stdout solo
   resumen JSON; el helper QA usa `pnpm exec tsx src/worker.ts
   --writing-evaluations --once` porque el `--` extra de pnpm lanzado desde
-  Node no lo toleraba el parser; auth ya lo tolera); 2 corridas, 3.Âª si
-  difieren â‰¥2, media `floor`/mediana, `pending` si una corrida falla o el
+  Node no lo toleraba el parser; auth ya lo tolera); 2 corridas, 3.ª si
+  difieren ≥2, media `floor`/mediana, `pending` si una corrida falla o el
   proveedor cae, retry solo `pending`/`not_authorized` con consentimiento (sin
   consentimiento no hay `#result-retry` y el retry directo da 400
-  `consent_required`). **AutoevaluaciÃ³n antes de ver**: antes de
+  `consent_required`). **Autoevaluación antes de ver**: antes de
   `?/self-assessment` el load/HTML/`__data.json` no traen bandas/citas/
-  strength/mejoras/why/lowConfidence/Ïƒ/versiones (null; la UI pinta
+  strength/mejoras/why/lowConfidence/σ/versiones (null; la UI pinta
   `data-low-confidence="false"`, `source="none"`, `data-sigma=""`,
-  `data-run-count=""`, `data-partial="false"`); self 0â€“5 en 4 criterios
+  `data-run-count=""`, `data-partial="false"`); self 0–5 en 4 criterios
   obligatorio, inmutable (mismos valores idempotente; distintos
-  `self_assessment_locked`), solo `completed|partial`; despuÃ©s feedback
+  `self_assessment_locked`), solo `completed|partial`; después feedback
   `writing-feedback-v1`, lado a lado self/AI, `Why this band?` en `<details>`
-  por criterio. **Feedback/evidencia**: `strength` primero, mejoras 0â€“2 (3
-  mejoras â†’ recorte a 2, no pending; suggestion con 6+ palabras seguidas â†’
-  descartada; 0 permitido â€œNo improvement suggestions this time.â€), evidencia
+  por criterio. **Feedback/evidencia**: `strength` primero, mejoras 0–2 (3
+  mejoras → recorte a 2, no pending; suggestion con 6+ palabras seguidas →
+  descartada; 0 permitido “No improvement suggestions this time.”), evidencia
   `mark[data-quote-start][data-quote-end]` = `essay.slice(start,end)` UTF-16;
-  cita invÃ¡lida se descarta; criterio sin citas â†’ banda omitida
+  cita inválida se descarta; criterio sin citas → banda omitida
   (`data-no-evidence=true`, sin `[data-band]`, `#feedback-no-evidence-{c}`) y
-  `partial`; strength invÃ¡lido â†’ sin `#feedback-strength` + `partial`;
-  `AI evaluation Â· not an official score`; `#feedback-disagree` **no existe**
+  `partial`; strength inválido → sin `#feedback-strength` + `partial`;
+  `AI evaluation · not an official score`; `#feedback-disagree` **no existe**
   (H-413); `#feedback-changed` no se produce en H-411. **Low confidence**:
-  `lowConfidence = calibraciÃ³nLow || dispersiÃ³n`; Ïƒ 15/10;
-  `low_confidence_source` calibraciÃ³n/dispersiÃ³n/both; `calibrated` snapshot =
-  aprobada && pasa Â§6.1 (external failing deja `calibrated=true` y
-  `low_confidence=true` source `calibration`); en B, calibraciÃ³n fake
-  aprobada (external passing) + evaluaciÃ³n fake â†’ sin Low confidence Ïƒ10;
-  external failing + approve â†’ Low confidence Ïƒ15 por calibraciÃ³n; HTTP falso
-  `deepseek-flash` con calibraciÃ³n fake â†’ combo no vigente (`calibrated=false`,
-  source `calibration`; con 3.Âª dispersa â†’ `both`); fixture
-  `low_confidence_source='dispersion'` (permitido por Â§12.5) muestra
-  dispersiÃ³n pura Ïƒ15. `c1`/`c1_test` baseline; sin `DEEPSEEK_API_KEY` (HTTP
+  `lowConfidence = calibraciónLow || dispersión`; σ 15/10;
+  `low_confidence_source` calibración/dispersión/both; `calibrated` snapshot =
+  aprobada && pasa §6.1 (external failing deja `calibrated=true` y
+  `low_confidence=true` source `calibration`); en B, calibración fake
+  aprobada (external passing) + evaluación fake → sin Low confidence σ10;
+  external failing + approve → Low confidence σ15 por calibración; HTTP falso
+  `deepseek-flash` con calibración fake → combo no vigente (`calibrated=false`,
+  source `calibration`; con 3.ª dispersa → `both`); fixture
+  `low_confidence_source='dispersion'` (permitido por §12.5) muestra
+  dispersión pura σ15. `c1`/`c1_test` baseline; sin `DEEPSEEK_API_KEY` (HTTP
   falso/fake; `LLM_FAKE_PROFILE=fail` no aplica a Writing; el fake Writing usa
   las primeras 12 palabras del ensayo como cita). **Ajustes del pase e2e**
-  (tests/helpers, no app): extraer el Ãºltimo `<learner_text>`; selector de
+  (tests/helpers, no app): extraer el último `<learner_text>`; selector de
   mejoras `#feedback-improvements ol > li` (los `li` de citas internas no
-  cuentan); aserciones de `run-count`/`third-run`/low/Ïƒ/partial **despuÃ©s** de
-  `selfAssess`; `calibrated` segÃºn snapshot; copy de consentimiento (â€œAI
-  evaluation is offâ€); `#result-retry` ausente sin consentimiento; `__data.json`
+  cuentan); aserciones de `run-count`/`third-run`/low/σ/partial **después** de
+  `selfAssess`; `calibrated` según snapshot; copy de consentimiento (“AI
+  evaluation is off”); `#result-retry` ausente sin consentimiento; `__data.json`
   ajena puede ser 200 con error de load (`Not found`/404) sin texto/feedback;
   limpieza de `c1`/`c1_test` y de `calibration_runs`/audit/ledger del admin e2e
   (los runs fake se aprueban por `/admin` real; baseline `c1` runs 0, ledger 0,
   evaluations 0, e2e users 0). **Correcciones de app durante QA** (auth/UI/
   content): evaluador fake Writing con cita real del texto (si no, `partial`);
   consentimiento del worker con pool directo (`./consents` importa content
-  `?raw` y falla en tsx) y `consent` tambiÃ©n en el fake interno (si no,
+  `?raw` y falla en tsx) y `consent` también en el fake interno (si no,
   `not_authorized`); parseo H-411 con >2 mejoras (`allowExtraImprovements`;
-  H-410/calibraciÃ³n estricto); `WritingSubmit` sigue el 303 con `await update()`
+  H-410/calibración estricto); `WritingSubmit` sigue el 303 con `await update()`
   (si no, se queda en `/app/writing`); `<title>` en `/app/writing` y
   `/app/result/[evaluationId]` (axe `document-title`). **Resultados H-411**:
   `h411-writing` **3/3** (full 4,5 min; A 42,5 s, B 3,3 min, C 58,7 s);
-  `--list`: **76 tests / 29 archivos â†’ CI 72+4**; `pnpm check`:
+  `--list`: **76 tests / 29 archivos → CI 72+4**; `pnpm check`:
   svelte-check 0/0, eslint 0, arquitectura **269/0**; `content:validate`
-  **80**; `pnpm test`: **114 archivos / 1148 tests passed** (337,3 s; incluye content 31/249, `h411-evaluations` 7, h304-capture-card 10 y h305-c07 6); regresiones targeted: **11 archivos / 35 tests â†’ 35 passed, 0 failed** (13,8 min): `h410-calibration` 2/2, `h233-color-sidebar` 4/4, `h306-consents` 2/2, `h306b-desktop` 3/3, `h305-frames` 4/4, `h303-triage` 3/3, `h209-security` 3/3, `signin` 5/5, `accessibility` 2/2, `pwa` 5/5, `h304-captures` 2/2; **`c1`**:
-  e2e 0, `assessment.evaluations` 0, `calibration_runs` 0, `ai.usage_ledger` 0, writing attempts 0, `first_encounter_pending` 0, `encounter_cards` 288 (audio **288** intacto), `content.books` 1, `frame_details` 40, auditorÃ­a de calibraciÃ³n 0; **`c1_test`**: baseline; **sin full e2e local** (solo H-411 +
+  **80**; `pnpm test`: **114 archivos / 1148 tests passed** (337,3 s; incluye content 31/249, `h411-evaluations` 7, h304-capture-card 10 y h305-c07 6); regresiones targeted: **11 archivos / 35 tests → 35 passed, 0 failed** (13,8 min): `h410-calibration` 2/2, `h233-color-sidebar` 4/4, `h306-consents` 2/2, `h306b-desktop` 3/3, `h305-frames` 4/4, `h303-triage` 3/3, `h209-security` 3/3, `signin` 5/5, `accessibility` 2/2, `pwa` 5/5, `h304-captures` 2/2; **`c1`**:
+  e2e 0, `assessment.evaluations` 0, `calibration_runs` 0, `ai.usage_ledger` 0, writing attempts 0, `first_encounter_pending` 0, `encounter_cards` 288 (audio **288** intacto), `content.books` 1, `frame_details` 40, auditoría de calibración 0; **`c1_test`**: baseline; **sin full e2e local** (solo H-411 +
   regresiones targeted); capturas: `work/qa-arch/h411-shots` (4):
   `h411-feedback-1280`, `h411-feedback-390`, `h411-writing-1280`,
-  `h411-writing-390`. **Sin `DEEPSEEK_API_KEY` real**: evaluaciÃ³n Writing real
+  `h411-writing-390`. **Sin `DEEPSEEK_API_KEY` real**: evaluación Writing real
   con `deepseek-flash` pendiente de la clave de Pablo; el e2e usa fake/HTTP
-  falso + calibraciÃ³n fake.
+  falso + calibración fake.
 - H-410: `h410-calibration.e2e.ts` (2 tests; ~1,5 min) +
-  `helpers/h410-calibration.ts`/`h410-db.ts`. Cubre `llm.md` Â§1â€“7,
-  `evaluacion.md` Â§6 (6.1â€“6.4), `reparto-papeles.md` Â§5, backlog H-410
-  (CU-25, card #211) y las decisiones de lead: calibraciÃ³n H-410 = **Writing
-  32** (8 prompt + 24 calibraciÃ³n; Speaking 8 queda para H-403/H-412),
-  `run.passes` = **Â§6.1** (within1 â‰¥80 %, **exacto â‰¥50 %** y |sesgo| â‰¤0,5 en
+  `helpers/h410-calibration.ts`/`h410-db.ts`. Cubre `llm.md` §1–7,
+  `evaluacion.md` §6 (6.1–6.4), `reparto-papeles.md` §5, backlog H-410
+  (CU-25, card #211) y las decisiones de lead: calibración H-410 = **Writing
+  32** (8 prompt + 24 calibración; Speaking 8 queda para H-403/H-412),
+  `run.passes` = **§6.1** (within1 ≥80 %, **exacto ≥50 %** y |sesgo| ≤0,5 en
   total y **cada** criterio; kappa informativa; `reliabilityPct: null`),
   `externalReference` = `{present, current, currentPassing, referenceRubric,
-  note}` (hoy `external-check-2026-12-23` es Claude/writing-v1 â†’
+  note}` (hoy `external-check-2026-12-23` es Claude/writing-v1 →
   `present=true, current=false, currentPassing=false`), **`lowConfidence =
   state!=='approved' || !run.passes || !externalReference.currentPassing`**;
-  **la aprobaciÃ³n admin no exime** de la referencia externa DeepSeek vigente.
+  **la aprobación admin no exime** de la referencia externa DeepSeek vigente.
   `pnpm calibrate [--now=<ISO>] [--force] [--external-dir=<carpeta>] [--help]`:
   `AI_MODE=fake` (`LLM_FAKE_PROFILE=pass|fail`, modelo `fake`, sin red) o
   `AI_MODE=real` + `LLM_PROVIDER=deepseek` + `DEEPSEEK_API_KEY` +
-  `DEEPSEEK_BASE_URL` + `LLM_MODEL=deepseek-flash`; **real sin variables â†’
+  `DEEPSEEK_BASE_URL` + `LLM_MODEL=deepseek-flash`; **real sin variables →
   exit 2 sin abrir/tocar BD**; trigger: sin run, cambio
-  modeloâ†’anclasâ†’rÃºbricaâ†’prompt, o â‰¥30 dÃ­as (`monthly`); si no, exit 0
-  `up_to_date` sin escribir; `--force` â†’ `manual`; escribe
-  `assessment.calibration_runs` (0019; versiones, mÃ©tricas JSON, `passed`,
-  `run_at`, `auto_trigger`, `external_reference`, decisiÃ³n `pending`; un run
-  nuevo reinicia la decisiÃ³n) y `ai.usage_ledger` (24 filas por corrida fake);
-  fallo LLM/JSON invÃ¡lido tras reintentos â†’ exit 1 sin run; run que no pasa â†’
+  modelo→anclas→rúbrica→prompt, o ≥30 días (`monthly`); si no, exit 0
+  `up_to_date` sin escribir; `--force` → `manual`; escribe
+  `assessment.calibration_runs` (0019; versiones, métricas JSON, `passed`,
+  `run_at`, `auto_trigger`, `external_reference`, decisión `pending`; un run
+  nuevo reinicia la decisión) y `ai.usage_ledger` (24 filas por corrida fake);
+  fallo LLM/JSON inválido tras reintentos → exit 1 sin run; run que no pasa →
   exit 0 `passed=false`; `--external-dir` con `report.json`
   `{rubricVersion:'writing-v2', model, samples:[{ref,predicted:[4],reference:[4]}]}`
-  (solo resultado, sin textos; `model` `fake` o `deepseek-flash` segÃºn modo;
-  mismatch/invÃ¡lido â†’ exit 2 sin run) o `manifest.json`; report vÃ¡lido que no
-  pasa â†’ exit 0, `currentPassing=false`. **HTTP falso**: 24
+  (solo resultado, sin textos; `model` `fake` o `deepseek-flash` según modo;
+  mismatch/inválido → exit 2 sin run) o `manifest.json`; report válido que no
+  pasa → exit 0, `currentPassing=false`. **HTTP falso**: 24
   `POST /chat/completions` con `Authorization: Bearer <key falsa>`,
   `model`, `messages` (system fijo + user con prompt/ancila C-04 en runtime),
   `temperature:0.2`, `response_format:{type:'json_object'}`, `stream:false`;
   respuesta OpenAI `{choices:[{message:{content:<EvaluationOutput>}}],usage}`;
-  503 una vez â†’ reintento (25 peticiones); 503 persistente â†’ 3 intentos y exit
-  1 sin run; JSON invÃ¡lido una vez â†’ 25 y Ã©xito; persistente â†’ exit 1; sin
-  clave/Bearer/PII/ids de ancla en salida. **`/admin`**: secciÃ³n
+  503 una vez → reintento (25 peticiones); 503 persistente → 3 intentos y exit
+  1 sin run; JSON inválido una vez → 25 y éxito; persistente → exit 1; sin
+  clave/Bearer/PII/ids de ancla en salida. **`/admin`**: sección
   `#admin-calibration` con `data-calibration-gate/state`, `data-passes`,
   `data-low-confidence`, `data-current`, `data-external-reference` (present),
   **`data-external-passing`** (`currentPassing`), `data-trigger`,
   `data-run-id`, totales `li.calibration-metric[data-metric]`, criterios
   `li.calibration-criterion[data-criterion]`, versiones, fecha, trigger,
   external, aviso `#admin-calibration-low-confidence`; botones solo admin +
-  `pending` + `current`; **acciones de pÃ¡gina** `?/approveCalibration` /
-  `?/rejectCalibration` con `reason` (rechazar vacÃ­o â†’ 400
-  `calibrationError:'reason_required'`; ya decidida â†’ 409 `already_decided`;
-  combo cambiado â†’ 409 `stale`; sin run â†’ 409 `no_run`; Ã©xito 303
-  `/admin#admin-calibration`), confirmaciÃ³n con foco/Escape/cancelar,
+  `pending` + `current`; **acciones de página** `?/approveCalibration` /
+  `?/rejectCalibration` con `reason` (rechazar vacío → 400
+  `calibrationError:'reason_required'`; ya decidida → 409 `already_decided`;
+  combo cambiado → 409 `stale`; sin run → 409 `no_run`; éxito 303
+  `/admin#admin-calibration`), confirmación con foco/Escape/cancelar,
   `#admin-calibration-reason-error` (cliente) y `#admin-calibration-error`
-  (servidor), `#admin-calibration-status` â€œGate approved./Gate rejected.â€;
-  auditorÃ­a `assessment.calibration_decided` (solo run/decisiÃ³n/versiones/
+  (servidor), `#admin-calibration-status` “Gate approved./Gate rejected.”;
+  auditoría `assessment.calibration_decided` (solo run/decisión/versiones/
   modelo/`reason_present`; **sin** texto del motivo, emails, ancla ni clave);
-  learner/tutor 403 y sin secciÃ³n. **Privacidad**: `/admin` lista usuarios por
-  diseÃ±o; la secciÃ³n/auditorÃ­a no aÃ±ade PII; HTML/`__data.json` sin
+  learner/tutor 403 y sin sección. **Privacidad**: `/admin` lista usuarios por
+  diseño; la sección/auditoría no añade PII; HTML/`__data.json` sin
   `DEEPSEEK_API_KEY`, `Bearer`, textos de ancla ni `qah410`. **Fixtures**:
-  el HTTP falso lee las 24 anclas Writing de calibraciÃ³n en runtime de
+  el HTTP falso lee las 24 anclas Writing de calibración en runtime de
   `content/anchors` (nunca se copian textos/bandas al spec); `report.json`
-  sintÃ©tico (`predicted`/`reference`); `h410-db.ts` lee/limpia
-  `calibration_runs`, `ai.usage_ledger` y la auditorÃ­a de calibraciÃ³n;
+  sintético (`predicted`/`reference`); `h410-db.ts` lee/limpia
+  `calibration_runs`, `ai.usage_ledger` y la auditoría de calibración;
   `runCalibrate()` async (el servidor falso corre en el proceso). **Ajustes
   del pase e2e** (tests, no app): `latest()` desempata por `run_at`; cada run
-  usa un `--now` creciente distinto para que el Ãºltimo sea determinista; el
-  fake `fail` (âˆ’2 bandas) deja alguna ancla en 0 â†’ within1 4,2 % (no 0), se
+  usa un `--now` creciente distinto para que el último sea determinista; el
+  fake `fail` (−2 bandas) deja alguna ancla en 0 → within1 4,2 % (no 0), se
   asertan umbrales; parser del resumen pretty-printed del CLI; la limpieza
   incluye `ai.usage_ledger` (baseline 0). **Resultados H-410**:
-  `h410-calibration` **2/2** (1,4 min); `--list`: **71 tests / 27 archivos â†’
+  `h410-calibration` **2/2** (1,4 min); `--list`: **71 tests / 27 archivos →
   CI 67+4**; `pnpm check`: svelte-check 0/0, eslint 0, arquitectura **255/0**;
   `content:validate` **77**; `pnpm test` **108 archivos / 1105 tests passed**
   (301,4 s; incluye `ai/adapter` 22, `assessment/calibration` 14,
   `ai/usage-db` 2, `assessment/calibration-db` 3, content 27/223). Capturas
-  (`H410_SCREENSHOT_DIR=work/qa-arch/h410-shots`): 3 â€” `h410-calibration-1280`,
+  (`H410_SCREENSHOT_DIR=work/qa-arch/h410-shots`): 3 — `h410-calibration-1280`,
   `h410-calibration-390`, `h410-calibration-empty-390`. **Regresiones
-  targeted: 20 archivos / 55 tests â†’ 55 passed, 0 failed** (18,0 min):
+  targeted: 20 archivos / 55 tests → 55 passed, 0 failed** (18,0 min):
   `h410-calibration` 2/2, `h305-frames` 4/4, `h303-triage` 3/3,
   `h302-reader` 3/3, `h301-reading` 2/2, `h233-color-sidebar` 4/4, `session`
   2/2, `first-encounter` 1/1, `h306-consents` 2/2, `h306b-desktop` 3/3,
   `signin` 5/5, `accessibility` 2/2, `pwa` 5/5, `responsive` 1/1,
   `repertoire` 2/2, `reminder` 3/3, `admin-reported` 3/3, `h209-security` 3/3,
   `placement` 4/4, `placement-result` 2/2. **Sin full e2e local** (targeted +
-  CI). **`c1`**: e2e 0, `calibration_runs` 0, `ai.usage_ledger` 0, auditorÃ­a de
-  calibraciÃ³n 0, audio **288** intacto; cuentas manuales `ui-*` sin datos y
+  CI). **`c1`**: e2e 0, `calibration_runs` 0, `ai.usage_ledger` 0, auditoría de
+  calibración 0, audio **288** intacto; cuentas manuales `ui-*` sin datos y
   `admin@example.test` con aviso de privacidad aceptado (precedente de ui; sin
-  datos de calibraciÃ³n). **`c1_test`**: baseline 0 (e2e/calibration_runs/
-  usage_ledger/auditorÃ­a/audio 0). En CI el job `e2e` no define
+  datos de calibración). **`c1_test`**: baseline 0 (e2e/calibration_runs/
+  usage_ledger/auditoría/audio 0). En CI el job `e2e` no define
   `TEST_DATABASE_URL`: el test A usa **`c1`** y deja sus tablas en baseline 0
   (local usa `c1_test`); no necesita `DEEPSEEK_API_KEY` ni import de anclas.
   **Sin `DEEPSEEK_API_KEY` real**: la
-  calibraciÃ³n real con `deepseek-flash` y la referencia externa Â§6.4
+  calibración real con `deepseek-flash` y la referencia externa §6.4
   vigente quedan **pendientes de la clave de Pablo** (runbook
   `docs/runbooks/calibration.md`); con los datos actuales Low confidence
   sigue true aunque se apruebe; `--external-dir` fake permite verificar
   `currentPassing=true`/`lowConfidence=false`.
 - H-305: `h305-frames.e2e.ts` (4 tests; ~3 min) + `helpers/h305-db.ts`.
-  Cubre C-07 al repaso (`funciones-estructuras.md` Â§1â€“8, docs-v0.8.48; task-93;
+  Cubre C-07 al repaso (`funciones-estructuras.md` §1–8, docs-v0.8.48; task-93;
   CU-45/RN-93/94/95/RN-01; card #209): import C-07 (`pnpm content:import
-  frames`; 40 marcos = 10 funciones Ã— 4 con 2+2 olas, `use` RN-95; 19
-  estructuras en grupos 1â€“4 con 3 `layer='cohesion'`; 13 patrones; ids
-  `fr-â€¦`/`GS.â€¦`), detecciÃ³n determinista del **dueÃ±o** (`detectInChapter`,
+  frames`; 40 marcos = 10 funciones × 4 con 2+2 olas, `use` RN-95; 19
+  estructuras en grupos 1–4 con 3 `layer='cohesion'`; 13 patrones; ids
+  `fr-…`/`GS.…`), detección determinista del **dueño** (`detectInChapter`,
   solo marcos, frase completa + `match` offsets, sin LLM), `POST
-  /api/v1/reading/chapters/[chapterId]/finish` (dueÃ±o, body vacÃ­o, idempotente;
+  /api/v1/reading/chapters/[chapterId]/finish` (dueño, body vacío, idempotente;
   `{chapterFinished, spotIt:[{frameId, senseId, functionId, functionLabel,
   phrase, match, wave, noticedAt}]}`; ajeno 404; 401/403 no-learner; 503 si
   C-07 no disponible), `learner.chapter_finishes` (0017; snapshot privado, sin
   sync), Reader load `chapterFinished`/`spotIt` (clave `phrase`, no `sentence`)
-  y `/app` `finished` por capÃ­tulo; â€œSpot itâ€ en main (`#reader-spot-it`,
+  y `/app` `finished` por capítulo; “Spot it” en main (`#reader-spot-it`,
   frase + `mark.spot-it__match`, `Spot it: {label}`, `New tomorrow`/`Joins your
-  review as new tomorrow.`, foco al tÃ­tulo, `#reader-finish-status`, estado
-  vacÃ­o honesto, foco/teclado/axe 320â€“1920), Reading now `data-finished` +
+  review as new tomorrow.`, foco al título, `#reader-finish-status`, estado
+  vacío honesto, foco/teclado/axe 320–1920), Reading now `data-finished` +
   badge `Finished` + enlace; `learner_items` de marco (`sense_id`) y estructura
   (`structure_id`): `noticed`, `origin='core'`, `capture_id=null`,
   `productive_fsrs=null`, tarjeta receptiva **nueva** (reps=0; se sirve como
   nuevo, no como repaso vencido), nunca `produced_*`; contextos noticing
-  `kind='book'` (`source=chapterId`, frase â‰¤400 en lÃ­mite de palabra) y de
+  `kind='book'` (`source=chapterId`, frase ≤400 en límite de palabra) y de
   fallback `kind='authentic'` (`frame-example:<senseId>`/
-  `structure-example:<structureId>`, ejemplo C-07 pÃºblico); RN-93 (ola 2 se
+  `structure-example:<structureId>`, ejemplo C-07 público); RN-93 (ola 2 se
   desbloquea con los 2 marcos de ola 1 en `produced_free`/`transferred`; se
-  aplica al detectar y a la cola); fallback 7 dÃ­as (mÃ¡x 1/dÃ­a; Ãºltimo C-07
-  `created_at` â‰¥7 dÃ­as o sin Ã­tems; marcos por `seed_order` con RN-93 â†’ luego
+  aplica al detectar y a la cola); fallback 7 días (máx 1/día; último C-07
+  `created_at` ≥7 días o sin ítems; marcos por `seed_order` con RN-93 → luego
   estructuras por grupo/`seed_order`; el fallback de hoy no se sirve hoy;
-  contexto `authentic`); `GET /api/v1/plan/queue` (`newItems` uniÃ³n
+  contexto `authentic`); `GET /api/v1/plan/queue` (`newItems` unión
   PHaVE/C-07; `QueueC07NewItem` con `itemType`/`frameId`/`code`/`unserved`/
   `origin`; `counts.new`; solo learner). **Practice C-07**: `QueueC07NewItem`
-  se sirve como turno nuevo **despuÃ©s de repasos y FirstEncounter PHaVE**
+  se sirve como turno nuevo **después de repasos y FirstEncounter PHaVE**
   (H-207 intacto), **sin** FirstEncounter propio ni C-08/PHaVE: actividades
   nuevas `frame_recognition`/`structure_recognition` (MC de 4 opciones,
-  `cardId=null`, `itemType`, `c07Id`, `prompt`, instrucciÃ³n kind-specific
+  `cardId=null`, `itemType`, `c07Id`, `prompt`, instrucción kind-specific
   `Choose the frame that fits.`/`Choose the sentence that uses it.`; antes de
   responder sin correcta/pistas/`expected`/`example`/`note`/`commonError`/
   `use`/`register` ni `wave`/`group`/`detect`); feedback
   `#practice-feedback[role=status][aria-live=polite]` `Correct`/`Not quite`:
   marco `Answer:`+`Example:`+`note`/`Use:`/`Register:`; estructura
-  `Example:`(+`Answer:` solo en fallo)+`name Â· pattern`/`commonError`/
+  `Example:`(+`Answer:` solo en fallo)+`name · pattern`/`commonError`/
   `Register:`; acierto `good` receptiva (`advance_days`), fallo `again` no
-  sube ni borra/crea; sin `cued_recall`/producciÃ³n C-07 (H-504) ni productiva
+  sube ni borra/crea; sin `cued_recall`/producción C-07 (H-504) ni productiva
   vencida; intentos `frame_recognition`/`structure_recognition`
   (`track='receptive'`, `family='recognition'`), sin ReviewLog productivo;
-  RN-01 compartido PHaVE+C-07 (`min(newItemsPerDay, 10 si Tâ‰¥15 / 6 si T<15)`;
-  en el e2e: 4 PHaVE nuevos + 6 C-07 = 10, 4.Âª estructura queda `noticed`).
-  **Fixtures**: `h305-db.ts` lee catÃ¡logo/Ã­tems C-07/`chapter_finishes`,
+  RN-01 compartido PHaVE+C-07 (`min(newItemsPerDay, 10 si T≥15 / 6 si T<15)`;
+  en el e2e: 4 PHaVE nuevos + 6 C-07 = 10, 4.ª estructura queda `noticed`).
+  **Fixtures**: `h305-db.ts` lee catálogo/ítems C-07/`chapter_finishes`,
   marca ola 1 `produced_free` (copia tarjeta FSRS), siembra `noticed` con
   tarjeta nueva **due ahora** (`getPracticeActivity` exige receptiva vencida;
   la cola excluye `c07New` del repaso), mueve `created_at`/`finished_at` y
   `deferPracticeItemsForEmail` (PHaVE/placement `recognized` con due lejano);
   `afterAll` borra `chapter_finishes` propios (sin FK) y
-  `cleanupE2eAccounts`. Pasaje sintÃ©tico `qah305â€¦` con `example` runtime;
-  marcador sintÃ©tico dentro de la frase para privacidad. **Ajustes del pase
+  `cleanupE2eAccounts`. Pasaje sintético `qah305…` con `example` runtime;
+  marcador sintético dentro de la frase para privacidad. **Ajustes del pase
   e2e** (tests, no app): SvelteKit devalue serializa `chapterFinished`/`spotIt`
-  como Ã­ndices (se asertan claves + UI/BD); `seedC07Noticed` con due ahora;
+  como índices (se asertan claves + UI/BD); `seedC07Noticed` con due ahora;
   PHaVE nuevos de la cola cuentan 4 cupos RN-01 (FirstEncounter intacto) y
   caben 6 C-07. **Resultados H-305**: `h305-frames` **4/4** (2,9 min);
-  `--list`: **69 tests / 26 archivos â†’ CI 65+4**; `pnpm check`: svelte-check
+  `--list`: **69 tests / 26 archivos → CI 65+4**; `pnpm check`: svelte-check
   0/0, eslint 0, arquitectura **233/0**; `content:validate` **27**; capturas
   (`H305_SCREENSHOT_DIR=work/qa-arch/h305-shots`): `h305-spot-it-1280/390`,
   `h305-c07-1280/390`. **`pnpm test` completo** en exclusiva: **102 archivos /
-  1045 tests passed** (290,3 s; primer pase: 6 fallos solo de counts 24â†’27 y
+  1045 tests passed** (290,3 s; primer pase: 6 fallos solo de counts 24→27 y
   copias C-07 en tests content `h192`/`h203`/`h207`/`h208`/`r1 h207-cli`,
   corregidos por content; sin fallos de C-07/planning/activities/learner/sync/
-  auth). **Regresiones targeted: 19 archivos / 53 tests â†’ 53 passed, 0 failed**
+  auth). **Regresiones targeted: 19 archivos / 53 tests → 53 passed, 0 failed**
   (~19 min; `h305-frames` 4/4, `h303-triage` 3/3, `h302-reader` 3/3,
   `h301-reading` 2/2, `h233-color-sidebar` 4/4, `session` 2/2,
   `first-encounter` **1/1**, `h306-consents` 2/2, `h306b-desktop` 3/3, `signin`
   5/5, `accessibility` 2/2, `pwa` 5/5, `responsive` 1/1, `repertoire` 2/2,
   `reminder` 3/3, `admin-reported` 3/3, `h209-security` 3/3, `placement` 4/4,
   `placement-result` 2/2). **`first-encounter` y audio**: en `c1` local el
-  audio estÃ¡ provisionado (288 `audio_key`); el helper `expectFirstEncounterCard`
-  esperaba R1 â€œsin audioâ€ y fallaba; **QA lo actualizÃ³** (solo
+  audio está provisionado (288 `audio_key`); el helper `expectFirstEncounterCard`
+  esperaba R1 “sin audio” y fallaba; **QA lo actualizó** (solo
   `tests/e2e/helpers/encounter.ts`): si `#encounter-audio` existe debe ser un
-  botÃ³n visible; en CI sin audio no aparece. El botÃ³n y el 404 sin audio siguen
+  botón visible; en CI sin audio no aparece. El botón y el 404 sin audio siguen
   cubiertos por `h210-audio.e2e.ts`; `first-encounter` 1/1 tras el ajuste. **Sin
-  full e2e local** (targeted + CI). **`c1`**: e2e 0, Ã­tems C-07 0,
-  `chapter_finishes` 0, captures 0, contexts 0, catÃ¡logo C-07 40/19/13, audio
+  full e2e local** (targeted + CI). **`c1`**: e2e 0, ítems C-07 0,
+  `chapter_finishes` 0, captures 0, contexts 0, catálogo C-07 40/19/13, audio
   **288** intacto; cuentas manuales `ui-*`/`admin@example.test` sin datos.
   **`c1_test`**: baseline 0 (e2e/ltest/pltest 0, `chapter_finishes` 0,
-  frames/structures/patterns 0). Auth aÃ±adiÃ³ `learner.chapter_finishes` al
+  frames/structures/patterns 0). Auth añadió `learner.chapter_finishes` al
   `TRUNCATE` de `tests/integration/learner/helpers.ts` y `resetLearnerTables()`
-  al `afterAll` de `h305-c07.test.ts` para no dejar huÃ©rfanas (sin FK); QA
-  limpiÃ³ las 7 huÃ©rfanas del primer full y verificÃ³ `h305-c07` +
+  al `afterAll` de `h305-c07.test.ts` para no dejar huérfanas (sin FK); QA
+  limpió las 7 huérfanas del primer full y verificó `h305-c07` +
   `learner/contexts` + `sync/h303-contexts-content` **3 archivos / 25 tests
   passed** tras el fix, con `c1_test` en 0. **No commitea QA**: lead hace el
-  commit local Ãºnico de H-305 y abre PR/CI.
+  commit local único de H-305 y abre PR/CI.
 - H-303: `h303-triage.e2e.ts` (3 tests; ~3 min) + `helpers/triage-db.ts`.
-  Cubre el contrato de Â§4/docs-v0.8.47 (decisiones task-84 aâ€“m) sobre el
+  Cubre el contrato de §4/docs-v0.8.47 (decisiones task-84 a–m) sobre el
   flujo real: `triage-v1` (Zipf 3,5/2,5; `overloadHighValuePerChapter=15`),
   `triage_reason` (`core_list|useful_chunk|common_exam|less_common|
   book_specific|rare_word`), regla 4 C1+ con `getEstimates` (Reading media
-  â‰¥180, fallback global, sin estimaciones no C1+; fixtures con
+  ≥180, fallback global, sin estimaciones no C1+; fixtures con
   `setReadingEstimate`/`deleteAllEstimates` solo para la cuenta e2e), fake
-  `ChunkProposer` en `AI_MODE=fake` (multi-palabra 2â€“8 â†’ propone la selecciÃ³n;
-  palabra suelta dentro de chunk PHaVE/C-07 de la frase â†’ propone el chunk;
+  `ChunkProposer` en `AI_MODE=fake` (multi-palabra 2–8 → propone la selección;
+  palabra suelta dentro de chunk PHaVE/C-07 de la frase → propone el chunk;
   `AI_MODE=real` no-op hasta H-410), aceptar/rechazar (`chunk_accepted`,
   `proposed_chunk`; aceptar re-triagea sin auto-confirmar `triage_final` y
-  rechazar no recalcula), PHaVE multi-acepciÃ³n (`senseCandidates` = solo
-  `{senseId, definition}`, ninguna marcada, elegir â†’ Ã­tem `captured` + contexto;
-  segunda captura reutiliza Ã­tem y aÃ±ade contexto), no-PHaVE confirmada
+  rechazar no recalcula), PHaVE multi-acepción (`senseCandidates` = solo
+  `{senseId, definition}`, ninguna marcada, elegir → ítem `captured` + contexto;
+  segunda captura reutiliza ítem y añade contexto), no-PHaVE confirmada
   (`lexical_items`/`lexical_senses` runtime `origin='capture'`, `pos` C-11 en
-  palabra, `pos=null` en chunk; sense con glosa â‰¤15 y sin frase; re-triage a
-  book_only borra Ã­tem/contexto prÃ­stinos, conserva la acepciÃ³n runtime; una
+  palabra, `pos=null` en chunk; sense con glosa ≤15 y sin frase; re-triage a
+  book_only borra ítem/contexto prístinos, conserva la acepción runtime; una
   captura posterior de esa palabra NO es regla 1 porque `origin='capture'` no
-  es nÃºcleo), C-07 high confirmado (`triaged`, sin Ã­tem/contexto, pendiente
+  es núcleo), C-07 high confirmado (`triaged`, sin ítem/contexto, pendiente
   H-305, cuenta RN-14), RN-14 (solo `triage_final='high_value'` confirmadas; la
-  16.Âª avisa con `.reader-overload[role="status"]`; sugeridas no cuentan;
-  bajar a book_only descuenta y quita el aviso), offlineâ†’sync (sugerencia sin
-  `triage_final` ni Ã­tem; confirmar offline encola `capture.updated` y se aplica
-  al volver online), `learner.contexts` (`kind='book'`, `text` â‰¤400 truncado en
-  lÃ­mite de palabra, `source=captureId`, dedupe), `pull.contexts` del dueÃ±o
-  (`{id,learnerItemId,kind,text,source,createdAt,serverSeq}`, orden 4, pÃ¡gina
-  â‰¤500), A/B/admin/tutor sin `sentence`/contexto, `audit_log` sin frase ni
+  16.ª avisa con `.reader-overload[role="status"]`; sugeridas no cuentan;
+  bajar a book_only descuenta y quita el aviso), offline→sync (sugerencia sin
+  `triage_final` ni ítem; confirmar offline encola `capture.updated` y se aplica
+  al volver online), `learner.contexts` (`kind='book'`, `text` ≤400 truncado en
+  límite de palabra, `source=captureId`, dedupe), `pull.contexts` del dueño
+  (`{id,learnerItemId,kind,text,source,createdAt,serverSeq}`, orden 4, página
+  ≤500), A/B/admin/tutor sin `sentence`/contexto, `audit_log` sin frase ni
   contexto, Reader `__data.json` sin claves `sentence`/`captures`/`contexts`.
   Helpers: `triage-db.ts` lee contexts/learner_items/runtime lexical, siembra
   14 capturas high para RN-14 y estimaciones; `afterAll` limpia
   `lexical_items`/`lexical_senses` runtime tras `cleanupE2eAccounts` (las
-  capturas/Ã­tems/contextos caen por cascada de usuario/Ã­tem). `h302-reader` se
-  actualizÃ³ a H-303: tras sync `status:'triaged'` + `triageSuggested`/
+  capturas/ítems/contextos caen por cascada de usuario/ítem). `h302-reader` se
+  actualizó a H-303: tras sync `status:'triaged'` + `triageSuggested`/
   `triageReason`/`triageRulesVersion`, `triageFinal:null`; `data-capture-status=
-  "triaged"`; `qah302â€¦` desconocida â†’ `book_only`/`book_specific`; chunk PHaVE
+  "triaged"`; `qah302…` desconocida → `book_only`/`book_specific`; chunk PHaVE
   `proposedChunk:null` (H-302 **no** concede `llm_transfer` y el fake H-303
   exige consentimiento activo; la regla 1 sigue siendo `core_list`).
   **`llm_transfer`**: el fake `ChunkProposer` solo propone con consentimiento
   activo; `h303-triage` test A incluye un control **sin** consentimiento (sin
-  propuesta; multi-palabra `quiet practice` â†’ Zipf mÃ­nimo â†’ `common_exam`) y
-  luego lo concede por el flujo real (`/consent/llm` â†’ `#llm-consent-accept`
-  â€œI agreeâ€); B y C no lo conceden y no necesitan propuesta. `--list`:
-  **65 tests / 25 archivos â†’ CI 61 passed + 4 skipped**.
-  **Corrida final** (Ã¡rbol `8918cd9` + cambios locales de content/auth/ui;
+  propuesta; multi-palabra `quiet practice` → Zipf mínimo → `common_exam`) y
+  luego lo concede por el flujo real (`/consent/llm` → `#llm-consent-accept`
+  “I agree”); B y C no lo conceden y no necesitan propuesta. `--list`:
+  **65 tests / 25 archivos → CI 61 passed + 4 skipped**.
+  **Corrida final** (árbol `8918cd9` + cambios locales de content/auth/ui;
   main `9e5d31c` con #233/Reader P2): `pnpm check`: svelte-check 0/0, eslint 0,
   arquitectura **226/0**; `content:validate` **24**; **`pnpm test` 98 archivos /
   1006 tests** en exclusiva (403,8 s; sin `HookTimeout` ni deadlocks; incluye
@@ -1242,21 +1242,21 @@ local para que el enlace del correo abra la app en los tests.
   `h306-consents` 2/2, `h306b-desktop` 3/3, `signin` 5/5, `accessibility` 2/2,
   `pwa` 5/5, `admin-reported` 3/3, `session` 1/1, `h209-security` 3/3,
   `placement` 4/4, `placement-result` 2/2. **Sin full e2e local** (targeted +
-  CI; `c1` audio **288 intacto**, no se limpiÃ³ `audio_key`, no
+  CI; `c1` audio **288 intacto**, no se limpió `audio_key`, no
   `.data`/`repo/.data`). Capturas (`H303_SCREENSHOT_DIR=work/qa-arch/h303-shots`):
-  4 â€” `h303-triage-1280`, `h303-triage-390`, `h303-rn14-1280`,
+  4 — `h303-triage-1280`, `h303-triage-390`, `h303-rn14-1280`,
   `h303-contexts-1280`. Ajustes del primer pase e2e (todos en tests o fixes de
   cliente, no regresiones): (i) `captures-core.test.ts` (auth): comparar `Set` +
-  longitud en vez de `sort()`; (ii) `completeBlock1ToToday` siembra 13 Ã­tems
-  `origin='placement'` â†’ los asertos de Ã­tems usan
+  longitud en vez de `sort()`; (ii) `completeBlock1ToToday` siembra 13 ítems
+  `origin='placement'` → los asertos de ítems usan
   `fetchCaptureItemsForEmail` (`origin='capture'`) y aceptan la ficha PHaVE
-  preexistente del repertorio (contexto al Ã­tem existente; `capture_id` null)
-  o nueva (`captured`/`origin='capture'`/`capture_id`), segÃºn el caso;
-  (iii) la propuesta canÃ³nica va en minÃºsculas (`while it is true that`) y la
-  selecciÃ³n conserva el texto del pasaje (`While it is true thatâ€¦`): aserto
+  preexistente del repertorio (contexto al ítem existente; `capture_id` null)
+  o nueva (`captured`/`origin='capture'`/`capture_id`), según el caso;
+  (iii) la propuesta canónica va en minúsculas (`while it is true that`) y la
+  selección conserva el texto del pasaje (`While it is true that…`): aserto
   case-insensitive; (iv) **carrera cliente**: `requestSync()` con un sync en
   curso no re-ejecutaba y el `capture.updated` de `Book-only` (tras rechazar
-  propuesta) quedaba en outbox con `status` local `triaged`; auth aÃ±adiÃ³
+  propuesta) quedaba en outbox con `status` local `triaged`; auth añadió
   `queuedSync`/rerun en `src/lib/client/sync.ts` y ui `flushCaptureUpdate` en
   `Reader.sendTriage`; con eso el e2e ve `resolved`. **`c1`**: e2e 0,
   captures 0, contexts 0, lexical runtime 0/0, audio 288, libros 1/consents 2
@@ -1267,24 +1267,24 @@ local para que el enlace del correo abra la app en los tests.
   `repo-h302-reader` con content (`/app/read/[bookId]/[chapterId]`,
   `POST /api/v1/reading/gloss`, `getContent().captures`), auth (Dexie/outbox/
   sync) y ui (`Reader.svelte`). Claves: setup con `completeBlock1ToToday` +
-  formularios de H-301 (libro/capÃ­tulo sintÃ©ticos â‰¥150 palabras; marcadores
-  `qah302â€¦`); el pasaje incluye un `example` de marco C-07 y un `verb` PHaVE
-  leÃ­dos en runtime (`content/functions/frames.yaml`,
+  formularios de H-301 (libro/capítulo sintéticos ≥150 palabras; marcadores
+  `qah302…`); el pasaje incluye un `example` de marco C-07 y un `verb` PHaVE
+  leídos en runtime (`content/functions/frames.yaml`,
   `docs/referencias/phave/phave-list-2014.json`) y **no** se copian al spec;
-  `hesitated`â†’`hesitate` (zipf 3.79), `glanced`â†’`glance` (**zipf 3.91**, dato del
+  `hesitated`→`hesitate` (zipf 3.79), `glanced`→`glance` (**zipf 3.91**, dato del
   lema en `content/reference/zipf-en.json`, no 3.17) y `reluctant` (3.81) se
-  usan para C-11/atribuciÃ³n; el `__data.json` del Reader **sÃ­** incluye el
-  pasaje propio (la frase detectada es substring) â†’ se aserta ausencia de las
+  usan para C-11/atribución; el `__data.json` del Reader **sí** incluye el
+  pasaje propio (la frase detectada es substring) → se aserta ausencia de las
   **claves** `"sentence":`/`"captures"`/`"selection":`, no del texto; `sentence`
-  privada solo en `content.captures`, outbox/Dexie y pull/API del dueÃ±o; lista
+  privada solo en `content.captures`, outbox/Dexie y pull/API del dueño; lista
   (`#reader-captures` solo si hay capturas), `data-status="pending|synced"`,
   `data-capture-status="triaged"` (H-303; `new` solo antes de sincronizar), `data-capture-id` UUID cliente; guardar = siempre
   `createOfflineCapture` + `requestSync()` (online u offline), la glosa/lemma/
-  zipf se completan al sincronizar; offline â†’ `#reader-gloss-offline`, pending
+  zipf se completan al sincronizar; offline → `#reader-gloss-offline`, pending
   con `.reader-capture__pending`, y al volver online SyncBoot sincroniza solo;
   el 404 del Reader es "This page isn't available."; `helpers/accounts.ts` borra
-  `content.captures` antes de capÃ­tulos/libros (FK `chapter_id`); `c1` audio no
-  se toca en estos tests (no se ejecutÃ³ full e2e local de H-302; CI lo valida).
+  `content.captures` antes de capítulos/libros (FK `chapter_id`); `c1` audio no
+  se toca en estos tests (no se ejecutó full e2e local de H-302; CI lo valida).
   Estado de la rama tras mergear main `c2b48cf`: `content:validate` **24**,
   `pnpm check` **220/0**, **`pnpm test` 90 archivos / 922 tests** en exclusiva
   (485 s; incluye `h302-reference`/`h302-captures` de content, `captures*` de
@@ -1293,8 +1293,8 @@ local para que el enlace del correo abra la app en los tests.
   `h205-sync-api`, `h205-sync-client`, `h306-consents` 2/2,
   `h306b-desktop` 3/3, `signin` 6/6, `accessibility` 2/2, `h209-security` 4/4
   y `admin-reported` **30 passed, 0 failed** (13,3 min; `c1` audio 288 intacto,
-  no se limpiÃ³ `audio_key` porque no hubo full e2e). `--list`: **58 tests / 23
-  archivos** â†’ CI esperado **54 passed + 4 skipped**. Tras las regresiones:
+  no se limpió `audio_key` porque no hubo full e2e). `--list`: **58 tests / 23
+  archivos** → CI esperado **54 passed + 4 skipped**. Tras las regresiones:
   `c1` sin cuentas e2e ni capturas/consentimientos/libros e2e (ui limpia sus
   `ui-r4`/`ui-r1`; queda la cuenta real de Pablo); `c1_test` en baseline.
   **#233 (Reader P2)**: el Reader usa `AppShell` learner `wide="dashboard"` con
@@ -1305,25 +1305,25 @@ local para que el enlace del correo abra la app en los tests.
   antes en main) mientras panel, manual, `#reader-capture-status`,
   `#reader-capture-error`, `#reader-rejected-notice`, `#reader-capture-count`,
   `#reader-attribution`, `#reader-back` y `#reader-highlight-toggle` siguen en
-  main; `main#main-content` 640 y `#reader` 608 a 1280/1920; a 1024 (64â€“80rem)
+  main; `main#main-content` 640 y `#reader` 608 a 1280/1920; a 1024 (64–80rem)
   con sidebar el rail baja debajo de main (main 640); 768/390 sin sidebar y
-  rail debajo de main; sin scroll 320â€“1920 y axe 390/1024/1280. El spec
-  `h302-reader.e2e.ts` aÃ±ade esas comprobaciones (sidebar/rail/`#reader` 608/
+  rail debajo de main; sin scroll 320–1920 y axe 390/1024/1280. El spec
+  `h302-reader.e2e.ts` añade esas comprobaciones (sidebar/rail/`#reader` 608/
   rail debajo) sin cambiar ids de capturas ni el flujo H-302.
 - H-306b: `h306b-desktop.e2e.ts` (3 tests, ~30 s) mide el layout final de
   task-72 y `/legal`, sin duplicar los flujos de `h306-consents.e2e.ts`. Claves:
-  privacidad a 1280/1920 â†’ `main#main-content` 1152, `#privacy-layout` 960
+  privacidad a 1280/1920 → `main#main-content` 1152, `#privacy-layout` 960
   centrado, `#privacy-main` 640, `#privacy-aside` 288 + gap 32, aside sticky;
   **768** apila en una columna con `main#main-content` 640 y columnas **608**
-  (AppShell `focus` aÃ±ade 16 px de padding por lado); **390** â†’ shell 390 y
-  columnas **358**; **320** â†’ columnas 288; el TOC equivocado estÃ¡
-  **`display:none` real** (no solo fuera de pantalla), el mÃ³vil es
+  (AppShell `focus` añade 16 px de padding por lado); **390** → shell 390 y
+  columnas **358**; **320** → columnas 288; el TOC equivocado está
+  **`display:none` real** (no solo fuera de pantalla), el móvil es
   `details#privacy-toc-mobile` (summary "Contents" 44 px, cerrado) y el de
   escritorio `nav#privacy-toc-desktop` (`aria-label="On this page"`); enlaces
   44 px y anclas `#privacy-section-N` con `scroll-margin-block-start` 32; la
-  Ãºltima secciÃ³n no puede quedar a 32 px del borde superior (no hay contenido
-  debajo): el spec comprueba hash + secciÃ³n visible y reserva la comprobaciÃ³n de
-  `scroll-margin` para la secciÃ³n 5; `#privacy-signout` es Ãºnico en
+  última sección no puede quedar a 32 px del borde superior (no hay contenido
+  debajo): el spec comprueba hash + sección visible y reserva la comprobación de
+  `scroll-margin` para la sección 5; `#privacy-signout` es único en
   `header.shell__topbar`/`.shell__topbar-end` (form `?/signout`) y
   `#privacy-legal-link`/`#privacy-decision` viven en el aside; `#privacy-consent`
   es un `div` (no `<section>`) y `#privacy-main`/`#privacy-aside` son `div`/`aside`
@@ -1332,8 +1332,8 @@ local para que el enlace del correo abra la app en los tests.
   **v1 como registro** (`/legal/privacy-notice-v1(.es)`: 200, TOC/footer v1, misma hoja, sin scripts; el aviso activo enlaza v2; 404 v3/`.md`/traversal); **v1 como registro** (`/legal/privacy-notice-v1(.es)`: 200, TOC/footer v1, misma hoja, sin scripts; el aviso activo enlaza v2; 404 v3/`.md`/traversal); **v1 como registro** (`/legal/privacy-notice-v1(.es)`: 200, TOC/footer v1, misma hoja, sin scripts; el aviso activo enlaza v2; 404 v3/`.md`/traversal); el id va en `<section id="legal-section-N">` y el `<h2>` no lleva atributos
   (se conservan los tests de content); TOC `nav#legal-toc` + `#legal-back` +
   `#legal-header` + `#legal-footer`; `#legal-wrap` 928 = `#legal-body` 640 +
-  `#legal-toc` 256 + gap 32, TOC a la derecha y sticky â‰¥64rem; en 768/390/320 una
-  columna con cabecera â†’ TOC â†’ cuerpo. `/legal.css` es estÃ¡tico (`GET
+  `#legal-toc` 256 + gap 32, TOC a la derecha y sticky ≥64rem; en 768/390/320 una
+  columna con cabecera → TOC → cuerpo. `/legal.css` es estático (`GET
   /legal.css` 200 `text/css`, `@media print`); en **dev** `/legal` no manda CSP
   ni `X-Content-Type-Options`/`Referrer-Policy` (los ponen hooks/Caddy en prod;
   el spec solo exige `style-src 'self'` **si** hay CSP) y el HTML no tiene
@@ -1343,71 +1343,71 @@ local para que el enlace del correo abra la app en los tests.
   `h306b-consent-llm-{1280,1920,390}.png`, `h306b-legal-es-{1280,1920,390}.png`,
   `h306b-legal-en-1280.png`, `h306b-legal-en-1920.png`,
   `h306b-legal-es-print-1280.png`. En la corrida local completa de H-306b
-  (55 tests, 27,5 min): **50 passed + 4 skipped + 1 failed**, y el Ãºnico fallo
-  es ajeno a H-306b y a la UI: `session.e2e.ts` agotÃ³ el timeout de 15 s de
-  `nextAfterFeedback` (`helpers/practice.ts:262`, `data-practice-state` seguÃ­a
-  en `pending` en la 4.Âª actividad; la mÃ¡quina iba lenta tras 27 min de suite);
+  (55 tests, 27,5 min): **50 passed + 4 skipped + 1 failed**, y el único fallo
+  es ajeno a H-306b y a la UI: `session.e2e.ts` agotó el timeout de 15 s de
+  `nextAfterFeedback` (`helpers/practice.ts:262`, `data-practice-state` seguía
+  en `pending` en la 4.ª actividad; la máquina iba lenta tras 27 min de suite);
   en targeted pasa (**1,1 min**). En la misma suite: H-306b **3/3**, H-306
   **2/2**, H-301 **2/2**, signin/accessibility/H-209/admin verdes. En CI Linux
   debe dar **51 passed + 4 skipped**. `c1` queda con e2e 0, `audio_key` en 288
   (restaurado por lead con `content:audio`; `.data` no se toca), consents/books
   solo de la cuenta real de Pablo; `c1_test` en baseline.
 - H-301 (#233): con bloque 1 completo `/app` es dashboard con sidebar 224 y
-  `main` 1056 (Reading now dentro), capÃ­tulo `a.reading-chapter__link` â†’ Reader
+  `main` 1056 (Reading now dentro), capítulo `a.reading-chapter__link` → Reader
   (H-302); los 2 tests siguen verdes sin cambios. `h301-reading.e2e.ts`
   (2 tests, ~2,5 min en dev; sin flags ni build)
-  aÃ±ade la secciÃ³n `#reading-now` de `/app` (solo `completedBlocks >= 1`; orden
-  hero â†’ progreso â†’ bloques â†’ CTA â†’ Reading now) con `ReadingNow.svelte`
+  añade la sección `#reading-now` de `/app` (solo `completedBlocks >= 1`; orden
+  hero → progreso → bloques → CTA → Reading now) con `ReadingNow.svelte`
   (`src/lib/components/reading/`): libros `li.reading-book[data-book-id]` con
-  capÃ­tulos `li.reading-chapter[data-chapter-id][data-chapter-number]` (sin
-  pasaje; en H-301 el capÃ­tulo no era enlace; H-302 aÃ±ade
-`a.reading-chapter__link` + `span.reading-chapter__read` "Read" â†’ Reader),
+  capítulos `li.reading-chapter[data-chapter-id][data-chapter-number]` (sin
+  pasaje; en H-301 el capítulo no era enlace; H-302 añade
+`a.reading-chapter__link` + `span.reading-chapter__read` "Read" → Reader),
 formularios inline `#reading-book-form`
   (`?/addBook`) y `#reading-chapter-form` (`?/addChapter`), contadores
   `#reading-word-count`/`#reading-fragment-count`, paso `#reading-fragment-step`
   para >3000 (`takePassageFragment` precarga las primeras 3000; Back restaura el
-  texto original; solo se envÃ­a el fragmento), avisos `#reading-notice`
+  texto original; solo se envía el fragmento), avisos `#reading-notice`
   (`role=status`: "Book added."/"Chapter added.", no persisten al recargar) y
   errores `#reading-book-error`/`#reading-chapter-error`/`#reading-fragment-error`
   (`role=alert`; copia en `copy.reading.errors`). Los pasajes de los tests son
-  **sintÃ©ticos** (`helpers/reading-db.ts` `makePassage`: `qah301â€¦`/`qareadâ€¦`); no
+  **sintéticos** (`helpers/reading-db.ts` `makePassage`: `qah301…`/`qaread…`); no
   se copian a mensajes/errores. `helpers/accounts.ts` borra `content.chapters`/
   `content.books` de los correos e2e antes de `identity.users` (`books.learner_id`
   es FK sin cascade; se comprueba `to_regclass` para worktrees sin 0011); el
-  `afterAll` de `h301-reading.e2e` ademÃ¡s limpia con `cleanupReadingForEmail`.
-  **Acciones directas** en el e2e (149/3001/4500/duplicado/tÃ­tulo vacÃ­o/libro
-  ajeno/nÃºmero invÃ¡lido): SvelteKit responde **HTTP 200** con
+  `afterAll` de `h301-reading.e2e` además limpia con `cleanupReadingForEmail`.
+  **Acciones directas** en el e2e (149/3001/4500/duplicado/título vacío/libro
+  ajeno/número inválido): SvelteKit responde **HTTP 200** con
   `{type:'failure', status:400, data}` y `data` es un string **devalue**
   (`[{...},false,"error",...]`); el spec lo decodifica (`actionData`) y comprueba
   `success:false`, `errorCode`, `words` y que ni la respuesta ni `values` ni la
   URL lleven el pasaje (`values` de `addChapter` solo `bookId`/`number`/`title`).
-  La integraciÃ³n equivalente estÃ¡ en `tests/integration/r2/h301-reading.test.ts`
-  (servicio `contentService().reading` + SQL: lÃ­mites/valores, A/B y listados
-  sin `passage`, `audit_log` sin texto, migraciÃ³n 0011 con columnas/unique/FKs/
-  Ã­ndices/`server_seq` por trigger/cascade, y fuente: `content.books`/`chapters`
-  solo en el mÃ³dulo content y `passage` ausente de sync/planning/learner/
+  La integración equivalente está en `tests/integration/r2/h301-reading.test.ts`
+  (servicio `contentService().reading` + SQL: límites/valores, A/B y listados
+  sin `passage`, `audit_log` sin texto, migración 0011 con columnas/unique/FKs/
+  índices/`server_seq` por trigger/cascade, y fuente: `content.books`/`chapters`
+  solo en el módulo content y `passage` ausente de sync/planning/learner/
   identity/notifications/activities/admin/account/scripts y de `console.*`;
-  `assessment` se exceptÃºa solo por el "passage" del banco C-01 de H-107).
-  `c1` queda sin libros/capÃ­tulos ni cuentas e2e; `c1_test` sin filas de lectura
+  `assessment` se exceptúa solo por el "passage" del banco C-01 de H-107).
+  `c1` queda sin libros/capítulos ni cuentas e2e; `c1_test` sin filas de lectura
   (los tests borran sus usuarios/libros). En la corrida local completa de H-301
-  (50 tests, 27 min con la mÃ¡quina cargada) el resultado fue **41 passed +
+  (50 tests, 27 min con la máquina cargada) el resultado fue **41 passed +
   4 skipped + 5 failed**, y los 5 son **flakes de latencia del dev server**, no
   de H-301: 4 tests con `completeBlock1ToToday` agotaron `waitForStage1Advance`
   90 s en el submit final de etapa 1 (`h205-sync-api` 12 intentos, `phase2`,
-  `placement-result`, `pwa` Today; los 4 pasan en targeted, 38,5 sâ€“1,3 min) y
-  `reminder.e2e.ts` pulsÃ³ "Turn off reminders" antes de que `/account` hidratara
+  `placement-result`, `pwa` Today; los 4 pasan en targeted, 38,5 s–1,3 min) y
+  `reminder.e2e.ts` pulsó "Turn off reminders" antes de que `/account` hidratara
   tras el reload (la URL se quedaba en `?push=on`); `waitPushReady` ahora espera
   `networkidle` + `settleUi` + 150 ms antes de comprobar `data-push-state`, y el
-  test pasa (14,1 s). En CI Linux (mÃ¡s rÃ¡pido) el job `e2e` debe dar 46 passed +
+  test pasa (14,1 s). En CI Linux (más rápido) el job `e2e` debe dar 46 passed +
   4 skipped.
 - H-209: `h209-security.e2e.ts` usa `helpers/security-db.ts`
   (`setStudentDisplayName`, `sessionCountForEmail`, `securityAuditForEmail`) y
   la BD de la app (c1); las cuentas e2e se limpian en `afterAll`. El
   `display_name` inyectado solo existe en la cuenta e2e y se borra con ella. La
-  cookie vieja del dispositivo B se envÃ­a con el `request` de Playwright tras
-  `Sign out everywhere` (la auditorÃ­a `identity.session_revoked` hace que el
+  cookie vieja del dispositivo B se envía con el `request` de Playwright tras
+  `Sign out everywhere` (la auditoría `identity.session_revoked` hace que el
   guard la clasifique como `session_revoked`, no `session_expired`). La CSP y
-  el no-store se cubren ademÃ¡s en `pwa.e2e.ts` (H-205 PR1); aquÃ­ se comprueba
+  el no-store se cubren además en `pwa.e2e.ts` (H-205 PR1); aquí se comprueba
   la cabecera en `/app` y `/account` y que el texto no confiable no ejecuta.
 - H-210: `h210-audio.e2e.ts` no necesita claves Azure ni variable de entorno
   alguna en CI: el TTS es un servidor HTTP local del propio test y el CLI se
@@ -1415,22 +1415,22 @@ formularios inline `#reading-book-form`
   (se sobrescriben solo para ese hijo). El audio queda en `.data/content-audio`
   (gitignored) y se limpia al final; las fichas e2e se eligen con
   `pickMetaphorCards`/`seedCapturedEncounters` (H-207) y se restauran. El CLI
-  debe ejecutarse con `spawn` asÃ­ncrono: con `spawnSync` el event loop del test
-  queda bloqueado y el TTS falso no puede responder ("Azure TTS no respondiÃ³").
+  debe ejecutarse con `spawn` asíncrono: con `spawnSync` el event loop del test
+  queda bloqueado y el TTS falso no puede responder ("Azure TTS no respondió").
 - H-207 bis: `admin-reported.e2e.ts` usa la BD de la app (c1) para marcar
   `content.encounter_cards.status='reported'` e `image_status='reported'` de una
   ficha C-08 y lo restaura al terminar; lee form/definition/now_you/ejemplo/
-  metÃ¡fora/partners de `content/phave/encounters/*.yaml` en runtime para
+  metáfora/partners de `content/phave/encounters/*.yaml` en runtime para
   comprobar que **no** se exponen (nunca copia contenido a los asserts). El
-  seed deja el catÃ¡logo sin reportadas para el estado vacÃ­o y no borra la
-  auditorÃ­a de reportes. `content:images` (local, WebP 512, idempotente,
-  reported no revive) y los resÃºmenes seguros se cubren en
+  seed deja el catálogo sin reportadas para el estado vacío y no borra la
+  auditoría de reportes. `content:images` (local, WebP 512, idempotente,
+  reported no revive) y los resúmenes seguros se cubren en
   `tests/integration/content/h207-followup-{reported,images}.test.ts` y en
   `tests/integration/r1/h207-followup-cli.test.ts` (CLI real sobre `c1_test`,
   directorios temporales; no toca `content/phave/images` ni el YAML). El
-  catÃ¡logo e2e de `/admin` no tiene reportadas al cerrar el spec.
+  catálogo e2e de `/admin` no tiene reportadas al cerrar el spec.
 - H-205 PR3: `h205-offline.e2e.ts` es **build-only** (`test.skip` sin
-  `E2E_OFFLINE_BUILD=1`): en dev el shell local no hidrata porque los mÃ³dulos de
+  `E2E_OFFLINE_BUILD=1`): en dev el shell local no hidrata porque los módulos de
   Vite (`/src`, `@fs`) no se cachean (PR1). Receta: `pnpm build` (postbuild
   inyecta SW/`BUILD_VERSION`/`PRECACHE_URLS`; 146 URLs en `3624e6bdc707`) +
   `node build` con `PORT=4173 HOST=localhost AUTH_URL=http://localhost:4173
@@ -1438,102 +1438,102 @@ formularios inline `#reading-book-form`
   `/sign-in` da 403) y `E2E_BASE_URL=http://localhost:4173
   E2E_OFFLINE_BUILD=1`. En **build** la app con SW/sync no siempre alcanza
   `networkidle`; `helpers/placement.ts` y `helpers/signin.ts` acotan ese
-  `waitForLoadState` **solo** con `E2E_OFFLINE_BUILD=1` (0,4â€“1 s); en dev se
+  `waitForLoadState` **solo** con `E2E_OFFLINE_BUILD=1` (0,4–1 s); en dev se
   mantiene el margen normal. `refreshOfflineBundle()` solo se pide en
   `/app/today` y `/app/practice` (guard en `sync.ts`): en `/app/placement/*` el
   GET colgaba >15 s y tumbaba el e2e dev de H-204/H-207. El bundle es
   **read-only** (no crea `practice_sessions` ni siembra `captured`): los FE
-  offline solo son los `captured` que ya existÃ­an (abrir Practice online antes);
-  `session.completed` crea/cierra la sesiÃ³n. Fixture de pending: un Ã­tem
-  placement llega al replay Â§4 a `produced_cued` con **2 `cued_recall` buenos en
-  dÃ­as locales distintos** (D1/D2, `created_at` backdateado) + production
+  offline solo son los `captured` que ya existían (abrir Practice online antes);
+  `session.completed` crea/cierra la sesión. Fixture de pending: un ítem
+  placement llega al replay §4 a `produced_cued` con **2 `cued_recall` buenos en
+  días locales distintos** (D1/D2, `created_at` backdateado) + production
   pending; con 1 solo `cued_recall` el replay deja `recognized` y la production
-  serÃ­a invÃ¡lida (el servidor la conserva pending a propÃ³sito).
+  sería inválida (el servidor la conserva pending a propósito).
   `helpers/offline-browser.ts` usa IDB/CacheStorage nativos; `offline-db.ts`
   restaura/limpia lo que toca (`c1` sin audio, sin cuentas e2e; `c1_test` sin
   encounters). `h205-sync-api.e2e.ts` usa `session.completed` real y deja
   `placement.block_completed` como `unsupported_type` (PR3).
 - H-205 PR2: los specs se llaman `h205-sync-api.e2e.ts` y
   `h205-sync-client.e2e.ts` (prefijo `h205-`) para ejecutarse **antes** que
-  `phase2`/`stage1`/`session`: sus 5 `completeBlock1ToToday` son la parte mÃ¡s
+  `phase2`/`stage1`/`session`: sus 5 `completeBlock1ToToday` son la parte más
   pesada y al final de la suite larga el dev server se vuelve lento (el submit
   final de etapa 1 puede pasar de 60 s; `stage1.ts` usa 90 s desde H-205 PR2).
   `h205-sync-client.e2e.ts` usa IndexedDB real del navegador y los
-  mÃ³dulos cliente por `import()` dinÃ¡mico en dev (`@vite-ignore`), sin rutas ni
+  módulos cliente por `import()` dinámico en dev (`@vite-ignore`), sin rutas ni
   endpoints de test; los 401 se simulan con `page.route` sobre el push. El
-  outbox se llena con `enqueueSyncMutation` (mismo camino que usarÃ¡ PR3) y se
+  outbox se llena con `enqueueSyncMutation` (mismo camino que usará PR3) y se
   dispara con `requestSync`; los contadores/estado se leen de `syncStatus` y de
   los `data-sync-state`/`#sync-status`/`#sync-lost`/`#sync-rejected` de Account.
   `helpers/signin.ts` (`openMagicLink`) reintenta el `goto` si el enlace se
-  abortÃ³ mientras el formulario navegaba a check-email; `helpers/placement.ts`
-  (`answerAndWaitForNext`) reintenta una vez el click si en frÃ­o se hizo submit
+  abortó mientras el formulario navegaba a check-email; `helpers/placement.ts`
+  (`answerAndWaitForNext`) reintenta una vez el click si en frío se hizo submit
   nativo antes de hidratar. `h205-sync-api.e2e.ts` usa `helpers/sync-db.ts` (`fetchSyncItems`,
   `fetchAttemptsDb`, `countReviewLogsDb`, `fetchLearnerItemDb`,
   `backdateLearnerItem`, `insertRawAttemptsDb`, `insertProcessedMutationDb`,
-  `deleteSessionsWithoutAudit`, `currentContentReleaseId`). El backdate de 4 dÃ­as
-  es solo para simular intentos offline de 3 dÃ­as y el "antiguo" lunes/martes
+  `deleteSessionsWithoutAudit`, `currentContentReleaseId`). El backdate de 4 días
+  es solo para simular intentos offline de 3 días y el "antiguo" lunes/martes
   sin esperar ni inyectar reloj en el servidor; los triggers de 0010 bumpean
   `server_seq`. La cookie real de Auth.js se reutiliza tras `Sign out` para
-  `session_revoked`; borrar `identity.sessions` sin auditorÃ­a da
-  `session_expired`. MigraciÃ³n `0010_sync` aplicada en `c1`/`c1_test`; el pull
+  `session_revoked`; borrar `identity.sessions` sin auditoría da
+  `session_expired`. Migración `0010_sync` aplicada en `c1`/`c1_test`; el pull
   usa la release actual de `content.content_releases`. `helpers/sync-db.ts`
-  limpia lo suyo al borrar las cuentas e2e (cascada). Sin Ã­tems/claves: los
-  payloads usan ids del learner e2e y textos sintÃ©ticos.
-- H-208 (#233): Today es dashboard con sidebar y rail â†’ `main` 1056 a
+  limpia lo suyo al borrar las cuentas e2e (cascada). Sin ítems/claves: los
+  payloads usan ids del learner e2e y textos sintéticos.
+- H-208 (#233): Today es dashboard con sidebar y rail → `main` 1056 a
   1280/1920 (columna de lectura 640 en `.today__main`, rail 320) y 640 a 768;
-  Account sigue â‰¤1024; `#today-reminder` permanece en `.today__main` entre
-  sesiÃ³n y tareas (orden DOM intacto). `reminder.e2e.ts` no arranca el worker
+  Account sigue ≤1024; `#today-reminder` permanece en `.today__main` entre
+  sesión y tareas (orden DOM intacto). `reminder.e2e.ts` no arranca el worker
   ni pg-boss; el aviso in-app se
   crea con el **scan real** y reloj inyectado (`tsx src/worker.ts --once --now
   <ISO>`), fijando antes la hora del recordatorio a la hora local actual y un
   silencio que no la incluya; si se cruza la medianoche entre el scan y Today,
-  el test reintenta con la hora y el dÃ­a nuevos. El permiso/push del navegador
+  el test reintenta con la hora y el día nuevos. El permiso/push del navegador
   se simulan con `addInitScript` (contadores en `sessionStorage` para sobrevivir
   a los 303 de `?/push`); no se usa un push service real ni claves VAPID reales
   (las del entorno de test son de test). `unavailable` (sin VAPID) no se prueba
   en e2e porque el entorno lleva VAPID; el handler N-L1 (ventana de 15 min,
-  sesiÃ³n terminada, silencio 21:30â€“08:00, dedupe, push ok/410/4 intentos/400,
-  sin VAPID/suscripciÃ³n, preferencias/roles y `deleteAllForUser`) se cubre en
+  sesión terminada, silencio 21:30–08:00, dedupe, push ok/410/4 intentos/400,
+  sin VAPID/suscripción, preferencias/roles y `deleteAllForUser`) se cubre en
   `tests/integration/r1/h208-reminder.test.ts` con BD real y reloj/push
-  inyectados. El reset #190 aÃ±ade a la auditorÃ­a las claves `notifications`,
-  `notification_preferences` y `push_subscriptions` solo si borrÃ³ filas (>0);
+  inyectados. El reset #190 añade a la auditoría las claves `notifications`,
+  `notification_preferences` y `push_subscriptions` solo si borró filas (>0);
   sin filas, las 8 claves base y el `total` de `phase2.e2e`/`h190` no cambian.
-- H-207: `session.e2e.ts` se adaptÃ³ al flujo real: Today inicial **sin**
+- H-207: `session.e2e.ts` se adaptó al flujo real: Today inicial **sin**
   "New chunks" (Today no siembra), al abrir `/app/practice` se siembran 4
   `captured` y `total = 13 repasos + 4 = 17`; Today en pausa muestra
-  "Review Â· 12 items" + "New chunks Â· 4" (12 restantes tras 1 repaso); se
-  responden los 13 repasos y despuÃ©s el 1.er FirstEncounter con 2 fallos â†’
-  reveal â†’ copia + frase propia (su Attempt no crea ReviewLog); con el 2.Âº
-  FirstEncounter en pantalla se retrocede `started_at` a T+1 â†’ RN-03 â†’
-  cierre (los 3 FirstEncounter pendientes quedan `captured` para maÃ±ana;
+  "Review · 12 items" + "New chunks · 4" (12 restantes tras 1 repaso); se
+  responden los 13 repasos y después el 1.er FirstEncounter con 2 fallos →
+  reveal → copia + frase propia (su Attempt no crea ReviewLog); con el 2.º
+  FirstEncounter en pantalla se retrocede `started_at` a T+1 → RN-03 →
+  cierre (los 3 FirstEncounter pendientes quedan `captured` para mañana;
   `movedUp`/`one chunk` solo de ReviewLogs de repaso). `first-encounter.e2e.ts`
   cubre la ficha/Now you/report/RN-01 en un escenario sin repasos. Los
-  `acceptedLemmas` de Now you viajan en la hidrataciÃ³n para la comparaciÃ³n
-  local (spec Â§5.2); "sin claves" se comprueba en DOM/inputs visibles y ocultos,
-  no en `__data.json`. La **metÃ¡fora** se elige por `metaphor` no vacÃ­a de C-08
+  `acceptedLemmas` de Now you viajan en la hidratación para la comparación
+  local (spec §5.2); "sin claves" se comprueba en DOM/inputs visibles y ocultos,
+  no en `__data.json`. La **metáfora** se elige por `metaphor` no vacía de C-08
   porque `learnability` es `null` en C-08/PHaVE.
 - H-206: `repertoire.e2e.ts` siembra 3 `noticed` + 2 `recognized` en
   `learner.learner_items` del learner e2e propio (5 sentidos PHaVE reales,
   tarjetas FSRS revisadas con `good`; `helpers/repertoire-db.ts`) y comprueba
   el Gherkin "3 Noticed" / "2 Recognized" con `data-state`/`data-count`, el
-  estado vacÃ­o, el enlace "View your repertoire" desde Today, los roles
-  (anÃ³nimo â†’ `/sign-in`; tutor/admin â†’ 403) y que no se muestran Ã­tems (solo
+  estado vacío, el enlace "View your repertoire" desde Today, los roles
+  (anónimo → `/sign-in`; tutor/admin → 403) y que no se muestran ítems (solo
   conteos). El copy usa "Recognized" con z (como el Gherkin y `en.json`), no
   "Recognised" de la tabla de estados. El test no exige perfil/plan para
-  `/app/progress` (un aprendiz nuevo ve el estado vacÃ­o) y el enlace desde
-  Today se prueba con un learner de bloque 1 completo. **#233** aÃ±ade
+  `/app/progress` (un aprendiz nuevo ve el estado vacío) y el enlace desde
+  Today se prueba con un learner de bloque 1 completo. **#233** añade
   `#progress-estimates` (5 `li.skill-card[data-skill]`, `data-readonly="true"`),
-  `#knowledge-map[data-state="insufficient"]`/`#map-empty` (â€œNot enough
-  evidence yetâ€) y `.progress__repertoire` (las 6 filas siguen en
+  `#knowledge-map[data-state="insufficient"]`/`#map-empty` (“Not enough
+  evidence yet”) y `.progress__repertoire` (las 6 filas siguen en
   `ul.progress__list`); las 5 tarjetas en fila y mapa+repertorio en 2 columnas a
-  â‰¥64rem; el vacÃ­o del repertorio se acota a `.progress__repertoire
-  .progress__empty[data-empty="true"]` porque `#map-empty` tambiÃ©n lleva
-  `data-empty`; â€œView your repertoireâ€/â€œView your starting pointâ€ viven en
+  ≥64rem; el vacío del repertorio se acota a `.progress__repertoire
+  .progress__empty[data-empty="true"]` porque `#map-empty` también lleva
+  `data-empty`; “View your repertoire”/“View your starting point” viven en
   `#today-rail #today-links`; `/app/progress` de un aprendiz sin perfil/plan
-  mantiene sidebar y muestra 5 tarjetas â€œNot enough evidence yetâ€.
+  mantiene sidebar y muestra 5 tarjetas “Not enough evidence yet”.
 - H-001 (entorno local) no tiene un test propio: `@smoke` comprueba que la app
-  responde y que la BD estÃ¡ viva, y los e2e de SignIn/placement exigen Mailpit,
-  BD y el flujo real; "ninguna credencial real" se verifica con el botÃ³n de
+  responde y que la BD está viva, y los e2e de SignIn/placement exigen Mailpit,
+  BD y el flujo real; "ninguna credencial real" se verifica con el botón de
   Google oculto y el correo en Mailpit. El arranque desde cero es el runbook de
   H-001/H-003 y el job de CI.
 - `@smoke` no fija cabeceras de seguridad: las valida el smoke de infraestructura
