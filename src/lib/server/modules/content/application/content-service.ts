@@ -13,6 +13,7 @@ import type {
 	C07RecognitionItem,
 	C07StructureCatalogEntry,
 	C07StructureRecord,
+	C1StructureSource,
 	CaptureChannel,
 	CaptureCardContentSource,
 	CaptureCardDirectory,
@@ -130,6 +131,7 @@ import {
 	LegalDocumentError,
 	renderLegalHtmlDocument
 } from '../domain/legal';
+import { detectC1Structures } from '../domain/c1-structures';
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
 import {
 	validateBookValues,
@@ -152,6 +154,8 @@ export interface ContentServiceDeps {
 	legalSource: LegalDocumentSource;
 	/** Datos C-11 + marcos C-07 del Reader (H-302). */
 	referenceSource: ReferenceSource;
+	/** H-402: estructuras C-07 (YAML) para `c07.detectStructures`. */
+	c1Structures: C1StructureSource;
 	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
 	evaluationSource: EvaluationContentSource;
 	/** H-304: prompt/schema de la ficha de captura generada (`capture-card-v1`). */
@@ -354,6 +358,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		notificationSource,
 		legalSource,
 		referenceSource,
+		c1Structures,
 		evaluationSource,
 		captureCardSource,
 		chunkProposer,
@@ -1564,6 +1569,10 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 				return buildC07StructureRecognition(structures, target);
 			}
 			return null;
+		},
+		async detectStructures(text) {
+			const definitions = await c1Structures.list();
+			return detectC1Structures(typeof text === 'string' ? text : '', definitions);
 		}
 	};
 
