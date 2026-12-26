@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from 'svelte';
+  import { SvelteMap } from 'svelte/reactivity';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { invalidateAll } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -46,7 +47,7 @@
   // convierte a blob URL para que el navegador pueda reproducirlo sin ampliar
   // la CSP.
   let blockAudioBlobUrl: string | null = null;
-  const reviewAudioBlobUrls = new Map<string, string>();
+  const reviewAudioBlobUrls = new SvelteMap<string, string>();
 
   function dataAudioUrlToBlobUrl(dataUrl: string): string | null {
     if (!isDataAudioUrl(dataUrl)) return null;
