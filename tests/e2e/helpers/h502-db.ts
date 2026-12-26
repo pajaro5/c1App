@@ -392,8 +392,7 @@ export async function cleanupH502ForEmail(email: string): Promise<void> {
     await client.query('delete from learner.first_encounter_pending where learner_id = $1', [userId]);
     await client.query('delete from assessment.speech_outbox where learner_id = $1', [userId]);
     await client.query('delete from assessment.speech_assessments where learner_id = $1', [userId]);
-    await client.query('delete from assessment.challenges where learner_id = $1', [userId]);
-    await client.query('delete from assessment.challenge_outbox where learner_id = $1', [userId]);
+    // H-504 no incluye H-613: assessment.challenges no existe en esta base.
     await client.query('delete from assessment.evaluations where learner_id = $1', [userId]);
     await client.query('delete from assessment.placement_sessions where learner_id = $1', [userId]);
     await client.query('delete from assessment.score_observations where learner_id = $1', [userId]);
