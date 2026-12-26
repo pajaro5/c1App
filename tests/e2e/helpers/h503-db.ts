@@ -512,10 +512,18 @@ export async function fetchH503(email: string): Promise<H503Snapshot> {
         group by purpose order by purpose`,
       [userId],
     );
-    const weekly = await client.query<{ n: number }>(
-      `select count(*)::int as n from coaching.weekly_reviews where learner_id = $1`,
-      [userId],
+    // H-503 no depende de H-404: en CI la migración 0026 aún no existe.
+    let weeklyCount = 0;
+    const weeklyTable = await client.query<{ present: boolean }>(
+      "select to_regclass('coaching.weekly_reviews') is not null as present",
     );
+    if (weeklyTable.rows[0]?.present) {
+      const weekly = await client.query<{ n: number }>(
+        `select count(*)::int as n from coaching.weekly_reviews where learner_id = $1`,
+        [userId],
+      );
+      weeklyCount = weekly.rows[0]?.n ?? 0;
+    }
     const rows = drafts.rows;
     return {
       userId,
@@ -530,7 +538,7 @@ export async function fetchH503(email: string): Promise<H503Snapshot> {
       chapterPassagePresent: (chapters.rows[0]?.passage ?? 0) > 0,
       evaluations: evals.rows,
       ledger: ledger.rows,
-      weeklyReviewCount: weekly.rows[0]?.n ?? 0,
+      weeklyReviewCount: weeklyCount,
     };
   });
 }
