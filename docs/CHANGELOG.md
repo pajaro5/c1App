@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.60` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.55` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.54` | 2026-12-25 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.53` | 2026-12-25 | v0.8.8 | v0.8.25 | v0.4.13 | v0.2 | 25 |
@@ -59,6 +60,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.60 (2026-12-26)
+
+**Qué cambió:** **H-613 (task-145)**, contrato de impugnación con cita y panel IA, sin código. `evaluacion.md` **§8.1**, `tutor-ia.md` §5, `reparto-papeles.md` §4, `estados-y-copy.md` §4, backlog H-613: **solo Writing/H-411** (`/app/result/[evaluationId]`; Speaking fuera); `I disagree` por criterio **tras autoevaluación**, banda <5; cita **literal** 3–200 (subcadena exacta del texto, offsets), `requestedBand` actual+1..5, `reason` opcional ≤240; **una abierta por evaluación** (RN-74) + una por criterio/evaluación, sin ventana; acciones `?/challenge` (`queued`), `?/escalate` (solo `kept`), `?/retry-challenge`; **worker `--challenges --once`**, sin LLM síncrono; `challenge-v1` rerun 1 corrida → `changed` si sube / `kept` si no (no baja); panel 3 corridas independientes con anclas C-04 de banda dada/pedida, **mediana** → `panel_changed`/`panel_kept`; `panel_candidate` = 3 bandas coinciden; **candidatos/drift fuera**; `purpose='challenge_eval'`; **migración `0027`** `assessment.challenges` + `evaluations` (`version`, `parent_evaluation_id`, `superseded_by`, `changed_criterion`, `changed_at`; unique parcial raíz/attempt); cambio = **nueva versión** de evaluación, original conservada, punta mostrada, `rerun_evaluation_id`/`final_evaluation_id`, anterior `changed`, `low_confidence`/σ de calibración, `score_observations` reemplazada si existe (sin recalcular estimaciones/plan); outbox `ChallengeOpened`/`ChallengeEscalated`/`ChallengeCompleted` sin texto; sin push/admin/notificaciones; **content**: valida `challenge-v1.md` (+1 → `content:validate` **81**) y expone `validateChallengeOutput`/`renderChallengePrompt`/`challengeAnchors` + tests; sin cambiar prompt/rúbrica/anclas/`writing-eval-v1`/external; IDs/copys/errores/A-B/404 en §8.1; H-411/H-410 A/H-402/H-108/H-233/H-207/signin intactos; c1/runs reales intactos.
+
+**Qué revisar:** H-613 (auth/ui/qa/content): `evaluacion.md` §8.1, alcance Writing, cita/banda/una abierta, worker/estados, panel 3/mediana, migración 0027 y versiones, low confidence/observación, content validate→81/API, IDs/copys; sin Speaking/candidatos/drift/H-612.
 
 ## docs-v0.8.55 (2026-12-25)
 
