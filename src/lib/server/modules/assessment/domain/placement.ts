@@ -118,7 +118,15 @@ export type PlacementStepKey = 'profile' | 'vocabulary' | 'phave' | 'stage1';
  * 'vocab' agrupa vocabulario + PHaVE; tras H-106 → 'stage1'; tras H-107 (bloque
  * 1 completo) → 'result' (PlacementResult provisional, H-108).
  */
-export type PlacementNextStep = 'profile' | 'vocab' | 'stage1' | 'result' | null;
+export type PlacementNextStep =
+	| 'profile'
+	| 'vocab'
+	| 'stage1'
+	| 'result'
+	| 'stage2'
+	| 'listening'
+	| 'block3'
+	| null;
 
 export interface PlacementSteps {
 	profile: 'pending' | 'done';

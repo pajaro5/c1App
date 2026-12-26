@@ -236,8 +236,15 @@ legales: v1 registro + v2 vigente + **50 de H-410**: 40 anclas +
     reporta por ítem. `exam_target` (`UoE Part 1`…) se usa para comprobar la
     parte si se puede interpretar. v1.1.0: 4 ítems con `display_verb`,
     `validated_by: ai:item-review-v1`.
-  - `listening.yaml`: extractos con `part` 1–4; cada ítem con subdestreza
-    `validated` de `L{part}`.
+  - `listening.yaml` (C-02/H-401): **2 extractos** (Listening **Part 1 y Part 3**;
+    LX1 con 2 ítems y LX3 con 4); `plays` entero **1–2** (2 en el banco; H-401
+    fuerza máx. 2 en servidor); `variety`/`context` no vacíos, `voices` con
+    `{speaker,description}`, `audio` relativo a `content/placement/` que debe
+    existir y no estar vacío (hoy `audio/lx1.mp3` y `audio/lx3.mp3`), y
+    `script` (transcripción de review) con líneas `{speaker,text}` no vacías.
+    Cada ítem con subdestreza `validated` de `L{part}`; `answer`/`answer_text`
+    quedan en el YAML para el servidor (el loader/rutas de auth no los envían al
+    cliente). Sin campo `transcript`: auth une `script` como texto plano.
   - `production-prompts.yaml`: `writing` (`W{part}`), `speaking.long_turn` y
     `speaking.discussion` (`S{part}`) con `subskills`; `criteria` son las
     transversales `S.*`; en Speaking se admiten `S.*` en cualquier parte.
@@ -1263,3 +1270,43 @@ añade **1 archivo** a `content:validate`: `content/schemas/writing-feedback-v1.
   runtime; orden/labels/σ/self-assessment/versiones. Texto inventado; sin
   ítems/claves ni textos del banco. H-304
   `tests/integration/content/h304-capture-card.test.ts` actualizado a 80.
+
+## H-401 · C-02 etapa 2 y Listening (verificación content)
+
+**Alcance (decisión lead/product, contrato `docs/h401-placement2`):** H-401 sirve
+el **C-02 validado existente**, sin archivos nuevos y con **`content:validate` =
+80**:
+
+- **Etapa 2** (`stage2-easy.yaml`/`stage2-hard.yaml`): **14+14 ítems**, partes
+  **1–5** (UoE 1–4 + **Reading 5**; 3+3+3+2+3), `stage` easy/hard, pasajes E1/H1
+  y claves en servidor (`answer` en Part 1/5; `answer_text` en 2/3/4).
+  **Reading 7 queda fuera de H-401**: C-02 no tiene ítems de Part 7 y no se
+  inventan; si algún día se añade contenido validado por Pablo, el renderer lo
+  admitirá por `part` (nota en la tarjeta/contrato).
+- **Listening** (`listening.yaml`): **LX1** (Part 1, 2 ítems) y **LX3** (Part 3,
+  4 ítems; 6 preguntas), `plays: 2` (H-401: máx. 2 reproducciones; auth lleva el
+  contador persistente en servidor), audio pregrabado `audio/lx1.mp3` y
+  `audio/lx3.mp3` (C-02 intacto; no es audio del alumno), transcripción de
+  review = `script` (`{speaker,text}`; no hay campo `transcript`), y
+  `variety`/`voices`/`context`.
+- **Loader/rutas:** auth/assessment amplía `placement-content-loader` con
+  `loadStage2(route)`/`loadListening()` y sirve las vistas sin claves
+  (`answer`/`answer_text`/`explanation` solo servidor; audio en `block` solo por
+  `?/play`, nunca URL directa que salte el contador); content **no toca
+  loader/rutas** ni expone API nueva de placement.
+- **Validación content añadida** (`validate.ts`): `plays` entero 1–2; 2
+  extractos con Part 1 y Part 3; `variety`/`context` no vacíos; `voices`
+  `{speaker,description}`; `audio` bajo `audio/` existente y no vacío; `script`
+  no vacío con líneas `{speaker,text}`; se mantienen las reglas de ítems,
+  subdestrezas y pasajes. `content:validate` sigue **80** (no hay archivos
+  nuevos).
+- **Tests** `tests/integration/content/h401-placement2-content.test.ts` (4):
+  `content:validate` 80; etapa 2 14+14 partes 1–5, sin Part 7, claves
+  estructurales y pasaje Part 5; Listening LX1/LX3, 6 preguntas, `plays=2`,
+  audio existente/no vacío, `script`/`voices`/`variety`/`context`, sin
+  `transcript`; negativos con fixtures temporales (`plays=3`, audio inexistente,
+  ruta fuera de `audio/`, `script` vacío, partes incorrectas) fallando por
+  campo y sin volcar ítems/claves. Los datos se leen de `content/` en runtime;
+  sin ítems/claves en el test ni en mensajes. Tests previos de C-02
+  (`h107-routing-content`, `h103`, `h106`) siguen intactos; el loader/rutas y la
+  ausencia de claves en HTML/`__data.json` son de auth/QA.

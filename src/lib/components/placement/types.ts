@@ -43,13 +43,29 @@ export interface ProfilePageData {
   interestsOptions?: InterestOption[] | null;
 }
 
-/** `/app` (H-104): load de placement-dev. `result` = H-107 hecho y plan listo. */
-export type PlacementNextStep = 'profile' | 'vocab' | 'stage1' | 'result' | null;
+/** `/app` (H-104/H-401): `result` = H-107 hecho; `stage2|listening|block3` = bloque 2/3. */
+export type PlacementNextStep =
+  | 'profile'
+  | 'vocab'
+  | 'stage1'
+  | 'result'
+  | 'stage2'
+  | 'listening'
+  | 'block3'
+  | null;
+
+/** H-401 · estado del bloque 2 en el hub (`/app`). */
+export interface PlacementBlock2Hub {
+  state: 'not_started' | 'stage2' | 'listening' | 'review';
+  nextStep: 'stage2' | 'listening' | 'block3';
+  href: string;
+}
 
 export interface PlacementStartData {
   displayName?: string | null;
   completedBlocks?: number;
   nextStep?: PlacementNextStep;
+  placementBlock2?: PlacementBlock2Hub | null;
 }
 
 /** `/app/placement/vocab` (H-106): load directo de placement-dev, por fases. */

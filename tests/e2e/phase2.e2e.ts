@@ -168,11 +168,19 @@ test.describe('Phase 2 · reset de progreso y PHaVE con forma completa', () => {
     await expect(page.getByText('Done. Your reflection is saved.', { exact: true })).toBeVisible();
 
     await page.goto('/app');
+    // H-401: hub con bloque 1 Done y bloque 2 In progress/Start Block 2; ya no
+    // muestra el antiguo “Block 1 is complete…”; el resultado H-108 sigue en su ruta/Today.
     await expect(
       page.getByText('Block 1 is complete. Your starting point and plan are ready.', {
         exact: true,
       }),
-    ).toBeVisible();
+    ).toHaveCount(0);
+    const block2Cta = page.locator('#placement-block2-cta');
+    await expect(block2Cta).toBeVisible();
+    await expect(block2Cta).toHaveText('Start Block 2');
+    await expect(block2Cta).toHaveAttribute('href', '/app/placement/stage2');
+    await expect(block2Cta).toHaveAttribute('data-block', 'block2');
+    await expect(page.getByText('In progress', { exact: true })).toBeVisible();
 
     // Ajuste de plan activo (fixture): el reset también debe vaciar plan_adjustments.
     await seedPlanAdjustment(emailA);
@@ -217,9 +225,14 @@ test.describe('Phase 2 · reset de progreso y PHaVE con forma completa', () => {
     expect(oldItems.every((item) => item.masteryState === 'noticed')).toBe(true);
     expect(oldItems.every((item) => item.productiveFsrs === null)).toBe(true);
     expect(oldItems.every((item) => item.receptiveFsrs !== null)).toBe(true);
-    // /app y la API leen el estado persistido: bloque 1 hecho, siguiente result.
+    // /app y la API leen el estado persistido: bloque 1 hecho; el hub H-401 ofrece
+    // Start Block 2 (el API H-107/H-108 conserva nextStep 'result').
     await page.goto('/app');
-    await expect(page.getByRole('link', { name: 'View your starting point', exact: true })).toBeVisible();
+    await expect(page.locator('#placement-block2-cta')).toHaveText('Start Block 2');
+    await expect(page.locator('#placement-block2-cta')).toHaveAttribute('href', '/app/placement/stage2');
+    await expect(
+      page.getByRole('link', { name: 'View your starting point', exact: true }),
+    ).toHaveCount(0);
     const sessionApiOld = await page.request.get('/api/v1/placement/session');
     expect(sessionApiOld.status()).toBe(200);
     const sessionBodyOld = (await sessionApiOld.json()) as {

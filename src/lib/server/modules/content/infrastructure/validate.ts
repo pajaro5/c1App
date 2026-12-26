@@ -1768,17 +1768,41 @@ const listeningItemSchema = z.object({
 	status: statusSchema
 });
 
+const listeningScriptLineSchema = z.object({
+	speaker: z.string().min(1),
+	text: z.string().min(1)
+});
+
 const listeningExtractSchema = z.object({
 	id: z.string().min(1),
 	part: z.number().int().min(1).max(4),
+	/** Variedad/voces/contexto del extracto (C-02; H-401). */
+	variety: z.string().min(1),
+	voices: z
+		.array(
+			z.object({
+				speaker: z.string().min(1),
+				description: z.string().min(1)
+			})
+		)
+		.min(1),
+	context: z.string().min(1),
+	/** Ruta relativa a `content/placement/` (p. ej. `audio/lx1.mp3`). */
+	audio: z.string().min(1),
+	/** Transcripción (se muestra en review solo tras entregar; H-401). */
+	script: z.array(listeningScriptLineSchema).min(1),
 	items: z.array(z.unknown())
 });
+
+/** C-02/H-401: audio C-02 pregenerado bajo `content/placement/audio/`. */
+const LISTENING_AUDIO_PATH = /^audio\/[A-Za-z0-9][A-Za-z0-9._-]*\.(mp3|wav|m4a|ogg)$/;
 
 function validateListeningFile(
 	doc: unknown,
 	file: string,
 	ctx: ValidationContext,
-	errors: ContentValidationError[]
+	errors: ContentValidationError[],
+	contentDir: string
 ): void {
 	if (!isRecord(doc)) {
 		errors.push({ file, itemId: null, message: 'file must be a YAML mapping' });
@@ -1786,13 +1810,30 @@ function validateListeningFile(
 	}
 	validateHeader(file, doc, errors);
 
+	// H-401 · máximo 2 reproducciones por extracto (C-02: plays: 2).
+	if (typeof doc.plays !== 'number' || !Number.isInteger(doc.plays) || doc.plays < 1 || doc.plays > 2) {
+		errors.push({
+			file,
+			itemId: null,
+			message: 'plays: must be an integer between 1 and 2 (max two plays)'
+		});
+	}
+
 	const extractsRaw = doc.extracts;
 	if (!Array.isArray(extractsRaw)) {
 		errors.push({ file, itemId: null, message: 'extracts: must be an array' });
 		return;
 	}
+	if (extractsRaw.length !== 2) {
+		errors.push({
+			file,
+			itemId: null,
+			message: 'extracts: expected 2 extracts (Listening 1 and Listening 3)'
+		});
+	}
 	const seenItemIds = new Map<string, number>();
 	const seenExtractIds = new Set<string>();
+	const partsSeen = new Set<number>();
 	let itemIndex = 0;
 	for (let extractIndex = 0; extractIndex < extractsRaw.length; extractIndex += 1) {
 		const rawExtract: unknown = extractsRaw[extractIndex];
@@ -1810,6 +1851,31 @@ function validateListeningFile(
 			errors.push({ file, itemId: extract.id, message: 'id: duplicate extract id' });
 		}
 		seenExtractIds.add(extract.id);
+		partsSeen.add(extract.part);
+		if (!LISTENING_AUDIO_PATH.test(extract.audio)) {
+			errors.push({
+				file,
+				itemId: extract.id,
+				message: 'audio: must be a file under audio/ (.mp3, .wav, .m4a or .ogg)'
+			});
+		} else {
+			const absolute = path.join(contentDir, 'placement', extract.audio);
+			const ok = (() => {
+				try {
+					const stat = fs.statSync(absolute);
+					return stat.isFile() && stat.size > 0;
+				} catch {
+					return false;
+				}
+			})();
+			if (!ok) {
+				errors.push({
+					file,
+					itemId: extract.id,
+					message: 'audio: file not found or empty under content/placement/audio'
+				});
+			}
+		}
 
 		for (const rawItem of extract.items) {
 			const itemId =
@@ -1845,6 +1911,14 @@ function validateListeningFile(
 				errors
 			});
 		}
+	}
+	// H-401 · Listening 1 y 3 (C-02): exactamente un extracto de cada parte.
+	if (extractsRaw.length === 2 && (partsSeen.size !== 2 || !partsSeen.has(1) || !partsSeen.has(3))) {
+		errors.push({
+			file,
+			itemId: null,
+			message: 'extracts: must be Listening Part 1 and Part 3 (one each)'
+		});
 	}
 }
 
@@ -3198,7 +3272,7 @@ export function validateContentDir(
 				});
 				break;
 			case 'listening':
-				validateListeningFile(file.data, file.display, ctx, errors);
+				validateListeningFile(file.data, file.display, ctx, errors, root);
 				break;
 			case 'phave-recognition':
 				validatePhaveRecognitionFile(file.data, file.display, ctx, errors);
