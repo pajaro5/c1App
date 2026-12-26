@@ -1071,7 +1071,7 @@ Escenario: Rotación de géneros (RN-18)
 
 **H-504 · Pasada de mejora** · L
 Como estudiante, quiero que la app señale 3 frases de mi borrador y me proponga un rasgo C1 con su marco, sin escribirlas por mí, para subir mi nivel con mis propias palabras.
-- CU: CU-44 · ADR-016 · Spec: `docs/specs/lectura-escritura.md` §4.4 · Pantalla: `Upgrade` · `ExamTarget`: Writing (Language, Organisation) · Dependencias: H-503
+- CU: CU-44 · ADR-016 · Spec: `docs/specs/lectura-escritura.md` §4.4/§4.4.1 (docs-v0.8.63) · Pantalla: `Upgrade` (`/app/writing/upgrade`) · `ExamTarget`: Writing (Language, Organisation) · Dependencias: H-503
 ```gherkin
 Escenario: Sugerencia con marco, sin frase resuelta
   Dado un borrador con "I think the salt tax is unfair because families go hungry."
@@ -1089,6 +1089,7 @@ Escenario: Comparación entre versiones
   Entonces hay dos Draft guardados
   Y ve cuántas estructuras objetivo distintas tiene cada versión
 ```
+- **Notas H-504 (docs-v0.8.63, task-160; ver `lectura-escritura.md` §4.4.1):** `/app/writing/upgrade`; requiere **H-503 enviado + H-411 v1 completed/partial** (pending→retry; sin llm_transfer→not_authorized; sin draft→creative); **v1 = `drafts.text`, v2 = `upgrade_passes.v2_text` (dos drafts)**; `?/generate` **síncrono** `upgrade-v1` (un prompt con modos `select|example|verify`, **+1 → `content:validate` 84**; `purpose=upgrade_select/example/verify`; content expone `getContent().upgrade.catalog()` con `upgradesFrom`/patterns, `validateUpgradeOutput`/`validateUpgradeExample`/`renderUpgradePrompt`; sin cambiar C-07); LLM hasta 6 candidatas (frase literal, feature C-07, marco, ejemplo, hint, why) → filtro determinista a **3** (prioridad: plan H-502, `upgrades_from` B2 RN-94, `produced_cued`, no sugeridos últimos 3; elegibilidad marcos desbloqueados `produced_cued|produced_free` RN-93, `frame.use` género RN-95, register RN-25, descartes ≥3 por `(feature,genre)` 2a; <3 → 1 reintento → `insufficient`); **ejemplo ajeno RN-89** validado por content (lemas de palabras de contenido, conservador sin POS; sin reescribir; fallo → regenerar 1 vez → descartar candidata); **`?/hint`** otro ejemplo/pista, **máx 2** (`no_more_hints`); **`?/dismiss`** marca y suma `upgrade_dismissals` (3 en género excluye; sin reemplazo); **`?/save`** 200 autosave v2; **`?/submit-v2`** ≥180 y distinto de v1, Attempt writing v2 + H-411 v2 (taskText weekly; 2+3.ª, pending/retry, Low; worker H-411; sin autoeval), `?/retry-evaluation`; **verificación** patrón o LLM `verify` (cohesión), fallo pending; **comparación** rasgos objetivo distintos v1/v2 + métricas deterministas (words, sentences, avgSentenceLength, longSentencePct, contentLemmaDiversity) + bandas v1/v2 (sin media/score/pass); **0030** `learner.upgrade_passes` + `learner.upgrade_dismissals`; no altera drafts; IDs/copys §4.4.1; H-411/H-503/H-502/H-402/H-307/H-108/H-233/H-207/signin intactos; c1/runs reales intactos. Sin ítems/claves/PII ni texto de alumnos/libro.
 
 > **Fin de R2.** El ciclo del capítulo completo funciona: leer → capturar → primer encuentro → SRS → comprensión → escritura en dos pasadas. Toca UoE, Reading y Writing.
 
