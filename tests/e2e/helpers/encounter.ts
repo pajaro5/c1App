@@ -216,6 +216,26 @@ export async function submitEncounter(page: Page): Promise<void> {
   await page.locator('#encounter-submit').click();
 }
 
+/**
+ * H-307: tras enviar una frase propia puede mostrarse el feedback con Continue.
+ * Los flujos previos (H-207/H-305/sesión) deben pulsarlo para seguir; si no
+ * aparece (p. ej. pendingTomorrow de RN-01) se continúa con el flujo antiguo.
+ */
+async function continueSentenceFeedbackIfShown(page: Page): Promise<void> {
+  const feedback = page.locator('#encounter-sentence-feedback');
+  const shown = await feedback
+    .waitFor({ state: 'visible', timeout: 10_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!shown) return;
+  const cont = page.locator('#encounter-sentence-feedback-continue');
+  await expect(cont, 'H-307: Continue del feedback de frase propia').toBeVisible({
+    timeout: 45_000,
+  });
+  await cont.click();
+  await expect(feedback).toHaveCount(0);
+}
+
 /** Respuesta correcta en el primer intento (lema base de C-08) + frase propia opcional. */
 export async function answerEncounterCorrectly(
   page: Page,
@@ -230,6 +250,7 @@ export async function answerEncounterCorrectly(
     await page.locator('#encounter-own-sentence').fill(options.personalSentence);
   }
   await submitEncounter(page);
+  if (options.personalSentence !== undefined) await continueSentenceFeedbackIfShown(page);
   const outcome = await waitForEncounterAdvance(page, turn.cardId);
   if (outcome === 'next') await waitForFirstEncounter(page);
   return turn;
@@ -292,6 +313,7 @@ export async function failTwiceRevealAndCopy(
     await page.locator('#encounter-own-sentence').fill(options.personalSentence);
   }
   await submitEncounter(page);
+  if (options.personalSentence !== undefined) await continueSentenceFeedbackIfShown(page);
   const outcome = await waitForEncounterAdvance(page, turn.cardId);
   if (outcome === 'next') await waitForFirstEncounter(page);
   return { turn, answer };
