@@ -117,9 +117,9 @@ test('H-410 bis · manifest taskText/género reales (HTTP falso): prompt con con
     TEST_DB === APP_DB && runsBaseline.length > 0,
     'H-410 bis: no se ejecuta sobre c1 con runs previos (usar TEST_DATABASE_URL=c1_test)',
   );
+  // c1 es solo lectura: su baseline varía entre local (audio 288 / runs reales)
+  // y CI (c1 recién migrada); se compara antes/después, sin exigir valores fijos.
   const c1Before = await c1Snapshot();
-  expect(c1Before.audio, 'c1 audio 288 intacto').toBe(288);
-  expect(c1Before.runIds.length, 'c1 runs reales ≥5').toBeGreaterThanOrEqual(5);
 
   const dirs: string[] = [];
   const fake = await startFakeDeepSeek({ mode: 'pass' });
@@ -540,11 +540,10 @@ test('H-410 bis · manifest taskText/género reales (HTTP falso): prompt con con
       expect(allOutput, `ninguna salida guarda ${token}`).not.toContain(token);
     }
 
-    // ---------- c1 intacta (solo lectura): runs reales y audio 288 ----------
+    // ---------- c1 intacta (solo lectura): baseline antes == después ----------
     const c1After = await c1Snapshot();
     expect(c1After.runIds, 'c1 runs reales intactos').toEqual(c1Before.runIds);
     expect(c1After.audio, 'c1 audio intacto').toBe(c1Before.audio);
-    expect(c1After.audio, 'c1 audio 288').toBe(288);
   } finally {
     await fake.close().catch(() => undefined);
     for (const dir of dirs) removeExternalDir(dir);
