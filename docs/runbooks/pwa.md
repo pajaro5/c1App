@@ -15,9 +15,9 @@ en cliente está en §5.
 
 | Pieza | Dónde | Notas |
 |---|---|---|
-| Manifest | `static/manifest.webmanifest` | `name`/`short_name` **C1 Advanced**, `id: /`, `start_url: /app/today`, `scope: /`, `display: standalone`, `theme_color: #0f6e6e`, `background_color: #ffffff`. |
-| Iconos | `static/icons/icon-192.png`, `icon-512.png`, `maskable-512.png` (zona segura), `apple-touch-icon.png` (180) | Marca de la app (cuadrado teal `#0f6e6e` con “C1” blanco, como `favicon.svg`). Generados con Chromium/Playwright a tamaño exacto. |
-| Enlaces | `<svelte:head>` del layout raíz (`src/routes/+layout.svelte`, ui-dev) | `<link rel="manifest">`, `<meta name="theme-color" content="#0f6e6e">`, `<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">`. No duplicar en `app.html`. |
+| Manifest | `static/manifest.webmanifest` | `name`/`short_name` **C1 Advanced**, `id: /`, `start_url: /app/today`, `scope: /`, `display: standalone`, `theme_color: #0060c4`, `background_color: #ffffff`. |
+| Iconos | `static/icons/icon-192.png`, `icon-512.png`, `maskable-512.png` (zona segura), `apple-touch-icon.png` (180) | Marca de la app (cuadrado azul `#0060c4` con “C1” blanco, como `favicon.svg`). Generados con Chromium/Playwright a tamaño exacto. |
+| Enlaces | `<svelte:head>` del layout raíz (`src/routes/+layout.svelte`, ui-dev) | `<link rel="manifest">`, `<meta name="theme-color" content="#0060c4">`, `<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">`. No duplicar en `app.html`. |
 | `start_url` | `/app/today` | Un admin/tutor que instale la PWA aterriza en `/app/today` y las guardas le redirigen a su consola/sign-in. |
 
 Instalación: el navegador la ofrece si el manifest, los iconos 192/512, el SW
