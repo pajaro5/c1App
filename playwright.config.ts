@@ -39,7 +39,14 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        // H-403: microfono/audio falsos de Chromium para grabar sin dispositivo
+        // real (sin claves/LLM/voz real; permiso denegado se mockea en su test).
+        launchOptions: {
+          args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+        },
+      },
     },
   ],
   webServer: externalBaseUrl

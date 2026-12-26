@@ -6,6 +6,7 @@ import { getContent } from '$lib/server/content';
 import { getPlanning } from '$lib/server/planning';
 import { parseChapterNumber } from '$lib/shared/reading';
 import { getPlacement2HubStateOrNull } from '$lib/server/placement2';
+import { getPlacementSpeakingHubState } from '$lib/server/placement-speaking';
 
 /**
  * H-104/H-107/H-108 · Hub `/app`: load + acciones de lectura (H-301).
@@ -76,10 +77,19 @@ export const load: PageServerLoad = async (event) => {
 	// H-401: hub de bloques; tras bloque 1, CTA de bloque 2 (stage2/listening/
 	// review) y bloque 3 → writing. `completedBlocks=2` solo tras review.
 	const hub = placement.completedBlocks >= 1 ? await getPlacement2HubStateOrNull(actor.userId) : null;
+	// H-403: bloque 3 completed (submit o no-mic) → completedBlocks=3 y nextStep='result'.
+	const speakingHub =
+		placement.completedBlocks >= 1
+			? await getPlacementSpeakingHubState(actor.userId).catch(() => null)
+			: null;
 	return {
 		displayName: actor.displayName || null,
-		completedBlocks: hub ? hub.completedBlocks : placement.completedBlocks,
-		nextStep: hub ? hub.nextStep : placement.nextStep,
+		completedBlocks: speakingHub?.completed
+			? 3
+			: hub
+				? hub.completedBlocks
+				: placement.completedBlocks,
+		nextStep: speakingHub?.completed ? 'result' : hub ? hub.nextStep : placement.nextStep,
 		placementBlock2: hub
 			? { state: hub.state, nextStep: hub.nextStep, href: hub.href }
 			: null,

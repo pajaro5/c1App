@@ -520,6 +520,7 @@ function fakeAssess(input: AssessInput): AssessResult {
 			accuracy: 78,
 			fluency: 76,
 			completeness: 90,
+			pronScore: 82,
 			prosody: input.locale === 'en-GB' ? null : 72
 		}
 	};
@@ -694,6 +695,8 @@ async function azureAssess(config: SpeechConfig, input: AssessInput): Promise<As
 		accuracy: clamp(raw.AccuracyScore),
 		fluency: clamp(raw.FluencyScore),
 		completeness: clamp(raw.CompletenessScore),
+		// H-403: PronScore (0–100) también en en-GB; solo ProsodyScore es en-US.
+		pronScore: raw.PronScore == null ? null : clamp(raw.PronScore),
 		// Prosodia solo en-US (voz.md §2); en-GB queda null aunque Azure la devuelva.
 		prosody: input.locale === 'en-GB' ? null : raw.ProsodyScore == null ? null : clamp(raw.ProsodyScore)
 	};
@@ -1153,6 +1156,8 @@ export interface SpeechAssessmentView {
 	accuracy: number | null;
 	fluency: number | null;
 	completeness: number | null;
+	/** H-403: PronScore (0–100) para S.PRON; null si el proveedor no lo dio. */
+	pronScore: number | null;
 	prosody: number | null;
 	prosodyScored: boolean;
 	prosodyNotice: string | null;
@@ -1183,6 +1188,7 @@ type SpeechRow = {
 	accuracy: string | null;
 	fluency: string | null;
 	completeness: string | null;
+	pron_score: string | null;
 	prosody: string | null;
 	transcript: string | null;
 	words: unknown;
@@ -1219,6 +1225,7 @@ function toView(row: SpeechRow): SpeechAssessmentView {
 		accuracy: toNumber(row.accuracy),
 		fluency: toNumber(row.fluency),
 		completeness: toNumber(row.completeness),
+		pronScore: toNumber(row.pron_score),
 		prosody: locale === 'en-GB' ? null : toNumber(row.prosody),
 		prosodyScored: locale === 'en-US',
 		prosodyNotice: locale === 'en-GB' ? PROSODY_EN_GB_COPY : null,
@@ -1238,7 +1245,7 @@ function toView(row: SpeechRow): SpeechAssessmentView {
 }
 
 const SPEECH_COLUMNS = `id, attempt_id, learner_id, locale, scripted, context, reference_text, status,
- accuracy, fluency, completeness, prosody, transcript, words, audio_key, audio_data, audio_mime,
+ accuracy, fluency, completeness, pron_score, prosody, transcript, words, audio_key, audio_data, audio_mime,
  audio_delete_after, provider, provider_version, failure_code, retry_count, created_at, updated_at, completed_at`;
 
 async function enqueueSpeechAssessment(assessmentId: string): Promise<void> {
@@ -1400,15 +1407,16 @@ export async function processSpeechAssessment(
 		const r = result.result;
 		await pool.query(
 			`update assessment.speech_assessments
-			    set status='done', accuracy=$2, fluency=$3, completeness=$4, prosody=$5, transcript=$6,
-			        words=$7::jsonb, provider=$8, provider_version=$9, failure_code=null,
-			        updated_at=$10, completed_at=$10
+			    set status='done', accuracy=$2, fluency=$3, completeness=$4, pron_score=$5, prosody=$6, transcript=$7,
+			        words=$8::jsonb, provider=$9, provider_version=$10, failure_code=null,
+			        updated_at=$11, completed_at=$11
 			  where id=$1`,
 			[
 				assessmentId,
 				r.scores.accuracy.toFixed(2),
 				r.scores.fluency.toFixed(2),
 				r.scores.completeness.toFixed(2),
+				r.scores.pronScore == null ? null : r.scores.pronScore.toFixed(2),
 				r.scores.prosody == null ? null : r.scores.prosody.toFixed(2),
 				r.text,
 				JSON.stringify(r.words),
@@ -1583,6 +1591,7 @@ export async function runSpeechRetentionOnce(
 						accuracy: null,
 						fluency: null,
 						completeness: null,
+						pron_score: null,
 						prosody: null,
 						transcript: null,
 						words: null,

@@ -59,7 +59,12 @@
   const block2Current = $derived(
     block2 !== null && !block2Done && (completedBlocks >= 1 || block2State !== 'not_started')
   );
-  const block3Current = $derived(completedBlocks >= 2 || block2State === 'review');
+  // H-403 · bloque 3 deja de estar "current" cuando completedBlocks=3; el hub
+  // pasa a nextStep='result' (H-404 no implementado; href a su ruta).
+  const block3Current = $derived(
+    (completedBlocks >= 2 && completedBlocks < 3) ||
+      (completedBlocks < 2 && block2State === 'review')
+  );
   const block2Label = $derived(
     block2State === 'review'
       ? copy.placement.start.block2.review

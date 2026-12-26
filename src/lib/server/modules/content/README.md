@@ -1355,3 +1355,18 @@ el **C-02 validado existente**, sin archivos nuevos y con **`content:validate` =
   sin solape y ordenada. Sin ítems/claves ni valores de ejemplo en el test.
 - **Merge H-401:** H-401 ya está integrado en main (`043dc49`); se conservan la validación listening/tests H-401 y la validación PW-1/detector H-402 en `validate.ts`/tests; C-02 no cambia. `H-304` `tests/integration/content/h304-capture-card.test.ts`
   actualizado a 80.
+
+## H-403 · Bloque 3 Speaking grabado (C-02/C-04 y `validateSpeakingOutput`)
+
+**Sin archivos content nuevos; sin tocar rúbrica `speaking-v1`, anclas, prompts ni `external-references`; `content:validate` = 80.** Contrato `placement.md` §8/§8.2 (docs-v0.8.58).
+
+- **C-02**: `content/placement/production-prompts.yaml` ya tiene `speaking.long_turn` **PS-2** (Part 2, 60 s, 3 imágenes `images/ps2-a/b/c.jpg`) y `speaking.discussion` **PS-4** (Part 4, **2 preguntas**, 60 s c/u). **No hay ni hace falta `speaking.yaml`**; H-403 lee PS-2/PS-4 de aquí para grabar y para la transcripción combinada. **PS-4 no se añade al pack de evaluación ni se llama `renderPrompt(PS-4)`**: H-403 hace **una** evaluación H-410 `speaking-v1` sobre la transcripción combinada (`taskRef='PS-2'`, 4 anclas `long_turn`, `mode='monologue'`); el prompt `speaking-eval-v1` no cambia.
+- **C-04**: las **8 transcripciones** long turn Part 2 ya existen: `content/anchors/speaking/long_turn/ANC-S2-LT-01..08.yaml` (4 `prompt` + 4 `calibration`), con `transcript`, palabras/duración, `task_ref: PS-2` y bandas **GR/LR/DM** 1–5 (`draft`). No se redactan nuevas; PRON no está en las anclas (lo aporta Azure/`speech.assess` H-412).
+- **API** `getContent().evaluation.validateSpeakingOutput({output, transcript})` **sync** (`src/lib/server/modules/content/domain/speaking-feedback.ts`; sin BD/LLM/red):
+  - `transcript` = transcripción **combinada** que vio el LLM (secciones PS-2 + preguntas PS-4 y respuestas); sin ella → `ok:false` (`transcript: missing`).
+  - `ok:false` → reintento: schema `eval-output-v1` estricto, **solo GR/LR/DM** exactamente una vez cada uno (PRON/IC/Global Achievement/Writing → schema), bandas enteras 0–5, `task_fulfilled`/`off_topic`, `strength` y `improvements` (≥1).
+  - Citas de `evidence`/`strength`/`improvements` verificadas contra `transcript` (case-insensitive, espacios/tipografía normalizados); las no verificables se **descartan** y se cuentan en `dropped` (como H-411) **sin ocultar las bandas**; `improvements` >2 se recortan a 2 (cuentan en `dropped`); `strength` no verificable → `null`.
+  - Devuelve `{ok:true, output, bands:{grammatical_resource, lexical_resource, discourse_management}, dropped:{evidence, strength, improvements}}`; `output` lleva evidence verificada, strength/null y hasta 2 mejoras. Las bandas GR/LR/DM 0–5 se usan aunque se descarte alguna cita; PRON lo suma auth/H-412 (Azure `PronScore` → 0–5; `0025.pron_score`), no content.
+  - Sin 20 casos nuevos; **fake/HTTP falso** de auth/QA; no hay evaluador Speaking en H-410/H-411.
+- **Tests** `tests/integration/content/h403-placement-speaking.test.ts` (7): `content:validate` 80; C-02 PS-2 (60 s, subskills S2.*, 3 imágenes existentes/no vacías) y PS-4 (2 preguntas `?`, 60 s c/u), sin claves/feedback; C-04 8 anclas/4+4, transcripción y GR/LR/DM 1–5, `task_ref PS-2`, `draft`; pack Speaking 4+4 con PS-2 resuelto y `renderPrompt` PS-2 no nulo (transcript sintético; sin exponer textos); validador: acepta GR/LR/DM 0–5, rechaza schema/PRON/IC/GA/bandas/faltantes/duplicados, descarta citas no verificables y mejoras >2 sin ocultar bandas, `strength`→null, transcript ausente. Sin consignas/transcripciones en el test.
+- `content:validate` **80**; no se añaden archivos content ni casos; no se tocan C-04/rúbrica/anclas/prompt; sin ítems/claves/PII.

@@ -19,6 +19,8 @@ export interface SpeechScores {
 	accuracy: number;
 	fluency: number;
 	completeness: number;
+	/** H-403: PronScore de Azure (0–100); también en en-GB (sin prosodia). */
+	pronScore: number | null;
 	/** Siempre null en en-GB (Azure solo puntúa prosodia en en-US). */
 	prosody: number | null;
 }

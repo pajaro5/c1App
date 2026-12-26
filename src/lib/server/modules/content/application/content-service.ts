@@ -132,6 +132,7 @@ import {
 	renderLegalHtmlDocument
 } from '../domain/legal';
 import { detectC1Structures } from '../domain/c1-structures';
+import { validateSpeakingOutput } from '../domain/speaking-feedback';
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
 import {
 	validateBookValues,
@@ -1699,6 +1700,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			evaluationSource.capturePrompt(),
 		captureChunkPrompt: async (): Promise<CaptureChunkPromptContent> =>
 			evaluationSource.capturePrompt(),
+		validateSpeakingOutput: (input) => validateSpeakingOutput(input),
 		validateWritingOutput: async (input) => {
 			const pack = await evaluationSource.calibrationPack();
 			return validateWritingOutputForFeedback({
