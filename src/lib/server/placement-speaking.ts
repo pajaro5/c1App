@@ -307,7 +307,7 @@ export async function submitSpeaking(
 		  rubric_version, prompt_version, anchor_set_version, provider, model, calibrated, created_at)
 		 values ($1,$2,$3,'speaking','long_turn','PS-2','queued',null,null,false,null,null,null,null,null,
 		         $4,$5,$6,$7,$8,false,$9)
-		 on conflict (attempt_id) do nothing`,
+		 on conflict (attempt_id) where parent_evaluation_id is null do nothing`,
 		[
 			evaluationId,
 			learnerId,
