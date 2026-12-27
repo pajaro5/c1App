@@ -17,7 +17,7 @@ import type {
 	WritingPlanDirectory,
 	WritingPlanGenre,
 	WritingPlanSource,
-	SentenceFeedbackDirectory,
+	ChallengeContentSource,	SentenceFeedbackDirectory,
 	SentenceFeedbackFakeProfile,
 	SentenceFeedbackPromptContent,
 	SentenceFeedbackRequestInput,
@@ -139,6 +139,16 @@ import {
 	renderLegalHtmlDocument
 } from '../domain/legal';
 import { detectC1Structures } from '../domain/c1-structures';
+import {
+	challengeAnchors as selectChallengeAnchors,
+	renderChallengePrompt as renderChallengePromptForWriting,
+	validateChallengeOutput as validateChallengeOutputForWriting,
+	type ChallengeAnchor,
+	type ChallengeCriterion,
+	type ChallengeOutputValidationInput,
+	type ChallengeRenderedPrompt,
+	type ChallengeRenderPromptInput
+} from '../domain/challenge';
 import { validateSpeakingOutput } from '../domain/speaking-feedback';
 import {
 	buildSentenceFeedbackRequest,
@@ -171,7 +181,8 @@ export interface ContentServiceDeps {
 	c1Structures: C1StructureSource;
 	/** H-502: géneros/plantillas de `content/writing/genres.yaml`. */
 	writingPlanSource: WritingPlanSource;
-	/** H-307: prompt/validador/fake de `sentence-feedback-v1` (YAML/MD). */
+	/** H-613: prompt `challenge-v1` para impugnación/panel Writing. */
+	challengeSource: ChallengeContentSource;	/** H-307: prompt/validador/fake de `sentence-feedback-v1` (YAML/MD). */
 	sentenceFeedbackSource: SentenceFeedbackSource;	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
 	evaluationSource: EvaluationContentSource;
 	/** H-304: prompt/schema de la ficha de captura generada (`capture-card-v1`). */
@@ -379,7 +390,9 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		referenceSource,
 		c1Structures,
 		writingPlanSource,
-		sentenceFeedbackSource,		evaluationSource,
+		challengeSource,
+		sentenceFeedbackSource,
+		evaluationSource,
 		captureCardSource,
 		chunkProposer,
 		chunkProposerMode,
@@ -1719,6 +1732,25 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			evaluationSource.capturePrompt(),
 		captureChunkPrompt: async (): Promise<CaptureChunkPromptContent> =>
 			evaluationSource.capturePrompt(),
+		renderChallengePrompt: async (
+			input: ChallengeRenderPromptInput
+		): Promise<ChallengeRenderedPrompt | null> => {
+			const [pack, prompt] = await Promise.all([
+				evaluationSource.calibrationPack(),
+				challengeSource.prompt()
+			]);
+			return renderChallengePromptForWriting(pack, prompt, input);
+		},
+		challengeAnchors: async (input: {
+			criterion: ChallengeCriterion;
+			originalBand: number;
+			requestedBand: number;
+		}): Promise<ChallengeAnchor[]> => {
+			const pack = await evaluationSource.calibrationPack();
+			return selectChallengeAnchors(pack, input);
+		},
+		validateChallengeOutput: (input: ChallengeOutputValidationInput) =>
+			validateChallengeOutputForWriting(input),
 		validateSpeakingOutput: (input) => validateSpeakingOutput(input),
 		validateWritingOutput: async (input) => {
 			const pack = await evaluationSource.calibrationPack();

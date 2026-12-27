@@ -13,6 +13,8 @@
     quoteText,
     selfDescriptorFallback
   } from '$lib/client/writing';
+  import { isOpenChallenge, type ChallengesView } from '$lib/client/challenge';
+  import WritingChallenge from './WritingChallenge.svelte';
   import {
     WRITING_CRITERIA,
     type WritingCriterionCode,
@@ -26,11 +28,17 @@
   // `self_assessment`; la UI no los inventa ni los pide antes.
   let {
     result,
-    errorCode = null
+    errorCode = null,
+    challenges = null
   }: {
     result: WritingResultView;
     errorCode?: string | null;
+    /** H-613 · impugnaciones por criterio; null en la vista base H-411. */
+    challenges?: ChallengesView | null;
   } = $props();
+
+  let activeChallengeCriterion = $state<WritingCriterionCode | null>(null);
+  let openChallengeForm = $state<WritingCriterionCode | null>(null);
 
   const c = copy.feedback;
   const criteriaLabels = c.criteria as Record<string, string>;
@@ -44,6 +52,36 @@
       feedback !== null &&
       (result.status === 'completed' || result.status === 'partial' || result.status === 'changed')
   );
+
+  // H-613 · impugnación activa: la que el estudiante abrió, si no la abierta
+  // (queued/running/panel) y, si no, la primera ya resuelta. Solo una bloque
+  // usa los IDs globales `#challenge-status`/`#challenge-outcome` a la vez.
+  const activeChallengeKey = $derived.by<WritingCriterionCode | null>(() => {
+    if (!challenges) return null;
+    if (
+      activeChallengeCriterion &&
+      challenges.byCriterion[activeChallengeCriterion]?.status !== 'none'
+    ) {
+      return activeChallengeCriterion;
+    }
+    const open = criteria.find((criterion) =>
+      isOpenChallenge(challenges.byCriterion[criterion.code]?.status ?? 'none')
+    );
+    if (open) return open.code;
+    const resolved = criteria.find(
+      (criterion) => (challenges.byCriterion[criterion.code]?.status ?? 'none') !== 'none'
+    );
+    return resolved?.code ?? activeChallengeCriterion ?? null;
+  });
+
+  function openChallengeFor(code: WritingCriterionCode): void {
+    openChallengeForm = code;
+    activeChallengeCriterion = code;
+  }
+
+  function closeChallengeForm(): void {
+    openChallengeForm = null;
+  }
   const showSelfForm = $derived(
     result.canSelfAssess &&
       !result.selfAssessed &&
@@ -612,6 +650,26 @@
                   {/if}
                 </div>
               </details>
+            {/if}
+
+            {#if challenges}
+              <WritingChallenge
+                criterion={criterion.code}
+                label={criteriaLabels[criterion.code] ?? criterion.code}
+                challenge={challenges.byCriterion[criterion.code]}
+                essayText={result.essayText}
+                evidenceQuotes={criterion.quotes}
+                evaluationId={result.evaluationId}
+                active={activeChallengeKey === criterion.code}
+                anyFormOpen={openChallengeForm !== null}
+                formOpen={openChallengeForm === criterion.code}
+                challengeOpen={challenges.open}
+                onOpenForm={() => openChallengeFor(criterion.code)}
+                onCloseForm={closeChallengeForm}
+                onActivate={() => {
+                  activeChallengeCriterion = criterion.code;
+                }}
+              />
             {/if}
           </article>
         {/each}

@@ -1,7 +1,7 @@
 /**
  * H-307 · sentence-feedback-v1 (prompt + validador + 20 casos de calidad).
  *
- * Sin BD y sin LLM real: el content:validate real es 82; los 20 casos reales
+ * Sin BD y sin LLM real: el content:validate real es 83; los 20 casos reales
  * viven en `tests/integration/content/fixtures/sentence-feedback-cases.v1.json`
  * (fixture no servido; no se copian frases a mensajes/PR) y se ejecutan aparte
  * con `scripts/sentence-feedback-quality.ts` + DeepSeek real. Aquí se prueba la
@@ -97,10 +97,10 @@ function validate(output: unknown, sentence = SENTENCE, chunk = CHUNK) {
 }
 
 describe('H-307 · prompt y content:validate', () => {
-	it('content:validate real = 82, incluye sentence-feedback-v1; 20 casos en fixture de test (no en content servido)', async () => {
+	it('content:validate real = 83, incluye sentence-feedback-v1; 20 casos en fixture de test (no en content servido)', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(82);
+		expect(result.filesChecked).toHaveLength(83);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('prompts/sentence-feedback-v1.md'))
 		).toBe(true);

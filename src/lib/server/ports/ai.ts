@@ -18,6 +18,7 @@ export type LlmPurpose =
 	| 'external_reference'
 	| 'chunk'
 	| 'capture_card'
+	| 'challenge_eval'
 	| 'sentence_feedback'
 	| 'speaking_eval';
 

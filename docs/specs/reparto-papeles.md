@@ -52,6 +52,7 @@ Pablo sí es **educador**. Lo pedagógico (qué se aprende, en qué orden, con q
 3. Si el estudiante sigue en desacuerdo, pasa al **panel IA**: **3 corridas independientes** de `challenge-v1` en modo `panel`, cada una con las anclas de la banda pedida y de la banda dada como ejemplos calificados. La **mediana** es la banda final.
 4. Responde en minutos, no en 7 días. Estados: `panel_kept` o `panel_changed` (antes `curator_kept` y `curator_changed`).
 5. Las decisiones del panel alimentan la vigilancia de deriva (§5), pero **no** entran solas al set de calibración: un texto entra como ancla nueva solo si el panel coincide en las 3 corridas.
+6. **H-613 (docs-v0.8.60):** solo Writing/H-411; 3 corridas independientes de `challenge-v1` modo `panel` con anclas de banda dada/pedida (C-04 Writing); mediana; `panel_kept`/`panel_changed`; `panel_candidate=true` si las 3 bandas coinciden; **candidatos/drift no se implementan en H-613** (sin set nuevo ni recalibración; `panel_candidate` queda para H-611/admin). Detalle en `evaluacion.md` §8.1.
 
 ## 5. Calibración automática
 

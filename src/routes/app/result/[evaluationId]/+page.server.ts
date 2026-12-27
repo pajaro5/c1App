@@ -16,6 +16,13 @@ import {
 	submitSelfAssessment
 } from '$lib/server/evaluations';
 import type { Actor } from '$lib/server/auth/identity';
+import {
+	ChallengeActionError,
+	escalateChallenge,
+	getEvaluationChallengesView,
+	openChallenge,
+	retryChallenge
+} from '$lib/server/challenges';
 
 const CRITERIA = ['content', 'communicative_achievement', 'organisation', 'language'] as const;
 
@@ -45,9 +52,28 @@ function evaluationIdFrom(event: RequestEvent, form: FormData): string {
 
 export const load: PageServerLoad = async (event) => {
 	const actor = await requireLearner(event);
-	const view = await getEvaluationView(actor, event.params.evaluationId);
+	// H-613: la ruta resuelve la punta de versiones; se conserva el H-411 base.
+	const challenges = await getEvaluationChallengesView(actor, event.params.evaluationId);
+	const evaluationId = challenges.tipId || event.params.evaluationId;
+	const view = await getEvaluationView(actor, evaluationId);
 	if (!view) throw error(404, 'Not Found');
-	return view;
+	if (!challenges.view) return view;
+	return {
+		...view,
+		challenges: challenges.view.byCriterion,
+		challengeOpen: challenges.view.challengeOpen,
+		evaluation: {
+			...view.evaluation,
+			version: challenges.view.version,
+			isLatest: challenges.view.isLatest,
+			challengeOpen: challenges.view.challengeOpen,
+			// H-613: bandas de la punta solo cuando el feedback ya se muestra (tras
+			// autoevaluación) y hubo challenge; H-411 base sin challenge no cambia.
+			...(view.evaluation.feedback && challenges.view.hasChallenges
+				? { bands: challenges.view.bands }
+				: {})
+		}
+	};
 };
 
 async function selfAssessmentAction(event: RequestEvent) {
@@ -87,7 +113,58 @@ async function retryAction(event: RequestEvent) {
 	}
 }
 
+function challengeFail(caught: unknown) {
+	if (caught instanceof ChallengeActionError) {
+		return fail(caught.status, { error: caught.code });
+	}
+	throw caught;
+}
+
+async function challengeAction(event: RequestEvent) {
+	const actor = await requireLearner(event);
+	const form = await event.request.formData();
+	const evaluationId = evaluationIdFrom(event, form);
+	const criterion = formString(form, 'criterion').trim();
+	const quote = formString(form, 'quote');
+	const requestedRaw = formString(form, 'requestedBand').trim();
+	const requestedBand = /^\d+$/.test(requestedRaw) ? Number(requestedRaw) : NaN;
+	const reason = formString(form, 'reason');
+	try {
+		await openChallenge(actor, { evaluationId, criterion, quote, requestedBand, reason });
+		throw redirect(303, `/app/result/${event.params.evaluationId}`);
+	} catch (caught) {
+		return challengeFail(caught);
+	}
+}
+
+async function escalateAction(event: RequestEvent) {
+	const actor = await requireLearner(event);
+	const form = await event.request.formData();
+	const challengeId = formString(form, 'challengeId').trim();
+	try {
+		await escalateChallenge(actor, challengeId);
+		throw redirect(303, `/app/result/${event.params.evaluationId}`);
+	} catch (caught) {
+		return challengeFail(caught);
+	}
+}
+
+async function retryChallengeAction(event: RequestEvent) {
+	const actor = await requireLearner(event);
+	const form = await event.request.formData();
+	const challengeId = formString(form, 'challengeId').trim();
+	try {
+		await retryChallenge(actor, challengeId);
+		throw redirect(303, `/app/result/${event.params.evaluationId}`);
+	} catch (caught) {
+		return challengeFail(caught);
+	}
+}
+
 export const actions: Actions = {
 	'self-assessment': selfAssessmentAction,
-	'retry-evaluation': retryAction
+	'retry-evaluation': retryAction,
+	challenge: challengeAction,
+	escalate: escalateAction,
+	'retry-challenge': retryChallengeAction
 };

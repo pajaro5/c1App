@@ -2,7 +2,7 @@
  * H-306 / #231 · Textos legales versionados (privacidad.md §3; CU-01/CU-24;
  * ADR-041/H-410/H-306). Sin consultas a BD: los textos viven en `content/legal/`.
  *
- * Cubre: `content:validate` en **82 archivos** (20 + v1 + v2 legales + 3 C-07 + 50 de H-410), v2
+ * Cubre: `content:validate` en **83 archivos** (20 + v1 + v2 legales + 3 C-07 + 50 de H-410), v2
  * vigente y v1 como registro histórico; `getContent().legal.privacyNotice()`
  * devuelve **v2** (`privacy-notice-v2`: versión, borrador, shape estructurado
  * EN, enlace ES v2, pdfUrl null, temas de privacidad §3 y auditoría R-01/R-02);
@@ -83,11 +83,10 @@ const ES_TOPICS = [
 	'Revocar'
 ] as const;
 
-describe('H-306 / #231 · content:validate con textos legales v1 (registro) y v2 (vigente) — 82 archivos (incluye C-07, H-410, H-304, H-411, H-502 y H-307)', () => {
-	it('el content/ actual valida sin errores y cuenta los cuatro textos legales', () => {
+describe('H-306 / #231 · content:validate con textos legales v1 (registro) y v2 (vigente) — 83 archivos (incluye C-07, H-410, H-304, H-411, H-502, H-307 y H-613)', () => {	it('el content/ actual valida sin errores y cuenta los cuatro textos legales', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: REPO_ROOT });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(82);
+		expect(result.filesChecked).toHaveLength(83);
 		for (const file of [
 			'content/legal/privacy-notice-v1.md',
 			'content/legal/privacy-notice-v1.es.md',
@@ -97,8 +96,8 @@ describe('H-306 / #231 · content:validate con textos legales v1 (registro) y v2
 			expect(result.filesChecked).toContain(file);
 		}
 		// 12 base + 6 bandas C-08 + 3 C-07 + 2 notificaciones + 4 legales + 50 H-410
-		// + 2 H-304 + 1 H-411 + 1 H-502 + 1 H-307 = 82.
-		expect(result.filesChecked).toHaveLength(12 + 6 + 3 + 2 + 4 + 50 + 2 + 1 + 1 + 1);
+		// + 2 H-304 + 1 H-411 + 1 H-502 + 1 H-307 + 1 H-613 = 83.
+		expect(result.filesChecked).toHaveLength(12 + 6 + 3 + 2 + 4 + 50 + 2 + 1 + 1 + 1 + 1);
 	});
 
 	it('v2 (vigente) y v1 (registro) existen, están versionados y marcados como borrador (EN y ES)', () => {
