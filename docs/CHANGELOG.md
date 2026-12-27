@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.59` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.58` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.57` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.56` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
@@ -62,6 +63,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.59 (2026-12-26)
+
+**Qué cambió:** **H-404 (#217, task-140)**, contrato del resultado de la evaluación inicial, sin código. `placement.md` **§9/§9.1** y `estados-y-copy.md` §4: **misma ruta** `/app/placement/result`; **discrimina**: bloque 3 `completed` → H-404 `mode='initial'`; solo bloque 1 → **H-108 provisional intacto** (no se elimina; tests/e2e H-108 se mantienen). 5 destrezas con intervalo `lo–hi` y `status:'ready'|'pending'|'partial'|'not_authorized'|'self_assessment_only'`; Writing/Speaking `AI evaluation · not an official score`/`Low confidence` si bandas; pending/not_authorized/partial sin observación → prior de autoevaluación con nota, **sin inventar**; Speaking no-mic `self_assessment_only`/`noMic`, **σ=25**; UoE/Reading/Listening desde estimaciones H-401; Writing/Speaking desde H-402/H-403, con **aseguramiento idempotente** si falta (σ10/σ15 low) sin sobrescribir; sin media/score global, sin pass/fail; meta = `goal`; trayectoria = plan de 2 semanas vigente; **plan:** reutiliza `ensureProvisionalPlan` (idempotente, no regenera snapshot); **primera revisión semanal** en **migración `0026`**: `coaching.weekly_reviews` (+ `mode in ('initial_assessment','weekly')`, `signals jsonb`, unique learner/week + único parcial una inicial/alumno; campos de notificaciones); **la crea el load de H-404** idempotente con block3 completed: `mode='initial_assessment'`, `status='ready'`, `decision='keep'`, `decision_reason='Initial placement review'`, `message_source='template'`, `message='Your starting point is ready. We will check your level again in week 3.'`, `week_start` lunes local, `signals` con noMic/speakingEvidence/writingEvidence/pendingSkills; **sin LLM/prompt nuevo**; H-612 la muestra (fuera), H-611 la respeta; H-404 no la pinta; IDs/copys §9.2 (`#placement-result*`, `data-skill`/`data-status`, `#placement-result-interval-{skill}`, `ai-label`/`low-confidence`, `#placement-result-plan`, `#placement-result-continue` → `/app/today`); hub `nextStep='result'`/H-403 CTA entran; A/B 404; H-405/H-612/H-613/H-504 fuera; content sin cambios (C-09/plan/DB; `content:validate` 80). `backlog-mvp` H-404.
+
+**Qué revisar:** H-404 (auth/ui/qa/content): `placement.md` §9/§9.1, discriminador H-108/H-404, estados y no inventar, Writing/Speaking estimate ensure, plan `ensureProvisionalPlan`, migración 0026/revisión inicial idempotente, IDs/copys/CTA, H-108 intacto; c1/runs reales sin tocar.
 
 ## docs-v0.8.58 (2026-12-26)
 
