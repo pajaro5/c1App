@@ -16,6 +16,7 @@ import { createC1StructureSource } from './c1-structure-content';
 import { createWritingPlanContentSource } from './writing-plan-content';
 import { createCreativeContentSource } from './creative-content';
 import { createUpgradeContentSource } from './upgrade-content';
+import { createChallengeContentSource } from './challenge-content';
 import { createSentenceFeedbackContentSource } from './sentence-feedback-content';
 import { createEvaluationSource } from './evaluation-content';
 import { createLegalDocumentSource } from './legal';
@@ -96,6 +97,9 @@ export function createContentFor(db: ContentDb, options: CreateContentOptions = 
 			contentDir: options.readerContentDir ?? options.evaluationContentDir
 		}),
 		upgradeSource: createUpgradeContentSource({
+			contentDir: options.readerContentDir ?? options.evaluationContentDir
+		}),
+		challengeSource: createChallengeContentSource({
 			contentDir: options.readerContentDir ?? options.evaluationContentDir
 		}),
 		sentenceFeedbackSource: createSentenceFeedbackContentSource({

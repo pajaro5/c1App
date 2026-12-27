@@ -1146,7 +1146,7 @@ Escenario: Semana sin abrir
 
 **H-613 · Impugnar y panel IA** · M
 Como estudiante, quiero discutir una banda con una cita de mi texto, para confiar en la evaluación.
-- CU: CU-18, CU-25a · RN-74 · Spec: `docs/specs/tutor-ia.md` §5 · `reparto-papeles.md` §4 · `evaluacion.md` §8 · Dependencias: H-411
+- CU: CU-18, CU-25a · RN-74 · Spec: `docs/specs/tutor-ia.md` §5 · `reparto-papeles.md` §4 · `evaluacion.md` §8/§8.1 (docs-v0.8.60) · Dependencias: H-411 · Pantalla: `Feedback` (`/app/result/[evaluationId]`)
 ```gherkin
 Escenario: Reevaluación
   Cuando impugna un criterio citando una frase
@@ -1157,6 +1157,7 @@ Escenario: Panel IA
   Cuando la pasa al panel
   Entonces se hacen 3 corridas con anclas y la mediana es la banda final
 ```
+- **Notas H-613 (docs-v0.8.60, task-145; ver `evaluacion.md` §8.1):** **solo Writing/H-411** (`/app/result/[evaluationId]`; Speaking fuera); `I disagree` por criterio **tras autoevaluación**; cita literal 3–200 (subcadena exacta del texto, offsets), `requestedBand` > actual y ≤5, `reason` opcional ≤240; **una abierta por evaluación** (RN-74) y **una por criterio/evaluación**; sin ventana temporal; `?/challenge` → `queued`, `?/escalate` solo tras `kept`, `?/retry-challenge` para pending/not_authorized/panel pending; **worker `--challenges --once`** (no LLM síncrono); `challenge-v1` rerun 1 corrida → `changed` si sube, `kept` si no (no baja); panel 3 corridas independientes con anclas de banda dada/pedida, **mediana** → `panel_changed`/`panel_kept`; `panel_candidate` = 3 bandas coinciden; **candidatos/drift fuera** (no set de calibración, no recalibrar); `purpose='challenge_eval'`; **migración `0027`** `assessment.challenges` + `evaluations` (`version`, `parent_evaluation_id`, `superseded_by`, `changed_criterion`, `changed_at`; unique parcial raíz por attempt); cambio = **nueva versión** de evaluation, original conservada, punta mostrada, `rerun_evaluation_id`/`final_evaluation_id`, `changed` en la anterior, `low_confidence`/σ de calibración, `score_observations` reemplazada si existe (sin recalcular estimaciones/plan); outbox `ChallengeOpened`/`ChallengeEscalated`/`ChallengeCompleted` sin texto; sin push/admin/notificaciones; **content**: valida `challenge-v1.md` (+1 → `content:validate` **81**) y expone `validateChallengeOutput`/`renderChallengePrompt`/`challengeAnchors` + tests; sin cambios de prompt/rúbrica/anclas/`writing-eval-v1`/external; IDs/copys/errores/A-B/404 en §8.1; H-411/H-410 A/H-402/H-108/H-233/H-207/signin intactos; c1/runs reales intactos. Sin ítems/claves/PII.
 
 **H-614 · Aprendibilidad automática** · S
 Como estudiante, quiero que lo que me cuesta se programe distinto, para repasarlo más.

@@ -30,6 +30,7 @@ import {
 	text,
 	timestamp,
 	unique,
+	uniqueIndex,
 	uuid
 } from 'drizzle-orm/pg-core';
 import type { StoredPlacementResult } from '../domain/placement';
@@ -218,6 +219,12 @@ export const evaluations = assessmentSchema.table(
 		bands: jsonb('bands'),
 		selfAssessment: jsonb('self_assessment'),
 		selfAssessmentAt: timestamp('self_assessment_at', { withTimezone: true }),
+		/** H-613: versión de la evaluación (1 = original; hijas = challenge/panel). */
+		version: integer('version').notNull().default(1),
+		parentEvaluationId: uuid('parent_evaluation_id'),
+		supersededBy: uuid('superseded_by'),
+		changedCriterion: text('changed_criterion'),
+		changedAt: timestamp('changed_at', { withTimezone: true }),
 		rubricVersion: text('rubric_version').notNull(),
 		promptVersion: text('prompt_version').notNull(),
 		anchorSetVersion: text('anchor_set_version').notNull(),
@@ -228,7 +235,11 @@ export const evaluations = assessmentSchema.table(
 		completedAt: timestamp('completed_at', { withTimezone: true })
 	},
 	(t) => [
-		unique('evaluations_attempt_unique').on(t.attemptId),
+		// H-613: una raíz por intento; las versiones hijas comparten attempt_id.
+		uniqueIndex('evaluations_attempt_root_unique')
+			.on(t.attemptId)
+			.where(sql`${t.parentEvaluationId} is null`),
+		index('evaluations_parent_idx').on(t.parentEvaluationId),
 		index('evaluations_learner_created').on(t.learnerId, t.createdAt),
 		index('evaluations_status').on(t.status),
 		check('evaluations_kind_check', sql`${t.kind} in ('writing', 'speaking')`),
