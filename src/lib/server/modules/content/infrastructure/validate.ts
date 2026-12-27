@@ -43,8 +43,9 @@
  * H-304: añade el prompt y el schema JSON de la ficha de captura
  * (`prompts/capture-card-v1.md` + `schemas/capture-card-v1.json`; 2 archivos,
  * grupo opcional si faltan ambos) → 79 con H-304. H-411 añade
- * `schemas/writing-feedback-v1.json` (+1) → 80 archivos; H-613 añade
- * `prompts/challenge-v1.md` (+1) → en total **81 archivos**. El prompt
+ * `schemas/writing-feedback-v1.json` (+1) → 80 archivos; H-307 añade
+ * `prompts/sentence-feedback-v1.md` (+1) y H-613 añade
+ * `prompts/challenge-v1.md` (+1) → en total **82 archivos**. El prompt
  * de captura no lleva placeholders: el input JSON es solo
  * `{chunk, definition, category}` y la salida no incluye `example_context`
  * (la frase del libro es privada).
@@ -78,6 +79,7 @@ import { validateCaptureCardContent } from './capture-card-content';
 import { validateEvaluationContent } from './evaluation-content';
 import { validateWritingFeedbackContent } from './writing-feedback-content';
 import { validateChallengeContent } from './challenge-content';
+import { validateSentenceFeedbackContent } from './sentence-feedback-content';
 
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -3347,6 +3349,14 @@ export function validateContentDir(
 	});
 	filesChecked.push(...writingFeedback.filesChecked);
 	errors.push(...writingFeedback.errors);
+	// H-307 · prompt sentence-feedback-v1 (grupo opcional si falta en fixtures
+	// parciales; el content real tiene el archivo y valida 82 con H-613).
+	const sentenceFeedback = validateSentenceFeedbackContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...sentenceFeedback.filesChecked);
+	errors.push(...sentenceFeedback.errors);
 	// H-613 · prompt challenge-v1 (grupo opcional si falta en fixtures parciales).
 	const challenge = validateChallengeContent({
 		contentDir: root,

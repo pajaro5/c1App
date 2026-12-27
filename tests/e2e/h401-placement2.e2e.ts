@@ -576,7 +576,8 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
       await expect(page.locator('#listening-audio')).toHaveAttribute('data-plays-left', '2');
       await expect(page.locator('#listening-plays-left')).toHaveText(/Plays left: 2/);
       await expect(page.locator('#listening-transcript')).toHaveCount(0);
-      await expect(page.locator('#listening-speed')).toHaveCount(0);
+      await expect(page.locator('#listening-review-play-LX1')).toHaveCount(0);
+      await expect(page.locator('#listening-review-seek-LX1')).toHaveCount(0);
       await expect(page.locator('#placement-review')).toHaveCount(0);
       expect(await page.locator('#placement-listening details').count(), 'sin <details>').toBe(0);
       const blockHtml = await page.content();
@@ -695,7 +696,8 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
       await expect(page.locator('#placement-listening')).toHaveAttribute('data-extract', 'LX3');
       await expect(page.locator('#placement-review')).toHaveCount(0);
       await expect(page.locator('#listening-transcript')).toHaveCount(0);
-      await expect(page.locator('#listening-speed')).toHaveCount(0);
+      await expect(page.locator('#listening-review-play-LX1')).toHaveCount(0);
+      await expect(page.locator('#listening-review-seek-LX1')).toHaveCount(0);
       await expect(page.locator('#listening-audio')).toBeVisible();
       await page.goto(LISTENING);
       await ready(page);
@@ -745,9 +747,12 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
         'sin Pause/Submit en review',
       ).toBe(0);
 
-      // ---------- Velocidades 0.75×/1×/1.25× y Play again sin límite; playbackRate ----------
-      const speed1 = page.locator('#listening-speed');
-      const speed2 = page.locator('#listening-speed-2');
+      // ---------- Velocidades 0.75×/1×/1.25×; Play/Pause y Start again sin límite; playbackRate ----------
+      // H-401 bis (#237): reproductor nuevo por extracto; los IDs viejos se retiraron.
+      const speed1 = page.locator('#listening-review-speed-LX1');
+      const speed2 = page.locator('#listening-review-speed-LX3');
+      const reviewAudio1 = page.locator('#listening-review-audio-LX1');
+      const reviewAudio2 = page.locator('#listening-review-audio-LX3');
       await expect(speed1).toHaveValue('1');
       await expect(speed2).toHaveValue('1');
       const optionValues = await speed1.locator('option').evaluateAll((options) =>
@@ -755,30 +760,29 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
       );
       expect(optionValues, 'velocidades').toEqual(['0.75', '1', '1.25']);
       await speed1.selectOption('0.75');
-      await page.locator('#listening-play-again').click();
+      await page.locator('#listening-review-play-LX1').click();
       await page.waitForTimeout(180);
-      const reviewAudio = page.locator('#placement-review audio');
-      await expect(reviewAudio).toHaveAttribute('src', /^blob:/);
+      await expect(reviewAudio1).toHaveAttribute('src', /^blob:/);
       expect(
-        await reviewAudio.evaluate((element) => (element as HTMLAudioElement).error?.code ?? null),
+        await reviewAudio1.evaluate((element) => (element as HTMLAudioElement).error?.code ?? null),
         'audio de review decodifica',
       ).toBeNull();
       expect(
-        await reviewAudio.evaluate((element) => (element as HTMLAudioElement).playbackRate),
+        await reviewAudio1.evaluate((element) => (element as HTMLAudioElement).playbackRate),
         'playbackRate 0.75',
       ).toBe(0.75);
-      // Sin límite: varios Play again en review no deshabilitan ni devuelven 409.
+      // Sin límite: varios Start again en review no deshabilitan ni devuelven 409.
       for (let click = 0; click < 2; click += 1) {
-        await page.locator('#listening-play-again').click();
+        await page.locator('#listening-review-start-again-LX1').click();
         await page.waitForTimeout(100);
       }
-      await expect(page.locator('#listening-play-again')).toBeEnabled();
+      await expect(page.locator('#listening-review-play-LX1')).toBeEnabled();
       await expect(page.locator('#listening-audio-error')).toHaveCount(0);
       await speed2.selectOption('1.25');
-      await page.locator('#listening-play-again-2').click();
+      await page.locator('#listening-review-play-LX3').click();
       await page.waitForTimeout(180);
       expect(
-        await reviewAudio.evaluate((element) => (element as HTMLAudioElement).playbackRate),
+        await reviewAudio2.evaluate((element) => (element as HTMLAudioElement).playbackRate),
         'playbackRate 1.25',
       ).toBe(1.25);
 
@@ -873,8 +877,8 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
       await expect(page.locator('#listening-transcript-2')).toBeVisible();
       expect(await page.locator('#placement-review fieldset[data-item-id] input[type="radio"]:checked').count()).toBe(6);
       expect(await page.locator('#placement-review fieldset[data-item-id] input[type="radio"]:disabled').count()).toBe(24);
-      await expect(page.locator('#listening-speed'), 'velocidad 0.75 persiste').toHaveValue('0.75');
-      await expect(page.locator('#listening-speed-2'), 'velocidad 1.25 persiste').toHaveValue('1.25');
+      await expect(page.locator('#listening-review-speed-LX1'), 'velocidad 0.75 persiste').toHaveValue('0.75');
+      await expect(page.locator('#listening-review-speed-LX3'), 'velocidad 1.25 persiste').toHaveValue('1.25');
       await expect(page.locator('#listening-transcript')).toContainText(transcriptText.trim().slice(0, 20));
 
       // ---------- Idempotencia: re-submit directo 409; observaciones/estimates/plan no se duplican ----------

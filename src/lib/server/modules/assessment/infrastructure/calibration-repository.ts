@@ -49,6 +49,18 @@ function asExternal(value: unknown): CalibrationExternalRecord {
 		...(record.summary !== undefined ? { summary: record.summary } : {}),
 		...(typeof record.externalCheckRubric === 'string'
 			? { externalCheckRubric: record.externalCheckRubric }
+			: {}),
+		// H-410 bis: recuentos/registro del check externo (nunca textos/consignas).
+		...(typeof record.skipped === 'number' ? { skipped: record.skipped } : {}),
+		...(Array.isArray(record.legacyTaskRef)
+			? {
+					legacyTaskRef: record.legacyTaskRef.filter(
+						(item): item is string => typeof item === 'string'
+					)
+				}
+			: {}),
+		...(record.anchorGenre === 'essay' || record.anchorGenre === 'email_letter'
+			? { anchorGenre: record.anchorGenre }
 			: {})
 	};
 }

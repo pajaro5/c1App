@@ -1466,7 +1466,8 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 	}
 
 	const FIRST_ENCOUNTER_ACTIVITY = 'first_encounter';
-	const FIRST_ENCOUNTER_PERSONAL_MAX = 280;
+	/** H-307: frase propia ≤300 (contrato §5.5/§5.5.1; la ruta valida `too_long`). */
+	const FIRST_ENCOUNTER_PERSONAL_MAX = 300;
 	const FIRST_ENCOUNTER_NOW_YOU_MAX = 500;
 
 	function parseFirstEncounterInput(input: FirstEncounterAttemptInput) {

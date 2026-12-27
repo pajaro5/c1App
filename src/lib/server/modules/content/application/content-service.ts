@@ -15,6 +15,11 @@ import type {
 	C07StructureRecord,
 	C1StructureSource,
 	ChallengeContentSource,
+	SentenceFeedbackDirectory,
+	SentenceFeedbackFakeProfile,
+	SentenceFeedbackPromptContent,
+	SentenceFeedbackRequestInput,
+	SentenceFeedbackSource,
 	CaptureChannel,
 	CaptureCardContentSource,
 	CaptureCardDirectory,
@@ -143,6 +148,12 @@ import {
 	type ChallengeRenderedPrompt,
 	type ChallengeRenderPromptInput
 } from '../domain/challenge';
+import { validateSpeakingOutput } from '../domain/speaking-feedback';
+import {
+	buildSentenceFeedbackRequest,
+	fakeSentenceFeedbackOutput,
+	validateSentenceFeedbackOutput
+} from '../domain/sentence-feedback';
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
 import {
 	validateBookValues,
@@ -169,6 +180,8 @@ export interface ContentServiceDeps {
 	c1Structures: C1StructureSource;
 	/** H-613: prompt `challenge-v1` para impugnación/panel Writing. */
 	challengeSource: ChallengeContentSource;
+	/** H-307: prompt/validador/fake de `sentence-feedback-v1` (YAML/MD). */
+	sentenceFeedbackSource: SentenceFeedbackSource;
 	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
 	evaluationSource: EvaluationContentSource;
 	/** H-304: prompt/schema de la ficha de captura generada (`capture-card-v1`). */
@@ -207,6 +220,8 @@ export interface ContentService {
 	evaluation: EvaluationDirectory;
 	/** H-305: C-07 (catálogo, detección de marcos en el pasaje y turno de reconocimiento). */
 	c07: C07Directory;
+	/** H-307: corrección de la frase propia (`sentence-feedback-v1`). */
+	sentenceFeedback: SentenceFeedbackDirectory;
 }
 
 export type {
@@ -373,6 +388,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		referenceSource,
 		c1Structures,
 		challengeSource,
+		sentenceFeedbackSource,
 		evaluationSource,
 		captureCardSource,
 		chunkProposer,
@@ -1732,6 +1748,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		},
 		validateChallengeOutput: (input: ChallengeOutputValidationInput) =>
 			validateChallengeOutputForWriting(input),
+		validateSpeakingOutput: (input) => validateSpeakingOutput(input),
 		validateWritingOutput: async (input) => {
 			const pack = await evaluationSource.calibrationPack();
 			return validateWritingOutputForFeedback({
@@ -1760,6 +1777,15 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}
 	};
 
-	return { releases, phave, encounters, notifications, reading, legal, captures, captureCards, c07, evaluation };
+	const sentenceFeedback: SentenceFeedbackDirectory = {
+		prompt: (): Promise<SentenceFeedbackPromptContent> => sentenceFeedbackSource.prompt(),
+		request: async (input: SentenceFeedbackRequestInput) =>
+			buildSentenceFeedbackRequest(input, await sentenceFeedbackSource.prompt()),
+		validateOutput: (input) => validateSentenceFeedbackOutput(input),
+		fakeOutput: (input: { chunk: string; sentence: string; profile?: SentenceFeedbackFakeProfile }) =>
+			fakeSentenceFeedbackOutput(input)
+	};
+
+	return { releases, phave, encounters, notifications, reading, legal, captures, captureCards, c07, evaluation, sentenceFeedback };
 
 }

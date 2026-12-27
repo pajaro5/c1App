@@ -43,7 +43,7 @@ export async function completeBlock1AndStage1(
   await ready(page);
 }
 
-async function expectBlock2Cta(
+export async function expectBlock2Cta(
   page: Page,
   expected: { label: string; href: string },
 ): Promise<void> {
@@ -54,7 +54,7 @@ async function expectBlock2Cta(
   await expect(cta).toHaveAttribute('href', expected.href);
 }
 
-async function startBlock2(page: Page): Promise<void> {
+export async function startBlock2(page: Page): Promise<void> {
   await expectBlock2Cta(page, { label: 'Start Block 2', href: '/app/placement/stage2' });
   await page.locator('#placement-block2-cta').click();
   await expect(page).toHaveURL(/\/app\/placement\/stage2$/);
@@ -63,7 +63,7 @@ async function startBlock2(page: Page): Promise<void> {
 }
 
 /** Responde la parte actual de Stage 2 desde el DOM (choice: 1.ª opción; open: texto). */
-async function answerStage2Part(page: Page): Promise<void> {
+export async function answerStage2Part(page: Page): Promise<void> {
   const part = Number(await page.locator('#placement-stage2').getAttribute('data-part'));
   const fieldsets = page.locator('#stage2-form fieldset[data-item-id]');
   const count = await fieldsets.count();
@@ -81,7 +81,7 @@ async function answerStage2Part(page: Page): Promise<void> {
   }
 }
 
-async function saveStage2(page: Page, expected: number | 'listening'): Promise<void> {
+export async function saveStage2(page: Page, expected: number | 'listening'): Promise<void> {
   await page.locator('#stage2-save').click();
   if (expected === 'listening') {
     await expect(page).toHaveURL(/\/app\/placement\/listening$/);
@@ -92,7 +92,7 @@ async function saveStage2(page: Page, expected: number | 'listening'): Promise<v
 }
 
 /** Responde todas las preguntas del extracto actual (radio `name="option"`). */
-async function answerListening(page: Page): Promise<void> {
+export async function answerListening(page: Page): Promise<void> {
   const questions = page.locator('#placement-listening fieldset[data-item-id]');
   const count = await questions.count();
   expect(count, 'preguntas del extracto').toBeGreaterThan(0);
@@ -107,7 +107,7 @@ async function answerListening(page: Page): Promise<void> {
   await page.waitForTimeout(120);
 }
 
-async function submitListening(page: Page, expected: 'LX3' | 'review'): Promise<void> {
+export async function submitListening(page: Page, expected: 'LX3' | 'review'): Promise<void> {
   const responsePromise = page.waitForResponse(
     (response) => response.url().includes('?/submit') && response.request().method() === 'POST',
   );

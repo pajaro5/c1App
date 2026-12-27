@@ -87,6 +87,38 @@ export async function clearUsageLedger(which: CalibrationDb): Promise<void> {
   });
 }
 
+export interface UsageLedgerRow {
+  id: string;
+  purpose: string;
+  status: string;
+  provider: string;
+  model: string;
+  promptVersion: string | null;
+  attempts: number;
+  learnerId: string | null;
+}
+
+/** Filas de `ai.usage_ledger` (H-410 bis: purpose external_reference). */
+export async function fetchUsageLedger(which: CalibrationDb): Promise<UsageLedgerRow[]> {
+  return withClient(which, async (client) => {
+    const { rows } = await client.query<UsageLedgerRow>(
+      `select id, purpose, status, provider, model, prompt_version as "promptVersion",
+              attempts, learner_id as "learnerId"
+         from ai.usage_ledger
+        order by at, id`,
+    );
+    return rows;
+  });
+}
+
+/** Borra solo las filas de ledger indicadas (preserva la linea base). */
+export async function deleteUsageLedger(which: CalibrationDb, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await withClient(which, async (client) => {
+    await client.query('delete from ai.usage_ledger where id = any($1::uuid[])', [ids]);
+  });
+}
+
 export interface CalibrationAuditRow {
   id: string;
   action: string;
