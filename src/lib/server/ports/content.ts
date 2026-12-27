@@ -1365,8 +1365,15 @@ export interface EvaluationExternalReference {
 
 export interface EvaluationRenderPromptInput {
 	kind: EvaluationKind;
-	genre?: EvaluationAnchorGenre;
+	/** Género real (essay/email_letter/report/review/…); solo external_reference admite no-essay/email. */
+	genre?: string;
 	taskRef: string;
+	/** H-410 bis · solo external_reference: consigna real de la muestra (sustituye a AT-E2). */
+	taskText?: string;
+	/** H-410 bis · solo external_reference: género real de la muestra. */
+	taskGenre?: string;
+	/** H-410 bis · activa el modo externo (taskText/taskGenre); interno no lo pasa. */
+	purpose?: 'external_reference';
 	/** Texto del estudiante ya minimizado/redactado por el gateway; no se loguea. */
 	learnerText: string;
 	mode?: 'monologue' | 'conversation';
@@ -1380,7 +1387,10 @@ export interface EvaluationRenderedPrompt {
 	anchorSetVersion: string;
 	outputSchemaVersion: string;
 	kind: EvaluationKind;
-	genre: EvaluationAnchorGenre;
+	/** Para external_reference es el `anchorGenre`; interno = género. */
+	genre: string;
+	anchorGenre: 'essay' | 'email_letter' | 'long_turn';
+	taskGenre: string;
 	taskRef: string;
 }
 

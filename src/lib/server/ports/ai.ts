@@ -80,8 +80,15 @@ export interface UsageRecorder {
 
 export interface WritingEvaluationInput {
 	text: string;
-	genre: 'essay' | 'email_letter';
+	/** Género real; interno/placement/H-411 siguen usando essay|email_letter. */
+	genre: string;
 	taskRef: string;
+	/**
+	 * H-410 bis · SOLO `purpose='external_reference'`: consigna real de la
+	 * muestra. El evaluador la pasa a `renderPrompt` (sustituye a AT-E2);
+	 * nunca se usa en calibration interna/placement/H-307/H-411.
+	 */
+	taskText?: string;
 	/** Si viene, se exige consentimiento `llm_transfer` (fail-closed) y se atribuye el uso. */
 	learnerId?: string | null;
 	purpose?: 'writing_eval' | 'calibration' | 'external_reference';
