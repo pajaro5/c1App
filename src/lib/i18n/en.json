@@ -749,6 +749,39 @@
       },
       "footer": "You can stop anytime and continue where you left off."
     },
+    "resultInitial": {
+      "title": "Your starting point",
+      "provisional": "Provisional · we will check your level again in week 3",
+      "goalTitle": "Your goal",
+      "goal": "Target {target}",
+      "goalWithDate": "Target {target} · exam on {date}",
+      "skillsTitle": "Your starting point by skill",
+      "planTitle": "Your next 2 weeks",
+      "weekLabel": "Week {week}",
+      "focusLabel": "Focus",
+      "partLabel": "Exam part",
+      "pendingNote": "Some feedback is still being checked.",
+      "aiLabel": "AI evaluation · not an official score",
+      "lowConfidence": "Low confidence",
+      "continue": "Go to Today",
+      "back": "Back to placement",
+      "skills": {
+        "use_of_english": "Use of English",
+        "reading": "Reading",
+        "listening": "Listening",
+        "writing": "Writing",
+        "speaking": "Speaking"
+      },
+      "notes": {
+        "writingPending": "Writing feedback is still being checked.",
+        "speakingPending": "Speaking feedback is still being checked.",
+        "writingNotAuthorized": "AI evaluation is off. Turn on AI feedback in Account to get your Writing estimate.",
+        "speakingNotAuthorized": "AI evaluation is off. Turn on AI feedback in Account to get your Speaking estimate.",
+        "speakingNoMic": "Speaking uses only your self-assessment with a wide range.",
+        "notAvailable": "Not available yet.",
+        "pendingGeneral": "Some feedback is still being checked."
+      }
+    },
     "result": {
       "title": "Your starting point",
       "topbar": "Block 1 · Your starting point",
