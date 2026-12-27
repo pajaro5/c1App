@@ -294,6 +294,192 @@ export function createCalibrationService(deps: CalibrationServiceDeps): Calibrat
 		return { run: false };
 	}
 
+	/**
+	 * H-410 bis · validación pura (sin LLM/BD) de `externalDir` ANTES de las 24
+	 * anclas internas: fail-fast si report/manifest/combo/campos/bands/genre/
+	 * taskText son inválidos o si no queda ninguna muestra evaluable. Devuelve
+	 * el plan de muestras externas (sin textos en logs/registro).
+	 */
+	type PreparedManifestSample = {
+		text: string;
+		bands: number[];
+		genre: string;
+		taskRef: string;
+		taskText?: string;
+	};
+	type PreparedExternal =
+		| { kind: 'none' }
+		| { kind: 'report'; record: CalibrationExternalRecord }
+		| {
+				kind: 'manifest';
+				samples: PreparedManifestSample[];
+				skipped: number;
+				legacyTaskRefs: string[];
+				anchorFallback: 'essay' | null;
+		  };
+
+	const CANONICAL_GENRES = ['essay', 'email_letter', 'report', 'review', 'proposal'] as const;
+
+	async function prepareExternalReference(input: {
+		externalDir: string | null | undefined;
+		writing: EvaluationGenrePack;
+		combo: CalibrationCombo;
+	}): Promise<PreparedExternal> {
+		const { externalDir, writing, combo } = input;
+		if (!externalDir) return { kind: 'none' };
+		const dir = resolve(externalDir);
+		const report = await readJsonFile(join(dir, 'report.json'));
+		if (report !== null) {
+			if (!isRecord(report) || !Array.isArray(report.samples)) {
+				throw new CalibrationError('external_invalid', 'report.json inválido');
+			}
+			assertComboMatches(report, combo, writing);
+			const pairs: CalibrationPair[] = [];
+			for (const sample of report.samples) {
+				if (!isRecord(sample)) continue;
+				const predicted = bandArray(sample.predicted, WRITING_CRITERIA.length);
+				const reference = bandArray(sample.reference, WRITING_CRITERIA.length);
+				if (!predicted || !reference) {
+					throw new CalibrationError('external_invalid', 'bandas de muestra inválidas');
+				}
+				WRITING_CRITERIA.forEach((criterion, index) => {
+					pairs.push({ criterion, expected: reference[index], actual: predicted[index] });
+				});
+			}
+			if (pairs.length === 0) {
+				throw new CalibrationError('external_invalid', 'report.json sin muestras');
+			}
+			const summary = summarizeExternalPairs(pairs, WRITING_CRITERIA);
+			const record: CalibrationExternalRecord = {
+				present: true,
+				current: true,
+				currentPassing: summary.passed,
+				referenceRubric: writing.rubricVersion,
+				note: 'local external reference report (Cambridge texts not in repo)',
+				source: 'local-dir',
+				model: combo.model,
+				summary,
+				skipped: 0,
+				legacyTaskRef: null,
+				anchorGenre: null
+			};
+			return { kind: 'report', record };
+		}
+		const manifest = await readJsonFile(join(dir, 'manifest.json'));
+		if (manifest === null) {
+			throw new CalibrationError(
+				'external_invalid',
+				'externalDir debe contener report.json o manifest.json'
+			);
+		}
+		if (!isRecord(manifest) || !Array.isArray(manifest.samples)) {
+			throw new CalibrationError('external_invalid', 'manifest.json inválido');
+		}
+		assertComboMatches(manifest, combo, writing);
+		const samples: PreparedManifestSample[] = [];
+		let skipped = 0;
+		const legacyTaskRefs: string[] = [];
+		let anchorFallback: 'essay' | null = null;
+		for (const sample of manifest.samples) {
+			if (!isRecord(sample)) continue;
+			if (typeof sample.genre !== 'string' || sample.genre.trim().length === 0) {
+				throw new CalibrationError('external_invalid', 'muestra externa sin genre');
+			}
+			const rawGenre = sample.genre.trim().toLowerCase().replace(/\s+/g, '_');
+			const genre = rawGenre === 'email/letter' ? 'email_letter' : rawGenre;
+			if (!(CANONICAL_GENRES as readonly string[]).includes(genre)) {
+				throw new CalibrationError('external_invalid', 'muestra externa con genre inválido');
+			}
+			if (sample.taskText !== undefined && sample.taskText !== null && typeof sample.taskText !== 'string') {
+				throw new CalibrationError('external_invalid', 'muestra externa con taskText inválido');
+			}
+			const taskText = typeof sample.taskText === 'string' ? sample.taskText.trim() : '';
+			if (taskText.length > 2000) {
+				throw new CalibrationError('external_invalid', 'muestra externa con taskText > 2000');
+			}
+			if (sample.taskRef !== undefined && sample.taskRef !== null && typeof sample.taskRef !== 'string') {
+				throw new CalibrationError('external_invalid', 'muestra externa con taskRef inválido');
+			}
+			const explicitTaskRef =
+				typeof sample.taskRef === 'string' && sample.taskRef.trim().length > 0
+					? sample.taskRef.trim()
+					: null;
+			const text = typeof sample.text === 'string' ? sample.text : '';
+			const bands = bandArray(sample.bands, WRITING_CRITERIA.length);
+			if (!text || !bands) {
+				throw new CalibrationError('external_invalid', 'muestra externa sin text/bands');
+			}
+			if (taskText.length > 0) {
+				samples.push({
+					text,
+					bands,
+					genre,
+					taskRef: explicitTaskRef ?? 'external',
+					taskText
+				});
+				if (genre === 'report' || genre === 'review' || genre === 'proposal') {
+					anchorFallback = 'essay';
+				}
+			} else if (explicitTaskRef && (genre === 'essay' || genre === 'email_letter')) {
+				samples.push({ text, bands, genre, taskRef: explicitTaskRef });
+				legacyTaskRefs.push(explicitTaskRef);
+			} else {
+				// Sin consigna (6 handbook) o report/review/proposal sin taskText: skip.
+				skipped += 1;
+			}
+		}
+		if (samples.length === 0) {
+			throw new CalibrationError('external_invalid', 'manifest.json sin muestras evaluables');
+		}
+		return { kind: 'manifest', samples, skipped, legacyTaskRefs, anchorFallback };
+	}
+
+	/** Evalúa SOLO las muestras externas ya validadas (después de §6.1). */
+	async function evaluatePreparedManifest(
+		prepared: Extract<PreparedExternal, { kind: 'manifest' }>,
+		writing: EvaluationGenrePack,
+		combo: CalibrationCombo
+	): Promise<CalibrationExternalRecord> {
+		const pairs: CalibrationPair[] = [];
+		for (const sample of prepared.samples) {
+			const result = await evaluator.evaluateWriting({
+				text: sample.text,
+				genre: sample.genre,
+				taskRef: sample.taskRef,
+				...(sample.taskText !== undefined ? { taskText: sample.taskText } : {}),
+				purpose: 'external_reference',
+				calibration: { expectedBands: arrayToBands(sample.bands) }
+			});
+			if (result.status !== 'ok') {
+				throw new CalibrationError(
+					'llm_failed',
+					result.status === 'error' ? `evaluador: ${result.code}` : 'evaluador: not_authorized'
+				);
+			}
+			pairs.push(...pairsFromBands(arrayToBands(sample.bands), result.bands));
+		}
+		const summary = summarizeExternalPairs(pairs, WRITING_CRITERIA);
+		const noteParts = ['local external reference run (Cambridge texts not stored)'];
+		if (prepared.skipped > 0) noteParts.push(`skipped ${prepared.skipped} without taskText`);
+		if (prepared.legacyTaskRefs.length > 0) {
+			noteParts.push(`legacy taskRef used: ${prepared.legacyTaskRefs.join(', ')}`);
+		}
+		if (prepared.anchorFallback === 'essay') noteParts.push('essay prompt anchors fallback');
+		return {
+			present: true,
+			current: true,
+			currentPassing: prepared.skipped === 0 && summary.passed,
+			referenceRubric: writing.rubricVersion,
+			note: noteParts.join('; '),
+			source: 'local-dir',
+			model: combo.model,
+			summary,
+			skipped: prepared.skipped,
+			legacyTaskRef: prepared.legacyTaskRefs.length > 0 ? prepared.legacyTaskRefs : null,
+			anchorGenre: prepared.anchorFallback
+		};
+	}
+
 	async function resolveExternalReference(input: {
 		externalDir: string | null | undefined;
 		packExternal: EvaluationExternalReference;
@@ -337,7 +523,10 @@ export function createCalibrationService(deps: CalibrationServiceDeps): Calibrat
 					note: 'local external reference report (Cambridge texts not in repo)',
 					source: 'local-dir',
 					model: combo.model,
-					summary
+					summary,
+					skipped: 0,
+					legacyTaskRef: null,
+					anchorGenre: null
 				};
 			}
 			const manifest = await readJsonFile(join(dir, 'manifest.json'));
@@ -351,13 +540,58 @@ export function createCalibrationService(deps: CalibrationServiceDeps): Calibrat
 				throw new CalibrationError('external_invalid', 'manifest.json inválido');
 			}
 			assertComboMatches(manifest, combo, writing);
+			// H-410 bis · consigna y género reales por muestra:
+			// - `taskText` trim 1–2000; vacío/espacios = ausente; >2000 → external_invalid.
+			// - `genre` real canónico (essay|email_letter|report|review|proposal;
+			//   alias email/letter→email_letter); ausente/desconocido/long_turn → invalid.
+			// - sin `taskText`: legacy SOLO con taskRef explícito + essay/email_letter;
+			//   report/review/proposal sin consigna o sin taskRef → skip (sin AT-E2).
 			const pairs: CalibrationPair[] = [];
+			let skipped = 0;
+			const legacyTaskRefs: string[] = [];
+			let anchorFallback: 'essay' | 'email_letter' | null = null;
 			for (const sample of manifest.samples) {
 				if (!isRecord(sample)) continue;
+				if (typeof sample.genre !== 'string' || sample.genre.trim().length === 0) {
+					throw new CalibrationError('external_invalid', 'muestra externa sin genre');
+				}
+				const rawGenre = sample.genre.trim().toLowerCase().replace(/\s+/g, '_');
+				const genre = rawGenre === 'email/letter' ? 'email_letter' : rawGenre;
+				if (!['essay', 'email_letter', 'report', 'review', 'proposal'].includes(genre)) {
+					throw new CalibrationError('external_invalid', 'muestra externa con genre inválido');
+				}
+				if (sample.taskText !== undefined && sample.taskText !== null && typeof sample.taskText !== 'string') {
+					throw new CalibrationError('external_invalid', 'muestra externa con taskText inválido');
+				}
+				const taskText = typeof sample.taskText === 'string' ? sample.taskText.trim() : '';
+				if (taskText.length > 2000) {
+					throw new CalibrationError('external_invalid', 'muestra externa con taskText > 2000');
+				}
+				const explicitTaskRef =
+					typeof sample.taskRef === 'string' && sample.taskRef.trim().length > 0
+						? sample.taskRef.trim()
+						: null;
+				let taskRef: string;
+				let promptTaskText: string | undefined;
+				if (taskText.length > 0) {
+					taskRef = explicitTaskRef ?? 'external';
+					promptTaskText = taskText;
+					if (genre === 'report' || genre === 'review' || genre === 'proposal') {
+						anchorFallback = 'essay';
+					}
+				} else if (explicitTaskRef && (genre === 'essay' || genre === 'email_letter')) {
+					// Compatibilidad H-410: sin taskText, taskRef explícito de content.
+					taskRef = explicitTaskRef;
+					promptTaskText = undefined;
+					legacyTaskRefs.push(explicitTaskRef);
+				} else {
+					// Sin consigna (p. ej. 6 del handbook) o report/review/proposal sin
+					// taskText: se omite; nunca fallback a AT-E2 ni llamada al LLM.
+					skipped += 1;
+					continue;
+				}
 				const text = typeof sample.text === 'string' ? sample.text : '';
 				const bands = bandArray(sample.bands, WRITING_CRITERIA.length);
-				const genre = sample.genre === 'email_letter' ? 'email_letter' : 'essay';
-				const taskRef = typeof sample.taskRef === 'string' ? sample.taskRef : 'AT-E2';
 				if (!text || !bands) {
 					throw new CalibrationError('external_invalid', 'muestra externa sin text/bands');
 				}
@@ -365,6 +599,7 @@ export function createCalibrationService(deps: CalibrationServiceDeps): Calibrat
 					text,
 					genre,
 					taskRef,
+					...(promptTaskText !== undefined ? { taskText: promptTaskText } : {}),
 					purpose: 'external_reference',
 					calibration: { expectedBands: arrayToBands(bands) }
 				});
@@ -377,18 +612,26 @@ export function createCalibrationService(deps: CalibrationServiceDeps): Calibrat
 				pairs.push(...pairsFromBands(arrayToBands(bands), result.bands));
 			}
 			if (pairs.length === 0) {
-				throw new CalibrationError('external_invalid', 'manifest.json sin muestras');
+				throw new CalibrationError('external_invalid', 'manifest.json sin muestras evaluables');
 			}
 			const summary = summarizeExternalPairs(pairs, WRITING_CRITERIA);
+			const noteParts = ['local external reference run (Cambridge texts not stored)'];
+			if (skipped > 0) noteParts.push(`skipped ${skipped} without taskText`);
+			if (legacyTaskRefs.length > 0) noteParts.push(`legacy taskRef used: ${legacyTaskRefs.join(', ')}`);
+			if (anchorFallback === 'essay') noteParts.push('essay prompt anchors fallback');
 			return {
 				present: true,
 				current: true,
-				currentPassing: summary.passed,
+				// Check incompleto si se omitió alguna muestra; solo pasa con skipped=0.
+				currentPassing: skipped === 0 && summary.passed,
 				referenceRubric: writing.rubricVersion,
-				note: 'local external reference run (Cambridge texts not stored)',
+				note: noteParts.join('; '),
 				source: 'local-dir',
 				model: combo.model,
-				summary
+				summary,
+				skipped,
+				legacyTaskRef: legacyTaskRefs.length > 0 ? legacyTaskRefs : null,
+				anchorGenre: anchorFallback
 			};
 		}
 		const base = input.packExternal;
@@ -422,6 +665,14 @@ export function createCalibrationService(deps: CalibrationServiceDeps): Calibrat
 			anchorSetVersion: writing.anchorSetVersion,
 			model: deps.model
 		};
+		// H-410 bis · fail-fast: validar externalDir ANTES de §6.1 (sin LLM, sin
+		// ledger, sin calibration_runs ni escrituras). Un externalDir inválido
+		// aborta aunque las anclas internas pudieran evaluarse.
+		const preparedExternal = await prepareExternalReference({
+			externalDir: input.externalDir,
+			writing,
+			combo
+		});
 		const latest = await repository.latest();
 		const trigger = triggerFor({
 			latest,
@@ -471,12 +722,17 @@ export function createCalibrationService(deps: CalibrationServiceDeps): Calibrat
 				note: null
 			};
 		}
-		const externalReference = await resolveExternalReference({
-			externalDir: input.externalDir,
-			packExternal,
-			writing,
-			combo
-		});
+		const externalReference =
+			preparedExternal.kind === 'report'
+				? preparedExternal.record
+				: preparedExternal.kind === 'manifest'
+					? await evaluatePreparedManifest(preparedExternal, writing, combo)
+					: await resolveExternalReference({
+							externalDir: null,
+							packExternal,
+							writing,
+							combo
+						});
 
 		const run = await repository.insert({
 			id: ids.next(),

@@ -23,6 +23,7 @@ import {
 	PlanningRuleError,
 	type PlacementResultView
 } from '$lib/server/planning';
+import { getInitialPlacementResult } from '$lib/server/placement-result';
 
 function denyPage(decision: DenialDecision): never {
 	throw error(
@@ -40,6 +41,10 @@ async function requireLearner(event: Parameters<PageServerLoad>[0]): Promise<Act
 
 export const load: PageServerLoad = async (event) => {
 	const actor = await requireLearner(event);
+	// H-404: misma ruta; bloque 3 completed → punto de partida inicial. Si solo
+	// bloque 1, se mantiene la vista H-108 (`mode='block1'`) sin cambios.
+	const initial = await getInitialPlacementResult(actor);
+	if (initial) return initial;
 	let view: PlacementResultView | null;
 	try {
 		view = await getPlanning().getPlacementResultView(actor);
@@ -56,5 +61,5 @@ export const load: PageServerLoad = async (event) => {
 		throw caught;
 	}
 	if (!view) throw redirect(303, '/app');
-	return view;
+	return { ...view, mode: 'block1' as const };
 };

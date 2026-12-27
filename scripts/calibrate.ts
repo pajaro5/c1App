@@ -112,7 +112,11 @@ function summarizeRun(result: RunCalibrationResult): Record<string, unknown> {
 			current: run.externalReference.current,
 			currentPassing: run.externalReference.currentPassing,
 			referenceRubric: run.externalReference.referenceRubric,
-			note: run.externalReference.note
+			note: run.externalReference.note,
+			// H-410 bis: recuentos/registro (sin textos ni consignas).
+			skipped: run.externalReference.skipped ?? 0,
+			legacyTaskRef: run.externalReference.legacyTaskRef ?? null,
+			anchorGenre: run.externalReference.anchorGenre ?? null
 		},
 		total: {
 			within1Pct: run.metrics.total.within1Pct,

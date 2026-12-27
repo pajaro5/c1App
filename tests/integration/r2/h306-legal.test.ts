@@ -29,7 +29,7 @@ import {
  *   borrador; documento desconocido → null.
  * - `getCurrentConsentVersions()`: versiones vigentes (aviso desde content,
  *   `llm-transfer-v1`); constantes compartidas.
- * - `pnpm content:validate`: **83 archivos** (20 + 4 legales + 3 C-07 + 50 H-410 + 2 H-304 + 1 H-411), exit 0.
+ * - `pnpm content:validate`: **84 archivos** (20 + 4 legales + 3 C-07 + 50 H-410 + 2 H-304 + 1 H-411), exit 0.
  * - v1 (registro histórico) sigue servible en `/legal/privacy-notice-v1[.es]`.
  *
  * No se copian textos legales completos a este test ni a mensajes: se comprueba
@@ -145,7 +145,7 @@ describe('H-306 · textos legales versionados y versiones vigentes (content)', (
     expect(LLM_TRANSFER_DOCUMENT_VERSION).toBe('llm-transfer-v1');
   });
 
-  test('content:validate valida 83 archivos (20 + v1 registro y v2 vigente, EN y ES + 3 C-07 + 50 H-410 + 2 H-304 + 1 H-411 + 1 H-502 + 2 H-503)', () => {
+  test('content:validate valida 84 archivos (20 + v1 registro y v2 vigente, EN y ES + 3 C-07 + 50 H-410 + 2 H-304 + 1 H-411 + 1 H-502 + 1 H-307)', () => {
     const result = spawnSync(
       process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
       ['content:validate'],
@@ -158,7 +158,7 @@ describe('H-306 · textos legales versionados y versiones vigentes (content)', (
     );
     expect(result.status, `content:validate falló: ${result.stderr || result.stdout}`).toBe(0);
     expect(`${result.stdout}\n${result.stderr}`, 'conteo de archivos validados').toMatch(
-      /83 archivo\(s\)/,
+      /84 archivo\(s\)/,
     );
   });
 });

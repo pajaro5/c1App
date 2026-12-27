@@ -73,6 +73,35 @@ export function loadWritingCalibrationAnchors(): Anchor[] {
   return result;
 }
 
+/** Lee en runtime las 4 anclas set:prompt de un genero Writing. */
+export function loadWritingPromptAnchors(genre: 'essay' | 'email_letter'): Array<{ id: string; text: string }> {
+  const result: Array<{ id: string; text: string }> = [];
+  const dir = path.join(REPO_ROOT, 'content', 'anchors', 'writing', genre);
+  if (!fs.existsSync(dir)) return result;
+  for (const file of fs.readdirSync(dir)) {
+    if (!file.endsWith('.yaml') || file.startsWith('_')) continue;
+    const raw = yaml.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as {
+      id?: unknown;
+      set?: unknown;
+      text?: unknown;
+    };
+    if (raw.set !== 'prompt' || typeof raw.id !== 'string' || typeof raw.text !== 'string') continue;
+    result.push({ id: raw.id, text: raw.text });
+  }
+  return result;
+}
+
+/** Lee en runtime la consigna de una tarea Writing de C-04. */
+export function loadWritingTaskInstruction(taskRef: string): string | null {
+  const file = path.join(REPO_ROOT, 'content', 'anchors', 'writing', 'tasks.yaml');
+  if (!fs.existsSync(file)) return null;
+  const raw = yaml.parse(fs.readFileSync(file, 'utf8')) as {
+    tasks?: Array<{ id?: unknown; instructions?: unknown }>;
+  };
+  const task = raw.tasks?.find((item) => item.id === taskRef);
+  return typeof task?.instructions === 'string' ? task.instructions : null;
+}
+
 function clampBand(value: number): number {
   return Math.max(0, Math.min(5, Math.round(value)));
 }
@@ -316,6 +345,13 @@ export function makeExternalDir(options: ExternalReportOptions): string {
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'h410-external-'));
   fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(report), 'utf8');
+  return dir;
+}
+
+/** Carpeta temporal con un manifest.json sintetico (H-410 bis; nunca textos Cambridge). */
+export function makeExternalManifestDir(manifest: Record<string, unknown>): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'h410bis-manifest-'));
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
   return dir;
 }
 

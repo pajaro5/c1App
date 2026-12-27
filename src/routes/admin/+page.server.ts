@@ -14,6 +14,7 @@ import {
 } from '$lib/server/auth/identity';
 import { performSignOut } from '$lib/server/auth/signout';
 import { getContent } from '$lib/server/content';
+import { listReportedSentenceFeedback } from '$lib/server/sentence-feedback';
 import { CalibrationError, getCalibration } from '$lib/server/calibration';
 import { getAiBudgetOverview } from '$lib/server/ai';
 import {
@@ -84,12 +85,22 @@ function iso(date: Date): string {
 export const load: PageServerLoad = async (event) => {
 	const actor = await requireAdmin(event, 'admin.console.access');
 	const identity = getIdentity();
-	const [invitations, accounts, reportedCards, calibration, aiUsage, voiceOverview, voicePending] =
-		await Promise.all([
+	const [
+		invitations,
+		accounts,
+		reportedCards,
+		reportedSentenceFeedback,
+		calibration,
+		aiUsage,
+		voiceOverview,
+		voicePending
+	] = await Promise.all([
 		identity.listInvitations(actor),
 		identity.listAccounts(actor),
 		// H-207 bis · solo resúmenes seguros (sin nowYou/acceptedLemmas/respuestas).
 		getContent().encounters.listReportedSummaries(),
+		// H-307 · correcciones de frase reportadas (sin frase/email/PII).
+		listReportedSentenceFeedback().catch(() => []),
 		// H-410 · métricas/estado de la puerta de calibración (sin textos ni claves).
 		getCalibration()
 			.getAdminCalibration()
@@ -135,6 +146,15 @@ export const load: PageServerLoad = async (event) => {
 			dlq: item.status === 'pending' && item.retryCount >= SPEECH_MAX_ASSESS_ATTEMPTS
 		})),
 		voiceSaved: event.url.searchParams.get('voice') === '1',
+		// H-307 · lista de correcciones reportadas (admin; sin frase/PII).
+		sentenceFeedbackReports: reportedSentenceFeedback.map((item) => ({
+			attemptId: item.attemptId,
+			senseId: item.senseId,
+			verdict: item.verdict,
+			explanation: item.explanation,
+			example: item.example,
+			reportedAt: item.reportedAt instanceof Date ? item.reportedAt.toISOString() : item.reportedAt
+		})),
 		// H-207 bis · lista de fichas reportadas para la consola admin.
 		reportedCards: reportedCards.map((card) => ({
 			cardId: card.cardId,
