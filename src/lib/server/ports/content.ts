@@ -32,6 +32,7 @@ import type {
 import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
 import type { FrameFunction, StructureGroup } from '../modules/content/domain/c07';
+import type { WritingPlanGenre } from '../modules/content/domain/writing-plan';
 import type {
 	ChallengeAnchor,
 	ChallengeCriterion,
@@ -71,6 +72,13 @@ import type {
 } from '../modules/content/domain/capture-card';
 
 export type {
+	WritingPlanDirectory,
+	WritingPlanGenre,
+	WritingPlanParagraph,
+	WritingPlanRegister,
+	WritingPlanTemplate
+} from '../modules/content/domain/writing-plan';
+export type {
 	ChallengeAnchor,
 	ChallengeCriterion,
 	ChallengeMode,
@@ -79,8 +87,7 @@ export type {
 	ChallengePromptContent,
 	ChallengeRenderedPrompt,
 	ChallengeRenderPromptInput
-} from '../modules/content/domain/challenge';
-export type {
+} from '../modules/content/domain/challenge';export type {
 	SpeakingOutputDropped,
 	SpeakingOutputData,
 	SpeakingOutputValidation,
@@ -97,7 +104,6 @@ export type {
 	SentenceFeedbackValidationReason,
 	SentenceFeedbackValidationResult
 } from '../modules/content/domain/sentence-feedback';
-
 export type {
 	LowConfidenceSource,
 	WritingDroppedReport,
@@ -1168,6 +1174,11 @@ export interface C1StructureSource {
 	list(): Promise<C1StructureDefinition[]>;
 }
 
+/** H-502: fuente de géneros/plantillas de Writing (`content/writing/genres.yaml`). */
+export interface WritingPlanSource {
+	genres(): Promise<WritingPlanGenre[]>;
+}
+
 /** H-307: fuente del prompt `sentence-feedback-v1` (content/prompts). */
 export interface SentenceFeedbackSource {
 	prompt(): Promise<SentenceFeedbackPromptContent>;
@@ -1192,8 +1203,7 @@ export interface SentenceFeedbackDirectory {
 		chunk: string;
 		sentence: string;
 		profile?: SentenceFeedbackFakeProfile;
-	}): unknown;
-}
+	}): unknown;}
 
 /** API C-07 de content para la app (auth/planning/activities). */
 export interface C07Directory {

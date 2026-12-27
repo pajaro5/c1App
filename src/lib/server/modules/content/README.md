@@ -560,9 +560,7 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 81 archivos con C-08, C-07, H-410, H-304, H-411 y H-613; en H-208 eran 18/27),
-  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy 81 archivos con C-08, C-07, H-410, H-304, H-411 y H-307; en H-208 eran 18/27),
-  C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
+  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy **83** archivos con C-08, C-07, H-410, H-304, H-411, H-502, H-307 y H-613; en H-208 eran 18/27),  C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
   preferencias ("Remind me", iOS, silencio) va en i18n.
@@ -898,10 +896,7 @@ estructuras por `group`/`seedOrder`; orden combinado **marcos → estructuras**.
   - La release suma `frame_details`, `grammar_structures` y
     `grammar_patterns` al `summary` (`lexical_items`/`lexical_senses` incluyen
     los marcos).
-- **`content:validate` = 27 archivos en H-305 (hoy 81 con H-410, H-304, H-411 y H-613)**: añade `functions/frames.yaml`,
-- **`content:validate` = 27 archivos en H-305 (hoy 81 con H-410, H-304, H-411 y H-307)**: añade `functions/frames.yaml`,
-  `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
-  es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
+- **`content:validate` = 27 archivos en H-305 (hoy **83** con H-410, H-304, H-411, H-502, H-307 y H-613)**: añade `functions/frames.yaml`,  `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real  es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
   patrones 0.1.0), 40 marcos = 10 funciones × 4 con **2 de ola 1 + 2 de ola 2**
   por función y `seed_order` de funciones aprobado, `use` obligatorio no vacío
   (RN-95; error con id del marco: `use is required (RN-95)`), `register`
@@ -1213,9 +1208,7 @@ se lee en runtime. `evaluacion.md` §10 (`content.anchors`) queda **diferido**
 Result de Writing; qa el e2e. **No se cambia el prompt `writing-eval-v1`, ni
 `eval-output-v1`, ni `writing-v2`, ni las anclas**: no hay recalibración. H-411
 añade **1 archivo** a `content:validate`: `content/schemas/writing-feedback-v1.json`
-→ **80 archivos** en H-411 (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411); **81** con H-613 (+ prompt `challenge-v1`).
-→ **80 archivos** en H-411 (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411); **81** con H-307 (+ prompt `sentence-feedback-v1`).
-
+→ **80 archivos** en H-411 (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411); **83** con H-502 (`writing/genres.yaml`), H-307 (`prompts/sentence-feedback-v1.md`) y H-613 (`prompts/challenge-v1.md`).
 - **`getContent().evaluation.validateWritingOutput({output, text})`** →
   `{ok:true, output, bands, partial, dropped:{quotes, improvements, strength}}
   | {ok:false, reasons}`. `ok:false` **solo** por schema/criterios (4 criterios
@@ -1389,7 +1382,7 @@ el **C-02 validado existente**, sin archivos nuevos y con **`content:validate` =
 - `content:validate` **80**; no se añaden archivos content ni casos; no se tocan C-04/rúbrica/anclas/prompt; sin ítems/claves/PII.
 ## H-307 · Corrección de la frase propia: `sentence-feedback-v1` (`primer-encuentro.md` §5.5 / §5.5.1)
 
-**Sin ítems/claves/PII; `content:validate` = 81** (+1 prompt; sin schema JSON nuevo;
+**Sin ítems/claves/PII; `content:validate` = 83** (+1 prompt H-307 + H-502 + H-613; sin schema JSON nuevo;
 H-410/H-411/FSRS/dominio/bandas/plan intactos).
 
 - **Prompt** `content/prompts/sentence-feedback-v1.md`: placeholders exactos
@@ -1446,3 +1439,13 @@ H-410/H-411/FSRS/dominio/bandas/plan intactos).
   `validateOutput` sync para el callback de `completeJson`; ledger
   `prompt_version=promptVersion`; `purpose='sentence_feedback'`. `content:validate`
   81; tests de content actualizados 80→81. Sin ítems/claves/PII.
+## H-502 · Planificar antes de escribir: géneros/plantillas (`lectura-escritura.md` §4.1/§4.1.1)
+
+**Sin archivos content nuevos; `content/writing/genres.yaml` ya existía y se valida (+1 → `content:validate` = 81; con H-307 y H-613 = **83**); sin tocar C-02/C-04/C-07/rúbrica/anclas/`writing-eval-v1`; sin 20 casos; sin LLM.**
+
+- **`genres.yaml`** (v0.1.0 draft; 5 géneros `essay/email_letter/proposal/report/review`): cada género con `part`, `register`, `reader`, `purpose`, `conventions`, `templates[{id,label,paragraphs:[{function,guide}]}]` y `useful_functions`; `email_letter` tiene 2 plantillas (`letter-formal`, `letter-informal`). El validador exige 5 géneros, register válido, plantillas/párrafos con `function`+`guide`, email con `-formal` y `-informal`, ids únicos y sin campos desconocidos/claves/feedback/PII; no se modifica el dato.
+- **API** `getContent().writingPlan.genres()` (async; `src/lib/server/modules/content/domain/writing-plan.ts` + `infrastructure/writing-plan-content.ts`; sin BD/LLM/red) → array de 5 `{genre, part, register, templates:[{id,label,paragraphs:[{function,guide}]}]}`. **Sin campo `register` por plantilla**: el registro efectivo lo deriva auth (`-informal`→`['informal']`, `-formal`→`['formal']`, si no `genre.register`); **no expone chunks ni C1**; `writingPlan` no tiene más métodos.
+- **Chunks (auth/planning, no content)**: “chunks” = **marcos funcionales C-07 (FunctionFrame)**, no PHaVE/acepciones. Repertorio del alumno (`learner_items` de marcos en `recognized`/`produced_cued`); compatibilidad por `frame.use` **efectivo** (`essay→essay`, `email_letter→email_letter`, `review→review`, **`report`/`proposal`→`report_proposal`**, `speaking` ignorado) + `frame.register` ∩ `genre.register`; máx. 6; orden `wave`/`seed_order`/función/id; **auth/planning**; no hay campo chunk↔género en content. Datos actuales: `frame.use` real solo tiene `report_proposal` (no `report`/`proposal`); mapping confirmado por product, C-07 intacto. Frames compatibles por register: essay 30, email_letter 9, review 14, report/proposal con `report_proposal` (conteo en test).
+- **C1 (auth/selector)**: `getContent().c07.catalog()` ya expone las **19** `GrammarStructure` (incl. cohesión) con `register` y `seedOrder`; elegibles = `structure.register` ∩ registro efectivo de la plantilla; email informal → **7**, ninguna inversión (`GS.INV.NOT_ONLY` formal/neutral; `GS.INV.NEG_ADV`/`GS.COND.INVERTED` formal); email formal → **13** (inversión sí); essay formal/neutral → **19**. `c1=null` solo si la lista es vacía. Sin helper nuevo de C1; C-07 sin cambios.
+- **Tests** `tests/integration/content/h502-writing-plan.test.ts` (4): `content:validate` 83; 5 géneros/plantillas/párrafos `function`+`guide`/register/email 2 plantillas/API `writingPlan.genres()`; 7 negativos con fixtures temporales (género faltante/desconocido, register inválido, párrafo sin guide, plantilla duplicada, campo desconocido, email sin informal); datos C-07: 40 marcos, tokens `use`, mapping `report_proposal`, conteos de encaje por género, 19 estructuras, register informal/formal/essay y `seedOrder`. Sin BD/LLM; sin ítems/claves/PII ni textos de alumnos; C-07 leído de su YAML (c1_test no trae el catálogo importado en este test).
+- **Pendiente/auth:** `writingPlan.genres()` + `c07.catalog()`; registro efectivo; filtro de chunks (mapping `report_proposal`); C1 por register; guardar plan/skip/`skip_streak=3` son auth/UI (no content). Sin outbox/tabla en content. Sin ítems/claves/PII.

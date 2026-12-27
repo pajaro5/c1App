@@ -14,13 +14,14 @@ import type {
 	C07StructureCatalogEntry,
 	C07StructureRecord,
 	C1StructureSource,
-	ChallengeContentSource,
-	SentenceFeedbackDirectory,
+	WritingPlanDirectory,
+	WritingPlanGenre,
+	WritingPlanSource,
+	ChallengeContentSource,	SentenceFeedbackDirectory,
 	SentenceFeedbackFakeProfile,
 	SentenceFeedbackPromptContent,
 	SentenceFeedbackRequestInput,
-	SentenceFeedbackSource,
-	CaptureChannel,
+	SentenceFeedbackSource,	CaptureChannel,
 	CaptureCardContentSource,
 	CaptureCardDirectory,
 	CaptureCardView,
@@ -178,11 +179,11 @@ export interface ContentServiceDeps {
 	referenceSource: ReferenceSource;
 	/** H-402: estructuras C-07 (YAML) para `c07.detectStructures`. */
 	c1Structures: C1StructureSource;
+	/** H-502: géneros/plantillas de `content/writing/genres.yaml`. */
+	writingPlanSource: WritingPlanSource;
 	/** H-613: prompt `challenge-v1` para impugnación/panel Writing. */
-	challengeSource: ChallengeContentSource;
-	/** H-307: prompt/validador/fake de `sentence-feedback-v1` (YAML/MD). */
-	sentenceFeedbackSource: SentenceFeedbackSource;
-	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
+	challengeSource: ChallengeContentSource;	/** H-307: prompt/validador/fake de `sentence-feedback-v1` (YAML/MD). */
+	sentenceFeedbackSource: SentenceFeedbackSource;	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
 	evaluationSource: EvaluationContentSource;
 	/** H-304: prompt/schema de la ficha de captura generada (`capture-card-v1`). */
 	captureCardSource: CaptureCardContentSource;
@@ -220,9 +221,10 @@ export interface ContentService {
 	evaluation: EvaluationDirectory;
 	/** H-305: C-07 (catálogo, detección de marcos en el pasaje y turno de reconocimiento). */
 	c07: C07Directory;
+	/** H-502: géneros/plantillas/paragraphs de `content/writing/genres.yaml`. */
+	writingPlan: WritingPlanDirectory;
 	/** H-307: corrección de la frase propia (`sentence-feedback-v1`). */
-	sentenceFeedback: SentenceFeedbackDirectory;
-}
+	sentenceFeedback: SentenceFeedbackDirectory;}
 
 export type {
 	LegalPage,
@@ -387,6 +389,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		legalSource,
 		referenceSource,
 		c1Structures,
+		writingPlanSource,
 		challengeSource,
 		sentenceFeedbackSource,
 		evaluationSource,
@@ -1777,6 +1780,10 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}
 	};
 
+	const writingPlan: WritingPlanDirectory = {
+		genres: (): Promise<WritingPlanGenre[]> => writingPlanSource.genres()
+	};
+
 	const sentenceFeedback: SentenceFeedbackDirectory = {
 		prompt: (): Promise<SentenceFeedbackPromptContent> => sentenceFeedbackSource.prompt(),
 		request: async (input: SentenceFeedbackRequestInput) =>
@@ -1786,6 +1793,6 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			fakeSentenceFeedbackOutput(input)
 	};
 
-	return { releases, phave, encounters, notifications, reading, legal, captures, captureCards, c07, evaluation, sentenceFeedback };
+	return { releases, phave, encounters, notifications, reading, legal, captures, captureCards, c07, evaluation, writingPlan, sentenceFeedback };
 
 }

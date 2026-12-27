@@ -14,6 +14,7 @@ import type { ContentDb } from './db';
 import { createCaptureCardContentSource } from './capture-card-content';
 import { createC1StructureSource } from './c1-structure-content';
 import { createChallengeContentSource } from './challenge-content';
+import { createWritingPlanContentSource } from './writing-plan-content';
 import { createSentenceFeedbackContentSource } from './sentence-feedback-content';
 import { createEvaluationSource } from './evaluation-content';
 import { createLegalDocumentSource } from './legal';
@@ -85,6 +86,9 @@ export function createContentFor(db: ContentDb, options: CreateContentOptions = 
 			contentDir: options.readerContentDir
 		}),
 		c1Structures: createC1StructureSource({
+			contentDir: options.readerContentDir ?? options.evaluationContentDir
+		}),
+		writingPlanSource: createWritingPlanContentSource({
 			contentDir: options.readerContentDir ?? options.evaluationContentDir
 		}),
 		challengeSource: createChallengeContentSource({
