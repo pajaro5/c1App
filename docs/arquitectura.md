@@ -693,6 +693,23 @@ flowchart LR
 2. En `main`: construir la imagen, publicarla, conectarse por SSH al Droplet, ejecutar migraciones y reiniciar con `docker compose up -d`.
 3. Test de humo de Playwright contra producción tras el despliegue (inicio de sesión y una sesión de práctica con usuario de prueba).
 
+### 10.4 Estrategia de pruebas *(v0.4.14, decisión de Pablo)*
+
+Equilibrio entre seguridad y agilidad: la suite e2e completa dura unos 45 minutos y no se corre en cada cambio.
+
+| Momento | Qué se ejecuta | Objetivo |
+|---|---|---|
+| Durante el desarrollo | Tests de la historia, en local | minutos |
+| PR solo de documentos (`docs/`, `*.md`) | Comprobación de docs en local, sin CI | 0 min de Actions |
+| PR solo de `content/` | `content:validate` y tests de unidad/integración | < 10 min |
+| PR de código | `pnpm check`, `pnpm test`, e2e `@critical` + e2e de la historia | ≤ 20 min |
+| Antes de que Pablo pruebe una tanda, y antes de desplegar | Suite e2e completa (`workflow_dispatch`) | una vez por tanda |
+
+- **`@critical`:** inicio de sesión, evaluación inicial, primer encuentro y sesión de práctica.
+- **Suite completa obligatoria en el PR** si toca migraciones, autenticación, componentes compartidos, dependencias o la configuración de pruebas/CI. Los prompts en `content/prompts/` cuentan como código.
+- Un fallo de la suite completa se corrige antes de entregar la tanda a Pablo.
+- Riesgo aceptado: una regresión en un flujo poco usado puede aparecer al final de la tanda y no en su PR.
+
 ---
 
 ## 11. Seguridad y privacidad
