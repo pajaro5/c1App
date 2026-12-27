@@ -15,6 +15,12 @@ export interface CalibrationExternalRecord {
 	model?: string | null;
 	summary?: unknown;
 	externalCheckRubric?: string | null;
+	/** H-410 bis: muestras omitidas sin consigna (no evaluadas); currentPassing=false si >0. */
+	skipped?: number;
+	/** H-410 bis: taskRefs usados en modo legacy (sin taskText, essay/email_letter). */
+	legacyTaskRef?: string[] | null;
+	/** H-410 bis: anclas de fallback usadas ('essay' para report/review/proposal). */
+	anchorGenre?: 'essay' | 'email_letter' | null;
 }
 
 export interface CalibrationTargetMetrics {

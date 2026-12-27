@@ -264,6 +264,8 @@ export const speechAssessments = assessmentSchema.table(
 		accuracy: numeric('accuracy', { precision: 5, scale: 2 }),
 		fluency: numeric('fluency', { precision: 5, scale: 2 }),
 		completeness: numeric('completeness', { precision: 5, scale: 2 }),
+		/** H-403: PronScore de Azure (0–100) para la banda S.PRON. */
+		pronScore: numeric('pron_score', { precision: 5, scale: 2 }),
 		prosody: numeric('prosody', { precision: 5, scale: 2 }),
 		transcript: text('transcript'),
 		words: jsonb('words'),

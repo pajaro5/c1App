@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import type { SubmitFunction } from '@sveltejs/kit';
   import AdminCalibration from '$lib/components/admin/AdminCalibration.svelte';
+  import AdminSentenceFeedback from '$lib/components/admin/AdminSentenceFeedback.svelte';
   import AdminVoiceUsage from '$lib/components/admin/AdminVoiceUsage.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AdminSidebar from '$lib/components/ui/AdminSidebar.svelte';
@@ -33,9 +34,20 @@
     status: string;
   }
 
+  /** H-307 · correcciones reportadas (admin; sin frase del alumno ni PII). */
+  interface SentenceFeedbackReport {
+    attemptId: string;
+    senseId: string;
+    verdict: string;
+    explanation: string;
+    example: string | null;
+    reportedAt: string;
+  }
+
   interface AdminData {
     user?: AdminUser | null;
     reportedCards?: ReportedCard[];
+    sentenceFeedbackReports?: SentenceFeedbackReport[];
     /** H-410 · Calibration (métricas/versiones/puerta); H-233 admin intacto. */
     calibration?: unknown;
     /** H-412 · gasto agregado de voz y cola de assessments (sin PII/audio). */
@@ -62,6 +74,7 @@
     role ? ((copy.account.roles as Record<string, string>)[role] ?? role) : ''
   );
   const reportedCards = $derived(data.reportedCards ?? []);
+  const sentenceFeedbackReports = $derived(data.sentenceFeedbackReports ?? []);
   const calibration = $derived(normalizeCalibrationView(data));
   const voice = $derived(normalizeVoiceAdmin(data));
   // `?/reprocess-speech` redirige a `/admin?voice=1#admin-voice-usage`; el
@@ -137,6 +150,8 @@
           </ul>
         {/if}
       </section>
+
+      <AdminSentenceFeedback reports={sentenceFeedbackReports} />
 
       <AdminCalibration {calibration} formError={form?.calibrationError ?? null} />
 

@@ -34,9 +34,20 @@ import type { ReadingError } from '../modules/content/domain/reading';
 import type { FrameFunction, StructureGroup } from '../modules/content/domain/c07';
 import type { WritingPlanGenre } from '../modules/content/domain/writing-plan';
 import type {
+	SpeakingOutputValidationInput,
+	SpeakingOutputValidationResult
+} from '../modules/content/domain/speaking-feedback';
+import type {
 	C1StructureDefinition,
 	C1StructuresResult
 } from '../modules/content/domain/c1-structures';
+import type {
+	SentenceFeedbackFakeProfile,
+	SentenceFeedbackPromptContent,
+	SentenceFeedbackRequestInput,
+	SentenceFeedbackRequestResult,
+	SentenceFeedbackValidationResult
+} from '../modules/content/domain/sentence-feedback';
 import type {
 	WritingFeedbackPublicInput,
 	WritingFeedbackResult,
@@ -58,7 +69,23 @@ export type {
 	WritingPlanRegister,
 	WritingPlanTemplate
 } from '../modules/content/domain/writing-plan';
-
+export type {
+	SpeakingOutputDropped,
+	SpeakingOutputData,
+	SpeakingOutputValidation,
+	SpeakingOutputValidationInput,
+	SpeakingOutputValidationResult,
+	SpeakingFeedbackCriterion
+} from '../modules/content/domain/speaking-feedback';
+export type {
+	SentenceFeedbackFakeProfile,
+	SentenceFeedbackOutput,
+	SentenceFeedbackPromptContent,
+	SentenceFeedbackRequestInput,
+	SentenceFeedbackRequestResult,
+	SentenceFeedbackValidationReason,
+	SentenceFeedbackValidationResult
+} from '../modules/content/domain/sentence-feedback';
 export type {
 	LowConfidenceSource,
 	WritingDroppedReport,
@@ -1134,6 +1161,32 @@ export interface WritingPlanSource {
 	genres(): Promise<WritingPlanGenre[]>;
 }
 
+/** H-307: fuente del prompt `sentence-feedback-v1` (content/prompts). */
+export interface SentenceFeedbackSource {
+	prompt(): Promise<SentenceFeedbackPromptContent>;
+}
+
+/** H-307: API de corrección de la frase propia para auth (sin LLM/BD aquí). */
+export interface SentenceFeedbackDirectory {
+	prompt(): Promise<SentenceFeedbackPromptContent>;
+	/**
+	 * Renderiza system/user con `{{chunk}}/{{sense}}/{{definition}}` y la frase
+	 * redactada (emails/teléfonos) dentro de `<learner_sentence>`. No llama al LLM.
+	 */
+	request(input: SentenceFeedbackRequestInput): Promise<SentenceFeedbackRequestResult>;
+	/** Valida Zod + límites + inicio por chunk + 5+ palabras/cita + PII. Sync. */
+	validateOutput(input: {
+		output: unknown;
+		sentence: string;
+		chunk: string;
+	}): SentenceFeedbackValidationResult;
+	/** Salida determinista para `AI_MODE=fake`/tests; no es calidad real. */
+	fakeOutput(input: {
+		chunk: string;
+		sentence: string;
+		profile?: SentenceFeedbackFakeProfile;
+	}): unknown;}
+
 /** API C-07 de content para la app (auth/planning/activities). */
 export interface C07Directory {
 	catalog(): Promise<C07Catalog>;
@@ -1335,8 +1388,15 @@ export interface EvaluationExternalReference {
 
 export interface EvaluationRenderPromptInput {
 	kind: EvaluationKind;
-	genre?: EvaluationAnchorGenre;
+	/** Género real (essay/email_letter/report/review/…); solo external_reference admite no-essay/email. */
+	genre?: string;
 	taskRef: string;
+	/** H-410 bis · solo external_reference: consigna real de la muestra (sustituye a AT-E2). */
+	taskText?: string;
+	/** H-410 bis · solo external_reference: género real de la muestra. */
+	taskGenre?: string;
+	/** H-410 bis · activa el modo externo (taskText/taskGenre); interno no lo pasa. */
+	purpose?: 'external_reference';
 	/** Texto del estudiante ya minimizado/redactado por el gateway; no se loguea. */
 	learnerText: string;
 	mode?: 'monologue' | 'conversation';
@@ -1350,7 +1410,10 @@ export interface EvaluationRenderedPrompt {
 	anchorSetVersion: string;
 	outputSchemaVersion: string;
 	kind: EvaluationKind;
-	genre: EvaluationAnchorGenre;
+	/** Para external_reference es el `anchorGenre`; interno = género. */
+	genre: string;
+	anchorGenre: 'essay' | 'email_letter' | 'long_turn';
+	taskGenre: string;
 	taskRef: string;
 }
 
@@ -1383,6 +1446,13 @@ export interface EvaluationDirectory {
 	 * copian 6+ palabras se descartan (ADR-016).
 	 */
 	validateWritingOutput(input: WritingFeedbackPublicInput): Promise<WritingOutputValidationResult>;
+	/**
+	 * H-403 · valida la salida `eval-output-v1` de Speaking (monologue): solo
+	 * GR/LR/DM 0–5, sin IC/GA/PRON; `transcript` = transcripción combinada.
+	 * Rechaza schema/criterios/bandas; descarta citas no verificables y mejoras
+	 * >2 sin ocultar las bandas (como H-411). Sync.
+	 */
+	validateSpeakingOutput(input: SpeakingOutputValidationInput): SpeakingOutputValidationResult;
 	/** H-411 · vista de feedback `writing-feedback-v1` (strength, ≤2 mejoras, Why this band?, citas con offsets, labels/σ/versiones). */
 	writingFeedback(input: WritingFeedbackPublicInput): Promise<WritingFeedbackResult>;
 }

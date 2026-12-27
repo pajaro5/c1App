@@ -71,8 +71,7 @@
   comentarios de examinador), las 3 rúbricas, los 2 prompts de evaluación,
   `scoring/conversion-v1.yaml` y `schemas/eval-output-v1.json`.
   En la rama H-410 son **50 archivos** (40 + tasks + 2 external + 3 rúbricas + 2
-  prompts + scoring + schema): `content:validate` pasa a **80** en H-411 (H-305 C-07 + 50 de H-410 + prompt y schema `capture-card-v1` + `writing-feedback-v1`); **81** con `writing/genres.yaml` de H-502. `writing/_template.yaml` no
-  se valida (plantilla con nulos).
+  prompts + scoring + schema): `content:validate` pasa a **80** en H-411 (H-305 C-07 + 50 de H-410 + prompt y schema `capture-card-v1` + `writing-feedback-v1`); **82** con `writing/genres.yaml` de H-502 y el prompt `sentence-feedback-v1` de H-307. `writing/_template.yaml` no  se valida (plantilla con nulos).
 - Un ancla `calibration` nunca aparece en un prompt: el validador rechaza un
   prompt que contenga su id o su texto, y `renderPrompt` solo usa las
   `promptAnchors` del género. Los tests leen los textos de `content/` en runtime;

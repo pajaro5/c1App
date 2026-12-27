@@ -965,7 +965,7 @@ Escenario: Estructuras C1 usadas y evitadas (H-402)
 
 **H-403 · Bloque 3: Speaking grabado** · M
 Como estudiante, quiero grabar un long turn de 1 minuto y 2 respuestas de Part 4, para que la app estime mi Speaking.
-- CU: CU-02g, CU-24b · `ExamTarget`: Speaking 2 y 4 · Dependencias: H-410 (bandas con rúbrica), H-412 (voz)
+- CU: CU-02g, CU-24b · `ExamTarget`: Speaking 2 y 4 · Dependencias: H-410 (bandas con rúbrica), H-412 (voz) · Spec: `docs/specs/placement.md` §8/§8.1 (docs-v0.8.58) · Pantalla: `PlacementSpeaking` (`/app/placement/speaking`)
 ```gherkin
 Escenario: Consentimiento de voz
   Dado que el estudiante no ha dado consentimiento de voz
@@ -977,7 +977,14 @@ Escenario: Sin micrófono (5a)
   Cuando salta el bloque
   Entonces Speaking usa solo la autoevaluación con un intervalo muy amplio
   Y la señal entra a su revisión semanal
+
+Escenario: Tres grabaciones y envío
+  Cuando graba el long turn y las dos respuestas de Part 4
+  Entonces se crean tres speech_assessments en H-412 (speaking_eval, scripted=false)
+  Y una evaluación Speaking (GR/LR/DM por H-410 + PRON por Azure) queda pendiente o con bandas
+  Y no se muestra puntuación ni aprobado/reprobado
 ```
+- **Notas H-403 (docs-v0.8.58, task-135; ver `placement.md` §8/§8.1):** `/app/placement/speaking`; **3 audios separados** (PS-2 60 s + 2×PS-4 60 s; `production-prompts.yaml`; sin `speaking.yaml`); consentimiento **`voice_recording`/`voice-recording-v1`** antes de grabar (`?/consent`, enlace Account); sin él no graba/sube; **`llm_transfer`** solo para GR/LR/DM (sin él `not_authorized`, 0 LLM; retry tras consentir); **sube el servidor en `?/submit`** (multipart 3 audios + 3 `attemptId` cliente; 3 assessments H-412 `speaking_eval`, `scripted=false`, sin referenceText, locale perfil; audio nunca al LLM); una re-grabación por clip antes de enviar; **3 Attempts speaking** + **una evaluation kind speaking** (`task_ref='PS-2'`, `self_assessment=null`; sin autoevaluación); **H-403 añade el motor/orquestador Speaking** (no existe en H-410/H-411) con worker `--speaking-evaluations --once`; H-410 `speaking-v1` sobre **transcripción combinada** (PS-2 + PS-4 preguntas; PS-4 **no** va al pack ni se renderiza; 2 corridas+3.ª, pending/retry, Low confidence calibración/dispersión); **PRON** = `PronScore` de Azure (H-412 lo expone/guarda: **migración 0025** `speech_assessments.pron_score`), media ponderada por duración → tabla §2.3; bandas **S.GR/S.LR/S.DM/S.PRON**, `AI evaluation · not an official score`/`Low confidence`, sin IC/GA/score/pass; `partial` si falta PRON (sin inventar), `pending`/retry, `not_authorized`; **5a sin micrófono**: `?/skip-speaking` sin audio, prior C-01, Speaking **σ=25**, `result.speaking.noMic`, `reviewSignal='speaking_self_assessment_only'` para H-404 (H-403 no crea weekly_reviews); **`Block 3 saved.`** al submit/skip, block 3 `completed`, `completedBlocks=3`, hub `nextStep='result'`, CTA `Go to your starting point` → `/app/placement/result` (H-404 no implementado); H-410/H-411 Writing y H-412 (salvo `pronScore`) intactos; content: PS-2/PS-4 + 8 anclas C-04 existentes; **`validateSpeakingOutput`** (GR/LR/DM; sin IC/GA; +0 archivos, sin 20 casos); sin H-404/H-613/H-504; A/B 404; sin audio/texto en logs/URLs/audit/HTML. **Content confirma C-04 (8, draft) y PS-2/PS-4; no añade PS-4 al pack.**
 
 **H-404 · Resultado de la evaluación inicial** · M
 Como estudiante, quiero ver mi punto de partida por destreza con su rango, mi meta y el plan de 2 semanas, para entender por dónde empiezo.

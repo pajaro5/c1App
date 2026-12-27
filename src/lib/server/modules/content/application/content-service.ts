@@ -17,7 +17,11 @@ import type {
 	WritingPlanDirectory,
 	WritingPlanGenre,
 	WritingPlanSource,
-	CaptureChannel,
+	SentenceFeedbackDirectory,
+	SentenceFeedbackFakeProfile,
+	SentenceFeedbackPromptContent,
+	SentenceFeedbackRequestInput,
+	SentenceFeedbackSource,	CaptureChannel,
 	CaptureCardContentSource,
 	CaptureCardDirectory,
 	CaptureCardView,
@@ -135,6 +139,12 @@ import {
 	renderLegalHtmlDocument
 } from '../domain/legal';
 import { detectC1Structures } from '../domain/c1-structures';
+import { validateSpeakingOutput } from '../domain/speaking-feedback';
+import {
+	buildSentenceFeedbackRequest,
+	fakeSentenceFeedbackOutput,
+	validateSentenceFeedbackOutput
+} from '../domain/sentence-feedback';
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
 import {
 	validateBookValues,
@@ -161,7 +171,8 @@ export interface ContentServiceDeps {
 	c1Structures: C1StructureSource;
 	/** H-502: géneros/plantillas de `content/writing/genres.yaml`. */
 	writingPlanSource: WritingPlanSource;
-	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
+	/** H-307: prompt/validador/fake de `sentence-feedback-v1` (YAML/MD). */
+	sentenceFeedbackSource: SentenceFeedbackSource;	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
 	evaluationSource: EvaluationContentSource;
 	/** H-304: prompt/schema de la ficha de captura generada (`capture-card-v1`). */
 	captureCardSource: CaptureCardContentSource;
@@ -201,7 +212,8 @@ export interface ContentService {
 	c07: C07Directory;
 	/** H-502: géneros/plantillas/paragraphs de `content/writing/genres.yaml`. */
 	writingPlan: WritingPlanDirectory;
-}
+	/** H-307: corrección de la frase propia (`sentence-feedback-v1`). */
+	sentenceFeedback: SentenceFeedbackDirectory;}
 
 export type {
 	LegalPage,
@@ -367,7 +379,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		referenceSource,
 		c1Structures,
 		writingPlanSource,
-		evaluationSource,
+		sentenceFeedbackSource,		evaluationSource,
 		captureCardSource,
 		chunkProposer,
 		chunkProposerMode,
@@ -1707,6 +1719,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			evaluationSource.capturePrompt(),
 		captureChunkPrompt: async (): Promise<CaptureChunkPromptContent> =>
 			evaluationSource.capturePrompt(),
+		validateSpeakingOutput: (input) => validateSpeakingOutput(input),
 		validateWritingOutput: async (input) => {
 			const pack = await evaluationSource.calibrationPack();
 			return validateWritingOutputForFeedback({
@@ -1739,6 +1752,15 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		genres: (): Promise<WritingPlanGenre[]> => writingPlanSource.genres()
 	};
 
-	return { releases, phave, encounters, notifications, reading, legal, captures, captureCards, c07, evaluation, writingPlan };
+	const sentenceFeedback: SentenceFeedbackDirectory = {
+		prompt: (): Promise<SentenceFeedbackPromptContent> => sentenceFeedbackSource.prompt(),
+		request: async (input: SentenceFeedbackRequestInput) =>
+			buildSentenceFeedbackRequest(input, await sentenceFeedbackSource.prompt()),
+		validateOutput: (input) => validateSentenceFeedbackOutput(input),
+		fakeOutput: (input: { chunk: string; sentence: string; profile?: SentenceFeedbackFakeProfile }) =>
+			fakeSentenceFeedbackOutput(input)
+	};
+
+	return { releases, phave, encounters, notifications, reading, legal, captures, captureCards, c07, evaluation, writingPlan, sentenceFeedback };
 
 }

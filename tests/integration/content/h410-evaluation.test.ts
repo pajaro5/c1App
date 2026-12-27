@@ -113,11 +113,11 @@ function speakingCheck(anchor: EvaluationAnchor): void {
 	}
 }
 
-describe('H-410 · content:validate (81 archivos: 27 base/R1/R2/C-07 + 50 de H-410)', () => {
+describe('H-410 · content:validate (82 archivos: 27 base/R1/R2/C-07 + 50 de H-410)', () => {
 	it('el content/ real valida sin errores e incluye anclas, rúbricas, prompts, schema y scoring', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(81);
+		expect(result.filesChecked).toHaveLength(82);
 		for (const file of [
 			'content/rubrics/writing-v1.yaml',
 			'content/rubrics/writing-v2.yaml',
