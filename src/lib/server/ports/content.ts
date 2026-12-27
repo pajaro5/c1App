@@ -44,6 +44,15 @@ import type {
 } from '../modules/content/domain/creative';
 import type { WritingPlanGenre } from '../modules/content/domain/writing-plan';
 import type {
+	ChallengeAnchor,
+	ChallengeCriterion,
+	ChallengeOutputValidationInput,
+	ChallengeOutputValidationResult,
+	ChallengePromptContent,
+	ChallengeRenderedPrompt,
+	ChallengeRenderPromptInput
+} from '../modules/content/domain/challenge';
+import type {
 	SpeakingOutputValidationInput,
 	SpeakingOutputValidationResult
 } from '../modules/content/domain/speaking-feedback';
@@ -79,6 +88,16 @@ export type {
 	WritingPlanRegister,
 	WritingPlanTemplate
 } from '../modules/content/domain/writing-plan';
+export type {
+	ChallengeAnchor,
+	ChallengeCriterion,
+	ChallengeMode,
+	ChallengeOutputValidationInput,
+	ChallengeOutputValidationResult,
+	ChallengePromptContent,
+	ChallengeRenderedPrompt,
+	ChallengeRenderPromptInput
+} from '../modules/content/domain/challenge';
 export type {
 	SpeakingOutputDropped,
 	SpeakingOutputData,
@@ -1465,6 +1484,11 @@ export interface CreativeContentSource {
 	chunkUsePrompt(): Promise<CreativePromptContent>;
 }
 
+/** H-613: fuente del prompt `challenge-v1` (content/prompts). */
+export interface ChallengeContentSource {
+	prompt(): Promise<ChallengePromptContent>;
+}
+
 /** H-503: API de consigna creativa y confirmación de uso de chunks. */
 export interface CreativeDirectory {
 	/** Renderiza `creative-task-v1` (pasaje como dato; género/reader/purpose/puntos/chunks; 180–220). */
@@ -1474,11 +1498,7 @@ export interface CreativeDirectory {
 	/** Renderiza `chunk-use-v1` (texto como dato; género; chunks con frame/lemma). */
 	renderChunkUsePrompt(input: ChunkUseRenderInput): Promise<ChunkUseRenderedPrompt | null>;
 	/** Valida `chunk-use-v1` (todos los chunks, ratings, feedback/ejemplo, no reescritura). Sync. */
-	validateChunkUseOutput(input: {
-		output: unknown;
-		learnerText: string;
-		chunks: readonly ChunkUseChunk[];
-	}): ChunkUseValidationResult;
+	validateChunkUseOutput(input: { output: unknown; learnerText: string; chunks: readonly ChunkUseChunk[] }): ChunkUseValidationResult;
 }
 
 /** API de evaluación/calibración de content (auth/activities; sin PII). */
@@ -1499,6 +1519,24 @@ export interface EvaluationDirectory {
 	 * copian 6+ palabras se descartan (ADR-016).
 	 */
 	validateWritingOutput(input: WritingFeedbackPublicInput): Promise<WritingOutputValidationResult>;
+	/**
+	 * H-613 · renderiza `challenge-v1` (mismo prompt para rerun/panel; panel = 3
+	 * corridas en auth). Anclas C-04 Writing de banda dada + pedida; `taskRef`
+	 * obligatorio (sin default AT-E2). `null` si entrada/task inválidos.
+	 */
+	renderChallengePrompt(input: ChallengeRenderPromptInput): Promise<ChallengeRenderedPrompt | null>;
+	/** H-613 · anclas C-04 Writing de banda dada/pedida (metadatos; 32, sin añadir). */
+	challengeAnchors(input: {
+		criterion: ChallengeCriterion;
+		originalBand: number;
+		requestedBand: number;
+	}): Promise<ChallengeAnchor[]>;
+	/**
+	 * H-613 · valida `challenge-v1` (schema/versión, criterion, band 0–5,
+	 * evidence 1–3 citas literales, learner quote, explanation ≤400, sin
+	 * reescritura). Sync.
+	 */
+	validateChallengeOutput(input: ChallengeOutputValidationInput): ChallengeOutputValidationResult;
 	/**
 	 * H-403 · valida la salida `eval-output-v1` de Speaking (monologue): solo
 	 * GR/LR/DM 0–5, sin IC/GA/PRON; `transcript` = transcripción combinada.

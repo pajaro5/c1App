@@ -435,6 +435,19 @@ export function normalizeWritingResult(data: unknown, evaluationIdFallback = '')
 
   const feedbackVisible = selfAssessed && FEEDBACK_STATUSES.includes(status);
   const criteria = normalizeCriteria(source, essayText, selfMap);
+  // H-613 · la banda mostrada de cada criterio sale de `evaluation.bands` (la
+  // punta de versiones). El `output`/feedback original se conserva para
+  // evidencia, strength, improvements y why; solo se superpone la banda final
+  // (p. ej. changed 3→4 o panel_changed) sin tocar selfBand. En H-411 base no
+  // viene `bands` y todo queda igual.
+  const tipBands = rec(evaluation.bands) ?? rec(root.bands);
+  if (tipBands) {
+    for (const criterion of criteria) {
+      const rawBand = tipBands[criterion.code] ?? tipBands[criterion.code as string];
+      const band = typeof rawBand === 'number' ? rawBand : num(rawBand);
+      if (band !== null) criterion.band = band;
+    }
+  }
   const anyNoEvidence = criteria.some((criterion) => criterion.quotes.length === 0);
   const rawImprovements = normalizeImprovements(source, essayText);
   const strength = normalizeStrength(source, essayText);

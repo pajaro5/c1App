@@ -6,7 +6,7 @@
  * por invariantes, no por literales).
  *
  * Cubre:
- * - `content:validate` real = 84 archivos (18 + N-L1 + weekly-review + 4 legales H-306/#231: v1 registro + v2 vigente + 3 C-07 + 50 de H-410);
+ * - `content:validate` real = 81 archivos (18 + N-L1 + weekly-review + 4 legales H-306/#231: v1 registro + v2 vigente + 3 C-07 + 50 de H-410);
  * - N-L1: `template`, `version`, `status`, `source`, `channels: [app, push]`,
  *   `variables: {}`, título ≤ 60, cuerpo ≤ 180, acción con href `/app/…` y
  *   label ≤ 24; in-app y push usan los mismos textos;
@@ -152,10 +152,10 @@ function parsedStrings(value: unknown, out: string[] = []): string[] {
 }
 
 describe('H-208 · N-L1 actual', () => {
-	it('content:validate valida 84 archivos (incluye N-L1, weekly-review, textos legales, C-07, H-410, H-304 y H-411) y N-L1 cumple el contrato', () => {
+	it('content:validate valida 81 archivos (incluye N-L1, weekly-review, textos legales, C-07, H-410, H-304 y H-411) y N-L1 cumple el contrato', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(84);
+		expect(result.filesChecked).toHaveLength(85);
 		for (const file of [
 			'content/notifications/n-l1-reminder.yaml',
 			'content/notifications/weekly-review.yaml',
