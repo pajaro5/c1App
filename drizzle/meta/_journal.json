@@ -176,6 +176,13 @@
       "when": 1798248000000,
       "tag": "0024_h307_sentence_feedback",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798272000000,
+      "tag": "0025_h403_speech_pron",
+      "breakpoints": true
     }
   ]
 }

@@ -18,7 +18,8 @@ export type LlmPurpose =
 	| 'external_reference'
 	| 'chunk'
 	| 'capture_card'
-	| 'sentence_feedback';
+	| 'sentence_feedback'
+	| 'speaking_eval';
 
 export interface LlmUsageTokens {
 	promptTokens: number;

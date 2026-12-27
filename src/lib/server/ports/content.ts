@@ -33,6 +33,10 @@ import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
 import type { FrameFunction, StructureGroup } from '../modules/content/domain/c07';
 import type {
+	SpeakingOutputValidationInput,
+	SpeakingOutputValidationResult
+} from '../modules/content/domain/speaking-feedback';
+import type {
 	C1StructureDefinition,
 	C1StructuresResult
 } from '../modules/content/domain/c1-structures';
@@ -57,6 +61,14 @@ import type {
 	MinimalCardReason
 } from '../modules/content/domain/capture-card';
 
+export type {
+	SpeakingOutputDropped,
+	SpeakingOutputData,
+	SpeakingOutputValidation,
+	SpeakingOutputValidationInput,
+	SpeakingOutputValidationResult,
+	SpeakingFeedbackCriterion
+} from '../modules/content/domain/speaking-feedback';
 export type {
 	SentenceFeedbackFakeProfile,
 	SentenceFeedbackOutput,
@@ -1423,6 +1435,13 @@ export interface EvaluationDirectory {
 	 * copian 6+ palabras se descartan (ADR-016).
 	 */
 	validateWritingOutput(input: WritingFeedbackPublicInput): Promise<WritingOutputValidationResult>;
+	/**
+	 * H-403 · valida la salida `eval-output-v1` de Speaking (monologue): solo
+	 * GR/LR/DM 0–5, sin IC/GA/PRON; `transcript` = transcripción combinada.
+	 * Rechaza schema/criterios/bandas; descarta citas no verificables y mejoras
+	 * >2 sin ocultar las bandas (como H-411). Sync.
+	 */
+	validateSpeakingOutput(input: SpeakingOutputValidationInput): SpeakingOutputValidationResult;
 	/** H-411 · vista de feedback `writing-feedback-v1` (strength, ≤2 mejoras, Why this band?, citas con offsets, labels/σ/versiones). */
 	writingFeedback(input: WritingFeedbackPublicInput): Promise<WritingFeedbackResult>;
 }
