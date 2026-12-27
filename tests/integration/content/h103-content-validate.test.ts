@@ -102,7 +102,7 @@ describe('H-103 · content:validate', () => {
 	it('el content/ actual valida sin errores (C-01, C-02 placement, C-03 y tareas guiadas)', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(81); // 27 base/R1/R2/C-07 + 50 H-410 + 2 H-304 + 1 H-411 (anclas/rúbricas/prompts/scoring/schema)
+		expect(result.filesChecked).toHaveLength(82); // 27 base/R1/R2/C-07 + 50 H-410 + 2 H-304 + 1 H-411 (anclas/rúbricas/prompts/scoring/schema)
 		expect(result.filesChecked.every((file) => file.startsWith('content/'))).toBe(true);
 		expect(result.filesChecked).toContain('content/exam-parts.yaml');
 		expect(result.filesChecked).toContain('content/subskills/subskills.yaml');

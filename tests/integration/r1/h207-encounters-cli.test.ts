@@ -59,7 +59,7 @@ describe('H-207 · C-08 content:validate y content:import encounters (CLI real)'
     expect(result.status, result.output).toBe(0);
     // H-208: 12 base + 6 bandas C-08 + 2 plantillas de notificaciones (N-L1 y weekly-review).
     // H-306/#231: + avisos de privacidad v1 (registro) y v2 (vigente), EN y ES (content/legal/*).
-    expect(result.output).toContain('81 archivo(s) validado(s)');
+    expect(result.output).toContain('82 archivo(s) validado(s)');
     expect(result.output).toContain('content/phave/encounters/band-1.yaml');
     expect(result.output).toContain('content/phave/encounters/band-6.yaml');
     expect(result.output).toContain('content/notifications/n-l1-reminder.yaml');
