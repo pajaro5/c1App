@@ -13,8 +13,9 @@ import type {
 import type { ContentDb } from './db';
 import { createCaptureCardContentSource } from './capture-card-content';
 import { createC1StructureSource } from './c1-structure-content';
-import { createChallengeContentSource } from './challenge-content';
 import { createWritingPlanContentSource } from './writing-plan-content';
+import { createCreativeContentSource } from './creative-content';
+import { createChallengeContentSource } from './challenge-content';
 import { createSentenceFeedbackContentSource } from './sentence-feedback-content';
 import { createEvaluationSource } from './evaluation-content';
 import { createLegalDocumentSource } from './legal';
@@ -91,6 +92,9 @@ export function createContentFor(db: ContentDb, options: CreateContentOptions = 
 		writingPlanSource: createWritingPlanContentSource({
 			contentDir: options.readerContentDir ?? options.evaluationContentDir
 		}),
+		creativeSource: createCreativeContentSource({
+			contentDir: options.readerContentDir ?? options.evaluationContentDir
+		}),
 		challengeSource: createChallengeContentSource({
 			contentDir: options.readerContentDir ?? options.evaluationContentDir
 		}),
@@ -98,6 +102,7 @@ export function createContentFor(db: ContentDb, options: CreateContentOptions = 
 			contentDir: options.readerContentDir ?? options.evaluationContentDir
 		}),
 		evaluationSource: createEvaluationSource({ contentDir: options.evaluationContentDir }),
+
 		captureCardSource: createCaptureCardContentSource({ contentDir: options.evaluationContentDir }),
 		chunkProposerMode:
 			options.chunkProposerMode ?? (process.env.AI_MODE === 'fake' ? 'fake' : 'noop'),

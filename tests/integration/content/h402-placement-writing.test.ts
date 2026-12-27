@@ -110,10 +110,10 @@ async function definitions(): Promise<C1StructureDefinition[]> {
 }
 
 describe('H-402 · PW-1 (C-02) y sin claves/feedback', () => {
-	it('content:validate real = 83; PW-1 essay 150–180 / 25 min / notas; sin answer/feedback', () => {
+	it('content:validate real = 80; PW-1 essay 150–180 / 25 min / notas; sin answer/feedback', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(83);
+		expect(result.filesChecked).toHaveLength(85);
 
 		const doc = readProduction(CONTENT_DIR);
 		expect(doc.writing).toMatchObject({

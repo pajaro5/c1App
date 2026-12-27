@@ -18,6 +18,9 @@ export type LlmPurpose =
 	| 'external_reference'
 	| 'chunk'
 	| 'capture_card'
+	| 'weekly_writing'
+	| 'creative_task'
+	| 'chunk_use'
 	| 'challenge_eval'
 	| 'sentence_feedback'
 	| 'speaking_eval';
@@ -87,13 +90,14 @@ export interface WritingEvaluationInput {
 	taskRef: string;
 	/**
 	 * H-410 bis · SOLO `purpose='external_reference'`: consigna real de la
-	 * muestra. El evaluador la pasa a `renderPrompt` (sustituye a AT-E2);
+	 * muestra; H-503 · `purpose='weekly_writing'`: consigna semanal custom.
+	 * El evaluador la pasa a `renderPrompt` (sustituye a AT-E2);
 	 * nunca se usa en calibration interna/placement/H-307/H-411.
 	 */
 	taskText?: string;
 	/** Si viene, se exige consentimiento `llm_transfer` (fail-closed) y se atribuye el uso. */
 	learnerId?: string | null;
-	purpose?: 'writing_eval' | 'calibration' | 'external_reference';
+	purpose?: 'writing_eval' | 'calibration' | 'external_reference' | 'weekly_writing';
 	/**
 	 * H-411: acepta >2 mejoras en la salida del LLM para que content las recorte
 	 * a 2 (RN-12) en lugar de fallar el schema/reintentar; H-410 (calibración)

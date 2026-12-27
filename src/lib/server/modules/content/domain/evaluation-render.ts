@@ -54,7 +54,7 @@ export interface RenderPromptInput {
 	/** H-410 bis · solo external_reference: género real de la muestra. */
 	taskGenre?: string;
 	/** H-410 bis · activa el modo externo (taskText/taskGenre); interno no lo pasa. */
-	purpose?: 'external_reference';
+	purpose?: string;
 	learnerText: string;
 	mode?: 'monologue' | 'conversation';
 	timing?: { durationSeconds: number; longPauses: number; wordsPerMinute: number };
@@ -130,6 +130,22 @@ export function renderEvaluationPrompt(
 		typeof input.taskText === 'string' &&
 		input.taskText.trim().length > 0;
 	const externalTaskText = external ? input.taskText!.trim() : null;
+	// H-503 · consigna custom SOLO con purpose='weekly_writing' (H-411 base intacto);
+	// se evalúa con las anclas del género (essay/email; report/review/proposal usan
+	// las 4 de essay, igual que el modo externo de H-410 bis).
+	const customWeekly = input.kind === 'writing' && input.purpose === 'weekly_writing';
+	// H-410 bis: sin purpose external/weekly, `taskText` se ignora y se
+	// mantiene el render interno (AT-E2/PW-1 intactos); H-503 solo lo usa
+	// con `purpose='weekly_writing'`.
+	const weeklyTaskText =
+		customWeekly && typeof input.taskText === 'string' ? input.taskText.trim() : null;
+	if (
+		customWeekly &&
+		input.taskText !== undefined &&
+		(weeklyTaskText === null || weeklyTaskText.length === 0 || weeklyTaskText.length > 2000)
+	) {
+		return null;
+	}
 	const taskGenreRaw =
 		typeof input.taskGenre === 'string' && input.taskGenre.trim().length > 0
 			? input.taskGenre.trim().toLowerCase()
@@ -146,10 +162,10 @@ export function renderEvaluationPrompt(
 	let anchorGenre: EvaluationAnchorGenre;
 	let taskText: string | undefined;
 	let promptGenre: string;
-	if (external) {
+	if (external || weeklyTaskText) {
 		if (!externalTaskGenre) return null;
 		anchorGenre = externalTaskGenre === 'email_letter' ? 'email_letter' : 'essay';
-		taskText = externalTaskText!;
+		taskText = external ? externalTaskText! : weeklyTaskText!;
 		promptGenre = externalTaskGenre;
 	} else {
 		if (input.kind === 'speaking') {

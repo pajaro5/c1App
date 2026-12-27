@@ -2,7 +2,7 @@
  * H-613 · Impugnación y panel IA (Writing / H-411; `evaluacion.md` §8/§8.1).
  *
  * Content: valida `content/prompts/challenge-v1.md` (+1 → `content:validate`
- * 82; prompt/rúbrica/anclas existentes sin cambios) y expone
+ * 85; prompt/rúbrica/anclas existentes sin cambios) y expone
  * `renderChallengePrompt`, `validateChallengeOutput` y `challengeAnchors`.
  * Sin BD/LLM real; textos de alumno sintéticos; no se copian consignas,
  * anclas, textos de alumnos ni ítems; no hay 20 casos nuevos.
@@ -82,11 +82,11 @@ function withPromptMutation(mutate: (raw: string) => string): ContentValidationE
 	return errors;
 }
 
-describe('H-613 · prompt challenge-v1 validado (content:validate 83)', () => {
-	it('content:validate real = 83; prompt válido con placeholders, datos, salida y reglas; sin archivos content nuevos', async () => {
+describe('H-613 · prompt challenge-v1 validado (content:validate 85)', () => {
+	it('content:validate real = 85; prompt válido con placeholders, datos, salida y reglas; sin archivos content nuevos', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(83);
+		expect(result.filesChecked).toHaveLength(85);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('prompts/challenge-v1.md'))
 		).toBe(true);

@@ -50,9 +50,8 @@
  * `schemas/eval-output-v1.json` (50) → 77 con H-410. H-304 (C-04/ficha de
  * captura) añade el prompt `capture-card-v1` y su schema JSON (2 archivos) →
  * 79 con H-304. H-411 (CU-16) añade `schemas/writing-feedback-v1.json` (+1) →
- * **83 archivos** (12 + 6 bandas C-08 + 3 C-07 + 2 notificaciones + 4 legales
- * + 50 de H-410 + 2 de H-304 + 1 de H-411 + 1 de H-502 + 1 de H-307 + 1 de H-613). Los grupos
- * de H-410/H-304/H-411/H-502/H-307/H-613 se
+ * **85 archivos** (12 + 6 bandas C-08 + 3 C-07 + 2 notificaciones + 4 legales
+ * + 50 de H-410 + 2 de H-304 + 1 de H-411 + 1 de H-502 + 1 de H-307 + 1 de H-613 + 2 de H-503). Los grupos de H-410/H-304/H-411/H-502/H-307/H-613/H-503 se
  * omiten si faltan
  * (fixtures que copian solo una parte de content/); `writing/_template.yaml`
  * no se valida.

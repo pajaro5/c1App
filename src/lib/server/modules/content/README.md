@@ -560,7 +560,8 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy **83** archivos con C-08, C-07, H-410, H-304, H-411, H-502, H-307 y H-613; en H-208 eran 18/27),  C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
+  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy **85** archivos con C-08, C-07, H-410, H-304, H-411, H-502, H-307, H-503 y H-613; en H-208 eran 18/27),
+  C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
   preferencias ("Remind me", iOS, silencio) va en i18n.
@@ -896,7 +897,8 @@ estructuras por `group`/`seedOrder`; orden combinado **marcos → estructuras**.
   - La release suma `frame_details`, `grammar_structures` y
     `grammar_patterns` al `summary` (`lexical_items`/`lexical_senses` incluyen
     los marcos).
-- **`content:validate` = 27 archivos en H-305 (hoy **83** con H-410, H-304, H-411, H-502, H-307 y H-613)**: añade `functions/frames.yaml`,  `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real  es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
+- **`content:validate` = 27 archivos en H-305 (hoy **85** con H-410, H-304, H-411, H-502, H-307, H-503 y H-613)**: añade `functions/frames.yaml`,  `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
+  es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
   patrones 0.1.0), 40 marcos = 10 funciones × 4 con **2 de ola 1 + 2 de ola 2**
   por función y `seed_order` de funciones aprobado, `use` obligatorio no vacío
   (RN-95; error con id del marco: `use is required (RN-95)`), `register`
@@ -1208,7 +1210,7 @@ se lee en runtime. `evaluacion.md` §10 (`content.anchors`) queda **diferido**
 Result de Writing; qa el e2e. **No se cambia el prompt `writing-eval-v1`, ni
 `eval-output-v1`, ni `writing-v2`, ni las anclas**: no hay recalibración. H-411
 añade **1 archivo** a `content:validate`: `content/schemas/writing-feedback-v1.json`
-→ **80 archivos** en H-411 (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411); **83** con H-502 (`writing/genres.yaml`), H-307 (`prompts/sentence-feedback-v1.md`) y H-613 (`prompts/challenge-v1.md`).
+→ **80 archivos** en H-411 (27 base/R1/R2/C-07 + 50 de H-410 + 2 de H-304 + 1 de H-411); **82** con H-502 (`writing/genres.yaml`) y H-307 (`prompts/sentence-feedback-v1.md`); **84** con H-503 (`creative-task-v1` y `chunk-use-v1`); **85** con H-613 (`challenge-v1`).
 - **`getContent().evaluation.validateWritingOutput({output, text})`** →
   `{ok:true, output, bands, partial, dropped:{quotes, improvements, strength}}
   | {ok:false, reasons}`. `ok:false` **solo** por schema/criterios (4 criterios
@@ -1261,7 +1263,6 @@ añade **1 archivo** a `content:validate`: `content/schemas/writing-feedback-v1.
   `EvaluationOutputSchema` sigue con `.max(2)` para H-410) para que content
   las recorte sin `pending`.
 - **Tests** `tests/integration/content/h411-writing-feedback.test.ts` (10):
-  `content:validate` 80 en H-411 (81 con H-613) + 6 negativos del schema; salida válida; cita inválida
   `content:validate` 80 en H-411 (81 con H-307) + 6 negativos del schema; salida válida; cita inválida
   → sin banda/partial; strength inválido → null/partial; cita de mejora
   inválida, suggestion con 6+ palabras, >2 recortadas, 0 mejoras; schema/
@@ -1353,19 +1354,6 @@ el **C-02 validado existente**, sin archivos nuevos y con **`content:validate` =
 - **Merge H-401:** H-401 ya está integrado en main (`043dc49`); se conservan la validación listening/tests H-401 y la validación PW-1/detector H-402 en `validate.ts`/tests; C-02 no cambia. `H-304` `tests/integration/content/h304-capture-card.test.ts`
   actualizado a 80.
 
-## H-613 · Impugnación y panel IA: `challenge-v1` (`evaluacion.md` §8/§8.1, ADR-042)
-
-**Solo Writing / H-411; sin archivos content nuevos ni cambios de prompt/rúbrica/anclas/`writing-eval-v1`/external; `content:validate` = 81** (+1 al validar el prompt existente `challenge-v1.md`; sin 20 casos nuevos). Candidatos/drift y Speaking **fuera** de H-613.
-
-- **Prompt** `content/prompts/challenge-v1.md` (sin cambios de contenido): `version: challenge-v1`, `rubric: "{{rubric_version}}"`, `output_schema: challenge-v1`, `temperature: 0.2`, `runs: 1` (panel = 3 corridas independientes en auth; comentario), `status: draft`; placeholders `rubric_version/rubric/anchors/genre/task/criterion/first_band/requested_band/quote/reason/learner_text`; `<challenge>` y `<learner_text>` como datos; salida `challenge-v1`: `schema_version, criterion, band 0–5, evidence 1–3 citas literales, explanation ≤400, learner_quote_supports_higher_band`; nunca inventar/cambiar citas ni reescribir. La validación ignora comentarios de autor y exige placeholders/datos/schema/reglas (citas, no reescritura, panel 3/mediana); no exige cambios al prompt.
-- **API** `getContent().evaluation` (`src/lib/server/modules/content/domain/challenge.ts` + `infrastructure/challenge-content.ts`; sin BD/LLM/red):
-  - `await renderChallengePrompt({mode:'rerun'|'panel', criterion, firstBand, requestedBand, quote, reason?, learnerText, taskRef, genre?})` → `{prompt, promptVersion:'challenge@v1+<sha8>', rubricVersion:'writing-v2', anchorSetVersion:'anchors-writing-v1', outputSchemaVersion:'challenge-v1', mode, criterion, taskRef, genre} | null`. **`taskRef` obligatorio** (sin default `AT-E2`; `genre` fallback del task; `quote` 3–200 literal; `requestedBand > firstBand`; 0–5; `reason` ≤240; `learnerText` no vacío); **mismo prompt para rerun/panel**; panel usa anclas C-04 Writing de **banda dada + pedida** (32, sin añadir); `rerun`/panel los orquesta auth (1 corrida / 3 independientes + mediana). No llama al LLM.
-  - `await challengeAnchors({criterion, originalBand, requestedBand})` → metadatos `{id, genre, set, band, bands}` (sin textos) de las anclas Writing cuya banda en el criterio es dada o pedida; mismas 32; inválidos → `[]`; no añade anclas.
-  - `validateChallengeOutput({output, learnerText, learnerQuote, criterion, requestedBand})` **sync** → `{ok:true, output, band, supportsHigherBand} | {ok:false, reasons}`. Schema estricto/versión, `criterion` = input (Writing), `band` 0–5, `evidence` 1–3 citas **literales** del texto, `learnerQuote` literal, `explanation` ≤400, `learner_quote_supports_higher_band` bool; **no reescritura**: explicación sin 5+ palabras seguidas del texto → `explanation_rewrites_text`; citas no literales → `ok:false` (auth → `pending`/retry; no se descartan). No decide `changed/kept` (auth: `band > originalBand`).
-  - Prompt sin cambios; `challenge-v1` se añade a `content:validate` (+1 → 81); sin schema JSON nuevo; sin archivos content nuevos.
-- **Panel IA**: 3 corridas independientes `challenge-v1` `mode='panel'` con las anclas de banda dada/pedida; **mediana** en auth; `panel_candidate` solo si las 3 coinciden; candidatos/drift/calibración **no** entran en H-613 (H-611/admin posterior); sin 20 casos; sin Speaking.
-- **Tests** `tests/integration/content/h613-challenge.test.ts` (9): `content:validate` 81 + prompt válido y 8 negativos (placeholder/datos/no rewrite/citas/schema/campo prohibido/runs/email) con fixtures temporales; `challengeAnchors` (32, bandas dada+pedida, metadatos sin textos, inválidos vacío, no añade); `renderChallengePrompt` rerun/panel (mismo prompt, task real sin default, quote/reason/learnerText, anclas seleccionadas, genre email no forzado, null en entradas inválidas); validador (válido 0/3/5, schema/criterio/banda/evidence/citas literales/learner quote/reescritura 5+/cita corta permitida). Textos sintéticos; sin copiar consignas/anclas/textos/ítems.
-- **Pendiente/auth:** `purpose='challenge_eval'` sin texto/quote en ledger; 1 rerun → `changed` si sube / `kept`; panel 3+mediana; persistencia/versiones/estados §8.1. Content no orquesta ni toca H-411/H-410/estimaciones. Sin ítems/claves/PII.
 ## H-403 · Bloque 3 Speaking grabado (C-02/C-04 y `validateSpeakingOutput`)
 
 **Sin archivos content nuevos; sin tocar rúbrica `speaking-v1`, anclas, prompts ni `external-references`; `content:validate` = 80.** Contrato `placement.md` §8/§8.2 (docs-v0.8.58).
@@ -1382,7 +1370,7 @@ el **C-02 validado existente**, sin archivos nuevos y con **`content:validate` =
 - `content:validate` **80**; no se añaden archivos content ni casos; no se tocan C-04/rúbrica/anclas/prompt; sin ítems/claves/PII.
 ## H-307 · Corrección de la frase propia: `sentence-feedback-v1` (`primer-encuentro.md` §5.5 / §5.5.1)
 
-**Sin ítems/claves/PII; `content:validate` = 83** (+1 prompt H-307 + H-502 + H-613; sin schema JSON nuevo;
+**Sin ítems/claves/PII; `content:validate` = 82** (+1 prompt H-307 + H-502; sin schema JSON nuevo;
 H-410/H-411/FSRS/dominio/bandas/plan intactos).
 
 - **Prompt** `content/prompts/sentence-feedback-v1.md`: placeholders exactos
@@ -1441,11 +1429,111 @@ H-410/H-411/FSRS/dominio/bandas/plan intactos).
   81; tests de content actualizados 80→81. Sin ítems/claves/PII.
 ## H-502 · Planificar antes de escribir: géneros/plantillas (`lectura-escritura.md` §4.1/§4.1.1)
 
-**Sin archivos content nuevos; `content/writing/genres.yaml` ya existía y se valida (+1 → `content:validate` = 81; con H-307 y H-613 = **83**); sin tocar C-02/C-04/C-07/rúbrica/anclas/`writing-eval-v1`; sin 20 casos; sin LLM.**
+**Sin archivos content nuevos; `content/writing/genres.yaml` ya existía y se valida (+1 → `content:validate` = 81; con H-307 = **82**); sin tocar C-02/C-04/C-07/rúbrica/anclas/`writing-eval-v1`; sin 20 casos; sin LLM.**
 
 - **`genres.yaml`** (v0.1.0 draft; 5 géneros `essay/email_letter/proposal/report/review`): cada género con `part`, `register`, `reader`, `purpose`, `conventions`, `templates[{id,label,paragraphs:[{function,guide}]}]` y `useful_functions`; `email_letter` tiene 2 plantillas (`letter-formal`, `letter-informal`). El validador exige 5 géneros, register válido, plantillas/párrafos con `function`+`guide`, email con `-formal` y `-informal`, ids únicos y sin campos desconocidos/claves/feedback/PII; no se modifica el dato.
 - **API** `getContent().writingPlan.genres()` (async; `src/lib/server/modules/content/domain/writing-plan.ts` + `infrastructure/writing-plan-content.ts`; sin BD/LLM/red) → array de 5 `{genre, part, register, templates:[{id,label,paragraphs:[{function,guide}]}]}`. **Sin campo `register` por plantilla**: el registro efectivo lo deriva auth (`-informal`→`['informal']`, `-formal`→`['formal']`, si no `genre.register`); **no expone chunks ni C1**; `writingPlan` no tiene más métodos.
 - **Chunks (auth/planning, no content)**: “chunks” = **marcos funcionales C-07 (FunctionFrame)**, no PHaVE/acepciones. Repertorio del alumno (`learner_items` de marcos en `recognized`/`produced_cued`); compatibilidad por `frame.use` **efectivo** (`essay→essay`, `email_letter→email_letter`, `review→review`, **`report`/`proposal`→`report_proposal`**, `speaking` ignorado) + `frame.register` ∩ `genre.register`; máx. 6; orden `wave`/`seed_order`/función/id; **auth/planning**; no hay campo chunk↔género en content. Datos actuales: `frame.use` real solo tiene `report_proposal` (no `report`/`proposal`); mapping confirmado por product, C-07 intacto. Frames compatibles por register: essay 30, email_letter 9, review 14, report/proposal con `report_proposal` (conteo en test).
 - **C1 (auth/selector)**: `getContent().c07.catalog()` ya expone las **19** `GrammarStructure` (incl. cohesión) con `register` y `seedOrder`; elegibles = `structure.register` ∩ registro efectivo de la plantilla; email informal → **7**, ninguna inversión (`GS.INV.NOT_ONLY` formal/neutral; `GS.INV.NEG_ADV`/`GS.COND.INVERTED` formal); email formal → **13** (inversión sí); essay formal/neutral → **19**. `c1=null` solo si la lista es vacía. Sin helper nuevo de C1; C-07 sin cambios.
-- **Tests** `tests/integration/content/h502-writing-plan.test.ts` (4): `content:validate` 83; 5 géneros/plantillas/párrafos `function`+`guide`/register/email 2 plantillas/API `writingPlan.genres()`; 7 negativos con fixtures temporales (género faltante/desconocido, register inválido, párrafo sin guide, plantilla duplicada, campo desconocido, email sin informal); datos C-07: 40 marcos, tokens `use`, mapping `report_proposal`, conteos de encaje por género, 19 estructuras, register informal/formal/essay y `seedOrder`. Sin BD/LLM; sin ítems/claves/PII ni textos de alumnos; C-07 leído de su YAML (c1_test no trae el catálogo importado en este test).
+- **Tests** `tests/integration/content/h502-writing-plan.test.ts` (4): `content:validate` 85; 5 géneros/plantillas/párrafos `function`+`guide`/register/email 2 plantillas/API `writingPlan.genres()`; 7 negativos con fixtures temporales (género faltante/desconocido, register inválido, párrafo sin guide, plantilla duplicada, campo desconocido, email sin informal); datos C-07: 40 marcos, tokens `use`, mapping `report_proposal`, conteos de encaje por género, 19 estructuras, register informal/formal/essay y `seedOrder`. Sin BD/LLM; sin ítems/claves/PII ni textos de alumnos; C-07 leído de su YAML (c1_test no trae el catálogo importado en este test).
 - **Pendiente/auth:** `writingPlan.genres()` + `c07.catalog()`; registro efectivo; filtro de chunks (mapping `report_proposal`); C1 por register; guardar plan/skip/`skip_streak=3` son auth/UI (no content). Sin outbox/tabla en content. Sin ítems/claves/PII.
+
+## H-503 · Producción creativa semanal: `creative-task-v1` y `chunk-use-v1` (`lectura-escritura.md` §4.2/§4.2.1)
+
+**2 prompts nuevos (+2 → `content:validate` = 83); sin datos nuevos ni cambios a rúbrica/anclas/`writing-eval-v1`/C-07/C-02/C-04; sin 20 casos; sin texto del libro/ítems/claves/PII en tests/docs.** Capítulo (más reciente del dueño con pasaje no vacío), `nextGenre` RN-18 (planning), chunks C-07 (plan + due), SRS/ledger/worker/0029 son de auth/planning; content no los implementa.
+
+- **`creative-task-v1`** (`content/prompts/creative-task-v1.md`): entrada pasaje en `<chapter_passage>` como **dato** (se ignoran instrucciones), género, `reader`/`purpose`, puntos, palabras 180–220 y chunks C-07 obligatorios; salida `{taskText, reader, purpose, points[], wordCount}` (schema estricto en `domain/creative.ts`). `taskText` inglés con formato examen, 180–220 objetivo, **nunca >8 palabras seguidas del pasaje** (validador de **9-gramas normalizados**: minúsculas, sin puntuación, espacios colapsados); sin PII; el pasaje no se devuelve ni entra en `reasons`/logs.
+  - API: `await getContent().creative.renderTaskPrompt({passage, genre, chunks:[{frame, lemma?, function?}], reader?, purpose?, points?, wordCount?})` → `{prompt, promptVersion:'creative-task@v1+sha8', outputSchemaVersion:'creative-task-v1', temperature:0.2, genre} | null`; `chunks` 1–5 (H-503 garantiza 3–5); `reader`/`purpose`/`points` fallback al género/primera plantilla de `genres.yaml`; `points` 1–6; `wordCount` exacto `{180,220}`; `passage` no vacío. `validateTaskOutput({output, passage})` **sync** → `{ok:true, output}|{ok:false, reasons}` (schema/wordCount, `passage_repetition`, `pii_in_output`; `passage: missing`).
+- **`chunk-use-v1`** (`content/prompts/chunk-use-v1.md`): entrada texto en `<learner_text>` como **dato**, género y chunks obligatorios (`chunkId`, `frame`, `lemma`, `function`); salida `{results:[{chunkId, rating:'good'|'easy'|'hard'|'absent', feedback, example?}]}`; easy = uso correcto + frase compleja; hard con feedback; absent con feedback/ejemplo; nunca reescribe la frase; ejemplo de otro tema, sin reutilizar lemas del texto (salvo el propio chunk); feedback ≤240, ejemplo ≤160; sin PII.
+  - API: `await renderChunkUsePrompt({learnerText, genre, chunks})` → `{prompt, promptVersion:'chunk-use@v1+sha8', outputSchemaVersion:'chunk-use-v1', temperature:0.2, genre} | null`; `validateChunkUseOutput({output, learnerText, chunks})` **sync** → `{ok:true, output}|{ok:false, reasons}`. Exige **todos los chunks exactamente una vez** (missing/unexpected/repeated), ratings, feedback 1–240, ejemplo 1–160|null, PII y **no reescritura** (`no_rewrite_5_words` en feedback/ejemplo; se excluye el propio chunk para permitir usarlo/ejemplificarlo); 5+ palabras del texto fuera del chunk → rechazo; cita 1–4 permitida. La detección determinista por `frame.lemma`/`frame` (fallback) y el SRS/ReviewLog son de auth.
+- **H-411 custom `taskText`** (`evaluation-render.ts`/`ports/content.ts`): `renderPrompt` writing acepta `taskText` custom **solo** `purpose='weekly_writing'` (H-503; `taskRef:'WEEKLY'`, `genre`): sobrescribe `{{task}}` sin exigir `taskTexts['WEEKLY']`; `taskText` vacío/>2000 o con otro `purpose` → `null`; H-411 base/PW-1/AT-E2/placement sin `taskText` intactos; `writing-eval-v1`, rúbrica y anclas sin cambios; `promptVersion` sigue `writing-eval@v1+…`; `validateWritingOutput` no cambia. `purpose`/ledger (`creative_task`/`chunk_use`), reintentos y el worker son de auth.
+- **Chunks/géneros**: solo marcos C-07 (40; `frame.use` efectivo `report`/`proposal`→`report_proposal` + `frame.register`; plan + due SRS); sin C-08/PHaVE; `nextGenre` RN-18 en planning; content solo `writingPlan.genres()`/`c07.catalog()`; sin datos nuevos.
+- **Tests** `tests/integration/content/h503-creative.test.ts` (7): `content:validate` **83** + prompts válidos/9 negativos con fixtures temporales; render task (pasaje sintético como dato, fallbacks, null inválidos); 9-gramas (8 palabras sí, 9 no; mayúsculas/puntuación), wordCount, PII; render chunk-use y validación (todos/faltantes/sobrantes/duplicados, rating, feedback 240/ejemplo 160, reescritura 5+ en feedback/ejemplo con el chunk excluido, cita corta, PII, texto vacío); H-411 custom taskText weekly vs base/otro purpose/sin taskText. Pasaje/textos **sintéticos**; sin texto de libro, consignas, ítems, claves ni PII.
+- **Docs/counts**: 81→83 en tests content/r1/r2, `content/README`, `anchors/README`, `scripts/content-validate`, `validate.ts`, runbooks, `tests/e2e/README` y este README; sin archivos de datos nuevos salvo los 2 prompts/validadores/tests. Sin ítems/claves/PII ni texto del libro.
+
+## H-613 · Impugnación y panel IA: `challenge-v1` (`evaluacion.md` §8/§8.1, ADR-042)
+
+**Solo Writing / H-411; sin archivos content nuevos ni cambios de prompt/rúbrica/anclas/`writing-eval-v1`/external; `content:validate` = 81** (+1 al validar el prompt existente `challenge-v1.md`; sin 20 casos nuevos). Candidatos/drift y Speaking **fuera** de H-613.
+
+- **Prompt** `content/prompts/challenge-v1.md` (sin cambios de contenido): `version: challenge-v1`, `rubric: "{{rubric_version}}"`, `output_schema: challenge-v1`, `temperature: 0.2`, `runs: 1` (panel = 3 corridas independientes en auth; comentario), `status: draft`; placeholders `rubric_version/rubric/anchors/genre/task/criterion/first_band/requested_band/quote/reason/learner_text`; `<challenge>` y `<learner_text>` como datos; salida `challenge-v1`: `schema_version, criterion, band 0–5, evidence 1–3 citas literales, explanation ≤400, learner_quote_supports_higher_band`; nunca inventar/cambiar citas ni reescribir. La validación ignora comentarios de autor y exige placeholders/datos/schema/reglas (citas, no reescritura, panel 3/mediana); no exige cambios al prompt.
+- **API** `getContent().evaluation` (`src/lib/server/modules/content/domain/challenge.ts` + `infrastructure/challenge-content.ts`; sin BD/LLM/red):
+  - `await renderChallengePrompt({mode:'rerun'|'panel', criterion, firstBand, requestedBand, quote, reason?, learnerText, taskRef, genre?})` → `{prompt, promptVersion:'challenge@v1+<sha8>', rubricVersion:'writing-v2', anchorSetVersion:'anchors-writing-v1', outputSchemaVersion:'challenge-v1', mode, criterion, taskRef, genre} | null`. **`taskRef` obligatorio** (sin default `AT-E2`; `genre` fallback del task; `quote` 3–200 literal; `requestedBand > firstBand`; 0–5; `reason` ≤240; `learnerText` no vacío); **mismo prompt para rerun/panel**; panel usa anclas C-04 Writing de **banda dada + pedida** (32, sin añadir); `rerun`/panel los orquesta auth (1 corrida / 3 independientes + mediana). No llama al LLM.
+  - `await challengeAnchors({criterion, originalBand, requestedBand})` → metadatos `{id, genre, set, band, bands}` (sin textos) de las anclas Writing cuya banda en el criterio es dada o pedida; mismas 32; inválidos → `[]`; no añade anclas.
+  - `validateChallengeOutput({output, learnerText, learnerQuote, criterion, requestedBand})` **sync** → `{ok:true, output, band, supportsHigherBand} | {ok:false, reasons}`. Schema estricto/versión, `criterion` = input (Writing), `band` 0–5, `evidence` 1–3 citas **literales** del texto, `learnerQuote` literal, `explanation` ≤400, `learner_quote_supports_higher_band` bool; **no reescritura**: explicación sin 5+ palabras seguidas del texto → `explanation_rewrites_text`; citas no literales → `ok:false` (auth → `pending`/retry; no se descartan). No decide `changed/kept` (auth: `band > originalBand`).
+  - Prompt sin cambios; `challenge-v1` se añade a `content:validate` (+1 → 81); sin schema JSON nuevo; sin archivos content nuevos.
+- **Panel IA**: 3 corridas independientes `challenge-v1` `mode='panel'` con las anclas de banda dada/pedida; **mediana** en auth; `panel_candidate` solo si las 3 coinciden; candidatos/drift/calibración **no** entran en H-613 (H-611/admin posterior); sin 20 casos; sin Speaking.
+- **Tests** `tests/integration/content/h613-challenge.test.ts` (9): `content:validate` 81 + prompt válido y 8 negativos (placeholder/datos/no rewrite/citas/schema/campo prohibido/runs/email) con fixtures temporales; `challengeAnchors` (32, bandas dada+pedida, metadatos sin textos, inválidos vacío, no añade); `renderChallengePrompt` rerun/panel (mismo prompt, task real sin default, quote/reason/learnerText, anclas seleccionadas, genre email no forzado, null en entradas inválidas); validador (válido 0/3/5, schema/criterio/banda/evidence/citas literales/learner quote/reescritura 5+/cita corta permitida). Textos sintéticos; sin copiar consignas/anclas/textos/ítems.
+- **Pendiente/auth:** `purpose='challenge_eval'` sin texto/quote en ledger; 1 rerun → `changed` si sube / `kept`; panel 3+mediana; persistencia/versiones/estados §8.1. Content no orquesta ni toca H-411/H-410/estimaciones. Sin ítems/claves/PII.
+## H-403 · Bloque 3 Speaking grabado (C-02/C-04 y `validateSpeakingOutput`)
+
+**Sin archivos content nuevos; sin tocar rúbrica `speaking-v1`, anclas, prompts ni `external-references`; `content:validate` = 80.** Contrato `placement.md` §8/§8.2 (docs-v0.8.58).
+
+- **C-02**: `content/placement/production-prompts.yaml` ya tiene `speaking.long_turn` **PS-2** (Part 2, 60 s, 3 imágenes `images/ps2-a/b/c.jpg`) y `speaking.discussion` **PS-4** (Part 4, **2 preguntas**, 60 s c/u). **No hay ni hace falta `speaking.yaml`**; H-403 lee PS-2/PS-4 de aquí para grabar y para la transcripción combinada. **PS-4 no se añade al pack de evaluación ni se llama `renderPrompt(PS-4)`**: H-403 hace **una** evaluación H-410 `speaking-v1` sobre la transcripción combinada (`taskRef='PS-2'`, 4 anclas `long_turn`, `mode='monologue'`); el prompt `speaking-eval-v1` no cambia.
+- **C-04**: las **8 transcripciones** long turn Part 2 ya existen: `content/anchors/speaking/long_turn/ANC-S2-LT-01..08.yaml` (4 `prompt` + 4 `calibration`), con `transcript`, palabras/duración, `task_ref: PS-2` y bandas **GR/LR/DM** 1–5 (`draft`). No se redactan nuevas; PRON no está en las anclas (lo aporta Azure/`speech.assess` H-412).
+- **API** `getContent().evaluation.validateSpeakingOutput({output, transcript})` **sync** (`src/lib/server/modules/content/domain/speaking-feedback.ts`; sin BD/LLM/red):
+  - `transcript` = transcripción **combinada** que vio el LLM (secciones PS-2 + preguntas PS-4 y respuestas); sin ella → `ok:false` (`transcript: missing`).
+  - `ok:false` → reintento: schema `eval-output-v1` estricto, **solo GR/LR/DM** exactamente una vez cada uno (PRON/IC/Global Achievement/Writing → schema), bandas enteras 0–5, `task_fulfilled`/`off_topic`, `strength` y `improvements` (≥1).
+  - Citas de `evidence`/`strength`/`improvements` verificadas contra `transcript` (case-insensitive, espacios/tipografía normalizados); las no verificables se **descartan** y se cuentan en `dropped` (como H-411) **sin ocultar las bandas**; `improvements` >2 se recortan a 2 (cuentan en `dropped`); `strength` no verificable → `null`.
+  - Devuelve `{ok:true, output, bands:{grammatical_resource, lexical_resource, discourse_management}, dropped:{evidence, strength, improvements}}`; `output` lleva evidence verificada, strength/null y hasta 2 mejoras. Las bandas GR/LR/DM 0–5 se usan aunque se descarte alguna cita; PRON lo suma auth/H-412 (Azure `PronScore` → 0–5; `0025.pron_score`), no content.
+  - Sin 20 casos nuevos; **fake/HTTP falso** de auth/QA; no hay evaluador Speaking en H-410/H-411.
+- **Tests** `tests/integration/content/h403-placement-speaking.test.ts` (7): `content:validate` 80; C-02 PS-2 (60 s, subskills S2.*, 3 imágenes existentes/no vacías) y PS-4 (2 preguntas `?`, 60 s c/u), sin claves/feedback; C-04 8 anclas/4+4, transcripción y GR/LR/DM 1–5, `task_ref PS-2`, `draft`; pack Speaking 4+4 con PS-2 resuelto y `renderPrompt` PS-2 no nulo (transcript sintético; sin exponer textos); validador: acepta GR/LR/DM 0–5, rechaza schema/PRON/IC/GA/bandas/faltantes/duplicados, descarta citas no verificables y mejoras >2 sin ocultar bandas, `strength`→null, transcript ausente. Sin consignas/transcripciones en el test.
+- `content:validate` **80**; no se añaden archivos content ni casos; no se tocan C-04/rúbrica/anclas/prompt; sin ítems/claves/PII.
+## H-307 · Corrección de la frase propia: `sentence-feedback-v1` (`primer-encuentro.md` §5.5 / §5.5.1)
+
+**Sin ítems/claves/PII; `content:validate` = 81** (+1 prompt; sin schema JSON nuevo;
+H-410/H-411/FSRS/dominio/bandas/plan intactos).
+
+- **Prompt** `content/prompts/sentence-feedback-v1.md`: placeholders exactos
+  `{{chunk}}`/`{{sense}}`/`{{definition}}`/`{{learner_sentence}}`; la frase va
+  dentro de `<learner_sentence>…</learner_sentence>` como **datos** (se ignoran
+  instrucciones); emails/teléfonos llegan redactados como `[email]`/`[phone]`;
+  salida JSON `{verdict:'correct'|'minor'|'incorrect', explanation ≤240,
+  example ≤160|null}`; explicación 1–2 frases B2 **empezando por el chunk**;
+  `example` con **mismo patrón y otro tema** (o `null`); **nunca** reescribir ni
+  corregir la frase; **otra acepción válida → incorrect** y explicación que lo dice;
+  citas de 1–4 palabras y nunca 5+ palabras seguidas de la frase.
+- **API** `getContent().sentenceFeedback` (`src/lib/server/modules/content/domain/sentence-feedback.ts`
+  + `infrastructure/sentence-feedback-content.ts`; MD, sin BD/LLM/red):
+  - `await prompt()` → `{version:'sentence-feedback-v1', promptVersion:'sentence-feedback@v1+<sha8>', outputSchema, temperature:0.2, template}`.
+  - `await request({chunk, sense, definition, sentence})` → `{ok:true, systemPrompt,
+    userPrompt, promptVersion, outputSchema, temperature, input:{chunk,sense,definition},
+    redactedSentence, piiRedacted} | {ok:false, reason:'invalid_input'|'sentence_too_long'}`.
+    Renderiza y redacta PII (emails/teléfonos) antes del prompt; frase ≤300 (trim);
+    `systemPrompt` fijo corto; `userPrompt` = prompt renderizado. **No llama al LLM**:
+    auth/H-410 envía `systemPrompt/userPrompt` con `purpose='sentence_feedback'`,
+    15 s totales y un reintento.
+  - `validateOutput({output, sentence, chunk})` **sync** → `{ok:true, output} |
+    {ok:false, reasons}`; Zod estricto, límites 240/160, explicación empieza por
+    el chunk, **5+ palabras seguidas** de la frase (sin distinguir mayúsculas) →
+    `no_rewrite_5_words`, cita de 5+ palabras → `quote_too_long` (la de 1–4 se
+    permite), email/teléfono en la salida → `pii_in_output`; `sentence` es la
+    original (auth la conserva); el validador no sustituye la revisión de calidad.
+    Auth lo usa en el `validate` de `completeJson` y reintenta una vez.
+  - `fakeOutput({chunk, sentence, profile})` sync para `AI_MODE=fake`/tests:
+    `correct|minor|incorrect|example|rewrite|invalid|pii|start|too_long`
+    (deterministas; `rewrite/pii/start/too_long/invalid` los rechaza el validador).
+    El gateway/HTTP falso/fallo/timeout y `purpose='sentence_feedback'` sin texto
+    son de auth.
+- **20 casos reales** `tests/integration/content/fixtures/sentence-feedback-cases.v1.json`
+  (fixture de test, **no** servido, **no** en `content/`, no se muestran a
+  Pablo/QA ni se copian a mensajes/PR; sin claves/ítems; email `.test` sintético):
+  20 con veredicto esperado (correct 9, minor 2, incorrect 9; 5 de otra acepción;
+  partícula/orden/forma; inyección; PII). Script
+  `scripts/sentence-feedback-quality.ts` con **DeepSeek real** (local, `.env`,
+  nunca CI): solo imprime agregados. **Puerta H-307: ≥18/20 veredictos y 0
+  reescrituras** (guard 5+ + revisión de los 20); si falla no se activa.
+  Evidencia actual (2026-12-25, `deepseek-flash`, `promptVersion`
+  `sentence-feedback@v1+58fe27b3`): **20/20 veredictos**, **0 reescrituras**
+  (revisión de 20 + guard 0), 0 rechazos 5+/cita, 0 inválidos tras reintento,
+  20/20 con ejemplo, 20 llamadas sin reintentos. Solo agregados; sin casos/frases.
+- **Tests** `tests/integration/content/h307-sentence-feedback.test.ts` (10):
+  `content:validate` 81 + fixture 20 (cobertura/ids/longitudes/PII sintética);
+  prompt válido y 6 negativos (placeholder/etiqueta/regla/campo prohibido/email/versión)
+  con fixtures temporales; request (render, redacción email+teléfono, 300/301,
+  vacíos, sin PII); validador (schema, 240/160 exactos y +1, inicio por chunk
+  case-insensitive, 5+ en explanation/example, cita 4 OK, cita 5+
+  `quote_too_long`, PII); fake profiles y determinismo. Sin BD ni LLM real.
+- **Pendiente/auth:** `sentence` original al validador; `request` ya redacta;
+  `validateOutput` sync para el callback de `completeJson`; ledger
+  `prompt_version=promptVersion`; `purpose='sentence_feedback'`. `content:validate`
+  81; tests de content actualizados 80→81. Sin ítems/claves/PII.

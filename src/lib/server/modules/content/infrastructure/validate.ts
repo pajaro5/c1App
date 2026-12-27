@@ -44,8 +44,10 @@
  * (`prompts/capture-card-v1.md` + `schemas/capture-card-v1.json`; 2 archivos,
  * grupo opcional si faltan ambos) → 79 con H-304. H-411 añade
  * `schemas/writing-feedback-v1.json` (+1) → 80 archivos; H-502 añade
- * `writing/genres.yaml` (+1), H-307 `prompts/sentence-feedback-v1.md` (+1) y H-613
- * `prompts/challenge-v1.md` (+1) → en total **83 archivos**. El prompt
+ * `writing/genres.yaml` (+1); H-307 añade `prompts/sentence-feedback-v1.md` (+1);
+ * H-613 añade `prompts/challenge-v1.md` (+1); H-503 añade
+ * `prompts/creative-task-v1.md` y `prompts/chunk-use-v1.md` (+2)
+ * → en total **85 archivos**. El prompt
  * de captura no lleva placeholders: el input JSON es solo
  * `{chunk, definition, category}` y la salida no incluye `example_context`
  * (la frase del libro es privada).
@@ -79,7 +81,9 @@ import { validateCaptureCardContent } from './capture-card-content';
 import { validateEvaluationContent } from './evaluation-content';
 import { validateWritingFeedbackContent } from './writing-feedback-content';
 import { validateWritingPlanContent } from './writing-plan-content';
-import { validateChallengeContent } from './challenge-content';import { validateSentenceFeedbackContent } from './sentence-feedback-content';
+import { validateCreativeContent } from './creative-content';
+import { validateChallengeContent } from './challenge-content';
+import { validateSentenceFeedbackContent } from './sentence-feedback-content';
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
 	file: string;
@@ -3355,8 +3359,15 @@ export function validateContentDir(
 	});
 	filesChecked.push(...writingPlan.filesChecked);
 	errors.push(...writingPlan.errors);
+	// H-503 · prompts creative-task-v1 y chunk-use-v1 (opcionales en fixtures parciales).
+	const creative = validateCreativeContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...creative.filesChecked);
+	errors.push(...creative.errors);
 	// H-307 · prompt sentence-feedback-v1 (grupo opcional si falta en fixtures
-	// parciales; el content real tiene el archivo y valida 83 con H-613).
+	// parciales; el content real tiene el archivo).
 	const sentenceFeedback = validateSentenceFeedbackContent({
 		contentDir: root,
 		displayFile: (absolute) => displayPath(absolute, displayRoot)

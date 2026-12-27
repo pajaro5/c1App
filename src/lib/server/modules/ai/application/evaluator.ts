@@ -102,12 +102,14 @@ export function createWritingEvaluator(
 				genre: input.genre,
 				taskRef: input.taskRef,
 				learnerText: redactPii(input.text),
-				...(external
-					? {
-							purpose: 'external_reference' as const,
-							taskGenre: input.genre,
-							...(taskText !== undefined ? { taskText } : {})
-						}
+				...(input.purpose === 'weekly_writing' && input.taskText
+					? { purpose: 'weekly_writing' as const, taskText: input.taskText }
+					: external
+						? {
+								purpose: 'external_reference' as const,
+								taskGenre: input.genre,
+								...(taskText !== undefined ? { taskText } : {})
+							}
 					: {})
 			});
 		} catch {
