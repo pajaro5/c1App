@@ -24,6 +24,6 @@
 
 ## Verificación
 
-- `pnpm check` (svelte/eslint/arch); `pnpm content:validate` 83.
+- `pnpm check` (svelte/eslint/arch); `pnpm content:validate` 84.
 - e2e `h401-placement2.e2e.ts` (QA): flujo, 2 plays/3.ª 409, recarga, review read-only, offline, hub, axe.
 - Observaciones/estimates/CU-59: comprobar `assessment.score_observations` (3 filas `placement` por bloque 2: reading/UoE σ9, listening σ12), `assessment.estimates` (5 filas nuevas) y plan provisional; repetir `?/continue`/recarga no duplica.

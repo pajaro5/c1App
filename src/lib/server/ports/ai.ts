@@ -21,6 +21,9 @@ export type LlmPurpose =
 	| 'weekly_writing'
 	| 'creative_task'
 	| 'chunk_use'
+	| 'upgrade_select'
+	| 'upgrade_example'
+	| 'upgrade_verify'
 	| 'challenge_eval'
 	| 'sentence_feedback'
 	| 'speaking_eval';

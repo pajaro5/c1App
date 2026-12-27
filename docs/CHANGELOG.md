@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.63` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.62` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.61` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.60` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
@@ -66,6 +67,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.63 (2026-12-26)
+
+**Qué cambió:** **H-504 (task-160)**, contrato de la pasada de mejora (`Upgrade`), sin código. `lectura-escritura.md` **§4.4.1**, backlog H-504, `estados-y-copy.md` §4: `/app/writing/upgrade` propia; requiere H-503 enviado + H-411 v1 `completed|partial` (pending→retry; sin `llm_transfer`→`not_authorized`; sin draft→creative); **v1=`drafts.text` / v2=`upgrade_passes.v2_text` (dos drafts)**; `?/generate` **síncrono** con **`upgrade-v1`** (un prompt, modos `select|example|verify`; **+1 → `content:validate` 84**; `purpose=upgrade_select/example/verify`; content expone `getContent().upgrade.catalog()` con `upgradesFrom`/patterns, `validateUpgradeOutput`/`validateUpgradeExample`/`renderUpgradePrompt`; sin cambiar C-07); LLM hasta **6 candidatas** (frase literal, feature C-07, marco, ejemplo, hint, why) → filtro determinista a **3** (prioridad: plan H-502, `upgrades_from` B2 RN-94, `produced_cued`, no sugeridos últimos 3; marcos desbloqueados `produced_cued|produced_free` RN-93, `frame.use` género RN-95, register RN-25, descartes ≥3 por `(feature,genre)` 2a; <3 → 1 reintento → `insufficient`); **ejemplo ajeno RN-89** (content: lemas de palabras de contenido, conservador y sin POS; no reescribir; fallo → regenerar 1 vez → descartar candidata); **`?/hint`** otro ejemplo/pista **máx 2** (`no_more_hints`); **`?/dismiss`** suma `upgrade_dismissals` (3 en género excluye; sin reemplazo); **`?/save`** 200 autosave v2; **`?/submit-v2`** ≥180 y distinto de v1, Attempt writing v2 + **H-411 v2** (`taskRef:'WEEKLY'`, taskText weekly; 2+3.ª, pending/retry, Low; worker H-411; sin autoeval), `?/retry-evaluation`; **verificación** patrón (`patterns.yaml`) o LLM `verify` para cohesión (fallo→pending, sin inventar); **comparación** rasgos objetivo distintos v1/v2 + métricas deterministas (words, sentences, avgSentenceLength, longSentencePct, contentLemmaDiversity) + bandas v1/v2 (sin media/score/pass); **0030** `learner.upgrade_passes` + `learner.upgrade_dismissals`; no altera `drafts`; IDs/copys §4.4.1; H-411/H-503/H-502/H-402/H-307/H-108/H-233/H-207/signin intactos; c1/runs reales intactos; sin texto de alumnos/libro/ítems/claves.
+
+**Qué revisar:** H-504 (auth/ui/qa/content): `lectura-escritura.md` §4.4.1, ruta/estados, selección 6→3 y prioridades/RN, ejemplo RN-89/regeneración, hints 2, dismiss 2a, verificación patrón/LLM, v2 H-411 y comparación, 0030, content `upgrade-v1`/catalog/validadores (+1→84), IDs/copys; sin H-501/H-612/H-613.
 
 ## docs-v0.8.62 (2026-12-26)
 

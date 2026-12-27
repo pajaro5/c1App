@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { expect, type Page } from '@playwright/test';
 import { cleanupE2eAccounts } from './accounts';
 import { grantLlmTransfer, ready } from './h402-flow';
+import { acceptPrivacyNoticeIfRequired } from './consents';
 import { signInWithMagicLink } from './placement';
 import {
   seedCreativeBook,
@@ -81,6 +82,9 @@ export async function openCreative(
   options: OpenCreativeOptions = {},
 ): Promise<H503Prelude> {
   await signInWithMagicLink(page, email);
+  await ready(page);
+  // H-306: la cuenta nueva acepta el aviso de privacidad antes del gate de LLM (H-504).
+  await acceptPrivacyNoticeIfRequired(page);
   await ready(page);
   const marker = options.marker ?? `h503ch${Date.now().toString(36)}`;
   const passage = syntheticPassage(marker);
