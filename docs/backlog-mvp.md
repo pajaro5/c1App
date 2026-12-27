@@ -988,14 +988,22 @@ Escenario: Tres grabaciones y envío
 
 **H-404 · Resultado de la evaluación inicial** · M
 Como estudiante, quiero ver mi punto de partida por destreza con su rango, mi meta y el plan de 2 semanas, para entender por dónde empiezo.
-- CU: CU-02 paso 6, CU-59 · Pantalla: `PlacementResult` · Dependencias: H-401 a H-403
+- CU: CU-02 paso 6, CU-59 · Pantalla: `PlacementResult` (`/app/placement/result`) · Dependencias: H-401 a H-403 · Spec: `docs/specs/placement.md` §9/§9.1 (docs-v0.8.59)
 ```gherkin
 Escenario: Punto de partida
   Cuando termina el bloque 3
   Entonces ve una estimación por destreza con su intervalo
   Y el texto "Provisional · we will check your level again in week 3"
   Y se crea la primera revisión semanal en modo "evaluación inicial"
+
+Escenario: Sin inventar (H-404)
+  Dado Writing o Speaking pending/partial/not_authorized, o Speaking sin micrófono
+  Cuando abre /app/placement/result
+  Entonces muestra el intervalo prior de autoevaluación con su estado y nota, sin bandas ni etiqueta IA
+  Y Speaking no-mic usa σ=25 y su señal queda en la revisión inicial
+  Y recargar no duplica la revisión inicial
 ```
+- **Notas H-404 (docs-v0.8.59, task-140; ver `placement.md` §9/§9.1):** **misma ruta** `/app/placement/result`; **discrimina**: bloque 3 `completed` → H-404 completo; solo bloque 1 → **H-108 provisional intacto** (no se elimina; tests/e2e H-108 se mantienen). H-404 vista `mode='initial'`, raíz `#placement-result`; 5 destrezas con `{status, estimate:{lo,hi,provisional,basis,sd}, lowConfidence, aiLabel, noMic?, note}`; sin media/score global, sin pass/fail (RN-45); Writing/Speaking: `completed`→`ready` con `AI evaluation · not an official score`/`Low confidence`; `partial`; `pending`/`not_authorized` → prior H-108 con `aiLabel=false` + nota (sin inventar); Speaking no-mic → `self_assessment_only`/`noMic`, prior **σ=25**; UoE/Reading/Listening desde últimas `estimates` H-401; Writing/Speaking estimaciones H-402/H-403; H-404 **asegura idempotente** la estimación de Writing/Speaking si falta (σ10, σ15 low) sin sobrescribir; meta = `goal` H-108; trayectoria = plan de 2 semanas vigente (sin nueva fórmula); **plan:** reutiliza `ensureProvisionalPlan` idempotente, **no regenera snapshot**; **primera revisión semanal** en **migración `0026`** `coaching.weekly_reviews` (+ `mode in ('initial_assessment','weekly')`, `signals jsonb`, unique learner/week + unique parcial una inicial/alumno; campos de notificaciones); **la crea el load de H-404** idempotente con block3 completed: `mode='initial_assessment'`, `status='ready'`, `decision='keep'`, `decision_reason='Initial placement review'`, `message_source='template'`, `message='Your starting point is ready. We will check your level again in week 3.'`, `week_start` lunes local, `signals={placementInitial,noMic,speakingEvidence,writingEvidence,pendingSkills}`; **sin LLM/prompt nuevo**; H-612 la muestra (fuera), H-611 la respeta; H-404 no la pinta; no se crean weekly normales; `ensureProvisionalPlan`/H-108 intactos; IDs/copys §9.2; CTA `Go to Today` → `/app/today`; `Back to placement` → `/app`; hub `nextStep='result'`; H-403 CTA entra; A/B 404; sin PII/ítems/claves; H-405/H-612/H-613/H-504 fuera.
 
 ---
 
