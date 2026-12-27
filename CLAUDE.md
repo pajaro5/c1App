@@ -60,6 +60,13 @@ Por defecto `AI_MODE=fake`: los adaptadores de LLM y ASR son falsos y determinis
 - Contenido (bancos de ítems, muestras ancla, subdestrezas) va en `content/` como datos versionados y se valida con `pnpm content:validate` (ADR-033). No lo escribas tú: lo redacta Claude en la pista de contenido y lo valida según `docs/specs/reparto-papeles.md` (ADR-042: la IA juzga el inglés, Pablo lo pedagógico); usa el banco falso de `pnpm seed` mientras tanto. **No muestres ítems ni claves del banco** en PR, Kanban ni mensajes: Pablo es estudiante.
 - Commits pequeños con mensaje en español que cite la historia y el caso de uso: `H-201 (CU-14): registrar intento en la pista productiva`.
 
+## Qué probar y cuándo (decisión de Pablo, `arquitectura.md` §10.4)
+- Mientras programas: solo los tests de la historia.
+- PR solo de documentos: `node scripts/check-docs-cu-h.mjs` (y `pnpm content:validate` si toca `content/`) en local; `[skip ci]` en el mensaje del commit.
+- PR de código: `pnpm check`, `pnpm test`, e2e `@critical` y e2e de la historia.
+- Suite e2e completa: antes de que Pablo pruebe una tanda, antes de desplegar, y en el PR si toca migraciones, autenticación, componentes compartidos, dependencias o la configuración de pruebas/CI.
+- Los minutos de Actions son limitados: agrupa commits antes de `push`. No fusiones con un check en rojo (GitHub no lo impide en este repo).
+
 ## Definición de "terminado"
 - Antes de empezar, la historia cita las secciones de spec que implementa; si una spec pide algo que ningún criterio cubre, avisa en la tarjeta (`docs/trazabilidad.md`).
 - Criterios de aceptación del caso de uso cubiertos por tests que pasan.
