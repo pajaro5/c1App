@@ -449,6 +449,13 @@
     "signedInAs": "Signed in as {email}",
     "intro": "You're signed in as an admin. Admin tools will appear here in a later update.",
     "accountLink": "Go to your account",
+    "sentenceFeedback": {
+      "title": "Reported sentence feedback",
+      "intro": "Corrections reported by learners. The learner's sentence is not shown here.",
+      "empty": "No reported sentence feedback.",
+      "exampleLabel": "Example",
+      "reportedLabel": "Reported"
+    },
     "reported": {
       "title": "Reported cards",
       "intro": "Cards learners have reported. They stay out of first encounters until a curator fixes them.",
@@ -785,6 +792,11 @@
       "submit": "Save and continue",
       "saving": "Saving your answers…",
       "transcriptTitle": "Transcript",
+      "play": "Play",
+      "pause": "Pause",
+      "startAgain": "Start again",
+      "seekThrough": "Position in",
+      "reviewPlayer": "Review player",
       "playbackSpeed": "Playback speed",
       "back": "Back",
       "speed075": "0.75×",
@@ -836,6 +848,39 @@
         "generic": "We couldn't save your answer. Please try again."
       },
       "footer": "You can stop anytime and continue where you left off."
+    },
+    "resultInitial": {
+      "title": "Your starting point",
+      "provisional": "Provisional · we will check your level again in week 3",
+      "goalTitle": "Your goal",
+      "goal": "Target {target}",
+      "goalWithDate": "Target {target} · exam on {date}",
+      "skillsTitle": "Your starting point by skill",
+      "planTitle": "Your next 2 weeks",
+      "weekLabel": "Week {week}",
+      "focusLabel": "Focus",
+      "partLabel": "Exam part",
+      "pendingNote": "Some feedback is still being checked.",
+      "aiLabel": "AI evaluation · not an official score",
+      "lowConfidence": "Low confidence",
+      "continue": "Go to Today",
+      "back": "Back to placement",
+      "skills": {
+        "use_of_english": "Use of English",
+        "reading": "Reading",
+        "listening": "Listening",
+        "writing": "Writing",
+        "speaking": "Speaking"
+      },
+      "notes": {
+        "writingPending": "Writing feedback is still being checked.",
+        "speakingPending": "Speaking feedback is still being checked.",
+        "writingNotAuthorized": "AI evaluation is off. Turn on AI feedback in Account to get your Writing estimate.",
+        "speakingNotAuthorized": "AI evaluation is off. Turn on AI feedback in Account to get your Speaking estimate.",
+        "speakingNoMic": "Speaking uses only your self-assessment with a wide range.",
+        "notAvailable": "Not available yet.",
+        "pendingGeneral": "Some feedback is still being checked."
+      }
     },
     "result": {
       "title": "Your starting point",
@@ -892,6 +937,59 @@
       "errors": {
         "generic": "We couldn't load your starting point. Please try again.",
         "back": "Back to your starting point"
+      }
+    },
+    "speaking": {
+      "eyebrow": "Block 3 · Speaking",
+      "title": "Speaking",
+      "feedbackTitle": "Speaking feedback",
+      "consentTitle": "Voice recording",
+      "consentText": "We record your three answers to assess your Speaking. Audio is stored for 90 days and is never sent to the AI; the transcript is used for feedback. You can withdraw this consent in Account.",
+      "agree": "I agree",
+      "decline": "Not now",
+      "accountLink": "Account",
+      "longTurn": "Long turn",
+      "part4Q1": "Part 4 · question 1",
+      "part4Q2": "Part 4 · question 2",
+      "clipProgress": "Clip {current} of 3",
+      "timer": "Time left: {time}",
+      "record": "Record",
+      "stop": "Stop",
+      "play": "Play",
+      "rerecord": "Re-record",
+      "continue": "Continue",
+      "submit": "Submit recordings",
+      "skip": "I can't record",
+      "skipTitle": "Skip Speaking?",
+      "skipText": "You can skip Speaking if you can't record. Speaking will use only your self-assessment with a wide range.",
+      "skipConfirm": "Skip speaking",
+      "skipCancel": "Cancel",
+      "micError": "Microphone access is needed to record. Check your browser settings.",
+      "saveError": "We couldn't save your recording. Try again.",
+      "saving": "Saving your recordings…",
+      "pendingQueued": "We're still processing your recording. We'll let you know.",
+      "pendingRetry": "Your feedback is on its way.",
+      "retry": "Retry",
+      "aiLabel": "AI evaluation · not an official score",
+      "lowConfidence": "Low confidence",
+      "noEvidence": "Not enough evidence yet",
+      "partialNote": "Pronunciation isn't available yet.",
+      "notAuthorized": "AI evaluation is off. Turn on AI feedback in Account to get your Speaking bands.",
+      "block3Saved": "Block 3 saved.",
+      "continueResult": "Go to your starting point",
+      "back": "Back to placement",
+      "noMicNote": "Speaking will use only your self-assessment with a wide range.",
+      "reviewTitle": "Review your recordings",
+      "criteria": {
+        "S.GR": "Grammatical Resource",
+        "S.LR": "Lexical Resource",
+        "S.DM": "Discourse Management",
+        "S.PRON": "Pronunciation"
+      },
+      "errors": {
+        "load": "We couldn't load this block. Try again.",
+        "save": "We couldn't save your recording. Try again.",
+        "generic": "We couldn't save your recording. Try again."
       }
     },
     "writing": {
@@ -1254,6 +1352,27 @@
       "attempt": "Attempt {current} of 2",
       "ownSentenceLabel": "Your own sentence (optional)",
       "ownSentenceHint": "Use the chunk in a sentence of your own. You can skip this.",
+      "sentenceFeedback": {
+        "yourSentence": "Your sentence",
+        "checking": "Checking your sentence…",
+        "verdicts": {
+          "correct": "Good use",
+          "minor": "Almost there",
+          "incorrect": "Check this"
+        },
+        "exampleLabel": "Example",
+        "fallback": "We saved your sentence. We couldn't check it this time.",
+        "consent": "Turn on AI feedback in Account to get your sentences checked.",
+        "accountLink": "Account",
+        "report": "Report a problem",
+        "reportTitle": "Report this correction?",
+        "reportText": "If the check was wrong, report it. We'll review it.",
+        "reportSubmit": "Report correction",
+        "reportCancel": "Cancel",
+        "reported": "Reported.",
+        "reportError": "We couldn't report this correction. Please try again.",
+        "tooLong": "Your sentence can be up to 300 characters."
+      },
       "check": "Check and continue",
       "blank": "blank",
       "feedback": {

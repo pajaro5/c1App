@@ -21,7 +21,11 @@ import type {
 	WritingPlanDirectory,
 	WritingPlanGenre,
 	WritingPlanSource,
-	CaptureChannel,
+	SentenceFeedbackDirectory,
+	SentenceFeedbackFakeProfile,
+	SentenceFeedbackPromptContent,
+	SentenceFeedbackRequestInput,
+	SentenceFeedbackSource,	CaptureChannel,
 	CaptureCardContentSource,
 	CaptureCardDirectory,
 	CaptureCardView,
@@ -153,6 +157,12 @@ import {
 	validateChunkUseOutput,
 	validateCreativeTask
 } from '../domain/creative';
+import { validateSpeakingOutput } from '../domain/speaking-feedback';
+import {
+	buildSentenceFeedbackRequest,
+	fakeSentenceFeedbackOutput,
+	validateSentenceFeedbackOutput
+} from '../domain/sentence-feedback';
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
 import {
 	validateBookValues,
@@ -183,6 +193,8 @@ export interface ContentServiceDeps {
 	creativeSource: CreativeContentSource;
 	/** H-504: prompt `upgrade-v1` y catálogo de mejora. */
 	upgradeSource: UpgradeContentSource;
+	/** H-307: prompt/validador/fake de `sentence-feedback-v1` (YAML/MD). */
+	sentenceFeedbackSource: SentenceFeedbackSource;
 	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
 	evaluationSource: EvaluationContentSource;
 	/** H-304: prompt/schema de la ficha de captura generada (`capture-card-v1`). */
@@ -227,6 +239,8 @@ export interface ContentService {
 	creative: CreativeDirectory;
 	/** H-504: pasada de mejora (candidatas/ejemplo/verificación/RN-89). */
 	upgrade: UpgradeDirectory;
+	/** H-307: corrección de la frase propia (`sentence-feedback-v1`). */
+	sentenceFeedback: SentenceFeedbackDirectory;
 }
 
 export type {
@@ -395,6 +409,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		writingPlanSource,
 		creativeSource,
 		upgradeSource,
+		sentenceFeedbackSource,
 		evaluationSource,
 		captureCardSource,
 		chunkProposer,
@@ -1752,6 +1767,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			evaluationSource.capturePrompt(),
 		captureChunkPrompt: async (): Promise<CaptureChunkPromptContent> =>
 			evaluationSource.capturePrompt(),
+		validateSpeakingOutput: (input) => validateSpeakingOutput(input),
 		validateWritingOutput: async (input) => {
 			const pack = await evaluationSource.calibrationPack();
 			return validateWritingOutputForFeedback({
@@ -1822,6 +1838,15 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		validateChunkUseOutput: (input) => validateChunkUseOutput(input)
 	};
 
+	const sentenceFeedback: SentenceFeedbackDirectory = {
+		prompt: (): Promise<SentenceFeedbackPromptContent> => sentenceFeedbackSource.prompt(),
+		request: async (input: SentenceFeedbackRequestInput) =>
+			buildSentenceFeedbackRequest(input, await sentenceFeedbackSource.prompt()),
+		validateOutput: (input) => validateSentenceFeedbackOutput(input),
+		fakeOutput: (input: { chunk: string; sentence: string; profile?: SentenceFeedbackFakeProfile }) =>
+			fakeSentenceFeedbackOutput(input)
+	};
+
 	return {
 		releases,
 		phave,
@@ -1835,7 +1860,8 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		evaluation,
 		writingPlan,
 		creative,
-		upgrade
+		upgrade,
+		sentenceFeedback
 	};
 
 }

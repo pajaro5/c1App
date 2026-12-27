@@ -23,7 +23,9 @@ export type LlmPurpose =
 	| 'chunk_use'
 	| 'upgrade_select'
 	| 'upgrade_example'
-	| 'upgrade_verify';
+	| 'upgrade_verify'
+	| 'sentence_feedback'
+	| 'speaking_eval';
 
 export interface LlmUsageTokens {
 	promptTokens: number;
@@ -85,13 +87,19 @@ export interface UsageRecorder {
 
 export interface WritingEvaluationInput {
 	text: string;
-	genre: 'essay' | 'email_letter';
+	/** Género real; interno/placement/H-411 siguen usando essay|email_letter. */
+	genre: string;
 	taskRef: string;
+	/**
+	 * H-410 bis · SOLO `purpose='external_reference'`: consigna real de la
+	 * muestra; H-503 · `purpose='weekly_writing'`: consigna semanal custom.
+	 * El evaluador la pasa a `renderPrompt` (sustituye a AT-E2);
+	 * nunca se usa en calibration interna/placement/H-307/H-411.
+	 */
+	taskText?: string;
 	/** Si viene, se exige consentimiento `llm_transfer` (fail-closed) y se atribuye el uso. */
 	learnerId?: string | null;
 	purpose?: 'writing_eval' | 'calibration' | 'external_reference' | 'weekly_writing';
-	/** H-503: consigna semanal custom (solo con `purpose='weekly_writing'`). */
-	taskText?: string;
 	/**
 	 * H-411: acepta >2 mejoras en la salida del LLM para que content las recorte
 	 * a 2 (RN-12) en lugar de fallar el schema/reintentar; H-410 (calibración)

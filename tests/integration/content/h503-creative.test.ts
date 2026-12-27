@@ -2,7 +2,7 @@
  * H-503 · Producción creativa semanal (`lectura-escritura.md` §4.2/§4.2.1).
  *
  * Content: 2 prompts nuevos (`creative-task-v1` + `chunk-use-v1`; +2 →
- * `content:validate` 83), validadores/render y H-411 `renderPrompt` con
+ * `content:validate` 85), validadores/render y H-411 `renderPrompt` con
  * `taskText` custom solo `purpose='weekly_writing'`.
  * Sin BD/LLM real; textos/pasajes sintéticos; sin texto del libro, ítems,
  * claves ni PII; no se copian consignas ni anclas.
@@ -103,11 +103,11 @@ const validChunkUse = () => ({
 	]
 });
 
-describe('H-503 · prompts nuevos validados (content:validate 83)', () => {
-	it('content:validate real = 84; ambos prompts cargan con placeholders/datos/versión; sin archivos de datos nuevos', () => {
+describe('H-503 · prompts nuevos validados (content:validate 85)', () => {
+	it('content:validate real = 85; ambos prompts cargan con placeholders/datos/versión; sin archivos de datos nuevos', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(84);
+		expect(result.filesChecked).toHaveLength(85);
 		for (const fragment of ['prompts/creative-task-v1.md', 'prompts/chunk-use-v1.md']) {
 			expect(
 				result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith(fragment)),

@@ -6,6 +6,8 @@
   import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import Link from '$lib/components/ui/Link.svelte';
   import LinkButton from '$lib/components/ui/LinkButton.svelte';
+  import PlacementResultInitial from '$lib/components/placement/PlacementResultInitial.svelte';
+  import { normalizePlacementResultInitial } from '$lib/client/placement-result';
   import { copy, formatMessage } from '$lib/i18n';
   import { skillToneClass } from '$lib/skill-tone';
   import type {
@@ -20,6 +22,12 @@
   // vocabulary, phaveBand, goal }. Sin medias únicas ni "pass"/"fail";
   // el servidor redirige a /app si el bloque 1 no está completo.
   let { data }: { data: ResultData } = $props();
+
+  // H-404 · misma ruta que H-108: con bloque 3 completado el load trae
+  // `mode:'initial'` y se pinta el punto de partida completo; si solo está el
+  // bloque 1, `normalizePlacementResultInitial` devuelve null y se conserva
+  // H-108 provisional intacto (mismas clases/tests).
+  const initialResult = $derived(normalizePlacementResultInitial(data));
 
   const SKILL_ORDER: SkillKey[] = [
     'reading',
@@ -191,6 +199,9 @@
   <title>Your starting point · C1 Advanced</title>
 </svelte:head>
 
+{#if initialResult}
+  <PlacementResultInitial result={initialResult} />
+{:else}
 <AppShell variant="learner" wide="dashboard">
   {#snippet sidebar()}
     <LearnerSidebar />
@@ -392,6 +403,7 @@
     </div>
   {/if}
 </AppShell>
+{/if}
 
 <style>
   .result {
