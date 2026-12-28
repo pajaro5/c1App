@@ -254,8 +254,10 @@ corrida real de CI del PR de H-238 es la validación de integración (el PR toca
 
 ## 9. No verificado
 
-- `workflow_call` desde `Deploy production` no se ha ejecutado (sin secretos de
-  deploy); `workflow_dispatch` sí se puede lanzar a mano tras el merge.
+- El PR **#104** (H-238) toca `.github/workflows/**`, así que su CI ejecuta la
+  suite completa; el run y sus conteos quedan en el propio PR. `workflow_call`
+  desde `Deploy production` no se ha ejecutado (sin secretos de deploy);
+  `workflow_dispatch` sí se puede lanzar a mano tras el merge.
 - El deploy real y el smoke contra Caddy/Droplet siguen pendientes de
   credenciales (`despliegue.md` §9).
 - Los e2e build-only (`h205-offline.e2e.ts`) no entran en la suite de CI; se

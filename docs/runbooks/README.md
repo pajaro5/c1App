@@ -128,8 +128,8 @@ la suite completa. `@critical` (8 tests / 6 specs): login (enlace mágico y
 código), evaluación inicial (perfil H-104/105, vocabulario/PHaVE H-106, etapa 1
 H-107, resultado H-108), primer encuentro H-207 y sesión H-203/H-204. Se
 endureció H-401 bis (seek de audio) con polling >300 ms en vez de
-`waitForTimeout(260)`. Detalle en [`ci.md`](./ci.md); CI real y conteos del PR
-de H-238 se actualizan al ejecutarse.
+`waitForTimeout(260)`. Detalle en [`ci.md`](./ci.md); implementado en el PR
+**#104** (CI real y conteos en el propio PR).
 
 > **Pendiente de credenciales:** el workflow de despliegue (`Deploy production`,
 > manual), el Droplet real, el HTTPS con un dominio real, SMTP/Google reales,
