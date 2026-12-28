@@ -115,6 +115,7 @@ test.beforeAll(async () => {
       SPEECH_PRIMARY: 'fake',
       SPEECH_FALLBACK: '',
       AUTH_URL: H504_APP_URL,
+      ORIGIN: H504_APP_URL,
     },
     stdio: 'ignore',
     shell: process.platform === 'win32',

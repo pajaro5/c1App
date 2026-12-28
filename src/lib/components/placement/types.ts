@@ -263,6 +263,19 @@ export interface TodayData {
   session?: TodaySession | null;
   /** H-208: recordatorio in-app (title/body de la plantilla N-L1); null si no hay. */
   reminderNotice?: ReminderNotice | null;
+  /** H-317: siguiente paso de Writing derivado de H-502/H-503/H-504. */
+  writing?: TodayWriting | null;
+}
+
+export interface TodayWriting {
+  kind: 'writing';
+  step: 'plan' | 'write' | 'feedback' | 'improve';
+  href: '/app/writing/plan' | '/app/writing/creative' | '/app/writing/upgrade';
+  status: 'in_progress' | 'ready' | 'failed' | null;
+  /** H-317: la corrección lleva más de 2 minutos en curso. */
+  slow: boolean;
+  genre: string | null;
+  weekStart: string | null;
 }
 
 export interface TodayActionData {
