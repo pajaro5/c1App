@@ -767,6 +767,17 @@
         <p class="reader__finish-status" id="reader-finish-status" role="status">
           {finishStatus}
         </p>
+        <p class="reader__finish-questions">
+          <a
+            id="reader-questions"
+            href={resolve('/app/read/[bookId]/[chapterId]/questions', {
+              bookId: chapter.bookId,
+              chapterId: chapter.id
+            })}
+          >
+            {finishCopy.questions}
+          </a>
+        </p>
       {/if}
       {#if finishError}
         <div
@@ -1254,6 +1265,28 @@
     font-size: var(--text-sm);
     font-weight: var(--font-weight-semibold);
     line-height: var(--leading-snug);
+  }
+
+  .reader__finish-questions {
+    margin: 0;
+  }
+
+  #reader-questions {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+    color: var(--color-primary-strong);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+  }
+
+  #reader-questions:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-sm);
   }
 
   #reader-finish-error:focus-visible {

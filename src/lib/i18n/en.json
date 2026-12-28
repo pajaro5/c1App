@@ -1145,6 +1145,7 @@
     "chaptersOne": "1 chapter",
     "chaptersMany": "{count} chapters",
     "readChapter": "Read",
+    "questions": "Questions",
     "chapterFinished": "Finished",
     "fragment": {
       "title": "Choose a fragment",
@@ -1259,7 +1260,8 @@
       "spotItEmpty": "No frames spotted in this chapter.",
       "spotItLabel": "Spot it: {label}",
       "whenBadge": "New tomorrow",
-      "whenNote": "Joins your review as new tomorrow."
+      "whenNote": "Joins your review as new tomorrow.",
+      "questions": "Questions for this chapter"
     },
     "triage": {
       "legend": "Triage",
@@ -1743,5 +1745,68 @@
       "evaluation": "Evaluation",
       "recommendation": "Recommendation"
     }
+  },
+  "comprehension": {
+    "pageTitle": "Chapter questions · C1 Advanced",
+    "title": "Chapter {number} · Questions",
+    "back": "Back to chapter",
+    "preparing": "Preparing questions… about 20 seconds",
+    "preparingHint": "This page updates by itself. You can also reload it.",
+    "connectionTitle": "Questions need a connection.",
+    "connection": "Connect to the internet to load the questions for this chapter. Your chapter is safe.",
+    "failedTitle": "We couldn't prepare questions for this chapter.",
+    "failed": "Your chapter is safe. You can try a practice task from the bank while you wait.",
+    "bankLink": "Go to practice",
+    "retry": "Try again",
+    "reload": "Reload page",
+    "generateError": "We couldn't prepare the questions. Try again.",
+    "answerError": "We couldn't check your answer. Try again.",
+    "chooseError": "Choose an answer before you check.",
+    "writeError": "Write an answer before you check.",
+    "tabsLabel": "Question level",
+    "types": {
+      "literal": "Literal",
+      "inference": "Inference",
+      "critical": "Critical",
+      "reorder": "Reorder"
+    },
+    "counter": "{current} of {total}",
+    "chooseOne": "Choose one answer",
+    "yourAnswer": "Your answer",
+    "answerHint": "Write your answer in English.",
+    "answerPlaceholder": "Type your answer…",
+    "reorderHint": "Put the paragraphs in the order of the chapter. Use the up and down buttons.",
+    "reorderParagraph": "Paragraph {position}",
+    "moveUp": "Move paragraph {position} up",
+    "moveDown": "Move paragraph {position} down",
+    "submit": "Check answer",
+    "submitCritical": "Share answer",
+    "submitReorder": "Check order",
+    "submitting": "Checking…",
+    "prev": "Previous",
+    "next": "Next",
+    "verdicts": {
+      "correct": "Correct.",
+      "partial": "Partly right.",
+      "incorrect": "Not quite.",
+      "ungraded": "Practice answer"
+    },
+    "criticalNote": "This is practice for Writing or Speaking. It is not marked as right or wrong.",
+    "why": "Why?",
+    "whyTitle": "Why?",
+    "evidence": "Evidence from the chapter",
+    "explanation": "Explanation",
+    "followUp": "Follow-up question",
+    "counterpoint": "Another point of view",
+    "correctOrder": "Correct order",
+    "strategyTitle": "Exam strategy",
+    "strategy": {
+      "literal": "Find the exact words in the chapter that answer the question. Keep your answer short and specific.",
+      "inference": "Underline the words that show the narrator's own feeling, not the crowd's. Then rule out options the text never supports.",
+      "critical": "There is no single right answer. Take a position and support it with evidence from the chapter.",
+      "reorder": "Read the openings and linking words first. They show how one paragraph leads into the next."
+    },
+    "empty": "There are no questions for this chapter yet.",
+    "emptyHint": "Try a practice task from the bank while you wait."
   }
 }
