@@ -117,12 +117,13 @@ function harnessOptions(extra: {
 	learnerItems?: PlanningLearnerItem[];
 	encounterCards?: PlanningEncounterCard[];
 	firstEncounterItemIds?: string[];
+	phaveCatalog?: PlanningPhaveSense[];
 } = {}) {
 	return {
 		now: NOW,
 		profile: { sessionTargetMinutes: 20, newItemsPerDay: 10, corePacePerDay: 4 },
 		placement: { vocabulary: null, phaveBand: 1 },
-		phaveCatalog: phaveCatalog(),
+		phaveCatalog: extra.phaveCatalog ?? phaveCatalog(),
 		encounterCards: extra.encounterCards ?? cards(),
 		learnerItems: extra.learnerItems ?? [],
 		firstEncounterItemIds: extra.firstEncounterItemIds ?? []
@@ -536,5 +537,77 @@ describe('H-207 · sesión FirstEncounter (fase, ficha, report, finish/close)', 
 		const state = await service.getPracticeState(actor, { now: NOW });
 		// captured excluido (H-204) y sin vencidos → cierre directo.
 		expect(state!.phase).toBe('close');
+	});
+});
+
+describe('H-310 · varios significados del mismo verbo (RN-100, RN-64)', () => {
+	beforeEach(async () => {
+		await resetPlanningTables();
+	});
+
+	it('RN-100: no sirve/siembra la acepción 2 mientras la 1 no esté recognized+; al reconocerla entra; placement no se borra', async () => {
+		const base = phaveCatalog(3);
+		const catalog: PlanningPhaveSense[] = [
+			{ ...base[0]!, senseId: 'sense-1', sense: 1, definition: 'definition one' },
+			{ ...base[0]!, senseId: 'sense-2', sense: 2, cardId: 'PHV-001-2', definition: 'definition two' },
+			{ ...base[1]!, senseId: 'sense-3', lexicalItemId: 'lex-2', rank: 2, definition: 'definition three' },
+			{ ...base[2]!, senseId: 'sense-4', lexicalItemId: 'lex-3', rank: 3, definition: 'definition four' }
+		];
+		const cards: PlanningEncounterCard[] = [
+			card(1),
+			card(1, { senseId: 'sense-2', cardId: 'PHV-001-2', sense: 2, rank: 1, form: 'verb 1' }),
+			card(3),
+			card(4)
+		];
+		const earlierNoticed = capturedItem('rec-1', 'sense-1', {
+			masteryState: 'noticed',
+			origin: 'placement'
+		});
+		const higherCaptured = capturedItem('cap-2', 'sense-2', {
+			origin: 'core',
+			createdAt: NOW.toISOString()
+		});
+		const { learnerId, actor } = await createLearnerUser();
+		const { service, state } = createHarness(
+			harnessOptions({
+				phaveCatalog: catalog,
+				encounterCards: cards,
+				learnerItems: [earlierNoticed, higherCaptured]
+			})
+		);
+		const blocked = await service.getDailyQueue(learnerId, { now: NOW });
+		expect(blocked.firstEncounters.map((turn) => turn.senseId)).not.toContain('sense-2');
+		expect(blocked.newItems.map((item) => item.senseId)).not.toContain('sense-2');
+		// Placement ya creado no se borra; la acepción 2 sigue captured en learner.
+		expect(state.learnerItems.find((item) => item.id === 'rec-1')).toMatchObject({
+			senseId: 'sense-1',
+			masteryState: 'noticed',
+			origin: 'placement'
+		});
+		expect(state.learnerItems.find((item) => item.id === 'cap-2')).toMatchObject({
+			senseId: 'sense-2',
+			masteryState: 'captured'
+		});
+
+		// La acepción 1 pasa a recognized (p. ej. tras reconocerla): la 2 se sirve.
+		state.learnerItems = state.learnerItems.map((item) =>
+			item.id === 'rec-1' ? { ...item, masteryState: 'recognized' as const } : item
+		);
+		const practice = await service.getPracticeState(actor, { now: NOW });
+		expect(practice!.phase).toBe('first_encounter');
+		const fe = practice!.firstEncounter!;
+		expect(fe).toMatchObject({
+			senseId: 'sense-2',
+			form: 'verb 1',
+			sense: 2,
+			senseCount: 2,
+			previousSense: { sense: 1, definition: 'definition one' },
+			definition: 'Simple definition 1'
+		});
+		// La vista no borra la acepción anterior.
+		expect(state.learnerItems.find((item) => item.id === 'rec-1')).toMatchObject({
+			senseId: 'sense-1',
+			masteryState: 'recognized'
+		});
 	});
 });
