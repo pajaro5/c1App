@@ -740,7 +740,7 @@ Escenario: El repaso no cambia
 **H-308 · Cargar el pasaje desde un PDF** · M *(docs-v0.8.65, decisión de Pablo)*
 Como estudiante, quiero elegir el PDF de mi libro y marcar el capítulo o las páginas, para no tener que copiar y pegar el texto.
 - CU: CU-36, CU-05 · RN-98, RN-87 · ADR-010 · Spec: `docs/specs/lectura-escritura.md` §2.1 · Pantalla: `Main` ("Reading now") · Dependencias: H-301
-- Sin migración ni endpoint nuevo: el texto confirmado se guarda con la acción de H-301. Dependencia nueva (`pdfjs-dist`): corre la suite e2e completa (arquitectura §10.4). Los PDF de prueba se generan con texto propio; nunca con un libro real.
+- Sin migración ni endpoint nuevo: el texto confirmado se guarda con la acción de H-301. Dependencia nueva (`pdfjs-dist`): añade al PR los e2e del lector (arquitectura §10.4). Los PDF de prueba se generan con texto propio; nunca con un libro real.
 ```gherkin
 Escenario: El archivo no sale del dispositivo (RN-98)
   Cuando elige un PDF y guarda un capítulo

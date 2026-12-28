@@ -64,7 +64,7 @@ Por defecto `AI_MODE=fake`: los adaptadores de LLM y ASR son falsos y determinis
 - Mientras programas: solo los tests de la historia.
 - PR solo de documentos: `node scripts/check-docs-cu-h.mjs` (y `pnpm content:validate` si toca `content/`) en local; `[skip ci]` en el mensaje del commit.
 - PR de código: `pnpm check`, `pnpm test`, e2e `@critical` y e2e de la historia.
-- Suite e2e completa: antes de que Pablo pruebe una tanda, antes de desplegar, y en el PR si toca migraciones, autenticación, componentes compartidos, dependencias o la configuración de pruebas/CI.
+- Suite e2e completa: **solo por tanda**, antes de que Pablo pruebe y antes de desplegar; en local o con `workflow_dispatch`. Ningún PR la dispara; si el cambio es arriesgado, añade los e2e de los flujos que afecta.
 - Los minutos de Actions son limitados: agrupa commits antes de `push`. No fusiones con un check en rojo (GitHub no lo impide en este repo).
 
 ## Definición de "terminado"
