@@ -218,8 +218,8 @@
 
   {#if !offline && !quickSkipped && quickItems.some((item) => !quickResults[item.learnerItemId])}
     <section class="quick-round" id="quick-round" aria-labelledby="quick-round-title">
-      <h2 class="session-close__h2" id="quick-round-title">{closeCopy.quickTitle}</h2>
-      <p class="session-close__caption" id="quick-round-intro">{closeCopy.quickIntro}</p>
+      <h2 class="quick-round__title" id="quick-round-title">{closeCopy.quickTitle}</h2>
+      <p class="quick-round__caption" id="quick-round-intro">{closeCopy.quickIntro}</p>
       {#if quickError}
         <div id="quick-round-error" role="alert" tabindex="-1">
           <Alert tone="error">{quickError}</Alert>
@@ -568,6 +568,21 @@
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-surface-alt);
+  }
+
+  .quick-round__title {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-tight);
+  }
+
+  .quick-round__caption {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
   }
 
   .quick-round__item {
