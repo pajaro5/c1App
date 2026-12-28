@@ -737,6 +737,35 @@ Escenario: El repaso no cambia
 ```
 - **Notas H-307 (docs-v0.8.55, task-123; ver `primer-encuentro.md` §5.5.1):** **síncrono en `?/first-encounter`** (no hay worker/job ni `?/sentence-feedback`): con frase ≤300 guarda primero el FirstEncounter (Attempt/noticed/FSRS intactos) y devuelve data `sentenceFeedback` (`result|fallback|consent`) sin redirect; sin frase 303 `/app/practice`; **`pendingTomorrow` (RN-01 lleno) → H-304, 0 LLM/0 feedback**; doble envío mismo `attemptId` → misma respuesta/0 llamada; recarga no re-sirve feedback. LLM motor H-410 `purpose='sentence_feedback'` sin texto; **15 s totales, 1 reintento** (inválido/red/5xx; timeout agotado no reintenta), sin reintento posterior; sin `llm_transfer` 0 llamada/0 ledger; `sentence-feedback-v1` (`verdict` correct/minor/incorrect; `explanation` ≤240; `example` ≤160|null; guard 5+ palabras fuera de cita 1–4; nunca reescritura); `example` como `Example: …`; copys `Good use`/`Almost there`/`Check this`, `Checking your sentence…`, `We saved your sentence. We couldn't check it this time.`, `Turn on AI feedback in Account to get your sentences checked.`, `Report a problem`/`Reported.`, `Continue`. **Migración `0024`** `learner.sentence_feedback` (sin frase del alumno; en Attempt): status done/failed/not_authorized, verdict/explanation/example, `failure_code`, `prompt_version`, `reported`/`reported_at`; una por attempt; sin FSRS/dominio/bandas/plan/ReviewLog. **Report** `?/report-sentence-feedback` (owner, idempotente, solo done; fallback/consent 409 `not_reportable`), audit `sentence_feedback.reported` solo ids; admin `#admin-sentence-feedback` (`[data-sentence-feedback-report]`, sin frase/email/PII, read-only; no reutiliza `?/report` de ficha/H-207). IDs/UI `#encounter-sentence-feedback[data-state=checking|result|fallback|consent|reported]`, `#sentence-feedback-sentence/verdict/explanation/example/loading/fallback/consent/report/reported`, `#encounter-sentence-feedback-continue` (enlace `/app/practice`), `data-reported`; `Continue` y `report` no en fallback/consent. QA sin LLM real: `LLM_PROVIDER=fake` y HTTP falso por `LLM_PROVIDER=deepseek` + `DEEPSEEK_BASE_URL` local + `DEEPSEEK_API_KEY=test` (solo test/dev) para forzar veredictos/`example:null`/inválido/500/timeout; **calidad real content**: 20 casos DeepSeek real, **≥18/20 y 0 reescrituras** (evidencia solo contadores; casos no se muestran a Pablo; QA no hace llamadas reales; no se activa sin pasar); H-401 bis/H-410 bis fuera; H-410/H-411 intactos.
 
+**H-308 · Cargar el pasaje desde un PDF** · M *(docs-v0.8.65, decisión de Pablo)*
+Como estudiante, quiero elegir el PDF de mi libro y marcar el capítulo o las páginas, para no tener que copiar y pegar el texto.
+- CU: CU-36, CU-05 · RN-98, RN-87 · ADR-010 · Spec: `docs/specs/lectura-escritura.md` §2.1 · Pantalla: `Main` ("Reading now") · Dependencias: H-301
+- Sin migración ni endpoint nuevo: el texto confirmado se guarda con la acción de H-301. Dependencia nueva (`pdfjs-dist`): corre la suite e2e completa (arquitectura §10.4). Los PDF de prueba se generan con texto propio; nunca con un libro real.
+```gherkin
+Escenario: El archivo no sale del dispositivo (RN-98)
+  Cuando elige un PDF y guarda un capítulo
+  Entonces ninguna petición lleva el archivo ni texto fuera del fragmento confirmado
+
+Escenario: Elegir del índice
+  Dado un PDF con marcadores
+  Cuando elige "Chapter 3"
+  Entonces ve el texto de ese capítulo, editable, con su número de palabras
+
+Escenario: Elegir páginas
+  Dado un PDF sin marcadores
+  Cuando indica de la página 12 a la 18
+  Entonces ve solo el texto de esas páginas
+
+Escenario: Capítulo demasiado largo (RN-87)
+  Dado un capítulo de 4500 palabras
+  Cuando lo elige
+  Entonces debe escoger un fragmento de 3000 palabras como máximo antes de guardar
+
+Escenario: PDF escaneado
+  Cuando las páginas elegidas no tienen texto
+  Entonces se le explica y puede elegir otras o pegar el pasaje
+```
+
 **H-305 · Marcos y estructuras entran al repaso** · L *(v0.8.43, decisiones de Pablo)*
 Como estudiante, quiero que los marcos funcionales y las estructuras C1 entren a mi repaso en orden y cuando me los encuentre, para usarlos al escribir.
 - CU: CU-45 · RN-93, RN-94, RN-95 · Spec: `docs/specs/funciones-estructuras.md` §2–8 (docs-v0.8.48) · Dependencias: H-202, H-207, H-301, C-07 (revisado) · La activación al producir se cierra en H-504
@@ -1109,6 +1138,136 @@ Escenario: Comparación entre versiones
 > **Fin de R2.** El ciclo del capítulo completo funciona: leer → capturar → primer encuentro → SRS → comprensión → escritura en dos pasadas. Toca UoE, Reading y Writing.
 
 ---
+
+**H-309 · Reescribir mi frase y recibir un consejo de naturalidad** · M *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero corregir mi frase y saber qué suena más natural, para que lo aprendido se fije al momento.
+- CU: CU-31 · Reglas: RN-99, RN-97 · Spec: `docs/specs/ajustes-pruebas-r2.md` §1–2 · Pantalla: `FirstEncounter` · Dependencias: H-307
+```gherkin
+Escenario: Reintentar
+  Dado un veredicto "Check this"
+  Cuando toca "Try again", edita su frase y la envía
+  Entonces recibe una corrección nueva y el repaso no cambia
+
+Escenario: Máximo dos reintentos
+  Dado que ya reintentó dos veces
+  Entonces solo puede continuar
+
+Escenario: Consejo fuera del chunk
+  Dado una frase con una falta que no es del chunk
+  Entonces ve un "Tip" con ese fragmento y nunca su frase reescrita
+```
+
+**H-310 · Entender los varios significados de un verbo** · M *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero saber que es otro significado de un verbo que ya conozco, para no creer que la app se equivoca.
+- CU: CU-31, CU-10 · Reglas: RN-100, RN-64 · Spec: `docs/specs/ajustes-pruebas-r2.md` §3 · Pantalla: `FirstEncounter`, `Practice` · Dependencias: H-207
+```gherkin
+Escenario: Significado nuevo
+  Dado que ya tiene una acepción de "come out"
+  Cuando ve otra
+  Entonces lee "meaning N of M" y "New meaning of a verb you know"
+
+Escenario: No adelantar
+  Dado una acepción anterior sin reconocer
+  Cuando se genera la cola
+  Entonces no entra otra acepción nueva del mismo verbo
+```
+
+**H-311 · Más práctica de las palabras nuevas** · L *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero volver a usar lo que acabo de aprender, para que no se quede en un solo ejercicio.
+- CU: CU-10, CU-33 · Reglas: RN-101 · Spec: `docs/specs/ajustes-pruebas-r2.md` §4 · Pantalla: `Session`, `Creative` · Dependencias: H-204, H-503
+```gherkin
+Escenario: Ronda rápida
+  Dado una sesión con ítems nuevos
+  Cuando termina
+  Entonces practica cada uno otra vez, o la salta, sin reprogramar FSRS
+
+Escenario: En la escritura
+  Dado dos phrasal verbs ya reconocidos
+  Cuando recibe la tarea semanal
+  Entonces se le pide usarlos, y no usarlos no penaliza
+```
+
+**H-312 · Ver las palabras que practiqué hoy** · S *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero ver al final las palabras practicadas, para saber qué hice y cuánto las domino.
+- CU: CU-10 · Reglas: — · Spec: `docs/specs/ajustes-pruebas-r2.md` §5 · Pantalla: `Session` · Dependencias: H-204
+```gherkin
+Escenario: Resumen
+  Dado una sesión terminada
+  Entonces ve cada ítem como etiqueta con su nivel en color y en texto
+```
+
+**H-313 · Listening review legible en el computador** · M *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero ver la transcripción ordenada y usar la pantalla ancha, para seguir quién habla.
+- CU: CU-02e · Reglas: — · Spec: `docs/specs/ajustes-pruebas-r2.md` §6.1 · Pantalla: `PlacementListening` (revisión) · Dependencias: H-401
+```gherkin
+Escenario: Escritorio
+  Dado una pantalla de 64 rem o más
+  Entonces ve transcripción y audio en dos columnas
+
+Escenario: Turnos
+  Dado un diálogo
+  Entonces cada turno empieza con el nombre en negrita y va separado del anterior
+```
+
+**H-314 · Guardar palabras desde la transcripción** · M *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero tocar una palabra que no conozco y guardarla, para que entre en mi aprendizaje.
+- CU: CU-02e, CU-29 · Reglas: ADR-010 · Spec: `docs/specs/ajustes-pruebas-r2.md` §6.2 · Pantalla: `PlacementListening` (revisión) · Dependencias: H-302, H-303
+```gherkin
+Escenario: Guardar
+  Dado la revisión de un audio
+  Cuando toca una palabra y luego "Save"
+  Entonces queda capturada con su frase
+
+Escenario: No durante la prueba
+  Dado que está respondiendo
+  Entonces no puede tocar ni ver glosas
+```
+
+**H-315 · Guía y andamiaje para escribir** · L *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero ver cómo es el género y tener inicios de párrafo, para no empezar desde una hoja en blanco.
+- CU: CU-15b, CU-33 · Reglas: ADR-016 · Spec: `docs/specs/ajustes-pruebas-r2.md` §7 · Pantalla: `WritingPlan`, `Creative` · Dependencias: H-502, H-503
+```gherkin
+Escenario: Guía
+  Dado una tarea de ensayo
+  Entonces ve la estructura y un ejemplo sobre otro tema
+
+Escenario: Solo en práctica
+  Dado la evaluación inicial
+  Entonces no hay guía ni inicios
+```
+
+**H-316 · Feedback que me dice cómo mejorar y reescribir** · L *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero saber qué mejorar primero y reescribir mi texto, para subir de nivel con mis propias palabras.
+- CU: CU-16, CU-44 · Reglas: ADR-016 · Spec: `docs/specs/ajustes-pruebas-r2.md` §8 · Pantalla: `Creative`, resultado · Dependencias: H-411, H-504
+```gherkin
+Escenario: Prioridades
+  Dado un texto evaluado
+  Entonces ve 2 o 3 prioridades con ejemplo sobre otro tema y sin "Group N"
+
+Escenario: Reescribir
+  Dado un texto evaluado
+  Cuando toca "Rewrite" y lo reenvía
+  Entonces ve las bandas de la versión 1 y la 2
+
+Escenario: No toca la evaluación
+  Dado el ensayo de la evaluación inicial
+  Cuando lo reescribe
+  Entonces el resultado y el plan no cambian
+```
+
+**H-317 · Writing en Today y estado real del feedback** · M *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero saber qué me toca escribir y en qué va la corrección, para no esperar sin saber si funciona.
+- CU: CU-33, CU-16 · Reglas: — · Spec: `docs/specs/ajustes-pruebas-r2.md` §9 · Pantalla: `Main`, `Creative` · Dependencias: H-503, H-411
+```gherkin
+Escenario: Tarjeta
+  Dado una tarea semanal disponible
+  Cuando abre Today
+  Entonces ve el siguiente paso de escritura
+
+Escenario: Fallo visible
+  Dado una corrección que falla
+  Entonces ve que falló y puede reintentar
+```
 
 ### Iteración 6 · Tutor IA y privacidad (R3 · Listo para otros estudiantes)
 

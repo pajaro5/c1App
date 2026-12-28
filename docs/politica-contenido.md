@@ -35,10 +35,10 @@ Todo lo que la app **muestra a varios estudiantes** es original, tiene licencia 
 
 ## 5. Texto del libro que trae el estudiante
 
-- **Entrada en el MVP:** el estudiante **pega** un pasaje o escribe un resumen propio, de 150 a 3000 palabras (RN-87). Es la única vía de entrada en el MVP.
+- **Entrada en el MVP:** el estudiante **pega** un pasaje o escribe un resumen propio, o lo **carga desde un PDF suyo** (H-308, RN-98), siempre de 150 a 3000 palabras (RN-87). El PDF se abre en el navegador y no sale del dispositivo: solo se guarda el fragmento elegido.
 - **OCR de una foto (CU-29a) e importación de Kindle (CU-29b):** quedan para **R7, después del MVP**. Cuando se construyan, el OCR corre en el navegador y la foto no sale del dispositivo (ADR-032).
 - **Envío al LLM:** solo el pasaje del capítulo y solo con el consentimiento `llm_transfer` (llm.md, privacidad.md). Nunca el libro completo.
-- **Responsabilidad:** al pegar el pasaje, el estudiante confirma que tiene el libro y lo usa para su estudio personal. La app no lo publica, no lo comparte con el tutor sin el alcance `review` y lo borra con la cuenta.
+- **Responsabilidad:** al pegar o cargar el pasaje, el estudiante confirma que tiene el libro y lo usa para su estudio personal. La app no lo publica, no lo comparte con el tutor sin el alcance `review` y lo borra con la cuenta.
 
 ## 6. Idioma y variedades
 

@@ -1,0 +1,97 @@
+# Guía y andamiaje de Writing (H-315, docs/specs/ajustes-pruebas-r2.md §7). Solo práctica, nunca la evaluación inicial.
+# Ejemplos ORIGINALES redactados por Claude (2026-12-27) sobre temas propios; ninguno copia material de Cambridge.
+# Claves: genres.<género>.templates.<id de plantilla de genres.yaml>.{task, example[], starters{función: inicio}}.
+# Los inicios son fijos y genéricos: sirven para cualquier tema. "..." lo completa el estudiante.
+# Niveles (app): full = todos los inicios; partial = solo el primero y el último párrafo; none = ninguno.
+version: 0.1.0
+status: draft
+genres:
+  essay:
+    what: "A short argument for a reader who expects a clear opinion. The task gives you three points: you discuss two of them and say which matters more."
+    templates:
+      essay-balanced:
+        task: "Your class has discussed how towns can waste less food. Points: education, shop rules, community projects. Discuss two of them, say which is more effective and why."
+        example:
+          - {function: introduction, text: "Vast quantities of food are thrown away every day while some families struggle to afford it. Towns have several ways of tackling this, but education and rules for shops deserve particular attention."}
+          - {function: point_1, text: "Teaching people to plan meals and store food properly can change habits for life. A teenager who learns that yesterday's vegetables make an excellent soup is unlikely to bin them as an adult. However, such lessons take years to have a visible effect, and those who most need them may never attend. Schools can help, but they reach children rather than the adults who do most of the shopping."}
+          - {function: point_2, text: "Rules for shops, by contrast, work almost immediately. If supermarkets were required to donate unsold products instead of destroying them, tonnes of perfectly good food would reach charities within weeks. Admittedly, transport and storage cost money, and some managers would doubtless complain. Nevertheless, large companies can generally absorb such expenses. Smaller shops could be given more time to adapt."}
+          - {function: conclusion, text: "On balance, I believe that regulating shops is the more effective measure, since it delivers results quickly and does not depend on millions of individuals changing their behaviour. Education remains valuable, but it is a long-term investment rather than a solution to today's waste."}
+        starters:
+          introduction: "In recent years, ... has become a matter of concern, and two ways of addressing it are ... and ..."
+          point_1: "One approach is to ... This would be worthwhile because ..."
+          point_2: "By contrast, ... would ... Admittedly, ..."
+          conclusion: "On balance, I believe that ... is more effective, mainly because ..."
+  email_letter:
+    what: "A message to a particular reader with a clear reason for writing. Match your tone to that reader and cover everything the task asks."
+    templates:
+      letter-formal:
+        task: "Your local sports centre plans to close on Sundays. Write to the manager saying who is affected and suggesting an alternative."
+        example:
+          - {function: reason_for_writing, text: "Dear Ms Turner,\nI have been a member of the Riverside Sports Centre for four years, and I am writing to express my concern about the proposal to close it on Sundays. While I understand that savings must be made, I believe this decision would have consequences which may not have been fully considered."}
+          - {function: main_point_1, text: "Many members work long hours during the week, so Sunday is their only opportunity to exercise. This is equally true of families, who value the children's swimming sessions held that morning. Were the centre to close, a considerable number of people would have nowhere else to go. The nearest alternative is several miles away and is poorly served by public transport."}
+          - {function: main_point_2, text: "I appreciate that staffing costs are high. Rather than closing altogether, you might consider opening from nine until two, which covers the busiest period. Volunteers from local clubs could also help to supervise certain activities. Such an arrangement would reduce your expenditure without depriving the community of a valuable service."}
+          - {function: request_or_action, text: "I would be grateful if you could consult members before reaching a final decision, perhaps by means of a short survey."}
+          - {function: closing, text: "I look forward to hearing from you.\nYours sincerely,\nAlex Morgan"}
+        starters:
+          reason_for_writing: "I am writing to ... as ..."
+          main_point_1: "First of all, I should like to point out that ..."
+          main_point_2: "With regard to ..., you might consider ..."
+          request_or_action: "I would be grateful if you could ..."
+          closing: "I look forward to ..."
+      letter-informal:
+        task: "A friend has been offered a job in another city and asks your advice. Reply with your news and a suggestion."
+        example:
+          - {function: opening, text: "Hi Sam,\nIt was great to hear from you, and congratulations on the job offer! I've been meaning to write for ages, but work has been pretty hectic."}
+          - {function: main_point_1, text: "You asked what moving was like for me. To be honest, the first couple of months were harder than I'd expected. I didn't know a soul, and I spent most weekends wondering why I'd left. Then I signed up for a climbing club, and things picked up almost overnight. Now I can't walk to the shop without bumping into someone I know!"}
+          - {function: main_point_2, text: "If I were you, I'd go and spend a few days there before making up your mind. That way you can find out what rents are like and whether you can actually picture yourself living there. It might also be worth asking the company if you could work from home on Fridays, so you don't lose touch with everyone. Don't turn it down just because it's scary, though. You've been saying for ages that you're in a bit of a rut, and this could be exactly what you need."}
+          - {function: closing, text: "Anyway, let me know what you decide. I'm dying to hear!\nLots of love,\nAlex"}
+        starters:
+          opening: "It was great to hear from you! ..."
+          main_point_1: "You asked about ... Well, to be honest, ..."
+          main_point_2: "If I were you, I'd ..., because ..."
+          closing: "Anyway, let me know ..."
+  proposal:
+    what: "A plan that persuades a decision-maker. Use headings, explain the problem, then make concrete suggestions with their benefits."
+    templates:
+      proposal-standard:
+        task: "Your manager wants ideas to help new employees settle in. Write a proposal."
+        example:
+          - {function: introduction, text: "Introduction\nThe aim of this proposal is to suggest how newly appointed staff could be helped to settle in more quickly. The ideas below are based on conversations with colleagues who joined us during the past year."}
+          - {function: current_situation, text: "Current situation\nAt present, newcomers receive a lengthy handbook and a single tour of the building. Several have reported that they felt unsure whom to approach, which slowed their work and, in some cases, undermined their confidence. This is particularly true of those who work mainly from home."}
+          - {function: suggestions, text: "Suggestions\nFirstly, each new employee could be paired with an experienced colleague for the first month. This would give them someone to turn to without fear of appearing ignorant. Mentors would need no special training, only a willingness to listen. Secondly, the handbook should be replaced by a short online guide that can be searched easily. Finally, an informal monthly lunch would allow people from different departments to get to know one another."}
+          - {function: conclusion, text: "Conclusion\nNone of these measures would be expensive, yet together they would make a significant difference. I therefore recommend that they be introduced on a trial basis for six months and then reviewed."}
+        starters:
+          introduction: "Introduction\nThe aim of this proposal is to ..."
+          current_situation: "Current situation\nAt present, ... As a result, ..."
+          suggestions: "Suggestions\nFirstly, ... could ... This would ..."
+          conclusion: "Conclusion\nI therefore recommend that ..."
+  report:
+    what: "A factual account for someone who has to act. Use headings, say what you found and finish with recommendations."
+    templates:
+      report-standard:
+        task: "Your college wants to know how students use the library. Write a report."
+        example:
+          - {function: introduction, text: "Introduction\nThe purpose of this report is to describe how students use the college library and to recommend improvements. It is based on a questionnaire completed by sixty students and on observations made over one week. Participants came from a range of courses and year groups."}
+          - {function: finding_1, text: "Study space\nThe library is used mainly as a place to work. Almost three quarters of those questioned go there for silence, yet seats are frequently unavailable after midday, particularly before examinations. Several respondents said they had given up and gone home for this reason."}
+          - {function: finding_2, text: "Resources\nBy contrast, the printed collection is consulted far less. Many students prefer online articles, although a significant number admit that they are not sure how to search the databases effectively. This suggests that the problem is one of confidence rather than lack of interest."}
+          - {function: recommendations, text: "Recommendations\nI would recommend converting the area occupied by rarely used shelves into additional desks. It would also be advisable to offer short training sessions on the databases at the start of each term. Both changes would respond directly to what students say they need."}
+        starters:
+          introduction: "Introduction\nThe purpose of this report is to ... It is based on ..."
+          finding_1: "...\nThe majority of those questioned ..."
+          finding_2: "...\nBy contrast, ..."
+          recommendations: "Recommendations\nI would recommend ... It would also be advisable to ..."
+  review:
+    what: "An opinion for readers who are deciding whether to try something. Catch their interest, describe briefly, judge and recommend."
+    templates:
+      review-standard:
+        task: "A magazine wants reviews of places where people can learn something new. Write yours."
+        example:
+          - {function: hook, text: "Clay, patience and very muddy hands\nHave you ever wanted to make something you could actually drink your tea from? I certainly had, which is how I ended up at the Old Mill pottery studio one rainy evening."}
+          - {function: description, text: "Tucked behind the railway station, the studio runs six-week courses for complete beginners. Groups are small, all materials are included and no experience whatsoever is required. Each two-hour session begins with a short demonstration, after which you are left to experiment at your own pace."}
+          - {function: evaluation, text: "What impressed me most was the teacher, who has an extraordinary gift for making failure seem amusing rather than embarrassing. My first bowl collapsed spectacularly, yet by the fourth week I had produced a mug that was only slightly lopsided. On the downside, the room is chilly, and you have to wait a fortnight for your work to be fired. The fee is not cheap either, although it does compare favourably with other evening courses."}
+          - {function: recommendation, text: "Despite these minor drawbacks, I would wholeheartedly recommend it to anyone who spends all day staring at a screen. You may not become an artist, but you will go home remarkably relaxed."}
+        starters:
+          hook: "Have you ever wanted to ...?"
+          description: "... offers ... for people who ..."
+          evaluation: "What impressed me most was ... On the downside, ..."
+          recommendation: "I would recommend it to anyone who ..."
