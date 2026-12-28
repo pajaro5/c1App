@@ -12,8 +12,9 @@ import { afterAll, describe, expect, it } from 'vitest';
  * probar la misma lógica que usará `.github/workflows/ci.yml`:
  * docs-only (0 jobs), content-only (content:validate + test), código
  * (check + test + e2e @critical + e2e de la historia) y suite completa
- * (dispatch/deploy o PR de riesgo). Los fixtures de `tests/e2e` son mínimos y
- * no contienen ítems ni claves reales.
+ * (solo `workflow_dispatch`/`workflow_call`; ningún PR la dispara, §10.4
+ * v0.4.15). Los fixtures de `tests/e2e` son mínimos y no contienen ítems ni
+ * claves reales.
  */
 
 interface Plan {
@@ -176,56 +177,73 @@ describe('H-238 · plan de pruebas de CI', () => {
 		expect(plan.reasons).toContain('content');
 	});
 
-	it('dispara suite completa con migraciones, auth/identidad/sign-in/session, componentes compartidos, shell/layout, dependencias y configuración de pruebas/CI', () => {
-		const cases: Array<[string, string]> = [
-			['drizzle/0031_foo.sql', 'migraciones'],
-			['drizzle.config.ts', 'migraciones'],
-			['src/lib/server/auth/auth.ts', 'auth'],
-			['src/lib/server/modules/identity/application/service.ts', 'auth'],
-			['src/lib/server/ports/identity.ts', 'auth'],
-			['src/routes/sign-in/+page.svelte', 'auth'],
-			['src/routes/auth/complete/+server.ts', 'auth'],
-			['src/routes/api/auth/session/+server.ts', 'auth'],
-			['src/hooks.server.ts', 'auth'],
-			['src/lib/server/offline-session.ts', 'session'],
-			['src/routes/api/v1/placement/session/+server.ts', 'session'],
-			['src/routes/api/v1/sync/offline-session/+server.ts', 'session'],
-			['src/lib/components/ui/Button.svelte', 'componentes_compartidos'],
-			['src/lib/shared/fsrs/mapping.ts', 'componentes_compartidos'],
-			['src/routes/+layout.svelte', 'shell_layout'],
-			['src/routes/app/+layout.server.ts', 'shell_layout'],
-			['src/routes/+error.svelte', 'shell_layout'],
-			['src/routes/+page.svelte', 'shell_layout'],
-			['src/app.html', 'shell_layout'],
-			['src/app.css', 'shell_layout'],
-			['package.json', 'dependencias'],
-			['pnpm-lock.yaml', 'dependencias'],
-			['pnpm-workspace.yaml', 'dependencias'],
-			['playwright.config.ts', 'config_pruebas_ci'],
-			['vite.config.ts', 'config_pruebas_ci'],
-			['scripts/ci-plan.mjs', 'config_pruebas_ci'],
-			['scripts/db-test-setup.mjs', 'config_pruebas_ci'],
-			['.github/workflows/ci.yml', 'config_pruebas_ci'],
+	it('ningún PR dispara la suite completa, toque lo que toque (§10.4 v0.4.15)', () => {
+		// Migraciones, auth/identidad/sign-in/session, componentes compartidos,
+		// shell/layout, dependencias y configuración de pruebas/CI: todos son
+		// PR de código (check + test + e2e @critical + e2e de la historia).
+		const riskyFiles = [
+			'drizzle/0031_foo.sql',
+			'drizzle.config.ts',
+			'src/lib/server/auth/auth.ts',
+			'src/lib/server/modules/identity/application/service.ts',
+			'src/lib/server/ports/identity.ts',
+			'src/routes/sign-in/+page.svelte',
+			'src/routes/auth/complete/+server.ts',
+			'src/routes/api/auth/session/+server.ts',
+			'src/hooks.server.ts',
+			'src/lib/server/offline-session.ts',
+			'src/routes/api/v1/placement/session/+server.ts',
+			'src/routes/api/v1/sync/offline-session/+server.ts',
+			'src/lib/components/ui/Button.svelte',
+			'src/lib/shared/fsrs/mapping.ts',
+			'src/routes/+layout.svelte',
+			'src/routes/app/+layout.server.ts',
+			'src/routes/+error.svelte',
+			'src/routes/+page.svelte',
+			'src/app.html',
+			'src/app.css',
+			'package.json',
+			'pnpm-lock.yaml',
+			'pnpm-workspace.yaml',
+			'playwright.config.ts',
+			'vite.config.ts',
+			'scripts/ci-plan.mjs',
+			'scripts/db-test-setup.mjs',
+			'.github/workflows/ci.yml',
 		];
-		for (const [file, trigger] of cases) {
+		for (const file of riskyFiles) {
 			const plan = runPlan([file]);
-			expect(plan.mode, file).toBe('full');
-			expect(plan.full_suite, file).toBe(true);
+			expect(plan.mode, file).toBe('code');
+			expect(plan.full_suite, file).toBe(false);
 			expect(plan.run_check, file).toBe(true);
-			expect(plan.run_content, file).toBe(true);
+			expect(plan.run_content, file).toBe(false);
 			expect(plan.run_test, file).toBe(true);
 			expect(plan.run_e2e, file).toBe(true);
-			expect(plan.e2e_mode, file).toBe('full');
-			expect(plan.e2e_critical, file).toBe(false);
+			expect(plan.e2e_mode, file).toBe('partial');
+			expect(plan.e2e_critical, file).toBe(true);
 			expect(plan.e2e_story_specs, file).toBe('');
-			expect(plan.reasons, file).toContain(`full:${trigger}`);
+			expect(plan.reasons, file).toEqual(['code']);
 		}
+		const combined = runPlan([
+			'src/lib/server/auth/auth.ts',
+			'src/lib/components/ui/Button.svelte',
+			'.github/workflows/ci.yml',
+			'drizzle/0031_foo.sql',
+		]);
+		expect(combined.mode).toBe('code');
+		expect(combined.full_suite).toBe(false);
+		expect(combined.e2e_mode).toBe('partial');
 	});
 
-	it('los docs no ocultan un disparador de suite completa', () => {
+	it('los docs no cambian el modo de un PR de código', () => {
 		const plan = runPlan(['docs/nota.md', 'README.md', 'src/lib/components/ui/Button.svelte']);
-		expect(plan.mode).toBe('full');
-		expect(plan.reasons).toContain('full:componentes_compartidos');
+		expect(plan.mode).toBe('code');
+		expect(plan.full_suite).toBe(false);
+		expect(plan.run_check).toBe(true);
+		expect(plan.run_test).toBe(true);
+		expect(plan.e2e_mode).toBe('partial');
+		expect(plan.e2e_critical).toBe(true);
+		expect(plan.reasons).toEqual(['code']);
 	});
 
 	it('spec e2e tocado: va a la historia (y se mantiene @critical aparte)', () => {

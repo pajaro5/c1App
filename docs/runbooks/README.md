@@ -121,10 +121,11 @@ docs/markdown (`paths` con negación; `content/prompts/**` se re-incluye porque
 es código), `content:validate` + tests si es solo `content/`, o
 `pnpm check` + `pnpm test` + e2e `@critical` + e2e de la historia (specs
 tocados y specs que importan helpers tocados; fallback a toda la suite e2e si un
-apoyo no tiene importadores). `workflow_dispatch`, `workflow_call` (deploy) y
-los PR que tocan migraciones, auth/identidad/sign-in/session, componentes
-compartidos, shell/layout, dependencias o configuración de pruebas/CI ejecutan
-la suite completa. `@critical` (8 tests / 6 specs): login (enlace mágico y
+apoyo no tiene importadores). La **suite completa solo** se ejecuta con
+`workflow_dispatch` y `workflow_call` (deploy): **ningún PR la dispara**, toque
+lo que toque (§10.4 v0.4.15, docs-v0.8.68); si un cambio es arriesgado, su PR
+añade a la historia los e2e de los flujos que afecta. `@critical` (8 tests / 6
+specs): login (enlace mágico y
 código), evaluación inicial (perfil H-104/105, vocabulario/PHaVE H-106, etapa 1
 H-107, resultado H-108), primer encuentro H-207 y sesión H-203/H-204. Se
 endureció H-401 bis (seek de audio) con polling >300 ms en vez de

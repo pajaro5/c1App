@@ -4,16 +4,17 @@
 # reutilizable desde deploy.yml o a mano (`workflow_dispatch`), que siempre
 # corren la suite completa.
 #
-# Estrategia equilibrada (H-238, docs/arquitectura.md §10.4 y docs/runbooks/ci.md):
+# Estrategia equilibrada (H-238, docs/arquitectura.md §10.4 v0.4.15 y
+# docs/runbooks/ci.md):
 #   - PR solo docs/ o *.md (salvo content/prompts/**): ningún job.
 #   - PR solo content/ (salvo content/prompts/**): content:validate + pnpm test.
 #   - PR de código: pnpm check + pnpm test + e2e @critical + e2e de la historia
 #     (specs *.e2e.ts tocados; si toca helpers, los specs que los importan).
-#   - Suite completa: workflow_dispatch, workflow_call (deploy) y PR que toque
-#     migraciones, auth/identidad/sign-in/session, componentes compartidos,
-#     shell/layout, dependencias o configuración de pruebas/CI.
+#   - Suite completa: **solo** workflow_dispatch y workflow_call (deploy).
+#     Ningún PR la dispara, toque lo que toque (v0.4.15): si un cambio es
+#     arriesgado, su PR añade a la historia los e2e de los flujos que afecta.
 #   - content/prompts/** cuenta como código (son .md, pero no docs-only ni
-#     content-only).
+#     content-only); tampoco dispara la suite completa.
 #
 # El plan lo calcula `scripts/ci-plan.mjs` (probado en
 # `tests/unit/ci/ci-plan.test.ts`); el job `plan` publica sus outputs y los
@@ -309,10 +310,11 @@ jobs:
           read -r -a story_specs <<< "$E2E_STORY_SPECS"
           pnpm exec playwright test --grep-invert "@critical" --pass-with-no-tests "${story_specs[@]}"
 
-      # Suite completa: workflow_dispatch, workflow_call (deploy) o PR de riesgo
-      # (migraciones, auth/identidad/sign-in/session, componentes compartidos,
-      # shell/layout, dependencias o configuración de pruebas/CI).
-      - name: Ejecutar suite e2e completa (dispatch, deploy o PR de riesgo)
+      # Suite completa: SOLO workflow_dispatch o workflow_call (deploy).
+      # Ningún PR la dispara (docs/arquitectura.md §10.4 v0.4.15): los PR de
+      # código ejecutan @critical + e2e de la historia, aunque toquen auth,
+      # migraciones o componentes.
+      - name: Ejecutar suite e2e completa (solo workflow_dispatch / workflow_call)
         if: needs.plan.outputs.e2e_mode == 'full'
         run: pnpm test:e2e
 

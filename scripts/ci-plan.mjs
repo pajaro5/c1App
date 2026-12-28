@@ -8,14 +8,15 @@
  * - `code`    : `pnpm check` + `pnpm test` + e2e `@critical` + e2e de la historia
  *               (specs e2e tocados; si toca helpers, los specs que los importan).
  * - `full`    : suite completa (check + content:validate + test + e2e completo).
- *               Se fuerza con `workflow_dispatch`, `workflow_call` (deploy) o
- *               PR que toque migraciones, auth/identidad/sign-in/session,
- *               componentes compartidos, shell/layout, dependencias o
- *               configuración de pruebas/CI.
+ *               Solo se ejecuta con `workflow_dispatch` o `workflow_call`
+ *               (deploy). **Ningún PR dispara la suite completa**, toque lo que
+ *               toque (docs/arquitectura.md §10.4 v0.4.15, docs-v0.8.68). Si un
+ *               cambio es arriesgado, el PR añade a su historia los e2e de los
+ *               flujos que afecta.
  *
  * `content/prompts/**` cuenta como código (nunca como `content`): su PR lleva
- * check + test + content:validate + e2e @critical; no fuerza la suite completa
- * por sí solo.
+ * check + test + content:validate + e2e @critical; tampoco dispara la suite
+ * completa (solo lo hacen dispatch/deploy).
  *
  * Uso:
  *   node scripts/ci-plan.mjs --event pull_request --base <sha> --head HEAD \
@@ -33,63 +34,6 @@ import process from 'node:process';
 const PR_EVENT = 'pull_request';
 const E2E_DIR = 'tests/e2e';
 const E2E_SUFFIX = '.e2e.ts';
-
-/**
- * Disparadores de suite completa en un PR. Cada uno tiene un id estable que se
- * publica en `reasons` y se documenta en docs/runbooks/ci.md.
- */
-const FULL_TRIGGERS = [
-	{
-		id: 'migraciones',
-		files: (f) => f.startsWith('drizzle/') || f === 'drizzle.config.ts',
-	},
-	{
-		id: 'auth',
-		files: (f) =>
-			f.startsWith('src/lib/server/auth/') ||
-			f.startsWith('src/lib/server/modules/identity/') ||
-			f === 'src/lib/server/ports/identity.ts' ||
-			f.startsWith('src/routes/sign-in/') ||
-			f.startsWith('src/routes/auth/') ||
-			f.startsWith('src/routes/api/auth/') ||
-			f === 'src/hooks.server.ts' ||
-			f === 'src/hooks.client.ts',
-	},
-	{
-		id: 'session',
-		files: (f) =>
-			f === 'src/lib/server/offline-session.ts' ||
-			f.startsWith('src/routes/api/v1/placement/session/') ||
-			f.startsWith('src/routes/api/v1/sync/offline-session/'),
-	},
-	{
-		id: 'componentes_compartidos',
-		files: (f) => f.startsWith('src/lib/components/') || f.startsWith('src/lib/shared/'),
-	},
-	{
-		id: 'shell_layout',
-		files: (f) =>
-			/^src\/routes\/(?:.+\/)?\+layout\./.test(f) ||
-			f === 'src/routes/+error.svelte' ||
-			/^src\/routes\/\+page\./.test(f) ||
-			f === 'src/app.html' ||
-			f === 'src/app.css',
-	},
-	{
-		id: 'dependencias',
-		files: (f) =>
-			f === 'package.json' || f === 'pnpm-lock.yaml' || f === 'pnpm-workspace.yaml',
-	},
-	{
-		id: 'config_pruebas_ci',
-		files: (f) =>
-			f === 'playwright.config.ts' ||
-			f.startsWith('.github/workflows/') ||
-			f === 'scripts/ci-plan.mjs' ||
-			f === 'scripts/db-test-setup.mjs' ||
-			f === 'vite.config.ts',
-	},
-];
 
 function toPosix(file) {
 	return file.replace(/\\/g, '/').replace(/^\.\//, '');
@@ -235,7 +179,6 @@ function buildPlan({ event, files, root }) {
 		event,
 		changed_count: changed.length,
 		changed_files: changed,
-		triggers: [],
 	};
 	if (event !== PR_EVENT) {
 		return {
@@ -283,26 +226,9 @@ function buildPlan({ event, files, root }) {
 		};
 	}
 	const nonDocs = changed.filter((f) => !isDocsFile(f));
-	const triggers = FULL_TRIGGERS.map((trigger) => ({
-		id: trigger.id,
-		files: changed.filter((f) => trigger.files(f)),
-	})).filter((trigger) => trigger.files.length > 0);
-	if (triggers.length > 0) {
-		return {
-			...base,
-			mode: 'full',
-			full_suite: true,
-			run_check: true,
-			run_content: true,
-			run_test: true,
-			run_e2e: true,
-			e2e_mode: 'full',
-			e2e_critical: false,
-			story_specs: [],
-			reasons: triggers.map((trigger) => `full:${trigger.id}`),
-			triggers,
-		};
-	}
+	// Ningún PR dispara la suite completa (§10.4 v0.4.15): toque lo que toque
+	// (migraciones, auth, componentes, layout, dependencias, CI...) se queda en
+	// `code`. La suite completa solo va con workflow_dispatch o workflow_call.
 	const contentOnly =
 		nonDocs.every(isContentFile) && nonDocs.every((f) => !isPromptFile(f));
 	if (contentOnly) {
@@ -361,7 +287,6 @@ function planForJson(plan) {
 		e2e_story_specs: plan.story_specs.join(' '),
 		changed_count: plan.changed_count,
 		reasons: plan.reasons,
-		triggers: plan.triggers,
 		changed_files: plan.changed_files,
 	};
 }
@@ -393,12 +318,8 @@ function summaryMarkdown(plan) {
 		`- **Jobs:** check=\`${plan.run_check}\` · content:validate=\`${plan.run_content}\` · tests=\`${plan.run_test}\` · e2e=\`${plan.e2e_mode}\``
 	);
 	if (plan.reasons.length > 0) lines.push(`- **Motivos:** ${plan.reasons.join(', ')}`);
-	if (plan.triggers.length > 0) {
-		for (const trigger of plan.triggers) {
-			lines.push(
-				`  - suite completa por \`${trigger.id}\`: ${trigger.files.map((f) => `\`${f}\``).join(', ')}`
-			);
-		}
+	if (plan.e2e_mode === 'full') {
+		lines.push('- **e2e:** suite completa (solo `workflow_dispatch` / `workflow_call`).');
 	}
 	if (plan.e2e_critical) lines.push('- **e2e @critical:** sí');
 	if (plan.story_specs.length > 0) {
