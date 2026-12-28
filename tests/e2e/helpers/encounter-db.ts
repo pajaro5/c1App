@@ -62,7 +62,7 @@ export interface EncounterSeedCard {
  */
 export async function pickMetaphorCards(
   count: number,
-  options: { email?: string; distinctVerbs?: boolean } = {},
+  options: { email?: string; distinctVerbs?: boolean; firstSenseOnly?: boolean } = {},
 ): Promise<EncounterSeedCard[]> {
   const yamlCards = [...loadEncounterCards().values()]
     .filter(
@@ -109,6 +109,10 @@ export async function pickMetaphorCards(
       // distintas acepciones del mismo verbo, la siguiente quedaría bloqueada
       // por RN-100 hasta recognized+. Se eligen verbos distintos.
       if (options.distinctVerbs && pickedVerbs.has(card.rank)) continue;
+      // RN-100: una acepción con `sense > 1` puede quedar bloqueada si su
+      // anterior no está recognized+; los tests que aíslan H-207 siembran
+      // primeras acepciones (sin anteriores).
+      if (options.firstSenseOnly && card.sense !== 1) continue;
       pickedVerbs.add(card.rank);
       picked.push({
         cardId: card.id,
