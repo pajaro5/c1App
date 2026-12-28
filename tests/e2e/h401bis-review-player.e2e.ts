@@ -319,8 +319,15 @@ test.describe('H-401 bis · reproductor de Listening review (Play/Pause, Start a
       await expect.poll(async () => currentMs(page, 'LX1'), { timeout: 3_000, message: 'Home mientras suena → 0' }).toBeLessThan(
         800,
       );
-      await page.waitForTimeout(260);
-      expect(await currentMs(page, 'LX1'), 'sigue sonando tras seek < fin').toBeGreaterThan(300);
+      // H-238: el reloj del audio headless no siempre avanza 260 ms exactos tras
+      // el seek (a veces 208/228 ms). En vez de un timeout fijo, esperamos a que
+      // la posición supere 300 ms: sigue sonando y avanza tras el seek < fin.
+      await expect
+        .poll(async () => currentMs(page, 'LX1'), {
+          timeout: 10_000,
+          message: 'sigue sonando tras seek < fin',
+        })
+        .toBeGreaterThan(300);
       await expect(reviewPlayer(page, 'LX1')).toHaveAttribute('data-player-state', 'playing');
       await seek1.press('End');
       await expectEnded(page, 'LX1');

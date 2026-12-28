@@ -11,13 +11,14 @@ Documentos para operar la app C1 Advanced en producción (R0/R1/R2). Referencias
 | [`operacion.md`](./operacion.md) | Reset de progreso de un aprendiz de prueba (#190): CLI `pnpm learner:reset`, flag `ALLOW_LEARNER_RESET` (solo dev/ensayo local), códigos de salida y prueba en local. **Nunca en producción real.** |
 | [`worker.md`](./worker.md) | Worker de pg-boss y recordatorio diario N-L1 (H-208): `pnpm worker`, `pnpm reminder:scan --once`, cola/cron, VAPID (generar/rotar, nunca en el repo), worker en Compose/deploy y problemas frecuentes. |
 | [`pwa.md`](./pwa.md) | PWA y service worker (H-205 PR1 + PR3): manifest/iconos, precache por build, shell offline `/offline-shell` (bootstrapper local desde IndexedDB en PR3), NetworkOnly de datos, CacheFirst `/content/**`, CSP con nonce (`style-src-attr` documentado), `no-store`, actualización controlada y verificación en build. |
+| [`ci.md`](./ci.md) | CI y estrategia de pruebas (H-238): matriz docs/content/código/suite completa, filtro de paths, `scripts/ci-plan.mjs`, e2e `@critical` + e2e de la historia, cómo lanzar la suite completa (`workflow_dispatch`) y `workflow_call` desde deploy, coste y verificación. |
 | [`produccion.env.example`](./produccion.env.example) | Plantilla del `.env` del Droplet (sin secretos reales). |
 
 El código de infraestructura está en `.github/workflows/`, `Dockerfile`,
 `docker-compose.prod.yml`, `Caddyfile`, `src/worker.ts`, `scripts/reminder-scan.ts`,
 `static/manifest.webmanifest`, `static/sw.js`, `static/icons/`,
 `scripts/build-sw.mjs`, `src/lib/client/sw.ts`, `src/lib/components/pwa/`,
-`scripts/backup-db.sh`, `scripts/restore-db.sh`, `scripts/backup/`,
+`scripts/ci-plan.mjs`, `scripts/backup-db.sh`, `scripts/restore-db.sh`, `scripts/backup/`,
 `scripts/restore/` y `scripts/smoke/`.
 
 El CI ya se ejecutó en GitHub Actions real (PR #43 de R0 y PR #44 de R1, en
@@ -112,6 +113,24 @@ E2E; Tests **822/822** (75 archivos), E2E **48 → 44 passed + 4 skipped**. El
 deploy es **manual** (`workflow_dispatch`; un push o
 merge a `main` no despliega) e incluye migraciones 0000–0009 + `content:import
 phave` y `content:import encounters` idempotentes.
+
+**H-238 (CI, estrategia de pruebas equilibrada, rama `feat/h238-test-strategy`):**
+`.github/workflows/ci.yml` ejecuta `plan` (`scripts/ci-plan.mjs`, probado en
+`tests/unit/ci/ci-plan.test.ts` con 15 casos) y, según el PR: nada si es solo
+docs/markdown (`paths` con negación; `content/prompts/**` se re-incluye porque
+es código), `content:validate` + tests si es solo `content/`, o
+`pnpm check` + `pnpm test` + e2e `@critical` + e2e de la historia (specs
+tocados y specs que importan helpers tocados; fallback a toda la suite e2e si un
+apoyo no tiene importadores). La **suite completa solo** se ejecuta con
+`workflow_dispatch` y `workflow_call` (deploy): **ningún PR la dispara**, toque
+lo que toque (§10.4 v0.4.15, docs-v0.8.68); si un cambio es arriesgado, su PR
+añade a la historia los e2e de los flujos que afecta. `@critical` (8 tests / 6
+specs): login (enlace mágico y
+código), evaluación inicial (perfil H-104/105, vocabulario/PHaVE H-106, etapa 1
+H-107, resultado H-108), primer encuentro H-207 y sesión H-203/H-204. Se
+endureció H-401 bis (seek de audio) con polling >300 ms en vez de
+`waitForTimeout(260)`. Detalle en [`ci.md`](./ci.md); implementado en el PR
+**#104** (CI real y conteos en el propio PR).
 
 > **Pendiente de credenciales:** el workflow de despliegue (`Deploy production`,
 > manual), el Droplet real, el HTTPS con un dominio real, SMTP/Google reales,

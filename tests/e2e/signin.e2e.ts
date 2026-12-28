@@ -36,7 +36,7 @@ test.describe('H-004 · SignIn con Mailpit', () => {
     await cleanupE2eAccounts();
   });
 
-  test('correo con invitación: sin Google, mensaje neutral y el enlace mágico crea la sesión', async ({
+  test('correo con invitación: sin Google, mensaje neutral y el enlace mágico crea la sesión', { tag: '@critical' }, async ({
     page,
     browser,
   }) => {
@@ -97,7 +97,7 @@ test.describe('H-004 · SignIn con Mailpit', () => {
     await secondContext.close();
   });
 
-  test('correo con invitación: un código erróneo muestra los intentos restantes y el correcto inicia sesión', async ({
+  test('correo con invitación: un código erróneo muestra los intentos restantes y el correcto inicia sesión', { tag: '@critical' }, async ({
     page,
   }) => {
     const email = await createInvitedAccount('tutor', 'codigo');

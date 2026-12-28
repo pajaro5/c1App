@@ -126,7 +126,7 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
     await tutorContext.close();
   });
 
-  test('H-104/H-105 · bienvenida accesible y perfil solo con teclado: minutos, autoevaluación y guardado', async ({
+  test('H-104/H-105 · bienvenida accesible y perfil solo con teclado: minutos, autoevaluación y guardado', { tag: '@critical' }, async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -337,7 +337,7 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
     await expect(page.getByRole('link', { name: 'Continue block 1', exact: true })).toBeVisible();
   });
 
-  test('H-106 · vocabulario y PHaVE: rango corregido, poca fiabilidad y banda inicial 2', async ({
+  test('H-106 · vocabulario y PHaVE: rango corregido, poca fiabilidad y banda inicial 2', { tag: '@critical' }, async ({
     page,
   }) => {
     test.setTimeout(300_000);

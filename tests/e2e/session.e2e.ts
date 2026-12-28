@@ -122,7 +122,7 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
     await cleanupE2eAccounts();
   });
 
-  test('Today con sesión provisional → práctica (4 actividades, pausa/retoma) → RN-03 a T+1 → cierre con 1 chunk y one chunk for tomorrow; H-108 intacto', async ({
+  test('Today con sesión provisional → práctica (4 actividades, pausa/retoma) → RN-03 a T+1 → cierre con 1 chunk y one chunk for tomorrow; H-108 intacto', { tag: '@critical' }, async ({
     page,
   }) => {
     test.setTimeout(480_000);

@@ -115,7 +115,7 @@ test.describe('H-107 · etapa 1 de Use of English y Reading', () => {
     await cleanupE2eAccounts();
   });
 
-  test('8/12 → etapa 2 difícil; retoma en la pregunta 7; Part 4 normalizada aceptada y parcial incorrecta; teclado, axe y reflow', async ({
+  test('8/12 → etapa 2 difícil; retoma en la pregunta 7; Part 4 normalizada aceptada y parcial incorrecta; teclado, axe y reflow', { tag: '@critical' }, async ({
     page,
   }) => {
     test.setTimeout(300_000);
