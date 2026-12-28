@@ -106,7 +106,7 @@
     return { pendingFor: typeof raw === 'string' ? raw : null };
   }
 
-  /** H-307 · feedback de la frase propia que devuelve `?/first-encounter`. */
+  /** H-307/H-309 · feedback de la frase propia (inicial o reintento). */
   function sentenceFeedbackResult(data: unknown): SentenceFeedback | null {
     if (!data || typeof data !== 'object') return null;
     const raw = (data as { sentenceFeedback?: unknown }).sentenceFeedback;
@@ -118,19 +118,46 @@
       typeof entry.sentence === 'string' && entry.sentence.length > 0
         ? entry.sentence
         : ownSentence.trim();
+    const attempt =
+      typeof entry.attemptId === 'string' && entry.attemptId.length > 0
+        ? entry.attemptId
+        : attemptId;
+    const retryCount =
+      typeof entry.retryCount === 'number' && Number.isFinite(entry.retryCount)
+        ? Math.max(0, Math.min(2, Math.floor(entry.retryCount)))
+        : 0;
+    const rawTip = entry.tip;
+    const tip =
+      rawTip &&
+      typeof rawTip === 'object' &&
+      typeof (rawTip as { fragment?: unknown }).fragment === 'string' &&
+      typeof (rawTip as { note?: unknown }).note === 'string'
+        ? {
+            fragment: ((rawTip as { fragment: string }).fragment ?? '').trim(),
+            note: ((rawTip as { note: string }).note ?? '').trim()
+          }
+        : null;
     if (status === 'fallback' || status === 'consent') {
-      return { status, sentence };
+      return { status, sentence, attemptId: attempt, retryCount, canRetry: false, tip: null };
     }
     const verdict =
       entry.verdict === 'correct' || entry.verdict === 'minor' || entry.verdict === 'incorrect'
         ? entry.verdict
         : 'incorrect';
+    const canRetry =
+      typeof entry.canRetry === 'boolean'
+        ? entry.canRetry
+        : (verdict === 'minor' || verdict === 'incorrect') && retryCount < 2;
     return {
       status: 'result',
       sentence,
+      attemptId: attempt,
+      retryCount,
+      canRetry,
       verdict,
       explanation: typeof entry.explanation === 'string' ? entry.explanation : '',
       example: typeof entry.example === 'string' ? entry.example : null,
+      tip: tip && tip.fragment.length > 0 && tip.note.length > 0 ? tip : null,
       reported: entry.reported === true
     };
   }
@@ -221,21 +248,32 @@
   let submitPending = $state(false);
   let reportOpen = $state(false);
   let reportPending = $state(false);
-  // H-307 · corrección de la frase propia (veredicto/fallback/consentimiento)
-  // y reporte de la corrección. Se conserva la frase tal cual; nunca se pinta
-  // una frase reescrita/corregida (ADR-016).
+  // H-307/H-309 · corrección de la frase propia (veredicto/fallback/consentimiento),
+  // tip aparte y reintento (máx. 2). Se conserva la frase tal cual; el campo de
+  // reintento solo se rellena con la frase del alumno, nunca con texto de la IA
+  // (ADR-016).
+  type SentenceFeedbackTip = { fragment: string; note: string };
   type SentenceFeedback = {
     status: 'result' | 'fallback' | 'consent';
     sentence: string;
+    attemptId?: string;
+    retryCount?: number;
+    canRetry?: boolean;
     verdict?: 'correct' | 'minor' | 'incorrect';
     explanation?: string;
     example?: string | null;
+    tip?: SentenceFeedbackTip | null;
     reported?: boolean;
   };
   let localFeedback = $state<SentenceFeedback | null>(null);
   let sfReportOpen = $state(false);
   let sfReportPending = $state(false);
   let sfReportError = $state<string | null>(null);
+  let sfRetryOpen = $state(false);
+  let sfRetryPending = $state(false);
+  let sfRetryError = $state<string | null>(null);
+  let sfRetrySentence = $state('');
+  let sfRetryAttemptId = $state('');
   let moreOpen = $state(false);
   let attemptId = $state('');
   let errorSource = $state<'check' | 'report'>('check');
@@ -300,7 +338,11 @@
       ? localFeedback.example.trim()
       : ''
   );
+  const feedbackTip = $derived(
+    localFeedback?.status === 'result' && localFeedback.tip ? localFeedback.tip : null
+  );
   const feedbackReported = $derived(localFeedback?.reported === true);
+  const feedbackAttemptId = $derived(localFeedback?.attemptId ?? attemptId);
 
   const revealed = $derived(attempts >= 2);
   const showAttempt = $derived(!revealed);
@@ -428,11 +470,40 @@
     });
   }
 
+  // H-309 · Try again: el campo se rellena con la frase actual del alumno
+  // (nunca con explanation/example/tip de la IA).
+  function startRetry() {
+    if (!localFeedback || localFeedback.status !== 'result' || !localFeedback.canRetry) return;
+    sfRetryError = null;
+    sfRetrySentence = localFeedback.sentence;
+    sfRetryAttemptId = crypto.randomUUID();
+    sfRetryOpen = true;
+    void tick().then(() => {
+      document.getElementById('sentence-feedback-retry-sentence')?.focus();
+    });
+  }
+
+  function cancelRetry() {
+    if (!sfRetryOpen) return;
+    sfRetryOpen = false;
+    sfRetryError = null;
+    void tick().then(() => {
+      document.getElementById('sentence-feedback-try-again')?.focus();
+    });
+  }
+
+  function handleRetryInput() {
+    sfRetryError = null;
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     if (event.key !== 'Escape') return;
     if (sfReportOpen) {
       event.preventDefault();
       cancelSfReport();
+    } else if (sfRetryOpen) {
+      event.preventDefault();
+      cancelRetry();
     } else if (reportOpen) {
       event.preventDefault();
       cancelReport();
@@ -610,8 +681,7 @@
     }
     sfReportError = null;
     sfReportPending = true;
-    if (!attemptId) attemptId = crypto.randomUUID();
-    formData.set('attemptId', attemptId);
+    formData.set('attemptId', feedbackAttemptId);
     return async ({ result }) => {
       try {
         if (result.type === 'success') {
@@ -635,9 +705,92 @@
     };
   };
 
+  // H-309 · reintento: nueva frase del alumno → nuevo Attempt + corrección;
+  // el campo solo contiene la frase del alumno (nunca la explicación/tip).
+  const submitRetry: SubmitFunction = ({ cancel, formData }) => {
+    if (sfRetryPending || submitPending || reportPending) {
+      cancel();
+      return;
+    }
+    if (!localFeedback || localFeedback.status !== 'result' || !localFeedback.canRetry) {
+      cancel();
+      return;
+    }
+    const text = sfRetrySentence.trim();
+    sfRetryError = null;
+    if (text.length === 0) {
+      cancel();
+      sfRetryError = fe.sentenceFeedback.retryEmpty;
+      void tick().then(() => {
+        document.getElementById('sentence-feedback-retry-sentence')?.focus();
+      });
+      return;
+    }
+    if (text.length > 300) {
+      cancel();
+      sfRetryError = fe.sentenceFeedback.tooLong;
+      void tick().then(() => {
+        document.getElementById('sentence-feedback-retry-sentence')?.focus();
+      });
+      return;
+    }
+    sfRetryPending = true;
+    const parentAttempt = localFeedback.attemptId ?? attemptId;
+    if (!sfRetryAttemptId) sfRetryAttemptId = crypto.randomUUID();
+    formData.set('attemptId', sfRetryAttemptId);
+    formData.set('parentAttemptId', parentAttempt);
+    formData.set('sentence', text);
+    return async ({ result, update }) => {
+      try {
+        if (result.type === 'failure') {
+          const code = (result as { data?: { error?: string } }).data?.error ?? '';
+          sfRetryError =
+            code === 'too_long' || code === 'sentence_required'
+              ? fe.sentenceFeedback.tooLong
+              : code === 'no_more_retries'
+                ? fe.sentenceFeedback.noMoreRetries
+                : code === 'not_retryable'
+                  ? fe.sentenceFeedback.notRetryable
+                  : fe.sentenceFeedback.retryError;
+          await update({ reset: false }).catch(() => undefined);
+          void tick().then(() => {
+            document.getElementById('sentence-feedback-retry-error')?.focus();
+          });
+        } else if (result.type === 'error') {
+          sfRetryError = fe.sentenceFeedback.retryError;
+          void tick().then(() => {
+            document.getElementById('sentence-feedback-retry-error')?.focus();
+          });
+        } else {
+          const data = (result as { data?: unknown }).data;
+          const feedback = sentenceFeedbackResult(data);
+          if (feedback) {
+            ownSentence = text;
+            localFeedback = feedback;
+            sfRetryOpen = false;
+            sfRetryError = null;
+            sfReportOpen = false;
+            sfReportError = null;
+            void tick().then(() => {
+              document.getElementById('encounter-sentence-feedback')?.focus();
+            });
+          } else {
+            sfRetryError = fe.sentenceFeedback.retryError;
+            void tick().then(() => {
+              document.getElementById('sentence-feedback-retry-error')?.focus();
+            });
+          }
+        }
+      } finally {
+        sfRetryPending = false;
+      }
+    };
+  };
+
   const encounterForm = enhancedForm(submitEncounter);
   const reportForm = enhancedForm(submitReport);
   const sfReportForm = enhancedForm(submitSfReport);
+  const retryForm = enhancedForm(submitRetry);
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
@@ -972,6 +1125,89 @@
             </p>
           {/if}
 
+          {#if feedbackTip}
+            <section
+              class="first-encounter__sf-tip"
+              id="sentence-feedback-tip"
+              aria-labelledby="sentence-feedback-tip-title"
+            >
+              <h3 class="first-encounter__sf-tip-title" id="sentence-feedback-tip-title">
+                {fe.sentenceFeedback.tipLabel}
+              </h3>
+              <p class="first-encounter__sf-tip-fragment" id="sentence-feedback-tip-fragment">
+                “{feedbackTip.fragment}”
+              </p>
+              <p class="first-encounter__sf-tip-note" id="sentence-feedback-tip-note">
+                {feedbackTip.note}
+              </p>
+            </section>
+          {/if}
+
+          {#if feedbackState === 'result' && localFeedback.status === 'result' && localFeedback.canRetry}
+            <div class="first-encounter__sf-retry" id="sentence-feedback-retry">
+              {#if !sfRetryOpen}
+                <Button
+                  id="sentence-feedback-try-again"
+                  type="button"
+                  variant="secondary"
+                  onclick={startRetry}
+                >
+                  {fe.sentenceFeedback.tryAgain}
+                </Button>
+              {:else}
+                <form
+                  class="first-encounter__sf-retry-form"
+                  id="sentence-feedback-retry-form"
+                  method="POST"
+                  action="?/retry-sentence-feedback"
+                  {@attach retryForm}
+                  novalidate
+                >
+                  <input type="hidden" name="attemptId" value={sfRetryAttemptId} />
+                  <input type="hidden" name="parentAttemptId" value={feedbackAttemptId} />
+                  <TextField
+                    id="sentence-feedback-retry-sentence"
+                    name="sentence"
+                    label={fe.sentenceFeedback.retryLabel}
+                    hint={fe.sentenceFeedback.retryHint}
+                    bind:value={sfRetrySentence}
+                    maxlength={300}
+                    autocomplete="off"
+                    oninput={handleRetryInput}
+                  />
+                  {#if sfRetryError}
+                    <div
+                      class="first-encounter__sf-retry-error"
+                      id="sentence-feedback-retry-error"
+                      role="alert"
+                      tabindex="-1"
+                    >
+                      <Alert tone="error">{sfRetryError}</Alert>
+                    </div>
+                  {/if}
+                  <div class="first-encounter__sf-retry-actions">
+                    <Button
+                      id="sentence-feedback-retry-submit"
+                      type="submit"
+                      loading={sfRetryPending}
+                    >
+                      {fe.sentenceFeedback.retrySubmit}
+                    </Button>
+                    <Button
+                      id="sentence-feedback-retry-cancel"
+                      type="button"
+                      variant="secondary"
+                      disabled={sfRetryPending}
+                      onclick={cancelRetry}
+                    >
+                      {fe.sentenceFeedback.reportCancel}
+                    </Button>
+                  </div>
+                </form>
+              {/if}
+            </div>
+          {/if}
+
           {#if sfReportError}
             <div
               class="first-encounter__sf-report-error"
@@ -1026,7 +1262,7 @@
                 {@attach sfReportForm}
                 novalidate
               >
-                <input type="hidden" name="attemptId" value={attemptId} />
+                <input type="hidden" name="attemptId" value={feedbackAttemptId} />
                 <div class="first-encounter__sf-report-actions">
                   <Button
                     id="sentence-feedback-report-cancel"
@@ -1620,6 +1856,65 @@
   .first-encounter__sf-consent-link {
     margin: 0;
     overflow-wrap: anywhere;
+  }
+
+  .first-encounter__sf-tip {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-inline-start: var(--border-width-accent) solid var(--color-primary);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  .first-encounter__sf-tip-title {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__sf-tip-fragment,
+  .first-encounter__sf-tip-note {
+    margin: 0;
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__sf-tip-fragment {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .first-encounter__sf-retry {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .first-encounter__sf-retry-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .first-encounter__sf-retry-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .first-encounter__sf-retry-actions :global(.button) {
+    flex: 1 1 auto;
+  }
+
+  .first-encounter__sf-retry-error :global(.alert) {
+    margin: 0;
   }
 
   .first-encounter__sf-report-row {

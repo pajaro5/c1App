@@ -139,11 +139,11 @@ Se ignoran las palabras de función (determinantes, preposiciones, pronombres, c
 
 El turno se registra como intento con `activity_type = 'first_encounter'`, de la familia `production`. **No reprograma FSRS**: la primera programación nace al pasar a `noticed`. Cuenta como ítem nuevo para RN-01.
 
-### 5.5 Corrección de la frase propia *(H-307, decisión de Pablo 2026-12-25)*
+### 5.5 Corrección de la frase propia *(H-307/H-309, decisión de Pablo 2026-12-25; R2 2026-12-27)*
 
 **Cuándo:** al pulsar **Check and continue** con una frase propia escrita. Sin frase, todo sigue como antes. No se corrigen las frases guardadas antes de esta historia.
 
-**Pantalla:** tras guardar, `FirstEncounter` pasa al estado `sentence_feedback`: la frase del estudiante tal cual, el veredicto con texto e icono (no solo color), la explicación y **Continue**.
+**Pantalla:** tras guardar, `FirstEncounter` pasa al estado `sentence_feedback`: la frase del estudiante tal cual, el veredicto con texto e icono (no solo color), la explicación, el **Tip** aparte si lo hay y **Continue**. Con `minor`/`incorrect` hay además **Try again**: un campo editable con la frase del estudiante (nunca relleno con texto de la IA) y **Check again**; máximo **2 reintentos**; siempre se puede **Continue**. Un reintento `correct` muestra *Good use*. Cada reintento es un `Attempt` nuevo append-only (no toca FSRS, dominio, bandas ni plan).
 
 | `verdict` | Texto en pantalla |
 |---|---|
@@ -153,20 +153,21 @@ El turno se registra como intento con `activity_type = 'first_encounter'`, de la
 
 **Qué dice:** `explanation`, 1 o 2 frases en inglés sencillo (B2) sobre el primer problema, empezando por el chunk. `example` es opcional: una frase con el **mismo patrón y otro tema**. **Nunca** se muestra la frase del estudiante corregida o reescrita (ADR-016).
 
-**Salida del LLM** (`sentence-feedback-v1`, validada con Zod, un reintento):
-`{ "verdict": "correct|minor|incorrect", "explanation": string (≤ 240), "example": string | null (≤ 160) }`.
-Se descarta la respuesta si `example` o `explanation` repiten 5 o más palabras seguidas de la frase del estudiante fuera de una cita de 1 a 4 palabras.
+**Salida del LLM** (`sentence-feedback-v2`, validada con Zod, un reintento):
+`{ "verdict": "correct|minor|incorrect", "explanation": string (≤ 240), "example": string | null (≤ 160), "tip": null | { "fragment": string (1–5 palabras copiadas de la frase; el prompt pide 1–4), "note": string (≤ 160) } }`.
+Se descarta la respuesta si `explanation`, `example` o `tip.note` repiten 5 o más palabras seguidas de la frase del estudiante fuera de una cita de 1 a 4 palabras; `tip.fragment` debe ser una secuencia literal de la frase. El tip no cambia el veredicto y puede salir con `correct`.
 
-**Prompt** (`content/prompts/sentence-feedback-v1.md`, lo redacta Claude con la historia): chunk, acepción y definición, la frase dentro de `<learner_sentence>` marcada como datos (se ignora cualquier instrucción que contenga), correos y teléfonos redactados. Si la frase es válida con **otra** acepción del chunk, el veredicto es `incorrect` y la explicación lo dice.
+**Prompt** (`content/prompts/sentence-feedback-v2.md`, lo redacta Claude con la historia; v1 se conserva y se valida como histórico): chunk, acepción y definición, la frase dentro de `<learner_sentence>` marcada como datos (se ignora cualquier instrucción que contenga), correos y teléfonos redactados. Si la frase es válida con **otra** acepción del chunk, el veredicto es `incorrect` y la explicación lo dice.
 
 **Límites:**
 - Sin consentimiento `llm_transfer`: no hay llamada (RN-69); nota *"Turn on AI feedback in Account to get your sentences checked."*
 - Máximo 300 caracteres. Tiempo máximo 15 s; si falla o no hay conexión: *"We saved your sentence. We couldn't check it this time."* y **Continue**. No se reintenta después.
-- **No cambia** FSRS, dominio, bandas ni plan. El primer encuentro cuenta igual con cualquier veredicto.
+- **No cambia** FSRS, dominio, bandas ni plan. El primer encuentro cuenta igual con cualquier veredicto; los reintentos añaden `Attempt` `first_encounter_retry` y no cuentan como nuevos del día ni reprograman nada.
+- **Reintentos:** solo tras `minor`/`incorrect` y mientras queden menos de 2; un fallo/consentimiento en el reintento consume el reintento (sin Try again posterior). `?/retry-sentence-feedback` rechaza el tercero con 409 `no_more_retries` y un padre `correct`/fallback/consent con 409 `not_retryable`.
 - Cada llamada va al registro de uso (`purpose = sentence_feedback`), sin texto.
 - **Report a problem** marca la corrección como reportada para el admin.
 
-**Calidad antes de activar:** Claude prepara 20 frases de prueba con veredicto esperado (no se muestran a Pablo); con el modelo real, el veredicto coincide en 18 o más y ninguna explicación reescribe la frase.
+**Calidad antes de activar:** Claude prepara 20 frases de prueba con veredicto esperado (no se muestran a Pablo); con el modelo real, el veredicto coincide en 18 o más y ninguna explicación reescribe la frase. **H-309** añade 6 casos sintéticos de faltas fuera del chunk (5 con tip esperado) y exige `standardVerdictMatches ≥18/20`, `extraVerdictMatches ≥4/6`, `expectedTipHits ≥4/5`, 0 reescrituras finales y 0 inválidos tras reintento; **evidencia real (2026-12-27, deepseek-flash, prompt `sentence-feedback@v2+255a9dae`, 26 casos/26 calls): 20/20 estándar, 4/6 extra, 5/5 tips esperados, 7/7 fragmentos en la frase, 0 reescrituras finales, 0 inválidos, 26/26 aceptados** (solo agregados; sin frases).
 
 #### 5.5.1 Implementación H-307 (docs-v0.8.55)
 
@@ -176,6 +177,14 @@ Se descarta la respuesta si `example` o `explanation` repiten 5 o más palabras 
 - **Report a problem:** `?/report-sentence-feedback` (`attemptId`) → `{ok:true,reported:true}`, idempotente, solo dueño, **solo `status='done'`** (fallback/consent → 409 `not_reportable`); marca `reported=true`/`reported_at` y audita `sentence_feedback.reported` solo con ids (una vez); **no** usa `?/report` de ficha ni oculta la tarjeta. Admin `/admin` bloque `#admin-sentence-feedback` (`[data-sentence-feedback-report]`; vacío `No reported sentence feedback.`) con `{attemptId,senseId,verdict,explanation,example,reportedAt}`; **sin frase del alumno, email ni PII**; texto de la corrección (IA) visible; read-only.
 - **UI/IDs:** `#encounter-sentence-feedback[data-state="checking|result|fallback|consent|reported"]`; `#sentence-feedback-sentence` (texto tal cual, escapado), `#sentence-feedback-verdict[data-verdict]` (icono+texto), `#sentence-feedback-explanation`, `#sentence-feedback-example` (oculto si null), `#sentence-feedback-loading` (`Checking your sentence…`), `#sentence-feedback-fallback` (`We saved your sentence. We couldn't check it this time.`), `#sentence-feedback-consent` (`Turn on AI feedback in Account to get your sentences checked.` + enlace `/account`), `#sentence-feedback-report`, `#sentence-feedback-reported` (`Reported.`), `#encounter-sentence-feedback-continue` (`Continue` = enlace a `/app/practice`); `data-reported`; `reported` conserva veredicto/explicación/ejemplo; en fallback/consent no hay veredicto/explicación/ejemplo/report. El feedback solo vive en el estado `sentence_feedback` (no en Now you/Result); `Continue` → `/app/practice`; sin Pause.
 - **Tests/QA sin LLM real:** `LLM_PROVIDER=fake` determinista para el caso base; **HTTP falso por env** (`LLM_PROVIDER=deepseek` + `DEEPSEEK_BASE_URL=http://127.0.0.1:<puerto>` + `DEEPSEEK_API_KEY=test`, solo test/dev; nunca endpoint/clave real en CI) para forzar `correct|minor|incorrect`, `example:null`, inválido/500/timeout; `purpose=sentence_feedback` sin texto; sin consentimiento 0 llamada/0 ledger; sin reintento posterior. **Calidad real:** content ejecuta DeepSeek real con **20 casos** (no se muestran a Pablo/QA; QA no hace llamadas reales): **≥18/20 veredictos y 0 reescrituras**; 0 reescritura = ninguna explicación/ejemplo corrige o reescribe la frase (revisión de los 20 más el guard 5+); evidencia en PR/tarea solo con contadores (`18/20`, `0 reescrituras`), sin casos/claves; **H-307 no se activa/considera terminado hasta pasar la puerta**; si falla, ajustar prompt/validador o no activar; H-410/H-411 intactos.
+
+#### 5.5.2 Implementación H-309 (docs-v0.8.70, task-165; R2 §1–2, RN-99)
+
+- **Acción `?/retry-sentence-feedback`** (`/app/practice`): `attemptId` (UUID cliente del **nuevo** Attempt), `parentAttemptId` (feedback mostrado) y `sentence` (1–300). Crea un `Attempt` append-only `first_encounter_retry` (familia `production`, `response/result` con `retryOf` = Attempt raíz y `retryIndex` 1|2; **no** es `first_encounter`, que planning cuenta como nuevo del día) y una fila nueva de `sentence_feedback` con `retry_of`/`retry_index`, `context` y `tip_*`; devuelve `{sentenceFeedback}` plana (sin redirect). Idempotente por `attemptId`; máximo 2 (`no_more_retries` 409); padre `correct`/fallback/consent o ajeno → `not_retryable` 409; ids inválidos → `invalid_attempt` 400; vacío/largo → `sentence_required`/`too_long` 400.
+- **Migración `0031`** (`0031_h309_sentence_feedback_retry`, `when=1798325000000`): `sentence_feedback` + `tip_fragment`, `tip_note` (ambos o ninguno; solo `done`), `context` jsonb (chunk/sense/definition para reintentar), `retry_of` (FK Attempt raíz), `retry_index` 0|1|2; `UNIQUE (retry_of, retry_index) WHERE retry_of IS NOT NULL`; checks de forma. Las filas H-307 existentes quedan con `retry_index=0`/context/tip null y siguen siendo legibles; **no** se corrigen frases guardadas antes de H-309.
+- **Límites/UI:** `#sentence-feedback-tip` (título `Tip`, `#sentence-feedback-tip-fragment`, `#sentence-feedback-tip-note`) aparte del veredicto; `#sentence-feedback-try-again` *Try again* solo con `minor`/`incorrect` y `canRetry`, abre `#sentence-feedback-retry-form` con `#sentence-feedback-retry-sentence` (prefill = frase actual del alumno, sin explicación/tip/IA), `#sentence-feedback-retry-submit` *Check again*, `#sentence-feedback-retry-cancel`; al agotar los 2 reintentos o tras `correct` solo queda `Continue`. `#encounter-sentence-feedback` expone `data-verdict`; tras un reintento `correct` muestra *Good use*. El report usa el `attemptId` del feedback actual; admin sigue sin frase/PII. `Tip` no cambia el veredicto y puede aparecer con `correct`.
+- **Content:** prompt activo `sentence-feedback-v2` (+ tip); `content:validate` valida **v1 + v2** (`86→87`); la prueba real con DeepSeek usa 20 casos H-307 + 6 de faltas fuera del chunk con **solo agregados** (`scripts/sentence-feedback-quality.ts`; nunca frases/ítems/claves en logs/PR).
+- **Tests:** unit `tests/unit/sentence-feedback-v2.test.ts`; content `h307` (v2) + `h309-sentence-feedback` (tip/fragmento/fixtures); learner `h307` + `h309-sentence-feedback-retry` (Attempts append-only, 2 reintentos, 409, contexto, report, sin FSRS/plan); e2e `h309-sentence-feedback-retry` (2 tests; HTTP falso 5117 + dev 5174; sin LLM real).
 
 ### 5.3 Variantes por aprendibilidad (propuesta §9A)
 

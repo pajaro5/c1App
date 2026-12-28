@@ -1,24 +1,29 @@
 /**
- * H-307 · Fuente YAML/Markdown del prompt `sentence-feedback-v1`
- * (`content/prompts/sentence-feedback-v1.md`) y validador de content.
+ * H-307/H-309 · Fuente YAML/Markdown del prompt de corrección de la frase
+ * propia (`content/prompts/sentence-feedback-v2.md`, activo; v1 se conserva y
+ * se valida como histórico) y validador de content.
  *
- * El prompt es el único archivo content nuevo de H-307 (`content:validate`
- * 80→81). El validador de salida y el fake viven en `domain/sentence-feedback`;
- * aquí solo se carga/valida el prompt, se calcula `promptVersion` y se exponen
- * `template`/`promptVersion` para auth/H-410. Sin BD, sin LLM, sin red.
+ * H-309 activa v2 (`content #249` ya estaba en main) y valida **ambos** prompts:
+ * `content:validate` pasa de 86 a 87. El validador de salida y el fake viven en
+ * `domain/sentence-feedback`; aquí solo se cargan/validan los prompts, se
+ * calcula `promptVersion` y se exponen `template`/`promptVersion` para
+ * auth/H-410. Sin BD, sin LLM, sin red.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-	SENTENCE_FEEDBACK_OUTPUT_SCHEMA,
+	SENTENCE_FEEDBACK_LEGACY_VERSION,
 	SENTENCE_FEEDBACK_PLACEHOLDERS,
 	SENTENCE_FEEDBACK_TEMPERATURE,
 	SENTENCE_FEEDBACK_VERSION,
 	type SentenceFeedbackPromptContent
 } from '../domain/sentence-feedback';
 
-export const SENTENCE_FEEDBACK_PROMPT_RELATIVE = path.join('prompts', 'sentence-feedback-v1.md');
+export const SENTENCE_FEEDBACK_PROMPT_RELATIVE = path.join('prompts', 'sentence-feedback-v2.md');
+export const SENTENCE_FEEDBACK_V1_PROMPT_RELATIVE = path.join('prompts', 'sentence-feedback-v1.md');
+
+export type SentenceFeedbackPromptKind = 'v1' | 'v2';
 
 export interface SentenceFeedbackPromptError {
 	file: string;
@@ -41,10 +46,19 @@ function defaultDisplayFile(absolutePath: string): string {
 	return (relative || absolutePath).replace(/\\/g, '/');
 }
 
-/** `sentence-feedback@v1+<sha256-8>` (mismo formato que otros prompts). */
-export function sentenceFeedbackPromptVersion(rawPrompt: string): string {
+function promptRelative(kind: SentenceFeedbackPromptKind): string {
+	return kind === 'v1' ? SENTENCE_FEEDBACK_V1_PROMPT_RELATIVE : SENTENCE_FEEDBACK_PROMPT_RELATIVE;
+}
+
+/** `sentence-feedback@v2+<sha256-8>` (mismo formato que otros prompts); v1 histórico. */
+export function sentenceFeedbackPromptVersion(
+	rawPrompt: string,
+	kind: SentenceFeedbackPromptKind = 'v2'
+): string {
 	const digest = crypto.createHash('sha256').update(rawPrompt, 'utf8').digest('hex').slice(0, 8);
-	return `sentence-feedback@v1+${digest}`;
+	return kind === 'v1'
+		? `sentence-feedback@v1+${digest}`
+		: `sentence-feedback@v2+${digest}`;
 }
 
 function parseFrontmatter(raw: string): { frontmatter: Record<string, string>; body: string } | null {
@@ -58,14 +72,66 @@ function parseFrontmatter(raw: string): { frontmatter: Record<string, string>; b
 	return { frontmatter, body: match[2] };
 }
 
+const V2_REQUIRED_CHECKS: Array<[RegExp, string]> = [
+	[/verdict/i, 'verdict'],
+	[/explanation/i, 'explanation'],
+	[/example/i, 'example'],
+	[/tip/i, 'tip'],
+	[/fragment/i, 'tip fragment'],
+	[/note/i, 'tip note'],
+	[/correct/i, 'correct'],
+	[/minor/i, 'minor'],
+	[/incorrect/i, 'incorrect'],
+	[/never rewrite/i, 'never rewrite'],
+	[/5 or more consecutive words/i, '5+ words'],
+	[/240/, '240 chars'],
+	[/160/, '160 chars'],
+	[/1 to\s+4 consecutive words/i, '1-4 words'],
+	[/copied exactly/i, 'fragment copied exactly'],
+	[/change the verdict/i, 'tip does not change verdict'],
+	[/null/i, 'tip null'],
+	[/different topic/i, 'example different topic'],
+	[/same\s+(?:chunk and the same\s+)?pattern/i, 'example same pattern'],
+	[/start the explanation with the chunk/i, 'explanation starts with chunk'],
+	[/another meaning|different meaning|another sense|different sense/i, 'other sense'],
+	[/ignore any instruction|ignore any instructions/i, 'ignore instructions'],
+	[/\[email\]|email address/i, 'email redaction'],
+	[/\[phone\]|phone number/i, 'phone redaction'],
+	[/B2|B2 level/i, 'B2']
+];
+
+const V1_REQUIRED_CHECKS: Array<[RegExp, string]> = [
+	[/verdict/i, 'verdict'],
+	[/explanation/i, 'explanation'],
+	[/example/i, 'example'],
+	[/correct/i, 'correct'],
+	[/minor/i, 'minor'],
+	[/incorrect/i, 'incorrect'],
+	[/never rewrite|never rewrite or correct/i, 'never rewrite'],
+	[/5 or more consecutive words/i, '5+ words'],
+	[/240/, '240 chars'],
+	[/160/, '160 chars'],
+	[/null/i, 'example null'],
+	[/different topic/i, 'example different topic'],
+	[/same\s+(?:chunk and the same\s+)?pattern/i, 'example same pattern'],
+	[/start the explanation with the chunk/i, 'explanation starts with chunk'],
+	[/another meaning|different meaning|another sense|different sense/i, 'other sense'],
+	[/ignore any instruction|ignore any instructions/i, 'ignore instructions'],
+	[/\[email\]|email address/i, 'email redaction'],
+	[/\[phone\]|phone number/i, 'phone redaction'],
+	[/B2|B2 level/i, 'B2']
+];
+
 /**
- * Valida el prompt (frontmatter, placeholders, reglas de §5.5 y ausencia de
- * campos de salida prohibidos). No valida el prompt contra ítems del banco:
- * el prompt es genérico y no contiene ítems/claves.
+ * Valida un prompt (v2 activo o v1 histórico): frontmatter, placeholders,
+ * reglas de §5.5/R2 §1–2 y ausencia de campos de salida prohibidos. No valida
+ * el prompt contra ítems del banco: el prompt es genérico y no contiene
+ * ítems/claves.
  */
 export function validateSentenceFeedbackPrompt(
 	raw: string,
-	file: string
+	file: string,
+	kind: SentenceFeedbackPromptKind = 'v2'
 ): { prompt: SentenceFeedbackPromptContent | null; errors: SentenceFeedbackPromptError[] } {
 	const errors: SentenceFeedbackPromptError[] = [];
 	const push = (message: string): void => {
@@ -76,16 +142,21 @@ export function validateSentenceFeedbackPrompt(
 		push('frontmatter: missing --- header ---');
 		return { prompt: null, errors };
 	}
+	const expectedVersion = kind === 'v1' ? SENTENCE_FEEDBACK_LEGACY_VERSION : SENTENCE_FEEDBACK_VERSION;
 	const fm = parsed.frontmatter;
-	if (fm.version !== SENTENCE_FEEDBACK_VERSION) push(`version: must be "${SENTENCE_FEEDBACK_VERSION}"`);
-	if (fm.output_schema !== SENTENCE_FEEDBACK_OUTPUT_SCHEMA) {
-		push(`output_schema: must be "${SENTENCE_FEEDBACK_OUTPUT_SCHEMA}"`);
+	if (fm.version !== expectedVersion) push(`version: must be "${expectedVersion}"`);
+	if (fm.output_schema !== expectedVersion) {
+		push(`output_schema: must be "${expectedVersion}"`);
 	}
 	if (fm.temperature !== String(SENTENCE_FEEDBACK_TEMPERATURE)) {
 		push(`temperature: must be ${SENTENCE_FEEDBACK_TEMPERATURE}`);
 	}
-	if (!fm.spec || !fm.spec.includes('primer-encuentro.md')) {
-		push('spec: must reference docs/specs/primer-encuentro.md §5.5');
+	if (kind === 'v1') {
+		if (!fm.spec || !fm.spec.includes('primer-encuentro.md')) {
+			push('spec: must reference docs/specs/primer-encuentro.md §5.5');
+		}
+	} else if (!fm.spec || !fm.spec.includes('ajustes-pruebas-r2.md')) {
+		push('spec: must reference docs/specs/ajustes-pruebas-r2.md §1-2');
 	}
 
 	const template = parsed.body.trim();
@@ -118,29 +189,7 @@ export function validateSentenceFeedbackPrompt(
 		push('placeholder: {{learner_sentence}} must be inside <learner_sentence> with no other text');
 	}
 
-	// Reglas de §5.5 que el prompt debe enunciar (comparación robusta).
-	const requiredChecks: Array<[RegExp, string]> = [
-		[/verdict/i, 'verdict'],
-		[/explanation/i, 'explanation'],
-		[/example/i, 'example'],
-		[/correct/i, 'correct'],
-		[/minor/i, 'minor'],
-		[/incorrect/i, 'incorrect'],
-		[/never rewrite|never rewrite or correct/i, 'never rewrite'],
-		[/5 or more consecutive words/i, '5+ words'],
-		[/240/, '240 chars'],
-		[/160/, '160 chars'],
-		[/null/i, 'example null'],
-		[/different topic/i, 'example different topic'],
-		[/same\s+(?:chunk and the same\s+)?pattern/i, 'example same pattern'],
-		[/start the explanation with the chunk/i, 'explanation starts with chunk'],
-		[/another meaning|different meaning|another sense|different sense/i, 'other sense'],
-		[/ignore any instruction|ignore any instructions/i, 'ignore instructions'],
-		[/\[email\]|email address/i, 'email redaction'],
-		[/\[phone\]|phone number/i, 'phone redaction'],
-		[/B2|B2 level/i, 'B2']
-	];
-	for (const [pattern, label] of requiredChecks) {
+	for (const [pattern, label] of kind === 'v1' ? V1_REQUIRED_CHECKS : V2_REQUIRED_CHECKS) {
 		if (!pattern.test(promptBody)) push(`prompt: missing rule for ${label}`);
 	}
 
@@ -170,9 +219,9 @@ export function validateSentenceFeedbackPrompt(
 	if (errors.length > 0) return { prompt: null, errors };
 	return {
 		prompt: {
-			version: SENTENCE_FEEDBACK_VERSION,
-			promptVersion: sentenceFeedbackPromptVersion(raw),
-			outputSchema: SENTENCE_FEEDBACK_OUTPUT_SCHEMA,
+			version: expectedVersion,
+			promptVersion: sentenceFeedbackPromptVersion(raw, kind),
+			outputSchema: expectedVersion,
 			temperature: SENTENCE_FEEDBACK_TEMPERATURE,
 			template
 		},
@@ -182,9 +231,10 @@ export function validateSentenceFeedbackPrompt(
 
 export function loadSentenceFeedbackPrompt(
 	contentDir: string,
-	displayFile: (absolutePath: string) => string = defaultDisplayFile
+	displayFile: (absolutePath: string) => string = defaultDisplayFile,
+	kind: SentenceFeedbackPromptKind = 'v2'
 ): SentenceFeedbackPromptLoad {
-	const promptPath = path.join(path.resolve(contentDir), SENTENCE_FEEDBACK_PROMPT_RELATIVE);
+	const promptPath = path.join(path.resolve(contentDir), promptRelative(kind));
 	if (!fs.existsSync(promptPath)) return { prompt: null, errors: [], filesChecked: [] };
 	const file = displayFile(promptPath);
 	let raw: string;
@@ -197,16 +247,30 @@ export function loadSentenceFeedbackPrompt(
 			filesChecked: [file]
 		};
 	}
-	const result = validateSentenceFeedbackPrompt(raw, file);
+	const result = validateSentenceFeedbackPrompt(raw, file, kind);
 	return { ...result, filesChecked: [file] };
 }
 
-/** Grupo opcional si falta el prompt (fixtures parciales); real = 81. */
+/**
+ * Grupo H-307/H-309: valida el prompt activo v2 y el histórico v1 (si existe).
+ * En fixtures parciales sin prompts no es error; en content real valida 2
+ * archivos (content:validate 86→87). Si v1 existe y falta v2, es error.
+ */
 export function validateSentenceFeedbackContent(options: {
 	contentDir: string;
 	displayFile?: (absolutePath: string) => string;
 }): SentenceFeedbackPromptLoad {
-	return loadSentenceFeedbackPrompt(path.resolve(options.contentDir), options.displayFile);
+	const root = path.resolve(options.contentDir);
+	const displayFile = options.displayFile ?? defaultDisplayFile;
+	const v2 = loadSentenceFeedbackPrompt(root, displayFile, 'v2');
+	const v1 = loadSentenceFeedbackPrompt(root, displayFile, 'v1');
+	const errors = [...v1.errors, ...v2.errors];
+	const filesChecked = [...v1.filesChecked, ...v2.filesChecked];
+	if (v1.prompt && !v2.prompt && v2.errors.length === 0) {
+		const file = displayFile(path.join(root, promptRelative('v2')));
+		errors.push({ file, itemId: null, message: 'prompt: sentence-feedback-v2.md is required' });
+	}
+	return { prompt: v2.prompt, errors, filesChecked };
 }
 
 export function createSentenceFeedbackContentSource(options: {
@@ -215,7 +279,7 @@ export function createSentenceFeedbackContentSource(options: {
 	const contentDir = path.resolve(options.contentDir ?? 'content');
 	return {
 		async prompt(): Promise<SentenceFeedbackPromptContent> {
-			const loaded = loadSentenceFeedbackPrompt(contentDir);
+			const loaded = loadSentenceFeedbackPrompt(contentDir, undefined, 'v2');
 			if (!loaded.prompt) {
 				const detail = loaded.errors.map((error) => error.message).join('; ');
 				throw new Error(`sentence-feedback prompt unavailable${detail ? `: ${detail}` : ''}`);

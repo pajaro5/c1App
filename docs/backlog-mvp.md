@@ -1159,6 +1159,8 @@ Escenario: Consejo fuera del chunk
   Entonces ve un "Tip" con ese fragmento y nunca su frase reescrita
 ```
 
+**Notas H-309 (docs-v0.8.70, task-165; ver `primer-encuentro.md` §5.5/§5.5.2):** `sentence-feedback-v2` con `tip` (`null` o `{fragment ≤5 palabras copiadas de la frase, note ≤160}`; el prompt pide 1–4); valida v1+v2 (`content:validate` 87); `tip` aparte con título **Tip**, no cambia el veredicto y puede salir con `correct`. Tras `minor`/`incorrect`: **Try again** + campo editable con la frase del alumno, **Check again**; máximo **2 reintentos**; cada uno es un `Attempt` nuevo append-only `first_encounter_retry` (frase en el Attempt; feedback con `retry_of`/`retry_index`; **sin** FSRS/dominio/bandas/plan/ReviewLogs) y en `correct` se muestra **Good use**; fallo/consentimiento consume el reintento; tercero → 409 `no_more_retries`; padre no elegible/ajeno → `not_retryable`; el campo nunca se rellena con texto de la IA. Migración `0031`; report/admin sin frase/PII; `@critical`/suite completa no se corren en local por PR (docs-v0.8.69; CI). **Prueba real DeepSeek antes de activar (solo agregados):** 26 casos (20 H-307 + 6 extra)/26 calls; 20/20 estándar, 4/6 extra, 5/5 tips esperados, 7/7 fragmentos literales, 0 reescrituras finales, 0 inválidos, 26/26 aceptados.
+
 **H-310 · Entender los varios significados de un verbo** · M *(docs-v0.8.66, pruebas de Pablo)*
 Como estudiante, quiero saber que es otro significado de un verbo que ya conozco, para no creer que la app se equivoca.
 - CU: CU-31, CU-10 · Reglas: RN-100, RN-64 · Spec: `docs/specs/ajustes-pruebas-r2.md` §3 · Pantalla: `FirstEncounter`, `Practice` · Dependencias: H-207

@@ -112,6 +112,7 @@ test.beforeAll(async () => {
       SPEECH_PRIMARY: 'fake',
       SPEECH_FALLBACK: '',
       AUTH_URL: H503_APP_URL,
+      ORIGIN: H503_APP_URL,
     },
     stdio: 'ignore',
     shell: process.platform === 'win32',
@@ -306,7 +307,8 @@ test('A: email informal — RN-18 [essay]→email, plan+due 4 chunks, consigna s
     await expect(page.locator('#creative-evaluation')).toBeVisible({ timeout: 30_000 });
     await ready(page);
     await expect(root(page)).toHaveAttribute('data-state', 'evaluating');
-    await expect(page.locator('#creative-pending')).toContainText('Your feedback is on its way.');
+    await expect(page.locator('#creative-pending')).toContainText('Your feedback is in progress.');
+    await expect(page.locator('#creative-pending')).toHaveAttribute('data-status', 'in_progress');
     await expect(page.locator('#creative-retry-evaluation')).toHaveCount(0);
     await expect(page.locator('#creative-upgrade')).toHaveText('Upgrade');
     await expect(page.locator('#creative-upgrade')).toHaveAttribute('href', '/app/writing/upgrade');
@@ -377,7 +379,10 @@ test('A: email informal — RN-18 [essay]→email, plan+due 4 chunks, consigna s
     await page.reload();
     await ready(page);
     await expect(root(page)).toHaveAttribute('data-state', 'evaluating');
-    await expect(page.locator('#creative-pending')).toContainText('Your feedback is on its way.');
+    await expect(page.locator('#creative-pending')).toContainText(
+      "We couldn't finish checking your writing. Your writing is safe; try again.",
+    );
+    await expect(page.locator('#creative-pending')).toHaveAttribute('data-status', 'failed');
     await expect(page.locator('#creative-retry-evaluation')).toBeVisible();
     await expect(page.locator('#creative-retry-evaluation')).toHaveText('Try again');
     await expect(page.locator('#creative-bands')).toHaveCount(0);
@@ -666,7 +671,7 @@ test('C: RN-18 ventana 6 → review, plan de otro género ignorado (solo due 3 +
     await expect(page.locator('#creative-retry-chunks')).toHaveText('Try again');
     await expect(page.locator('#creative-chunk-feedback [data-chunk-id]')).toHaveCount(0);
     await expect(page.locator('#creative-upgrade')).toBeVisible();
-    await expect(page.locator('#creative-pending')).toContainText('Your feedback is on its way.');
+    await expect(page.locator('#creative-pending')).toContainText('Your feedback is in progress.');
     snap = await fetchH503(email);
     const usagePending = snap.current?.chunkUsage as { state?: string; chunks?: unknown[] } | null;
     expect(usagePending?.state, 'chunk_usage pending').toBe('pending');
