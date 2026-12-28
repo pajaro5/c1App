@@ -1,7 +1,7 @@
 /**
  * H-504 · Pasada de mejora (`lectura-escritura.md` §4.4/§4.4.1, CU-44).
  *
- * Content: `upgrade-v1` (+1 → `content:validate` 87), catálogo de mejora
+ * Content: `upgrade-v1` (+1 → `content:validate` 89), catálogo de mejora
  * (`upgradesFrom` derivado de functions + patterns; sin cambiar C-07),
  * validadores de candidatas/ejemplo/verificación y RN-89 (lemas de contenido
  * conservadores sin POS + no reescritura).
@@ -63,10 +63,10 @@ function candidate(overrides: Record<string, unknown> = {}): Record<string, unkn
 }
 
 describe('H-504 · prompt upgrade-v1 validado y catálogo de mejora', () => {
-	it('content:validate real = 87; upgrade-v1 carga con placeholders/datos/reglas; catálogo sin cambiar C-07', async () => {
+	it('content:validate real = 89; upgrade-v1 carga con placeholders/datos/reglas; catálogo sin cambiar C-07', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(87);
+		expect(result.filesChecked).toHaveLength(89);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('prompts/upgrade-v1.md'))
 		).toBe(true);

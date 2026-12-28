@@ -155,7 +155,7 @@ describe('H-208 · N-L1 actual', () => {
 	it('content:validate valida 81 archivos (incluye N-L1, weekly-review, textos legales, C-07, H-410, H-304 y H-411) y N-L1 cumple el contrato', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(87);
+		expect(result.filesChecked).toHaveLength(89);
 		for (const file of [
 			'content/notifications/n-l1-reminder.yaml',
 			'content/notifications/weekly-review.yaml',

@@ -114,10 +114,10 @@ describe('H-309 · tip de naturalidad (fragmento y nota)', () => {
 });
 
 describe('H-309 · prompt v2, content:validate y fixtures', () => {
-	it('content:validate real = 87 (v1 + v2); el prompt activo es v2 y la versión es v2+hash', async () => {
+	it('content:validate real = 89 (v1 + v2); el prompt activo es v2 y la versión es v2+hash', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(87);
+		expect(result.filesChecked).toHaveLength(89);
 		const files = result.filesChecked.map((file) => file.replace(/\\/g, '/'));
 		expect(files.some((file) => file.endsWith('prompts/sentence-feedback-v1.md'))).toBe(true);
 		expect(files.some((file) => file.endsWith('prompts/sentence-feedback-v2.md'))).toBe(true);

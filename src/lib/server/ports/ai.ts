@@ -26,7 +26,9 @@ export type LlmPurpose =
 	| 'upgrade_verify'
 	| 'challenge_eval'
 	| 'sentence_feedback'
-	| 'speaking_eval';
+	| 'speaking_eval'
+	| 'comprehension'
+	| 'comprehension_check';
 
 export interface LlmUsageTokens {
 	promptTokens: number;

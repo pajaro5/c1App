@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.70` | 2026-12-28 | v0.8.8 | v0.8.28 | v0.4.15 | v0.2 | 25 |
 | `docs-v0.8.69` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.15 | v0.2 | 25 |
 | `docs-v0.8.68` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.15 | v0.2 | 25 |
 | `docs-v0.8.67` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.14 | v0.2 | 25 |
@@ -73,6 +74,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.70 (2026-12-28)
+
+**Qué cambió:** **H-501 · preguntas del capítulo** (CU-32/CU-42; `lectura-escritura.md` §3): implementación completa con `/app/read/[bookId]/[chapterId]/questions`, generación `comprehension-v1` (2–3 literales, 2 inferencia Part 5, 1 crítica) y reorder determinista Part 7 en pasajes ≥1200 palabras/≥4 párrafos, validador RN-16 (evidencia literal + segundo respondedor ciego) y RN-17 (12-gramas), regeneración única y fallback de banco, corrección determinista/LLM, `Why?` con evidencia resaltada, crítica sin puntuar, `Attempt` con `ExamTarget` (RUE5/RUE8/RUE7/W1) y migración `0034`. Migración `0034`, e2e/unit/integration de H-501, `content:validate` **89** (prompts existentes sin reescribir). Notas y límites en `backlog-mvp.md` (H-501) y `trazabilidad.md` (§ H-501): **1b/Part 6 fuera**, fallback de banco a `/app/practice`, sin estimación de Reading (preguntas sin tiempo) y reset pendiente de incluir `comprehension_sets/answers`. Este tag también recoge las notas de **H-309** y **H-312** que ya citaban `docs-v0.8.70` en el backlog.
+
+**Qué revisar (Dev):** `lectura-escritura.md` §3, `h501-comprehension.e2e.ts`/`h501-db.ts` (local 5186+c1_test; CI global/c1), `comprehension.ts` (validación/Attempts/exam target), `0034`, `getContent().comprehension`, UI `Comprehension`/enlaces del Reader y de ReadingNow, y los límites anotados (1b, banco, estimación, reset).
 
 ## docs-v0.8.69 (2026-12-27)
 

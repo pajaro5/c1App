@@ -53,6 +53,19 @@ import type {
 } from '../modules/content/domain/upgrade';
 import type { WritingPlanGenre } from '../modules/content/domain/writing-plan';
 import type {
+	ComprehensionCheckMode,
+	ComprehensionCheckPromptInput,
+	ComprehensionCheckRenderedPrompt,
+	ComprehensionCheckValidationResult,
+	ComprehensionEvidenceValidationResult,
+	ComprehensionGeneratePromptInput,
+	ComprehensionGenerateValidationResult,
+	ComprehensionParseResult,
+	ComprehensionPromptContent,
+	ComprehensionQuestionValidationResult,
+	ComprehensionRenderedPrompt
+} from '../modules/content/domain/comprehension';
+import type {
 	ChallengeAnchor,
 	ChallengeCriterion,
 	ChallengeOutputValidationInput,
@@ -97,6 +110,30 @@ export type {
 	WritingPlanRegister,
 	WritingPlanTemplate
 } from '../modules/content/domain/writing-plan';
+export type {
+	ComprehensionCheckMode,
+	ComprehensionCheckOutput,
+	ComprehensionCheckPromptInput,
+	ComprehensionCheckRenderedPrompt,
+	ComprehensionCheckResult,
+	ComprehensionCheckValidationResult,
+	ComprehensionCheckVerdict,
+	ComprehensionChoice,
+	ComprehensionCriticalQuestion,
+	ComprehensionEvidenceValidationResult,
+	ComprehensionGeneratePromptInput,
+	ComprehensionGenerateValidationResult,
+	ComprehensionInferenceQuestion,
+	ComprehensionInvalidQuestion,
+	ComprehensionLiteralQuestion,
+	ComprehensionOutput,
+	ComprehensionParseResult,
+	ComprehensionPromptContent,
+	ComprehensionQuestion,
+	ComprehensionQuestionType,
+	ComprehensionQuestionValidationResult,
+	ComprehensionRenderedPrompt
+} from '../modules/content/domain/comprehension';
 export type {
 	ChallengeAnchor,
 	ChallengeCriterion,
@@ -1539,6 +1576,33 @@ export interface CreativeDirectory {
 	renderChunkUsePrompt(input: ChunkUseRenderInput): Promise<ChunkUseRenderedPrompt | null>;
 	/** Valida `chunk-use-v1` (todos los chunks, ratings, feedback/ejemplo, no reescritura). Sync. */
 	validateChunkUseOutput(input: { output: unknown; learnerText: string; chunks: readonly ChunkUseChunk[] }): ChunkUseValidationResult;
+}
+
+/** H-501: fuente de los prompts `comprehension-v1` y `comprehension-check-v1`. */
+export interface ComprehensionContentSource {
+	generatePrompt(): Promise<ComprehensionPromptContent>;
+	checkPrompt(): Promise<ComprehensionPromptContent>;
+	defaultSubskills(): Promise<string[]>;
+}
+
+/** H-501: API de preguntas del capítulo (render + validación por pregunta/global/check). */
+export interface ComprehensionDirectory {
+	/** Renderiza `comprehension-v1`; `subskills` opcional (por defecto C-03 lectura/escritura). */
+	renderGeneratePrompt(input: ComprehensionGeneratePromptInput): Promise<ComprehensionRenderedPrompt | null>;
+	/** Renderiza `comprehension-check-v1` (preguntas ya renderizadas; blind sin claves lo garantiza el llamador). */
+	renderCheckPrompt(input: ComprehensionCheckPromptInput): Promise<ComprehensionCheckRenderedPrompt | null>;
+	/** Valida `comprehension-v1` global (schema, 5–6 y tipos, evidencia literal, RN-17). Sync. */
+	validateGenerateOutput(input: { output: unknown; passage: string }): ComprehensionGenerateValidationResult;
+	/** Valida UNA pregunta (schema + evidencia literal + RN-17); sin exigir conteos. Sync. */
+	validateComprehensionQuestion(input: { question: unknown; passage: string }): ComprehensionQuestionValidationResult;
+	/** Parser tolerante por pregunta: devuelve válidas + `invalid` (para regenerar solo faltantes). Sync. */
+	parseComprehensionOutput(input: { output: unknown; passage: string }): ComprehensionParseResult;
+	/** Valida `comprehension-check-v1` (results parciales; choice en blind, verdict en grade). Sync. */
+	validateCheckOutput(input: { output: unknown; mode: ComprehensionCheckMode }): ComprehensionCheckValidationResult;
+	/** Evidencia literal en el pasaje (span 3–300). */
+	isEvidenceLiteral(span: string, passage: string): boolean;
+	/** Valida 1–3 spans de evidencia contra el pasaje. */
+	validateEvidenceSpans(input: { evidence: readonly string[]; passage: string }): ComprehensionEvidenceValidationResult;
 }
 
 /** H-504: fuente del prompt `upgrade-v1` y catálogo de mejora. */

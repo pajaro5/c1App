@@ -42,7 +42,7 @@ Estados: **Vacío**, **Carga**, **Error**, **Sin conexión**, **Permiso** (sin a
 | `Main` | *"Nothing due today. Read a chapter or practise a part."* | Sesión del día desde la caché; los avisos se sincronizan después | — | — |
 | `Review` | *"All reviews done."* → `SessionClose` | Funciona; la nota se calcula al sincronizar si hace falta el LLM | — | *"Checking your answer…"* (respuesta abierta) |
 | `Reader` | *"Paste a passage to start."* | Captura sin glosa (H-302) | Sin `llm_transfer`: sin glosa del LLM, solo el diccionario | — |
-| `Comprehension` | — | *"Questions need a connection."* | Sin `llm_transfer`: ofrece el banco (lectura-escritura.md §2) | *"Preparing questions… about 20 seconds"* |
+| `Comprehension` | — | *"Questions need a connection."* | Sin `llm_transfer`: ofrece el banco (lectura-escritura.md §2). Con <3 preguntas válidas: *"We couldn't prepare questions for this chapter."* + **Go to practice** (`/app/practice`); `failure_code='comprehension_generation_failed'` | *"Preparing questions… about 20 seconds"*; fallo de generación → `#comprehension-error` + **Try again** / recargar |
 | `Creative`, `WritingPlan`, `Upgrade` | — | El borrador se guarda en el dispositivo; la entrega espera la conexión | Sin `llm_transfer`: no se evalúa con IA ni hay banda; se puede guardar el borrador | *"Your feedback is on its way."* |
 | `Feedback` | — | Muestra la última versión guardada | — | Sin espera de tutor: la banda de la IA es definitiva (ADR-041/tutor-ia §5), con *"AI evaluation · not an official score"*; *"Low confidence"* si aplica. *"Provisional"* es solo del punto de partida/plan hasta la semana 3 |
 | `Practice` | *"No validated tasks for this part yet."* | Las tareas descargadas funcionan | — | — |

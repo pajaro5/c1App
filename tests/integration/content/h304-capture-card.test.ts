@@ -117,7 +117,7 @@ describe('H-304 · prompt/schema capture-card-v1', () => {
 	it('content:validate real = 79 (incluye prompt y schema de captura) y prompt sin placeholders', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(87);
+		expect(result.filesChecked).toHaveLength(89);
 		expect(result.filesChecked).toContain('content/prompts/capture-card-v1.md');
 		expect(result.filesChecked).toContain('content/schemas/capture-card-v1.json');
 		const prompt = await contentService().captureCards.prompt();
