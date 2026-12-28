@@ -24,7 +24,8 @@ import {
  *
  * Cubre: tope del núcleo y PHaVE min(ritmo, mitad de los nuevos), RN-01, orden
  * rango/sense, banda activa y avance al 80 % (≥ ceil(0.8 × tamaño)), RN-64
- * (dos acepciones del mismo verbo no el mismo día; sí al siguiente), sin nuevos
+ * (dos acepciones del mismo verbo no el mismo día; H-310/RN-100: la omitida
+ * espera a que la anterior esté recognized+), sin nuevos
  * si no caben todos los vencidos y lo que sobra pasa sin penalizar, orden de
  * vencidos (menor retrievability, luego antigüedad, luego id), pista/familia
  * por estado (§3.3), `captured` y `pending_evaluation` excluidos, siembra de
@@ -215,7 +216,7 @@ describe('H-202 · tope del núcleo, orden rango/sense y banda activa', () => {
     expect(computeActiveBand({ items: [], catalog: CATALOG, startBand: 2 })).toBe(2);
   });
 
-  it('RN-64: de dos acepciones seguidas del mismo verbo entra solo una ese día; la otra puede entrar al siguiente', () => {
+  it('RN-64 + RN-100: de dos acepciones seguidas del mismo verbo entra solo una ese día; la omitida espera a que la anterior esté recognized+', () => {
     // Primer verbo de la banda 1 con 2 acepciones.
     const band1 = CATALOG.filter((sense) => sense.band === 1);
     const verbId = band1[0]?.lexicalItemId;
@@ -232,9 +233,9 @@ describe('H-202 · tope del núcleo, orden rango/sense y banda activa', () => {
     expect(day1.newItems).toHaveLength(4);
     expect(new Set(day1.newItems.map((candidate) => candidate.lexicalItemId)).size).toBe(4);
 
-    // Día 2/3: las 4 de ayer ya se completaron (noticed); la acepción omitida
-    // del mismo verbo puede entrar (RN-64 es por día). H-207: los captured
-    // pendientes consumen el cupo diario; por eso aquí se marcan como noticed.
+    // Día 2/3: las 4 de ayer se completaron (noticed), pero la acepción omitida
+    // del mismo verbo NO entra: RN-100 exige que la anterior esté recognized+
+    // (H-310). RN-64 sigue impidiendo dos acepciones nuevas del mismo verbo/día.
     const completed = day1.newItems.map((candidate, index) =>
       item({
         id: `done-${index}`,
@@ -264,14 +265,37 @@ describe('H-202 · tope del núcleo, orden rango/sense y banda activa', () => {
       }),
     );
     const skippedSense = sameVerb[1]?.senseId;
+    const previousSense = sameVerb[0]?.senseId;
+    expect(previousSense, 'acepción anterior del mismo verbo').toBeTruthy();
     expect(
       day2.newItems.some((candidate) => candidate.senseId === skippedSense),
-      'la acepción omitida del mismo verbo entra en un día posterior',
-    ).toBe(true);
+      'RN-100: la omitida no entra mientras la anterior no esté recognized+',
+    ).toBe(false);
     expect(
       day3.newItems.some((candidate) => candidate.senseId === skippedSense),
-      'y sigue entrando en días posteriores',
+      'RN-100: sigue sin entrar en días posteriores si la anterior sigue noticed',
+    ).toBe(false);
+    // La anterior pasa a recognized (p. ej. tras practicarla): la omitida entra
+    // en un día posterior; RN-64 ya no la bloquea porque no es el mismo día.
+    const recognized = completed.map((entry) =>
+      entry.senseId === previousSense
+        ? { ...entry, masteryState: 'recognized' as const }
+        : entry,
+    );
+    const day4 = buildDailyQueue(
+      input({
+        localDay: '2026-12-26',
+        items: recognized,
+        corePacePerDay: 4,
+        newItemsPerDay: 10,
+        seededTodayItemIds: [],
+      }),
+    );
+    expect(
+      day4.newItems.some((candidate) => candidate.senseId === skippedSense),
+      'con la anterior recognized+, la omitida entra en un día posterior',
     ).toBe(true);
+
     expect(day2.newItems.length).toBeGreaterThan(0);
     expect(day2.firstEncounters, 'los nuevos del día son FirstEncounter').toHaveLength(4);
   });
