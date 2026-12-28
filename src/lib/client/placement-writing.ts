@@ -6,6 +6,8 @@
  * pantalla. Sin evidencia/strength/mejoras/why/σ; solo bandas 0–5, Low
  * confidence y estructuras C1 deterministas usadas/evitadas. Texto solo dueño.
  */
+import type { WritingPriority } from '$lib/shared/writing-priorities';
+
 export const WRITING_CRITERIA = [
   'content',
   'communicative_achievement',
@@ -45,6 +47,8 @@ export interface WritingEvaluationView {
   partial: boolean;
   canRetry: boolean;
   bands: WritingBand[];
+  /** H-316: prioridades derivadas del feedback H-411 existente. */
+  priorities: WritingPriority[];
 }
 
 export interface PlacementWritingView {
@@ -64,6 +68,8 @@ export interface PlacementWritingView {
   structuresUsed: WritingStructure[];
   structuresAvoided: WritingStructure[];
   evaluation: WritingEvaluationView | null;
+  /** H-316: enlace al resultado H-411 cuando la corrección está lista. */
+  feedbackHref: string;
   continueHref: string;
   error: string | null;
   consent: boolean;
@@ -182,6 +188,28 @@ function bandsFrom(raw: unknown): WritingBand[] {
   });
 }
 
+function prioritiesFrom(raw: unknown): WritingPriority[] {
+  const out: WritingPriority[] = [];
+  for (const entry of arr(raw)) {
+    const obj = rec(entry);
+    if (!obj) continue;
+    const criterion = str(obj.criterion);
+    if (!criterion || !(WRITING_CRITERIA as readonly string[]).includes(criterion)) continue;
+    const what = str(obj.what);
+    const quote = str(obj.quote);
+    const how = str(obj.how);
+    if (!what || !quote || !how) continue;
+    out.push({
+      criterion: criterion as WritingPriority['criterion'],
+      what,
+      quote,
+      how,
+      example: str(obj.example)
+    });
+  }
+  return out.slice(0, 3);
+}
+
 export function normalizePlacementWriting(data: unknown): PlacementWritingView {
   const root = rec(data) ?? {};
   const source = rec(root.placementWriting) ?? root;
@@ -240,7 +268,8 @@ export function normalizePlacementWriting(data: unknown): PlacementWritingView {
           lowConfidence,
           partial,
           canRetry,
-          bands
+          bands,
+          priorities: prioritiesFrom(evaluationRaw?.priorities ?? source.priorities)
         }
       : null;
 
@@ -261,6 +290,7 @@ export function normalizePlacementWriting(data: unknown): PlacementWritingView {
     structuresUsed: structuresFrom(source.structuresUsed ?? source.structures_used),
     structuresAvoided: structuresFrom(source.structuresAvoided ?? source.structures_avoided),
     evaluation,
+    feedbackHref: str(source.feedbackHref ?? source.feedback_href) ?? '',
     continueHref: str(source.continueHref ?? source.continue_href) ?? '/app/placement/speaking',
     error,
     consent,

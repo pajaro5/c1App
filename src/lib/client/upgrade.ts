@@ -54,6 +54,7 @@ export interface UpgradeVersion {
   text: string;
   evaluationId: string;
   status: string;
+  createdAt: string;
   bands: UpgradeBands | null;
   lowConfidence: boolean;
 }
@@ -200,6 +201,7 @@ function normalizeVersion(raw: unknown): UpgradeVersion | null {
     text: typeof obj.text === 'string' ? obj.text : '',
     evaluationId: str(obj.evaluationId ?? obj.evaluation_id),
     status: str(obj.status),
+    createdAt: str(obj.createdAt ?? obj.created_at),
     bands: normalizeBands(obj.bands),
     lowConfidence: bool(obj.lowConfidence ?? obj.low_confidence) === true
   };
@@ -272,6 +274,7 @@ export function normalizeUpgrade(data: unknown): UpgradeView {
     text: '',
     evaluationId: '',
     status: '',
+    createdAt: '',
     bands: null,
     lowConfidence: false
   };
