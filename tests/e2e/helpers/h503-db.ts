@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
+import { purgeWritingJobsForEmail } from './h411-db';
 
 /**
  * H-503 · datos de `Creative` (`/app/writing/creative`): libro/capítulo
@@ -559,6 +560,8 @@ export async function cleanupH503ForEmail(email: string): Promise<void> {
     );
     const userId = rows[0]?.id;
     if (!userId) return;
+    // H-317: que ningún trabajo writing-evaluation de este e2e quede en la cola.
+    await purgeWritingJobsForEmail(email);
     await client.query('delete from learner.drafts where learner_id = $1', [userId]);
     await client.query(
       'delete from learner.review_logs where learner_item_id in (select id from learner.learner_items where learner_id = $1)',

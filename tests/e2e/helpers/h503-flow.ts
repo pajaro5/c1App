@@ -116,7 +116,12 @@ export async function openCreative(
   if (plan) {
     await seedCreativePlan(email, { genre: plan.genre, chunkIds: planChunkIds });
   }
-  if (options.grant !== false) await grantLlmTransfer(page);
+  if (options.grant !== false) {
+    // El gate de privacidad puede resolverse mientras se siembra la BD; si
+    // aparece, acéptalo antes de pedir el consentimiento LLM (evita carreras).
+    await acceptPrivacyNoticeIfRequired(page);
+    await grantLlmTransfer(page);
+  }
   await page.goto(CREATIVE);
   await ready(page);
   await expect(page.locator('#creative')).toBeVisible();

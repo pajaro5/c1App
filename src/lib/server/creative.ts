@@ -286,6 +286,8 @@ interface EvaluationView {
 	partial: boolean;
 	canRetry: boolean;
 	polling: boolean;
+	/** H-317: inicio de la corrección para el aviso de >2 min en curso. */
+	createdAt: string;
 }
 
 export interface CreativeView {
@@ -339,8 +341,9 @@ async function evaluationView(learnerId: string, evaluationId: string): Promise<
 		bands: Record<string, number | null> | null;
 		low_confidence: boolean;
 		low_confidence_source: string | null;
+		created_at: Date;
 	}>(
-		`select id, status, bands, low_confidence, low_confidence_source from assessment.evaluations
+		`select id, status, bands, low_confidence, low_confidence_source, created_at from assessment.evaluations
 		  where learner_id=$1 and id=$2 and kind='writing' limit 1`,
 		[learnerId, evaluationId]
 	);
@@ -370,7 +373,8 @@ async function evaluationView(learnerId: string, evaluationId: string): Promise<
 		lowConfidenceSource: status === 'completed' || status === 'partial' ? row.low_confidence_source : null,
 		partial: status === 'partial',
 		canRetry: status === 'pending' || status === 'not_authorized',
-		polling: status === 'queued' || status === 'running'
+		polling: status === 'queued' || status === 'running',
+		createdAt: row.created_at.toISOString()
 	};
 }
 
