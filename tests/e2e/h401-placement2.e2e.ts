@@ -727,7 +727,21 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
       expect(transcriptText.trim().length, 'transcript visible no vacío').toBeGreaterThan(20);
       expect(await page.locator('#placement-review details').count(), 'transcript no <details>').toBe(0);
       const reviewHtml = await page.content();
-      expect(reviewHtml, 'review con transcript').toContain(transcriptText.trim().slice(0, 24));
+      // H-313: la transcripción de review lleva nombres de hablante en
+      // <strong> y turnos separados; el texto ya no es un nodo plano en el
+      // HTML. Se comprueba sobre el texto del HTML sin etiquetas (mismo
+      // contenido, con los nombres y turnos que pinta la revisión).
+      const reviewTextHtml = reviewHtml
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&(?:#39|apos);/gi, "'")
+        .replace(/&amp;/gi, '&')
+        .replace(/\s+/g, ' ')
+        .trim();
+      expect(reviewTextHtml, 'review con transcript').toContain(
+        transcriptText.replace(/\s+/g, ' ').trim().slice(0, 24),
+      );
       expectNoBlockAudioOrTranscript(blockHtml, blockData, transcriptText.trim().slice(0, 40));
       await expect(
         page.locator('#placement-review fieldset[data-item-id]'),
