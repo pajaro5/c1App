@@ -148,6 +148,8 @@ describe('H-401 · bloque 2', () => {
 			expect(listening.view.state).toBe('block');
 			expect(listening.view.extracts.map((extract) => extract.id)).toEqual(['LX1', 'LX3']);
 			expect(listening.view.extracts.every((extract) => extract.transcript === null && extract.audioUrl === null)).toBe(true);
+			// H-313: durante la prueba no hay turnos ni nombres de hablante; solo review.
+			expect(listening.view.extracts.every((extract) => extract.turns === null)).toBe(true);
 			expect(JSON.stringify(listening.view)).not.toContain('data:audio');
 
 			// Plays atómicos: 5 concurrentes → exactamente 2 éxitos y 3 no_plays_left.
@@ -217,6 +219,33 @@ describe('H-401 · bloque 2', () => {
 			expect(review.view.continueHref).toBe('/app/placement/writing');
 			expect(review.view.extracts.every((extract) => typeof extract.transcript === 'string' && extract.transcript.length > 0)).toBe(true);
 			expect(review.view.extracts.every((extract) => typeof extract.audioUrl === 'string')).toBe(true);
+			// H-313: turnos con nombre completo de `voices[].name`; sin voz → name null
+			// (la UI conserva la etiqueta actual). Se deriva del contenido, sin
+			// hardcodear nombres ni texto de guion.
+			const listeningContent = await loadListeningContent();
+			for (const extractView of review.view.extracts) {
+				const raw = listeningContent.extracts.find((extract) => extract.id === extractView.id);
+				expect(raw, `extracto ${extractView.id} en content`).toBeTruthy();
+				if (!raw) continue;
+				expect(extractView.turns).not.toBeNull();
+				expect(extractView.turns!.map((turn) => turn.speaker)).toEqual(
+					raw.script.map((line) => line.speaker)
+				);
+				expect(extractView.turns!.map((turn) => turn.text)).toEqual(raw.script.map((line) => line.text));
+				for (const turn of extractView.turns!) {
+					const voice = raw.voices?.find((entry) => entry.speaker === turn.speaker);
+					const expected = typeof voice?.name === 'string' && voice.name.trim() ? voice.name.trim() : null;
+					expect(turn.name, `nombre de ${turn.speaker} en ${extractView.id}`).toBe(expected);
+				}
+			}
+			const lx1Review = review.view.extracts.find((extract) => extract.id === 'LX1');
+			expect(lx1Review?.turns?.some((turn) => typeof turn.name === 'string' && turn.name.length > 0)).toBe(true);
+			const withoutVoices = review.view.extracts.find(
+				(extract) => !(listeningContent.extracts.find((raw) => raw.id === extract.id)?.voices?.length)
+			);
+			if (withoutVoices) {
+				expect(withoutVoices.turns?.every((turn) => turn.name === null), 'fallback a etiqueta actual').toBe(true);
+			}
 			await expect(
 				saveListeningAnswer(learnerId, { extractId: 'LX1', itemId: lx1.items[0]!.id, answer: '0' })
 			).rejects.toMatchObject({ code: 'invalid_state', status: 409 });

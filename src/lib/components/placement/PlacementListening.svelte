@@ -329,9 +329,10 @@
 
   {#if isReview}
     <div
-      class="listening listening--review"
+      class="listening listening--review tone-listening"
       id="placement-listening"
       data-state="review"
+      data-skill="listening"
       data-current-extract={view.progress.current}
       data-extract={view.currentExtract}
     >
@@ -375,63 +376,75 @@
               {extractTitle(item, index)}
             </h2>
 
-            <div class="listening__transcript">
-              <h3 class="listening__h3">{c.transcriptTitle}</h3>
-              <p
-                class="listening__transcript-text"
-                id={index === 0 ? 'listening-transcript' : `listening-transcript-${index + 1}`}
-              >
-                {item.transcript ?? ''}
-              </p>
-            </div>
+            <div class="listening__columns">
+              <div class="listening__transcript">
+                <h3 class="listening__h3">{c.transcriptTitle}</h3>
+                <div
+                  class="listening__transcript-text"
+                  id={index === 0 ? 'listening-transcript' : `listening-transcript-${index + 1}`}
+                >
+                  {#each item.turns ?? [] as turn, turnIndex (turnIndex)}
+                    <p class="listening__turn" data-turn data-speaker={turn.speaker}>
+                      <strong class="listening__speaker" data-turn-speaker>
+                        {turn.name ?? turn.speaker}
+                      </strong>
+                      <span class="listening__turn-text">{turn.text}</span>
+                    </p>
+                  {/each}
+                </div>
+              </div>
 
-            <ReviewPlayer
-              src={item.audioUrl ?? null}
-              extractId={item.id}
-              index={index + 1}
-              activeId={activeReviewId}
-              idPrefix="listening-review"
-              speedIdPrefix="listening-review-speed"
-              storageKey="c1.h401.listening.reviewSpeeds"
-              retryToken={reviewRetryTokens[item.id] ?? 0}
-              labels={{
-                play: c.play,
-                pause: c.pause,
-                startAgain: c.startAgain,
-                playbackSpeed: c.playbackSpeed,
-                speed075: c.speed075,
-                speed1: c.speed1,
-                speed125: c.speed125,
-                seekThrough: c.seekThrough,
-                reviewPlayer: c.reviewPlayer
-              }}
-              onActivate={handleReviewActivate}
-              onStateChange={handleReviewState}
-              onError={handleReviewError}
-            />
+              <!-- H-314 añadirá aquí las palabras guardadas, bajo el audio. -->
+              <div class="listening__aside" data-listening-aside>
+                <ReviewPlayer
+                  src={item.audioUrl ?? null}
+                  extractId={item.id}
+                  index={index + 1}
+                  activeId={activeReviewId}
+                  idPrefix="listening-review"
+                  speedIdPrefix="listening-review-speed"
+                  storageKey="c1.h401.listening.reviewSpeeds"
+                  retryToken={reviewRetryTokens[item.id] ?? 0}
+                  labels={{
+                    play: c.play,
+                    pause: c.pause,
+                    startAgain: c.startAgain,
+                    playbackSpeed: c.playbackSpeed,
+                    speed075: c.speed075,
+                    speed1: c.speed1,
+                    speed125: c.speed125,
+                    seekThrough: c.seekThrough,
+                    reviewPlayer: c.reviewPlayer
+                  }}
+                  onActivate={handleReviewActivate}
+                  onStateChange={handleReviewState}
+                  onError={handleReviewError}
+                />
 
-            <div class="listening__answers" data-review-answers>
-              <h3 class="listening__h3">{c.readOnly}</h3>
-              {#each item.items as q (q.id)}
-                <fieldset class="listening__question" data-item-id={q.id}>
-                  <legend class="listening__prompt">{q.prompt}</legend>
-                  <div class="listening__options">
-                    {#each q.options as option, optionIndex (optionIndex)}
-                      <label class="option option--readonly" for={`review-${item.id}-${q.id}-${optionIndex}`}>
-                        <input
-                          id={`review-${item.id}-${q.id}-${optionIndex}`}
-                          type="radio"
-                          name={`review-${item.id}-${q.id}`}
-                          value={String(optionIndex)}
-                          checked={firstAnswer(item, q) === String(optionIndex)}
-                          disabled
-                        />
-                        <span class="option__text">{option}</span>
-                      </label>
-                    {/each}
-                  </div>
-                </fieldset>
-              {/each}
+                <div class="listening__answers" data-review-answers>
+                  <h3 class="listening__h3">{c.readOnly}</h3>
+                  {#each item.items as q (q.id)}
+                    <fieldset class="listening__question" data-item-id={q.id}>
+                      <legend class="listening__prompt">{q.prompt}</legend>
+                      <div class="listening__options">
+                        {#each q.options as option, optionIndex (optionIndex)}
+                          <label class="option option--readonly" for={`review-${item.id}-${q.id}-${optionIndex}`}>
+                            <input
+                              id={`review-${item.id}-${q.id}-${optionIndex}`}
+                              type="radio"
+                              name={`review-${item.id}-${q.id}`}
+                              value={String(optionIndex)}
+                              checked={firstAnswer(item, q) === String(optionIndex)}
+                              disabled
+                            />
+                            <span class="option__text">{option}</span>
+                          </label>
+                        {/each}
+                      </div>
+                    </fieldset>
+                  {/each}
+                </div>
+              </div>
             </div>
           </section>
         {/each}
@@ -640,6 +653,14 @@
     gap: var(--space-2);
   }
 
+  /* H-313 · cabecera con el color de la destreza (tokens tone-listening). */
+  .listening--review .listening__header {
+    padding: var(--space-3);
+    border-inline-start: var(--border-width-accent) solid var(--skill-accent-strong);
+    border-radius: var(--radius-md);
+    background: var(--skill-soft);
+  }
+
   .listening h1 {
     margin: 0;
     color: var(--color-text);
@@ -793,10 +814,24 @@
     min-inline-size: 0;
   }
 
+  .listening__columns {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
   .listening__transcript {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  .listening__aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
     min-inline-size: 0;
   }
 
@@ -817,8 +852,21 @@
     color: var(--color-text);
     font-size: var(--text-md);
     line-height: var(--leading-relaxed);
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  .listening__turn {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .listening__turn + .listening__turn {
+    margin-block-start: var(--space-3);
+  }
+
+  .listening__speaker {
+    font-weight: 700;
+    color: var(--color-text);
   }
 
   .listening__speed-label {
@@ -862,6 +910,22 @@
   @media (min-width: 48rem) {
     .listening__options {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* H-313 · desde 64 rem: transcripción a la izquierda; audio y respuestas
+     (y, en H-314, palabras guardadas) a la derecha, fijos al hacer scroll. */
+  @media (min-width: 64rem) {
+    .listening__columns {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: var(--space-4);
+      align-items: start;
+    }
+
+    .listening__aside {
+      position: sticky;
+      inset-block-start: var(--space-4);
     }
   }
 </style>

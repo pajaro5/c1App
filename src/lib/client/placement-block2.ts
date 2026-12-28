@@ -37,10 +37,19 @@ export interface ListeningItem {
   options: string[];
 }
 
+export interface ListeningTurn {
+  speaker: string;
+  /** H-313: nombre completo de `voices[].name` o null → etiqueta actual. */
+  name: string | null;
+  text: string;
+}
+
 export interface ListeningExtract {
   id: string;
   part: string;
   transcript: string | null;
+  /** H-313: solo en review; null durante la prueba. */
+  turns: ListeningTurn[] | null;
   items: ListeningItem[];
   answers: Record<string, string>;
   playsUsed: number;
@@ -198,6 +207,36 @@ export function normalizeStage2(data: unknown): Stage2View {
   };
 }
 
+function listeningTurns(raw: unknown): ListeningTurn[] | null {
+  const turns = arr(raw)
+    .map((entry) => {
+      const obj = rec(entry);
+      if (!obj) return null;
+      const speaker = str(obj.speaker) ?? '';
+      const nameRaw = str(obj.name);
+      const name = nameRaw && nameRaw.trim().length > 0 ? nameRaw.trim() : null;
+      const text = str(obj.text) ?? '';
+      return speaker.length > 0 ? { speaker, name, text } : null;
+    })
+    .filter((entry): entry is ListeningTurn => entry !== null);
+  return turns.length > 0 ? turns : null;
+}
+
+/** Compatibilidad: si el load antiguo solo trae `transcript` (`speaker: text`), turnos sin nombre. */
+function turnsFromTranscript(transcript: string | null): ListeningTurn[] | null {
+  if (!transcript) return null;
+  const turns = transcript
+    .split('\n')
+    .map((line) => {
+      const match = /^([^:]{1,24}):\s?(.*)$/.exec(line);
+      return match
+        ? { speaker: match[1].trim(), name: null, text: match[2] ?? '' }
+        : { speaker: '', name: null, text: line };
+    })
+    .filter((turn) => turn.speaker.length > 0 || turn.text.trim().length > 0);
+  return turns.length > 0 ? turns : null;
+}
+
 function listeningExtract(raw: unknown, index: number, review: boolean): ListeningExtract | null {
   const obj = rec(raw);
   if (!obj) return null;
@@ -223,10 +262,14 @@ function listeningExtract(raw: unknown, index: number, review: boolean): Listeni
   const playsUsed = Math.max(0, Math.trunc(num(obj.playsUsed ?? obj.plays_used) ?? 0));
   const playsLeftRaw = num(obj.playsLeft ?? obj.plays_left);
   const playsLeft = Math.max(0, Math.min(2, Math.trunc(playsLeftRaw ?? 2 - playsUsed)));
+  const turns = review
+    ? (listeningTurns(obj.turns ?? obj.transcriptTurns) ?? turnsFromTranscript(transcript))
+    : null;
   return {
     id,
     part,
     transcript,
+    turns,
     items,
     answers: answerMap(obj.answers),
     playsUsed: Math.max(playsUsed, 2 - playsLeft),

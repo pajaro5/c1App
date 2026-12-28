@@ -11,7 +11,9 @@
  * - Audio: en `block` solo se entrega como data URL en `?/play` (el contador
  *   atómico máximo 2 se incrementa ANTES de servir el audio; 3.ª →
  *   409 `no_plays_left`); en `review` se entrega `audioUrl` para velocidad
- *   0.75/1/1.25 en cliente. La transcripción es `script` unido (solo review).
+ *   0.75/1/1.25 en cliente. La transcripción es `script` unido (solo review);
+ *   H-313 añade `turns` (nombre completo de `voices[].name` o etiqueta actual),
+ *   también solo en review: nunca durante la prueba.
  */
 import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
@@ -27,6 +29,11 @@ import {
 	type EstimateSkill
 } from './modules/assessment/domain/estimates';
 import { normalizeStage1Answer } from './modules/assessment/domain/stage1';
+import {
+	transcriptTurnsOf,
+	type ListeningTranscriptTurn,
+	type ListeningVoice
+} from './modules/assessment/domain/listening-transcript';
 
 export const STAGE2_MAX_PLAYS = 2;
 export const STAGE2_PARTS = [1, 2, 3, 4, 5] as const;
@@ -76,6 +83,8 @@ interface ListeningExtractRaw {
 	part: number;
 	context: string;
 	audio: string;
+	/** #249: nombres inventados de hablante (`speaker` → `name`); solo review. */
+	voices?: ListeningVoice[];
 	script: Array<{ speaker: string; text: string }>;
 	items: ListeningItemRaw[];
 }
@@ -645,6 +654,12 @@ export interface ListeningExtractView {
 	answers: Record<string, string>;
 	/** Solo en review. */
 	transcript: string | null;
+	/**
+	 * H-313 · turnos de la transcripción (solo review): nombre completo del
+	 * hablante (`voices[].name`) o null → etiqueta actual. En bloque es null:
+	 * los nombres nunca se exponen durante la prueba.
+	 */
+	turns: ListeningTranscriptTurn[] | null;
 	/** Solo en review (data URL; en block el audio solo sale de `?/play`). */
 	audioUrl: string | null;
 }
@@ -704,6 +719,7 @@ export async function getListeningView(learnerId: string): Promise<ListeningLoad
 					.map((item) => [item.id, listening.answers[item.id]])
 			),
 			transcript: review ? transcriptOf(extract) : null,
+			turns: review ? transcriptTurnsOf(extract.script, extract.voices) : null,
 			audioUrl: review ? await audioDataUrl(extract) : null
 		});
 	}
