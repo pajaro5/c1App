@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { tick } from 'svelte';
-  import { invalidateAll } from '$app/navigation';
+  import { onMount, tick } from 'svelte';
+  import { goto, invalidateAll } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { SubmitFunction } from '@sveltejs/kit';
   import Alert from '$lib/components/ui/Alert.svelte';
@@ -15,6 +15,7 @@
   } from '$lib/client/writing';
   import { isOpenChallenge, type ChallengesView } from '$lib/client/challenge';
   import WritingChallenge from './WritingChallenge.svelte';
+  import VersionComparison from './VersionComparison.svelte';
   import {
     WRITING_CRITERIA,
     type WritingCriterionCode,
@@ -39,6 +40,7 @@
 
   let activeChallengeCriterion = $state<WritingCriterionCode | null>(null);
   let openChallengeForm = $state<WritingCriterionCode | null>(null);
+  let now = $state(Date.now());
 
   const c = copy.feedback;
   const criteriaLabels = c.criteria as Record<string, string>;
@@ -48,10 +50,25 @@
   const strength = $derived(feedback?.strength ?? null);
   const improvements = $derived(feedback?.improvements ?? []);
   const showFeedback = $derived(
-    result.selfAssessed &&
+    (result.selfAssessed || result.autoFeedback) &&
       feedback !== null &&
       (result.status === 'completed' || result.status === 'partial' || result.status === 'changed')
   );
+  const rewrite = $derived(result.rewrite);
+  const rewritePending = $derived(
+    rewrite !== null && (rewrite.state === 'in_progress' || rewrite.state === 'failed')
+  );
+  const rewriteReady = $derived(rewrite !== null && rewrite.state === 'ready');
+  const rewriteFailed = $derived(rewrite?.state === 'failed');
+  const rewriteLongRunning = $derived.by(() => {
+    if (!rewritePending || !rewrite) return false;
+    const at = Date.parse(rewrite.createdAt || '');
+    return !rewriteFailed && Number.isFinite(at) && now - at >= 120_000;
+  });
+  const canStartRewrite = $derived(
+    showFeedback && rewrite === null && result.origin !== 'weekly'
+  );
+  const weeklyUpgradeHref = '/app/writing/upgrade';
 
   // H-613 · impugnación activa: la que el estudiante abrió, si no la abierta
   // (queued/running/panel) y, si no, la primera ya resuelta. Solo una bloque
@@ -152,6 +169,19 @@
   let retrySubmitting = $state(false);
   let localSelfError = $state<string | null>(null);
   let dismissed = $state<string | null>(null);
+  // H-316 · Rewrite (práctica y ensayo inicial; la semanal lleva a H-504).
+  let rewriteOpen = $state(false);
+  let rewriteText = $state('');
+  let rewriteAttemptId = $state('');
+  let rewriteSubmitting = $state(false);
+  let rewriteRetrying = $state(false);
+  let rewriteError = $state<string | null>(null);
+
+  const longRunning = $derived.by(() => {
+    if (!isEvaluating || !result.createdAt) return false;
+    const at = Date.parse(result.createdAt);
+    return Number.isFinite(at) && now - at >= 120_000;
+  });
 
   function errorFor(code: string | null): string {
     const value = (code ?? '').toLowerCase();
@@ -316,6 +346,126 @@
 
   const selfForm = enhancedForm(submitSelf);
   const retryForm = enhancedForm(submitRetry);
+
+  // H-316 · estado real: tras 2 min en marcha se ofrece volver más tarde.
+  onMount(() => {
+    const clock = setInterval(() => {
+      now = Date.now();
+    }, 30_000);
+    return () => clearInterval(clock);
+  });
+
+  function countWords(value: string): number {
+    const trimmed = value.trim();
+    return trimmed ? trimmed.split(/\s+/).length : 0;
+  }
+
+  function newId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return `rw-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+
+  function focusRewriteError(): void {
+    void tick().then(() => document.getElementById('rewrite-error')?.focus());
+  }
+
+  function openRewrite(): void {
+    rewriteError = null;
+    rewriteText = result.essayText;
+    rewriteAttemptId = newId();
+    rewriteOpen = true;
+    void tick().then(() => document.getElementById('rewrite-text')?.focus());
+  }
+
+  function closeRewrite(): void {
+    rewriteOpen = false;
+    rewriteError = null;
+    void tick().then(() => document.getElementById('rewrite-open')?.focus());
+  }
+
+  function rewriteErrorFor(code: string | null): string {
+    if (code === 'too_short') return c.rewriteTooShort;
+    if (code === 'not_authorized') return c.unauthorized;
+    return c.rewriteError;
+  }
+
+  const submitRewrite: SubmitFunction = ({ cancel, formData }) => {
+    if (rewriteSubmitting || rewriteRetrying) {
+      cancel();
+      return;
+    }
+    if (countWords(rewriteText) < 150) {
+      cancel();
+      rewriteError = c.rewriteTooShort;
+      focusRewriteError();
+      return;
+    }
+    rewriteError = null;
+    rewriteSubmitting = true;
+    formData.set('evaluationId', result.evaluationId);
+    formData.set('attemptId', rewriteAttemptId);
+    formData.set('text', rewriteText);
+    return async ({ result: actionResult }) => {
+      try {
+        if (actionResult.type === 'failure') {
+          const data = (actionResult.data ?? {}) as { error?: unknown };
+          rewriteError = rewriteErrorFor(typeof data.error === 'string' ? data.error : null);
+          focusRewriteError();
+        } else if (actionResult.type === 'error') {
+          rewriteError = c.rewriteError;
+          focusRewriteError();
+        } else {
+          rewriteOpen = false;
+          await goto(resolve('/app/result/[evaluationId]', { evaluationId: result.evaluationId }), {
+            invalidateAll: true,
+            replaceState: true,
+            noScroll: true
+          });
+        }
+      } finally {
+        rewriteSubmitting = false;
+      }
+    };
+  };
+  const rewriteForm = enhancedForm(submitRewrite);
+
+  const submitRewriteRetry: SubmitFunction = ({ cancel, formData }) => {
+    if (rewriteRetrying || rewriteSubmitting) {
+      cancel();
+      return;
+    }
+    if (!rewrite) {
+      cancel();
+      return;
+    }
+    rewriteError = null;
+    rewriteRetrying = true;
+    formData.set('baseEvaluationId', result.evaluationId);
+    formData.set('v2EvaluationId', rewrite.v2EvaluationId);
+    return async ({ result: actionResult }) => {
+      try {
+        if (actionResult.type === 'failure') {
+          const data = (actionResult.data ?? {}) as { error?: unknown };
+          rewriteError = rewriteErrorFor(typeof data.error === 'string' ? data.error : null);
+          focusRewriteError();
+        } else if (actionResult.type === 'error') {
+          rewriteError = c.rewriteError;
+          focusRewriteError();
+        } else {
+          await goto(resolve('/app/result/[evaluationId]', { evaluationId: result.evaluationId }), {
+            invalidateAll: true,
+            replaceState: true,
+            noScroll: true
+          });
+        }
+      } finally {
+        rewriteRetrying = false;
+      }
+    };
+  };
+  const rewriteRetryForm = enhancedForm(submitRewriteRetry);
 </script>
 
 {#snippet quoteList(quotes: readonly WritingQuote[])}
@@ -342,6 +492,10 @@
   data-evaluation-status={result.status}
   data-evaluation-state={result.status}
   data-status={result.status}
+  data-origin={result.origin}
+  data-auto-feedback={result.autoFeedback ? 'true' : 'false'}
+  data-task-ref={result.taskRef}
+  data-rewrite-state={rewrite?.state ?? 'none'}
   data-low-confidence={result.lowConfidence ? 'true' : 'false'}
   data-low-confidence-source={result.lowConfidenceSource}
   data-sigma={result.sigma !== null ? String(result.sigma) : ''}
@@ -361,17 +515,41 @@
     </p>
   </header>
 
+  {#if result.origin === 'placement'}
+    <p class="result-writing__back">
+      <Link id="result-back-placement" href={resolve('/app/placement/writing')} standalone>
+        {c.rewriteBackWriting}
+      </Link>
+    </p>
+  {/if}
+
   {#if isEvaluating}
-    <div class="result-writing__evaluating" id="result-evaluating" role="status" aria-live="polite">
+    <div
+      class="result-writing__evaluating"
+      id="result-evaluating"
+      role="status"
+      aria-live="polite"
+      data-status={result.status}
+    >
       <h2 class="result-writing__h2" id="result-evaluating-title">{c.evaluatingTitle}</h2>
-      <p>{c.evaluating}</p>
+      <p>{c.inProgress}</p>
+      {#if longRunning}
+        <p id="result-long-running">{c.longRunning}</p>
+      {/if}
     </div>
   {/if}
 
   {#if isPending}
-    <div class="result-writing__notice" id="result-pending" role="status" aria-live="polite" tabindex="-1">
+    <div
+      class="result-writing__notice"
+      id="result-pending"
+      role="status"
+      aria-live="polite"
+      tabindex="-1"
+      data-status="pending"
+    >
       <h2 class="result-writing__h2">{c.pendingTitle}</h2>
-      <p>{c.pending}</p>
+      <p>{c.failed}</p>
       {#if retryError}
         <div id="result-retry-error" role="alert" tabindex="-1" class="result-writing__error">
           <Alert tone="error">{retryError}</Alert>
@@ -534,6 +712,203 @@
         {/if}
       </header>
 
+      {#if criteria.length > 0}
+        <section
+          class="feedback__section feedback__bands-summary"
+          id="feedback-bands-section"
+          aria-labelledby="feedback-bands-title"
+        >
+          <h3 class="feedback__h3" id="feedback-bands-title">{c.bandsTitle}</h3>
+          <ul class="feedback__bands" id="feedback-bands">
+            {#each criteria as criterion (criterion.code)}
+              <li
+                data-criterion={criterion.code}
+                data-band={criterion.band !== null ? String(criterion.band) : undefined}
+                id={`feedback-summary-band-${criterion.code}`}
+              >
+                <span class="feedback__bands-name">{criteriaLabels[criterion.code] ?? criterion.code}</span>
+                <strong class="feedback__bands-value">
+                  {criterion.band !== null ? criterion.band : c.noBand}
+                </strong>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+
+      {#if result.priorities.length > 0}
+        <section
+          class="feedback__section feedback__priorities"
+          id="feedback-priorities"
+          aria-labelledby="feedback-priorities-title"
+        >
+          <h3 class="feedback__h3" id="feedback-priorities-title">{c.prioritiesTitle}</h3>
+          <ol class="feedback__priority-list">
+            {#each result.priorities as priority, index (priority.criterion)}
+              <li
+                class="feedback__priority"
+                data-criterion={priority.criterion}
+                id={`feedback-priority-${index + 1}`}
+              >
+                <h4 class="feedback__priority-criterion">
+                  {criteriaLabels[priority.criterion] ?? priority.criterion}
+                </h4>
+                <p class="feedback__priority-line" id={`feedback-priority-what-${index + 1}`}>
+                  <strong>{c.priorityWhat}:</strong> {priority.what}
+                </p>
+                <blockquote
+                  class="feedback__priority-quote"
+                  id={`feedback-priority-quote-${index + 1}`}
+                >
+                  {priority.quote}
+                </blockquote>
+                <p class="feedback__priority-line" id={`feedback-priority-how-${index + 1}`}>
+                  <strong>{c.priorityHow}:</strong> {priority.how}
+                </p>
+                {#if priority.example}
+                  <p class="feedback__priority-line" id={`feedback-priority-example-${index + 1}`}>
+                    <strong>{c.priorityExample}:</strong> {priority.example}
+                  </p>
+                {/if}
+              </li>
+            {/each}
+          </ol>
+        </section>
+      {/if}
+
+      {#if result.origin === 'weekly'}
+        <div class="feedback__rewrite">
+          <Link id="rewrite-open" href={resolve(weeklyUpgradeHref)} standalone>{c.rewrite}</Link>
+        </div>
+      {:else if canStartRewrite}
+        <div class="feedback__rewrite">
+          <Button id="rewrite-open" type="button" variant="secondary" onclick={openRewrite}>
+            {c.rewrite}
+          </Button>
+        </div>
+      {/if}
+
+      {#if rewriteOpen}
+        <form
+          class="feedback__section feedback__rewrite-form"
+          id="rewrite-form"
+          method="POST"
+          action="?/rewrite-submit"
+          {@attach rewriteForm}
+          novalidate
+          aria-labelledby="rewrite-title"
+        >
+          <h3 class="feedback__h3" id="rewrite-title">{c.rewriteTitle}</h3>
+          <p class="feedback__muted">{c.rewriteIntro}</p>
+          <input type="hidden" name="evaluationId" value={result.evaluationId} />
+          <input type="hidden" name="attemptId" value={rewriteAttemptId} />
+          {#if rewriteError}
+            <div id="rewrite-error" role="alert" tabindex="-1" class="result-writing__error">
+              <Alert tone="error">{rewriteError}</Alert>
+            </div>
+          {/if}
+          <label class="feedback__rewrite-label" for="rewrite-text">{c.rewriteLabel}</label>
+          <textarea
+            id="rewrite-text"
+            class="feedback__rewrite-textarea"
+            name="text"
+            rows="10"
+            spellcheck="true"
+            aria-describedby="rewrite-wordcount"
+            value={rewriteText}
+            oninput={(event) => {
+              rewriteText = event.currentTarget.value;
+              rewriteError = null;
+            }}
+          ></textarea>
+          <p class="feedback__muted" id="rewrite-wordcount" aria-live="polite">
+            {formatMessage(c.rewriteWordCount, { n: countWords(rewriteText) })}
+          </p>
+          <div class="feedback__rewrite-actions">
+            <Button id="rewrite-submit" type="submit" loading={rewriteSubmitting}>
+              {c.rewriteSubmit}
+            </Button>
+            <Button
+              id="rewrite-cancel"
+              type="button"
+              variant="ghost"
+              disabled={rewriteSubmitting}
+              onclick={closeRewrite}
+            >
+              {c.rewriteCancel}
+            </Button>
+          </div>
+        </form>
+      {/if}
+
+      {#if rewrite}
+        <section
+          class="feedback__section feedback__rewrite-result"
+          id="rewrite-result"
+          aria-labelledby="rewrite-result-title"
+        >
+          <h3 class="feedback__h3" id="rewrite-result-title">{c.rewriteTitle}</h3>
+          {#if rewritePending}
+            <div
+              class="feedback__rewrite-pending"
+              id="rewrite-pending"
+              role="status"
+              data-status={rewrite.v2Status}
+            >
+              <p>{rewriteFailed ? c.failed : c.inProgress}</p>
+              {#if rewriteLongRunning}
+                <p id="rewrite-long-running">{c.longRunning}</p>
+              {/if}
+            </div>
+            {#if rewriteError}
+              <div id="rewrite-error" role="alert" tabindex="-1" class="result-writing__error">
+                <Alert tone="error">{rewriteError}</Alert>
+              </div>
+            {/if}
+            {#if rewrite.canRetry}
+              <form
+                method="POST"
+                action="?/rewrite-retry"
+                {@attach rewriteRetryForm}
+                novalidate
+              >
+                <input type="hidden" name="baseEvaluationId" value={result.evaluationId} />
+                <input type="hidden" name="v2EvaluationId" value={rewrite.v2EvaluationId} />
+                <Button id="rewrite-retry" type="submit" variant="secondary" loading={rewriteRetrying}>
+                  {c.retry}
+                </Button>
+              </form>
+            {/if}
+          {/if}
+
+          {#if rewriteReady && rewrite.comparison}
+            {#if rewrite.comparison.lowConfidence.v1 || rewrite.comparison.lowConfidence.v2}
+              <p class="feedback__low" id="rewrite-low-confidence">{c.lowConfidence}</p>
+            {/if}
+            <p class="feedback__ai-label" id="rewrite-ai-label">{c.aiLabel}</p>
+            <section
+              class="feedback__section"
+              id="rewrite-comparison"
+              aria-labelledby="rewrite-comparison-title"
+            >
+              <h4 class="feedback__h4" id="rewrite-comparison-title">
+                {c.rewriteComparisonTitle}
+              </h4>
+              <VersionComparison bands={rewrite.comparison.bands} bandsId="rewrite-bands" />
+            </section>
+            {#if rewrite.v2Text}
+              <div id="rewrite-v2">
+                <h4 class="feedback__h4">{c.rewriteV2}</h4>
+                <p class="feedback__text">{rewrite.v2Text}</p>
+              </div>
+            {/if}
+          {/if}
+        </section>
+      {/if}
+
+      <details class="feedback__more" id="feedback-more">
+        <summary class="feedback__more-summary">{c.more}</summary>
+
       {#if strength}
         <section class="feedback__section" id="feedback-strength" aria-labelledby="feedback-strength-title">
           <h3 class="feedback__h3" id="feedback-strength-title">{c.strengthTitle}</h3>
@@ -561,6 +936,7 @@
         {/if}
       </section>
 
+      {#if result.selfAssessed}
       <section class="feedback__section" id="feedback-compare" aria-labelledby="feedback-compare-title">
         <h3 class="feedback__h3" id="feedback-compare-title">{c.compareTitle}</h3>
         <ul class="feedback__compare">
@@ -584,6 +960,7 @@
           {/each}
         </ul>
       </section>
+      {/if}
 
       <section class="feedback__section" id="feedback-criteria" aria-labelledby="feedback-criteria-title">
         <h3 class="feedback__h3" id="feedback-criteria-title">{c.criteriaTitle}</h3>
@@ -674,6 +1051,7 @@
           </article>
         {/each}
       </section>
+      </details>
     </section>
   {/if}
 </section>
@@ -1167,5 +1545,184 @@
     .self__options {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
+  .result-writing__back {
+    margin: 0;
+  }
+
+  .feedback__more {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+  }
+
+  .feedback__more-summary {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+
+  .feedback__bands {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .feedback__bands li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    align-items: baseline;
+    justify-content: space-between;
+    min-inline-size: 0;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-alt);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .feedback__bands-name {
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .feedback__bands-value {
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .feedback__priority-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .feedback__priority {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-inline-start: var(--border-width-accent) solid var(--color-primary);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-alt);
+  }
+
+  .feedback__priority-criterion {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .feedback__priority-line,
+  .feedback__priority-quote {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .feedback__priority-quote {
+    padding-inline-start: var(--space-3);
+    border-inline-start: var(--border-width-accent) solid var(--color-primary);
+    color: var(--color-text-muted);
+    font-style: italic;
+  }
+
+  .feedback__rewrite {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .feedback__rewrite-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-alt);
+  }
+
+  .feedback__rewrite-label {
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .feedback__rewrite-textarea {
+    inline-size: 100%;
+    min-block-size: 12rem;
+    padding: var(--space-3);
+    border: var(--border-width-strong) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    resize: vertical;
+  }
+
+  .feedback__rewrite-textarea:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--space-1);
+  }
+
+  .feedback__rewrite-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .feedback__rewrite-result {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .feedback__rewrite-pending {
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-snug);
+  }
+
+  .feedback__rewrite-pending p {
+    margin: 0;
+  }
+
+  .feedback__rewrite-pending p + p {
+    margin-block-start: var(--space-1);
   }
 </style>

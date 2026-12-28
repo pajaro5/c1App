@@ -14,8 +14,7 @@
     WRITING_CRITERIA,
     type PlacementWritingState,
     type PlacementWritingView,
-    type WritingBand,
-    type WritingStructure
+    type WritingBand
   } from '$lib/client/placement-writing';
 
   // H-402 · PlacementWriting (bloque 3, PW-1): escribir y ver el resultado en
@@ -35,7 +34,11 @@
   const showBands = $derived(
     (resultState === 'completed' || resultState === 'partial') && evalu !== null
   );
-  const showStructures = $derived(!isWriting && view.state !== 'error');
+  const showMore = $derived(!isWriting && view.state !== 'error');
+  const showFeedbackLink = $derived(
+    Boolean(view.feedbackHref) &&
+      (resultState === 'completed' || resultState === 'partial')
+  );
   const showRetry = $derived(
     resultState === 'pending' ||
       (resultState === 'not_authorized' && (evalu?.canRetry ?? view.consent))
@@ -372,12 +375,6 @@
   };
   const retryForm = enhancedForm(submitRetry);
 
-  function structureGroup(structure: WritingStructure): string {
-    if (!structure.group) return '';
-    if (/^g\d+$/i.test(structure.group)) return `Group ${structure.group.slice(1)}`;
-    if (/^\d+$/.test(structure.group)) return `Group ${structure.group}`;
-    return structure.group;
-  }
 </script>
 
 <AppShell variant="focus" wide="reading">
@@ -538,7 +535,7 @@
         </div>
       {/if}
 
-      <div class="writing__result" id="placement-writing-result">
+      <div class="writing__result" id="placement-writing-result" data-status={resultState}>
         <p class="writing__status" id="placement-writing-status" role="status" aria-live="polite">
           {#if resultState === 'queued' || resultState === 'running'}
             {w.queued}
@@ -594,21 +591,47 @@
           </ul>
         {/if}
 
-        {#if showStructures}
-          <div class="writing__structures">
+        {#if evalu && evalu.priorities.length > 0}
+          <section class="writing__priorities" id="placement-priorities" aria-labelledby="placement-priorities-title">
+            <h2 class="writing__h2" id="placement-priorities-title">{w.prioritiesTitle}</h2>
+            <ol class="writing__priority-list">
+              {#each evalu.priorities as priority, index (priority.criterion)}
+                <li
+                  class="writing__priority"
+                  data-criterion={priority.criterion}
+                  id={`placement-priority-${index + 1}`}
+                >
+                  <h3 class="writing__priority-criterion">
+                    {criteriaLabels[priority.criterion] ?? priority.criterion}
+                  </h3>
+                  <p class="writing__priority-line">
+                    <strong>{w.priorityWhat}:</strong> {priority.what}
+                  </p>
+                  <blockquote class="writing__priority-quote">{priority.quote}</blockquote>
+                  <p class="writing__priority-line">
+                    <strong>{w.priorityHow}:</strong> {priority.how}
+                  </p>
+                  {#if priority.example}
+                    <p class="writing__priority-line">
+                      <strong>{w.priorityExample}:</strong> {priority.example}
+                    </p>
+                  {/if}
+                </li>
+              {/each}
+            </ol>
+          </section>
+        {/if}
+
+        {#if showMore}
+          <details class="writing__more" id="placement-more">
+            <summary class="writing__more-summary">{w.more}</summary>
             <section id="placement-structures-used" aria-labelledby="placement-structures-used-title">
               <h2 class="writing__h2" id="placement-structures-used-title">{w.usedTitle}</h2>
               {#if view.structuresUsed.length > 0}
                 <ul class="writing__structure-list">
                   {#each view.structuresUsed as structure (structure.code)}
-                    <li
-                      data-structure-code={structure.code}
-                      data-structure-group={structure.group}
-                    >
+                    <li data-structure-code={structure.code}>
                       <span class="writing__structure-name">{structure.name}</span>
-                      {#if structure.group}
-                        <span class="writing__structure-group">{structureGroup(structure)}</span>
-                      {/if}
                     </li>
                   {/each}
                 </ul>
@@ -616,27 +639,7 @@
                 <p class="writing__none">{w.noneDetected}</p>
               {/if}
             </section>
-            <section id="placement-structures-avoided" aria-labelledby="placement-structures-avoided-title">
-              <h2 class="writing__h2" id="placement-structures-avoided-title">{w.avoidedTitle}</h2>
-              {#if view.structuresAvoided.length > 0}
-                <ul class="writing__structure-list">
-                  {#each view.structuresAvoided as structure (structure.code)}
-                    <li
-                      data-structure-code={structure.code}
-                      data-structure-group={structure.group}
-                    >
-                      <span class="writing__structure-name">{structure.name}</span>
-                      {#if structure.group}
-                        <span class="writing__structure-group">{structureGroup(structure)}</span>
-                      {/if}
-                    </li>
-                  {/each}
-                </ul>
-              {:else}
-                <p class="writing__none">{w.none}</p>
-              {/if}
-            </section>
-          </div>
+          </details>
         {/if}
 
         {#if showRetry}
@@ -658,6 +661,15 @@
         {/if}
 
         <div class="writing__result-actions">
+          {#if showFeedbackLink}
+            <Link
+              id="placement-feedback-link"
+              href={resolve(view.feedbackHref as '/app')}
+              standalone
+            >
+              {w.feedbackLink}
+            </Link>
+          {/if}
           {#if showContinue && view.continueHref}
             <Link
               id="placement-continue-speaking"
@@ -971,13 +983,80 @@
     font-style: italic;
   }
 
-  .writing__structures {
-    display: grid;
-    gap: var(--space-3);
+  .writing__priorities {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
     min-inline-size: 0;
   }
 
-  .writing__structures section {
+  .writing__priority-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .writing__priority {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-alt);
+  }
+
+  .writing__priority-criterion {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .writing__priority-line,
+  .writing__priority-quote {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .writing__priority-quote {
+    padding-inline-start: var(--space-3);
+    border-inline-start: var(--border-width-accent) solid var(--color-primary);
+    color: var(--color-text-muted);
+    font-style: italic;
+  }
+
+  .writing__more {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+  }
+
+  .writing__more-summary {
+    min-block-size: var(--target-min);
+    display: flex;
+    align-items: center;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+
+  .writing__more section {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -1008,11 +1087,6 @@
     overflow-wrap: anywhere;
   }
 
-  .writing__structure-group {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
   .writing__none {
     margin: 0;
     color: var(--color-text-muted);
@@ -1032,8 +1106,5 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .writing__structures {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 </style>

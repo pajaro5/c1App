@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { completeBlock1Vocab, openStage1FromResult } from './block1';
+import { acceptPrivacyNoticeIfRequired } from './consents';
 import { signInFreshLearner } from './placement';
 import { settleUi } from './signin';
 import { STAGE1_PLANS, answerStage1 } from './stage1';
@@ -167,6 +168,13 @@ export async function continueFromHubToWriting(page: Page): Promise<void> {
 export async function grantLlmTransfer(page: Page): Promise<void> {
   await page.goto('/consent/llm');
   await ready(page);
+  // H-316: en BD de test el aviso de privacidad puede saltar al pedir el
+  // consentimiento; se acepta una vez y se vuelve a `/consent/llm`.
+  if ((await page.locator('#privacy-consent').count()) > 0) {
+    await acceptPrivacyNoticeIfRequired(page);
+    await page.goto('/consent/llm');
+    await ready(page);
+  }
   await expect(page.locator('#llm-consent')).toBeVisible();
   await page.locator('#llm-consent-accept').click();
   await expect(page).toHaveURL(/\/account$/);

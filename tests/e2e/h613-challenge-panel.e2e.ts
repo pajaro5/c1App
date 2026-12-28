@@ -87,7 +87,17 @@ async function expectNoTutorOrVerdict(page: Page): Promise<void> {
   );
 }
 
+async function openMore(page: Page): Promise<void> {
+  const more = page.locator('#feedback-more');
+  if ((await more.count()) === 0) return;
+  if (!(await more.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await more.locator('summary').first().click();
+  }
+}
+
 async function openChallengeForm(page: Page, criterion: string): Promise<void> {
+  // H-316: criterios/evidencia/I disagree viven en More.
+  await openMore(page);
   const button = challengeButton(page, criterion);
   await expect(button).toBeVisible();
   await expect(button).toHaveText('I disagree');
@@ -182,6 +192,7 @@ test('A: impugna Language con cita literal 3→4 → challenge-v1 sube → chang
     await expect(evidencePage).toHaveAttribute('data-self-assessed', 'true');
     await expect(page.locator('#feedback')).toBeVisible();
     await expect(page.locator('#result-essay')).toContainText(marker);
+    await openMore(page);
     await expect(page.locator('#feedback-band-language')).toHaveAttribute('data-band', '3');
     await expect(page.locator('#result-self-assessment')).toHaveCount(0);
     for (const criterion of ['content', 'communicative_achievement', 'organisation', 'language']) {
@@ -352,6 +363,7 @@ test('A: impugna Language con cita literal 3→4 → challenge-v1 sube → chang
       // UI H-411: punta mostrada; banda 4/self 3; Low confidence/AI label; texto intacto.
       await expect(page.locator('#result-writing')).toHaveAttribute('data-evaluation-id', tip.id);
       await expect(page.locator('#result-writing')).toHaveAttribute('data-evaluation-status', 'completed');
+      await openMore(page);
       await expect(page.locator('#feedback-band-language')).toHaveAttribute('data-band', '4');
       await expect(
         page.locator('#feedback-compare [data-criterion="language"]'),
@@ -941,6 +953,7 @@ test('D: sin llm_transfer → not_authorized (0 LLM, enlace Account) + retry tra
       organisation: 4,
       language: 4,
     });
+    await openMore(page);
     await expect(challengeButton(page, 'content'), 'banda 5 sin I disagree').toHaveCount(0);
     await expect(challengeButton(page, 'language')).toBeVisible();
     await expect(challengeButton(page, 'language')).toBeVisible();
@@ -1104,4 +1117,6 @@ test('D: sin llm_transfer → not_authorized (0 LLM, enlace Account) + retry tra
 async function readyPage(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => undefined);
   await page.waitForTimeout(150);
+  // H-316: tras recargar, el detalle (criterios/I disagree) está en More.
+  await openMore(page);
 }

@@ -23,6 +23,7 @@ import {
   fetchCalibrationRuns,
 } from './helpers/h410-db';
 import { makeExternalDir, removeExternalDir, runCalibrate } from './helpers/h410-calibration';
+import { acceptPrivacyNoticeIfRequired } from './helpers/consents';
 import { expectNoHorizontalOverflow, setViewport } from './helpers/layout';
 import { signInWithMagicLink } from './helpers/placement';
 import { settleUi } from './helpers/signin';
@@ -132,6 +133,12 @@ async function ready(page: Page): Promise<void> {
 async function grantLlmTransfer(page: Page): Promise<void> {
   await page.goto('/consent/llm');
   await ready(page);
+  // H-316: en BD de test el aviso de privacidad puede saltar antes del LLM.
+  if ((await page.locator('#privacy-consent').count()) > 0) {
+    await acceptPrivacyNoticeIfRequired(page);
+    await page.goto('/consent/llm');
+    await ready(page);
+  }
   await expect(page.locator('#llm-consent')).toBeVisible();
   await expect(page.locator('#llm-consent-accept')).toHaveText('I agree');
   await page.locator('#llm-consent-accept').click();
@@ -199,6 +206,14 @@ async function approveCalibration(page: Page, email: string): Promise<void> {
 }
 
 /** Autoevaluación 0–5 (4 criterios) → feedback visible. */
+async function openMore(page: Page): Promise<void> {
+  const more = page.locator('#feedback-more');
+  if ((await more.count()) === 0) return;
+  if (!(await more.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await more.locator('summary').first().click();
+  }
+}
+
 async function selfAssess(page: Page, bands: ReadonlyArray<readonly [string, number]> = SELF_BANDS): Promise<void> {
   await expect(page.locator('#result-self-assessment')).toBeVisible();
   for (const [criterion, band] of bands) {
@@ -207,6 +222,8 @@ async function selfAssess(page: Page, bands: ReadonlyArray<readonly [string, num
   await page.locator('#self-assess-submit').click();
   await expect(page.locator('#feedback')).toBeVisible();
   await expect(page.locator('#result-writing')).toHaveAttribute('data-self-assessed', 'true');
+  // H-316: el detalle (strength/mejoras/compare/criterios) vive en More.
+  await openMore(page);
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -311,7 +328,7 @@ test.describe('H-411 · Writing asíncrono, autoevaluación antes de ver y feedb
       await expect(page.locator('#result-essay')).toContainText(essay.slice(0, 60));
       await expect(page.locator('#result-essay')).toContainText(marker);
       await expect(page.locator('#result-evaluating')).toBeVisible();
-      await expect(page.locator('#result-status')).toContainText('Evaluating your writing');
+      await expect(page.locator('#result-status')).toContainText('Your feedback is in progress.');
       await expect(page.locator('#feedback')).toHaveCount(0);
       await expect(page.locator('#result-self-assessment')).toHaveCount(0);
       await expect(page.locator('#feedback-disagree')).toHaveCount(0);
@@ -391,6 +408,7 @@ test.describe('H-411 · Writing asíncrono, autoevaluación antes de ver y feedb
       await expect(page.locator('#result-self-assessment')).toHaveCount(0);
       await expect(page.locator('#self-assess-submit')).toHaveCount(0);
       await expect(page.locator('#feedback')).toBeVisible();
+      await openMore(page);
 
       // --- Feedback: labels, Low confidence/σ, strength primero, mejoras 0–2,
       //     criterios con evidencia/offsets, Why, lado a lado, sin disagree ---
@@ -482,6 +500,7 @@ test.describe('H-411 · Writing asíncrono, autoevaluación antes de ver y feedb
       await expect(root).toHaveAttribute('data-self-assessed', 'true');
       await expect(page.locator('#result-self-assessment')).toHaveCount(0);
       await expect(page.locator('#feedback')).toBeVisible();
+      await openMore(page);
       await expect(page.locator('#feedback-low-confidence')).toBeVisible();
       await expect(page.locator(`#feedback-compare [data-criterion="content"]`)).toHaveAttribute('data-self-band', '4');
       await expect(page.locator('#feedback-disagree')).toHaveCount(0);
@@ -612,7 +631,7 @@ test.describe('H-411 · Writing asíncrono, autoevaluación antes de ver y feedb
         await expect(root).toHaveAttribute('data-evaluation-status', 'pending');
         await expect(page.locator('#result-pending')).toBeVisible();
         await expect(page.locator('#result-pending')).toContainText(
-          "We couldn't finish this evaluation. Your writing is safe; try again.",
+          "We couldn't finish checking your writing. Your writing is safe; try again.",
         );
         await expect(page.locator('#result-retry')).toHaveText('Try again');
         await expect(page.locator('#result-retry-error')).toHaveCount(0);

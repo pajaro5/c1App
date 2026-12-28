@@ -474,7 +474,7 @@ test('A: flujo completo — plan + because→Given that + but→whereas, 6→3, 
     await expect(page.locator('#upgrade-v2')).toBeVisible({ timeout: 30_000 });
     await ready(page);
     await expect(root(page)).toHaveAttribute('data-state', 'comparing');
-    await expect(page.locator('#upgrade-pending')).toContainText('Your comparison is on its way.');
+    await expect(page.locator('#upgrade-pending')).toContainText('Your feedback is in progress.');
     await expect(page.locator('#upgrade-comparison')).toHaveCount(0);
     await expect(page.locator('#upgrade-v1')).toContainText(v1);
     await expect(page.locator('#upgrade-v2')).toContainText(v2);
@@ -522,7 +522,10 @@ test('A: flujo completo — plan + because→Given that + but→whereas, 6→3, 
     await page.reload();
     await ready(page);
     await expect(root(page)).toHaveAttribute('data-state', 'comparing');
-    await expect(page.locator('#upgrade-pending')).toContainText('Your comparison is on its way.');
+    await expect(page.locator('#upgrade-pending')).toContainText(
+      "We couldn't finish checking your writing. Your writing is safe; try again.",
+    );
+    await expect(page.locator('#upgrade-pending')).toHaveAttribute('data-status', 'pending');
     await expect(page.locator('#upgrade-retry-evaluation')).toBeVisible();
     await expect(page.locator('#upgrade-retry-evaluation')).toHaveText('Try again');
     await page.locator('#upgrade-retry-evaluation').click();
@@ -914,7 +917,7 @@ test('C: verificación patrón vs LLM (GS.COH.SUBST), reciente fuera de las 3, v
     await expect(page.locator('#upgrade-v2')).toBeVisible({ timeout: 30_000 });
     await ready(page);
     await expect(root(page)).toHaveAttribute('data-state', 'comparing');
-    await expect(page.locator('#upgrade-pending')).toContainText('Your comparison is on its way.');
+    await expect(page.locator('#upgrade-pending')).toContainText('Your feedback is in progress.');
     await expect(page.locator('#upgrade-retry-evaluation')).toHaveCount(0);
     const worker = await runWritingEvaluationsOnce(fakeWritingWorkerEnv());
     expect(worker.status, `worker v2 (${worker.output.slice(-300)})`).toBe(0);
@@ -925,7 +928,7 @@ test('C: verificación patrón vs LLM (GS.COH.SUBST), reciente fuera de las 3, v
     await page.reload();
     await ready(page);
     await expect(root(page)).toHaveAttribute('data-state', 'comparing');
-    await expect(page.locator('#upgrade-pending')).toContainText('Your comparison is on its way.');
+    await expect(page.locator('#upgrade-pending')).toContainText('Your feedback is in progress.');
     await expect(page.locator('#upgrade-retry-evaluation')).toBeVisible();
     await expect(page.locator('#upgrade-comparison')).toHaveCount(0);
     expect(fake.requests.filter((row) => row.kind === 'verify').length, 'verify v1 falló').toBeGreaterThanOrEqual(1);
@@ -1021,7 +1024,10 @@ test('D: estados — v1 pending+retry, not_authorized, insufficient (2→retry 3
     const pendingPage = await pendingCtx.newPage();
     await openUpgradePrelude(pendingPage, emailPending, { ...preludeOptions, v1Pending: true });
     await expect(root(pendingPage)).toHaveAttribute('data-state', 'pending');
-    await expect(pendingPage.locator('#upgrade-pending')).toContainText('Your feedback is on its way.');
+    await expect(pendingPage.locator('#upgrade-pending')).toContainText(
+      "We couldn't finish checking your writing. Your writing is safe; try again.",
+    );
+    await expect(pendingPage.locator('#upgrade-pending')).toHaveAttribute('data-status', 'pending');
     await expect(pendingPage.locator('#upgrade-retry-evaluation')).toBeVisible();
     await expect(pendingPage.locator('#upgrade-generate')).toHaveCount(0);
     await pendingPage.locator('#upgrade-retry-evaluation').click();
