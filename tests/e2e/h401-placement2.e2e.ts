@@ -734,7 +734,10 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
       const reviewTextHtml = reviewHtml
         .replace(/<script[\s\S]*?<\/script>/gi, ' ')
         .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-        .replace(/<[^>]+>/g, ' ')
+        // H-314 envuelve cada palabra en <button data-word>; quitar etiquetas
+        // sin insertar espacios conserva la puntuación y los espacios reales
+        // del texto (con espacio se rompería "dishes." / "palabra,").
+        .replace(/<[^>]+>/g, '')
         .replace(/&(?:#39|apos);/gi, "'")
         .replace(/&amp;/gi, '&')
         .replace(/\s+/g, ' ')
