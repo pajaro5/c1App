@@ -18,6 +18,32 @@
 - El pasaje vive en `content.chapters` con `owner_id`. Ninguna consulta del banco, del tutor ni de analítica lo lee. Sin el alcance `review`, el tutor solo ve el título del libro.
 - El pasaje viaja al LLM solo con el consentimiento `llm_transfer` (llm.md). Sin ese consentimiento no hay preguntas generadas (§3). El estudiante puede escribir sus propias preguntas o pasar al banco tipo examen (CU-37).
 
+### 2.1 Cargar el pasaje desde un PDF (CU-36, H-308, RN-98)
+
+Segunda forma de llenar el pasaje, además de pegarlo **[Pablo]**. Solo cambia cómo llega el texto: lo que se guarda y lo que pasa después es igual que en §2.
+
+**El PDF no sale del dispositivo.** El navegador lo abre y extrae el texto (pdf.js). El archivo no se sube, no se guarda en el servidor ni en el dispositivo y no viaja al LLM. Solo se envía el fragmento que el estudiante confirma. **[Revisar]** Por eso, para añadir otro capítulo se vuelve a elegir el archivo.
+
+**Flujo** (dentro de "Reading now", en `/app`):
+1. **Upload PDF**, junto a la opción de pegar. Antes de elegir el archivo se lee: `Your PDF stays on this device. Only the passage you choose is saved.`
+2. **Libro:** título y autor se rellenan con los metadatos del PDF, si los tiene, y se pueden corregir. Si el libro ya está registrado, se elige de la lista.
+3. **Elegir qué leer:** si el PDF trae índice (marcadores), lista de capítulos; siempre se puede elegir un rango de páginas. Se extraen solo las páginas elegidas.
+4. **Revisar el fragmento:** el texto aparece en un campo editable, con contador de palabras. Con más de 3000 palabras se usa el selector de fragmento de H-301; con menos de 150 se pide ampliar el rango. Nada se guarda todavía.
+5. **Confirmar:** número y título del capítulo (el título se rellena con el del índice) y **Save chapter**. Desde aquí es el mismo `Chapter` que si se hubiera pegado.
+
+**Limpieza del texto** (determinista, en el navegador): unir palabras cortadas con guion al final de línea, rehacer párrafos, y quitar números de página y encabezados o pies repetidos. No corrige ni reescribe nada más.
+
+**Límites y errores** (texto del aprendiz, en inglés):
+
+| Caso | Mensaje |
+|---|---|
+| No es un PDF o está dañado | `We couldn't open this file. Choose a PDF.` |
+| Con contraseña o protegido | `This PDF is protected. Paste the passage instead.` |
+| Páginas sin texto (escaneado) | `These pages have no text we can read. Choose other pages or paste the passage.` |
+| Más de 50 MB | `This file is too large. The limit is 50 MB.` |
+
+**Fuera:** EPUB, OCR de páginas escaneadas (CU-29a, R7), guardar el libro entero y leerlo seguido dentro de la app, y extraer imágenes.
+
 ## 3. Preguntas del capítulo (CU-32, H-501)
 
 **Generación.** Una llamada al LLM con el prompt `content/prompts/comprehension-v1.md` produce un JSON validado con Zod (`comprehension-v1`):
