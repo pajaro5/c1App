@@ -10,6 +10,7 @@
   import LinkButton from '$lib/components/ui/LinkButton.svelte';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage } from '$lib/i18n';
+  import WritingGuide from './WritingGuide.svelte';
   import {
     CREATIVE_CRITERIA,
     type CreativeState,
@@ -530,6 +531,16 @@
       {/if}
     </header>
 
+    {#if view.scaffolding && view.state !== 'no_chapter' && view.state !== 'not_authorized'}
+      <div class="creative__guide-slot">
+        <WritingGuide
+          guide={view.scaffolding}
+          templateId={view.plan?.structureId ?? ''}
+          idPrefix="creative"
+        />
+      </div>
+    {/if}
+
     {#if errorText}
       <div class="creative__error" id="creative-error" role="alert" tabindex="-1">
         <p>{errorText}</p>
@@ -868,6 +879,28 @@
     flex-direction: column;
     gap: var(--space-1);
     min-inline-size: 0;
+  }
+
+  .creative__guide-slot {
+    min-inline-size: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .creative {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 22rem;
+      align-items: start;
+    }
+
+    .creative > :global(*:not(.creative__guide-slot)) {
+      grid-column: 1;
+      min-inline-size: 0;
+    }
+
+    .creative > .creative__guide-slot {
+      grid-column: 2;
+      grid-row: 1 / span 40;
+    }
   }
 
   .creative h1 {

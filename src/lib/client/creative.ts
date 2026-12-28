@@ -8,6 +8,8 @@
  * el feedback por chunk (Good/Easy/Hard/Again). El texto del libro nunca llega
  * a esta UI ni a URLs/logs; `?/save`/`?/submit` los gestiona el servidor.
  */
+import { normalizeWritingGuide } from '$lib/client/writing-guide';
+
 export type CreativeState =
   | 'no_chapter'
   | 'not_authorized'
@@ -111,6 +113,8 @@ export interface CreativeView {
   genreLabel: string;
   plan: CreativePlanRef | null;
   planGenreMismatch: boolean;
+  /** H-315: guía + inicios de párrafo (solo práctica). */
+  scaffolding: import('$lib/client/writing-guide').WritingGuideView | null;
   requiredChunks: CreativeRequiredChunk[];
   task: CreativeTask | null;
   taskPending: boolean;
@@ -383,6 +387,7 @@ export function normalizeCreative(data: unknown): CreativeView {
     planGenreMismatch:
       bool(source.planGenreMismatch ?? source.plan_genre_mismatch) === true ||
       bool(rec(source.plan)?.genreMismatch) === true,
+    scaffolding: normalizeWritingGuide(source.scaffolding ?? null),
     requiredChunks: arr(source.requiredChunks ?? source.required_chunks)
       .map(normalizeRequiredChunk)
       .filter((entry): entry is CreativeRequiredChunk => entry !== null),

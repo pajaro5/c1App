@@ -9,6 +9,7 @@
   import Link from '$lib/components/ui/Link.svelte';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage } from '$lib/i18n';
+  import WritingGuide from './WritingGuide.svelte';
   import type {
     WritingPlanChunk,
     WritingPlanParagraph,
@@ -277,6 +278,7 @@
       </p>
     {/if}
 
+    <div class="writing-plan__layout">
     <form
       class="writing-plan__form"
       id="writing-plan-form"
@@ -436,6 +438,15 @@
       </div>
     </form>
 
+    {#if plan.scaffolding}
+      <WritingGuide
+        guide={plan.scaffolding}
+        templateId={structureId}
+        idPrefix="writing-plan"
+      />
+    {/if}
+    </div>
+
     {#if !saved && skipOpen}
       <div
         class="writing-plan__skip"
@@ -555,11 +566,26 @@
     margin: 0;
   }
 
+  .writing-plan__layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
   .writing-plan__form {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
     min-inline-size: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .writing-plan__layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 22rem;
+      align-items: start;
+    }
   }
 
   .writing-plan__section {

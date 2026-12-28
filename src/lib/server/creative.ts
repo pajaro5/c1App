@@ -19,6 +19,7 @@ import { nextGenre, WRITING_GENRES, type WritingGenre } from './modules/planning
 import { phrasalVerbCountsForProductive } from '$lib/shared/phrasal-verbs';
 import { getLearner } from './learner';
 import { retryEvaluation } from './evaluations';
+import { getWritingScaffolding } from './writing-guides';
 import type { Actor } from './auth/identity';
 
 export class CreativeError extends Error {
@@ -364,6 +365,8 @@ export interface CreativeView {
 	genreLabel: string;
 	plan: { structureId?: string; chunkIds?: string[]; c1?: { code: string; name: string } | null } | null;
 	planGenreMismatch: boolean;
+	/** H-315: guía + inicios de párrafo (solo práctica; nunca evaluación inicial). */
+	scaffolding: import('$lib/client/writing-guide').WritingGuideView | null;
 	requiredChunks: Array<{
 		id: string;
 		frameId: string;
@@ -473,6 +476,7 @@ export async function getCreativeView(actor: Actor): Promise<CreativeView> {
 	const text = draft?.text ?? '';
 	const evaluation = draft?.evaluation_id ? await evaluationView(actor.userId, draft.evaluation_id) : null;
 	const usage = draft?.chunk_usage ?? null;
+	const scaffolding = await getWritingScaffolding(actor.userId, genre);
 	const allFeedback = usage?.chunks ?? [];
 	const chunkFeedback: CreativeView['chunkFeedback'] = !usage
 		? { state: 'none', chunks: [] }
@@ -513,6 +517,7 @@ export async function getCreativeView(actor: Actor): Promise<CreativeView> {
 				}
 			: null,
 		planGenreMismatch: computed.planGenreMismatch,
+		scaffolding,
 		requiredChunks,
 		task,
 		taskPending: false,
