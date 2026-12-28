@@ -52,6 +52,19 @@
       : formatMessage(copy.today.session.newChunks, { count });
   });
   const blockLabel = $derived(session?.blockLabel || copy.today.session.defaultBlock);
+  // H-317: tarjeta de Writing con el siguiente paso (planificar → escribir →
+  // ver feedback → mejorar), derivado de H-502/H-503/H-504 en el load.
+  const writing = $derived(data.writing ?? null);
+  const writingStepLabel = $derived(writing ? copy.today.writing.steps[writing.step] : '');
+  const writingCta = $derived(writing ? copy.today.writing.cta[writing.step] : '');
+  const writingStatusLabel = $derived.by(() => {
+    if (!writing || writing.step !== 'feedback') return '';
+    if (writing.slow) return copy.today.writing.takingLong;
+    if (writing.status === 'failed') return copy.today.writing.status.failed;
+    if (writing.status === 'in_progress') return copy.today.writing.status.inProgress;
+    if (writing.status === 'ready') return copy.today.writing.status.ready;
+    return '';
+  });
 
   // #233 · Plan de la semana por destreza (rail de 20rem en ≥80rem): agrupa
   // las tareas guiadas de la semana por destreza, con su color fijo y el
@@ -196,6 +209,30 @@
               : copy.today.session.start}
           </LinkButton>
         {/if}
+      </section>
+    {/if}
+
+    {#if writing}
+      <section
+        class="today__writing"
+        id="today-writing"
+        data-step={writing.step}
+        data-status={writing.status ?? 'none'}
+        data-slow={writing.slow ? 'true' : 'false'}
+        aria-labelledby="today-writing-title"
+      >
+        <header class="today__writing-head">
+          <h2 class="today__writing-title" id="today-writing-title">{copy.today.writing.title}</h2>
+          <p class="today__writing-step" id="today-writing-step">{writingStepLabel}</p>
+        </header>
+        {#if writingStatusLabel}
+          <p class="today__writing-status" id="today-writing-status" role="status">
+            {writingStatusLabel}
+          </p>
+        {/if}
+        <LinkButton id="today-writing-link" href={resolve(writing.href)} fullWidth>
+          {writingCta}
+        </LinkButton>
       </section>
     {/if}
 
@@ -390,6 +427,42 @@
     block-size: var(--space-1);
     border-radius: var(--radius-round);
     background: var(--color-primary);
+  }
+
+  .today__writing {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+  }
+
+  .today__writing-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .today__writing-title {
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-tight);
+  }
+
+  .today__writing-step {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .today__writing-status {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
   }
 
   .today__tasks {

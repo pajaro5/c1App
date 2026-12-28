@@ -1014,6 +1014,28 @@
     "accountLink": "Account",
     "progressLink": "View your repertoire",
     "startingPointLink": "View your starting point",
+    "writing": {
+      "title": "Writing",
+      "region": "Weekly writing",
+      "steps": {
+        "plan": "Plan your writing",
+        "write": "Write this week's text",
+        "feedback": "Check your feedback",
+        "improve": "Improve your writing"
+      },
+      "status": {
+        "inProgress": "Feedback in progress.",
+        "failed": "Feedback failed. Try again.",
+        "ready": "Feedback is ready."
+      },
+      "takingLong": "This is taking longer than usual. You can come back later.",
+      "cta": {
+        "plan": "Plan writing",
+        "write": "Go to writing",
+        "feedback": "See feedback",
+        "improve": "Improve writing"
+      }
+    },
     "rail": {
       "region": "This week and quick links",
       "weekTitle": "This week",
@@ -1539,7 +1561,10 @@
     "submit": "Submit writing",
     "submitError": "We couldn't submit your writing. Try again.",
     "tooShort": "Write at least 180 words.",
-    "pending": "Your feedback is on its way.",
+    "pending": "Your feedback is in progress.",
+    "failed": "We couldn't finish checking your writing. Your writing is safe; try again.",
+    "takingLong": "This is taking longer than usual. You can come back later.",
+    "checkingOff": "AI feedback is off. Turn on AI feedback in Account to check your writing.",
     "retry": "Try again",
     "aiLabel": "AI evaluation · not an official score",
     "lowConfidence": "Low confidence",
