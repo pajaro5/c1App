@@ -114,7 +114,13 @@ test.describe('H-207 · FirstEncounter', () => {
 
     // Escenario controlado: repasos no vencidos + 5 captured con metáfora.
     await makeReviewItemsNotDue(email);
-    const chosen = await pickMetaphorCards(5, { email });
+    // H-310/RN-100: primeras acepciones de verbos distintos para probar el report
+    // de H-207 sin que una acepción quede bloqueada por su anterior (captured/noticed).
+    const chosen = await pickMetaphorCards(5, {
+      email,
+      distinctVerbs: true,
+      firstSenseOnly: true
+    });
     const seeded = await seedCapturedEncounters(email, chosen);
     const cardViews = seeded.map((card) => {
       const view = cards.get(card.cardId);

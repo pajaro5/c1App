@@ -1176,6 +1176,8 @@ Escenario: No adelantar
   Entonces no entra otra acepción nueva del mismo verbo
 ```
 
+**Notas H-310 (docs-v0.8.70, task-169; ver `primer-encuentro.md` §5.6):** `FirstEncounter` muestra `form · meaning N of M` (`#encounter-meaning`) y la definición corta; si ya hay otra acepción reconocida del mismo verbo, `#encounter-new-meaning` con **New meaning of a verb you know** y la definición anterior en una línea (`#encounter-previous-meaning`). `M` = nº de acepciones del verbo en PHaVE y `N` = `source_sense_no`. La cola (RN-100) no sirve ni siembra una acepción nueva mientras alguna anterior del mismo verbo no esté en `recognized` o superior (también `captured` pendientes); RN-64 sigue (un verbo nuevo por día) y lo creado por placement no se borra. Actividad PHaVE: `#practice-meaning` + `#practice-meaning-definition`; `multiple_choice` muestra `form · meaning N of M` sin la definición correcta; fill/drag/write muestran `meaning N of M` sin `form` para no romper H-203 «sin claves». Tests: `tests/unit/h310-verb-meanings.test.ts`, `first-encounter.test.ts`/`activity.test.ts` y e2e `h310-verb-meanings.e2e.ts` (2 tests).
+
 **H-311 · Más práctica de las palabras nuevas** · L *(docs-v0.8.66, pruebas de Pablo)*
 Como estudiante, quiero volver a usar lo que acabo de aprender, para que no se quede en un solo ejercicio.
 - CU: CU-10, CU-33 · Reglas: RN-101 · Spec: `docs/specs/ajustes-pruebas-r2.md` §4 · Pantalla: `Session`, `Creative` · Dependencias: H-204, H-503

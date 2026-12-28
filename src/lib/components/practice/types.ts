@@ -58,6 +58,10 @@ export interface ActivityItem {
   context?: string | null;
   /** Definición (write_definition), sin primera letra. */
   definition?: string | null;
+  /** H-310: `come out · meaning 2 of 3` (actividad PHaVE). */
+  meaningLabel?: string | null;
+  /** H-310: definición corta de la acepción (actividad PHaVE). */
+  meaningDefinition?: string | null;
   /** Pista de fill_blanks (primeras letras, nunca la palabra completa). */
   hint?: string | null;
   /** drag_words: banco fijo de palabras (correctas + distractores, sin marcar). */
@@ -199,6 +203,11 @@ export interface FirstEncounterItem {
   /** La carga devuelve ficha lista (`ready`) o mínima (`minimal`). */
   generationState?: FirstEncounterGenerationState | null;
   form?: string | null;
+  /** H-310: número de acepción PHaVE (1–M) y total M del verbo. */
+  sense?: number | null;
+  senseCount?: number | null;
+  /** H-310: otra acepción reconocida del mismo verbo («New meaning…»). */
+  previousSense?: { sense: number; definition: string } | null;
   ipa?: string | null;
   definition?: string | null;
   /** PHaVE: porcentaje de uso (10–100 → "41% of uses"). */

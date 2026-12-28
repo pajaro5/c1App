@@ -433,6 +433,7 @@ const phaveGateway: PlanningPhaveGateway = {
 			rank: sense.rank,
 			sense: sense.sense,
 			band: sense.band,
+			definition: sense.definition,
 			encounterStatus: bySense.get(sense.senseId)?.status ?? null,
 			cardId: bySense.get(sense.senseId)?.cardId ?? null,
 			learnability: sense.learnability ?? null,

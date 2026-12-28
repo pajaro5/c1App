@@ -84,6 +84,9 @@
   const prompt = $derived(activity.prompt ?? '');
   const context = $derived(activity.context ?? '');
   const definition = $derived(activity.definition ?? '');
+  // H-310: `come out · meaning 2 of 3` y definición corta (solo actividades PHaVE).
+  const meaningLabel = $derived(activity.meaningLabel ?? '');
+  const meaningDefinition = $derived(activity.meaningDefinition ?? '');
   const hint = $derived(activity.hint ?? '');
   const options = $derived(activity.options ?? []);
   const chunks = $derived(activity.chunks ?? []);
@@ -334,6 +337,15 @@
       {formatMessage(copy.practice.promptCount, { current, total })}
     </span>
 
+    {#if meaningLabel}
+      <p class="activity__meaning" id="practice-meaning">{meaningLabel}</p>
+    {/if}
+    {#if meaningDefinition && kind !== 'write_definition'}
+      <p class="activity__meaning-definition" id="practice-meaning-definition">
+        {meaningDefinition}
+      </p>
+    {/if}
+
     {#if prompt}
       <p class="activity__question">{prompt}</p>
     {/if}
@@ -409,7 +421,7 @@
         </p>
       {/if}
     {:else}
-      <p class="activity__definition">{definition}</p>
+      <p class="activity__definition" id="practice-meaning-definition">{definition}</p>
     {/if}
   </div>
 
@@ -615,6 +627,23 @@
     line-height: var(--leading-relaxed);
     overflow-wrap: anywhere;
     white-space: pre-line;
+  }
+
+  .activity__meaning {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .activity__meaning-definition {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
   }
 
   .activity__definition {

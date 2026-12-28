@@ -62,7 +62,7 @@ export interface EncounterSeedCard {
  */
 export async function pickMetaphorCards(
   count: number,
-  options: { email?: string } = {},
+  options: { email?: string; distinctVerbs?: boolean; firstSenseOnly?: boolean } = {},
 ): Promise<EncounterSeedCard[]> {
   const yamlCards = [...loadEncounterCards().values()]
     .filter(
@@ -101,9 +101,19 @@ export async function pickMetaphorCards(
       for (const row of existing.rows) usedSenseIds.add(row.sense_id);
     }
     const picked: EncounterSeedCard[] = [];
+    const pickedVerbs = new Set<number>();
     for (const card of yamlCards) {
       const db = byKey.get(`${card.rank}#${card.sense}`);
       if (!db || db.status === 'reported' || usedSenseIds.has(db.senseId)) continue;
+      // H-310/RN-100: H-207 prueba el report de forma independiente; con
+      // distintas acepciones del mismo verbo, la siguiente quedaría bloqueada
+      // por RN-100 hasta recognized+. Se eligen verbos distintos.
+      if (options.distinctVerbs && pickedVerbs.has(card.rank)) continue;
+      // RN-100: una acepción con `sense > 1` puede quedar bloqueada si su
+      // anterior no está recognized+; los tests que aíslan H-207 siembran
+      // primeras acepciones (sin anteriores).
+      if (options.firstSenseOnly && card.sense !== 1) continue;
+      pickedVerbs.add(card.rank);
       picked.push({
         cardId: card.id,
         senseId: db.senseId,
