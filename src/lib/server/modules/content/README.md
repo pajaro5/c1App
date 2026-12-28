@@ -560,7 +560,7 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy **86** archivos con C-08, C-07, H-410, H-304, H-411, H-502, H-307, H-503, H-613 y H-504; en H-208 eran 18/27),
+  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy **87** archivos con C-08, C-07, H-410, H-304, H-411, H-502, H-307, H-503, H-613, H-504 y H-309; en H-208 eran 18/27),
   C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
@@ -897,7 +897,7 @@ estructuras por `group`/`seedOrder`; orden combinado **marcos → estructuras**.
   - La release suma `frame_details`, `grammar_structures` y
     `grammar_patterns` al `summary` (`lexical_items`/`lexical_senses` incluyen
     los marcos).
-- **`content:validate` = 27 archivos en H-305 (hoy **86** con H-410, H-304, H-411, H-502, H-307, H-503, H-613 y H-504)**: añade `functions/frames.yaml`,  `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
+- **`content:validate` = 27 archivos en H-305 (hoy **87** con H-410, H-304, H-411, H-502, H-307, H-503, H-613, H-504 y H-309)**: añade `functions/frames.yaml`,  `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
   es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
   patrones 0.1.0), 40 marcos = 10 funciones × 4 con **2 de ola 1 + 2 de ola 2**
   por función y `seed_order` de funciones aprobado, `use` obligatorio no vacío
@@ -1554,3 +1554,15 @@ H-410/H-411/FSRS/dominio/bandas/plan intactos).
   `validateOutput` sync para el callback de `completeJson`; ledger
   `prompt_version=promptVersion`; `purpose='sentence_feedback'`. `content:validate`
   81; tests de content actualizados 80→81. Sin ítems/claves/PII.
+
+## H-309 · Reintentar la frase propia y `tip` de naturalidad (`ajustes-pruebas-r2.md` §1–2, RN-99/RN-97)
+
+**Solo Writing H-307; sin archivos de datos nuevos; `content:validate` 87 (v1 + v2).** El prompt activo es `prompts/sentence-feedback-v2.md` (lo redacta Claude; **no se reescribe**); v1 se conserva y se valida como histórico. Salida v2: `{verdict, explanation ≤240, example ≤160|null, tip: null | {fragment 1–5 palabras copiadas de la frase (el prompt pide 1–4), note ≤160}}`; `tip.note`/`explanation`/`example` no repiten 5+ palabras seguidas de la frase; `tip` no cambia el veredicto y puede salir con `correct`.
+
+- **Prompt v2 (`sentence-feedback-content.ts`)**: `validateSentenceFeedbackContent` valida v1 + v2 (`filesChecked` 2; real 87); el loader activo (`createSentenceFeedbackContentSource`, `loadSentenceFeedbackPrompt` por defecto) es v2; `sentenceFeedbackPromptVersion(raw,'v2')` → `sentence-feedback@v2+<hash>`.
+- **Dominio (`domain/sentence-feedback.ts`)**: `validateSentenceFeedbackOutput` exige `tip` (`null` o `{fragment,note}`), `fragment` literal consecutivo 1–5, `note` ≤160, PII/reescritura/cita; `fake` añade perfil `tip`; constantes de reintentos (máx. 2).
+- **Persistencia (0031)**: `learner.sentence_feedback` + `tip_fragment`/`tip_note`, `context` (chunk/sense/definition), `retry_of`, `retry_index` 0|1|2; `UNIQUE(retry_of,retry_index) WHERE retry_of IS NOT NULL`; checks de forma. `attempts` nuevos `first_encounter_retry` (append-only; no FSRS/ReviewLog/plan; no cuentan como nuevos del día).
+- **App root / acción**: `?/retry-sentence-feedback` (`attemptId` nuevo, `parentAttemptId`, `sentence`); máx. 2 (`no_more_retries` 409), padre no elegible/ajeno (`not_retryable` 409), ids inválidos (`invalid_attempt` 400), vacío/largo 400; idempotente por `attemptId`; report usa el Attempt actual; admin sin frase/PII.
+- **UI**: Tip aparte (`#sentence-feedback-tip`, título `Tip`, fragmento/nota); Try again tras `minor`/`incorrect` (`#sentence-feedback-try-again`), campo `#sentence-feedback-retry-sentence` con la frase del alumno (nunca explicación/tip/IA), Check again; al agotar 2 o tras `correct` solo Continue; `Good use` en reintento correct.
+- **Prueba real DeepSeek (2026-12-27, antes de activar; solo agregados)**: 20 casos H-307 + 6 de faltas fuera del chunk, 26 calls; `standardVerdictMatches 20/20`, `extraVerdictMatches 4/6`, `expectedTipHits 5/5`, `tipFragmentInSentence 7/7`, 0 reescrituras finales, 0 inválidos, 26/26 aceptados. Log fuera del repo: `work/qa-arch/h309-quality-v2-final.log` (sin frases/ítems/claves/PII).
+- **Tests**: `tests/unit/sentence-feedback-v2.test.ts` (3); `tests/integration/content/h307-sentence-feedback.test.ts` (10) + `h309-sentence-feedback.test.ts` (6); `tests/integration/learner/h307-sentence-feedback.test.ts` (5) + `h309-sentence-feedback-retry.test.ts` (5); e2e `tests/e2e/h309-sentence-feedback-retry.e2e.ts` (2; 5174+5117; c1 usuarios e2e únicos y limpieza; sin worker/jobs).

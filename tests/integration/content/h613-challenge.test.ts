@@ -82,11 +82,11 @@ function withPromptMutation(mutate: (raw: string) => string): ContentValidationE
 	return errors;
 }
 
-describe('H-613 · prompt challenge-v1 validado (content:validate 86)', () => {
-	it('content:validate real = 86; prompt válido con placeholders, datos, salida y reglas; sin archivos content nuevos', async () => {
+describe('H-613 · prompt challenge-v1 validado (content:validate 87)', () => {
+	it('content:validate real = 87; prompt válido con placeholders, datos, salida y reglas; sin archivos content nuevos', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(86);
+		expect(result.filesChecked).toHaveLength(87);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('prompts/challenge-v1.md'))
 		).toBe(true);

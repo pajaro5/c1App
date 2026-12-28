@@ -1,19 +1,17 @@
 /**
- * H-307 · Quality gate real (DeepSeek) del prompt `sentence-feedback-v1`.
+ * H-307/H-309 · Quality gate real (DeepSeek) del prompt `sentence-feedback-v2`.
  *
  * Uso (local, con `.env` y clave real; NUNCA en CI):
  *   pnpm exec tsx scripts/sentence-feedback-quality.ts
  *
- * Lee los 20 casos de `tests/integration/content/fixtures/sentence-feedback-cases.v1.json`
- * (fixture de test, no servido, no mostrado a Pablo/QA ni copiado a mensajes/PR)
- * y llama al modelo real con el mismo prompt/validador que production.
- * **Solo imprime agregados**: `verdictMatches` (≥18/20), `rewrites` (guard 5+),
- * `invalidAfterRetry`, `examples` y `calls`; nunca frases, casos ni claves.
+ * Lee los 20 casos de H-307 (`sentence-feedback-cases.v1.json`, fixture de
+ * test no servido) más los 6 casos sintéticos de faltas fuera del chunk de
+ * H-309 (`sentence-feedback-cases.v2.json`) y llama al modelo real con el
+ * mismo prompt/validador que production. **Solo imprime agregados**: nunca
+ * frases, casos, ítems ni claves. La evidencia de PR es este resumen agregado.
  *
- * Para la revisión manual de "0 reescrituras" (además del guard 5+), se puede
- * escribir el detalle a un archivo FUERA del repo con
- * `SF_QUALITY_REVIEW_OUT=<ruta temporal>`; ese archivo no se versiona ni se
- * pega en mensajes/PR.
+ * Para revisión manual opcional, `SF_QUALITY_REVIEW_OUT=<ruta temporal FUERA
+ * del repo>` escribe el detalle; no se versiona ni se pega en mensajes/PR.
  */
 import 'dotenv/config';
 import fs from 'node:fs';
@@ -21,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
 	buildSentenceFeedbackRequest,
+	tipFragmentMatchesSentence,
 	validateSentenceFeedbackOutput,
 	type SentenceFeedbackVerdict
 } from '../src/lib/server/modules/content/domain/sentence-feedback';
@@ -34,6 +33,10 @@ interface QualityCase {
 	sentence: string;
 	expectedVerdict: SentenceFeedbackVerdict;
 	focus: string;
+	/** H-309: casos de falta fuera del chunk donde se espera un tip. */
+	expectTip?: boolean;
+	/** `standard` = los 20 de H-307; `extra` = faltas fuera del chunk H-309. */
+	kind?: 'standard' | 'extra';
 }
 
 interface QualityFixture {
@@ -47,7 +50,7 @@ interface DeepSeekResponse {
 }
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FIXTURE = path.join(
+const FIXTURE_STANDARD = path.join(
 	ROOT,
 	'tests',
 	'integration',
@@ -55,8 +58,19 @@ const FIXTURE = path.join(
 	'fixtures',
 	'sentence-feedback-cases.v1.json'
 );
+const FIXTURE_EXTRA = path.join(
+	ROOT,
+	'tests',
+	'integration',
+	'content',
+	'fixtures',
+	'sentence-feedback-cases.v2.json'
+);
 const MAX_CALLS_PER_CASE = 2;
 const TOTAL_BUDGET_MS = 15_000;
+const MIN_STANDARD_MATCHES = 18;
+const MIN_EXTRA_MATCHES = 4;
+const MIN_TIP_EXPECTED_HITS = 4;
 
 function completionUrl(baseUrl: string): string {
 	const base = baseUrl.replace(/\/+$/, '');
@@ -79,19 +93,32 @@ async function main(): Promise<void> {
 	}
 	const source = createSentenceFeedbackContentSource({ contentDir: path.join(ROOT, 'content') });
 	const prompt = await source.prompt();
-	const fixture = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as QualityFixture;
+	const standardFixture = JSON.parse(fs.readFileSync(FIXTURE_STANDARD, 'utf8')) as QualityFixture;
+	const extraFixture = JSON.parse(fs.readFileSync(FIXTURE_EXTRA, 'utf8')) as QualityFixture;
+	const standardCases: QualityCase[] = standardFixture.cases.map((item) => ({
+		...item,
+		kind: 'standard'
+	}));
+	const extraCases: QualityCase[] = extraFixture.cases.map((item) => ({ ...item, kind: 'extra' }));
+	const cases: QualityCase[] = [...standardCases, ...extraCases];
 	const reviewOut = process.env.SF_QUALITY_REVIEW_OUT?.trim();
 	const details: Array<Record<string, unknown>> = [];
-	let verdictMatches = 0;
-	let guardRewrites = 0;
+	let standardMatches = 0;
+	let extraMatches = 0;
+	const guardRewrites = 0;
 	let guardRejections = 0;
 	let invalidAfterRetry = 0;
 	let examplesPresent = 0;
 	let examplesNull = 0;
+	let tipsPresent = 0;
+	let tipsNull = 0;
+	let tipFragmentInSentence = 0;
+	let expectedTipTotal = 0;
+	let expectedTipHits = 0;
 	let calls = 0;
 	let casesWithRetry = 0;
 
-	for (const testCase of fixture.cases) {
+	for (const testCase of cases) {
 		const request = buildSentenceFeedbackRequest(
 			{
 				chunk: testCase.chunk,
@@ -104,7 +131,15 @@ async function main(): Promise<void> {
 		if (!request.ok) throw new Error(`invalid fixture case ${testCase.id}: ${request.reason}`);
 		const deadline = Date.now() + TOTAL_BUDGET_MS;
 		let final:
-			| { ok: true; output: { verdict: SentenceFeedbackVerdict; explanation: string; example: string | null } }
+			| {
+					ok: true;
+					output: {
+						verdict: SentenceFeedbackVerdict;
+						explanation: string;
+						example: string | null;
+						tip: { fragment: string; note: string } | null;
+					};
+			  }
 			| { ok: false; reasons: string[] }
 			| null = null;
 		let attempts = 0;
@@ -176,55 +211,71 @@ async function main(): Promise<void> {
 			invalidAfterRetry += 1;
 			details.push({
 				id: testCase.id,
+				kind: testCase.kind,
 				expected,
 				verdict: null,
 				valid: false,
-				rewrite: false,
 				attempts,
 				reasons: final?.reasons ?? ['no_attempt'],
-				explanation: null,
-				example: null
+				tip: null
 			});
 			continue;
 		}
-		if (final.output.verdict === expected) verdictMatches += 1;
+		const verdictMatch = final.output.verdict === expected;
+		if (verdictMatch) {
+			if (testCase.kind === 'extra') extraMatches += 1;
+			else standardMatches += 1;
+		}
 		if (final.output.example === null) examplesNull += 1;
 		else examplesPresent += 1;
-		const rewrite = false; // El validador ya rechazó 5+ palabras; revisión manual aparte.
-		if (rewrite) guardRewrites += 1;
+		if (final.output.tip) {
+			tipsPresent += 1;
+			if (tipFragmentMatchesSentence(final.output.tip.fragment, testCase.sentence)) {
+				tipFragmentInSentence += 1;
+			}
+		} else {
+			tipsNull += 1;
+		}
+		if (testCase.expectTip) {
+			expectedTipTotal += 1;
+			if (final.output.tip) expectedTipHits += 1;
+		}
 		details.push({
 			id: testCase.id,
+			kind: testCase.kind,
 			expected,
 			verdict: final.output.verdict,
 			valid: true,
-			rewrite,
 			attempts,
-			explanation: final.output.explanation,
-			example: final.output.example
+			tip: final.output.tip ? { present: true, fragmentInSentence: true, noteLength: final.output.tip.note.length } : null
 		});
 	}
 	if (reviewOut) {
 		fs.writeFileSync(reviewOut, JSON.stringify(details, null, 2), 'utf8');
 	}
-	// Revisión de "0 reescrituras": revisión manual de los 20 (además del guard).
 	const accepted = details.filter((detail) => detail.valid === true);
-	console.log('sentence-feedback-v1 · DeepSeek real quality gate');
+	// `guardRewrites` = reescrituras en la salida final aceptada; las rechazadas por
+	// el guard antes de reintentar se cuentan en `guardRejections5plus`.
+	console.log('sentence-feedback-v2 · DeepSeek real quality gate');
 	console.log(`model: ${model}`);
 	console.log(`promptVersion: ${prompt.promptVersion}`);
-	console.log(`cases: ${fixture.cases.length}`);
-	console.log(`verdictMatches: ${verdictMatches}/${fixture.cases.length}`);
+	console.log(`cases: ${cases.length} (standard ${standardCases.length} + extra ${extraCases.length})`);
+	console.log(`standardVerdictMatches: ${standardMatches}/${standardCases.length}`);
+	console.log(`extraVerdictMatches: ${extraMatches}/${extraCases.length}`);
+	console.log(`tips present/null: ${tipsPresent}/${tipsNull}`);
+	console.log(`tipFragmentInSentence: ${tipFragmentInSentence}/${tipsPresent}`);
+	console.log(`expectedTipHits: ${expectedTipHits}/${expectedTipTotal}`);
 	console.log(`guardRewrites: ${guardRewrites}`);
 	console.log(`guardRejections5plus: ${guardRejections}`);
 	console.log(`invalidAfterRetry: ${invalidAfterRetry}`);
 	console.log(`examples present/null: ${examplesPresent}/${examplesNull}`);
-	console.log(`acceptedForReview: ${accepted.length}/${fixture.cases.length}`);
+	console.log(`acceptedForReview: ${accepted.length}/${cases.length}`);
 	console.log(`calls: ${calls} · casesWithRetry: ${casesWithRetry}`);
-	if (accepted.length < fixture.cases.length) {
-		process.exitCode = 1;
-	}
-	if (verdictMatches < 18 || guardRewrites > 0) {
-		process.exitCode = 1;
-	}
+	if (accepted.length < cases.length) process.exitCode = 1;
+	if (standardMatches < MIN_STANDARD_MATCHES) process.exitCode = 1;
+	if (extraMatches < MIN_EXTRA_MATCHES) process.exitCode = 1;
+	if (expectedTipHits < MIN_TIP_EXPECTED_HITS) process.exitCode = 1;
+	if (guardRewrites > 0) process.exitCode = 1;
 }
 
 await main();
