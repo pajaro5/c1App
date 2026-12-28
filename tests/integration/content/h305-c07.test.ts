@@ -346,7 +346,7 @@ describe('H-305 · content:validate C-07 (81 archivos con H-410)', () => {
 	it('el content/ real valida 27 sin errores e incluye frames/structures/patterns', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(86);
+		expect(result.filesChecked).toHaveLength(87);
 		expect(result.filesChecked).toContain('content/functions/frames.yaml');
 		expect(result.filesChecked).toContain('content/grammar/structures.yaml');
 		expect(result.filesChecked).toContain('content/grammar/patterns.yaml');

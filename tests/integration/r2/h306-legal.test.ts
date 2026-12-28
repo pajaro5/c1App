@@ -145,7 +145,7 @@ describe('H-306 · textos legales versionados y versiones vigentes (content)', (
     expect(LLM_TRANSFER_DOCUMENT_VERSION).toBe('llm-transfer-v1');
   });
 
-  test('content:validate valida 86 archivos (20 + v1 registro y v2 vigente, EN y ES + 3 C-07 + 50 H-410 + 2 H-304 + 1 H-411 + 1 H-307 + 1 H-613)', () => {
+  test('content:validate valida 87 archivos (20 + v1 registro y v2 vigente, EN y ES + 3 C-07 + 50 H-410 + 2 H-304 + 1 H-411 + 1 H-307 + 1 H-613)', () => {
     const result = spawnSync(
       process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
       ['content:validate'],
@@ -158,7 +158,7 @@ describe('H-306 · textos legales versionados y versiones vigentes (content)', (
     );
     expect(result.status, `content:validate falló: ${result.stderr || result.stdout}`).toBe(0);
     expect(`${result.stdout}\n${result.stderr}`, 'conteo de archivos validados').toMatch(
-      /86 archivo\(s\)/,
+      /87 archivo\(s\)/,
     );
   });
 });

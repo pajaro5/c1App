@@ -47,6 +47,12 @@ export interface SentenceFeedbackRow {
   verdict: 'correct' | 'minor' | 'incorrect' | null;
   explanation: string | null;
   example: string | null;
+  /** H-309: tip de naturalidad (ambos o ninguno). */
+  tipFragment: string | null;
+  tipNote: string | null;
+  /** H-309: 0 = inicial; 1/2 = reintentos; retryOf = Attempt raíz. */
+  retryOf: string | null;
+  retryIndex: number;
   failureCode: 'timeout' | 'network' | 'invalid_output' | 'provider_error' | null;
   promptVersion: string;
   reported: boolean;
@@ -64,6 +70,10 @@ interface FeedbackDbRow {
   verdict: 'correct' | 'minor' | 'incorrect' | null;
   explanation: string | null;
   example: string | null;
+  tip_fragment: string | null;
+  tip_note: string | null;
+  retry_of: string | null;
+  retry_index: number;
   failure_code: 'timeout' | 'network' | 'invalid_output' | 'provider_error' | null;
   prompt_version: string;
   reported: boolean;
@@ -82,6 +92,10 @@ function mapFeedback(row: FeedbackDbRow): SentenceFeedbackRow {
     verdict: row.verdict,
     explanation: row.explanation,
     example: row.example,
+    tipFragment: row.tip_fragment,
+    tipNote: row.tip_note,
+    retryOf: row.retry_of,
+    retryIndex: row.retry_index,
     failureCode: row.failure_code,
     promptVersion: row.prompt_version,
     reported: row.reported,
@@ -92,7 +106,8 @@ function mapFeedback(row: FeedbackDbRow): SentenceFeedbackRow {
 }
 
 const FEEDBACK_COLUMNS = `id, attempt_id, learner_item_id, sense_id, status, verdict, explanation,
-  example, failure_code, prompt_version, reported, reported_at, created_at, updated_at`;
+  example, tip_fragment, tip_note, retry_of, retry_index, failure_code, prompt_version, reported,
+  reported_at, created_at, updated_at`;
 
 export async function fetchSentenceFeedbackForEmail(
   email: string,
