@@ -118,6 +118,13 @@ export interface SessionMovedUp {
   to?: string;
 }
 
+/** H-312 · etiqueta de un ítem practicado hoy en el cierre. */
+export interface SessionPractised {
+  itemId?: string;
+  label?: string;
+  state?: MasteryState;
+}
+
 export interface SessionChunkChoice {
   id?: string;
   label?: string;
@@ -144,6 +151,8 @@ export interface SessionCloseData {
   /** Duración real de la sesión en minutos (para "Today's session · N min"). */
   minutes?: number;
   movedUp?: SessionMovedUp[] | null;
+  /** H-312: todos los ítems practicados hoy (repaso + fichas nuevas), con nivel. */
+  practised?: SessionPractised[] | null;
   /** "One chunk for tomorrow" (radios `name="chunkId"`). */
   chunkChoices?: SessionChunkChoice[] | null;
   chosenChunkId?: string | null;

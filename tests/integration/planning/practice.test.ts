@@ -323,4 +323,69 @@ describe('H-204 · sesión diaria de práctica (planning + BD)', () => {
 		expect(deleted.practiceSessions).toBe(1);
 		expect(await sessionsFor(learnerId)).toHaveLength(0);
 	});
+
+	it('H-312: el cierre expone todos los ítems practicados hoy con su nivel (también los que no subieron y la ficha nueva)', async () => {
+		const { actor } = await createLearnerUser();
+		const feSense = {
+			...PHAVE,
+			senseId: 's-fe',
+			lexicalItemId: 'lex-fe',
+			rank: 2,
+			sense: 1,
+			verb: 'verb fe',
+			displayVerb: 'verb fe'
+		};
+		const feItem: PlanningLearnerItem = {
+			id: 'fe-1',
+			senseId: feSense.senseId,
+			structureId: null,
+			masteryState: 'noticed',
+			receptiveFsrs: null,
+			productiveFsrs: null,
+			advanceDays: [],
+			origin: 'core',
+			createdAt: '2026-12-22T12:00:00.000Z'
+		};
+		const { service, state } = createHarness({
+			now: NOW,
+			profile: { sessionTargetMinutes: 20, newItemsPerDay: 10, corePacePerDay: 4 },
+			placement: { vocabulary: null, phaveBand: 1 },
+			phaveCatalog: [PHAVE, feSense],
+			learnerItems: [dueItem(DUE_1), dueItem(DUE_2), feItem],
+			firstEncounterItemIds: ['fe-1']
+		});
+		await service.getPracticeState(actor, { now: NOW });
+		const afterT = new Date(NOW.getTime() + 21 * 60_000);
+		state.reviewLogs.push(
+			{
+				learnerItemId: DUE_1,
+				stateBefore: 'recognized',
+				stateAfter: 'produced_cued',
+				track: 'productive',
+				grade: 'good',
+				reviewedAt: new Date(NOW.getTime() + 2 * 60_000).toISOString()
+			},
+			{
+				// Practicado sin subir de nivel: H-312 debe mostrarlo igualmente.
+				learnerItemId: DUE_2,
+				stateBefore: 'recognized',
+				stateAfter: 'recognized',
+				track: 'receptive',
+				grade: 'good',
+				reviewedAt: new Date(NOW.getTime() + 3 * 60_000).toISOString()
+			}
+		);
+		await service.finishPractice(actor, { now: afterT });
+		const close = await service.getPracticeState(actor, { now: afterT });
+		expect(close).toMatchObject({ phase: 'close' });
+		expect(close!.close!.movedUp, 'movedUp sigue siendo solo los que suben').toEqual([
+			{ itemId: DUE_1, label: 'verb 1', from: 'recognized', to: 'produced_cued' }
+		]);
+		expect(close!.close!.practised, 'todos los practicados hoy, con su nivel actual').toEqual([
+			{ itemId: DUE_1, label: 'verb 1', state: 'produced_cued' },
+			{ itemId: DUE_2, label: 'verb 1', state: 'recognized' },
+			{ itemId: 'fe-1', label: 'verb fe', state: 'noticed' }
+		]);
+	});
+
 });

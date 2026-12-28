@@ -284,9 +284,20 @@ export interface PracticeQuickRoundItemView {
 	acceptedLemmas: string[];
 }
 
+/** H-312 · ítem practicado hoy para las etiquetas del cierre. */
+export interface PracticePractisedView {
+	itemId: string;
+	/** Forma visible (PHaVE/ficha; `Chunk` si no hay etiqueta). */
+	label: string;
+	/** Nivel de dominio tras la práctica (último `stateAfter` o estado actual). */
+	state: PlanningMasteryState;
+}
+
 export interface PracticeCloseView {
 	minutes: number;
 	movedUp: PracticeMovedUpView[];
+	/** H-312: todos los ítems practicados hoy (repaso + fichas nuevas), con su nivel. */
+	practised: PracticePractisedView[];
 	chunkChoices: Array<{ id: string; label: string }>;
 	chosenChunkId: string | null;
 	tomorrow: null;
@@ -1528,6 +1539,67 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		return moved;
 	}
 
+
+	async function practisedToday(
+		learnerId: string,
+		localDay: string,
+		timeZone: string,
+		catalog: QueueCatalogSense[]
+	): Promise<PracticePractisedView[]> {
+		const range = localDayRange(localDay, timeZone);
+		const [logs, items, firstIds, quickIds] = await Promise.all([
+			learner.listReviewLogs(learnerId, range),
+			learner.listLearnerItems(learnerId),
+			learner.listFirstEncounterItemIds(learnerId, range),
+			learner.listQuickRoundItemIds(learnerId, range)
+		]);
+		const itemById = new Map(items.map((item) => [item.id, item]));
+		const senseById = new Map(catalog.map((sense) => [sense.senseId, sense]));
+		const latest = new Map<string, { stateAfter: PlanningMasteryState; reviewedAt: string }>();
+		for (const log of logs) {
+			const previous = latest.get(log.learnerItemId);
+			if (!previous || new Date(log.reviewedAt).getTime() >= new Date(previous.reviewedAt).getTime()) {
+				latest.set(log.learnerItemId, { stateAfter: log.stateAfter, reviewedAt: log.reviewedAt });
+			}
+		}
+		const labelFor = async (itemId: string): Promise<string> => {
+			const item = itemById.get(itemId);
+			const sense = item?.senseId ? senseById.get(item.senseId) : undefined;
+			if (sense) return sense.displayVerb ?? sense.verb;
+			// Captura (H-304): la forma vive en la ficha, no en el catálogo PHaVE.
+			if (item?.senseId) {
+				const view = await buildFirstEncounterView(learnerId, item.senseId, item.id, catalog);
+				if (view?.form) return view.form;
+			}
+			return 'Chunk';
+		};
+		const out = new Map<string, PracticePractisedView>();
+		const logIds = new Set<string>();
+		for (const log of logs) {
+			if (logIds.has(log.learnerItemId)) continue;
+			logIds.add(log.learnerItemId);
+			const item = itemById.get(log.learnerItemId);
+			out.set(log.learnerItemId, {
+				itemId: log.learnerItemId,
+				label: await labelFor(log.learnerItemId),
+				state: latest.get(log.learnerItemId)?.stateAfter ?? item?.masteryState ?? log.stateAfter
+			});
+		}
+		// H-311: los ítems nuevos de hoy (FirstEncounter y ronda rápida) también
+		// se practicaron, aunque no tengan ReviewLog; se añaden si no estaban.
+		for (const itemId of [...firstIds, ...quickIds]) {
+			if (out.has(itemId)) continue;
+			const item = itemById.get(itemId);
+			if (!item) continue;
+			out.set(itemId, {
+				itemId,
+				label: await labelFor(itemId),
+				state: latest.get(itemId)?.stateAfter ?? item.masteryState
+			});
+		}
+		return [...out.values()];
+	}
+
 	async function ensurePracticeSession(
 		learnerId: string,
 		localDay: string,
@@ -1917,6 +1989,12 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					doneIds,
 					catalog
 				);
+				const practised = await practisedToday(
+					actor.userId,
+					localDay,
+					profile.timezone,
+					catalog
+				);
 				const endMs = session.closedAt ? new Date(session.closedAt).getTime() : now.getTime();
 				const minutes = Math.max(
 					1,
@@ -1933,6 +2011,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					close: {
 						minutes,
 						movedUp,
+						practised,
 						chunkChoices: movedUp.map((item) => ({ id: item.itemId, label: item.label })),
 						chosenChunkId: session.oneChunkItemId,
 						tomorrow: null,
@@ -1991,6 +2070,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					close: {
 						minutes: 1,
 						movedUp: [],
+						practised: [],
 						chunkChoices: [],
 						chosenChunkId: session.oneChunkItemId,
 						tomorrow: null,
