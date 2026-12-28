@@ -62,7 +62,9 @@ Por defecto `AI_MODE=fake`: los adaptadores de LLM y ASR son falsos y determinis
 - Commits pequeños con mensaje en español que cite la historia y el caso de uso: `H-201 (CU-14): registrar intento en la pista productiva`.
 
 ## Qué probar y cuándo (decisión de Pablo, `arquitectura.md` §10.4)
-- Mientras programas: solo los tests de la historia.
+- **No repetir en local lo que corre CI:** al programar, solo los tests de la historia; el resto del PR lo corre CI.
+- **No esperar parado:** con el PR abierto, se empieza la siguiente historia; se fusiona cuando esté verde.
+- **Tanda:** todo lo encargado junto (hoy: Write y worker, y H-308 a H-317). La suite completa va una sola vez, al final.
 - PR solo de documentos: `node scripts/check-docs-cu-h.mjs` (y `pnpm content:validate` si toca `content/`) en local; `[skip ci]` en el mensaje del commit.
 - PR de código: `pnpm check`, `pnpm test`, e2e `@critical` y e2e de la historia.
 - Suite e2e completa: **solo por tanda**, antes de que Pablo pruebe y antes de desplegar; en local o con `workflow_dispatch`. Ningún PR la dispara; si el cambio es arriesgado, añade los e2e de los flujos que afecta.

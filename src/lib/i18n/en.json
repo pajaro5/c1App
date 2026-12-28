@@ -1122,6 +1122,37 @@
       "passageTooShort": "Add at least 150 words. You have {count}.",
       "passageTooLong": "This passage has {count} words. Choose a fragment of up to 3,000 words.",
       "generic": "We couldn't save it. Please try again."
+    },
+    "pdf": {
+      "button": "Upload PDF",
+      "privacy": "Your PDF stays on this device. Only the passage you choose is saved.",
+      "fileLabel": "Choose PDF file",
+      "fileHint": "Up to 50 MB. The PDF is read on this device and is not uploaded.",
+      "loading": "Reading the PDF…",
+      "selectedFile": "Selected file: {name}",
+      "book": "Book",
+      "newBook": "New book",
+      "chooseWhat": "Choose what to read",
+      "chapters": "Chapter from the PDF index",
+      "noChapters": "This PDF has no index; choose a page range.",
+      "chooseChapter": "Choose a chapter",
+      "pages": "Or choose pages",
+      "fromPage": "From page",
+      "toPage": "To page",
+      "pagesHint": "This PDF has {total} pages.",
+      "extract": "Read these pages",
+      "reviewTitle": "Review the passage",
+      "passageLabel": "Passage from the PDF",
+      "passageHint": "Check and edit the text. It must have between 150 and 3,000 words.",
+      "chooseFragment": "Choose a fragment",
+      "errors": {
+        "invalid": "We couldn't open this file. Choose a PDF.",
+        "protected": "This PDF is protected. Paste the passage instead.",
+        "noText": "These pages have no text we can read. Choose other pages or paste the passage.",
+        "tooLarge": "This file is too large. The limit is 50 MB.",
+        "invalidRange": "Choose pages between 1 and {total}.",
+        "readFailed": "We couldn't read these pages. Try again."
+      }
     }
   },
   "reader": {
