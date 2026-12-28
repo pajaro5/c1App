@@ -631,7 +631,7 @@ c1-app/
 
 ### 10.1 Desarrollo (PC de Pablo)
 - `docker compose -f docker-compose.dev.yml up` levanta PostgreSQL y un buzón de correo de pruebas.
-- `pnpm dev` arranca SvelteKit; `pnpm worker` el worker.
+- `pnpm dev` arranca SvelteKit **y el worker** (sin worker, el feedback de Writing se queda en `queued`); `pnpm dev:web` arranca solo la web (E2E y pruebas que gestionan su propio worker); `pnpm worker` sigue disponible para primer plano o `-- --once`.
 - Adaptadores falsos de LLM y ASR por defecto (`AI_MODE=fake`), para trabajar sin gasto; se activan los reales con variables de entorno.
 - `pnpm seed` carga usuarios de prueba, la lista PHaVE y un banco de ítems mínimo.
 

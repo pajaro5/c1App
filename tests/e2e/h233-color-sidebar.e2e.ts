@@ -24,9 +24,10 @@ import { STAGE1_PLANS, answerStage1 } from './helpers/stage1';
  * mockup `DesktopLearner.dc.html`; card #233, task-83; absorbe #229/#228).
  *
  * 1. **Aprendiz**: sidebar ≥64rem (`#learner-sidebar` 224; `#sidebar-today|read|
- *    practice|progress`, `#learner-sidebar-account` abajo; `aria-current`;
- *    **sin Write**), visible en `/app` solo con bloque 1 completo (incompleto =
- *    focus 1152, sin nav), hoy/Progress/Result/Profile/Account; Today con
+ *    practice|write|progress`, `#learner-sidebar-account` abajo; `aria-current`;
+ *    **con Write** → `/app/writing/creative`), visible en `/app` solo con
+ *    bloque 1 completo (incompleto = focus 1152, sin nav), hoy/Progress/Result/
+ *    Profile/Account; Today con
  *    `#today-rail` 320 (main col 640; sticky ≥1280; a 1024 debajo; enlaces
  *    “View your repertoire”/“View your starting point” en el rail, no en la
  *    columna main), Progress (5 `li.skill-card[data-skill]` readonly en fila +
@@ -34,7 +35,8 @@ import { STAGE1_PLANS, answerStage1 } from './helpers/stage1';
  *    Result (`ul.skills > li.skill` 5, plan 640 + tiles 320 + actions) con
  *    sidebar; Account con sidebar (main 1024, contenido ≤960; topbar oculta
  *    ≥64, marca en móvil); Profile (main 896, Back H-108); móvil 320/390 sin
- *    sidebar ni barra inferior nueva; 768/1024/1280/1920; axe/scroll; teclado
+ *    sidebar y con barra inferior (Today·Read·Practice·Write·Progress; Write
+ *    activo en `/app/writing/creative`); 768/1024/1280/1920; axe/scroll; teclado
  *    (Enter en `#sidebar-today`).
  * 2. **Admin y Sign in**: `#admin-sidebar` 256 (16rem; fila superior con scroll
  *    propio <64; main 1024 a 1280 y 1088 a 1920), Overview/Reported cards/
@@ -125,7 +127,7 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     await cleanupE2eAccounts();
   });
 
-  test('A: sidebar y activos en /app (incompleto vs completo), Today (rail 320), Progress, Result, Account y Profile; móvil sin sidebar ni barra nueva; axe/scroll/teclado', async ({
+  test('A: sidebar y activos en /app (incompleto vs completo), Today (rail 320), Progress, Result, Account y Profile; móvil con barra inferior y Write; axe/scroll/teclado', async ({
     browser,
   }) => {
     test.setTimeout(420_000);
@@ -183,25 +185,27 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     await expectWidth(page, '#learner-sidebar', 224, '/app sidebar');
     await expectWidth(page, 'main#main-content', 1056, '/app main');
     await expect(page.locator('header.shell__topbar')).toBeHidden();
-    // Destinos y orden: Today, Read, Practice, Progress; Account abajo; sin Write.
+    // Destinos y orden: Today, Read, Practice, Write, Progress; Account abajo.
     const nav = page.locator('#learner-sidebar nav');
     await expect(nav).toHaveAttribute('aria-label', 'Study navigation');
     const links = page.locator(
-      '#learner-sidebar a#sidebar-today, #learner-sidebar a#sidebar-read, #learner-sidebar a#sidebar-practice, #learner-sidebar a#sidebar-progress',
+      '#learner-sidebar a#sidebar-today, #learner-sidebar a#sidebar-read, #learner-sidebar a#sidebar-practice, #learner-sidebar a#sidebar-write, #learner-sidebar a#sidebar-progress',
     );
-    await expect(links).toHaveCount(4);
-    expect(await links.allInnerTexts()).toEqual(['Today', 'Read', 'Practice', 'Progress']);
+    await expect(links).toHaveCount(5);
+    expect(await links.allInnerTexts()).toEqual(['Today', 'Read', 'Practice', 'Write', 'Progress']);
     const todayBox = await boxOf(page.locator('#sidebar-today'), 'sidebar Today');
     const readBox = await boxOf(page.locator('#sidebar-read'), 'sidebar Read');
     const practiceBox = await boxOf(page.locator('#sidebar-practice'), 'sidebar Practice');
+    const writeBox = await boxOf(page.locator('#sidebar-write'), 'sidebar Write');
     const progressBox = await boxOf(page.locator('#sidebar-progress'), 'sidebar Progress');
     const accountBox = await boxOf(page.locator('#learner-sidebar-account'), 'sidebar Account');
     expect(todayBox.y).toBeLessThan(readBox.y);
     expect(readBox.y).toBeLessThan(practiceBox.y);
-    expect(practiceBox.y).toBeLessThan(progressBox.y);
+    expect(practiceBox.y).toBeLessThan(writeBox.y);
+    expect(writeBox.y).toBeLessThan(progressBox.y);
     expect(accountBox.y, 'Account abajo (debajo de Progress)').toBeGreaterThan(progressBox.y);
-    await expect(page.locator('#sidebar-write')).toHaveCount(0);
-    await expect(page.locator('#learner-sidebar')).not.toContainText('Write');
+    await expect(page.locator('#sidebar-write')).toHaveAttribute('href', '/app/writing/creative');
+    await expect(page.locator('#sidebar-write')).not.toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#sidebar-today')).toHaveAttribute('href', '/app/today');
     await expect(page.locator('#sidebar-read')).toHaveAttribute('href', '/app#reading-now');
     await expect(page.locator('#sidebar-practice')).toHaveAttribute('href', '/app/practice');
@@ -217,12 +221,36 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     }
     await setViewport(page, 390);
     await expect(page.locator('#learner-sidebar')).toBeHidden();
-    await expectNoSidebar(page, '/app completo @390');
     await expect(page.locator('header.shell__topbar')).toBeVisible();
+    await expect(page.locator('nav.shell__bottom')).toBeVisible();
+    const bottomLinks = page.locator(
+      'nav.shell__bottom a#bottom-today, nav.shell__bottom a#bottom-read, nav.shell__bottom a#bottom-practice, nav.shell__bottom a#bottom-write, nav.shell__bottom a#bottom-progress',
+    );
+    await expect(bottomLinks).toHaveCount(5);
+    expect(await bottomLinks.allInnerTexts()).toEqual(['Today', 'Read', 'Practice', 'Write', 'Progress']);
+    await expect(page.locator('#bottom-read')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#bottom-write')).toHaveAttribute('href', '/app/writing/creative');
+    for (const id of ['bottom-today', 'bottom-read', 'bottom-practice', 'bottom-write', 'bottom-progress']) {
+      const target = await boxOf(page.locator(`#${id}`), `bottom ${id}`);
+      expect(target.height, `${id}: objetivo ≥44`).toBeGreaterThanOrEqual(44);
+    }
     await maybeShot(page, 'h233-app-390');
     await expectNoHorizontalOverflow(page, 390, '/app completo @390');
     await expectNoAxeViolations(page, '/app completo @390');
     await expectNoHorizontalOverflow(page, 320, '/app completo @320');
+
+    // Barra inferior: Write lleva a la producción creativa semanal y queda activo.
+    await page.locator('#bottom-write').click();
+    await expect(page).toHaveURL(/\/app\/writing\/creative$/);
+    await ready(page);
+    await expect(page.locator('#bottom-write')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('nav.shell__bottom')).toBeVisible();
+    await expectNoHorizontalOverflow(page, 390, 'Write @390');
+    await expectNoAxeViolations(page, 'Write @390');
+    await setViewport(page, 1280);
+    await expect(page.locator('#learner-sidebar')).toBeVisible();
+    await expect(page.locator('#sidebar-write')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('nav.shell__bottom')).toHaveCount(0);
 
     // --- Teclado: Enter en Today del sidebar → /app/today; Today activo ---
     await setViewport(page, 1280);

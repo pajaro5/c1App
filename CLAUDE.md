@@ -23,8 +23,9 @@ docker compose -f docker-compose.dev.yml up -d   # PostgreSQL y Mailpit
 pnpm install
 pnpm db:migrate        # aplicar migraciones
 pnpm seed              # usuarios de prueba, PHaVE, banco mínimo
-pnpm dev               # app en http://localhost:5173
-pnpm worker            # trabajos en segundo plano (aún no existe; llega con H-208)
+pnpm dev               # app (http://localhost:5173) + worker en desarrollo
+pnpm dev:web           # solo la web (E2E y casos que lanzan su propio worker)
+pnpm worker            # worker en primer plano (o `-- --once`); `pnpm dev` ya lo arranca
 pnpm test              # unidad + integración
 pnpm test:e2e          # Playwright
 pnpm check             # tipos + lint + test de arquitectura

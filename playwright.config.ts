@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * E2E de R0 (H-002/H-004): flujo SignIn contra Mailpit y humo de despliegue.
  *
- * - En local (`pnpm test:e2e`): Playwright arranca `pnpm dev` en
+ * - En local (`pnpm test:e2e`): Playwright arranca `pnpm dev:web` (solo la
+ *   web; los specs que necesitan worker lo lanzan ellos mismos, `--once`) en
  *   http://localhost:5173 si no hay ya un servidor; reutiliza el que esté
  *   levantado. Requiere PostgreSQL migrado (`pnpm db:migrate`), Mailpit en
  *   localhost:1025/8025 y, para los tests de SignIn, `DATABASE_URL` en `.env`
@@ -73,7 +74,7 @@ export default defineConfig({
     ? undefined
     : [
         {
-          command: 'pnpm dev --host localhost --port 5173',
+          command: 'pnpm dev:web --host localhost --port 5173',
           url: 'http://localhost:5173/sign-in',
           reuseExistingServer: !isCI,
           timeout: 180_000,
@@ -81,7 +82,7 @@ export default defineConfig({
         {
           // H-307: 5174 = LLM real contra el HTTP falso 5117 + timeout 1200 ms;
           // `h307` usa `test.use({ baseURL: 'http://localhost:5174' })`.
-          command: 'pnpm dev --host localhost --port 5174',
+          command: 'pnpm dev:web --host localhost --port 5174',
           url: 'http://localhost:5174/sign-in',
           reuseExistingServer: false,
           timeout: 180_000,

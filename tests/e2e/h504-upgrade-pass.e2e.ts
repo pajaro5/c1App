@@ -1,4 +1,4 @@
-﻿import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
@@ -103,7 +103,7 @@ function stopOwnApp(): void {
 
 test.beforeAll(async () => {
   fake = await startH504FakeLlm(H504_FAKE_PORT);
-  app = spawn('pnpm', ['dev', '--host', 'localhost', '--port', String(H504_APP_PORT)], {
+  app = spawn('pnpm', ['dev:web', '--host', 'localhost', '--port', String(H504_APP_PORT)], {
     cwd: process.cwd(),
     env: {
       ...process.env,

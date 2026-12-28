@@ -1,0 +1,53 @@
+import { resolve } from '$app/paths';
+import { copy } from '$lib/i18n';
+
+/**
+ * Destinos del aprendiz (design-system §4.1): Today · Read · Practice · Write ·
+ * Progress. La misma lista alimenta el menú lateral (≥64rem) y la barra
+ * inferior (<64rem) para que no diverjan.
+ *
+ * Write lleva a la producción creativa semanal (H-503), la entrada del flujo
+ * de escritura; H-502 (plan), H-504 (upgrade) y H-411 (`/app/writing`) siguen
+ * siendo pantallas propias. Write queda activo en todo `/app/writing/*`.
+ */
+export type LearnerNavKey = 'today' | 'read' | 'practice' | 'write' | 'progress';
+
+export interface LearnerNavItem {
+  key: LearnerNavKey;
+  label: string;
+  href: string;
+  match: (path: string) => boolean;
+}
+
+export const learnerNavItems: LearnerNavItem[] = [
+  {
+    key: 'today',
+    label: copy.nav.today,
+    href: resolve('/app/today'),
+    match: (path: string) => path === '/app/today' || path.startsWith('/app/placement')
+  },
+  {
+    key: 'read',
+    label: copy.nav.read,
+    href: `${resolve('/app')}#reading-now`,
+    match: (path: string) => path === '/app' || path.startsWith('/app/read')
+  },
+  {
+    key: 'practice',
+    label: copy.nav.practice,
+    href: resolve('/app/practice'),
+    match: (path: string) => path.startsWith('/app/practice')
+  },
+  {
+    key: 'write',
+    label: copy.nav.write,
+    href: resolve('/app/writing/creative'),
+    match: (path: string) => path.startsWith('/app/writing')
+  },
+  {
+    key: 'progress',
+    label: copy.nav.progress,
+    href: resolve('/app/progress'),
+    match: (path: string) => path.startsWith('/app/progress')
+  }
+];

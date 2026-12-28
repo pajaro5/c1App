@@ -151,13 +151,15 @@ test.describe('H-206 · Repertorio', () => {
     await expect(page.locator('#map-empty')).toHaveAttribute('data-empty', 'true');
     // El mapa no pinta datos inventados: sin nodos, sin porcentajes, sin barras.
     expect(await page.locator('#knowledge-map svg, #knowledge-map canvas, #knowledge-map [data-node]').count(), 'Knowledge map sin datos falsos').toBe(0);
-    // Sidebar del aprendiz en Progress a ≥64rem (Today, Read, Practice, Progress;
-    // Account abajo; sin Write) y aria-current en Progress.
+    // Sidebar del aprendiz en Progress a ≥64rem (Today, Read, Practice, Write,
+    // Progress; Account abajo) y aria-current en Progress.
     await setViewport(page, 1280);
     await expect(page.locator('#learner-sidebar')).toBeVisible();
     await expect(page.locator('#sidebar-progress')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#sidebar-today')).not.toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('#sidebar-write')).toHaveCount(0);
+    await expect(page.locator('#sidebar-write')).toBeVisible();
+    await expect(page.locator('#sidebar-write')).toHaveAttribute('href', '/app/writing/creative');
+    await expect(page.locator('#sidebar-write')).not.toHaveAttribute('aria-current', 'page');
     await setViewport(page, 390);
     await expect(page.locator('#learner-sidebar')).toBeHidden();
     await setViewport(page, 1280);

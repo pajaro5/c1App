@@ -2,6 +2,7 @@
   import type { ResolvedPathname } from '$app/types';
   import type { Snippet } from 'svelte';
   import copy from '$lib/i18n/en.json';
+  import LearnerBottomNav from './LearnerBottomNav.svelte';
 
   interface Props {
     /**
@@ -95,7 +96,13 @@
     Boolean(sidebar) &&
       (variant === 'tutor' || variant === 'admin' || (variant === 'learner' && isDesktop))
   );
-  const hasBottomNav = $derived(Boolean(bottomNav) && variant === 'learner');
+  // En móvil/tablet la barra inferior usa los mismos destinos que el menú
+  // lateral (design-system §4.1): si la pantalla learner trae sidebar, la
+  // barra se monta sola salvo que se pase un `bottomNav` propio. Las
+  // actividades (`focus`) no la llevan.
+  const hasBottomNav = $derived(
+    variant === 'learner' && !isDesktop && (Boolean(bottomNav) || Boolean(sidebar))
+  );
 </script>
 
 <a class="skip-link" href="#main-content">{copy.app.skipToContent}</a>
@@ -145,7 +152,13 @@
     {/if}
 
     {#if hasBottomNav}
-      <nav class="shell__bottom" aria-label="Primary">{@render bottomNav?.()}</nav>
+      <nav class="shell__bottom" aria-label="Primary">
+        {#if bottomNav}
+          {@render bottomNav()}
+        {:else}
+          <LearnerBottomNav />
+        {/if}
+      </nav>
     {/if}
   </div>
 </div>
