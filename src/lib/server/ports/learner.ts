@@ -163,6 +163,8 @@ export interface LearnerAttemptResult {
 	// H-207 (primer encuentro): intento sin nota ni ReviewLog; la transición
 	// captured→noticed y la tarjeta receptiva van en el mismo registro.
 	firstEncounter?: boolean;
+	/** H-311: ronda rápida al cierre; Attempt sin nota ni ReviewLog (FSRS intacto). */
+	quickRound?: boolean;
 	nowYouAttempts?: number;
 	copied?: boolean;
 	personalSentence?: string | null;

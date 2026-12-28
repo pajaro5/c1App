@@ -129,6 +129,17 @@ export interface SessionTomorrow {
   minutes?: number;
 }
 
+/** H-311 · ítem nuevo del día en la ronda rápida del cierre (pista + hueco). */
+export interface SessionQuickRoundItem {
+  learnerItemId: string;
+  senseId?: string;
+  form?: string;
+  hint?: string;
+  sentence?: string;
+  gap?: FirstEncounterGap;
+  acceptedLemmas?: string[] | null;
+}
+
 export interface SessionCloseData {
   /** Duración real de la sesión en minutos (para "Today's session · N min"). */
   minutes?: number;
@@ -140,6 +151,8 @@ export interface SessionCloseData {
   capReached?: boolean;
   /** H-205 offline; en R1 0 o ausente. */
   pendingEvaluation?: number | null;
+  /** H-311: ronda rápida (vacía si no hay ítems nuevos o ya se respondieron). */
+  quickRound?: SessionQuickRoundItem[] | null;
 }
 
 export type FirstEncounterGap = 'full' | 'verb_only';
@@ -245,5 +258,7 @@ export interface PracticeActionData {
   feedback?: ActivityFeedback | null;
   /** Fallo de `?/close` (`chunk_required` | `invalid_chunk` | `unknown`). */
   closeError?: string;
+  /** H-311: éxito de `?/quick-round` (Attempt guardado, sin FSRS). */
+  quickResult?: { learnerItemId: string; correct: boolean; expected: string } | null;
   values?: { chunkId?: string | null } | null;
 }

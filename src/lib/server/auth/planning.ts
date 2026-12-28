@@ -243,6 +243,24 @@ const learnerGateway: PlanningLearnerGateway = {
 		}
 		return [...ids];
 	},
+	/** H-311: ítems ya respondidos en la ronda rápida (día local). */
+	async listQuickRoundItemIds(learnerId: string, filter: { from: Date; to: Date }) {
+		const attempts = await getLearner().listAttempts(learnerId, { limit: 500 });
+		const fromMs = filter.from.getTime();
+		const toMs = filter.to.getTime();
+		const ids = new Set<string>();
+		for (const attempt of attempts) {
+			if (attempt.activityType !== 'quick_round') continue;
+			if (!attempt.learnerItemId) continue;
+			const at = new Date(attempt.occurredAt).getTime();
+			if (at < fromMs || at > toMs) continue;
+			ids.add(attempt.learnerItemId);
+		}
+		return [...ids];
+	},
+	async recordQuickRound(learnerId, input) {
+		return getLearner().recordQuickRoundAttempt(learnerId, input);
+	},
 	// H-305 · fin de capítulo / noticing C-07 / fallback
 	async listChapterFinishes(learnerId) {
 		return getLearner().listChapterFinishes(learnerId);

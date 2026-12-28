@@ -16,6 +16,7 @@ import { createDeepSeekClient } from './modules/ai/infrastructure/deepseek-clien
 import { recordAiUsage } from './ai';
 import { estimateLlmCostUsd } from './modules/ai/domain/eval';
 import { nextGenre, WRITING_GENRES, type WritingGenre } from './modules/planning/domain/plan';
+import { phrasalVerbCountsForProductive } from '$lib/shared/phrasal-verbs';
 import { getLearner } from './learner';
 import { retryEvaluation } from './evaluations';
 import type { Actor } from './auth/identity';
@@ -55,6 +56,20 @@ interface RequiredChunk {
 	state: string;
 	example: string;
 }
+/**
+ * H-311 · phrasal verb de PHaVE ya practicado (`recognized` o superior) que la
+ * tarea semanal pide usar. Se congela en `drafts.task.phrasalVerbs` al generar
+ * la consigna; la UI muestra verbo + significado y nunca lo exige en la
+ * evaluación inicial (H-402/H-411).
+ */
+export interface RequiredPhrasalVerb {
+	id: string;
+	senseId: string;
+	verb: string;
+	meaning: string;
+	state: string;
+	example: string | null;
+}
 interface CreativeTask {
 	version: string;
 	promptVersion: string;
@@ -65,6 +80,8 @@ interface CreativeTask {
 	points: string[];
 	wordCount: { min: 180; max: 220 };
 	chunkIds: string[];
+	/** H-311: hasta 2 phrasal verbs ya practicados (snapshot al generar). */
+	phrasalVerbs?: RequiredPhrasalVerb[];
 	generatedAt: string;
 }
 interface ChunkResult {
@@ -74,6 +91,10 @@ interface ChunkResult {
 	example?: string | null;
 	attemptId?: string;
 	reviewLogId?: string;
+	/** H-311: resultados de phrasal verbs (misma forma, otra pista). */
+	kind?: 'phrasal_verb';
+	verb?: string;
+	meaning?: string;
 }
 interface ChunkUsage {
 	state?: 'ready' | 'pending';
@@ -93,6 +114,42 @@ interface DraftRow {
 	submitted_at: Date | null;
 	chunk_usage: ChunkUsage | null;
 	updated_at: Date;
+}
+
+const RECOGNIZED_OR_HIGHER = ['recognized', 'produced_cued', 'produced_free', 'transferred'];
+
+/**
+ * H-311 · phrasal verbs ya practicados (estado `recognized` o superior, RN-101):
+ * hasta 2, en orden del catálogo PHaVE (rank/acepción). Si solo hay 1, se pide
+ * ese; si no hay ninguno, la tarea sigue sin phrasal verbs.
+ */
+async function requiredPhrasalVerbs(learnerId: string): Promise<RequiredPhrasalVerb[]> {
+	const rows = await pool.query<{ id: string; sense_id: string; mastery_state: string }>(
+		`select id, sense_id, mastery_state
+		   from learner.learner_items
+		  where learner_id=$1
+		    and sense_id is not null
+		    and mastery_state = any($2::text[])`,
+		[learnerId, RECOGNIZED_OR_HIGHER]
+	);
+	if (rows.rows.length === 0) return [];
+	const bySense = new Map(rows.rows.map((row) => [row.sense_id, row]));
+	const catalog = await getContent().phave.list();
+	const picked: RequiredPhrasalVerb[] = [];
+	for (const sense of catalog) {
+		const item = bySense.get(sense.senseId);
+		if (!item) continue;
+		picked.push({
+			id: item.id,
+			senseId: sense.senseId,
+			verb: sense.displayVerb,
+			meaning: sense.definition,
+			state: item.mastery_state,
+			example: sense.example ?? null
+		});
+		if (picked.length >= 2) break;
+	}
+	return picked;
 }
 
 function useForGenre(genre: WritingGenre): string {
@@ -320,6 +377,10 @@ export interface CreativeView {
 	}>;
 	task: CreativeTask | null;
 	taskPending: boolean;
+	/** H-311: phrasal verbs que pide la tarea (verb + meaning); [] si no hay. */
+	requiredPhrasalVerbs: RequiredPhrasalVerb[];
+	/** H-311: feedback de uso de los phrasal verbs (bien/mal/sin usar). */
+	phrasalFeedback: { state: 'none' | 'pending' | 'ready' | 'error'; confirmedAt?: string; chunks: ChunkResult[] };
 	draft: {
 		text: string;
 		wordCount: number;
@@ -393,6 +454,10 @@ export async function getCreativeView(actor: Actor): Promise<CreativeView> {
 	const required = draft?.task
 		? await taskChunks(actor.userId, draft.task, draft.plan?.chunkIds ?? [])
 		: computed.chunks.map((chunk) => chunk);
+	const computedPhrasalVerbs = await requiredPhrasalVerbs(actor.userId);
+	const requiredPhrasal = draft?.task
+		? (draft.task.phrasalVerbs ?? computedPhrasalVerbs)
+		: computedPhrasalVerbs;
 	const requiredChunks = required.map((chunk) => ({
 		id: chunk.id,
 		frameId: chunk.frameId,
@@ -408,11 +473,25 @@ export async function getCreativeView(actor: Actor): Promise<CreativeView> {
 	const text = draft?.text ?? '';
 	const evaluation = draft?.evaluation_id ? await evaluationView(actor.userId, draft.evaluation_id) : null;
 	const usage = draft?.chunk_usage ?? null;
+	const allFeedback = usage?.chunks ?? [];
 	const chunkFeedback: CreativeView['chunkFeedback'] = !usage
 		? { state: 'none', chunks: [] }
 		: usage.state === 'pending'
 			? { state: 'pending', chunks: [] }
-			: { state: 'ready', confirmedAt: usage.confirmedAt, chunks: usage.chunks ?? [] };
+			: {
+					state: 'ready',
+					confirmedAt: usage.confirmedAt,
+					chunks: allFeedback.filter((entry) => entry.kind !== 'phrasal_verb')
+				};
+	const phrasalFeedback: CreativeView['phrasalFeedback'] = !usage
+		? { state: 'none', chunks: [] }
+		: usage.state === 'pending'
+			? { state: 'pending', chunks: [] }
+			: {
+					state: 'ready',
+					confirmedAt: usage.confirmedAt,
+					chunks: allFeedback.filter((entry) => entry.kind === 'phrasal_verb')
+				};
 	let state: CreativeView['state'];
 	if (!passage) state = 'no_chapter';
 	else if (!consent) state = 'not_authorized';
@@ -437,6 +516,8 @@ export async function getCreativeView(actor: Actor): Promise<CreativeView> {
 		requiredChunks,
 		task,
 		taskPending: false,
+		requiredPhrasalVerbs: requiredPhrasal,
+		phrasalFeedback,
 		draft: {
 			text,
 			wordCount: countWords(text),
@@ -492,13 +573,23 @@ interface TaskRun {
 	};
 }
 
-async function generateTaskOutput(passage: string, genre: WritingGenre, chunks: RequiredChunk[]): Promise<TaskRun> {
+async function generateTaskOutput(
+	passage: string,
+	genre: WritingGenre,
+	chunks: RequiredChunk[],
+	phrasalVerbs: RequiredPhrasalVerb[] = []
+): Promise<TaskRun> {
 	const content = getContent().creative;
 	const config = loadAiConfig();
 	const rendered = await content.renderTaskPrompt({
 		passage,
 		genre,
-		chunks: chunks.map((chunk) => ({ frame: chunk.frame, lemma: chunk.lemma, function: chunk.function }))
+		chunks: [
+			...chunks.map((chunk) => ({ frame: chunk.frame, lemma: chunk.lemma, function: chunk.function })),
+			// H-311: la consigna pide también los phrasal verbs ya practicados; se
+			// presentan como lenguaje obligatorio (verbo + función) sin respuesta.
+			...phrasalVerbs.map((pv) => ({ frame: pv.verb, lemma: pv.verb, function: 'phrasal verb' }))
+		]
 	});
 	if (!rendered) throw new CreativeError('task_invalid', 422);
 	const validate = (data: unknown) => {
@@ -574,7 +665,13 @@ export async function generateCreativeTask(actor: Actor): Promise<void> {
 	if (view.requiredChunks.length < 3) throw new CreativeError('chunks_unavailable', 409);
 	const passage = await latestChapterPassage(actor.userId);
 	if (!passage) throw new CreativeError('no_chapter', 409);
-	const run = await generateTaskOutput(passage, view.genre, view.requiredChunks as RequiredChunk[]);
+	const phrasalVerbs = await requiredPhrasalVerbs(actor.userId);
+	const run = await generateTaskOutput(
+		passage,
+		view.genre,
+		view.requiredChunks as RequiredChunk[],
+		phrasalVerbs
+	);
 	const now = new Date();
 	const promptVersion = run.promptVersion;
 	const task: CreativeTask = {
@@ -587,6 +684,7 @@ export async function generateCreativeTask(actor: Actor): Promise<void> {
 		points: run.output.points,
 		wordCount: { min: 180, max: 220 },
 		chunkIds: view.requiredChunks.map((chunk) => chunk.id),
+		phrasalVerbs,
 		generatedAt: now.toISOString()
 	};
 	await pool.query(
@@ -631,11 +729,15 @@ export async function saveCreativeDraft(actor: Actor, text: string): Promise<{ s
 async function chunkUseLlm(
 	text: string,
 	genre: WritingGenre,
-	present: RequiredChunk[]
+	present: RequiredChunk[],
+	phrasalVerbs: Array<{ chunkId: string; frame: string; lemma?: string; function?: string }> = []
 ): Promise<Array<{ chunkId: string; rating: 'good' | 'easy' | 'hard' | 'absent'; feedback: string; example: string | null }>> {
 	const content = getContent().creative;
 	const config = loadAiConfig();
-	const inputChunks = present.map((chunk) => ({ chunkId: chunk.id, frame: chunk.frame, lemma: chunk.lemma, function: chunk.function }));
+	const inputChunks = [
+		...present.map((chunk) => ({ chunkId: chunk.id, frame: chunk.frame, lemma: chunk.lemma, function: chunk.function })),
+		...phrasalVerbs
+	];
 	const rendered = await content.renderChunkUsePrompt({ learnerText: text, genre, chunks: inputChunks });
 	if (!rendered) throw new Error('chunk_use_render');
 	const validate = (data: unknown) => {
@@ -644,13 +746,33 @@ async function chunkUseLlm(
 	};
 	const fake = config.mode === 'fake' || config.provider === 'fake';
 	if (fake) {
+		const normalized = norm(text);
 		const output = {
-			results: inputChunks.map((chunk) => ({
-				chunkId: chunk.chunkId,
-				rating: 'good' as const,
-				feedback: 'You used this chunk correctly in context.',
-				example: null
-			}))
+			results: inputChunks.map((chunk) => {
+				// H-311: un phrasal verb ausente no se penaliza (no se registra).
+				if (chunk.function === 'phrasal verb') {
+					const used = normalized.includes(norm(chunk.frame));
+					return used
+						? {
+								chunkId: chunk.chunkId,
+								rating: 'good' as const,
+								feedback: 'You used this phrasal verb correctly in context.',
+								example: null
+							}
+						: {
+								chunkId: chunk.chunkId,
+								rating: 'absent' as const,
+								feedback: "You did not use this phrasal verb. That's okay: it is not required.",
+								example: null
+							};
+				}
+				return {
+					chunkId: chunk.chunkId,
+					rating: 'good' as const,
+					feedback: 'You used this chunk correctly in context.',
+					example: null
+				};
+			})
 		};
 		const check = content.validateChunkUseOutput({ output, learnerText: text, chunks: inputChunks });
 		if (!check.ok) throw new Error('chunk_use_invalid');
@@ -737,6 +859,34 @@ async function recordChunkAttempt(
 	return { attemptId, reviewLogId: outcome.reviewLog?.id ?? '' };
 }
 
+/**
+ * H-311: usar bien un phrasal verb cuenta en la pista productiva (Attempt +
+ * ReviewLog/FSRS). Solo se llama con `good`/`easy`; `hard`/`absent` no tocan
+ * el SRS (mal usado solo feedback; no usarlo no penaliza).
+ */
+async function recordPhrasalVerbAttempt(
+	learnerId: string,
+	pv: RequiredPhrasalVerb,
+	rating: 'good' | 'easy' | 'hard' | 'absent',
+	now: Date
+): Promise<{ attemptId: string; reviewLogId: string }> {
+	const attemptId = randomUUID();
+	const family = pv.state === 'recognized' ? 'cued_recall' : 'production';
+	const outcome = await getLearner().recordAttempt(learnerId, {
+		attemptId,
+		learnerItemId: pv.id,
+		activityType: 'phrasal_verb_use',
+		family,
+		examPart: 'RUE1',
+		subskillCodes: ['RUE1.PHRV'],
+		verb: 'use',
+		response: { phrasalVerbId: pv.senseId, rating },
+		occurredAt: now,
+		result: { correct: true }
+	});
+	return { attemptId, reviewLogId: outcome.reviewLog?.id ?? '' };
+}
+
 /** Detecta lema + confirma uso; escribe `chunk_usage` y SRS/ReviewLog (idempotente por draft). */
 async function confirmChunkUsage(actor: Actor, draft: DraftRow, task: CreativeTask, text: string): Promise<ChunkUsage> {
 	if (draft.chunk_usage?.state !== 'pending' && draft.chunk_usage?.chunks?.length) return draft.chunk_usage;
@@ -749,8 +899,17 @@ async function confirmChunkUsage(actor: Actor, draft: DraftRow, task: CreativeTa
 		if (needle.length > 0 && normalizedText.includes(needle)) present.push(chunk);
 		else absent.push(chunk);
 	}
+	const phrasalVerbs = task.phrasalVerbs ?? [];
+	const pvInputs = phrasalVerbs.map((pv) => ({
+		chunkId: pv.id,
+		frame: pv.verb,
+		lemma: pv.verb,
+		function: 'phrasal verb'
+	}));
 	let presentResults: Array<{ chunkId: string; rating: 'good' | 'easy' | 'hard' | 'absent'; feedback: string; example: string | null }> = [];
-	if (present.length > 0) presentResults = await chunkUseLlm(text, task.genre, present);
+	if (present.length > 0 || pvInputs.length > 0) {
+		presentResults = await chunkUseLlm(text, task.genre, present, pvInputs);
+	}
 	const byId = new Map(presentResults.map((result) => [result.chunkId, result]));
 	const now = new Date();
 	const results: ChunkResult[] = [];
@@ -772,7 +931,34 @@ async function confirmChunkUsage(actor: Actor, draft: DraftRow, task: CreativeTa
 			});
 		}
 	}
+	// H-311: los phrasal verbs se añaden al feedback con la misma forma; si no
+	// aparecen, el LLM (o el fake) devuelve `absent` y no se penaliza.
+	for (const pv of phrasalVerbs) {
+		const fromLlm = byId.get(pv.id);
+		results.push({
+			chunkId: pv.id,
+			kind: 'phrasal_verb',
+			verb: pv.verb,
+			meaning: pv.meaning,
+			rating: fromLlm?.rating ?? 'absent',
+			feedback:
+				fromLlm?.feedback ??
+				"You did not use this phrasal verb. That's okay: it is not required.",
+			...(fromLlm?.example ? { example: fromLlm.example } : {})
+		});
+	}
 	for (const result of results) {
+		if (result.kind === 'phrasal_verb') {
+			// Solo el uso correcto cuenta en la pista productiva; `hard`/`absent`
+			// se quedan en feedback (sin Attempt ni ReviewLog).
+			if (!phrasalVerbCountsForProductive(result.rating)) continue;
+			const pv = phrasalVerbs.find((entry) => entry.id === result.chunkId);
+			if (!pv) continue;
+			const srs = await recordPhrasalVerbAttempt(actor.userId, pv, result.rating, now);
+			result.attemptId = srs.attemptId;
+			result.reviewLogId = srs.reviewLogId;
+			continue;
+		}
 		const chunk = chunks.find((entry) => entry.id === result.chunkId);
 		if (!chunk) continue;
 		const srs = await recordChunkAttempt(actor.userId, chunk, result.rating, now);
