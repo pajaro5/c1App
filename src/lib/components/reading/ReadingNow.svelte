@@ -1,11 +1,20 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { invalidateAll } from '$app/navigation';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick, untrack } from 'svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import TextField from '$lib/components/ui/TextField.svelte';
   import { enhancedForm } from '$lib/client/enhance';
+  import {
+    chapterNumberFromTitle,
+    classifyPdfError,
+    validatePageRange,
+    validatePdfSize,
+    type PdfChapter
+  } from '$lib/client/pdf-text';
+  import type { LoadedPdf } from '$lib/client/pdf-reader';
   import {
     READING_AUTHOR_MAX,
     READING_BOOK_TITLE_MAX,
@@ -44,7 +53,7 @@
   const bookList = $derived(books ?? []);
   const hasBooks = $derived(bookList.length > 0);
 
-  type Mode = 'none' | 'book' | 'chapter';
+  type Mode = 'none' | 'book' | 'chapter' | 'pdf';
   let mode = $state<Mode>('none');
   let fragmentMode = $state(false);
 
@@ -64,6 +73,31 @@
 
   let bookPending = $state(false);
   let chapterPending = $state(false);
+
+  // H-308 · PDF (pdf.js en el navegador): el archivo no se sube ni se guarda;
+  // solo el texto revisado y confirmado se envía con ?/addBook + ?/addChapter.
+  let pdfDoc: LoadedPdf | null = null;
+  let pdfFileInput = $state<HTMLInputElement | null>(null);
+  let pdfFileName = $state('');
+  let pdfLoading = $state(false);
+  let pdfPending = $state(false);
+  let pdfLoaded = $state(false);
+  let pdfPageCount = $state(0);
+  let pdfChapters = $state<PdfChapter[]>([]);
+  let pdfBookId = $state('__new__');
+  let pdfNewBookTitle = $state('');
+  let pdfNewBookAuthor = $state('');
+  let pdfFromPage = $state('1');
+  let pdfToPage = $state('1');
+  let pdfChapterIndex = $state('');
+  let pdfReview = $state(false);
+  let pdfPassage = $state('');
+  let pdfFragmentMode = $state(false);
+  let pdfFragmentText = $state('');
+  let pdfError = $state<string | null>(null);
+  let pdfChapterNumber = $state('');
+  let pdfChapterTitle = $state('');
+  let createdPdfBookId: string | null = null;
 
   const wordCount = $derived(countWords(passageText));
   const wordCountLabel = $derived(
@@ -88,6 +122,53 @@
   });
   const fragmentError = $derived(fragmentLiveError ?? fragmentServerError);
   const canUseFragment = $derived(fragmentStatus === 'ok' && !chapterPending);
+
+  // H-308 · contadores/estado del PDF (mismos límites 150–3000 que H-301).
+  const pdfIsNewBook = $derived(pdfBookId === '__new__');
+  const pdfWordCount = $derived(countWords(pdfPassage));
+  const pdfWordCountLabel = $derived(
+    pdfWordCount === 1
+      ? copy.reading.wordCountOne
+      : formatMessage(copy.reading.wordCount, { count: pdfWordCount })
+  );
+  const pdfPassageStatus = $derived(classifyPassage(pdfPassage));
+  const pdfPassageError = $derived.by(() => {
+    if (!pdfReview || pdfFragmentMode) return null;
+    if (pdfPassageStatus === 'empty' || pdfPassageStatus === 'too_short') {
+      return formatMessage(copy.reading.errors.passageTooShort, { count: pdfWordCount });
+    }
+    if (pdfPassageStatus === 'too_long') {
+      return formatMessage(copy.reading.errors.passageTooLong, { count: pdfWordCount });
+    }
+    return null;
+  });
+  const pdfFragmentWordCount = $derived(countWords(pdfFragmentText));
+  const pdfFragmentWordCountLabel = $derived(
+    pdfFragmentWordCount === 1
+      ? copy.reading.wordCountOne
+      : formatMessage(copy.reading.wordCount, { count: pdfFragmentWordCount })
+  );
+  const pdfFragmentStatus = $derived(classifyPassage(pdfFragmentText));
+  const pdfFragmentLiveError = $derived.by(() => {
+    if (!pdfFragmentMode) return null;
+    if (pdfFragmentStatus === 'empty' || pdfFragmentStatus === 'too_short') {
+      return formatMessage(copy.reading.fragment.tooShort, { count: pdfFragmentWordCount });
+    }
+    if (pdfFragmentStatus === 'too_long') {
+      return formatMessage(copy.reading.fragment.tooLong, { count: pdfFragmentWordCount });
+    }
+    return null;
+  });
+  const pdfCanUseFragment = $derived(
+    pdfFragmentStatus === 'ok' && !pdfPending && !pdfLoading
+  );
+  const canSavePdf = $derived(
+    pdfReview &&
+      !pdfFragmentMode &&
+      pdfPassageStatus === 'ok' &&
+      !pdfPending &&
+      !pdfLoading
+  );
 
   let lastResult: ReadingActionResult | null = null;
 
@@ -328,6 +409,396 @@
     void focusId(bookField);
   }
 
+  // H-308 · PDF: limpieza de estado y apertura (solo cliente; pdf.js se importa
+  // dinámicamente). El archivo nunca se envía: solo se lee con File.arrayBuffer.
+  function destroyPdfDoc() {
+    if (pdfDoc) {
+      void pdfDoc.destroy();
+      pdfDoc = null;
+    }
+  }
+
+  function resetPdfState() {
+    destroyPdfDoc();
+    pdfFileName = '';
+    pdfLoading = false;
+    pdfPending = false;
+    pdfLoaded = false;
+    pdfPageCount = 0;
+    pdfChapters = [];
+    pdfBookId = '__new__';
+    pdfNewBookTitle = '';
+    pdfNewBookAuthor = '';
+    pdfFromPage = '1';
+    pdfToPage = '1';
+    pdfChapterIndex = '';
+    pdfReview = false;
+    pdfPassage = '';
+    pdfFragmentMode = false;
+    pdfFragmentText = '';
+    pdfError = null;
+    pdfChapterNumber = '';
+    pdfChapterTitle = '';
+    createdPdfBookId = null;
+    if (pdfFileInput) pdfFileInput.value = '';
+  }
+
+  function openPdfForm() {
+    resetPdfState();
+    mode = 'pdf';
+    fragmentMode = false;
+    notice = null;
+    bookError = null;
+    chapterError = null;
+    fragmentServerError = null;
+    invalidField = null;
+    void focusId('reading-pdf-file');
+  }
+
+  function cancelPdfForm() {
+    resetPdfState();
+    mode = 'none';
+    notice = null;
+    bookError = null;
+    chapterError = null;
+    fragmentServerError = null;
+    invalidField = null;
+    resetBookDraft();
+    resetChapterDraft();
+    void focusId('reading-upload-pdf');
+  }
+
+  function pdfFileErrorText(kind: 'invalid' | 'protected' | 'noText' | 'tooLarge'): string {
+    const errors = copy.reading.pdf.errors;
+    return errors[kind];
+  }
+
+  function decodeActionData(raw: unknown): Record<string, unknown> {
+    if (typeof raw !== 'string') {
+      return raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+    }
+    try {
+      const arr = JSON.parse(raw) as unknown[];
+      const decode = (node: unknown): unknown => {
+        if (
+          typeof node === 'number' &&
+          Number.isInteger(node) &&
+          node > 0 &&
+          node < arr.length
+        ) {
+          return decode(arr[node]);
+        }
+        if (Array.isArray(node)) return node.map((item) => decode(item));
+        if (node && typeof node === 'object') {
+          return Object.fromEntries(
+            Object.entries(node as Record<string, unknown>).map(([key, value]) => [
+              key,
+              decode(value)
+            ])
+          );
+        }
+        return node;
+      };
+      return (decode(arr[0]) ?? {}) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  }
+
+  /**
+   * Ejecuta una acción H-301 existente (`?/addBook` o `?/addChapter`) sin
+   * recargar y devuelve `{success, ...}`. Solo manda los campos del formulario
+   * confirmado; nunca el PDF ni texto no confirmado.
+   */
+  async function postReadingAction(
+    action: 'addBook' | 'addChapter',
+    form: Record<string, string>
+  ): Promise<{ ok: boolean; data: Record<string, unknown> }> {
+    const body = new URLSearchParams(form);
+    const response = await fetch(`${location.pathname}?/${action}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
+        accept: 'application/json',
+        'x-sveltekit-action': 'true'
+      },
+      body: body.toString()
+    });
+    let json: { type?: string; data?: unknown };
+    try {
+      json = (await response.json()) as { type?: string; data?: unknown };
+    } catch {
+      return { ok: false, data: {} };
+    }
+    return {
+      ok: response.ok && json.type === 'success',
+      data: decodeActionData(json.data)
+    };
+  }
+
+  function pdfFieldForError(code: string): string {
+    switch (code) {
+      case 'book_title_required':
+      case 'book_title_too_long':
+        return 'reading-pdf-book-title';
+      case 'book_author_too_long':
+        return 'reading-pdf-book-author';
+      case 'book_not_found':
+      case 'chapter_book_required':
+        return 'reading-pdf-book';
+      case 'chapter_number_invalid':
+      case 'chapter_number_duplicate':
+        return 'reading-pdf-chapter-number';
+      case 'chapter_title_too_long':
+        return 'reading-pdf-chapter-title';
+      case 'passage_too_short':
+      case 'passage_too_long':
+        return pdfFragmentMode ? 'reading-fragment-passage' : 'reading-pdf-passage';
+      default:
+        return 'reading-pdf-error';
+    }
+  }
+
+  function showPdfError(message: string, field = 'reading-pdf-error') {
+    pdfError = message;
+    void focusId(field);
+  }
+
+  async function onPdfFileChange(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    resetPdfState();
+    pdfFileName = file.name;
+    if (validatePdfSize(file.size) === 'too_large') {
+      showPdfError(pdfFileErrorText('tooLarge'));
+      return;
+    }
+    pdfLoading = true;
+    try {
+      // pdf.js se carga solo en el navegador; el archivo se pasa en memoria.
+      const { openPdf } = await import('$lib/client/pdf-reader');
+      const loaded = await openPdf(file);
+      pdfDoc = loaded;
+      pdfLoaded = true;
+      pdfPageCount = loaded.pageCount;
+      pdfChapters = loaded.chapters;
+      pdfNewBookTitle = loaded.title;
+      pdfNewBookAuthor = loaded.author;
+      const match = loaded.title
+        ? bookList.find(
+            (book) => book.title.trim().toLowerCase() === loaded.title.trim().toLowerCase()
+          )
+        : undefined;
+      pdfBookId = match ? match.id : '__new__';
+      pdfFromPage = '1';
+      pdfToPage = String(loaded.pageCount);
+      pdfChapterIndex = '';
+      pdfChapterNumber = '';
+      pdfChapterTitle = '';
+      pdfReview = false;
+      pdfPassage = '';
+      pdfFragmentMode = false;
+      pdfFragmentText = '';
+      void focusId(pdfIsNewBook ? 'reading-pdf-book-title' : 'reading-pdf-chapters');
+    } catch (error) {
+      pdfLoaded = false;
+      const kind = classifyPdfError(error);
+      showPdfError(pdfFileErrorText(kind === 'protected' ? 'protected' : 'invalid'));
+    } finally {
+      pdfLoading = false;
+      if (pdfFileInput) pdfFileInput.value = '';
+    }
+  }
+
+  function onPdfBookChange() {
+    createdPdfBookId = null;
+    if (pdfError) pdfError = null;
+    if (pdfIsNewBook) void focusId('reading-pdf-book-title');
+  }
+
+  function onPdfPageInput() {
+    pdfChapterIndex = '';
+  }
+
+  async function extractPdfRange(from: number, to: number) {
+    if (!pdfDoc) return;
+    if (!Number.isInteger(from) || !Number.isInteger(to) || validatePageRange(from, to, pdfPageCount)) {
+      showPdfError(
+        formatMessage(copy.reading.pdf.errors.invalidRange, { total: pdfPageCount })
+      );
+      return;
+    }
+    pdfError = null;
+    pdfLoading = true;
+    try {
+      const result = await pdfDoc.readPages(from, to);
+      if (!result.text.trim() || result.words === 0) {
+        pdfReview = false;
+        pdfPassage = '';
+        pdfFragmentMode = false;
+        pdfFragmentText = '';
+        showPdfError(pdfFileErrorText('noText'));
+        return;
+      }
+      pdfPassage = result.text;
+      pdfReview = true;
+      pdfChapterNumber = pdfChapterNumber || '';
+      pdfFragmentMode = result.words > READING_MAX_WORDS;
+      if (pdfFragmentMode) {
+        pdfFragmentText = takeWords(result.text);
+        void focusId('reading-fragment-passage');
+      } else {
+        pdfFragmentText = '';
+        void focusId('reading-pdf-passage');
+      }
+    } catch {
+      pdfReview = false;
+      showPdfError(copy.reading.pdf.errors.readFailed);
+    } finally {
+      pdfLoading = false;
+    }
+  }
+
+  async function extractPdfSelected() {
+    await extractPdfRange(Number(pdfFromPage), Number(pdfToPage));
+  }
+
+  async function onPdfChapterChange() {
+    if (pdfChapterIndex === '') return;
+    const index = Number(pdfChapterIndex);
+    const chapter = pdfChapters[index];
+    if (!chapter) return;
+    pdfFromPage = String(chapter.page);
+    pdfToPage = String(chapter.endPage);
+    pdfChapterNumber = String(chapterNumberFromTitle(chapter.title, index + 1));
+    pdfChapterTitle = chapter.title.slice(0, READING_CHAPTER_TITLE_MAX);
+    await extractPdfRange(chapter.page, chapter.endPage);
+  }
+
+  function openPdfFragment() {
+    if (!pdfReview || pdfWordCount <= READING_MAX_WORDS) return;
+    pdfFragmentText = takeWords(pdfPassage);
+    pdfFragmentMode = true;
+    pdfError = null;
+    void focusId('reading-fragment-passage');
+  }
+
+  function usePdfFragment() {
+    if (!pdfCanUseFragment) {
+      pdfError = pdfFragmentLiveError ?? copy.reading.fragment.tooShort;
+      void focusId('reading-fragment-passage');
+      return;
+    }
+    pdfPassage = pdfFragmentText;
+    pdfFragmentMode = false;
+    pdfError = null;
+    void focusId('reading-pdf-passage');
+  }
+
+  function backToPdfFullText() {
+    pdfFragmentMode = false;
+    pdfError = null;
+    void focusId('reading-pdf-passage');
+  }
+
+  async function savePdfChapter() {
+    if (!pdfReview || pdfFragmentMode || pdfPending) return;
+    if (!pdfDoc) return;
+    const selectedBook = pdfBookId === '__new__' ? null : (bookList.find((book) => book.id === pdfBookId) ?? null);
+    if (pdfBookId !== '__new__' && !selectedBook) {
+      showPdfError(errorText('book_not_found'), 'reading-pdf-book');
+      return;
+    }
+    if (!selectedBook) {
+      const bookError = validateBookDraft({
+        title: pdfNewBookTitle,
+        author: pdfNewBookAuthor
+      });
+      if (bookError) {
+        showPdfError(errorText(bookError), pdfFieldForError(bookError));
+        return;
+      }
+    }
+    const draft = validateChapterDraft({
+      bookId: selectedBook?.id ?? '__new__',
+      number: pdfChapterNumber,
+      title: pdfChapterTitle,
+      passage: pdfPassage
+    });
+    if (draft) {
+      const message = errorText(draft.errorCode, {
+        number: pdfChapterNumber,
+        words: draft.words
+      });
+      showPdfError(message, pdfFieldForError(draft.errorCode));
+      return;
+    }
+    pdfError = null;
+    pdfPending = true;
+    try {
+      let bookId = selectedBook?.id ?? createdPdfBookId;
+      if (!bookId) {
+        const bookResult = await postReadingAction('addBook', {
+          title: pdfNewBookTitle,
+          author: pdfNewBookAuthor
+        });
+        if (!bookResult.ok) {
+          const code =
+            typeof bookResult.data.errorCode === 'string' ? bookResult.data.errorCode : 'unknown';
+          showPdfError(errorText(code), pdfFieldForError(code));
+          return;
+        }
+        bookId = typeof bookResult.data.bookId === 'string' ? bookResult.data.bookId : '';
+        if (!bookId) {
+          showPdfError(copy.reading.errors.generic);
+          return;
+        }
+        createdPdfBookId = bookId;
+      }
+      const chapterResult = await postReadingAction('addChapter', {
+        bookId,
+        number: pdfChapterNumber,
+        title: pdfChapterTitle,
+        passage: pdfPassage
+      });
+      if (!chapterResult.ok) {
+        const code =
+          typeof chapterResult.data.errorCode === 'string'
+            ? chapterResult.data.errorCode
+            : 'unknown';
+        const values =
+          chapterResult.data.values && typeof chapterResult.data.values === 'object'
+            ? (chapterResult.data.values as Record<string, unknown>)
+            : {};
+        const words =
+          typeof chapterResult.data.words === 'number' ? chapterResult.data.words : undefined;
+        const numberText =
+          typeof values.number === 'string' || typeof values.number === 'number'
+            ? String(values.number)
+            : pdfChapterNumber;
+        const message = errorText(code, { number: numberText, words });
+        showPdfError(message, pdfFieldForError(code));
+        return;
+      }
+      await invalidateAll();
+      resetPdfState();
+      mode = 'none';
+      notice = copy.reading.chapterAdded;
+      bookError = null;
+      chapterError = null;
+      fragmentServerError = null;
+      invalidField = null;
+      resetBookDraft();
+      resetChapterDraft();
+      await focusId('reading-notice');
+    } catch {
+      showPdfError(copy.reading.errors.generic);
+    } finally {
+      pdfPending = false;
+    }
+  }
+
   const bookSubmit: SubmitFunction = ({ formData, cancel }) => {
     const title = entry(formData, 'title');
     const author = entry(formData, 'author');
@@ -515,6 +986,9 @@
           {copy.reading.addChapter}
         </Button>
       {/if}
+      <Button id="reading-upload-pdf" type="button" variant="secondary" onclick={openPdfForm}>
+        {copy.reading.pdf.button}
+      </Button>
     </div>
   {:else if mode === 'book'}
     <form
@@ -743,6 +1217,324 @@
         </div>
       {/if}
     </form>
+  {:else if mode === 'pdf'}
+    <section class="reading__pdf" id="reading-pdf" aria-labelledby="reading-pdf-title">
+      <h3 class="reading__form-title" id="reading-pdf-title">{copy.reading.pdf.button}</h3>
+      <p class="reading__hint" id="reading-pdf-privacy">{copy.reading.pdf.privacy}</p>
+      <div class="reading__field">
+        <label class="reading__label" for="reading-pdf-file">{copy.reading.pdf.fileLabel}</label>
+        <p class="reading__hint" id="reading-pdf-file-hint">{copy.reading.pdf.fileHint}</p>
+        <input
+          class="reading__file"
+          id="reading-pdf-file"
+          type="file"
+          accept="application/pdf,.pdf"
+          bind:this={pdfFileInput}
+          onchange={onPdfFileChange}
+          disabled={pdfLoading || pdfPending}
+          aria-describedby="reading-pdf-privacy reading-pdf-file-hint"
+        />
+        {#if pdfFileName}
+          <p class="reading__count" id="reading-pdf-file-name">
+            {formatMessage(copy.reading.pdf.selectedFile, { name: pdfFileName })}
+          </p>
+        {/if}
+        {#if pdfLoading}
+          <p class="reading__status" id="reading-pdf-loading" role="status">
+            {copy.reading.pdf.loading}
+          </p>
+        {/if}
+      </div>
+
+      {#if pdfError}
+        <div class="reading__error" id="reading-pdf-error" role="alert" tabindex="-1">
+          <Alert tone="error">{pdfError}</Alert>
+        </div>
+      {/if}
+
+      {#if pdfLoaded}
+        <div class="reading__pdf-section" id="reading-pdf-book-section">
+          <div class="reading__field">
+            <label class="reading__label" for="reading-pdf-book">{copy.reading.pdf.book}</label>
+            <select
+              class="reading__select"
+              id="reading-pdf-book"
+              bind:value={pdfBookId}
+              onchange={onPdfBookChange}
+              disabled={pdfPending || pdfLoading}
+            >
+              {#each bookList as book (book.id)}
+                <option value={book.id}>{book.title}</option>
+              {/each}
+              <option value="__new__">{copy.reading.pdf.newBook}</option>
+            </select>
+          </div>
+          {#if pdfIsNewBook}
+            <TextField
+              id="reading-pdf-book-title"
+              name="pdfBookTitle"
+              label={copy.reading.bookTitle}
+              bind:value={pdfNewBookTitle}
+              autocomplete="off"
+              required
+              disabled={pdfPending}
+              oninput={() => {
+                if (pdfError) pdfError = null;
+              }}
+            />
+            <TextField
+              id="reading-pdf-book-author"
+              name="pdfBookAuthor"
+              label={copy.reading.author}
+              bind:value={pdfNewBookAuthor}
+              autocomplete="off"
+              disabled={pdfPending}
+              oninput={() => {
+                if (pdfError) pdfError = null;
+              }}
+            />
+          {/if}
+        </div>
+
+        <div class="reading__pdf-section" id="reading-pdf-choose">
+          <h4 class="reading__fragment-title">{copy.reading.pdf.chooseWhat}</h4>
+          {#if pdfChapters.length > 0}
+            <div class="reading__field">
+              <label class="reading__label" for="reading-pdf-chapters">
+                {copy.reading.pdf.chapters}
+              </label>
+              <select
+                class="reading__select"
+                id="reading-pdf-chapters"
+                bind:value={pdfChapterIndex}
+                onchange={onPdfChapterChange}
+                disabled={pdfLoading || pdfPending}
+              >
+                <option value="">{copy.reading.pdf.chooseChapter}</option>
+                {#each pdfChapters as chapter, index (chapter.page + ':' + chapter.title)}
+                  <option value={String(index)}>{chapter.title}</option>
+                {/each}
+              </select>
+            </div>
+          {:else}
+            <p class="reading__hint" id="reading-pdf-no-chapters">{copy.reading.pdf.noChapters}</p>
+          {/if}
+          <p class="reading__hint" id="reading-pdf-pages-hint">
+            {formatMessage(copy.reading.pdf.pagesHint, { total: pdfPageCount })}
+          </p>
+          <div class="reading__pdf-pages">
+            <TextField
+              id="reading-pdf-from-page"
+              name="pdfFromPage"
+              type="number"
+              min="1"
+              max={String(pdfPageCount)}
+              step="1"
+              inputmode="numeric"
+              label={copy.reading.pdf.fromPage}
+              bind:value={pdfFromPage}
+              autocomplete="off"
+              disabled={pdfLoading || pdfPending}
+              oninput={onPdfPageInput}
+            />
+            <TextField
+              id="reading-pdf-to-page"
+              name="pdfToPage"
+              type="number"
+              min="1"
+              max={String(pdfPageCount)}
+              step="1"
+              inputmode="numeric"
+              label={copy.reading.pdf.toPage}
+              bind:value={pdfToPage}
+              autocomplete="off"
+              disabled={pdfLoading || pdfPending}
+              oninput={onPdfPageInput}
+            />
+          </div>
+          <div class="reading__actions">
+            <Button
+              id="reading-pdf-extract"
+              type="button"
+              variant="secondary"
+              loading={pdfLoading}
+              disabled={pdfLoading || pdfPending}
+              onclick={() => {
+                void extractPdfSelected();
+              }}
+            >
+              {copy.reading.pdf.extract}
+            </Button>
+          </div>
+        </div>
+
+        {#if pdfFragmentMode}
+          <div class="reading__fragment" id="reading-fragment-step">
+            <h4 class="reading__fragment-title" id="reading-fragment-title">
+              {copy.reading.fragment.title}
+            </h4>
+            <p class="reading__fragment-intro" id="reading-fragment-intro">
+              {formatMessage(copy.reading.fragment.intro, { count: pdfWordCount })}
+            </p>
+            {#if pdfFragmentLiveError}
+              <div class="reading__error" id="reading-fragment-error" role="alert" tabindex="-1">
+                <Alert tone="error">{pdfFragmentLiveError}</Alert>
+              </div>
+            {/if}
+            <div class="reading__field">
+              <label class="reading__label" for="reading-fragment-passage">
+                {copy.reading.fragment.label}
+              </label>
+              <p class="reading__hint" id="reading-fragment-hint">
+                {copy.reading.fragment.hint}
+              </p>
+              <textarea
+                class="reading__textarea"
+                id="reading-fragment-passage"
+                name="pdfFragment"
+                rows="10"
+                bind:value={pdfFragmentText}
+                aria-invalid={pdfFragmentStatus !== 'ok' ? 'true' : undefined}
+                aria-describedby="reading-fragment-hint reading-fragment-count{ pdfFragmentLiveError
+                  ? ' reading-fragment-error'
+                  : ''}"
+                disabled={pdfPending}
+              ></textarea>
+              <p class="reading__count" id="reading-fragment-count" aria-live="polite">
+                {pdfFragmentWordCountLabel}
+              </p>
+            </div>
+            <div class="reading__actions">
+              <Button
+                id="reading-fragment-use"
+                type="button"
+                loading={pdfPending}
+                disabled={!pdfCanUseFragment}
+                onclick={usePdfFragment}
+              >
+                {copy.reading.fragment.use}
+              </Button>
+              <Button
+                id="reading-fragment-back"
+                type="button"
+                variant="ghost"
+                disabled={pdfPending}
+                onclick={backToPdfFullText}
+              >
+                {copy.reading.fragment.back}
+              </Button>
+            </div>
+          </div>
+        {:else if pdfReview}
+          <div class="reading__pdf-section" id="reading-pdf-review">
+            <h4 class="reading__fragment-title">{copy.reading.pdf.reviewTitle}</h4>
+            {#if pdfPassageError}
+              <div
+                class="reading__error"
+                id="reading-pdf-passage-error"
+                role="alert"
+                tabindex="-1"
+              >
+                <Alert tone="error">{pdfPassageError}</Alert>
+              </div>
+            {/if}
+            <div class="reading__field">
+              <label class="reading__label" for="reading-pdf-passage">
+                {copy.reading.pdf.passageLabel}
+              </label>
+              <p class="reading__hint" id="reading-pdf-passage-hint">
+                {copy.reading.pdf.passageHint}
+              </p>
+              <textarea
+                class="reading__textarea"
+                id="reading-pdf-passage"
+                name="pdfPassage"
+                rows="10"
+                bind:value={pdfPassage}
+                aria-invalid={pdfPassageStatus !== 'ok' ? 'true' : undefined}
+                aria-describedby="reading-pdf-passage-hint reading-pdf-word-count{ pdfPassageError
+                  ? ' reading-pdf-passage-error'
+                  : ''}"
+                disabled={pdfPending}
+                oninput={() => {
+                  if (pdfError) pdfError = null;
+                }}
+              ></textarea>
+              <p class="reading__count" id="reading-pdf-word-count" aria-live="polite">
+                {pdfWordCountLabel}
+              </p>
+            </div>
+            <div class="reading__fields">
+              <TextField
+                id="reading-pdf-chapter-number"
+                name="pdfChapterNumber"
+                type="number"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                label={copy.reading.chapterNumber}
+                bind:value={pdfChapterNumber}
+                autocomplete="off"
+                required
+                disabled={pdfPending}
+                oninput={() => {
+                  if (pdfError) pdfError = null;
+                }}
+              />
+              <TextField
+                id="reading-pdf-chapter-title"
+                name="pdfChapterTitle"
+                label={copy.reading.chapterTitle}
+                bind:value={pdfChapterTitle}
+                autocomplete="off"
+                disabled={pdfPending}
+                oninput={() => {
+                  if (pdfError) pdfError = null;
+                }}
+              />
+            </div>
+            {#if pdfPassageStatus === 'too_long'}
+              <div class="reading__actions">
+                <Button
+                  id="reading-pdf-choose-fragment"
+                  type="button"
+                  variant="secondary"
+                  disabled={pdfPending}
+                  onclick={openPdfFragment}
+                >
+                  {copy.reading.pdf.chooseFragment}
+                </Button>
+              </div>
+            {/if}
+          </div>
+        {/if}
+      {/if}
+
+      <div class="reading__actions">
+        {#if pdfLoaded && pdfReview && !pdfFragmentMode}
+          <Button
+            id="reading-pdf-save"
+            type="button"
+            loading={pdfPending}
+            disabled={!canSavePdf}
+            onclick={() => {
+              void savePdfChapter();
+            }}
+          >
+            {copy.reading.chapterSubmit}
+          </Button>
+        {/if}
+        <Button
+          id="reading-pdf-cancel"
+          type="button"
+          variant="ghost"
+          disabled={pdfPending || pdfLoading}
+          onclick={cancelPdfForm}
+        >
+          {copy.reading.cancel}
+        </Button>
+      </div>
+    </section>
   {/if}
 </section>
 
@@ -1019,5 +1811,43 @@
     color: var(--color-text);
     font-size: var(--text-sm);
     line-height: var(--leading-snug);
+  }
+
+  .reading__pdf {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .reading__pdf-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .reading__pdf-pages {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: var(--space-3);
+  }
+
+  .reading__file {
+    inline-size: 100%;
+    min-block-size: var(--target-min);
+    padding-block: var(--space-2);
+    padding-inline: var(--space-2);
+    border: var(--border-width) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+  }
+
+  .reading__status {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
 </style>
