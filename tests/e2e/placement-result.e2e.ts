@@ -143,7 +143,7 @@ test.describe('H-108 · PlacementResult provisional y Today', () => {
     await cleanupE2eAccounts();
   });
 
-  test('resultado: rangos + Provisional, plan provisional con guardas, sin pass/fail; /app; Today con Done + reflexión; responsive y axe', async ({
+  test('resultado: rangos + Provisional, plan provisional con guardas, sin pass/fail; /app; Today con Done + reflexión; responsive y axe', { tag: '@critical' }, async ({
     page,
   }) => {
     test.setTimeout(360_000);

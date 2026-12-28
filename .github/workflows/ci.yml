@@ -1,12 +1,40 @@
-# C1 Advanced — CI (H-003, arquitectura §10.3).
+# C1 Advanced — CI (H-003, arquitectura §10.3; estrategia H-238, §10.4).
 #
-# Se ejecuta en cada pull request y también como workflow reutilizable desde
-# deploy.yml (un push a main solo despliega si antes pasa todo esto).
-#   static : pnpm check (tipos + lint + test de arquitectura) y content:validate si existe
+# Se ejecuta en cada pull request (salvo PR solo de docs), y como workflow
+# reutilizable desde deploy.yml o a mano (`workflow_dispatch`), que siempre
+# corren la suite completa.
+#
+# Estrategia equilibrada (H-238, docs/arquitectura.md §10.4 y docs/runbooks/ci.md):
+#   - PR solo docs/ o *.md (salvo content/prompts/**): ningún job.
+#   - PR solo content/ (salvo content/prompts/**): content:validate + pnpm test.
+#   - PR de código: pnpm check + pnpm test + e2e @critical + e2e de la historia
+#     (specs *.e2e.ts tocados; si toca helpers, los specs que los importan).
+#   - Suite completa: workflow_dispatch, workflow_call (deploy) y PR que toque
+#     migraciones, auth/identidad/sign-in/session, componentes compartidos,
+#     shell/layout, dependencias o configuración de pruebas/CI.
+#   - content/prompts/** cuenta como código (son .md, pero no docs-only ni
+#     content-only).
+#
+# El plan lo calcula `scripts/ci-plan.mjs` (probado en
+# `tests/unit/ci/ci-plan.test.ts`); el job `plan` publica sus outputs y los
+# demás jobs se activan con `if:`.
+#
+# Sobre el filtro de paths: GitHub no admite negación (`!`) en `paths-ignore`;
+# por eso se usa `paths` con `!`, que es la forma documentada de incluir y
+# excluir a la vez. Equivale a ignorar `docs/**` y `*.md` salvo
+# `content/prompts/**` (que son prompts versionados y cuentan como código):
+# un PR solo de docs/*.md no arranca ningún job. `workflow_call` y
+# `workflow_dispatch` no tienen filtro de paths y siempre ejecutan la suite.
+#
+# Jobs:
+#   plan   : clasifica el PR y publica mode/run_*/e2e_mode/e2e_story_specs
+#   static : pnpm check (tipos + lint + arquitectura) y content:validate si toca
+#            content/ o en suite completa
 #   test   : migraciones + pnpm test contra PostgreSQL 17, en una base AISLADA c1_test
-#            (los tests de integración truncan identity.* y public.audit_log)
-#   e2e    : Playwright contra la app (tests/e2e/*.e2e.ts) con su propio PostgreSQL
-#            (base c1) y Mailpit; los specs crean y borran sus propios datos e2e-*
+#            (los tests de integración truncan identity.* y public.audit_log);
+#            en PR solo content/ ejecuta aquí content:validate (sin job static)
+#   e2e    : Playwright contra la app con su propio PostgreSQL (base c1) y
+#            Mailpit; @critical + specs de la historia, o suite completa.
 # Los jobs test y e2e usan contenedores PostgreSQL distintos: no comparten BD.
 #
 # No usa secretos reales: los valores de entorno son de prueba y solo viven en CI.
@@ -14,6 +42,12 @@ name: CI
 
 on:
   pull_request:
+    paths:
+      - '**' # todo
+      - '!docs/**' # fuera docs/
+      - '!*.md' # fuera markdown en la raíz
+      - '!**/*.md' # fuera markdown en cualquier nivel
+      - 'content/prompts/**' # ...salvo los prompts: cuentan como código
   workflow_call:
   workflow_dispatch:
 
@@ -28,8 +62,47 @@ env:
   NODE_VERSION: '24'
 
 jobs:
+  plan:
+    name: Plan de pruebas (H-238)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      full_suite: ${{ steps.plan.outputs.full_suite }}
+      run_check: ${{ steps.plan.outputs.run_check }}
+      run_content: ${{ steps.plan.outputs.run_content }}
+      run_test: ${{ steps.plan.outputs.run_test }}
+      run_e2e: ${{ steps.plan.outputs.run_e2e }}
+      e2e_mode: ${{ steps.plan.outputs.e2e_mode }}
+      e2e_critical: ${{ steps.plan.outputs.e2e_critical }}
+      e2e_story_specs: ${{ steps.plan.outputs.e2e_story_specs }}
+      changed_count: ${{ steps.plan.outputs.changed_count }}
+      reasons: ${{ steps.plan.outputs.reasons }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # El diff del PR se calcula contra la base; hace falta la historia.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Calcular plan de pruebas
+        id: plan
+        run: |
+          set -eu
+          node scripts/ci-plan.mjs \
+            --event "${{ github.event_name }}" \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head HEAD \
+            --github-output "$GITHUB_OUTPUT" \
+            --github-summary "$GITHUB_STEP_SUMMARY"
+
   static:
     name: Check (tipos, lint, arquitectura)
+    needs: plan
+    if: needs.plan.outputs.run_check == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -50,16 +123,14 @@ jobs:
       - name: pnpm check (svelte-check + eslint + test de arquitectura)
         run: pnpm check
 
-      - name: content:validate (si la rama incluye el script)
-        run: |
-          if node -e "const s=require('./package.json').scripts||{}; process.exit(s['content:validate']?0:1)"; then
-            pnpm content:validate
-          else
-            echo "::notice::El script content:validate no existe en esta rama; se omite."
-          fi
+      - name: content:validate
+        if: needs.plan.outputs.run_content == 'true'
+        run: pnpm content:validate
 
   test:
     name: Tests (unidad + integración con PostgreSQL)
+    needs: plan
+    if: needs.plan.outputs.run_test == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -79,15 +150,13 @@ jobs:
           --health-retries 10
     env:
       # Base aislada de integración (nunca la comparte con la app de e2e). El job
-      # aplica aquí TODAS las migraciones (0000–0008; incluye 0004_assessment,
-      # 0005_planning, 0006_learner_attempts, 0007_planning_sessions y
-      # 0008_content_encounters) e importa PHaVE; TEST_DATABASE_URL apunta a la
-      # misma base. El import previo sigue siendo necesario aunque los tests de
-      # content dejen PHaVE+release al terminar (así los primeros tests ya tienen
-      # baseline). NO importa encounters (C-08): `r1/h207-encounters-cli` importa
-      # PHaVE+encounters en su beforeAll y deja 0 fichas al terminar, y los tests
-      # de content no dependen de C-08; el job `e2e` sí los importa antes de
-      # Playwright (first-encounter.e2e los necesita).
+      # aplica aquí TODAS las migraciones e importa PHaVE; TEST_DATABASE_URL
+      # apunta a la misma base. El import previo sigue siendo necesario aunque
+      # los tests de content dejen PHaVE+release al terminar (así los primeros
+      # tests ya tienen baseline). NO importa encounters (C-08):
+      # `r1/h207-encounters-cli` importa PHaVE+encounters en su beforeAll y deja
+      # 0 fichas al terminar, y los tests de content no dependen de C-08; el job
+      # `e2e` sí los importa antes de Playwright (first-encounter.e2e los necesita).
       DATABASE_URL: postgres://c1:c1@localhost:5432/c1_test
       TEST_DATABASE_URL: postgres://c1:c1@localhost:5432/c1_test
       AUTH_SECRET: ci-not-a-secret-0123456789abcdef0123456789abcdef
@@ -116,7 +185,13 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Aplicar migraciones a c1_test (0000–0008)
+      # En PR solo content/ no se ejecuta el job static; aquí se valida el banco.
+      # En PR de código/full lo hace static (si toca content/) y este paso se salta.
+      - name: content:validate (PR solo content)
+        if: needs.plan.outputs.run_content == 'true' && needs.plan.outputs.run_check != 'true'
+        run: pnpm content:validate
+
+      - name: Aplicar migraciones a c1_test
         run: pnpm db:migrate
 
       - name: Importar PHaVE (H-101/H-106)
@@ -127,6 +202,8 @@ jobs:
 
   e2e:
     name: E2E (Playwright + PostgreSQL + Mailpit)
+    needs: plan
+    if: needs.plan.outputs.run_e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -193,7 +270,7 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Aplicar migraciones a c1 (0000–0008)
+      - name: Aplicar migraciones a c1
         run: pnpm db:migrate
 
       - name: Importar PHaVE (H-106)
@@ -212,7 +289,31 @@ jobs:
       - name: Instalar Chromium de Playwright
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Ejecutar e2e (Playwright)
+      # PR de código: primero los @critical (inicio de sesión, evaluación
+      # inicial, primer encuentro y sesión de práctica) de toda la suite.
+      - name: Ejecutar e2e @critical (PR de código)
+        if: needs.plan.outputs.e2e_mode == 'partial'
+        run: pnpm exec playwright test --grep "@critical"
+
+      # Después, los no-críticos de los specs de la historia. Los @critical de
+      # esos mismos specs ya corrieron arriba (--grep-invert evita repetirlos);
+      # --pass-with-no-tests cubre specs cuyos tests son todos @critical.
+      - name: Ejecutar e2e de la historia (specs tocados o afectados por helpers)
+        if: needs.plan.outputs.e2e_mode == 'partial' && needs.plan.outputs.e2e_story_specs != ''
+        env:
+          E2E_STORY_SPECS: ${{ needs.plan.outputs.e2e_story_specs }}
+        run: |
+          set -eu
+          echo "e2e de la historia: $E2E_STORY_SPECS"
+          # La lista viene separada por espacios del plan (rutas sin espacios).
+          read -r -a story_specs <<< "$E2E_STORY_SPECS"
+          pnpm exec playwright test --grep-invert "@critical" --pass-with-no-tests "${story_specs[@]}"
+
+      # Suite completa: workflow_dispatch, workflow_call (deploy) o PR de riesgo
+      # (migraciones, auth/identidad/sign-in/session, componentes compartidos,
+      # shell/layout, dependencias o configuración de pruebas/CI).
+      - name: Ejecutar suite e2e completa (dispatch, deploy o PR de riesgo)
+        if: needs.plan.outputs.e2e_mode == 'full'
         run: pnpm test:e2e
 
       - name: Guardar artefactos de Playwright si falla

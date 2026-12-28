@@ -51,6 +51,42 @@ worker-first con HTTP falso, ficha generada/mínima, Now You → `noticed`,
 contexto/familia, `reported` y pending de RN-01), y el **plan de escritura H-502** (`h502-writing-plan.e2e.ts`: `/app/writing/plan`, plantilla del género, 6 marcos C-07 del repertorio para elegir 2–3, 1 C1 por registro/RN-25, `drafts.plan` y saltar con racha de 3 para la revisión semanal), y la **evaluación Writing asíncrona, autoevaluación y feedback H-411** (`h411-writing.e2e.ts`: `/app/writing` PW-1 150–180, job `writing-evaluation` con 2/3 corridas, `pending`/retry, `partial`/sin evidencia, autoevaluación 0–5 que oculta el feedback hasta responder, `Why this band?`, citas con offsets, Low confidence/σ y privacidad), el **bloque 2 de la evaluación inicial H-401** (`h401-placement2.e2e.ts`: Stage 2 C-02 partes 1–5 sin Reading 7, Listening LX1/LX3 con **máximo 2 reproducciones** y review read-only con transcripción/velocidad, hub `PlacementStart` y `Continue to Block 3`; sin H-402–404 ni score), el **bloque 3 Writing H-402** (`h402-placement-writing.e2e.ts`: `/app/placement/writing` en la misma ruta, PW-1 150–180, timer de servidor 25 min sin autoenvío, motor H-411 sin autoevaluación, bandas/Low confidence, estructuras C1 usadas/evitadas; sin H-403/H-404), y la **voz H-412** (`h412-voice.e2e.ts`: adaptadores/gateway de voz, prosodia en-US vs en-GB, fallback/cortacircuitos, `speech.assess`/`speech.retention`, acento en Account `#account-voice`, tope de voz y `/admin` `#admin-voice-usage`; H-412 **no** tiene UI de Speaking/grabación/shadowing), y el **bloque 3 Speaking grabado H-403 (#216)** (`h403-placement-speaking.e2e.ts`: consentimiento de voz, 3 clips PS-2/PS-4, envío multipart servidor, H-412 + worker `speaking-evaluations`, bandas S.GR/S.LR/S.DM/S.PRON con `Low confidence`, no-mic 5a σ=25 y `Block 3 saved.`/CTA a H-404), y la **referencia externa H-410 bis (#235)** (`h410bis-external-task.e2e.ts`: `pnpm calibrate --external-dir` con `manifest.json` de consigna/género reales, HTTP falso, skip de muestras sin consigna, fail-fast y `report.json`/external actual intactos), y el **reproductor de Listening review H-401 bis (#237)** (`h401bis-review-player.e2e.ts`: Play↔Pause, Start again, barra con tiempo actual/total y teclado, velocidad persistente, un extracto pausa al otro, `ended`→Play 0, recarga y bloque intacto; componente reutilizable `ReviewPlayer`). , y la **producción creativa semanal H-503** (`h503-creative-weekly.e2e.ts`: `/app/writing/creative`, consigna semanal `creative-task-v1` sin pasaje/9-gramas, 3–5 chunks `plan`/`due`, autosave/recarga, envío H-411 `WEEKLY` con `taskText` custom, `chunk-use-v1` Good/Easy/Hard/Again + SRS/ReviewLog, CTA H-504, estados/roles y axe).. Los specs se llaman `*.e2e.ts` para que Vitest
 (`tests/**/*.test.ts`) no los recoja.
 
+## Pruebas `@critical` (H-238)
+
+La estrategia de `docs/arquitectura.md` §10.4 y `docs/runbooks/ci.md` hace que
+un PR de código ejecute en CI **solo** los `@critical` de toda la suite más los
+specs de la historia (specs tocados y specs que importan helpers tocados). Los
+`@critical` son los flujos nucleares, no los casos límite:
+
+| Área | Spec | Tests con `{ tag: '@critical' }` |
+|---|---|---|
+| Inicio de sesión | `signin.e2e.ts` | enlace mágico con invitación; código de 6 dígitos (erróneo → correcto) |
+| Evaluación inicial | `placement.e2e.ts` | H-104/H-105 perfil accesible con teclado; H-106 vocabulario y PHaVE |
+| Evaluación inicial | `stage1.e2e.ts` | H-107 etapa 1: 8/12 → etapa 2 difícil (ruta principal) |
+| Evaluación inicial | `placement-result.e2e.ts` | H-108 resultado + plan provisional + Today |
+| Primer encuentro | `first-encounter.e2e.ts` | H-207 FirstEncounter |
+| Sesión de práctica | `session.e2e.ts` | H-203/H-204 Today → práctica → cierre |
+
+Total: **8 tests en 6 specs**. Se etiqueta con la opción de Playwright en el
+segundo argumento de `test(...)`:
+
+```ts
+test('…', { tag: '@critical' }, async ({ page }) => { … });
+```
+
+```bash
+pnpm exec playwright test --grep "@critical"        # ejecutar solo críticos
+pnpm exec playwright test --list --grep "@critical" # listarlos (sin servidor)
+```
+
+Los specs de la historia se ejecutan completos en el job `e2e` (los no
+críticos con `--grep-invert "@critical"` para no repetir los ya ejecutados); si
+el PR toca un helper de `tests/e2e/helpers/`, el plan incluye los specs que lo
+importan (transitivamente) o, si no tiene importadores, toda la suite e2e. Los
+`@critical` se mantienen pocos y estables: al añadir uno nuevo, que sea un flujo
+nuclear (login, evaluación inicial, primer encuentro o práctica), no un caso
+límite ni una pantalla de administración.
+
 ## Qué cubre
 
 | Spec | Escenario |

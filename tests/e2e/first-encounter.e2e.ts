@@ -98,7 +98,7 @@ test.describe('H-207 · FirstEncounter', () => {
     await cleanupE2eAccounts();
   });
 
-  test('ficha con metáfora, 2 fallos→copia, frase propia, report+audit y RN-01 (4/día) con sustituto; cierre sin movedUp; H-108 intacto', async ({
+  test('ficha con metáfora, 2 fallos→copia, frase propia, report+audit y RN-01 (4/día) con sustituto; cierre sin movedUp; H-108 intacto', { tag: '@critical' }, async ({
     page,
   }) => {
     test.setTimeout(300_000);
