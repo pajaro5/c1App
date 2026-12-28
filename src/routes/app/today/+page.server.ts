@@ -30,6 +30,7 @@ import {
 	type TodayView
 } from '$lib/server/planning';
 import { getNotifications, NotificationsRuleError } from '$lib/server/notifications';
+import { getTodayWritingView } from '$lib/server/writing-today';
 
 function denyPage(decision: DenialDecision): never {
 	throw error(
@@ -78,6 +79,14 @@ export const load: PageServerLoad = async (event) => {
 	} catch {
 		reminderNotice = null;
 	}
+	// H-317: siguiente paso de Writing (planificar/escribir/ver feedback/mejorar).
+	// Si la vista de Writing falla, Today sigue funcionando sin la tarjeta.
+	let writing: Awaited<ReturnType<typeof getTodayWritingView>> = null;
+	try {
+		writing = await getTodayWritingView(actor);
+	} catch {
+		// La tarjeta es aditiva: si Writing falla, Today sigue disponible.
+	}
 	// H-204: `session`/`blocksPending` vienen de planning (getTodayView) y se
 	// exponen explícitamente; el resto de campos de H-108 queda intacto.
 	return {
@@ -85,6 +94,7 @@ export const load: PageServerLoad = async (event) => {
 		blocksPending: view.blocksPending,
 		session: view.session,
 		reminderNotice,
+		writing,
 		saved: event.url.searchParams.get('saved') === '1'
 	};
 };

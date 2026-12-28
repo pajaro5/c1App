@@ -249,9 +249,62 @@ export function fakeWritingWorkerEnv(extra: Record<string, string> = {}): Record
   };
 }
 
+async function pgbossAvailable(client: pg.Client): Promise<boolean> {
+  const { rows } = await client.query<{ table: string | null }>(
+    "select to_regclass('pgboss.job')::text as table",
+  );
+  return Boolean(rows[0]?.table);
+}
+
+async function purgeWritingJobsForLearner(client: pg.Client, userId: string): Promise<number> {
+  if (!(await pgbossAvailable(client))) return 0;
+  const { rowCount } = await client.query(
+    `delete from pgboss.job
+      where name = 'writing-evaluation'
+        and data->>'evaluationId' in (
+          select id::text from assessment.evaluations where learner_id = $1
+        )`,
+    [userId],
+  );
+  return rowCount ?? 0;
+}
+
+/**
+ * H-317: borra los trabajos `writing-evaluation` del learner e2e (incluidos
+ * los que siguen en cola si el worker no llegó a correrlos). Devuelve cuántos
+ * borró; no falla si `pgboss` no existe (p. ej. c1_test).
+ */
+export async function purgeWritingJobsForEmail(email: string): Promise<number> {
+  return await withClient(async (client) => {
+    const { rows } = await client.query<{ id: string }>(
+      'select id from identity.users where lower(email) = lower($1)',
+      [email],
+    );
+    const userId = rows[0]?.id;
+    if (!userId) return 0;
+    return await purgeWritingJobsForLearner(client, userId);
+  });
+}
+
+/** H-317: trabajos de una evaluación concreta que quedan en `pgboss.job` (cualquier estado). */
+export async function countWritingJobsForEvaluationIds(ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  return await withClient(async (client) => {
+    if (!(await pgbossAvailable(client))) return 0;
+    const { rows } = await client.query<{ n: number }>(
+      `select count(*)::int as n from pgboss.job
+        where name = 'writing-evaluation' and data->>'evaluationId' = any($1::text[])`,
+      [ids],
+    );
+    return rows[0]?.n ?? 0;
+  });
+}
+
 /**
  * Limpia evaluations + attempts `writing` + ledger del learner e2e (antes de
  * `cleanupE2eAccounts`; el ledger es por learner). No toca otros módulos.
+ * H-317: también purga sus trabajos de `pgboss.job` antes de borrar las
+ * evaluaciones, para no dejar nada en la cola de la base de Pablo.
  */
 export async function cleanupWritingArtifactsForEmail(email: string): Promise<void> {
   await withClient(async (client) => {
@@ -261,6 +314,7 @@ export async function cleanupWritingArtifactsForEmail(email: string): Promise<vo
     );
     const userId = rows[0]?.id;
     if (!userId) return;
+    await purgeWritingJobsForLearner(client, userId);
     await client.query('delete from assessment.evaluations where learner_id = $1', [userId]);
     await client.query(
       "delete from learner.attempts where learner_id = $1 and activity_type = 'writing'",
