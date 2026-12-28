@@ -140,6 +140,12 @@ function makeLearnerGateway(): PlanningLearnerGateway {
 		async listFirstEncounterItemIds() {
 			return [];
 		},
+		async listQuickRoundItemIds() {
+			return [];
+		},
+		async recordQuickRound(learnerId, input) {
+			return learner.recordQuickRoundAttempt(learnerId, input);
+		},
 		async listChapterFinishes(learnerId) {
 			return learner.listChapterFinishes(learnerId);
 		},

@@ -270,6 +270,20 @@ export interface PracticeMovedUpView {
 	to: PlanningMasteryState;
 }
 
+/** H-311 · ítem nuevo del día para la ronda rápida del cierre (pista + hueco). */
+export interface PracticeQuickRoundItemView {
+	learnerItemId: string;
+	senseId: string;
+	form: string;
+	/** Pista: definición corta en inglés. */
+	hint: string;
+	/** Frase con `[[gap]]`. */
+	sentence: string;
+	gap: 'full' | 'verb_only';
+	/** Lemas aceptados (comparación en cliente, como H-207); nunca se pintan antes. */
+	acceptedLemmas: string[];
+}
+
 export interface PracticeCloseView {
 	minutes: number;
 	movedUp: PracticeMovedUpView[];
@@ -278,6 +292,8 @@ export interface PracticeCloseView {
 	tomorrow: null;
 	capReached: boolean;
 	pendingEvaluation: number;
+	/** H-311: ronda rápida de los ítems nuevos del día (vacía si no hay o ya se hizo). */
+	quickRound: PracticeQuickRoundItemView[];
 }
 
 /** Ficha de primer encuentro que consume la UI (H-207; sin claves de C-05). */
@@ -307,6 +323,11 @@ export interface FirstEncounterView {
 	pendingFor: string | null;
 	cardId: string | null;
 	form: string;
+	/** H-310: número de acepción PHaVE (1–M) y total M del verbo; null en captura. */
+	sense: number | null;
+	senseCount: number | null;
+	/** H-310: otra acepción reconocida del mismo verbo, para «New meaning of a verb you know». */
+	previousSense: { sense: number; definition: string } | null;
 	ipa: string | null;
 	definition: string;
 	definitionList: string | null;
@@ -371,6 +392,13 @@ export interface DailyQueueView extends DailyQueue {
 export interface ClosePracticeResult {
 	chunkChoices: Array<{ id: string; label: string }>;
 	chosenChunkId: string | null;
+}
+
+/** H-311: resultado de responder un ítem de la ronda rápida. */
+export interface QuickRoundResult {
+	correct: boolean;
+	expected: string;
+	duplicate: boolean;
 }
 
 export interface CompleteGuidedTaskInput {
@@ -458,6 +486,15 @@ export interface PlanningService {
 		input: { chunkId?: string | null },
 		options?: { now?: Date }
 	): Promise<ClosePracticeResult>;
+	/**
+	 * H-311: `?/quick-round` → guarda un Attempt de recuerdo del ítem nuevo del
+	 * día SIN ReviewLog ni cambio de FSRS; devuelve si acertó y la respuesta.
+	 */
+	submitQuickRound(
+		actor: Actor,
+		input: { attemptId: string; learnerItemId: string; answer: string },
+		options?: { now?: Date }
+	): Promise<QuickRoundResult>;
 	/**
 	 * H-207: `?/report` → marca la ficha C-08 `reported` (content, idempotente)
 	 * y audita `content.encounter_reported` sin PII en el primer reporte. No
@@ -687,6 +724,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			rank: sense.rank,
 			sense: sense.sense,
 			band: sense.band,
+			definition: sense.definition ?? null,
 			encounterStatus: sense.encounterStatus ?? null,
 			cardId: sense.cardId ?? null,
 			learnability: sense.learnability ?? null
@@ -704,6 +742,49 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 	}
 
 	const FIRST_ENCOUNTER_EXAM_LABELS = ['Use of English · Part 1', 'Use of English · Part 3'];
+	const FIRST_ENCOUNTER_KNOWN_STATES: readonly PlanningMasteryState[] = [
+		'recognized',
+		'produced_cued',
+		'produced_free',
+		'transferred'
+	];
+
+	/**
+	 * H-311 · ronda rápida: ítems con primer encuentro hoy que aún no tienen
+	 * Attempt `quick_round` hoy. Pista = definición; hueco = frase `nowYou` del
+	 * primer encuentro (mismo hueco y lemas aceptados que H-207).
+	 */
+	async function quickRoundFor(
+		learnerId: string,
+		localDay: string,
+		timezone: string,
+		doneIds: string[],
+		catalog: QueueCatalogSense[]
+	): Promise<PracticeQuickRoundItemView[]> {
+		if (doneIds.length === 0) return [];
+		const range = localDayRange(localDay, timezone);
+		const already = new Set(await learner.listQuickRoundItemIds(learnerId, range));
+		const pendingIds = doneIds.filter((id) => !already.has(id));
+		if (pendingIds.length === 0) return [];
+		const items = await learner.listLearnerItems(learnerId);
+		const out: PracticeQuickRoundItemView[] = [];
+		for (const id of pendingIds) {
+			const item = items.find((candidate) => candidate.id === id);
+			if (!item || !item.senseId) continue;
+			const view = await buildFirstEncounterView(learnerId, item.senseId, id, catalog);
+			if (!view) continue;
+			out.push({
+				learnerItemId: id,
+				senseId: view.senseId,
+				form: view.form,
+				hint: view.definition,
+				sentence: view.nowYou.sentence,
+				gap: view.nowYou.gap,
+				acceptedLemmas: view.nowYou.acceptedLemmas
+			});
+		}
+		return out;
+	}
 
 	/** H-207: vista de ficha para la UI (sin claves; `acceptedLemmas` va para comparar en cliente). */
 	async function buildFirstEncounterView(
@@ -726,6 +807,28 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		const card: PlanningEncounterCard | null = await phaveGateway.getEncounterCard(senseId);
 		if (!card || card.status === 'reported') return null;
 		const sense = catalog.find((candidate) => candidate.senseId === senseId);
+		const senseNumber = sense?.sense ?? card.sense ?? null;
+		const verbSenses = sense
+			? catalog.filter((candidate) => candidate.lexicalItemId === sense.lexicalItemId)
+			: card.rank !== null
+				? catalog.filter((candidate) => candidate.rank === card.rank)
+				: [];
+		const senseCount = senseNumber === null ? null : verbSenses.length > 0 ? verbSenses.length : null;
+		let previousSense: { sense: number; definition: string } | null = null;
+		if (sense && senseNumber !== null) {
+			const items = await learner.listLearnerItems(learnerId);
+			const known = items.flatMap((item) => {
+				if (!item.senseId || item.senseId === senseId || !FIRST_ENCOUNTER_KNOWN_STATES.includes(item.masteryState)) {
+					return [];
+				}
+				const other = catalog.find((candidate) => candidate.senseId === item.senseId);
+				if (!other || other.lexicalItemId !== sense.lexicalItemId) return [];
+				return [{ sense: other.sense, definition: (other.definition ?? '').replace(/\s+/g, ' ').trim() }];
+			});
+			const lower = known.filter((entry) => entry.sense < senseNumber).sort((a, b) => b.sense - a.sense);
+			const higher = known.filter((entry) => entry.sense > senseNumber).sort((a, b) => a.sense - b.sense);
+			previousSense = lower[0] ?? higher[0] ?? null;
+		}
 		return {
 			learnerItemId,
 			senseId: card.senseId,
@@ -740,6 +843,9 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			pendingFor: null,
 			cardId: card.cardId,
 			form: card.form,
+			sense: senseNumber,
+			senseCount,
+			previousSense,
 			ipa: card.ipa,
 			definition: card.definition,
 			definitionList: card.definitionList,
@@ -784,6 +890,9 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			pendingFor: null,
 			cardId: null,
 			form: capture.form,
+			sense: null,
+			senseCount: null,
+			previousSense: null,
 			ipa: minimal ? null : capture.ipa,
 			definition: capture.definition,
 			definitionList: null,
@@ -1841,6 +1950,13 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			};
 			if (isClose) {
 				const movedUp = await movedUpToday(actor.userId, localDay, profile.timezone);
+				const quickRound = await quickRoundFor(
+					actor.userId,
+					localDay,
+					profile.timezone,
+					doneIds,
+					catalog
+				);
 				const endMs = session.closedAt ? new Date(session.closedAt).getTime() : now.getTime();
 				const minutes = Math.max(
 					1,
@@ -1861,7 +1977,8 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 						chosenChunkId: session.oneChunkItemId,
 						tomorrow: null,
 						capReached,
-						pendingEvaluation: 0
+						pendingEvaluation: 0,
+						quickRound
 					}
 				};
 			}
@@ -1918,7 +2035,8 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 						chosenChunkId: session.oneChunkItemId,
 						tomorrow: null,
 						capReached,
-						pendingEvaluation: 0
+						pendingEvaluation: 0,
+						quickRound: []
 					}
 				};
 			}
@@ -2137,6 +2255,68 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				lastActiveAt: now.toISOString()
 			});
 			return { chunkChoices, chosenChunkId: chosen };
+		},
+
+		/**
+		 * H-311 · ronda rápida: valida que el ítem sea nuevo de hoy (primer
+		 * encuentro hoy), compara la respuesta con los lemas aceptados del hueco
+		 * (`nowYou`, misma regla que H-207) y guarda el Attempt sin FSRS.
+		 */
+		async submitQuickRound(actor, input, options) {
+			ensureAllowed(actor, 'learner.data.write');
+			const window = await ensureWindow(actor.userId);
+			if (!window) throw new PlanningRuleError('plan_not_ready');
+			const now = options?.now ?? clock.now();
+			const profile = await learner.getProfile(actor.userId);
+			const localDay = localDateInTimezone(now, profile.timezone);
+			const range = localDayRange(localDay, profile.timezone);
+			const doneIds = await learner.listFirstEncounterItemIds(actor.userId, range);
+			const learnerItemId = typeof input?.learnerItemId === 'string' ? input.learnerItemId.trim() : '';
+			const attemptId = typeof input?.attemptId === 'string' ? input.attemptId.trim() : '';
+			if (!learnerItemId || !doneIds.includes(learnerItemId)) {
+				throw new PlanningRuleError('item_not_found');
+			}
+			if (!attemptId) throw new PlanningRuleError('invalid_attempt');
+			const items = await learner.listLearnerItems(actor.userId);
+			const item = items.find((candidate) => candidate.id === learnerItemId);
+			if (!item || !item.senseId) throw new PlanningRuleError('item_not_found');
+			const catalog = await loadPhaveCatalog();
+			const view = await buildFirstEncounterView(actor.userId, item.senseId, item.id, catalog);
+			if (!view) throw new PlanningRuleError('item_not_found');
+			const normalize = (value: string) =>
+				value
+					.toLowerCase()
+					.replace(/[^a-z0-9']+/g, ' ')
+					.trim();
+			const answer = normalize(typeof input.answer === 'string' ? input.answer : '');
+			const accepted = view.nowYou.acceptedLemmas
+				.map((lemma) => normalize(lemma))
+				.filter((lemma) => lemma.length > 0);
+			const variants = accepted.map((lemma) => {
+				const tokens = lemma.split(' ').filter(Boolean);
+				return view.nowYou.gap === 'verb_only' && tokens.length > 1
+					? (tokens[0] ?? lemma)
+					: lemma;
+			});
+			const correct =
+				answer.length > 0 &&
+				variants.some(
+					(variant) => answer === variant || ` ${answer} `.includes(` ${variant} `)
+				);
+			const first = view.nowYou.acceptedLemmas[0] ?? '';
+			const firstTokens = first.trim().split(/\s+/);
+			const expected =
+				view.nowYou.gap === 'verb_only' && firstTokens.length > 1
+					? (firstTokens[0] ?? first)
+					: first;
+			const saved = await learner.recordQuickRound(actor.userId, {
+				attemptId,
+				learnerItemId: item.id,
+				answer: typeof input.answer === 'string' ? input.answer : '',
+				correct,
+				occurredAt: now
+			});
+			return { correct, expected, duplicate: saved.duplicate };
 		},
 
 		/**

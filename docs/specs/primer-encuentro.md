@@ -186,6 +186,14 @@ Se descarta la respuesta si `explanation`, `example` o `tip.note` repiten 5 o m�
 - **Content:** prompt activo `sentence-feedback-v2` (+ tip); `content:validate` valida **v1 + v2** (`86→87`); la prueba real con DeepSeek usa 20 casos H-307 + 6 de faltas fuera del chunk con **solo agregados** (`scripts/sentence-feedback-quality.ts`; nunca frases/ítems/claves en logs/PR).
 - **Tests:** unit `tests/unit/sentence-feedback-v2.test.ts`; content `h307` (v2) + `h309-sentence-feedback` (tip/fragmento/fixtures); learner `h307` + `h309-sentence-feedback-retry` (Attempts append-only, 2 reintentos, 409, contexto, report, sin FSRS/plan); e2e `h309-sentence-feedback-retry` (2 tests; HTTP falso 5117 + dev 5174; sin LLM real).
 
+### 5.6 Varios significados del mismo verbo (H-310, RN-100; R2 §3)
+
+- **Ficha y significado visible.** `FirstEncounter` muestra `form · meaning N of M` (`#encounter-meaning`) y la definición corta (`#encounter-definition`). `M` es el número de acepciones del verbo en PHaVE y `N` el número de la acepción actual (no se inventa: `lexical_senses.source_sense_no`).
+- **Acepción nueva de un verbo conocido.** Si el aprendiz ya tiene otra acepción del mismo verbo en `recognized` o más, la ficha muestra `#encounter-new-meaning` con el título **New meaning of a verb you know** y, en una línea, la definición de la acepción anterior conocida (`#encounter-previous-meaning`: *You already know: …*). La definición de la acepción actual no se sustituye por la anterior.
+- **RN-100 (cola).** No se sirve ni siembra una acepción nueva de un verbo mientras alguna acepción anterior (menor `sense`) del mismo verbo no esté en `recognized` o un estado superior; se salta a la siguiente. Se aplica también a `captured` pendientes. RN-64 sigue vigente: un verbo nuevo por día (también entre pendientes). Lo que la evaluación inicial ya creó no se borra.
+- **Actividad de práctica (`PracticeActivity`).** Las actividades PHaVE muestran `#practice-meaning` y `#practice-meaning-definition` (definición corta). Para no romper «sin claves» de H-203: `multiple_choice` puede mostrar `form · meaning N of M` (la forma no es la respuesta; la definición correcta no se enseña antes de responder); `drag_words`, `fill_blanks` y `write_definition` muestran `meaning N of M` sin `form` y la definición corta (en `write_definition` la definición ya es el enunciado; no se duplica).
+- **Tests.** Unit `tests/unit/h310-verb-meanings.test.ts` (RN-100/RN-64 en la cola pura); integración `first-encounter.test.ts` (vista/previous/placement) y `activity.test.ts` (etiqueta/definición); e2e `h310-verb-meanings.e2e.ts` (A significado nuevo; B no adelantar y desbloqueo).
+
 ### 5.3 Variantes por aprendibilidad (propuesta §9A)
 
 | `learnability` | Pantalla |

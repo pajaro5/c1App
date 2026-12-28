@@ -58,6 +58,10 @@ export interface ActivityItem {
   context?: string | null;
   /** Definición (write_definition), sin primera letra. */
   definition?: string | null;
+  /** H-310: `come out · meaning 2 of 3` (actividad PHaVE). */
+  meaningLabel?: string | null;
+  /** H-310: definición corta de la acepción (actividad PHaVE). */
+  meaningDefinition?: string | null;
   /** Pista de fill_blanks (primeras letras, nunca la palabra completa). */
   hint?: string | null;
   /** drag_words: banco fijo de palabras (correctas + distractores, sin marcar). */
@@ -129,6 +133,17 @@ export interface SessionTomorrow {
   minutes?: number;
 }
 
+/** H-311 · ítem nuevo del día en la ronda rápida del cierre (pista + hueco). */
+export interface SessionQuickRoundItem {
+  learnerItemId: string;
+  senseId?: string;
+  form?: string;
+  hint?: string;
+  sentence?: string;
+  gap?: FirstEncounterGap;
+  acceptedLemmas?: string[] | null;
+}
+
 export interface SessionCloseData {
   /** Duración real de la sesión en minutos (para "Today's session · N min"). */
   minutes?: number;
@@ -140,6 +155,8 @@ export interface SessionCloseData {
   capReached?: boolean;
   /** H-205 offline; en R1 0 o ausente. */
   pendingEvaluation?: number | null;
+  /** H-311: ronda rápida (vacía si no hay ítems nuevos o ya se respondieron). */
+  quickRound?: SessionQuickRoundItem[] | null;
 }
 
 export type FirstEncounterGap = 'full' | 'verb_only';
@@ -199,6 +216,11 @@ export interface FirstEncounterItem {
   /** La carga devuelve ficha lista (`ready`) o mínima (`minimal`). */
   generationState?: FirstEncounterGenerationState | null;
   form?: string | null;
+  /** H-310: número de acepción PHaVE (1–M) y total M del verbo. */
+  sense?: number | null;
+  senseCount?: number | null;
+  /** H-310: otra acepción reconocida del mismo verbo («New meaning…»). */
+  previousSense?: { sense: number; definition: string } | null;
   ipa?: string | null;
   definition?: string | null;
   /** PHaVE: porcentaje de uso (10–100 → "41% of uses"). */
@@ -245,5 +267,7 @@ export interface PracticeActionData {
   feedback?: ActivityFeedback | null;
   /** Fallo de `?/close` (`chunk_required` | `invalid_chunk` | `unknown`). */
   closeError?: string;
+  /** H-311: éxito de `?/quick-round` (Attempt guardado, sin FSRS). */
+  quickResult?: { learnerItemId: string; correct: boolean; expected: string } | null;
   values?: { chunkId?: string | null } | null;
 }

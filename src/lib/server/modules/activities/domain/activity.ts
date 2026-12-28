@@ -102,6 +102,10 @@ export interface ActivityView {
 	context: string | null;
 	/** Solo en `write_definition`; nunca incluye la respuesta ni primera letra. */
 	definition: string | null;
+	/** H-310: `come out · meaning 2 of 3` (solo PHaVE; null en C-07). */
+	meaningLabel?: string | null;
+	/** H-310: definición corta de la acepción (solo PHaVE). */
+	meaningDefinition?: string | null;
 	/** Solo en `fill_blanks`: primeras letras (p. ej. "g… o…"). */
 	hint: string | null;
 	/** Solo en `drag_words`: banco fijo (correctas + distractores, sin marcar). */
@@ -448,6 +452,19 @@ export function buildActivity(input: {
 }): ActivityView {
 	const { item, card, library, kind, turnId } = input;
 	const meta = ACTIVITY_META[kind];
+	const senseCount = library.filter((candidate) => candidate.rank === card.rank).length;
+	// H-310: la forma (`form`) es la respuesta en fill_blanks/drag_words/
+	// write_definition; no se revela antes de responder (H-203 «sin claves»).
+	// `multiple_choice` pregunta por la definición (no por la forma): puede
+	// mostrar `form · meaning N of M`, pero no la definición correcta. En el
+	// resto se muestra `meaning N of M` + definición corta (pista, no la
+	// respuesta). La ficha/FirstEncounter sí muestra `form · meaning N of M`.
+	const meaningLabel =
+		card.sense > 0 && senseCount > 0
+			? kind === 'multiple_choice'
+				? `${card.form} · meaning ${card.sense} of ${senseCount}`
+				: `meaning ${card.sense} of ${senseCount}`
+			: null;
 	const base = {
 		id: turnId,
 		learnerItemId: item.learnerItemId,
@@ -459,7 +476,9 @@ export function buildActivity(input: {
 		examTarget: { ...meta.examTarget, subskills: [...meta.examTarget.subskills] },
 		examLabel: meta.examLabel,
 		instruction: meta.instruction,
-		prompt: meta.prompt
+		prompt: meta.prompt,
+		meaningLabel,
+		meaningDefinition: kind === 'multiple_choice' ? null : card.definition
 	};
 	switch (kind) {
 		case 'multiple_choice':

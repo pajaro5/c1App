@@ -96,6 +96,21 @@
     })
   );
 
+  // H-311 · phrasal verbs: requisito visible (verbo + significado) y feedback
+  // de uso. `absent` no es `Again`: no usarlos no penaliza.
+  const phrasalRows = $derived(view.requiredPhrasalVerbs);
+  const phrasalFeedbackRows = $derived(
+    view.phrasalFeedback.chunks.map((entry) => ({
+      ...entry,
+      verb: entry.verb || entry.chunkId,
+      meaning: entry.meaning || '',
+      ratingLabel:
+        entry.rating === 'absent'
+          ? c.phrasalNotUsed
+          : (ratingLabels[entry.rating] ?? entry.rating)
+    }))
+  );
+
   const evalBands = $derived(view.evaluation?.bands ?? null);
   const bandRows = $derived(
     CREATIVE_CRITERIA.map((criterion) => ({
@@ -561,6 +576,25 @@
         </section>
       {/if}
 
+      {#if phrasalRows.length > 0}
+        <section
+          class="creative__section"
+          id="creative-phrasal-verbs"
+          aria-labelledby="creative-phrasal-verbs-title"
+        >
+          <h2 class="creative__h2" id="creative-phrasal-verbs-title">{c.phrasalTitle}</h2>
+          <p class="creative__note" id="creative-phrasal-hint">{c.phrasalHint}</p>
+          <ul class="creative__chunk-list">
+            {#each phrasalRows as pv (pv.id)}
+              <li class="creative__chunk" data-phrasal-verb-id={pv.id} data-sense-id={pv.senseId}>
+                <span class="creative__chunk-frame">{pv.verb}</span>
+                <span class="creative__chunk-source">{pv.meaning}</span>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+
       {#if !view.task}
         <form method="POST" action="?/generate" {@attach generateForm} novalidate>
           <Button
@@ -733,6 +767,39 @@
                 </li>
               {/each}
             </ul>
+          {/if}
+
+          {#if phrasalFeedbackRows.length > 0}
+            <div class="creative__chunk-feedback" id="creative-phrasal-feedback">
+              <h3 class="creative__h3">{c.phrasalFeedbackTitle}</h3>
+              <ul class="creative__chunk-feedback-list">
+                {#each phrasalFeedbackRows as row (row.chunkId)}
+                  <li
+                    class="creative__chunk-feedback-item"
+                    data-phrasal-verb-id={row.chunkId}
+                    data-rating={row.rating}
+                    data-rating-source={row.rating}
+                  >
+                    <div class="creative__chunk-feedback-head">
+                      <span class="creative__chunk-feedback-frame">
+                        {row.verb}{#if row.meaning} · {row.meaning}{/if}
+                      </span>
+                      <span class="creative__rating" data-rating-label={row.rating}>
+                        {row.ratingLabel}
+                      </span>
+                    </div>
+                    {#if row.feedback}
+                      <p class="creative__chunk-feedback-text">{row.feedback}</p>
+                    {/if}
+                    {#if row.example}
+                      <p class="creative__chunk-feedback-example">
+                        {c.examplePrefix}{row.example}
+                      </p>
+                    {/if}
+                  </li>
+                {/each}
+              </ul>
+            </div>
           {/if}
 
           {#if chunkPending || chunkReady}
