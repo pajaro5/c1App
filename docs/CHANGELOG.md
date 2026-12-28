@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.67` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.14 | v0.2 | 25 |
 | `docs-v0.8.66` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.14 | v0.2 | 25 |
 | `docs-v0.8.65` | 2026-12-27 | v0.8.8 | v0.8.27 | v0.4.14 | v0.2 | 25 |
 | `docs-v0.8.64` | 2026-12-27 | v0.8.8 | v0.8.26 | v0.4.14 | v0.2 | 25 |
@@ -70,6 +71,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.67 (2026-12-27)
+
+**Qué cambió:** contenido de #249 (borrador): nombres de hablantes en `content/placement/listening.yaml` (`voices[].name`), guía, ejemplos e inicios en `content/writing/guides.yaml`, y `content/prompts/sentence-feedback-v2.md`. Sin código.
+
+**Qué revisar (Dev):** nada los lee todavía. H-313 muestra `voices[].name`; H-315 añade esquema y carga de `guides.yaml`; H-309 pasa a `sentence-feedback-v2` (campo `tip`) y falta probarlo con el modelo real antes de activarlo.
 
 ## docs-v0.8.66 (2026-12-27)
 
