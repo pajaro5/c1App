@@ -1,0 +1,66 @@
+{
+  "version": "sentence-feedback-cases.v2",
+  "note": "H-309 · casos sintéticos de faltas fuera del chunk para la prueba real de sentence-feedback-v2 (no servidos; no son ítems del banco). Solo agregados en logs/PR.",
+  "cases": [
+    {
+      "id": "v2-outside-01",
+      "chunk": "look after",
+      "sense": "take care of",
+      "definition": "to take care of someone or something",
+      "sentence": "She looks after her littel brother every afternoon, but she have a lot of homework.",
+      "expectedVerdict": "minor",
+      "focus": "outside_chunk_tip",
+      "expectTip": true
+    },
+    {
+      "id": "v2-outside-02",
+      "chunk": "look after",
+      "sense": "take care of",
+      "definition": "to take care of someone or something",
+      "sentence": "I put off the meeting until Friday becuase the manager was away and I was very bussy.",
+      "expectedVerdict": "minor",
+      "focus": "outside_chunk_tip",
+      "expectTip": true
+    },
+    {
+      "id": "v2-outside-03",
+      "chunk": "put off",
+      "sense": "postpone",
+      "definition": "to delay something until a later time",
+      "sentence": "She looks after her littel brother every afternoon, and she was very bussy.",
+      "expectedVerdict": "minor",
+      "focus": "outside_chunk_tip",
+      "expectTip": true
+    },
+    {
+      "id": "v2-outside-04",
+      "chunk": "put off",
+      "sense": "postpone",
+      "definition": "to delay something until a later time",
+      "sentence": "I put off the meeting until Friday because the manager was away and everyone was very releived and bussy.",
+      "expectedVerdict": "minor",
+      "focus": "outside_chunk_tip",
+      "expectTip": true
+    },
+    {
+      "id": "v2-outside-05",
+      "chunk": "look after",
+      "sense": "take care of",
+      "definition": "to take care of someone or something",
+      "sentence": "She looks after her little brother and she has a lot of books about children.",
+      "expectedVerdict": "correct",
+      "focus": "outside_chunk_naturalness",
+      "expectTip": true
+    },
+    {
+      "id": "v2-outside-06",
+      "chunk": "put off",
+      "sense": "postpone",
+      "definition": "to delay something until a later time",
+      "sentence": "I put off the meeting until Friday becuase I was very bussy and I needed to rest.",
+      "expectedVerdict": "minor",
+      "focus": "outside_chunk_tip",
+      "expectTip": false
+    }
+  ]
+}
