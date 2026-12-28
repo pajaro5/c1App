@@ -1,7 +1,7 @@
 /**
  * H-502 · Planificar antes de escribir (`lectura-escritura.md` §4.1/§4.1.1).
  *
- * Content: valida `content/writing/genres.yaml` (+1 → `content:validate` 87)
+ * Content: valida `content/writing/genres.yaml` (+1 → `content:validate` 89)
  * y expone `getContent().writingPlan.genres()` (géneros/plantillas/paragraphs).
  * No expone chunks ni C1:
  * - Chunks = marcos C-07 (FunctionFrame) del repertorio; compatibilidad
@@ -84,11 +84,11 @@ function effectiveUse(genre: string): string {
 	return genre === 'report' || genre === 'proposal' ? 'report_proposal' : genre;
 }
 
-describe('H-502 · genres.yaml validado y writingPlan.genres() (content:validate 87)', () => {
-	it('content:validate real = 87; 5 géneros, plantillas/párrafos function/guide, register; email con formal e informal; API', async () => {
+describe('H-502 · genres.yaml validado y writingPlan.genres() (content:validate 89)', () => {
+	it('content:validate real = 89; 5 géneros, plantillas/párrafos function/guide, register; email con formal e informal; API', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(87);
+		expect(result.filesChecked).toHaveLength(89);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('writing/genres.yaml'))
 		).toBe(true);
