@@ -15,8 +15,8 @@
 - **Orden = orden de construcción.** Cada iteración (2 semanas) deja algo que Pablo puede usar como estudiante. No se empieza una historia si sus dependencias no están terminadas.
 - **Formato de cada historia:** ID · historia de usuario · caso de uso (CU) · pantalla (mockup) · `ExamTarget` · tamaño · dependencias · criterios de aceptación en Gherkin.
 - **Tamaño relativo:** S (≈ 1 día), M (2–3 días), L (4–5 días) para una persona con Claude Code. Sirve para comparar, no para prometer fechas.
-- **Definición de "terminado":** la de `CLAUDE.md` (criterios cubiertos por tests que pasan, `pnpm check` limpio, políticas de acceso probadas si se exponen datos de un estudiante, documentación al día).
-- **Primero el test:** cada escenario Gherkin se convierte en un test de integración o e2e antes de escribir el código.
+- **Definición de "terminado":** la de `CLAUDE.md`.
+- **QA al final:** los escenarios Gherkin describen el comportamiento; no se escriben tests al programar.
 - **Textos del aprendiz en inglés**, como en los mockups. Los criterios citan esos textos tal cual.
 
 ## 1. Supuestos
@@ -1275,6 +1275,63 @@ Escenario: Tarjeta
 Escenario: Fallo visible
   Dado una corrección que falla
   Entonces ve que falló y puede reintentar
+```
+
+### Tanda de diseño y Listening *(docs-v0.8.70, pruebas de Pablo, ronda 2)*
+
+Se programa sin tests (`CLAUDE.md`, "Qué probar y cuándo"). Maquetas de escritorio: `docs/mockups/TodayColor.dc.html` y `SenseCompare.dc.html`.
+
+**H-318 · Nuevo aspecto y adaptación al portátil** · M
+Como estudiante, quiero una app colorida y legible en mi computador.
+- Pantalla: `TodayColor`; se aplica a todas las pantallas del aprendiz · Dependencias: —
+```gherkin
+Escenario: Portátil
+  Dado una pantalla de 1366 px de ancho
+  Cuando abre cualquier pantalla del aprendiz
+  Entonces el menú lateral oscuro está pegado al borde izquierdo, sin franja blanca
+  Y el texto base mide 18 px y ningún panel se corta
+
+Escenario: Color por destreza
+  Cuando abre Today
+  Entonces cada tarea tiene el color y el nombre de su destreza
+  Y la cabecera de la sesión usa el azul principal
+
+Escenario: Móvil
+  Dado una pantalla de 390 px
+  Entonces el menú y los paneles se apilan sin desplazamiento horizontal
+```
+
+**H-319 · Ficha que compara significados** · S
+Como estudiante, quiero ver de un vistazo en qué cambia el significado nuevo de un verbo que ya conozco.
+- Pantalla: `SenseCompare` · Dependencias: H-310
+```gherkin
+Escenario: Segundo significado
+  Dado un verbo con un significado ya estudiado
+  Cuando ve la ficha del nuevo
+  Entonces ve dos tarjetas, "You already know" y "New today", cada una con significado y ejemplo
+```
+
+**H-320 · Sin doble clic y estado de los bloques** · S
+- Dependencias: —
+```gherkin
+Escenario: Doble clic
+  Cuando pulsa un botón, incluido el de audio
+  Entonces queda deshabilitado al menos 1 segundo y, si envía datos, hasta que llegue la respuesta
+
+Escenario: Estado coherente
+  Dado el mismo avance de la evaluación inicial
+  Entonces /app y /app/today dicen lo mismo sobre qué bloques faltan
+```
+
+**H-321 · Listening dentro de la app en la tarea guiada** · M
+Como estudiante, quiero escuchar y responder en la app, sin buscar un audio fuera.
+- Pantalla: tarea guiada de Listening; reutiliza el reproductor de `PlacementListening` · Dependencias: H-313 · **Bloqueada por contenido:** Claude entrega guiones, preguntas y audio; no usar el banco de la evaluación
+```gherkin
+Escenario: Practicar
+  Dado una tarea guiada de Listening
+  Cuando la abre
+  Entonces puede reproducir y pausar el audio y responder dos preguntas
+  Y ve la corrección al responder y la transcripción al terminar
 ```
 
 ### Iteración 6 · Tutor IA y privacidad (R3 · Listo para otros estudiantes)

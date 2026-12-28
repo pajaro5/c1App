@@ -52,7 +52,6 @@ Por defecto `AI_MODE=fake`: los adaptadores de LLM y ASR son falsos y determinis
 ## Cómo trabajar
 - Trabaja **una historia del backlog a la vez, en su orden**. No empieces una historia cuyas dependencias (incluida la pista de contenido C-xx) no estén terminadas.
 - Antes de implementar un caso de uso, lee su especificación y sus criterios de aceptación en el documento de casos de uso.
-- **Primero el test:** traduce los escenarios Gherkin a tests (integración o e2e) antes del código.
 - Migraciones: siempre con Drizzle; nunca edites una migración ya aplicada.
 - Eventos: escríbelos en `outbox` dentro de la misma transacción; manejadores idempotentes.
 - Salidas del LLM: valida con Zod; un reintento; si falla, deja la evaluación pendiente.
@@ -62,18 +61,17 @@ Por defecto `AI_MODE=fake`: los adaptadores de LLM y ASR son falsos y determinis
 - Commits pequeños con mensaje en español que cite la historia y el caso de uso: `H-201 (CU-14): registrar intento en la pista productiva`.
 
 ## Qué probar y cuándo (decisión de Pablo, `arquitectura.md` §10.4)
-- **No repetir en local lo que corre CI:** al programar, solo los tests de la historia; el resto del PR lo corre CI.
-- **No esperar parado:** con el PR abierto, se empieza la siguiente historia; se fusiona cuando esté verde.
-- **Tanda:** todo lo encargado junto (hoy: Write y worker, y H-308 a H-317). La suite completa va una sola vez, al final.
-- PR solo de documentos: `node scripts/check-docs-cu-h.mjs` (y `pnpm content:validate` si toca `content/`) en local; `[skip ci]` en el mensaje del commit.
-- PR de código: `pnpm check`, `pnpm test`, e2e `@critical` y e2e de la historia.
-- Suite e2e completa: **solo por tanda**, antes de que Pablo pruebe y antes de desplegar; en local o con `workflow_dispatch`. Ningún PR la dispara; si el cambio es arriesgado, añade los e2e de los flujos que afecta.
-- Los minutos de Actions son limitados: agrupa commits antes de `push`. No fusiones con un check en rojo (GitHub no lo impide en este repo).
+**Primero se programa; el QA va al final, cuando Pablo encuentra un fallo.**
+- **Al programar no se escriben ni se corren tests**, ni e2e ni de unidad. No hay "primero el test".
+- Antes de subir: solo `pnpm check` (tipos, lint, arquitectura). En un PR, CI ejecuta únicamente eso.
+- **No esperar parado:** se abre el PR y se sigue con la siguiente historia; se fusiona cuando `pnpm check` esté verde.
+- **Fallos:** se corrigen cuando Pablo los reporta. El test que lo reproduzca es opcional.
+- La suite completa no se corre por tanda. `deploy.yml` la sigue ejecutando antes de publicar.
+- Migraciones: se prueban con `pnpm db:migrate` en la base local antes de entregar.
+- PR solo de documentos o de `content/`: `node scripts/check-docs-cu-h.mjs` (y `pnpm content:validate`); `[skip ci]` en el commit.
 
 ## Definición de "terminado"
-- Antes de empezar, la historia cita las secciones de spec que implementa; si una spec pide algo que ningún criterio cubre, avisa en la tarjeta (`docs/trazabilidad.md`).
-- Criterios de aceptación del caso de uso cubiertos por tests que pasan.
+- La historia hace lo que dicen sus criterios de aceptación (sirven de guía; no exigen test).
 - `pnpm check` sin errores.
-- Políticas de acceso probadas si el cambio expone datos de un estudiante.
 - La historia queda marcada como terminada en el backlog.
 - Documentación actualizada si cambió una regla o una decisión.

@@ -693,25 +693,20 @@ flowchart LR
 2. En `main`: construir la imagen, publicarla, conectarse por SSH al Droplet, ejecutar migraciones y reiniciar con `docker compose up -d`.
 3. Test de humo de Playwright contra producción tras el despliegue (inicio de sesión y una sesión de práctica con usuario de prueba).
 
-### 10.4 Estrategia de pruebas *(v0.4.15, decisión de Pablo)*
+### 10.4 Estrategia de pruebas *(v0.4.16, decisión de Pablo)*
 
-Equilibrio entre seguridad y agilidad: la suite e2e completa dura casi una hora y **nunca** se corre por un PR: va una vez por tanda.
+Primero se programa; el QA va al final, sobre los fallos que Pablo encuentra al usar la app.
 
-| Momento | Qué se ejecuta | Objetivo |
-|---|---|---|
-| Durante el desarrollo | Tests de la historia, en local | minutos |
-| PR solo de documentos (`docs/`, `*.md`) | Comprobación de docs en local, sin CI | 0 min de Actions |
-| PR solo de `content/` | `content:validate` y tests de unidad/integración | < 10 min |
-| PR de código | `pnpm check`, `pnpm test`, e2e `@critical` + e2e de la historia | ≤ 20 min |
-| Antes de que Pablo pruebe una tanda, y antes de desplegar | Suite e2e completa, en local (0 min de Actions) o con `workflow_dispatch` | una vez por tanda |
+| Momento | Qué se ejecuta |
+|---|---|
+| Durante el desarrollo | Nada de tests; `pnpm check` antes de subir |
+| PR de código | `pnpm check` en CI |
+| Fallo reportado por Pablo | Se corrige; el test es opcional |
+| Publicar (`deploy.yml`) | Suite completa |
 
-- **`@critical`:** inicio de sesión, evaluación inicial, primer encuentro y sesión de práctica.
-- **No repetir en local lo que corre CI:** al programar, solo los tests de la historia; el resto del PR lo corre CI.
-- **No esperar parado:** con el PR abierto, se empieza la siguiente historia; se fusiona cuando esté verde.
-- **Tanda:** todo lo encargado junto (hoy: Write y worker, y H-308 a H-317). La suite completa va una sola vez, al final.
-- **Ningún PR dispara la suite completa**, toque lo que toque (v0.4.15: con los disparadores anteriores, los 24 PR de código más recientes la habrían corrido). Si el cambio es arriesgado (migración, acceso, componente muy usado), añade a los e2e de la historia los de los flujos que afecta. Los prompts en `content/prompts/` cuentan como código.
-- Un fallo de la suite completa se corrige antes de entregar la tanda a Pablo.
-- Riesgo aceptado: una regresión en un flujo poco usado puede aparecer al final de la tanda y no en su PR.
+- Las reglas detalladas están en `CLAUDE.md`, "Qué probar y cuándo".
+- **Riesgo aceptado:** habrá fallos que antes detectaban los tests y ahora los verá Pablo. Los tests existentes quedarán desactualizados y la suite previa a publicar puede fallar hasta arreglarlos.
+- Antes de dar acceso a otros estudiantes se vuelve a revisar esta estrategia, sobre todo el acceso a datos ajenos.
 
 ---
 

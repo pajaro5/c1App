@@ -4,6 +4,9 @@
 # reutilizable desde deploy.yml o a mano (`workflow_dispatch`), que siempre
 # corren la suite completa.
 #
+# v0.4.16 (docs/arquitectura.md §10.4): un PR solo ejecuta pnpm check;
+# los jobs test y e2e no corren por PR. Lo que sigue describe el plan anterior.
+#
 # Estrategia equilibrada (H-238, docs/arquitectura.md §10.4 v0.4.15 y
 # docs/runbooks/ci.md):
 #   - PR solo docs/ o *.md (salvo content/prompts/**): ningún job.
@@ -131,7 +134,8 @@ jobs:
   test:
     name: Tests (unidad + integración con PostgreSQL)
     needs: plan
-    if: needs.plan.outputs.run_test == 'true'
+    # v0.4.16: tests solo en workflow_dispatch / workflow_call, nunca por PR.
+    if: needs.plan.outputs.run_test == 'true' && needs.plan.outputs.full_suite == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -204,7 +208,8 @@ jobs:
   e2e:
     name: E2E (Playwright + PostgreSQL + Mailpit)
     needs: plan
-    if: needs.plan.outputs.run_e2e == 'true'
+    # v0.4.16: tests solo en workflow_dispatch / workflow_call, nunca por PR.
+    if: needs.plan.outputs.run_e2e == 'true' && needs.plan.outputs.full_suite == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     services:

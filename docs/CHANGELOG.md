@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.70` | 2026-12-28 | v0.8.8 | v0.8.28 | v0.4.16 | v0.2 | 27 |
 | `docs-v0.8.69` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.15 | v0.2 | 25 |
 | `docs-v0.8.68` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.15 | v0.2 | 25 |
 | `docs-v0.8.67` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.14 | v0.2 | 25 |
@@ -73,6 +74,11 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.70 — 2026-12-28
+
+- **Qué cambió:** QA al final (decisión de Pablo): sin tests al programar; un PR solo corre `pnpm check`. Tanda nueva H-318 a H-321 y maquetas `TodayColor` y `SenseCompare`.
+- **Qué revisar (DEV):** `CLAUDE.md` "Qué probar y cuándo", `arquitectura.md` §10.4, `ci.yml`, backlog H-318 a H-321.
 
 ## docs-v0.8.69 (2026-12-27)
 

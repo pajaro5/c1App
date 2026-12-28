@@ -811,7 +811,7 @@ Cada historia del backlog cita su caso de uso. Esta tabla se **regenera desde `d
 | CU-43, CU-12, CU-34, CU-13 | R5 (sin historias detalladas aún) | — | R5 |
 | CU-38, CU-39, CU-40 | R6 (sin historias detalladas aún) | — | R6 |
 
-**Historias sin CU** (habilitación, infraestructura o reglas; no aparecen en la tabla anterior): H-001, H-002, H-003, H-006 (R0); H-103 (S6, R1); H-208, H-210 (R1); H-410, H-412 (R2); **H-614** (aprendibilidad automática, RN-55, `CuratorLearnability`, R3).
+**Historias sin CU** (habilitación, infraestructura o reglas; no aparecen en la tabla anterior): H-001, H-002, H-003, H-006 (R0); H-103 (S6, R1); H-208, H-210 (R1); H-410, H-412 (R2); **H-614** (aprendibilidad automática, RN-55, `CuratorLearnability`, R3); H-318 a H-321 (aspecto, controles y práctica de Listening, pruebas de Pablo).
 
 ---
 
