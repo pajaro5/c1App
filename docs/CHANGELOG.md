@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.68` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.15 | v0.2 | 25 |
 | `docs-v0.8.67` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.14 | v0.2 | 25 |
 | `docs-v0.8.66` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.14 | v0.2 | 25 |
 | `docs-v0.8.65` | 2026-12-27 | v0.8.8 | v0.8.27 | v0.4.14 | v0.2 | 25 |
@@ -71,6 +72,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.68 (2026-12-27)
+
+**Qué cambió:** la suite e2e completa va **solo por tanda** (decisión de Pablo): ningún PR la dispara. `arquitectura.md` §10.4 (v0.4.15) y `CLAUDE.md`.
+
+**Qué revisar (Dev):** en el PR 104, quitar los disparadores de suite completa por PR; quedan `workflow_dispatch` y `workflow_call`.
 
 ## docs-v0.8.67 (2026-12-27)
 
