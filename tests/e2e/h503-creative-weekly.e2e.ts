@@ -100,7 +100,7 @@ function stopOwnApp(): void {
 
 test.beforeAll(async () => {
   fake = await startH503FakeLlm(H503_FAKE_PORT);
-  app = spawn('pnpm', ['dev', '--host', 'localhost', '--port', String(H503_APP_PORT)], {
+  app = spawn('pnpm', ['dev:web', '--host', 'localhost', '--port', String(H503_APP_PORT)], {
     cwd: process.cwd(),
     env: {
       ...process.env,

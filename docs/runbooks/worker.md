@@ -65,6 +65,14 @@ Requisitos: PostgreSQL arriba, `pnpm db:migrate` (aplica hasta `0009`) y
 El worker no necesita datos sembrados: sin destinatarios, el escaneo devuelve
 un resumen con ceros.
 
+En desarrollo, **`pnpm dev` arranca la app y el worker juntos** (el worker se
+reinicia a los 2 s si cae; Ctrl+C para ambos). Así el feedback de Writing,
+capture-card, voz, impugnaciones y recordatorios no se quedan en `queued` sin
+recordar `pnpm worker`. `pnpm dev:web` arranca solo la web: lo usan los E2E
+(los specs que necesitan worker lo lanzan con `--once`) y sirve para depurar la
+app sin worker; `DEV_WORKER=0 pnpm dev` es el escape para lo mismo. El worker no
+se arranca en CI: pg-boss no se usa en los tests (reloj inyectado/push falso).
+
 ```bash
 # Worker real (bucle pg-boss; Ctrl+C / SIGTERM para parada limpia)
 pnpm worker
