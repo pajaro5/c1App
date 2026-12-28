@@ -44,7 +44,8 @@ import {
 	SentenceFeedbackError,
 	evaluateSentenceFeedback,
 	getExistingSentenceFeedback,
-	reportSentenceFeedback
+	reportSentenceFeedback,
+	retrySentenceFeedback
 } from '$lib/server/sentence-feedback';
 
 function denyPage(decision: DenialDecision): never {
@@ -333,6 +334,49 @@ async function reportFirstEncounterAction(event: RequestEvent) {
 }
 
 /**
+ * H-309 `?/retry-sentence-feedback`: reintento de la frase propia (máx. 2).
+ * `attemptId` es el id cliente del NUEVO Attempt; `parentAttemptId` es el
+ * feedback mostrado. Crea Attempt `first_encounter_retry` + corrección nueva
+ * (sin FSRS/dominio/bandas/plan). Devuelve data plana `{ sentenceFeedback }`;
+ * errores: 400 `invalid_attempt`/`too_long`/`sentence_required`, 409
+ * `not_retryable`/`no_more_retries`.
+ */
+async function retrySentenceFeedbackAction(event: RequestEvent) {
+	const actor = await requireLearner(event);
+	const form = await event.request.formData();
+	const attemptId = formString(form, 'attemptId').trim();
+	const parentAttemptId = formString(form, 'parentAttemptId').trim();
+	const sentence = formString(form, 'sentence');
+	if (attemptId.length === 0 || parentAttemptId.length === 0) {
+		return fail(400, { error: 'invalid_attempt' as const });
+	}
+	try {
+		const feedback = await retrySentenceFeedback({
+			learnerId: actor.userId,
+			attemptId,
+			parentAttemptId,
+			sentence
+		});
+		return { sentenceFeedback: feedback };
+	} catch (caught) {
+		if (caught instanceof SentenceFeedbackError) {
+			if (caught.code === 'too_long' || caught.code === 'sentence_required' || caught.code === 'invalid_attempt') {
+				return fail(400, { error: caught.code });
+			}
+			if (caught.code === 'no_more_retries' || caught.code === 'not_retryable') {
+				return fail(409, { error: caught.code });
+			}
+			if (caught.code === 'not_found') return fail(404, { error: 'not_found' as const });
+		}
+		if (caught instanceof AuthorizationError) {
+			await auditDenial(actor, 'learner.data.write', caught.decision);
+			return fail(caught.decision.status === 401 ? 401 : 403, { error: 'unknown' as const });
+		}
+		throw caught;
+	}
+}
+
+/**
  * H-307 `?/report-sentence-feedback`: marca la corrección como reportada para
  * admin (solo dueño, idempotente, solo `done`; fallback/consent → 409).
  * Devuelve data plana; la auditoría `sentence_feedback.reported` (solo ids) se
@@ -361,6 +405,8 @@ export const actions: Actions = {
 	/** H-207: `?/first-encounter` (alias `?/encounter`): completa el primer encuentro. */
 	'first-encounter': completeFirstEncounterAction,
 	encounter: completeFirstEncounterAction,
+	/** H-309: reintento de la frase propia (máx. 2; Attempt append-only). */
+	'retry-sentence-feedback': retrySentenceFeedbackAction,
 	/** H-307: reporta la corrección de la frase (admin; solo `done`). */
 	'report-sentence-feedback': reportSentenceFeedbackAction,
 	/** H-207: `?/report`: Report a problem de la ficha (reported + audit). */

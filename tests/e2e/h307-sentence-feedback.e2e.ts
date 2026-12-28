@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
@@ -201,7 +202,9 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
     contexts.push(ctx);
     const page = await ctx.newPage();
     const email = await account('learner', `${CAMPAIGN}-a`);
-    const stamp = Date.now().toString(36).slice(-6);
+    // Marcador no derivable del email/UUID (el email e2e lleva Date.now base36 y
+    // admin lista cuentas); así el assert de admin HTML detecta solo fugas de frase.
+    const stamp = randomUUID().slice(0, 6).toUpperCase();
     const sentence = `They decided to give up the plan after lunch ${stamp}.`;
     const example = 'We should use this expression in a different situation next week.';
     try {
@@ -335,7 +338,9 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
     contexts.push(ctx);
     const page = await ctx.newPage();
     const email = await account('learner', `${CAMPAIGN}-b`);
-    const stamp = Date.now().toString(36).slice(-6);
+    // Marcador no derivable del email/UUID (el email e2e lleva Date.now base36 y
+    // admin lista cuentas); así el assert de admin HTML detecta solo fugas de frase.
+    const stamp = randomUUID().slice(0, 6).toUpperCase();
     const sentence300 = sentenceOfLength(300, stamp);
     expect(sentence300.length, 'frase de exactamente 300 chars').toBe(300);
     try {
@@ -419,7 +424,9 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
     contexts.push(ctx);
     const page = await ctx.newPage();
     const email = await account('learner', `${CAMPAIGN}-c`);
-    const stamp = Date.now().toString(36).slice(-6);
+    // Marcador no derivable del email/UUID (el email e2e lleva Date.now base36 y
+    // admin lista cuentas); así el assert de admin HTML detecta solo fugas de frase.
+    const stamp = randomUUID().slice(0, 6).toUpperCase();
     const sentence = `She looked forward to the meeting after work ${stamp}.`;
     try {
       await onboard(page, email);
@@ -510,7 +517,9 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
     contexts.push(ctx);
     const page = await ctx.newPage();
     const email = await account('learner', `${CAMPAIGN}-d`);
-    const stamp = Date.now().toString(36).slice(-6);
+    // Marcador no derivable del email/UUID (el email e2e lleva Date.now base36 y
+    // admin lista cuentas); así el assert de admin HTML detecta solo fugas de frase.
+    const stamp = randomUUID().slice(0, 6).toUpperCase();
     const sentences = [
       `He gave up the idea after the first meeting ${stamp}.`,
       `They looked forward to the weekend after the exam ${stamp}.`,
@@ -643,7 +652,9 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
     const emailAdmin = await account('admin', `${CAMPAIGN}-e-admin`);
     const emailTutor = await account('tutor', `${CAMPAIGN}-e-tutor`);
     const emailOther = await account('learner', `${CAMPAIGN}-e-other`);
-    const stamp = Date.now().toString(36).slice(-6);
+    // Marcador no derivable del email/UUID (el email e2e lleva Date.now base36 y
+    // admin lista cuentas); así el assert de admin HTML detecta solo fugas de frase.
+    const stamp = randomUUID().slice(0, 6).toUpperCase();
     const sentence = `They put off the decision until the following week ${stamp}.`;
     const example = 'We should use this expression in a different situation next week.';
     let attemptId = '';
@@ -852,7 +863,9 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
     contexts.push(ctx);
     const page = await ctx.newPage();
     const email = await account('learner', `${CAMPAIGN}-f`);
-    const stamp = Date.now().toString(36).slice(-6);
+    // Marcador no derivable del email/UUID (el email e2e lleva Date.now base36 y
+    // admin lista cuentas); así el assert de admin HTML detecta solo fugas de frase.
+    const stamp = randomUUID().slice(0, 6).toUpperCase();
     const sentence = `They came up with a better plan after the meeting ${stamp}.`;
     try {
       await onboard(page, email);
@@ -931,7 +944,9 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
     contexts.push(ctx);
     const page = await ctx.newPage();
     const email = await account('learner', `${CAMPAIGN}-g`);
-    const stamp = Date.now().toString(36).slice(-6);
+    // Marcador no derivable del email/UUID (el email e2e lleva Date.now base36 y
+    // admin lista cuentas); así el assert de admin HTML detecta solo fugas de frase.
+    const stamp = randomUUID().slice(0, 6).toUpperCase();
     const token = `qah307g${stamp}`;
     const bookSentence = `They were ${token} to accept the new schedule.`;
     const ownSentence = `She gave in to the pressure after the long week ${stamp}.`;

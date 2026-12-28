@@ -171,7 +171,7 @@ workflow_dispatch (manual; un push a main no despliega)
   `content/anchors/README.md` y `src/lib/server/modules/content/README.md`
   H-410). Sin textos de Cambridge en el repo: solo enlaces/notas/bandas.
 - **Ficha de primer encuentro de capturas (H-304):** content añade prompt y
-  schema `capture-card-v1` (86 archivos en `content:validate` con H-411 + H-502 + H-307 + H-503 + H-613 + H-504) y la API
+  schema `capture-card-v1` (87 archivos en `content:validate` con H-411 + H-502 + H-307 + H-503 + H-613 + H-504 + H-309) y la API
   `getContent().captureCards`; **no hay migración content** (se reutiliza
   `content.encounter_cards` con `sense_id` runtime, `source='ai'`,
   `status='unreviewed'` y SIN frase del libro). Generación worker-first: job
@@ -185,7 +185,7 @@ workflow_dispatch (manual; un push a main no despliega)
   compartida, logs ni auditoría. Detalle en `src/lib/server/modules/content/README.md`
   §H-304.
 - **Evaluación Writing asíncrona y feedback (H-411):** content añade el schema
-  `writing-feedback-v1` (86 archivos en `content:validate` con H-502 + H-307 + H-503 + H-613 + H-504) y la API
+  `writing-feedback-v1` (87 archivos en `content:validate` con H-502 + H-307 + H-503 + H-613 + H-504 + H-309) y la API
   `getContent().evaluation.validateWritingOutput`/`writingFeedback`; **no hay
   prompt nuevo ni recalibración** (`writing-eval-v1`/`eval-output-v1`/
   `writing-v2` intactos) y **no hay migración content**. Auth añade migración

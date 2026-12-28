@@ -218,6 +218,20 @@
       "when": 1798320000000,
       "tag": "0030_h504_upgrade_pass",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798325000000,
+      "tag": "0031_h309_sentence_feedback_retry",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798326000000,
+      "tag": "0032_h314_listening_captures",
+      "breakpoints": true
     }
   ]
 }

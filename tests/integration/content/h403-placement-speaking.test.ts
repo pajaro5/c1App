@@ -79,7 +79,7 @@ describe('H-403 · C-02 Speaking (PS-2 long turn + PS-4 Part 4) sin archivo spea
 	it('PS-2: long turn 60 s, subskills S2.*, consigna y 3 imágenes existentes/no vacías; PS-4: 2 preguntas, 60 s c/u', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(86);
+		expect(result.filesChecked).toHaveLength(87);
 		expect(fs.existsSync(path.join(CONTENT_DIR, 'placement', 'speaking.yaml'))).toBe(false);
 
 		expect(prod.status).toBe('validated');

@@ -15,7 +15,9 @@ import {
 	getListeningView,
 	playListening,
 	saveListeningAnswer,
-	submitListeningExtract
+	saveListeningWord,
+	submitListeningExtract,
+	updateListeningWord
 } from '$lib/server/placement2';
 
 const LISTENING = '/app/placement/listening';
@@ -104,6 +106,47 @@ export const actions: Actions = {
 		} catch (caught) {
 			if (caught instanceof Placement2Error) return failFrom(caught);
 			throw caught;
+		}
+	},
+	// H-314 · solo review: guardar una palabra/chunk de la transcripción.
+	'save-word': async (event) => {
+		const actor = await requireLearner(event);
+		const form = await event.request.formData();
+		try {
+			const result = await saveListeningWord(actor.userId, {
+				extractId: formText(form, 'extractId'),
+				turnIndex: Number(formText(form, 'turnIndex')),
+				start: Number(formText(form, 'start')),
+				end: Number(formText(form, 'end'))
+			});
+			return { ok: true as const, ...result };
+		} catch (caught) {
+			return failFrom(caught);
+		}
+	},
+	// H-314 · solo review: triage/acepción/chunk de una captura listening (H-303).
+	triage: async (event) => {
+		const actor = await requireLearner(event);
+		const form = await event.request.formData();
+		const triageRaw = formText(form, 'triageFinal');
+		const hasSense = form.has('senseId');
+		const senseRaw = formText(form, 'senseId');
+		const hasChunk = form.has('chunkAccepted');
+		const chunkRaw = formText(form, 'chunkAccepted');
+		try {
+			await updateListeningWord(actor.userId, {
+				captureId: formText(form, 'captureId'),
+				...(triageRaw
+					? {
+							triageFinal: triageRaw as 'high_value' | 'low_frequency' | 'book_only'
+						}
+					: {}),
+				...(hasSense ? { senseId: senseRaw.trim() ? senseRaw : null } : {}),
+				...(hasChunk ? { chunkAccepted: chunkRaw === 'true' } : {})
+			});
+			return { ok: true as const };
+		} catch (caught) {
+			return failFrom(caught);
 		}
 	}
 };

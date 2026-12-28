@@ -59,7 +59,8 @@ async function startHttp(): Promise<string> {
 						: JSON.stringify({
 								verdict: 'minor',
 								explanation: 'put off is used correctly here, but check the verb tense.',
-								example: null
+								example: null,
+								tip: null
 							});
 				res.writeHead(200, { 'Content-Type': 'application/json' }).end(
 					JSON.stringify({
@@ -188,7 +189,7 @@ describe('H-307 · sentence_feedback (app root)', () => {
 			`select status, prompt_version from learner.sentence_feedback where attempt_id=$1`,
 			[attemptId]
 		);
-		expect(row.rows[0]).toMatchObject({ status: 'not_authorized', prompt_version: 'sentence-feedback-v1' });
+		expect(row.rows[0]).toMatchObject({ status: 'not_authorized', prompt_version: 'sentence-feedback-v2' });
 		expect(
 			(await pool.query('select 1 from ai.usage_ledger where learner_id=$1 and purpose=$2', [learnerId, 'sentence_feedback'])).rows
 		).toHaveLength(0);

@@ -1,7 +1,7 @@
 /**
  * H-307 · sentence-feedback-v1 (prompt + validador + 20 casos de calidad).
  *
- * Sin BD y sin LLM real: el content:validate real es 86; los 20 casos reales
+ * Sin BD y sin LLM real: el content:validate real es 87; los 20 casos reales
  * viven en `tests/integration/content/fixtures/sentence-feedback-cases.v1.json`
  * (fixture no servido; no se copian frases a mensajes/PR) y se ejecutan aparte
  * con `scripts/sentence-feedback-quality.ts` + DeepSeek real. Aquí se prueba la
@@ -78,7 +78,7 @@ function tempContentCopy(): string {
 
 function promptErrors(result: { errors: ContentValidationError[] }): ContentValidationError[] {
 	return result.errors.filter((error) =>
-		error.file.replace(/\\/g, '/').includes('prompts/sentence-feedback-v1.md')
+		error.file.replace(/\\/g, '/').includes('prompts/sentence-feedback-v2.md')
 	);
 }
 
@@ -93,16 +93,23 @@ function withPromptMutation(mutate: (raw: string) => string): ContentValidationE
 }
 
 function validate(output: unknown, sentence = SENTENCE, chunk = CHUNK) {
-	return validateSentenceFeedbackOutput({ output, sentence, chunk });
+	// Los casos H-307 (v1) no traÃ­an `tip`; el wrapper aÃ±ade `tip:null` para
+	// seguir probando sus reglas. La presencia obligatoria de `tip` se prueba
+	// directamente en h309-sentence-feedback.test.ts.
+	const withTip =
+		output && typeof output === 'object' && !Array.isArray(output) && !('tip' in output)
+			? { ...(output as Record<string, unknown>), tip: null }
+			: output;
+	return validateSentenceFeedbackOutput({ output: withTip, sentence, chunk });
 }
 
 describe('H-307 · prompt y content:validate', () => {
-	it('content:validate real = 86, incluye sentence-feedback-v1; 20 casos en fixture de test (no en content servido)', async () => {
+	it('content:validate real = 87, incluye sentence-feedback-v1 y v2; 20 casos en fixture de test (no en content servido)', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(86);
+		expect(result.filesChecked).toHaveLength(87);
 		expect(
-			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('prompts/sentence-feedback-v1.md'))
+			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('prompts/sentence-feedback-v2.md'))
 		).toBe(true);
 
 		expect(fs.existsSync(path.join(CONTENT_DIR, 'prompts', 'sentence-feedback-v1.md'))).toBe(true);
@@ -135,10 +142,10 @@ describe('H-307 · prompt y content:validate', () => {
 		for (const email of emails) expect(email.endsWith('@example.test')).toBe(true);
 
 		const prompt = await createSentenceFeedbackContentSource({ contentDir: CONTENT_DIR }).prompt();
-		expect(prompt.version).toBe('sentence-feedback-v1');
-		expect(prompt.outputSchema).toBe('sentence-feedback-v1');
+		expect(prompt.version).toBe('sentence-feedback-v2');
+		expect(prompt.outputSchema).toBe('sentence-feedback-v2');
 		expect(prompt.temperature).toBe(0.2);
-		expect(prompt.promptVersion).toMatch(/^sentence-feedback@v1\+[0-9a-f]{8}$/);
+		expect(prompt.promptVersion).toMatch(/^sentence-feedback@v2\+[0-9a-f]{8}$/);
 		const rawPrompt = fs.readFileSync(path.join(CONTENT_DIR, SENTENCE_FEEDBACK_PROMPT_RELATIVE), 'utf8');
 		expect(prompt.promptVersion).toBe(sentenceFeedbackPromptVersion(rawPrompt));
 	});
@@ -156,7 +163,10 @@ describe('H-307 · prompt y content:validate', () => {
 		expect(prompt.template).toContain('</learner_sentence>');
 		expect(prompt.template).toMatch(/never rewrite/i);
 		expect(prompt.template).toMatch(/5 or more consecutive words/i);
-		expect(prompt.template).toMatch(/1 to\s+4 words/i);
+		expect(prompt.template).toMatch(/1 to\s+4 consecutive words/i);
+		expect(prompt.template).toMatch(/tip/i);
+		expect(prompt.template).toMatch(/fragment/i);
+		expect(prompt.template).toMatch(/copied exactly/i);
 		expect(prompt.template).toMatch(/different topic/i);
 		expect(prompt.template).toMatch(/other meaning|different meaning/i);
 		expect(prompt.template).not.toMatch(/\{\{\w*sentence\w*\}\}.*\{\{learner_sentence\}\}/);
@@ -189,8 +199,8 @@ describe('H-307 · prompt y content:validate', () => {
 				.some((error) => error.message.includes('real email address'))
 		).toBe(true);
 		expect(
-			withPromptMutation((raw) => raw.replace('version: sentence-feedback-v1', 'version: other-v1'))
-				.some((error) => error.message.includes('version: must be "sentence-feedback-v1"'))
+			withPromptMutation((raw) => raw.replace('version: sentence-feedback-v2', 'version: other-v2'))
+				.some((error) => error.message.includes('version: must be "sentence-feedback-v2"'))
 		).toBe(true);
 	});
 });
@@ -211,7 +221,7 @@ describe('H-307 · request: render, redacción PII, límites y version', () => {
 		if (!result.ok) return;
 		expect(result.systemPrompt).toBe(SENTENCE_FEEDBACK_SYSTEM_PROMPT);
 		expect(result.promptVersion).toBe(prompt.promptVersion);
-		expect(result.outputSchema).toBe('sentence-feedback-v1');
+		expect(result.outputSchema).toBe('sentence-feedback-v2');
 		expect(result.temperature).toBe(0.2);
 		expect(result.input).toEqual({
 			chunk: 'look after',
@@ -267,13 +277,14 @@ describe('H-307 · request: render, redacción PII, límites y version', () => {
 describe('H-307 · validador sentence-feedback-v1', () => {
 	it('acepta correct/minor/incorrect, example null/no-null, límites exactos 240/160 y empieza por chunk (case-insensitive)', () => {
 		const outputs: SentenceFeedbackOutput[] = [
-			{ verdict: 'correct', explanation: 'Look after is used correctly here.', example: null },
+			{ verdict: 'correct', explanation: 'Look after is used correctly here.', example: null, tip: null },
 			{
 				verdict: 'minor',
 				explanation: 'Look after is used correctly here, but there is a small error elsewhere.',
-				example: 'People often look after their pets when they are away.'
+				example: 'People often look after their pets when they are away.',
+				tip: null
 			},
-			{ verdict: 'incorrect', explanation: 'Look after is not used correctly here.', example: null }
+			{ verdict: 'incorrect', explanation: 'Look after is not used correctly here.', example: null, tip: null }
 		];
 		for (const output of outputs) {
 			const result = validate(output);
@@ -385,7 +396,8 @@ describe('H-307 · fakeOutput determinista (AI_MODE=fake/tests; no es calidad re
 		expect(fakeSentenceFeedbackOutput({ ...base, profile: 'correct' })).toEqual({
 			verdict: 'correct',
 			explanation: 'Look after is used correctly here.',
-			example: null
+			example: null,
+			tip: null
 		});
 		expect(fakeSentenceFeedbackOutput({ ...base, profile: 'minor' })).toMatchObject({ verdict: 'minor', example: null });
 		expect(fakeSentenceFeedbackOutput({ ...base, profile: 'incorrect' })).toMatchObject({
@@ -422,6 +434,9 @@ describe('H-307 · fakeOutput determinista (AI_MODE=fake/tests; no es calidad re
 		expect(fakeSentenceFeedbackOutput({ ...base, profile: 'correct' })).toEqual(
 			fakeSentenceFeedbackOutput({ ...base, profile: 'correct' })
 		);
-		expect(new Set(SENTENCE_FEEDBACK_FAKE_PROFILES).size).toBe(9);
+		expect(new Set(SENTENCE_FEEDBACK_FAKE_PROFILES).size).toBe(10);
+		const tipFake = fakeSentenceFeedbackOutput({ ...base, profile: 'tip' });
+		expect(validate(tipFake).ok).toBe(true);
+		expect((tipFake as { tip?: unknown }).tip).not.toBeNull();
 	});
 });
