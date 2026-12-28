@@ -361,10 +361,15 @@ export type ChapterFinishFrame = {
 };
 
 /**
- * H-307 · Corrección al momento de la frase propia (RN-97). Una fila por
- * Attempt `first_encounter`; **sin la frase** (sigue en `learner.attempts`).
+ * H-307/H-309 · Corrección al momento de la frase propia (RN-97/RN-99). Una
+ * fila por Attempt; **sin la frase** (sigue en `learner.attempts`).
  * `status`: done (veredicto+explicación), failed (fallo tras reintento),
  * not_authorized (sin `llm_transfer`, 0 llamada). `reported` para admin.
+ *
+ * H-309 (0031): `tip_fragment`/`tip_note` (consejo de naturalidad, ambos o
+ * ninguno), `context` (chunk/sense/definition para reintentar sin releer el
+ * FirstEncounter), `retry_of`/`retry_index` (0 = intento inicial; 1/2 =
+ * reintentos; máximo 2). `attempt_id` sigue siendo el Attempt de la frase.
  */
 export const sentenceFeedback = learnerSchema.table(
 	'sentence_feedback',
@@ -382,6 +387,11 @@ export const sentenceFeedback = learnerSchema.table(
 		verdict: text('verdict'),
 		explanation: text('explanation'),
 		example: text('example'),
+		tipFragment: text('tip_fragment'),
+		tipNote: text('tip_note'),
+		context: jsonb('context').$type<{ chunk: string; sense: string; definition: string } | null>(),
+		retryOf: uuid('retry_of').references(() => attempts.id, { onDelete: 'cascade' }),
+		retryIndex: integer('retry_index').notNull().default(0),
 		failureCode: text('failure_code'),
 		promptVersion: text('prompt_version').notNull().default('sentence-feedback-v1'),
 		reported: boolean('reported').notNull().default(false),
@@ -391,6 +401,9 @@ export const sentenceFeedback = learnerSchema.table(
 	},
 	(t) => [
 		unique('sentence_feedback_attempt_unique').on(t.attemptId),
+		uniqueIndex('sentence_feedback_retry_unique')
+			.on(t.retryOf, t.retryIndex)
+			.where(sql`${t.retryOf} is not null`),
 		index('sentence_feedback_learner').on(t.learnerId),
 		index('sentence_feedback_reported')
 			.on(t.reportedAt)
@@ -409,6 +422,18 @@ export const sentenceFeedback = learnerSchema.table(
 			sql`(${t.status} = 'done' and ${t.verdict} is not null and ${t.explanation} is not null and ${t.failureCode} is null)
 			 or (${t.status} = 'failed' and ${t.verdict} is null and ${t.explanation} is null and ${t.example} is null and ${t.failureCode} is not null)
 			 or (${t.status} = 'not_authorized' and ${t.verdict} is null and ${t.explanation} is null and ${t.example} is null and ${t.failureCode} is null)`
+		),
+		check(
+			'sentence_feedback_tip_shape_check',
+			sql`(${t.tipFragment} is null and ${t.tipNote} is null) or (${t.tipFragment} is not null and ${t.tipNote} is not null)`
+		),
+		check(
+			'sentence_feedback_tip_status_check',
+			sql`${t.status} = 'done' or (${t.tipFragment} is null and ${t.tipNote} is null)`
+		),
+		check(
+			'sentence_feedback_retry_shape_check',
+			sql`(${t.retryOf} is null and ${t.retryIndex} = 0) or (${t.retryOf} is not null and ${t.retryIndex} in (1, 2))`
 		)
 	]
 );
