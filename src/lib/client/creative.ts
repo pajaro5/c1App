@@ -75,6 +75,8 @@ export interface CreativeEvaluation {
   partial: boolean;
   canRetry: boolean;
   polling: boolean;
+  /** H-317: inicio de la corrección (aviso de >2 min en curso). */
+  createdAt: string;
 }
 
 export interface CreativeChunkFeedback {
@@ -281,7 +283,8 @@ function normalizeEvaluation(raw: unknown): CreativeEvaluation | null {
     lowConfidence: bool(obj.lowConfidence ?? obj.low_confidence) === true,
     partial: bool(obj.partial) === true,
     canRetry: bool(obj.canRetry ?? obj.can_retry) === true,
-    polling: bool(obj.polling) === true
+    polling: bool(obj.polling) === true,
+    createdAt: str(obj.createdAt ?? obj.created_at)
   };
 }
 

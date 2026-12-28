@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
-  import { goto } from '$app/navigation';
+  import { goto, invalidateAll } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { SubmitFunction } from '@sveltejs/kit';
   import AppShell from '$lib/components/ui/AppShell.svelte';
@@ -104,6 +104,18 @@
       band: evalBands ? evalBands[criterion] : null
     }))
   );
+  // H-317 · estado real de la corrección: en curso (queued/running), fallida
+  // (pending, con Try again) o lista (completed/partial). El aviso de espera
+  // larga aparece a los 2 minutos; nunca se queda en "on its way" sin fin.
+  const evaluationStatus = $derived(view.evaluation?.status ?? null);
+  const evalInProgress = $derived(
+    submitted &&
+      (evaluationStatus === 'queued' ||
+        evaluationStatus === 'running' ||
+        (evaluationStatus === null && view.state === 'evaluating'))
+  );
+  const evalFailed = $derived(submitted && evaluationStatus === 'pending');
+  const evalNotAuthorized = $derived(submitted && evaluationStatus === 'not_authorized');
   const evalPending = $derived(
     submitted &&
       (view.evaluation === null ||
@@ -115,6 +127,18 @@
       view.evaluation !== null &&
       ['completed', 'partial'].includes(view.evaluation.status)
   );
+  const evalStatus = $derived(
+    evalFailed
+      ? 'failed'
+      : evalNotAuthorized
+        ? 'unauthorized'
+        : evalInProgress
+          ? 'in_progress'
+          : evalFeedback
+            ? 'ready'
+            : 'none'
+  );
+  let slow = $state(false);
   const chunkPending = $derived(
     submitted &&
       view.chunkFeedback.state !== 'ready' &&
@@ -123,6 +147,49 @@
   const chunkReady = $derived(
     submitted && view.chunkFeedback.state === 'ready' && chunkFeedbackRows.length > 0
   );
+
+  // H-317 · mientras la evaluación está en cola/en marcha, refresca la vista
+  // (load sin LLM) cada 3 s; se detiene al llegar a feedback/pending.
+  $effect(() => {
+    if (!evalInProgress) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async () => {
+      if (stopped) return;
+      try {
+        await invalidateAll();
+      } catch {
+        // Un fallo de red no corta la espera; el siguiente intento reevalúa.
+      }
+      if (!stopped) timer = setTimeout(() => void poll(), 3000);
+    };
+    timer = setTimeout(() => void poll(), 3000);
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+    };
+  });
+
+  // H-317 · a los 2 minutos desde el inicio de la corrección se avisa de que
+  // está tardando y de que puede volver luego; no se queda en "on its way".
+  $effect(() => {
+    const startedAt = view.evaluation?.createdAt ?? view.draft.submittedAt;
+    if (!evalInProgress || !startedAt) {
+      slow = false;
+      return;
+    }
+    const started = Date.parse(startedAt);
+    if (!Number.isFinite(started)) {
+      slow = false;
+      return;
+    }
+    const update = () => {
+      slow = Date.now() - started >= 2 * 60 * 1000;
+    };
+    update();
+    const timer = setInterval(update, 5000);
+    return () => clearInterval(timer);
+  });
 
   const rootState = $derived.by<CreativeState>(() => {
     if (
@@ -609,8 +676,23 @@
           <h2 class="creative__h2" id="creative-evaluation-title">{c.bandsTitle}</h2>
 
           {#if evalPending}
-            <div class="creative__pending" id="creative-pending" role="status">
-              <p>{c.pending}</p>
+            <div
+              class="creative__pending"
+              id="creative-pending"
+              role="status"
+              data-status={evalStatus}
+              data-slow={slow ? 'true' : 'false'}
+            >
+              {#if evalFailed}
+                <p>{c.failed}</p>
+              {:else if evalNotAuthorized}
+                <p>{c.checkingOff}</p>
+              {:else}
+                <p>{c.pending}</p>
+              {/if}
+              {#if evalInProgress && slow}
+                <p class="creative__taking-long" id="creative-taking-long">{c.takingLong}</p>
+              {/if}
             </div>
             {#if view.evaluation?.status === 'not_authorized'}
               <p>
