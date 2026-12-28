@@ -68,10 +68,39 @@ export interface WritingFeedbackView {
   partial: boolean;
 }
 
+export type WritingEvaluationOrigin = 'placement' | 'weekly' | 'practice';
+
+export interface WritingRewriteComparison {
+  bands: {
+    v1: Record<string, number | null> | null;
+    v2: Record<string, number | null> | null;
+  };
+  lowConfidence: { v1: boolean; v2: boolean };
+}
+
+export interface WritingRewriteView {
+  baseEvaluationId: string;
+  state: 'in_progress' | 'failed' | 'ready';
+  v2Text: string;
+  v2EvaluationId: string;
+  v2Status: string;
+  canRetry: boolean;
+  createdAt: string;
+  submittedAt: string;
+  comparison: WritingRewriteComparison | null;
+}
+
 export interface WritingResultView {
   evaluationId: string;
   attemptId: string | null;
   status: WritingEvaluationStatus;
+  /** H-316: origen real (placement, semanal o práctica) y autoevaluación. */
+  origin: WritingEvaluationOrigin;
+  autoFeedback: boolean;
+  taskRef: string;
+  createdAt: string;
+  priorities: import('$lib/shared/writing-priorities').WritingPriority[];
+  rewrite: WritingRewriteView | null;
   lowConfidence: boolean;
   lowConfidenceSource: WritingLowConfidenceSource;
   sigma: 15 | 10 | null;
