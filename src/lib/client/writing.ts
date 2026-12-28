@@ -15,9 +15,12 @@ import {
   type WritingImprovement,
   type WritingQuote,
   type WritingResultView,
+  type WritingRewriteComparison,
+  type WritingRewriteView,
   type WritingStrength,
   type WritingSubmitView
 } from '$lib/components/writing/types';
+import type { WritingPriority } from '$lib/shared/writing-priorities';
 
 type Rec = Record<string, unknown>;
 
@@ -390,6 +393,80 @@ function normalizeImprovements(source: Rec | null, text: string): WritingImprove
   return out;
 }
 
+function normalizePriorities(raw: unknown): WritingPriority[] {
+  const out: WritingPriority[] = [];
+  for (const entry of arr(raw)) {
+    const obj = rec(entry);
+    if (!obj) continue;
+    const criterion = str(obj.criterion);
+    const what = str(obj.what);
+    const quote = str(obj.quote);
+    const how = str(obj.how);
+    if (
+      !criterion ||
+      !(WRITING_CRITERIA as readonly string[]).includes(criterion) ||
+      !what ||
+      !quote ||
+      !how
+    ) {
+      continue;
+    }
+    out.push({
+      criterion: criterion as WritingPriority['criterion'],
+      what,
+      quote,
+      how,
+      example: str(obj.example)
+    });
+  }
+  return out.slice(0, 3);
+}
+
+function bandsFrom(raw: unknown): Record<string, number | null> | null {
+  const obj = rec(raw);
+  if (!obj) return null;
+  const out: Record<string, number | null> = {};
+  for (const criterion of WRITING_CRITERIA) out[criterion] = num(obj[criterion]);
+  return out;
+}
+
+function normalizeRewrite(raw: unknown): WritingRewriteView | null {
+  const obj = rec(raw);
+  if (!obj) return null;
+  const stateRaw = str(obj.state);
+  const state: WritingRewriteView['state'] =
+    stateRaw === 'in_progress' || stateRaw === 'failed' || stateRaw === 'ready'
+      ? stateRaw
+      : 'failed';
+  const comparisonRaw = rec(obj.comparison);
+  let comparison: WritingRewriteComparison | null = null;
+  if (comparisonRaw) {
+    const bands = rec(comparisonRaw.bands);
+    const low = rec(comparisonRaw.lowConfidence ?? comparisonRaw.low_confidence);
+    comparison = {
+      bands: {
+        v1: bandsFrom(bands?.v1),
+        v2: bandsFrom(bands?.v2)
+      },
+      lowConfidence: {
+        v1: bool(low?.v1) === true,
+        v2: bool(low?.v2) === true
+      }
+    };
+  }
+  return {
+    baseEvaluationId: str(obj.baseEvaluationId ?? obj.base_evaluation_id) ?? '',
+    state,
+    v2Text: typeof obj.v2Text === 'string' ? obj.v2Text : '',
+    v2EvaluationId: str(obj.v2EvaluationId ?? obj.v2_evaluation_id) ?? '',
+    v2Status: str(obj.v2Status ?? obj.v2_status) ?? '',
+    canRetry: bool(obj.canRetry ?? obj.can_retry) === true,
+    createdAt: str(obj.createdAt ?? obj.created_at) ?? '',
+    submittedAt: str(obj.submittedAt ?? obj.submitted_at) ?? '',
+    comparison
+  };
+}
+
 export function normalizeWritingResult(data: unknown, evaluationIdFallback = ''): WritingResultView {
   const root = rec(data) ?? {};
   const writing = rec(root.writing);
@@ -433,7 +510,13 @@ export function normalizeWritingResult(data: unknown, evaluationIdFallback = '')
     // Un error de carga no pinta feedback ni autoevaluación.
   }
 
-  const feedbackVisible = selfAssessed && FEEDBACK_STATUSES.includes(status);
+  // H-316: placement y semanal muestran feedback directo (sin autoevaluación);
+  // la práctica H-411 conserva la autoevaluación previa.
+  const originRaw = str(root.origin ?? evaluation.origin);
+  const origin: WritingResultView['origin'] =
+    originRaw === 'placement' || originRaw === 'weekly' ? originRaw : 'practice';
+  const autoFeedback = origin !== 'practice';
+  const feedbackVisible = (selfAssessed || autoFeedback) && FEEDBACK_STATUSES.includes(status);
   const criteria = normalizeCriteria(source, essayText, selfMap);
   // H-613 · la banda mostrada de cada criterio sale de `evaluation.bands` (la
   // punta de versiones). El `output`/feedback original se conserva para
@@ -527,13 +610,19 @@ export function normalizeWritingResult(data: unknown, evaluationIdFallback = '')
     (status === 'pending' || (status === 'not_authorized' && consent));
   const canSelfAssess =
     bool(evaluation.canSelfAssess ?? evaluation.can_self_assess ?? root.canSelfAssess) ??
-    (FEEDBACK_STATUSES.includes(status) && !selfAssessed);
+    (origin === 'practice' && FEEDBACK_STATUSES.includes(status) && !selfAssessed);
 
   return {
     evaluationId:
       str(evaluation.id ?? evaluation.evaluationId ?? root.evaluationId ?? root.id) ?? evaluationIdFallback,
     attemptId: str(evaluation.attemptId ?? root.attemptId ?? writing?.attemptId) ?? null,
     status,
+    origin,
+    autoFeedback,
+    taskRef: str(root.taskRef ?? root.task_ref ?? evaluation.taskRef) ?? '',
+    createdAt: str(root.createdAt ?? root.created_at ?? evaluation.createdAt) ?? '',
+    priorities: normalizePriorities(root.priorities),
+    rewrite: normalizeRewrite(root.rewrite),
     lowConfidence,
     lowConfidenceSource: lowConfidence ? lowSource : 'none',
     sigma,
@@ -571,6 +660,9 @@ export function writingResultAttrs(view: WritingResultView): Record<string, stri
     'data-evaluation-id': view.evaluationId,
     'data-attempt-id': view.attemptId ?? '',
     'data-status': view.status,
+    'data-origin': view.origin,
+    'data-auto-feedback': view.autoFeedback ? 'true' : 'false',
+    'data-rewrite-state': view.rewrite?.state ?? '',
     'data-low-confidence': view.lowConfidence ? 'true' : 'false',
     'data-low-confidence-source': view.lowConfidenceSource,
     'data-sigma': view.sigma !== null ? String(view.sigma) : '',

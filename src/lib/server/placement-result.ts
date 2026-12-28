@@ -90,9 +90,19 @@ async function latestEstimates(learnerId: string): Promise<Map<string, EstimateR
 }
 
 async function latestEvaluation(learnerId: string, kind: 'writing' | 'speaking'): Promise<EvaluationLite | null> {
+	// H-316: la evaluación inicial (Writing) no se contamina con la tarea
+	// semanal (H-503, task_ref WEEKLY) ni con las versiones 2 de Rewrite
+	// (`assessment.writing_rewrites.v2_evaluation_id`): el resultado y el plan
+	// inicial no cambian al reescribir como práctica.
 	const rows = await pool.query<EvaluationLite>(
-		`select id, status, bands, low_confidence, created_at from assessment.evaluations
-		  where learner_id=$1 and kind=$2 order by created_at desc, id desc limit 1`,
+		`select e.id, e.status, e.bands, e.low_confidence, e.created_at
+		   from assessment.evaluations e
+		  where e.learner_id=$1 and e.kind=$2
+		    and (e.task_ref is null or e.task_ref <> 'WEEKLY')
+		    and not exists (
+		      select 1 from assessment.writing_rewrites r where r.v2_evaluation_id = e.id
+		    )
+		  order by e.created_at desc, e.id desc limit 1`,
 		[learnerId, kind]
 	);
 	return rows.rows[0] ?? null;

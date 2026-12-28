@@ -41,6 +41,10 @@ import { evaluateWriting } from './ai';
 import { enqueueWritingEvaluation } from './writing-evaluation-queue';
 import type { Actor } from './auth/identity';
 import type { WritingFeedbackView } from './ports/content';
+import { deriveWritingPriorities } from './writing-priorities';
+import type { WritingPriority } from '$lib/shared/writing-priorities';
+
+export type EvaluationOrigin = 'placement' | 'weekly' | 'practice';
 
 export const WRITING_TASK = {
 	taskRef: 'PW-1',
@@ -75,6 +79,7 @@ export type EvaluationActionErrorCode =
 	| 'invalid_self_assessment'
 	| 'evaluation_not_ready'
 	| 'not_retryable'
+	| 'not_eligible'
 	| 'consent_required'
 	| 'unknown';
 
@@ -102,6 +107,12 @@ export interface EvaluationView {
 	polling: boolean;
 	text: string;
 	task: typeof WRITING_TASK;
+	/** H-316: origen real de la evaluación (placement, semanal o práctica H-411). */
+	origin: EvaluationOrigin;
+	taskRef: string;
+	createdAt: string;
+	/** H-316: 2–3 prioridades derivadas del feedback existente (sin LLM nuevo). */
+	priorities: WritingPriority[];
 	evaluation: {
 		id: string;
 		attemptId: string;
@@ -139,6 +150,29 @@ const repo = createEvaluationRepository(drizzle(pool, { schema: assessmentSchema
 
 export function countWords(text: string): number {
 	return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * H-316: origen real de una evaluación Writing, por evidencia:
+ * - `WEEKLY` → tarea semanal H-503;
+ * - el `evaluationId` guardado en el bloque 3 de `placement_sessions` → ensayo
+ *   inicial H-402 (placement);
+ * - el resto (PW-1 de `/app/writing`) → práctica H-411.
+ * No se asume que `PW-1` sea placement: ambas comparten `task_ref`.
+ */
+export async function getEvaluationOrigin(
+	learnerId: string,
+	evaluation: { id: string; taskRef: string }
+): Promise<EvaluationOrigin> {
+	if (evaluation.taskRef === 'WEEKLY') return 'weekly';
+	const rows = await pool.query(
+		`select 1 from assessment.placement_sessions
+		  where learner_id=$1 and block=3
+		    and result->'writing'->>'evaluationId' = $2
+		  limit 1`,
+		[learnerId, evaluation.id]
+	);
+	return rows.rows.length > 0 ? 'placement' : 'practice';
 }
 
 async function hasTransferConsent(learnerId: string): Promise<boolean> {
@@ -272,6 +306,8 @@ export interface PlacementEvaluationView {
 	partial: boolean | null;
 	canRetry: boolean;
 	bands: PlacementEvaluationBand[] | null;
+	/** H-316: mismas prioridades derivadas del feedback H-411 existente. */
+	priorities: WritingPriority[];
 }
 
 /**
@@ -350,6 +386,7 @@ export async function getPlacementEvaluationView(
 	const ready = row.status === 'completed' || row.status === 'partial';
 	const canRetry = row.status === 'pending' || (row.status === 'not_authorized' && consent);
 	let bands: PlacementEvaluationBand[] | null = null;
+	let priorities: WritingPriority[] = [];
 	let partial: boolean | null = ready ? row.status === 'partial' : null;
 	if (ready) {
 		const content = getContent().evaluation;
@@ -378,6 +415,7 @@ export async function getPlacementEvaluationView(
 				.map((criterion) => ({ criterion, band: byCriterion.get(criterion) }))
 				.filter((entry): entry is PlacementEvaluationBand => typeof entry.band === 'number');
 			partial = partial === true || result.feedback.partial === true;
+			priorities = deriveWritingPriorities(result.feedback);
 		}
 	}
 	return {
@@ -388,7 +426,8 @@ export async function getPlacementEvaluationView(
 		lowConfidence: ready ? row.lowConfidence : null,
 		partial,
 		canRetry,
-		bands
+		bands,
+		priorities
 	};
 }
 
@@ -409,18 +448,22 @@ export async function getEvaluationView(
 	const consent = await hasTransferConsent(actor.userId);
 	const self = storedSelfAssessment(row);
 	const selfAssessed = self !== null;
+	const origin = await getEvaluationOrigin(actor.userId, { id: row.id, taskRef: row.taskRef });
+	// H-316: placement y semanal no tienen autoevaluación; su feedback se
+	// muestra directo. La práctica H-411 mantiene la autoevaluación previa.
+	const autoFeedback = origin !== 'practice';
 	const ready = row.status === 'completed' || row.status === 'partial';
 	const canRetry = row.status === 'pending' || (row.status === 'not_authorized' && consent);
-	const canSelfAssess = ready && !selfAssessed;
+	const canSelfAssess = origin === 'practice' && ready && !selfAssessed;
 	let feedback: WritingFeedbackView | null = null;
 	let compare: Array<{ criterion: string; selfBand: number; aiBand: number | null }> | null = null;
 	let versions: EvaluationView['evaluation']['versions'] = null;
-	if (ready && selfAssessed && self) {
+	if (ready && ((selfAssessed && self) || autoFeedback)) {
 		const content = getContent().evaluation;
 		const result = await content.writingFeedback({
 			output: row.output,
 			text,
-			selfAssessment: selfAssessmentInput(self),
+			...(self ? { selfAssessment: selfAssessmentInput(self) } : {}),
 			lowConfidence: row.lowConfidence,
 			lowConfidenceSource: asLowSource(row.lowConfidenceSource),
 			sigma: row.sigma ?? (row.lowConfidence ? 15 : 10),
@@ -433,7 +476,7 @@ export async function getEvaluationView(
 		});
 		if (result.ok) {
 			feedback = result.feedback;
-			compare = buildCompare(feedback, self);
+			compare = self ? buildCompare(feedback, self) : null;
 		}
 		versions = {
 			rubricVersion: row.rubricVersion,
@@ -444,7 +487,8 @@ export async function getEvaluationView(
 			calibrated: row.calibrated
 		};
 	}
-	const shown = ready && selfAssessed && feedback !== null;
+	const shown = ready && feedback !== null && (selfAssessed || autoFeedback);
+	const priorities = shown && feedback ? deriveWritingPriorities(feedback) : [];
 	const runCount = Array.isArray(row.runs) ? (row.runs as unknown[]).length : 2;
 	return {
 		evaluationId: row.id,
@@ -454,6 +498,10 @@ export async function getEvaluationView(
 		polling: row.status === 'queued' || row.status === 'running',
 		text,
 		task: WRITING_TASK,
+		origin,
+		taskRef: row.taskRef,
+		createdAt: row.createdAt.toISOString(),
+		priorities,
 		evaluation: {
 			id: row.id,
 			attemptId: row.attemptId,
@@ -486,6 +534,10 @@ export async function submitSelfAssessment(
 ): Promise<{ selfAssessment: WritingSelfAssessment }> {
 	const row = await repo.findByIdForLearner(input.evaluationId, actor.userId);
 	if (!row) throw new EvaluationActionError('evaluation_not_found');
+	// H-316: solo la práctica H-411 tiene autoevaluación; placement y semanal
+	// muestran el feedback directo (sin pedirla).
+	const origin = await getEvaluationOrigin(actor.userId, { id: row.id, taskRef: row.taskRef });
+	if (origin !== 'practice') throw new EvaluationActionError('not_eligible');
 	const parsed = parseSelfAssessment(input.selfAssessment);
 	if (!parsed.ok) throw new EvaluationActionError('invalid_self_assessment');
 	const existing = storedSelfAssessment(row);

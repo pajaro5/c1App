@@ -23,6 +23,12 @@ import {
 	openChallenge,
 	retryChallenge
 } from '$lib/server/challenges';
+import {
+	RewriteError,
+	getRewriteView,
+	retryRewrite,
+	submitRewrite
+} from '$lib/server/writing-rewrites';
 
 const CRITERIA = ['content', 'communicative_achievement', 'organisation', 'language'] as const;
 
@@ -57,9 +63,12 @@ export const load: PageServerLoad = async (event) => {
 	const evaluationId = challenges.tipId || event.params.evaluationId;
 	const view = await getEvaluationView(actor, evaluationId);
 	if (!view) throw error(404, 'Not Found');
-	if (!challenges.view) return view;
+	// H-316: Rewrite v1→v2 (práctica y ensayo inicial; la semanal usa H-504).
+	const rewrite = await getRewriteView(actor, view.evaluationId);
+	if (!challenges.view) return { ...view, rewrite };
 	return {
 		...view,
+		rewrite,
 		challenges: challenges.view.byCriterion,
 		challengeOpen: challenges.view.challengeOpen,
 		evaluation: {
@@ -161,10 +170,49 @@ async function retryChallengeAction(event: RequestEvent) {
 	}
 }
 
+function rewriteFail(caught: unknown) {
+	if (caught instanceof RewriteError) {
+		return fail(caught.status, { error: caught.code });
+	}
+	throw caught;
+}
+
+async function rewriteSubmitAction(event: RequestEvent) {
+	const actor = await requireLearner(event);
+	const form = await event.request.formData();
+	const baseEvaluationId = evaluationIdFrom(event, form);
+	const attemptId = formString(form, 'attemptId').trim();
+	const text = formString(form, 'text');
+	try {
+		await submitRewrite(actor, { baseEvaluationId, attemptId, text });
+		throw redirect(303, `/app/result/${baseEvaluationId}`);
+	} catch (caught) {
+		return rewriteFail(caught);
+	}
+}
+
+async function rewriteRetryAction(event: RequestEvent) {
+	const actor = await requireLearner(event);
+	const form = await event.request.formData();
+	const baseEvaluationId = formString(form, 'baseEvaluationId').trim();
+	const v2EvaluationId = formString(form, 'v2EvaluationId').trim();
+	try {
+		await retryRewrite(actor, {
+			baseEvaluationId,
+			...(v2EvaluationId ? { v2EvaluationId } : {})
+		});
+		throw redirect(303, `/app/result/${baseEvaluationId}`);
+	} catch (caught) {
+		return rewriteFail(caught);
+	}
+}
+
 export const actions: Actions = {
 	'self-assessment': selfAssessmentAction,
 	'retry-evaluation': retryAction,
 	challenge: challengeAction,
 	escalate: escalateAction,
-	'retry-challenge': retryChallengeAction
+	'retry-challenge': retryChallengeAction,
+	'rewrite-submit': rewriteSubmitAction,
+	'rewrite-retry': rewriteRetryAction
 };
