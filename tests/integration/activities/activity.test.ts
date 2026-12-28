@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	ACTIVITY_META,
+	buildActivity,
 	expectedAnswerFor,
 	generateActivity,
 	gradeActivity,
@@ -422,4 +423,52 @@ describe('H-203 · intercalado', () => {
 		expect(stateMovedUp('recognized', 'noticed')).toBe(false);
 		expect(stateMovedUp('noticed', 'noticed')).toBe(false);
 	});
+});
+
+describe('H-310 · meaning N of M y definición corta en la actividad', () => {
+	it('la actividad PHaVE muestra `form · meaning 2 of 2` y la definición corta (sin claves)', () => {
+		const second = { ...GO_ON, sense: 2, cardId: 'PHV-T-go-on-2' };
+		const library = [
+			GO_ON,
+			second,
+			{ ...card('take off'), rank: 101 },
+			{ ...card('put off'), rank: 102 },
+			{ ...card('look after'), rank: 103 },
+			{ ...card('give up'), rank: 104 }
+		];
+		const view = buildActivity({
+			item: item('noticed', true, false),
+			card: second,
+			library,
+			kind: 'drag_words',
+			turnId: 'turn-h310'
+		});
+		// drag_words: la forma es la respuesta → no se revela; sí `meaning N of M` y definición corta.
+		expect(view.meaningLabel).toBe('meaning 2 of 2');
+		expect(view.meaningDefinition).toBe('continue doing something');
+		expect(JSON.stringify(view), 'sin la forma del verbo').not.toContain('go on');
+		expect(view.definition, 'drag_words no expone definition como respuesta').toBeNull();
+	});
+
+	it('write_definition no muestra `form` (sería la respuesta): solo meaning N of M y definición', () => {
+		const view = buildActivity({
+			item: item('recognized', true, true),
+			card: GO_ON,
+			library: [GO_ON],
+			kind: 'write_definition',
+			turnId: 'turn-h310-write'
+		});
+		expect(view.meaningLabel).toBe('meaning 1 of 1');
+		expect(view.meaningDefinition).toBe('continue doing something');
+		expect(JSON.stringify(view), 'sin la forma del verbo en la vista').not.toContain('go on');
+	});
+	it('multiple_choice muestra `form · meaning 2 of 2` sin revelar la definición correcta', () => {
+		const second = { ...GO_ON, sense: 2, cardId: 'PHV-T-go-on-2' };
+		const library = [GO_ON, second, { ...card('take off'), rank: 101 }, { ...card('put off'), rank: 102 }, { ...card('look after'), rank: 103 }];
+		const view = buildActivity({ item: item('noticed', true, false), card: second, library, kind: 'multiple_choice', turnId: 'turn-h310-mc' });
+		expect(view.meaningLabel).toBe('go on · meaning 2 of 2');
+		expect(view.meaningDefinition).toBeNull();
+		expect((view.options ?? []).some((option) => option.includes('continue doing something'))).toBe(true);
+	});
+
 });

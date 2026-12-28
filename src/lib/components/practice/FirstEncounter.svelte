@@ -172,6 +172,21 @@
   }
   const formText = $derived((encounter.form ?? '').trim());
   const definition = $derived((encounter.definition ?? '').trim());
+  // H-310: `come out · meaning 2 of 3` y aviso de acepción nueva de un verbo conocido.
+  const meaningLabel = $derived(
+    encounter.sense !== null &&
+      encounter.sense !== undefined &&
+      encounter.senseCount !== null &&
+      encounter.senseCount !== undefined &&
+      formText.length > 0
+      ? formatMessage(fe.meaningLabel, {
+          form: formText,
+          current: encounter.sense,
+          total: encounter.senseCount
+        })
+      : ''
+  );
+  const previousMeaning = $derived((encounter.previousSense?.definition ?? '').trim());
   const ipa = $derived((encounter.ipa ?? '').trim());
   const contextSentence = $derived(
     (isCapture ? (encounter.bookSentence ?? encounter.exampleContext) : encounter.exampleContext)?.trim() ?? ''
@@ -949,6 +964,30 @@
     {/if}
   </div>
 
+  {#if meaningLabel}
+    <p
+      class="first-encounter__meaning"
+      id="encounter-meaning"
+      data-sense={encounter.sense ?? undefined}
+      data-sense-count={encounter.senseCount ?? undefined}
+    >
+      {meaningLabel}
+    </p>
+  {/if}
+  {#if previousMeaning}
+    <section
+      class="first-encounter__new-meaning"
+      id="encounter-new-meaning"
+      aria-labelledby="encounter-new-meaning-title"
+    >
+      <h2 class="first-encounter__new-meaning-title" id="encounter-new-meaning-title">
+        {fe.newMeaningTitle}
+      </h2>
+      <p class="first-encounter__previous-meaning" id="encounter-previous-meaning">
+        {formatMessage(fe.previousMeaning, { definition: previousMeaning })}
+      </p>
+    </section>
+  {/if}
   <p class="first-encounter__definition" id="encounter-definition">
     {#if ipa}<span class="first-encounter__ipa" id="encounter-ipa">{ipa}</span> ·{/if} {definition}
   </p>
@@ -1465,6 +1504,42 @@
     background: var(--color-bg);
     color: var(--color-primary);
     cursor: pointer;
+  }
+
+  .first-encounter__meaning {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__new-meaning {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-inline-start: var(--border-width-accent) solid var(--color-primary);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+  }
+
+  .first-encounter__new-meaning-title {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__previous-meaning {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
   }
 
   .first-encounter__definition {

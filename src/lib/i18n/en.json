@@ -1306,6 +1306,9 @@
       "attempt": "Attempt {current} of 2",
       "ownSentenceLabel": "Your own sentence (optional)",
       "ownSentenceHint": "Use the chunk in a sentence of your own. You can skip this.",
+      "meaningLabel": "{form} · meaning {current} of {total}",
+      "newMeaningTitle": "New meaning of a verb you know",
+      "previousMeaning": "You already know: {definition}",
       "sentenceFeedback": {
         "yourSentence": "Your sentence",
         "checking": "Checking your sentence…",

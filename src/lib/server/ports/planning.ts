@@ -277,6 +277,8 @@ export interface PlanningPhaveSense {
 	rank: number;
 	sense: number;
 	band: number;
+	/** H-310: definición de la acepción (para «You already know»). */
+	definition?: string | null;
 	/** H-207: estado de la ficha C-08 (`reported` no se siembra ni se sirve). */
 	encounterStatus?: 'unreviewed' | 'validated' | 'reported' | null;
 	/** H-207: id de ficha C-08 (p. ej. PHV-001-1). */
