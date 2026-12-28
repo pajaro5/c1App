@@ -14,7 +14,7 @@ extracts:
   - id: LX1
     part: 1
     variety: american
-    voices: [{speaker: M, description: "man, 30s, relaxed"}, {speaker: F, description: "woman, 30s, lively"}]
+    voices: [{speaker: M, name: "Daniel Brooks", description: "man, 30s, relaxed"}, {speaker: F, name: "Megan Carter", description: "woman, 30s, lively"}]
     context: "You hear two friends talking about a cooking course."
     audio: audio/lx1.mp3
     script:
@@ -52,7 +52,7 @@ extracts:
   - id: LX3
     part: 3
     variety: british
-    voices: [{speaker: I, description: "radio interviewer, man, 50s"}, {speaker: H, description: "Hannah Price, woman, 40s, warm, British"}]
+    voices: [{speaker: I, name: "Martin Ellis", description: "radio interviewer, man, 50s"}, {speaker: H, name: "Hannah Price", description: "Hannah Price, woman, 40s, warm, British"}]
     context: "You hear an interview with Hannah Price, who runs a community bicycle workshop."
     audio: audio/lx3.mp3
     script:
