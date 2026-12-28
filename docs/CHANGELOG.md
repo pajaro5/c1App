@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.66` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.14 | v0.2 | 25 |
 | `docs-v0.8.65` | 2026-12-27 | v0.8.8 | v0.8.27 | v0.4.14 | v0.2 | 25 |
 | `docs-v0.8.64` | 2026-12-27 | v0.8.8 | v0.8.26 | v0.4.14 | v0.2 | 25 |
 | `docs-v0.8.63` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
@@ -69,6 +70,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.66 (2026-12-27)
+
+**Qué cambió:** ajustes de la primera ronda de pruebas de Pablo: nueva spec `specs/ajustes-pruebas-r2.md`, RN-99 a RN-101 y backlog **H-309 a H-317**. Sin código.
+
+**Qué revisar (Dev):** H-309 cambia H-307 (reintento y campo `tip`); H-310 cambia la cola diaria; H-316 convive con H-504. El menú Write y el arranque del worker ya están en curso y no se repiten.
 
 ## docs-v0.8.65 (2026-12-27)
 
