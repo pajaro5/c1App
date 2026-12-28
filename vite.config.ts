@@ -3,6 +3,9 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
 	plugins: [sveltekit()],
+	// H-308: pdf.js se importa dinámicamente al elegir un PDF; preoptimizarlo
+	// evita que Vite recargue la página a mitad del flujo en dev/e2e.
+	optimizeDeps: { include: ['pdfjs-dist'] },
 	server: {
 		watch: {
 			ignored: [
