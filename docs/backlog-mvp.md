@@ -766,6 +766,8 @@ Escenario: PDF escaneado
   Entonces se le explica y puede elegir otras o pegar el pasaje
 ```
 
+- **Estado (H-308):** implementado en `feat/h308-pdf-passage` (PR pendiente de merge); `pdfjs-dist` en el navegador, sin migración ni endpoint; tests de unidad `tests/unit/reading/pdf-passage.test.ts` y e2e `tests/e2e/h308-pdf-passage.e2e.ts`.
+
 **H-305 · Marcos y estructuras entran al repaso** · L *(v0.8.43, decisiones de Pablo)*
 Como estudiante, quiero que los marcos funcionales y las estructuras C1 entren a mi repaso en orden y cuando me los encuentre, para usarlos al escribir.
 - CU: CU-45 · RN-93, RN-94, RN-95 · Spec: `docs/specs/funciones-estructuras.md` §2–8 (docs-v0.8.48) · Dependencias: H-202, H-207, H-301, C-07 (revisado) · La activación al producir se cierra en H-504
@@ -1173,6 +1175,8 @@ Escenario: No adelantar
   Cuando se genera la cola
   Entonces no entra otra acepción nueva del mismo verbo
 ```
+
+**Notas H-310 (docs-v0.8.70, task-169; ver `primer-encuentro.md` §5.6):** `FirstEncounter` muestra `form · meaning N of M` (`#encounter-meaning`) y la definición corta; si ya hay otra acepción reconocida del mismo verbo, `#encounter-new-meaning` con **New meaning of a verb you know** y la definición anterior en una línea (`#encounter-previous-meaning`). `M` = nº de acepciones del verbo en PHaVE y `N` = `source_sense_no`. La cola (RN-100) no sirve ni siembra una acepción nueva mientras alguna anterior del mismo verbo no esté en `recognized` o superior (también `captured` pendientes); RN-64 sigue (un verbo nuevo por día) y lo creado por placement no se borra. Actividad PHaVE: `#practice-meaning` + `#practice-meaning-definition`; `multiple_choice` muestra `form · meaning N of M` sin la definición correcta; fill/drag/write muestran `meaning N of M` sin `form` para no romper H-203 «sin claves». Tests: `tests/unit/h310-verb-meanings.test.ts`, `first-encounter.test.ts`/`activity.test.ts` y e2e `h310-verb-meanings.e2e.ts` (2 tests).
 
 **H-311 · Más práctica de las palabras nuevas** · L *(docs-v0.8.66, pruebas de Pablo)*
 Como estudiante, quiero volver a usar lo que acabo de aprender, para que no se quede en un solo ejercicio.

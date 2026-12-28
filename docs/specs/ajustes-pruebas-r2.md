@@ -93,6 +93,15 @@ Sube de nivel tras 2 textos seguidos con *Organisation* ≥ 3 (de `full` a `part
 
 **Enlace.** La pantalla del ensayo de la evaluación inicial enlaza al resultado cuando la corrección termina.
 
+**Implementación (H-316).**
+- **Prioridades deterministas** (`src/lib/server/writing-priorities.ts`): se derivan del feedback H-411 ya existente (sin LLM/prompt/contenido nuevos); criterios con banda más baja primero, empate por orden content → communicative_achievement → organisation → language; máx. 3; `what` = `why.reason` (o la mejora), `how` = `why.nextStep` (si falta, no se inventa), `quote` = cita de la mejora o de `why.quotes` (≤160 con `…`), `example` = `suggestion` de la mejora sobre otro tema o `null`. Se omiten criterios sin cita/qué/cómo.
+- **H-411** (`/app/result/[evaluationId]`): `#feedback-bands` (4 bandas visibles), `#feedback-priorities` con `#feedback-priority-{n}` (`data-criterion`, what/quote/how/example); `#feedback-more` (`<details>` cerrado) con strength, mejoras, comparación de autoevaluación (solo práctica), criterios/why y `I disagree` H-613; Rewrite arriba (`#rewrite-open`; editor `#rewrite-form`/`#rewrite-text`/`#rewrite-wordcount`/`#rewrite-submit`/`#rewrite-cancel`/`#rewrite-error`; `#rewrite-pending` con `data-status`, `#rewrite-retry`, `#rewrite-comparison`/`#rewrite-bands`/`#rewrite-v2`). Práctica y ensayo inicial → v2; semanal → `#rewrite-open` enlaza a `/app/writing/upgrade` (H-504).
+- **H-402** (`/app/placement/writing`): `#placement-priorities` (2–3), `#placement-feedback-link` a `/app/result/{evaluationId}` cuando la corrección está lista, `#placement-more` cerrado con `Structures you used` sin `Group N` y sin la lista larga de avoided (`#placement-structures-avoided` retirado).
+- **H-504** (`/app/writing/upgrade`): reutiliza el componente compartido `VersionComparison.svelte` (`#upgrade-bands`); copy de estado real y `#upgrade-pending[data-status]`.
+- **Estado real** (H-411/H-504): `queued`/`running` → `Your feedback is in progress.`; `pending`/`not_authorized` → `We couldn't finish checking your writing. Your writing is safe; try again.` + Try again; >2 min en marcha → `This is taking longer than usual. You can come back later.`; `data-status` en los contenedores; IDs estables conservados.
+- **Datos**: `assessment.writing_rewrites` (migración `0032_h316_writing_rewrites`): una v2 por evaluación base, Attempt Writing append-only con id de cliente y `task_ref` del original, evaluación H-411 v2; comparación `bands`/`lowConfidence` v1→v2 guardada al completar. v1 no se modifica. H-404 excluye `WEEKLY` y las v2 de rewrite en `latestEvaluation`, así que el resultado/plan inicial no cambian. La semanal no crea v2 paralela.
+- **Tests**: `tests/unit/writing/h316-priorities.test.ts`, `tests/e2e/h316-writing-feedback-rewrite.e2e.ts`; actualizados H-411/H-402/H-613/H-504 para abrir More y el copy real.
+
 ## 9. Writing en Today y estado real del feedback (H-317)
 
 - **Today** muestra una tarjeta de escritura con el siguiente paso: planificar, escribir, ver feedback o mejorar. (El destino **Write** en el menú ya está en curso.)

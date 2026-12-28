@@ -59,6 +59,8 @@ export interface QueueCatalogSense {
 	rank: number;
 	sense: number;
 	band: number;
+	/** H-310: definición de la acepción (ficha/frase «You already know»). */
+	definition?: string | null;
 	/** H-207: estado de la ficha de primer encuentro (`content.encounter_cards`). */
 	encounterStatus?: QueueEncounterStatus | null;
 	/** H-207: id de ficha C-08 (p. ej. PHV-001-1), si existe. */
@@ -315,6 +317,29 @@ export function buildDailyQueue(input: DailyQueueInput): DailyQueue {
 	const budget = reviewBudgetSeconds(input.targetMinutes);
 	const pending = new Set(input.pendingEvaluationItemIds);
 	const catalog = catalogBySense(input.catalog);
+	// H-310/RN-100: acepciones anteriores del mismo verbo deben estar en recognized+.
+	// Se aplica al servir `captured` y al sembrar nuevas; nunca borra ítems.
+	const itemsBySense = new Map<string, QueueItemInput>();
+	for (const item of input.items) {
+		if (item.senseId) itemsBySense.set(item.senseId, item);
+	}
+	const sensesByVerb = new Map<string, QueueCatalogSense[]>();
+	for (const sense of input.catalog) {
+		const list = sensesByVerb.get(sense.lexicalItemId);
+		if (list) list.push(sense);
+		else sensesByVerb.set(sense.lexicalItemId, [sense]);
+	}
+	const senseUnlocked = (senseId: string): boolean => {
+		const sense = catalog.get(senseId);
+		if (!sense) return true;
+		const earlier = (sensesByVerb.get(sense.lexicalItemId) ?? []).filter(
+			(candidate) => candidate.sense < sense.sense
+		);
+		return earlier.every((previous) => {
+			const item = itemsBySense.get(previous.senseId);
+			return item !== undefined && RECOGNIZED_OR_MORE.includes(item.masteryState);
+		});
+	};
 	const activeBand = computeActiveBand({
 		items: input.items,
 		catalog: input.catalog,
@@ -440,7 +465,8 @@ export function buildDailyQueue(input: DailyQueueInput): DailyQueue {
 					item.senseId !== null &&
 					!isReported(item.senseId) &&
 					catalog.has(item.senseId) &&
-					catalog.get(item.senseId)?.hasEncounterCard !== false
+					catalog.get(item.senseId)?.hasEncounterCard !== false &&
+					senseUnlocked(item.senseId)
 			)
 			.sort((a, b) => {
 				const senseA = catalog.get(a.senseId as string);
@@ -454,7 +480,29 @@ export function buildDailyQueue(input: DailyQueueInput): DailyQueue {
 				);
 			});
 		const availableForPending = Math.max(0, firstEncounterLimit - doneToday);
-		const servedPending = pendingCaptured.slice(0, availableForPending);
+		// RN-64 sigue vigente tambiÃ©n para pendientes: un verbo por dÃ­a. Un
+		// `captured` de hoy puede servirse (su verbo ya estÃ¡ en `usedVerbs` por
+		// `todayNewItems`); solo lo bloquean los ya completados hoy o los
+		// pendientes servidos antes con el mismo verbo.
+		const completedTodayVerbs = new Set<string>();
+		for (const item of todayNewItems) {
+			if (item.masteryState === 'captured') continue;
+			const sense = item.senseId ? catalog.get(item.senseId) : undefined;
+			if (sense) completedTodayVerbs.add(sense.lexicalItemId);
+		}
+		const servedPending: typeof pendingCaptured = [];
+		const servedPendingVerbs = new Set<string>();
+		for (const item of pendingCaptured) {
+			if (servedPending.length >= availableForPending) break;
+			const sense = catalog.get(item.senseId as string);
+			if (!sense) continue;
+			if (completedTodayVerbs.has(sense.lexicalItemId) || servedPendingVerbs.has(sense.lexicalItemId)) {
+				continue;
+			}
+			servedPending.push(item);
+			servedPendingVerbs.add(sense.lexicalItemId);
+		}
+		for (const verb of servedPendingVerbs) usedVerbs.add(verb);
 		const servedPendingIds = new Set(servedPending.map((item) => item.id));
 		// Nuevos de hoy = completados hoy + captured de hoy que sí entran en el cupo + siembra.
 		const todayNewItemsFinal = feEnabled
@@ -512,7 +560,8 @@ export function buildDailyQueue(input: DailyQueueInput): DailyQueue {
 					sense.encounterStatus !== 'reported' &&
 					sense.hasEncounterCard !== false &&
 					!covered.has(sense.senseId) &&
-					!usedVerbs.has(sense.lexicalItemId)
+					!usedVerbs.has(sense.lexicalItemId) &&
+					senseUnlocked(sense.senseId)
 			)
 			.sort((a, b) => a.rank - b.rank || a.sense - b.sense);
 		for (const sense of candidates) {

@@ -323,6 +323,11 @@ export interface FirstEncounterView {
 	pendingFor: string | null;
 	cardId: string | null;
 	form: string;
+	/** H-310: número de acepción PHaVE (1–M) y total M del verbo; null en captura. */
+	sense: number | null;
+	senseCount: number | null;
+	/** H-310: otra acepción reconocida del mismo verbo, para «New meaning of a verb you know». */
+	previousSense: { sense: number; definition: string } | null;
 	ipa: string | null;
 	definition: string;
 	definitionList: string | null;
@@ -719,6 +724,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			rank: sense.rank,
 			sense: sense.sense,
 			band: sense.band,
+			definition: sense.definition ?? null,
 			encounterStatus: sense.encounterStatus ?? null,
 			cardId: sense.cardId ?? null,
 			learnability: sense.learnability ?? null
@@ -736,6 +742,12 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 	}
 
 	const FIRST_ENCOUNTER_EXAM_LABELS = ['Use of English · Part 1', 'Use of English · Part 3'];
+	const FIRST_ENCOUNTER_KNOWN_STATES: readonly PlanningMasteryState[] = [
+		'recognized',
+		'produced_cued',
+		'produced_free',
+		'transferred'
+	];
 
 	/**
 	 * H-311 · ronda rápida: ítems con primer encuentro hoy que aún no tienen
@@ -795,6 +807,28 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		const card: PlanningEncounterCard | null = await phaveGateway.getEncounterCard(senseId);
 		if (!card || card.status === 'reported') return null;
 		const sense = catalog.find((candidate) => candidate.senseId === senseId);
+		const senseNumber = sense?.sense ?? card.sense ?? null;
+		const verbSenses = sense
+			? catalog.filter((candidate) => candidate.lexicalItemId === sense.lexicalItemId)
+			: card.rank !== null
+				? catalog.filter((candidate) => candidate.rank === card.rank)
+				: [];
+		const senseCount = senseNumber === null ? null : verbSenses.length > 0 ? verbSenses.length : null;
+		let previousSense: { sense: number; definition: string } | null = null;
+		if (sense && senseNumber !== null) {
+			const items = await learner.listLearnerItems(learnerId);
+			const known = items.flatMap((item) => {
+				if (!item.senseId || item.senseId === senseId || !FIRST_ENCOUNTER_KNOWN_STATES.includes(item.masteryState)) {
+					return [];
+				}
+				const other = catalog.find((candidate) => candidate.senseId === item.senseId);
+				if (!other || other.lexicalItemId !== sense.lexicalItemId) return [];
+				return [{ sense: other.sense, definition: (other.definition ?? '').replace(/\s+/g, ' ').trim() }];
+			});
+			const lower = known.filter((entry) => entry.sense < senseNumber).sort((a, b) => b.sense - a.sense);
+			const higher = known.filter((entry) => entry.sense > senseNumber).sort((a, b) => a.sense - b.sense);
+			previousSense = lower[0] ?? higher[0] ?? null;
+		}
 		return {
 			learnerItemId,
 			senseId: card.senseId,
@@ -809,6 +843,9 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			pendingFor: null,
 			cardId: card.cardId,
 			form: card.form,
+			sense: senseNumber,
+			senseCount,
+			previousSense,
 			ipa: card.ipa,
 			definition: card.definition,
 			definitionList: card.definitionList,
@@ -853,6 +890,9 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			pendingFor: null,
 			cardId: null,
 			form: capture.form,
+			sense: null,
+			senseCount: null,
+			previousSense: null,
 			ipa: minimal ? null : capture.ipa,
 			definition: capture.definition,
 			definitionList: null,

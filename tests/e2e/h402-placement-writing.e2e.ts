@@ -116,7 +116,10 @@ function stripWritingCopy(text: string): string {
   return text
     .replace(/There is no pass or fail\./gi, '')
     .replace(/AI evaluation · not an official score/gi, '')
-    .replace(/no pass or fail/gi, '');
+    .replace(/no pass or fail/gi, '')
+    // H-316: el `what` de una prioridad puede citar el motivo del feedback
+    // ("Band 3 for content."); no es un total/veredicto ni una banda global.
+    .replace(/\bBand \d+ for [a-z_]+\./gi, '');
 }
 
 async function expectNoScoreOrVerdict(page: Page, screen: string): Promise<void> {
@@ -232,25 +235,24 @@ async function expectStructures(
   for (const structure of avoided) {
     expect(usedCodes.has(structure.code), `avoided ${structure.code} no está en used`).toBe(false);
   }
+  // H-316: el detalle de estructuras vive detrás de More; sin "Group N" y sin
+  // la lista larga de estructuras no usadas.
+  const more = page.locator('#placement-more');
+  await expect(more).toBeVisible();
+  if (!(await more.evaluate((el) => (el as HTMLDetailsElement).open)) && (await more.locator('summary').count()) > 0) {
+    await more.locator('summary').first().click();
+  }
   if (!options.allowEmptyUsed && used.length === 0) {
     await expect(page.locator('#placement-structures-used')).toContainText('None detected.');
   }
-  if (!options.allowEmptyAvoided && avoided.length === 0) {
-    await expect(page.locator('#placement-structures-avoided')).toContainText('None.');
-  }
-  // DOM = DB (mismo orden y códigos); los nombres/grupos visibles no son claves de ítems.
+  // DOM = DB (mismo orden y códigos); los nombres visibles no son claves de ítems.
   const domUsed = await page
     .locator('#placement-structures-used [data-structure-code]')
     .evaluateAll((items) => items.map((item) => item.getAttribute('data-structure-code')));
   expect(domUsed, 'DOM used = DB used').toEqual(used.map((structure) => structure.code));
-  const domAvoided = await page
-    .locator('#placement-structures-avoided [data-structure-code]')
-    .evaluateAll((items) => items.map((item) => item.getAttribute('data-structure-code')));
-  expect(domAvoided, 'DOM avoided = DB avoided').toEqual(avoided.map((structure) => structure.code));
   await expect(page.locator('#placement-structures-used')).toContainText('Structures you used');
-  await expect(page.locator('#placement-structures-avoided')).toContainText(
-    'Structures you avoided',
-  );
+  await expect(page.locator('#placement-structures-avoided')).toHaveCount(0);
+  await expect(more).not.toContainText(/Group \d/);
   return { used, avoided };
 }
 
@@ -602,7 +604,7 @@ test.describe('H-402 · PlacementWriting: PW-1, timer 25 min, evaluación H-411,
       await runWorker(page, realWritingWorkerEnv(downFake.url), marker);
       await expect(page.locator('#placement-writing')).toHaveAttribute('data-state', 'pending');
       await expect(page.locator('#placement-writing-status')).toContainText(
-        "We couldn't finish this evaluation. Your writing is safe; try again.",
+        "We couldn't finish checking your writing. Your writing is safe; try again.",
       );
       await expect(page.locator('#placement-bands')).toHaveCount(0);
       await expect(page.locator('#writing-ai-label')).toHaveCount(0);
@@ -794,8 +796,14 @@ test.describe('H-402 · PlacementWriting: PW-1, timer 25 min, evaluación H-411,
       await page.goto(WRITING);
       await ready(page);
       await expect(page.locator('#placement-writing')).toHaveAttribute('data-state', 'partial');
+      const more = page.locator('#placement-more');
+      await expect(more).toBeVisible();
+      if (!(await more.evaluate((el) => (el as HTMLDetailsElement).open))) {
+        await more.locator('summary').first().click();
+      }
       await expect(page.locator('#placement-structures-used')).toBeVisible();
-      await expect(page.locator('#placement-structures-avoided')).toBeVisible();
+      await expect(page.locator('#placement-structures-avoided')).toHaveCount(0);
+      await expect(page.locator('#placement-feedback-link')).toBeVisible();
       await expect(page.locator('#placement-continue-speaking')).toHaveAttribute('href', SPEAKING);
       await expect(page.locator('#writing-back')).toHaveAttribute('href', '/app');
       expect(await page.locator('#writing-pause').count(), 'sin Pause en resultado').toBe(0);

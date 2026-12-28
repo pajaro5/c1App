@@ -391,8 +391,18 @@ export interface PlacementWritingView {
 			criterion: 'content' | 'communicative_achievement' | 'organisation' | 'language';
 			band: number;
 		}> | null;
+		/** H-316: 2–3 prioridades derivadas del feedback H-411 existente. */
+		priorities: Array<{
+			criterion: 'content' | 'communicative_achievement' | 'organisation' | 'language';
+			what: string;
+			quote: string;
+			how: string;
+			example: string | null;
+		}>;
 	} | null;
 	continueHref: string | null;
+	/** H-316: enlace al resultado H-411 cuando la corrección está lista. */
+	feedbackHref: string | null;
 }
 
 function remainingAt(writing: WritingState, now: Date): number {
@@ -420,7 +430,8 @@ export async function getPlacementWritingView(actor: Actor): Promise<PlacementWr
 				lowConfidence: view.lowConfidence,
 				partial: view.partial,
 				canRetry: view.canRetry,
-				bands: view.bands
+				bands: view.bands,
+				priorities: view.priorities
 			};
 			const status = view.status as PlacementWritingView['state'];
 			state =
@@ -461,7 +472,12 @@ export async function getPlacementWritingView(actor: Actor): Promise<PlacementWr
 		structuresUsed: writing.structuresUsed ?? [],
 		structuresAvoided: writing.structuresAvoided ?? [],
 		evaluation,
-		continueHref: writing.evaluationId ? '/app/placement/speaking' : null
+		continueHref: writing.evaluationId ? '/app/placement/speaking' : null,
+		feedbackHref:
+			writing.evaluationId &&
+			(state === 'completed' || state === 'partial')
+				? `/app/result/${writing.evaluationId}`
+				: null
 	};
 }
 

@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { expect, type Page } from '@playwright/test';
 import pg from 'pg';
 import { createInvitedAccount, cleanupE2eAccounts } from './accounts';
+import { acceptPrivacyNoticeIfRequired } from './consents';
 import { settleUi } from './signin';
 import { signInWithMagicLink } from './placement';
 import {
@@ -87,6 +88,12 @@ async function ready(page: Page): Promise<void> {
 export async function grantLlmTransferForChallenge(page: Page): Promise<void> {
   await page.goto('/consent/llm');
   await ready(page);
+  // H-316: acepta el aviso de privacidad si el gate aparece antes del LLM.
+  if ((await page.locator('#privacy-consent').count()) > 0) {
+    await acceptPrivacyNoticeIfRequired(page);
+    await page.goto('/consent/llm');
+    await ready(page);
+  }
   await expect(page.locator('#llm-consent')).toBeVisible();
   await expect(page.locator('#llm-consent-accept')).toHaveText('I agree');
   await page.locator('#llm-consent-accept').click();

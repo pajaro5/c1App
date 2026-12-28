@@ -9,8 +9,8 @@
   import Link from '$lib/components/ui/Link.svelte';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage } from '$lib/i18n';
+  import VersionComparison from './VersionComparison.svelte';
   import {
-    UPGRADE_CRITERIA,
     type UpgradeMetrics,
     type UpgradeState,
     type UpgradeSuggestion,
@@ -25,7 +25,6 @@
   let { view }: { view: UpgradeView } = $props();
 
   const c = copy.upgrade;
-  const criteriaLabels = c.criteria as Record<string, string>;
   const metricLabels = c.metrics as Record<string, string>;
 
   const v1 = $derived(view.v1);
@@ -50,6 +49,23 @@
         ['queued', 'running', 'pending', 'not_authorized'].includes(v2.status))
   );
   const comparisonPending = $derived(submitted && (v2Pending || comparison === null));
+  // H-316 · estado real de la corrección: in progress / failed / >2 min.
+  const pendingEval = $derived(
+    !submitted
+      ? v1
+      : v2Pending || comparisonPending
+        ? v2 ?? v1
+        : null
+  );
+  const pendingStatus = $derived(pendingEval?.status ?? 'queued');
+  const pendingFailed = $derived(
+    pendingStatus === 'pending' || pendingStatus === 'not_authorized'
+  );
+  const longRunning = $derived.by(() => {
+    if (!pendingEval || pendingFailed) return false;
+    const at = Date.parse(pendingEval.createdAt || '');
+    return Number.isFinite(at) && now - at >= 120_000;
+  });
   const showGenerate = $derived(
     !submitted && suggestions.length === 0 && view.state === 'ready'
   );
@@ -66,6 +82,7 @@
   let saveState = $state<'idle' | 'saving' | 'saved' | 'error'>('idle');
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let lastSaved = untrack(() => view.v2?.text || view.v1.text);
+  let now = $state(Date.now());
 
   const wordCount = $derived(countWords(draftText));
   const rootState = $derived<UpgradeState>(generationError ? 'error' : view.state);
@@ -210,6 +227,9 @@
   }
 
   onMount(() => {
+    const clock = setInterval(() => {
+      now = Date.now();
+    }, 30_000);
     const local = readLocal();
     if (local && !submitted) {
       if (!navigator.onLine && local !== draftText) {
@@ -226,6 +246,7 @@
       void tick().then(() => document.getElementById('upgrade-suggestions-title')?.focus());
     }
     return () => {
+      clearInterval(clock);
       window.removeEventListener('online', onOnline);
       clearTimer();
     };
@@ -430,14 +451,6 @@
     return suggestion.hintCount >= suggestion.maxHints;
   }
 
-  function comparisonBand(criteria: 'v1' | 'v2', criterion: string): number | null {
-    const bands = comparison?.bands;
-    if (!bands) return null;
-    const set = bands[criteria];
-    if (!set) return null;
-    return set[criterion as keyof typeof set] ?? null;
-  }
-
   function featureValue(feature: { v1: boolean | null; v2: boolean | null; pending: boolean }, key: 'v1' | 'v2'): string {
     const value = feature[key];
     if (value === null) return 'pending';
@@ -487,8 +500,16 @@
         <p><Link href="/account" standalone>{c.accountLink}</Link></p>
       </section>
     {:else if rootState === 'pending' || v1Pending}
-      <section class="upgrade__state" id="upgrade-pending" role="status">
-        <p>{c.pending}</p>
+      <section
+        class="upgrade__state"
+        id="upgrade-pending"
+        role="status"
+        data-status={pendingStatus}
+      >
+        <p>{pendingFailed ? c.failed : c.inProgress}</p>
+        {#if longRunning}
+          <p id="upgrade-long-running">{c.longRunning}</p>
+        {/if}
       </section>
       {#if view.retryable && !submitted}
         <form method="POST" action="?/retry-evaluation" {@attach retryForm} novalidate>
@@ -698,8 +719,16 @@
       {/if}
 
       {#if comparisonPending || v2Pending}
-        <section class="upgrade__state" id="upgrade-pending" role="status">
-          <p>{c.comparisonPending}</p>
+        <section
+          class="upgrade__state"
+          id="upgrade-pending"
+          role="status"
+          data-status={pendingStatus}
+        >
+          <p>{pendingFailed ? c.failed : c.inProgress}</p>
+          {#if longRunning}
+            <p id="upgrade-long-running">{c.longRunning}</p>
+          {/if}
         </section>
         {#if view.retryable && v2Pending}
           <form method="POST" action="?/retry-evaluation" {@attach retryForm} novalidate>
@@ -762,24 +791,9 @@
             </table>
           </div>
 
-          <div class="upgrade__compare-block" id="upgrade-bands">
+          <div class="upgrade__compare-block">
             <h3 class="upgrade__h3">{c.bands}</h3>
-            <ul class="upgrade__band-list">
-              {#each UPGRADE_CRITERIA as criterion (criterion)}
-                <li
-                  class="upgrade__band-row"
-                  data-criterion={criterion}
-                  data-v1-band={comparisonBand('v1', criterion) !== null ? String(comparisonBand('v1', criterion)) : undefined}
-                  data-v2-band={comparisonBand('v2', criterion) !== null ? String(comparisonBand('v2', criterion)) : undefined}
-                >
-                  <span class="upgrade__band-name">{criteriaLabels[criterion] ?? criterion}</span>
-                  <span class="upgrade__band-values">
-                    {c.version1}: <strong>{comparisonBand('v1', criterion) ?? '—'}</strong>
-                    · {c.version2}: <strong>{comparisonBand('v2', criterion) ?? '—'}</strong>
-                  </span>
-                </li>
-              {/each}
-            </ul>
+            <VersionComparison bands={comparison.bands} bandsId="upgrade-bands" />
           </div>
         </section>
       {/if}
@@ -1112,8 +1126,7 @@
     border-block-start: var(--border-width) solid var(--color-border);
   }
 
-  .upgrade__feature-list,
-  .upgrade__band-list {
+  .upgrade__feature-list {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -1122,8 +1135,7 @@
     list-style: none;
   }
 
-  .upgrade__feature-row,
-  .upgrade__band-row {
+  .upgrade__feature-row {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-2);
@@ -1138,15 +1150,13 @@
     line-height: var(--leading-snug);
   }
 
-  .upgrade__feature-row-name,
-  .upgrade__band-name {
+  .upgrade__feature-row-name {
     color: var(--color-text);
     font-weight: var(--font-weight-semibold);
     overflow-wrap: anywhere;
   }
 
-  .upgrade__feature-row-values,
-  .upgrade__band-values {
+  .upgrade__feature-row-values {
     color: var(--color-text-muted);
     overflow-wrap: anywhere;
   }
