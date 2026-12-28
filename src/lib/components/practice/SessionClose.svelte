@@ -321,7 +321,7 @@
   {/if}
 
   <section class="session-close__practised" id="practised-words" aria-labelledby="practised-title">
-    <h2 class="session-close__h2" id="practised-title">{closeCopy.practisedTitle}</h2>
+    <h2 class="practised-words__title" id="practised-title">{closeCopy.practisedTitle}</h2>
     {#if practised.length > 0}
       <p class="session-close__caption" id="practised-caption">{closeCopy.practisedCaption}</p>
       <ul class="practised" id="practised-list">
@@ -452,7 +452,10 @@
     background: var(--color-bg);
   }
 
-  .session-close__h2 {
+  /* H-312: título propio; el cierre H-204 conserva `.session-close__h2` solo
+     para «moved up» (session.e2e exige un único .session-close__h2). */
+  .session-close__h2,
+  .practised-words__title {
     font-size: var(--text-lg);
     font-weight: var(--font-weight-semibold);
     line-height: var(--leading-tight);
