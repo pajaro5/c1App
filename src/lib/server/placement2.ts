@@ -34,6 +34,9 @@ import {
 	type ListeningTranscriptTurn,
 	type ListeningVoice
 } from './modules/assessment/domain/listening-transcript';
+import { listeningSelectionAt } from '$lib/shared/listening-words';
+import { getContent } from './content';
+import type { CaptureView } from './ports/content';
 
 export const STAGE2_MAX_PLAYS = 2;
 export const STAGE2_PARTS = [1, 2, 3, 4, 5] as const;
@@ -670,6 +673,8 @@ export interface ListeningView {
 	currentExtract: string | null;
 	progress: { current: number; total: number };
 	continueHref: string | null;
+	/** H-314 · palabras guardadas desde la transcripción (solo review; en bloque []). */
+	savedWords: CaptureView[];
 }
 
 export type ListeningLoadOutcome =
@@ -724,6 +729,10 @@ export async function getListeningView(learnerId: string): Promise<ListeningLoad
 		});
 	}
 	const submittedCount = listening.submittedExtracts.length;
+	// H-314: solo review; durante el bloque no se exponen palabras guardadas.
+	const savedWords: CaptureView[] = review
+		? await getContent().captures.listCaptures(learnerId, { origin: 'listening' })
+		: [];
 	return {
 		status: 'ok',
 		view: {
@@ -731,9 +740,163 @@ export async function getListeningView(learnerId: string): Promise<ListeningLoad
 			extracts,
 			currentExtract: current,
 			progress: { current: review ? content.extracts.length : submittedCount + 1, total: content.extracts.length },
-			continueHref: review ? '/app/placement/writing' : null
+			continueHref: review ? '/app/placement/writing' : null,
+			savedWords
 		}
 	};
+}
+
+/**
+ * H-314 · exige Listening en review (bloque 2 entregado). Nunca durante la
+ * prueba: guardar/triagear antes de entregar LX3 es `invalid_state` 409.
+ */
+async function requireListeningReview(learnerId: string): Promise<void> {
+	try {
+		await requireBlock1(learnerId);
+		const { result } = await requireBlock2(learnerId);
+		if (!result.listening?.submittedAt) throw new Placement2Error(409, 'invalid_state');
+	} catch (caught) {
+		if (caught instanceof Placement2Error && caught.code !== 'invalid_state') {
+			throw new Placement2Error(409, 'invalid_state');
+		}
+		throw caught;
+	}
+}
+
+export interface ListeningWordInput {
+	extractId: string;
+	turnIndex: number;
+	start: number;
+	end: number;
+}
+
+export interface ListeningWordTriageInput {
+	captureId: string;
+	triageFinal?: 'high_value' | 'low_frequency' | 'book_only';
+	senseId?: string | null;
+	chunkAccepted?: boolean;
+}
+
+/**
+ * H-314 · user: guardar una palabra/chunk de la transcripción (solo review).
+ * Reutiliza content: C-11 (glosa), `triage-v1` (sugerencia + propuesta de
+ * chunk) y el gateway content→learner (H-303). La captura queda con
+ * `origin='listening'`, `chapter_id=null`, la frase del turno (privada) y se
+ * aplica el triage sugerido (el estudiante puede cambiarlo con `?/triage`);
+ * high_value crea/reutiliza LearnerItem `captured` + contexto (camino H-304 al
+ * primer encuentro). Sin diccionario externo; sin LLM para la glosa.
+ */
+export async function saveListeningWord(
+	learnerId: string,
+	input: ListeningWordInput
+): Promise<{ captureId: string; created: boolean }> {
+	await requireListeningReview(learnerId);
+	const extractId = typeof input?.extractId === 'string' ? input.extractId.trim() : '';
+	const turnIndex = input?.turnIndex;
+	if (!extractId || typeof turnIndex !== 'number' || !Number.isInteger(turnIndex) || turnIndex < 0) {
+		throw new Placement2Error(400, 'invalid_selection');
+	}
+	const content = await loadListeningContent();
+	const extract = content.extracts.find((entry) => entry.id === extractId);
+	const line = extract?.script[turnIndex];
+	if (!extract || !line) throw new Placement2Error(400, 'invalid_selection');
+	const selection = listeningSelectionAt(line.text, input?.start, input?.end);
+	if (!selection) throw new Placement2Error(400, 'invalid_selection');
+	const sentence = line.text;
+	const gateway = getContent().captures;
+	const existing = (await gateway.listCaptures(learnerId, { origin: 'listening' })).find(
+		(entry) => entry.selection === selection && entry.sentence === sentence
+	);
+	// Idempotente por (selección, frase): volver a guardar la misma palabra no
+	// duplica la captura.
+	if (existing) return { captureId: existing.id, created: false };
+	const created = await gateway.createCapture(learnerId, {
+		origin: 'listening',
+		chapterId: null,
+		selection,
+		sentence,
+		channel: 'manual'
+	});
+	if (!created.ok) throw new Placement2Error(502, 'capture_failed');
+	const capture = created.capture;
+	let current = capture;
+	if (capture.triageSuggested) {
+		// Mismo triage del lector: se aplica la sugerencia para que la palabra
+		// guardada siga el camino a primer encuentro; high_value con varias
+		// acepciones queda pendiente de elegir sentido (como en el Reader).
+		const now = new Date();
+		await gateway.applyCaptureUpdated(learnerId, {
+			captureId: capture.id,
+			fields: {
+				triageFinal: capture.triageSuggested,
+				...(capture.triageSuggested === 'high_value' ? { senseId: null } : {})
+			},
+			updatedAt: now,
+			deviceId: 'listening-review',
+			receivedAt: now,
+			clockSkew: false
+		});
+		current = (await gateway.getCapture(learnerId, capture.id)) ?? capture;
+	}
+	return { captureId: current.id, created: true };
+}
+
+/**
+ * H-314 · user: confirmar/cambiar triage, elegir acepción o aceptar/rechazar
+ * la propuesta de chunk de una captura listening (solo review, solo dueño).
+ * Reutiliza `applyCaptureUpdated` de H-303 (LWW + gateway learner); una
+ * captura de otro learner o de lectura es `invalid_capture` 404.
+ */
+export async function updateListeningWord(
+	learnerId: string,
+	input: ListeningWordTriageInput
+): Promise<void> {
+	await requireListeningReview(learnerId);
+	const captureId = typeof input?.captureId === 'string' ? input.captureId.trim() : '';
+	if (!captureId) throw new Placement2Error(400, 'invalid_capture');
+	const gateway = getContent().captures;
+	const capture = await gateway.getCapture(learnerId, captureId);
+	if (!capture || capture.origin !== 'listening') throw new Placement2Error(404, 'invalid_capture');
+	const triageFinal = input.triageFinal;
+	if (
+		triageFinal !== undefined &&
+		triageFinal !== 'high_value' &&
+		triageFinal !== 'low_frequency' &&
+		triageFinal !== 'book_only'
+	) {
+		throw new Placement2Error(400, 'invalid_triage');
+	}
+	const fields: {
+		triageFinal?: 'high_value' | 'low_frequency' | 'book_only';
+		senseId?: string | null;
+		chunkAccepted?: boolean;
+	} = {};
+	if (triageFinal !== undefined) fields.triageFinal = triageFinal;
+	if (input.senseId !== undefined) {
+		if (input.senseId !== null && typeof input.senseId !== 'string') {
+			throw new Placement2Error(400, 'invalid_triage');
+		}
+		fields.senseId = input.senseId;
+	}
+	if (input.chunkAccepted !== undefined) {
+		if (typeof input.chunkAccepted !== 'boolean') throw new Placement2Error(400, 'invalid_triage');
+		fields.chunkAccepted = input.chunkAccepted;
+	}
+	if (Object.keys(fields).length === 0) throw new Placement2Error(400, 'invalid_triage');
+	const now = new Date();
+	const outcome = await gateway.applyCaptureUpdated(learnerId, {
+		captureId,
+		fields,
+		updatedAt: now,
+		deviceId: 'listening-review',
+		receivedAt: now,
+		clockSkew: false
+	});
+	if (outcome.status === 'rejected') {
+		if (outcome.reason === 'capture_not_found') throw new Placement2Error(404, 'invalid_capture');
+		if (outcome.reason === 'invalid_payload') throw new Placement2Error(400, 'invalid_triage');
+		throw new Placement2Error(409, 'triage_failed');
+	}
 }
 
 /** `?/play`: incremento ATÓMICO del contador (máx 2) antes de servir el audio. */

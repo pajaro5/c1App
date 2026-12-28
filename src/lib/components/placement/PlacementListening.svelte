@@ -11,7 +11,9 @@
   import Link from '$lib/components/ui/Link.svelte';
   import { dataAudioUrlToBlobUrl, type ReviewPlayerState } from '$lib/client/audio';
   import { enhancedForm } from '$lib/client/enhance';
+  import type { TriageUpdateFields } from '$lib/client/triage';
   import { copy, formatMessage } from '$lib/i18n';
+  import ReaderCaptureTriage from '$lib/components/reader/ReaderCaptureTriage.svelte';
   import {
     extractTitle,
     isDataAudioUrl,
@@ -19,6 +21,7 @@
     type ListeningItem,
     type ListeningView
   } from '$lib/client/placement-block2';
+  import { listeningTokens, type ListeningToken } from '$lib/shared/listening-words';
 
   // H-401 · PlacementListening (LX1 y LX3). Bloque: un extracto a la vez, audio
   // máximo 2 veces (servidor; `#listening-audio` es el único botón de audio),
@@ -102,6 +105,26 @@
   >({});
   let reviewRetryTokens = $state<Record<string, number>>({});
   let reviewErrorExtractId = $state<string | null>(null);
+
+  // H-314 · palabra/chunk de la transcripción (solo review): glosa C-11 en
+  // contexto + Save (captura origin listening) + triage del lector (H-303).
+  interface ActiveWord {
+    extractId: string;
+    turnIndex: number;
+    word: string;
+    start: number;
+    end: number;
+    sentence: string;
+  }
+  let activeWord = $state<ActiveWord | null>(null);
+  let lookupState = $state<'loading' | 'ready' | 'error'>('loading');
+  let lookupGloss = $state<string | null>(null);
+  let lookupSeq = 0;
+  let wordSaving = $state(false);
+  let wordError = $state<string | null>(null);
+  let wordStatus = $state<string | null>(null);
+  let triageSavingId = $state<string | null>(null);
+  let triageErrorId = $state<string | null>(null);
 
   const playLabel = $derived.by(() => {
     if (playsLeft <= 0) return c.noPlays;
@@ -315,6 +338,129 @@
     if (!extractItem) return '';
     return extractItem.answers[item.id] ?? '';
   }
+
+  // H-314 · POST a una acción SvelteKit con `x-sveltekit-action` (mismo patrón
+  // que H-401 bis): `{type:'success'}` → ok; `{type:'failure'}` → error code.
+  async function postListeningAction(
+    action: 'save-word' | 'triage',
+    form: FormData
+  ): Promise<{ ok: boolean; error: string | null }> {
+    try {
+      const response = await fetch(`?/${action}`, {
+        method: 'POST',
+        headers: { 'x-sveltekit-action': 'true', accept: 'application/json' },
+        body: form
+      });
+      let payload: unknown = null;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+      const parsed = payload as {
+        type?: unknown;
+        data?: { error?: unknown };
+      } | null;
+      if (parsed?.type === 'success') return { ok: true, error: null };
+      return {
+        ok: false,
+        error: typeof parsed?.data?.error === 'string' ? parsed.data.error : 'error'
+      };
+    } catch {
+      return { ok: false, error: 'network' };
+    }
+  }
+
+  async function selectWord(
+    extractId: string,
+    turnIndex: number,
+    token: ListeningToken,
+    sentence: string
+  ): Promise<void> {
+    const seq = ++lookupSeq;
+    activeWord = {
+      extractId,
+      turnIndex,
+      word: token.text,
+      start: token.start,
+      end: token.end,
+      sentence
+    };
+    lookupGloss = null;
+    lookupState = 'loading';
+    wordError = null;
+    wordStatus = null;
+    focusById('listening-word-panel');
+    // Glosa C-11 sin diccionario externo ni LLM: solo la palabra (sin frase ni URL).
+    try {
+      const response = await fetch('/api/v1/reading/gloss', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ selection: token.text })
+      });
+      if (!response.ok) throw new Error('gloss');
+      const data = (await response.json()) as { gloss?: unknown };
+      if (seq !== lookupSeq) return;
+      lookupGloss =
+        typeof data.gloss === 'string' && data.gloss.trim().length > 0 ? data.gloss.trim() : null;
+      lookupState = 'ready';
+    } catch {
+      if (seq !== lookupSeq) return;
+      lookupGloss = null;
+      lookupState = 'error';
+    }
+  }
+
+  function closeWord(): void {
+    lookupSeq += 1;
+    activeWord = null;
+    wordError = null;
+    wordSaving = false;
+    lookupGloss = null;
+  }
+
+  async function saveWord(): Promise<void> {
+    if (!activeWord || wordSaving) return;
+    const current = activeWord;
+    const form = new FormData();
+    form.set('extractId', current.extractId);
+    form.set('turnIndex', String(current.turnIndex));
+    form.set('start', String(current.start));
+    form.set('end', String(current.end));
+    wordSaving = true;
+    wordError = null;
+    const result = await postListeningAction('save-word', form);
+    wordSaving = false;
+    if (!result.ok) {
+      wordError = c.saveWordError;
+      focusById('listening-word-error');
+      return;
+    }
+    lookupSeq += 1;
+    activeWord = null;
+    wordStatus = c.savedWord;
+    await invalidateAll();
+  }
+
+  async function triageSavedWord(captureId: string, fields: TriageUpdateFields): Promise<void> {
+    if (triageSavingId) return;
+    triageSavingId = captureId;
+    triageErrorId = null;
+    const form = new FormData();
+    form.set('captureId', captureId);
+    if (fields.triageFinal !== undefined) form.set('triageFinal', fields.triageFinal);
+    if (fields.senseId !== undefined) form.set('senseId', fields.senseId ?? '');
+    if (fields.chunkAccepted !== undefined) {
+      form.set('chunkAccepted', fields.chunkAccepted ? 'true' : 'false');
+    }
+    const result = await postListeningAction('triage', form);
+    triageSavingId = null;
+    if (!result.ok) {
+      triageErrorId = captureId;
+      return;
+    }
+    await invalidateAll();
+  }
 </script>
 
 <AppShell variant="focus" wide="reading">
@@ -388,13 +534,98 @@
                       <strong class="listening__speaker" data-turn-speaker>
                         {turn.name ?? turn.speaker}
                       </strong>
-                      <span class="listening__turn-text">{turn.text}</span>
+                      <span class="listening__turn-text">
+                        {#each listeningTokens(turn.text) as token (token.start)}
+                          {#if token.word}
+                            <button
+                              type="button"
+                              class={`listening__word${
+                                activeWord?.extractId === item.id &&
+                                activeWord.turnIndex === turnIndex &&
+                                activeWord.start === token.start
+                                  ? ' listening__word--active'
+                                  : ''
+                              }`}
+                              data-word
+                              data-turn-index={turnIndex}
+                              data-start={token.start}
+                              data-end={token.end}
+                              onclick={() =>
+                                void selectWord(item.id, turnIndex, token, turn.text)}
+                            >
+                              {token.text}
+                            </button>
+                          {:else}{token.text}{/if}
+                        {/each}
+                      </span>
                     </p>
                   {/each}
                 </div>
+
+                {#if activeWord && activeWord.extractId === item.id}
+                  <section
+                    class="listening__lookup"
+                    id="listening-word-panel"
+                    data-word-panel
+                    aria-labelledby="listening-word-panel-title"
+                    tabindex="-1"
+                  >
+                    <div class="listening__lookup-head">
+                      <h3 class="listening__h3" id="listening-word-panel-title">
+                        {c.wordPanelTitle}
+                      </h3>
+                      <Button
+                        id="listening-word-close"
+                        type="button"
+                        variant="ghost"
+                        onclick={closeWord}
+                      >
+                        {c.closeWord}
+                      </Button>
+                    </div>
+                    <p class="listening__lookup-word" id="listening-word-selection">
+                      {activeWord.word}
+                    </p>
+                    <p class="listening__lookup-label">{c.glossLabel}</p>
+                    {#if lookupState === 'loading'}
+                      <p class="listening__lookup-gloss" id="listening-word-gloss" role="status">
+                        {c.lookupLoading}
+                      </p>
+                    {:else if lookupState === 'error'}
+                      <p class="listening__lookup-gloss" id="listening-word-gloss" role="alert">
+                        {c.wordError}
+                      </p>
+                    {:else}
+                      <p class="listening__lookup-gloss" id="listening-word-gloss">
+                        {lookupGloss ?? c.glossUnavailable}
+                      </p>
+                    {/if}
+                    <p class="listening__lookup-label">{c.contextLabel}</p>
+                    <p class="listening__lookup-context" id="listening-word-context">
+                      {activeWord.sentence.slice(0, activeWord.start)}<strong
+                        >{activeWord.sentence.slice(activeWord.start, activeWord.end)}</strong
+                      >{activeWord.sentence.slice(activeWord.end)}
+                    </p>
+                    {#if wordError}
+                      <div id="listening-word-error" role="alert" tabindex="-1">
+                        <Alert tone="error">{wordError}</Alert>
+                      </div>
+                    {/if}
+                    <div class="listening__lookup-actions">
+                      <Button
+                        id="listening-word-save"
+                        type="button"
+                        loading={wordSaving}
+                        disabled={wordSaving}
+                        onclick={() => void saveWord()}
+                      >
+                        {wordSaving ? c.savingWord : c.saveWord}
+                      </Button>
+                    </div>
+                  </section>
+                {/if}
               </div>
 
-              <!-- H-314 añadirá aquí las palabras guardadas, bajo el audio. -->
               <div class="listening__aside" data-listening-aside>
                 <ReviewPlayer
                   src={item.audioUrl ?? null}
@@ -420,6 +651,52 @@
                   onStateChange={handleReviewState}
                   onError={handleReviewError}
                 />
+
+                {#if index === 0}
+                  <div
+                    class="listening__saved-words"
+                    id="listening-saved"
+                    aria-labelledby="listening-saved-title"
+                  >
+                    <div class="listening__saved-head">
+                      <h3 class="listening__h3" id="listening-saved-title">
+                        {c.savedWordsTitle}
+                      </h3>
+                      <p
+                        class="listening__saved-status"
+                        id="listening-word-status"
+                        role="status"
+                        aria-live="polite"
+                      >
+                        {wordStatus ?? ''}
+                      </p>
+                    </div>
+                    {#if view.savedWords.length === 0}
+                      <p class="listening__saved-empty">{c.savedWordsHint}</p>
+                    {:else}
+                      {#each view.savedWords as word (word.id)}
+                        <article
+                          class="listening__saved-word"
+                          data-saved-word
+                          data-capture-id={word.id}
+                          data-capture-status={word.status}
+                          data-triage-final={word.triageFinal ?? ''}
+                        >
+                          <p class="listening-saved__word">{word.selection}</p>
+                          <p class="listening-saved__gloss">{word.gloss ?? c.glossUnavailable}</p>
+                          <ReaderCaptureTriage
+                            capture={word}
+                            overload={word.overloadWarning}
+                            saving={triageSavingId === word.id}
+                            error={triageErrorId === word.id ? c.triageError : null}
+                            onSend={(fields: TriageUpdateFields) =>
+                              void triageSavedWord(word.id, fields)}
+                          />
+                        </article>
+                      {/each}
+                    {/if}
+                  </div>
+                {/if}
 
                 <div class="listening__answers" data-review-answers>
                   <h3 class="listening__h3">{c.readOnly}</h3>
@@ -867,6 +1144,147 @@
   .listening__speaker {
     font-weight: 700;
     color: var(--color-text);
+  }
+
+  /* H-314 · palabras tocables de la transcripción (objetivo inline, como en el
+     lector: la excepción de objetivos en una frase de WCAG 2.5.8). */
+  .listening__turn-text {
+    overflow-wrap: anywhere;
+  }
+
+  .listening__word {
+    display: inline;
+    margin: 0;
+    padding: 0 0.04em;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+
+  .listening__word:hover {
+    background: var(--color-primary-soft);
+  }
+
+  .listening__word--active {
+    background: var(--color-primary-soft);
+  }
+
+  .listening__word:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .listening__lookup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    min-inline-size: 0;
+  }
+
+  .listening__lookup:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--space-1);
+  }
+
+  .listening__lookup-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+
+  .listening__lookup-word {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .listening__lookup-label {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: var(--leading-snug);
+  }
+
+  .listening__lookup-gloss,
+  .listening__lookup-context {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .listening__lookup-actions {
+    display: flex;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+
+  .listening__saved-words {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .listening__saved-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+
+  .listening__saved-status,
+  .listening__saved-empty {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .listening__saved-word {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-alt);
+    min-inline-size: 0;
+  }
+
+  .listening-saved__word {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: 700;
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .listening-saved__gloss {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
   }
 
   .listening__speed-label {

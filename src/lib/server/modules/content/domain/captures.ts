@@ -37,11 +37,18 @@ export const CAPTURE_LIMITS = {
 } as const;
 
 export type CaptureChannel = 'manual' | 'ocr' | 'kindle';
+/** H-314: lector (H-302) o transcripción de Listening review (H-314). */
+export type CaptureOrigin = 'reading' | 'listening';
 export type CaptureTriage = 'high_value' | 'low_frequency' | 'book_only';
 export type CaptureStatus = 'new' | 'triaged' | 'resolved';
 
 export const CAPTURE_CHANNELS: readonly CaptureChannel[] = ['manual', 'ocr', 'kindle'];
+export const CAPTURE_ORIGINS: readonly CaptureOrigin[] = ['reading', 'listening'];
 export const CAPTURE_TRIAGES: readonly CaptureTriage[] = ['high_value', 'low_frequency', 'book_only'];
+
+export function isCaptureOrigin(value: unknown): value is CaptureOrigin {
+	return typeof value === 'string' && (CAPTURE_ORIGINS as readonly string[]).includes(value);
+}
 
 export type GlossSource = 'wordnet' | 'phave' | 'none';
 

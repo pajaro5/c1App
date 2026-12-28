@@ -70,6 +70,7 @@ function mapCapture(row: typeof captures.$inferSelect): CaptureRow {
 		id: row.id,
 		learnerId: row.learnerId,
 		chapterId: row.chapterId,
+		origin: row.origin as 'reading' | 'listening',
 		selection: row.selection,
 		sentence: row.sentence,
 		channel: row.channel,
@@ -108,13 +109,13 @@ export function createCapturesRepository(db: ContentDb): CapturesRepository {
 		},
 
 		async listCaptures(learnerId, options) {
-			const where = options?.chapterId
-				? and(eq(captures.learnerId, learnerId), eq(captures.chapterId, options.chapterId))
-				: eq(captures.learnerId, learnerId);
+			const filters = [eq(captures.learnerId, learnerId)];
+			if (options?.chapterId) filters.push(eq(captures.chapterId, options.chapterId));
+			if (options?.origin) filters.push(eq(captures.origin, options.origin));
 			const rows = await db
 				.select()
 				.from(captures)
-				.where(where)
+				.where(and(...filters))
 				.orderBy(desc(captures.createdAt), asc(captures.id));
 			return rows.map(mapCapture);
 		},
@@ -136,6 +137,7 @@ export function createCapturesRepository(db: ContentDb): CapturesRepository {
 				id: row.id,
 				learnerId: row.learnerId,
 				chapterId: row.chapterId,
+				origin: row.origin,
 				selection: row.selection,
 				sentence: row.sentence,
 				channel: row.channel,
@@ -339,7 +341,9 @@ export function createCapturesRepository(db: ContentDb): CapturesRepository {
 					)
 				)
 				.groupBy(captures.chapterId);
-			for (const row of rows) result.set(row.chapterId, row.value);
+			for (const row of rows) {
+				if (row.chapterId) result.set(row.chapterId, row.value);
+			}
 			return result;
 		},
 

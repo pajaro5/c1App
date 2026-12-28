@@ -21,6 +21,8 @@ import {
 	getStage2View,
 	playListening,
 	saveListeningAnswer,
+	saveListeningWord,
+	updateListeningWord,
 	saveStage2Part,
 	submitListeningExtract
 } from '../../../src/lib/server/placement2';
@@ -28,6 +30,8 @@ import {
 	loadListeningContent,
 	loadStage2Content
 } from '../../../src/lib/server/placement2';
+import { getContent } from '../../../src/lib/server/content';
+import { listeningTokens } from '../../../src/lib/shared/listening-words';
 
 let releaseId = 'h401-placement2-test-release';
 
@@ -151,6 +155,10 @@ describe('H-401 · bloque 2', () => {
 			// H-313: durante la prueba no hay turnos ni nombres de hablante; solo review.
 			expect(listening.view.extracts.every((extract) => extract.turns === null)).toBe(true);
 			expect(JSON.stringify(listening.view)).not.toContain('data:audio');
+			// H-314: durante la prueba no se puede guardar ni triagear palabras.
+			await expect(
+				saveListeningWord(learnerId, { extractId: 'LX1', turnIndex: 0, start: 0, end: 1 })
+			).rejects.toMatchObject({ code: 'invalid_state', status: 409 });
 
 			// Plays atómicos: 5 concurrentes → exactamente 2 éxitos y 3 no_plays_left.
 			const attempts = await Promise.allSettled(
@@ -245,6 +253,80 @@ describe('H-401 · bloque 2', () => {
 			);
 			if (withoutVoices) {
 				expect(withoutVoices.turns?.every((turn) => turn.name === null), 'fallback a etiqueta actual').toBe(true);
+			}
+
+			// H-314: guardar una palabra/chunk de la transcripción (solo review) con
+			// origen `listening`, glosa C-11 y triage del lector; luego confirmar
+			// high_value y seguir el camino a primer encuentro (ítem captured +
+			// contexto book con la frase del turno).
+			await expect(
+				saveListeningWord(learnerId, { extractId: 'LX1', turnIndex: 0, start: 0, end: 0 })
+			).rejects.toMatchObject({ code: 'invalid_selection', status: 400 });
+			await expect(
+				updateListeningWord(learnerId, {
+					captureId: randomUUID(),
+					triageFinal: 'high_value'
+				})
+			).rejects.toMatchObject({ code: 'invalid_capture', status: 404 });
+			const firstTurn = review.view.extracts.find((extract) => extract.id === 'LX1')!.turns![0]!;
+			let savedCaptureId: string | null = null;
+			let savedWordSelection = '';
+			let savedItemId: string | null = null;
+			for (const token of listeningTokens(firstTurn.text).filter((entry) => entry.word).slice(0, 12)) {
+				const gloss = await getContent().captures.gloss(token.text);
+				if (!gloss.gloss) continue;
+				const saved = await saveListeningWord(learnerId, {
+					extractId: 'LX1',
+					turnIndex: 0,
+					start: token.start,
+					end: token.end
+				});
+				const captured = (await getContent().captures.listCaptures(learnerId, { origin: 'listening' })).find(
+					(entry) => entry.id === saved.captureId
+				);
+				expect(captured, 'captura listening guardada').toBeTruthy();
+				if (!captured) continue;
+				expect(captured.origin).toBe('listening');
+				expect(captured.chapterId).toBeNull();
+				expect(captured.selection).toBe(token.text);
+				expect(captured.sentence).toBe(firstTurn.text);
+				expect(captured.gloss).toBe(gloss.gloss);
+				expect(captured.triageSuggested).toBeTruthy();
+				expect(captured.triageRulesVersion).toBe('triage-v1');
+				expect(captured.triageFinal).toBe(captured.triageSuggested);
+				await updateListeningWord(learnerId, {
+					captureId: captured.id,
+					triageFinal: 'high_value',
+					senseId: captured.senseCandidates[0]?.senseId ?? null
+				});
+				const item = await pool.query<{ id: string; mastery_state: string; origin: string }>(
+					`select id, mastery_state, origin from learner.learner_items
+					  where id = (select learner_item_id from content.captures where id=$1)`,
+					[captured.id]
+				);
+				if (item.rows[0]?.mastery_state !== 'captured') continue;
+				savedCaptureId = captured.id;
+				savedWordSelection = captured.selection;
+				savedItemId = item.rows[0].id;
+				expect(item.rows[0].origin).toBe('capture');
+				break;
+			}
+			expect(savedCaptureId, 'palabra guardada con ítem captured').toBeTruthy();
+			expect(savedItemId).toBeTruthy();
+			const context = await pool.query<{ kind: string; text: string; source: string }>(
+				`select kind, text, source from learner.contexts where learner_id=$1 and source=$2`,
+				[learnerId, savedCaptureId]
+			);
+			expect(context.rows[0]).toMatchObject({ kind: 'book', source: savedCaptureId });
+			expect(context.rows[0]!.text).toBe(firstTurn.text);
+			const savedView = await getListeningView(learnerId);
+			expect(savedView.status).toBe('ok');
+			if (savedView.status === 'ok') {
+				const savedWord = savedView.view.savedWords.find((entry) => entry.id === savedCaptureId);
+				expect(savedWord, 'palabra guardada visible en review').toBeTruthy();
+				expect(savedWord?.selection).toBe(savedWordSelection);
+				expect(savedWord?.origin).toBe('listening');
+				expect(savedWord?.triageFinal).toBe('high_value');
 			}
 			await expect(
 				saveListeningAnswer(learnerId, { extractId: 'LX1', itemId: lx1.items[0]!.id, answer: '0' })

@@ -818,11 +818,16 @@ export interface ReferenceSource {
 	load(): Promise<ReaderReference>;
 }
 
+/** H-314 · origen de una captura: lector (H-302) o transcripción de Listening (H-314). */
+export type CaptureOrigin = 'reading' | 'listening';
+
 /** Fila de `content.captures` (solo la usa el servicio; no otros módulos). */
 export interface CaptureRow {
 	id: string;
 	learnerId: string;
-	chapterId: string;
+	/** Lector: capítulo; listening: null. */
+	chapterId: string | null;
+	origin: CaptureOrigin;
 	selection: string;
 	sentence: string | null;
 	channel: string;
@@ -855,7 +860,9 @@ export interface CaptureSenseCandidate {
  */
 export interface CaptureView {
 	id: string;
-	chapterId: string;
+	/** Lector: capítulo; listening: null. */
+	chapterId: string | null;
+	origin: CaptureOrigin;
 	selection: string;
 	sentence: string | null;
 	channel: CaptureChannel;
@@ -1014,7 +1021,10 @@ export interface CaptureDelta {
 }
 
 export interface CaptureCreateInput {
-	chapterId: string;
+	/** Lector: obligatorio. Listening (H-314): ausente/null. */
+	chapterId?: string | null;
+	/** H-314: `reading` por defecto; `listening` para transcripción de review. */
+	origin?: CaptureOrigin;
 	selection: string;
 	sentence?: string | null;
 	channel: CaptureChannel;
@@ -1059,7 +1069,10 @@ export interface CaptureDirectory {
 		options: { cursor: number; limit: number }
 	): Promise<CaptureDelta>;
 	createCapture(learnerId: string, input: CaptureCreateInput): Promise<CaptureCreateResult>;
-	listCaptures(learnerId: string, options?: { chapterId?: string }): Promise<CaptureView[]>;
+	listCaptures(
+		learnerId: string,
+		options?: { chapterId?: string; origin?: CaptureOrigin }
+	): Promise<CaptureView[]>;
 	getCapture(learnerId: string, captureId: string): Promise<CaptureView | null>;
 	readerChapter(
 		learnerId: string,
@@ -1834,7 +1847,10 @@ export interface ContentRepository {
 	 * revelar la fila ajena). */
 	findCaptureById(captureId: string): Promise<CaptureRow | null>;
 	getCapture(learnerId: string, captureId: string): Promise<CaptureRow | null>;
-	listCaptures(learnerId: string, options?: { chapterId?: string }): Promise<CaptureRow[]>;
+	listCaptures(
+		learnerId: string,
+		options?: { chapterId?: string; origin?: CaptureOrigin }
+	): Promise<CaptureRow[]>;
 	listChangedCaptures(
 		learnerId: string,
 		options: { cursor: number; limit: number }
@@ -1842,7 +1858,9 @@ export interface ContentRepository {
 	insertCapture(row: {
 		id: string;
 		learnerId: string;
-		chapterId: string;
+		/** Lector: capítulo; listening: null. */
+		chapterId: string | null;
+		origin: CaptureOrigin;
 		selection: string;
 		sentence: string | null;
 		channel: CaptureChannel;

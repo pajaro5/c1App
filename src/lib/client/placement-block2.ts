@@ -57,6 +57,33 @@ export interface ListeningExtract {
   audioUrl: string | null;
 }
 
+/** H-314 · palabra guardada en la transcripción (captura origin='listening'). */
+export interface ListeningSavedWord {
+  id: string;
+  chapterId: string | null;
+  origin: string;
+  selection: string;
+  sentence: string | null;
+  channel: string;
+  lemma: string | null;
+  zipf: number | null;
+  triageSuggested: string | null;
+  triageFinal: string | null;
+  triageRulesVersion: string | null;
+  triageReason: string | null;
+  proposedChunk: string | null;
+  chunkAccepted: boolean | null;
+  senseId: string | null;
+  learnerItemId: string | null;
+  senseCandidates: Array<{ senseId: string; definition: string }>;
+  overloadWarning: boolean;
+  chapterHighValueCount: number;
+  gloss: string | null;
+  status: string;
+  createdAt: string;
+  serverSeq: number;
+}
+
 export interface ListeningView {
   state: 'block' | 'review';
   extracts: ListeningExtract[];
@@ -64,6 +91,8 @@ export interface ListeningView {
   currentIndex: number;
   progress: { current: number; total: number };
   reviewSaved: boolean;
+  /** H-314: solo review; en bloque siempre []. */
+  savedWords: ListeningSavedWord[];
 }
 
 type Rec = Record<string, unknown>;
@@ -278,6 +307,51 @@ function listeningExtract(raw: unknown, index: number, review: boolean): Listeni
   };
 }
 
+function listeningSavedWords(raw: unknown): ListeningSavedWord[] {
+  return arr(raw)
+    .map((entry) => {
+      const obj = rec(entry);
+      if (!obj) return null;
+      const id = idString(obj.id);
+      if (!id) return null;
+      const senseCandidates = arr(obj.senseCandidates ?? obj.sense_candidates)
+        .map((candidateRaw) => {
+          const candidate = rec(candidateRaw);
+          if (!candidate) return null;
+          const senseId = idString(candidate.senseId ?? candidate.sense_id);
+          const definition = str(candidate.definition) ?? '';
+          return senseId && definition ? { senseId, definition } : null;
+        })
+        .filter((candidate): candidate is { senseId: string; definition: string } => candidate !== null);
+      return {
+        id,
+        chapterId: idString(obj.chapterId ?? obj.chapter_id) ?? null,
+        origin: str(obj.origin) ?? 'reading',
+        selection: str(obj.selection) ?? '',
+        sentence: str(obj.sentence) ?? null,
+        channel: str(obj.channel) ?? 'manual',
+        lemma: str(obj.lemma) ?? null,
+        zipf: num(obj.zipf) ?? null,
+        triageSuggested: str(obj.triageSuggested ?? obj.triage_suggested) ?? null,
+        triageFinal: str(obj.triageFinal ?? obj.triage_final) ?? null,
+        triageRulesVersion: str(obj.triageRulesVersion ?? obj.triage_rules_version) ?? null,
+        triageReason: str(obj.triageReason ?? obj.triage_reason) ?? null,
+        proposedChunk: str(obj.proposedChunk ?? obj.proposed_chunk) ?? null,
+        chunkAccepted: bool(obj.chunkAccepted ?? obj.chunk_accepted) ?? null,
+        senseId: idString(obj.senseId ?? obj.sense_id) ?? null,
+        learnerItemId: idString(obj.learnerItemId ?? obj.learner_item_id) ?? null,
+        senseCandidates,
+        overloadWarning: bool(obj.overloadWarning ?? obj.overload_warning) ?? false,
+        chapterHighValueCount: Math.max(0, Math.trunc(num(obj.chapterHighValueCount ?? obj.chapter_high_value_count) ?? 0)),
+        gloss: str(obj.gloss) ?? null,
+        status: str(obj.status) ?? 'triaged',
+        createdAt: str(obj.createdAt ?? obj.created_at) ?? '',
+        serverSeq: Math.trunc(num(obj.serverSeq ?? obj.server_seq) ?? 0),
+      };
+    })
+    .filter((entry): entry is ListeningSavedWord => entry !== null);
+}
+
 export function normalizeListening(data: unknown): ListeningView {
   const root = rec(data) ?? {};
   const source = rec(root.listening) ?? rec(root.placementListening) ?? root;
@@ -305,7 +379,8 @@ export function normalizeListening(data: unknown): ListeningView {
       current: num(progressRaw?.current) ?? currentIndex + 1,
       total: num(progressRaw?.total) ?? total
     },
-    reviewSaved: bool(source.reviewSaved ?? source.review_saved) ?? review
+    reviewSaved: bool(source.reviewSaved ?? source.review_saved) ?? review,
+    savedWords: review ? listeningSavedWords(source.savedWords ?? source.saved_words) : []
   };
 }
 

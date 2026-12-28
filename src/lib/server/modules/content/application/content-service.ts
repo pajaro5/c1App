@@ -116,6 +116,7 @@ import {
 	glossCategoryFor,
 	initialFieldVersions,
 	isCaptureChannel,
+	isCaptureOrigin,
 	isUuid,
 	lemmatizeSelection,
 	normalizeSelection,
@@ -956,6 +957,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 	): CaptureView => ({
 		id: row.id,
 		chapterId: row.chapterId,
+		origin: row.origin,
 		selection: row.selection,
 		sentence: row.sentence,
 		channel: row.channel as CaptureChannel,
@@ -984,7 +986,10 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 	): Promise<Map<string, { candidates: CaptureSenseCandidate[]; count: number }>> => {
 		const out = new Map<string, { candidates: CaptureSenseCandidate[]; count: number }>();
 		if (rows.length === 0) return out;
-		const chapterIds = [...new Set(rows.map((row) => row.chapterId))];
+		// H-314: las capturas listening no tienen capítulo (recuento 0; sin RN-14).
+		const chapterIds = [
+			...new Set(rows.map((row) => row.chapterId).filter((id): id is string => id !== null))
+		];
 		const counts = await repository.countHighValueByChapter(learnerId, chapterIds);
 		const candidateCache = new Map<string, CaptureSenseCandidate[]>();
 		for (const row of rows) {
@@ -994,7 +999,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 				candidates = lemma ? await repository.listSenseCandidates(lemma) : [];
 				candidateCache.set(lemma, candidates);
 			}
-			out.set(row.id, { candidates, count: counts.get(row.chapterId) ?? 0 });
+			out.set(row.id, { candidates, count: row.chapterId ? (counts.get(row.chapterId) ?? 0) : 0 });
 		}
 		return out;
 	};
@@ -1165,11 +1170,22 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			if (!selection.ok) return { ok: false, error: { code: 'invalid_payload' } };
 			const sentence = normalizeSentence(input?.sentence ?? null);
 			if (!sentence.ok) return { ok: false, error: { code: 'invalid_payload' } };
-			if (!isUuid(input?.chapterId) || !isCaptureChannel(input?.channel)) {
+			// H-314: lectura (capítulo obligatorio) o listening (sin capítulo).
+			const origin = input?.origin ?? 'reading';
+			if (!isCaptureOrigin(origin) || !isCaptureChannel(input?.channel)) {
 				return { ok: false, error: { code: 'invalid_payload' } };
 			}
-			const chapter = await repository.getReadingChapter(learnerId, input.chapterId);
-			if (!chapter) return { ok: false, error: { code: 'chapter_not_found' } };
+			let chapterId: string | null = null;
+			if (origin === 'reading') {
+				if (!isUuid(input?.chapterId)) {
+					return { ok: false, error: { code: 'invalid_payload' } };
+				}
+				chapterId = input.chapterId;
+				const chapter = await repository.getReadingChapter(learnerId, chapterId);
+				if (!chapter) return { ok: false, error: { code: 'chapter_not_found' } };
+			} else if (input?.chapterId !== undefined && input.chapterId !== null) {
+				return { ok: false, error: { code: 'invalid_payload' } };
+			}
 			const prepared = await prepareCaptureCreate(
 				learnerId,
 				selection.value,
@@ -1180,7 +1196,8 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 				const row = await repository.insertCapture({
 					id: randomUUID(),
 					learnerId,
-					chapterId: input.chapterId,
+					chapterId,
+					origin,
 					selection: selection.value,
 					sentence: sentence.value,
 					channel: input.channel,
@@ -1233,6 +1250,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					id: value.captureId,
 					learnerId,
 					chapterId: value.chapterId,
+					origin: 'reading',
 					selection: value.selection,
 					sentence: value.sentence,
 					channel: value.channel,
