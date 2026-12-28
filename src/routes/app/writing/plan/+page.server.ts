@@ -14,6 +14,7 @@ import {
 	saveWritingPlan,
 	skipWritingPlan
 } from '$lib/server/writing-plan';
+import { getWritingScaffolding } from '$lib/server/writing-guides';
 
 async function requireLearner(event: Pick<RequestEvent, 'locals'>): Promise<Actor> {
 	const actor = await getActor(event);
@@ -38,7 +39,9 @@ export const load: PageServerLoad = async (event) => {
 	const actor = await requireLearner(event);
 	const view = await getWritingPlanView(actor);
 	if (!view) throw redirect(303, '/app');
-	return view;
+	// H-315: guía + inicios de párrafo solo en práctica (nunca evaluación inicial).
+	const scaffolding = await getWritingScaffolding(actor.userId, view.genre);
+	return { ...view, scaffolding };
 };
 
 export const actions: Actions = {

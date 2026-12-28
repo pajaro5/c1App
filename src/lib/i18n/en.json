@@ -1686,5 +1686,43 @@
       "save": "We couldn't save your draft. Try again.",
       "submit": "We couldn't submit your writing. Try again."
     }
+  },
+  "writingGuide": {
+    "title": "Writing guide",
+    "what": "What is this genre?",
+    "reader": "Who reads it?",
+    "purpose": "Purpose",
+    "support": "Support",
+    "template": "Structure",
+    "paragraphsTitle": "Paragraphs and their function",
+    "starter": "Starter",
+    "exampleTitle": "Example (another topic)",
+    "exampleTask": "Example task",
+    "levels": {
+      "full": "Full starters",
+      "partial": "Starters for the opening and closing only",
+      "none": "No starters"
+    },
+    "functions": {
+      "introduction": "Introduction",
+      "point_1": "Point 1",
+      "point_2": "Point 2",
+      "conclusion": "Conclusion",
+      "reason_for_writing": "Reason for writing",
+      "main_point_1": "Main point 1",
+      "main_point_2": "Main point 2",
+      "request_or_action": "Request or action",
+      "closing": "Closing",
+      "opening": "Opening",
+      "current_situation": "Current situation",
+      "suggestions": "Suggestions",
+      "finding_1": "Finding 1",
+      "finding_2": "Finding 2",
+      "recommendations": "Recommendations",
+      "hook": "Hook",
+      "description": "Description",
+      "evaluation": "Evaluation",
+      "recommendation": "Recommendation"
+    }
   }
 }
