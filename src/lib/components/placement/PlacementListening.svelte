@@ -562,7 +562,7 @@
                   {/each}
                 </div>
 
-                {#if activeWord}
+                {#if activeWord && activeWord.extractId === item.id}
                   <section
                     class="listening__lookup"
                     id="listening-word-panel"

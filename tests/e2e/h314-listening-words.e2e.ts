@@ -175,7 +175,7 @@ test.describe('H-314 · guardar palabras desde la transcripción de Listening re
       await expect(card.locator('.listening-saved__gloss')).toContainText(chosen.gloss);
       await expect(card.locator('.reader-triage')).toBeVisible();
       await expect(card.locator('.reader-triage-option[data-triage="high_value"]')).toBeVisible();
-      await expect(page.locator('#listening-word-status')).toHaveText('');
+      await expect(page.locator('#listening-word-status')).toHaveText('Saved.');
 
       // ---------- Camino a primer encuentro: High value → ítem captured + contexto ----------
       if (capture.triageFinal !== 'high_value') {
