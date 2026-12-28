@@ -106,6 +106,8 @@ interface EvalRow {
 	status: string;
 	bands: Record<string, number | null> | null;
 	low_confidence: boolean;
+	/** H-316: para el estado real de la corrección (>2 min → aviso). */
+	created_at: Date;
 }
 interface Metrics {
 	words: number;
@@ -154,6 +156,7 @@ export interface UpgradeView {
 		text: string;
 		evaluationId: string;
 		status: string;
+		createdAt?: string;
 		bands?: Record<string, number | null> | null;
 		lowConfidence?: boolean;
 	};
@@ -162,6 +165,7 @@ export interface UpgradeView {
 		text: string;
 		evaluationId?: string | null;
 		status?: string;
+		createdAt?: string;
 		bands?: Record<string, number | null> | null;
 		lowConfidence?: boolean;
 	} | null;
@@ -244,7 +248,7 @@ async function latestSubmittedDraft(learnerId: string): Promise<DraftRow | null>
 
 async function evaluationById(learnerId: string, id: string): Promise<EvalRow | null> {
 	const rows = await pool.query<EvalRow>(
-		`select id, status, bands, low_confidence from assessment.evaluations
+		`select id, status, bands, low_confidence, created_at from assessment.evaluations
 		  where learner_id=$1 and id=$2 and kind='writing' limit 1`,
 		[learnerId, id]
 	);
@@ -1035,6 +1039,7 @@ export async function getUpgradeView(actor: Actor): Promise<UpgradeView | null> 
 		text: draft.text,
 		evaluationId: draft.evaluation_id,
 		status: v1Eval?.status ?? 'pending',
+		...(v1Eval ? { createdAt: v1Eval.created_at.toISOString() } : {}),
 		...(v1Eval && ['completed', 'partial'].includes(v1Eval.status)
 			? { bands: v1Eval.bands, lowConfidence: v1Eval.low_confidence }
 			: {})
@@ -1086,6 +1091,11 @@ export async function getUpgradeView(actor: Actor): Promise<UpgradeView | null> 
 			text: pass.v2_text,
 			evaluationId: pass.v2_evaluation_id,
 			status: v2Eval?.status ?? (pass.submitted_at ? 'queued' : undefined),
+			...(v2Eval
+				? { createdAt: v2Eval.created_at.toISOString() }
+				: pass.submitted_at
+					? { createdAt: pass.submitted_at.toISOString() }
+					: {}),
 			...(v2Eval && ['completed', 'partial'].includes(v2Eval.status)
 				? { bands: v2Eval.bands, lowConfidence: v2Eval.low_confidence }
 				: {})
