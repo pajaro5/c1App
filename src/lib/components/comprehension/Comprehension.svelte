@@ -911,7 +911,7 @@
     border-color: var(--color-border);
     background: var(--color-bg);
     color: var(--color-text);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+    box-shadow: var(--shadow-card);
   }
 
   .comprehension__tab:hover {
