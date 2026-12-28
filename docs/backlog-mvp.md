@@ -1139,6 +1139,136 @@ Escenario: Comparación entre versiones
 
 ---
 
+**H-309 · Reescribir mi frase y recibir un consejo de naturalidad** · M *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero corregir mi frase y saber qué suena más natural, para que lo aprendido se fije al momento.
+- CU: CU-31 · Reglas: RN-99, RN-97 · Spec: `docs/specs/ajustes-pruebas-r2.md` §1–2 · Pantalla: `FirstEncounter` · Dependencias: H-307
+```gherkin
+Escenario: Reintentar
+  Dado un veredicto "Check this"
+  Cuando toca "Try again", edita su frase y la envía
+  Entonces recibe una corrección nueva y el repaso no cambia
+
+Escenario: Máximo dos reintentos
+  Dado que ya reintentó dos veces
+  Entonces solo puede continuar
+
+Escenario: Consejo fuera del chunk
+  Dado una frase con una falta que no es del chunk
+  Entonces ve un "Tip" con ese fragmento y nunca su frase reescrita
+```
+
+**H-310 · Entender los varios significados de un verbo** · M *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero saber que es otro significado de un verbo que ya conozco, para no creer que la app se equivoca.
+- CU: CU-31, CU-10 · Reglas: RN-100, RN-64 · Spec: `docs/specs/ajustes-pruebas-r2.md` §3 · Pantalla: `FirstEncounter`, `Practice` · Dependencias: H-207
+```gherkin
+Escenario: Significado nuevo
+  Dado que ya tiene una acepción de "come out"
+  Cuando ve otra
+  Entonces lee "meaning N of M" y "New meaning of a verb you know"
+
+Escenario: No adelantar
+  Dado una acepción anterior sin reconocer
+  Cuando se genera la cola
+  Entonces no entra otra acepción nueva del mismo verbo
+```
+
+**H-311 · Más práctica de las palabras nuevas** · L *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero volver a usar lo que acabo de aprender, para que no se quede en un solo ejercicio.
+- CU: CU-10, CU-33 · Reglas: RN-101 · Spec: `docs/specs/ajustes-pruebas-r2.md` §4 · Pantalla: `Session`, `Creative` · Dependencias: H-204, H-503
+```gherkin
+Escenario: Ronda rápida
+  Dado una sesión con ítems nuevos
+  Cuando termina
+  Entonces practica cada uno otra vez, o la salta, sin reprogramar FSRS
+
+Escenario: En la escritura
+  Dado dos phrasal verbs ya reconocidos
+  Cuando recibe la tarea semanal
+  Entonces se le pide usarlos, y no usarlos no penaliza
+```
+
+**H-312 · Ver las palabras que practiqué hoy** · S *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero ver al final las palabras practicadas, para saber qué hice y cuánto las domino.
+- CU: CU-10 · Reglas: — · Spec: `docs/specs/ajustes-pruebas-r2.md` §5 · Pantalla: `Session` · Dependencias: H-204
+```gherkin
+Escenario: Resumen
+  Dado una sesión terminada
+  Entonces ve cada ítem como etiqueta con su nivel en color y en texto
+```
+
+**H-313 · Listening review legible en el computador** · M *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero ver la transcripción ordenada y usar la pantalla ancha, para seguir quién habla.
+- CU: CU-02e · Reglas: — · Spec: `docs/specs/ajustes-pruebas-r2.md` §6.1 · Pantalla: `PlacementListening` (revisión) · Dependencias: H-401
+```gherkin
+Escenario: Escritorio
+  Dado una pantalla de 64 rem o más
+  Entonces ve transcripción y audio en dos columnas
+
+Escenario: Turnos
+  Dado un diálogo
+  Entonces cada turno empieza con el nombre en negrita y va separado del anterior
+```
+
+**H-314 · Guardar palabras desde la transcripción** · M *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero tocar una palabra que no conozco y guardarla, para que entre en mi aprendizaje.
+- CU: CU-02e, CU-29 · Reglas: ADR-010 · Spec: `docs/specs/ajustes-pruebas-r2.md` §6.2 · Pantalla: `PlacementListening` (revisión) · Dependencias: H-302, H-303
+```gherkin
+Escenario: Guardar
+  Dado la revisión de un audio
+  Cuando toca una palabra y luego "Save"
+  Entonces queda capturada con su frase
+
+Escenario: No durante la prueba
+  Dado que está respondiendo
+  Entonces no puede tocar ni ver glosas
+```
+
+**H-315 · Guía y andamiaje para escribir** · L *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero ver cómo es el género y tener inicios de párrafo, para no empezar desde una hoja en blanco.
+- CU: CU-15b, CU-33 · Reglas: ADR-016 · Spec: `docs/specs/ajustes-pruebas-r2.md` §7 · Pantalla: `WritingPlan`, `Creative` · Dependencias: H-502, H-503
+```gherkin
+Escenario: Guía
+  Dado una tarea de ensayo
+  Entonces ve la estructura y un ejemplo sobre otro tema
+
+Escenario: Solo en práctica
+  Dado la evaluación inicial
+  Entonces no hay guía ni inicios
+```
+
+**H-316 · Feedback que me dice cómo mejorar y reescribir** · L *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero saber qué mejorar primero y reescribir mi texto, para subir de nivel con mis propias palabras.
+- CU: CU-16, CU-44 · Reglas: ADR-016 · Spec: `docs/specs/ajustes-pruebas-r2.md` §8 · Pantalla: `Creative`, resultado · Dependencias: H-411, H-504
+```gherkin
+Escenario: Prioridades
+  Dado un texto evaluado
+  Entonces ve 2 o 3 prioridades con ejemplo sobre otro tema y sin "Group N"
+
+Escenario: Reescribir
+  Dado un texto evaluado
+  Cuando toca "Rewrite" y lo reenvía
+  Entonces ve las bandas de la versión 1 y la 2
+
+Escenario: No toca la evaluación
+  Dado el ensayo de la evaluación inicial
+  Cuando lo reescribe
+  Entonces el resultado y el plan no cambian
+```
+
+**H-317 · Writing en Today y estado real del feedback** · M *(docs-v0.8.66, pruebas de Pablo)*
+Como estudiante, quiero saber qué me toca escribir y en qué va la corrección, para no esperar sin saber si funciona.
+- CU: CU-33, CU-16 · Reglas: — · Spec: `docs/specs/ajustes-pruebas-r2.md` §9 · Pantalla: `Main`, `Creative` · Dependencias: H-503, H-411
+```gherkin
+Escenario: Tarjeta
+  Dado una tarea semanal disponible
+  Cuando abre Today
+  Entonces ve el siguiente paso de escritura
+
+Escenario: Fallo visible
+  Dado una corrección que falla
+  Entonces ve que falló y puede reintentar
+```
+
 ### Iteración 6 · Tutor IA y privacidad (R3 · Listo para otros estudiantes)
 
 > ADR-041: no hay tutor humano. Las antiguas H-601 a H-607 se retiraron en v0.8.43 (están en el historial de git).

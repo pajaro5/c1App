@@ -5,6 +5,8 @@
 **Fecha:** 2026-12-21
 **Estado:** Borrador v0.8.25. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
 
+**Cambios en v0.8.28 (docs-v0.8.66):** RN-99 a RN-101 y H-309 a H-317 (ajustes de la primera ronda de pruebas, `specs/ajustes-pruebas-r2.md`).
+
 **Cambios en v0.8.27 (docs-v0.8.65):** RN-98 y H-308: el pasaje también se puede cargar desde un PDF propio (CU-36, CU-05).
 
 **Cambios en v0.8.26 (docs-v0.8.54):** RN-97 y H-307: la IA corrige al momento la frase propia del primer encuentro.
@@ -735,6 +737,9 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 - **RN-82 (v0.8.17).** Retirar el consentimiento de voz borra el audio guardado en menos de 24 h (§3).
 - **RN-54.** *(Anulada por ADR-041.)* No confundir con el panel IA, que es RN-93.
 - **RN-93 (v0.8.44, ADR-042).** Si tras la reevaluación el estudiante sigue en desacuerdo con una banda, puede pasarla al **panel IA**: 3 corridas y la mediana es la banda final (CU-25a; `docs/specs/reparto-papeles.md` §4).
+- **RN-99 (v0.8.28, H-309).** La frase propia corregida como `minor` o `incorrect` se puede reescribir y volver a corregir hasta 2 veces; la escribe siempre el estudiante y no cambia el repaso.
+- **RN-100 (v0.8.28, H-310).** No se introduce una acepción nueva de un verbo mientras la anterior del mismo verbo no esté reconocida; la ficha dice qué número de significado es.
+- **RN-101 (v0.8.28, H-311).** La tarea semanal de escritura pide hasta 2 phrasal verbs ya practicados; no usarlos no penaliza.
 - **RN-98 (v0.8.27, H-308).** Al cargar un PDF, el archivo se abre en el dispositivo y no se sube ni se guarda. Solo se guarda el fragmento que el estudiante confirma, con los límites y la privacidad de RN-87 (lectura-escritura.md §2.1).
 - **RN-97 (v0.8.26, H-307).** La frase propia del primer encuentro recibe corrección inmediata de la IA: veredicto, explicación y, si ayuda, un ejemplo con otro tema. Nunca se reescribe la frase del estudiante (ADR-016), exige `llm_transfer` (RN-69) y no cambia el repaso ni las bandas (`docs/specs/primer-encuentro.md` §5.5).
 - **RN-55 (v0.8.44, ADR-042).** La aprendibilidad de una acepción llega **nula** de la importación y la **asigna una regla** con la evidencia agregada (`docs/specs/tutor-ia.md` §6); el admin puede cambiarla. Queda auditada y solo afecta siembras futuras. Nula no bloquea nada.
@@ -771,6 +776,15 @@ Cada historia del backlog cita su caso de uso. Esta tabla se **regenera desde `d
 | CU-19 | H-206 | `Progress` | R1 |
 | CU-22, CU-22a | H-205 | — | R1 |
 | CU-05, CU-36 | H-301, H-308 | `Main` | R2 |
+| CU-31 *(ajustes H-309)* | H-309 | `FirstEncounter` | R2 |
+| CU-31, CU-10 *(ajustes H-310)* | H-310 | `FirstEncounter`, `Practice` | R2 |
+| CU-10, CU-33 *(ajustes H-311)* | H-311 | `Session`, `Creative` | R2 |
+| CU-10 *(ajustes H-312)* | H-312 | `Session` | R2 |
+| CU-02e *(ajustes H-313)* | H-313 | `PlacementListening` (revisión) | R2 |
+| CU-02e, CU-29 *(ajustes H-314)* | H-314 | `PlacementListening` (revisión) | R2 |
+| CU-15b, CU-33 *(ajustes H-315)* | H-315 | `WritingPlan`, `Creative` | R2 |
+| CU-16, CU-44 *(ajustes H-316)* | H-316 | `Creative`, resultado | R2 |
+| CU-33, CU-16 *(ajustes H-317)* | H-317 | `Main`, `Creative` | R2 |
 | CU-06, CU-07, CU-07a, CU-29 | H-302 | `Reader` | R2 |
 | CU-30, CU-30a, CU-30b | H-303 | `Reader` | R2 |
 | CU-31 | H-207, H-304, H-307 | `FirstEncounter` | R1, R2 |
