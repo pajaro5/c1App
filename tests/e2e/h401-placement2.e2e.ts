@@ -739,8 +739,10 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
         .replace(/&amp;/gi, '&')
         .replace(/\s+/g, ' ')
         .trim();
+      // El final del último turno es texto corrido (sin el nombre del
+      // hablante ni etiquetas en medio); se usa como sonda estable.
       expect(reviewTextHtml, 'review con transcript').toContain(
-        transcriptText.replace(/\s+/g, ' ').trim().slice(0, 24),
+        transcriptText.replace(/\s+/g, ' ').trim().slice(-24),
       );
       expectNoBlockAudioOrTranscript(blockHtml, blockData, transcriptText.trim().slice(0, 40));
       await expect(
