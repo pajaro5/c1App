@@ -706,6 +706,9 @@ Equilibrio entre seguridad y agilidad: la suite e2e completa dura casi una hora 
 | Antes de que Pablo pruebe una tanda, y antes de desplegar | Suite e2e completa, en local (0 min de Actions) o con `workflow_dispatch` | una vez por tanda |
 
 - **`@critical`:** inicio de sesión, evaluación inicial, primer encuentro y sesión de práctica.
+- **No repetir en local lo que corre CI:** al programar, solo los tests de la historia; el resto del PR lo corre CI.
+- **No esperar parado:** con el PR abierto, se empieza la siguiente historia; se fusiona cuando esté verde.
+- **Tanda:** todo lo encargado junto (hoy: Write y worker, y H-308 a H-317). La suite completa va una sola vez, al final.
 - **Ningún PR dispara la suite completa**, toque lo que toque (v0.4.15: con los disparadores anteriores, los 24 PR de código más recientes la habrían corrido). Si el cambio es arriesgado (migración, acceso, componente muy usado), añade a los e2e de la historia los de los flujos que afecta. Los prompts en `content/prompts/` cuentan como código.
 - Un fallo de la suite completa se corrige antes de entregar la tanda a Pablo.
 - Riesgo aceptado: una regresión en un flujo poco usado puede aparecer al final de la tanda y no en su PR.

@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.69` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.15 | v0.2 | 25 |
 | `docs-v0.8.68` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.15 | v0.2 | 25 |
 | `docs-v0.8.67` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.14 | v0.2 | 25 |
 | `docs-v0.8.66` | 2026-12-27 | v0.8.8 | v0.8.28 | v0.4.14 | v0.2 | 25 |
@@ -72,6 +73,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.69 (2026-12-27)
+
+**Qué cambió:** forma de trabajo con las pruebas: no repetir en local lo de CI, no esperar parado, y la tanda actual es una sola. `arquitectura.md` §10.4 y `CLAUDE.md`. Sin cambios en CI.
+
+**Qué revisar (Dev):** aplicar desde ya.
 
 ## docs-v0.8.68 (2026-12-27)
 
