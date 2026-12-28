@@ -317,7 +317,7 @@ E2E_BASE_URL=http://localhost:4173 E2E_OFFLINE_BUILD=1 \
   pnpm exec playwright test tests/e2e/h205-offline.e2e.ts
 ```
 
-Total local: **121 tests en 43 archivos → 117 passed + 4 skipped** (1 `@smoke` sin `E2E_STORAGE_STATE` + los 3 de `h205-offline.e2e.ts` build-only). Con `pnpm build` + servidor 4173 y `E2E_OFFLINE_BUILD=1`, `h205-offline.e2e.ts` da **3 passed**. En CI el job `e2e` (dev) corre lo mismo
+Total local: **122 tests en 44 archivos → 118 passed + 4 skipped** (1 `@smoke` sin `E2E_STORAGE_STATE` + los 3 de `h205-offline.e2e.ts` build-only). Con `pnpm build` + servidor 4173 y `E2E_OFFLINE_BUILD=1`, `h205-offline.e2e.ts` da **3 passed**. En CI el job `e2e` (dev) corre lo mismo
 tras `pnpm db:migrate` (0000–0023) + `pnpm content:import phave` +`pnpm content:import encounters` + `pnpm content:import frames`; **no** importa
 anclas C-04 (YAML runtime) ni fichas de captura (se generan con el worker) ni
 necesita `DEEPSEEK_API_KEY` (H-304 usa HTTP falso local + `AI_MODE=real` en el
