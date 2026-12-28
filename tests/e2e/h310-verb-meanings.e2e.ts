@@ -25,7 +25,9 @@ import { onboard, openFirstEncounter } from './helpers/h307-flow';
 test.use({ baseURL: 'http://localhost:5174' });
 // El onboarding e2e puede fallar en el primer arranque del 2.º dev server (5174);
 // el test es determinista en cuanto la app responde, así que se reintenta una vez.
-test.describe.configure({ mode: 'serial', retries: 1 });
+// 180 s: el arranque del 2.º dev server / onboarding a veces tarda o falla una vez;
+// el test es determinista cuando la app responde.
+test.describe.configure({ mode: 'serial', retries: 1, timeout: 180_000 });
 
 const createdEmails: string[] = [];
 
