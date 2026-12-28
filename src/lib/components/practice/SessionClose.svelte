@@ -29,6 +29,17 @@
   const stateLabels = copy.practice.states as Record<string, string>;
 
   const movedUp = $derived(close.movedUp ?? []);
+  // H-312 · Words you practised today: etiquetas con nivel en color y texto.
+  const practised = $derived(close.practised ?? []);
+  const practisedLevels = $derived.by(() => {
+    const levels: string[] = [];
+    for (const item of practised) {
+      const state = item.state ?? '';
+      if (!state || levels.includes(state)) continue;
+      levels.push(state);
+    }
+    return levels;
+  });
   const choices = $derived(close.chunkChoices ?? []);
   const minutes = $derived(close.minutes ?? null);
 
@@ -309,6 +320,43 @@
     </section>
   {/if}
 
+  <section class="session-close__practised" id="practised-words" aria-labelledby="practised-title">
+    <h2 class="practised-words__title" id="practised-title">{closeCopy.practisedTitle}</h2>
+    {#if practised.length > 0}
+      <p class="session-close__caption" id="practised-caption">{closeCopy.practisedCaption}</p>
+      <ul class="practised" id="practised-list">
+        {#each practised as item, index (item.itemId ?? index)}
+          <li
+            class="practised__item"
+            data-practised-item
+            data-level={item.state ?? undefined}
+            data-item-id={item.itemId ?? undefined}
+          >
+            <span class={['practised__tag', `practised__tag--${item.state ?? 'noticed'}`].join(' ')}>
+              <span class="practised__word">{item.label ?? ''}</span>
+              <span class="practised__level" data-practised-level>{stateLabel(item.state)}</span>
+            </span>
+          </li>
+        {/each}
+      </ul>
+      {#if practisedLevels.length > 0}
+        <ul class="practised__legend" id="practised-legend" aria-label={closeCopy.practisedLegend}>
+          {#each practisedLevels as level (level)}
+            <li class="practised__legend-item">
+              <span
+                class={['practised__swatch', `practised__swatch--${level}`].join(' ')}
+                aria-hidden="true"
+              ></span>
+              <span>{stateLabel(level)}</span>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    {:else}
+      <p class="session-close__caption" id="practised-empty">{closeCopy.practisedEmpty}</p>
+    {/if}
+  </section>
+
   <section class="session-close__moved" aria-labelledby="moved-up-title">
     <h2 class="session-close__h2" id="moved-up-title">{movedUpTitle}</h2>
     {#if movedUp.length > 0}
@@ -404,7 +452,10 @@
     background: var(--color-bg);
   }
 
-  .session-close__h2 {
+  /* H-312: título propio; el cierre H-204 conserva `.session-close__h2` solo
+     para «moved up» (session.e2e exige un único .session-close__h2). */
+  .session-close__h2,
+  .practised-words__title {
     font-size: var(--text-lg);
     font-weight: var(--font-weight-semibold);
     line-height: var(--leading-tight);
@@ -420,6 +471,119 @@
     color: var(--color-text);
     font-size: var(--text-sm);
     line-height: var(--leading-snug);
+  }
+
+  .practised {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .practised__item {
+    display: flex;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  /* Todas las etiquetas miden lo mismo (mismo texto, padding y borde): no es
+     una nube de palabras. El color y el nivel en texto son la señal (H-312). */
+  .practised__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+    background: var(--color-bg);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .practised__word {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .practised__level {
+    flex: none;
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .practised__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+
+  .practised__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .practised__swatch {
+    inline-size: var(--space-4);
+    block-size: var(--space-3);
+    flex: none;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+
+  .practised__tag--captured,
+  .practised__swatch--captured {
+    color: var(--color-text-muted);
+    background: var(--color-bg);
+    border-color: var(--color-border);
+  }
+
+  .practised__tag--noticed,
+  .practised__swatch--noticed {
+    color: var(--color-text-muted);
+    background: var(--color-surface-alt);
+    border-color: var(--color-border-control);
+  }
+
+  .practised__tag--recognized,
+  .practised__swatch--recognized {
+    color: var(--color-primary-strong);
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary);
+  }
+
+  .practised__tag--produced_cued,
+  .practised__swatch--produced_cued {
+    color: var(--color-exam);
+    background: var(--color-exam-soft);
+    border-color: var(--color-exam);
+  }
+
+  .practised__tag--produced_free,
+  .practised__swatch--produced_free {
+    color: var(--color-success);
+    background: var(--color-bg);
+    border-color: var(--color-success);
+  }
+
+  .practised__tag--transferred,
+  .practised__swatch--transferred {
+    color: var(--color-bg);
+    background: var(--color-success);
+    border-color: var(--color-success);
   }
 
   .moved-up {

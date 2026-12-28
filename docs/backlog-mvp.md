@@ -1202,6 +1202,8 @@ Escenario: Resumen
   Entonces ve cada ítem como etiqueta con su nivel en color y en texto
 ```
 
+**Notas H-312 (docs-v0.8.70, task-173; ver `ajustes-pruebas-r2.md` §5):** `PracticeCloseView.practised` reúne todos los ítems practicados hoy (ReviewLog del día, aunque no suban; fichas nuevas y ronda rápida H-311, aunque no tengan ReviewLog), con `{itemId,label,state}` y el nivel tras la práctica. `#practised-words` muestra «Words you practised today» con etiquetas del mismo tamaño (`[data-practised-item]`), nivel en color y texto (`[data-practised-level]`), leyenda `#practised-legend` y tokens del design-system; `movedUp`/H-204 y H-311 no cambian. Tests: `practice.test.ts` (H-312) + e2e `h312-practised-words.e2e.ts` (1 test).
+
 **H-313 · Listening review legible en el computador** · M *(docs-v0.8.66, pruebas de Pablo)*
 Como estudiante, quiero ver la transcripción ordenada y usar la pantalla ancha, para seguir quién habla.
 - CU: CU-02e · Reglas: — · Spec: `docs/specs/ajustes-pruebas-r2.md` §6.1 · Pantalla: `PlacementListening` (revisión) · Dependencias: H-401

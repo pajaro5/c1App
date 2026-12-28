@@ -50,6 +50,12 @@ No es un fallo: cada acepción de PHaVE se aprende por separado. Hay que explica
 
 La pantalla de fin de sesión muestra **Words you practised today**: etiquetas con cada ítem practicado, coloreadas según su nivel de dominio, con leyenda en texto (el color no es la única señal). Todas del mismo tamaño; no es una nube de palabras. Colores: tokens de `design-system.md`.
 
+**Implementación (H-312).**
+- `PracticeCloseView.practised` (`{ itemId, label, state }[]`) reúne **todos** los ítems practicados hoy: `ReviewLog` del día (también los que no suben; nivel = último `stateAfter`) y los ítems nuevos de hoy (`first_encounter` y ronda rápida H-311, aunque no tengan ReviewLog); deduplicado y sin inventar ítems. La ronda rápida no cambia FSRS: su nivel es el estado actual del ítem. `movedUp` sigue siendo solo los que suben.
+- **UI (`SessionClose`):** sección `#practised-words` con título `Words you practised today` (`#practised-title`), etiquetas `[data-practised-item]` con `data-level` y una etiqueta `[data-practised-level]` con el nivel en texto; leyenda `#practised-legend` con muestra de color + texto por cada nivel presente. Todas usan el mismo padding, borde y tipografía (no es una nube de palabras).
+- **Color (tokens de `design-system.md`):** `noticed` = `surface-alt` + `text-muted`; `recognized` = `primary-soft` + `primary-strong`; `produced_cued` = `exam-soft` + `exam`; `produced_free` = `bg` + `success`; `transferred` = `success` + `bg`; `captured` = `bg` + `text-muted`. El texto del nivel y la leyenda son la señal principal; el color no es la única.
+- **Tests:** integración `tests/integration/planning/practice.test.ts` (H-312: practicado que sube, que no sube y ficha nueva); e2e `tests/e2e/h312-practised-words.e2e.ts` (2 niveles, leyenda, mismo tamaño, colores distintos, axe 1280). No toca H-311/H-316 ni migraciones; sin ítems reales en logs/PR.
+
 ## 6. Listening review (H-313 y H-314)
 
 ### 6.1 Diseño y transcripción (H-313)
