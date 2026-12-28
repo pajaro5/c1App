@@ -604,7 +604,7 @@ test.describe('H-402 · PlacementWriting: PW-1, timer 25 min, evaluación H-411,
       await runWorker(page, realWritingWorkerEnv(downFake.url), marker);
       await expect(page.locator('#placement-writing')).toHaveAttribute('data-state', 'pending');
       await expect(page.locator('#placement-writing-status')).toContainText(
-        "We couldn't finish this evaluation. Your writing is safe; try again.",
+        "We couldn't finish checking your writing. Your writing is safe; try again.",
       );
       await expect(page.locator('#placement-bands')).toHaveCount(0);
       await expect(page.locator('#writing-ai-label')).toHaveCount(0);
