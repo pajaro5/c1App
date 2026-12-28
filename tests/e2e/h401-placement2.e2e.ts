@@ -727,7 +727,26 @@ test.describe('H-401 · bloque 2: Stage 2, Listening ×2, review read-only y hub
       expect(transcriptText.trim().length, 'transcript visible no vacío').toBeGreaterThan(20);
       expect(await page.locator('#placement-review details').count(), 'transcript no <details>').toBe(0);
       const reviewHtml = await page.content();
-      expect(reviewHtml, 'review con transcript').toContain(transcriptText.trim().slice(0, 24));
+      // H-313: la transcripción de review lleva nombres de hablante en
+      // <strong> y turnos separados; el texto ya no es un nodo plano en el
+      // HTML. Se comprueba sobre el texto del HTML sin etiquetas (mismo
+      // contenido, con los nombres y turnos que pinta la revisión).
+      const reviewTextHtml = reviewHtml
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        // H-314 envuelve cada palabra en <button data-word>; quitar etiquetas
+        // sin insertar espacios conserva la puntuación y los espacios reales
+        // del texto (con espacio se rompería "dishes." / "palabra,").
+        .replace(/<[^>]+>/g, '')
+        .replace(/&(?:#39|apos);/gi, "'")
+        .replace(/&amp;/gi, '&')
+        .replace(/\s+/g, ' ')
+        .trim();
+      // El final del último turno es texto corrido (sin el nombre del
+      // hablante ni etiquetas en medio); se usa como sonda estable.
+      expect(reviewTextHtml, 'review con transcript').toContain(
+        transcriptText.replace(/\s+/g, ' ').trim().slice(-24),
+      );
       expectNoBlockAudioOrTranscript(blockHtml, blockData, transcriptText.trim().slice(0, 40));
       await expect(
         page.locator('#placement-review fieldset[data-item-id]'),
