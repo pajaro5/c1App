@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.65` | 2026-12-27 | v0.8.8 | v0.8.27 | v0.4.14 | v0.2 | 25 |
 | `docs-v0.8.64` | 2026-12-27 | v0.8.8 | v0.8.26 | v0.4.14 | v0.2 | 25 |
 | `docs-v0.8.63` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
 | `docs-v0.8.62` | 2026-12-26 | v0.8.8 | v0.8.26 | v0.4.13 | v0.2 | 25 |
@@ -68,6 +69,12 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.65 (2026-12-27)
+
+**Qué cambió:** el pasaje del capítulo también se puede cargar desde un PDF propio (decisión de Pablo): `lectura-escritura.md` §2.1, RN-98, backlog **H-308**, `politica-contenido.md` §5. Sin código.
+
+**Qué revisar (Dev):** H-308 cuando se asigne; el PDF se procesa en el navegador y no hay migración ni endpoint nuevo.
 
 ## docs-v0.8.64 (2026-12-27)
 

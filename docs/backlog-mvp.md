@@ -737,6 +737,35 @@ Escenario: El repaso no cambia
 ```
 - **Notas H-307 (docs-v0.8.55, task-123; ver `primer-encuentro.md` §5.5.1):** **síncrono en `?/first-encounter`** (no hay worker/job ni `?/sentence-feedback`): con frase ≤300 guarda primero el FirstEncounter (Attempt/noticed/FSRS intactos) y devuelve data `sentenceFeedback` (`result|fallback|consent`) sin redirect; sin frase 303 `/app/practice`; **`pendingTomorrow` (RN-01 lleno) → H-304, 0 LLM/0 feedback**; doble envío mismo `attemptId` → misma respuesta/0 llamada; recarga no re-sirve feedback. LLM motor H-410 `purpose='sentence_feedback'` sin texto; **15 s totales, 1 reintento** (inválido/red/5xx; timeout agotado no reintenta), sin reintento posterior; sin `llm_transfer` 0 llamada/0 ledger; `sentence-feedback-v1` (`verdict` correct/minor/incorrect; `explanation` ≤240; `example` ≤160|null; guard 5+ palabras fuera de cita 1–4; nunca reescritura); `example` como `Example: …`; copys `Good use`/`Almost there`/`Check this`, `Checking your sentence…`, `We saved your sentence. We couldn't check it this time.`, `Turn on AI feedback in Account to get your sentences checked.`, `Report a problem`/`Reported.`, `Continue`. **Migración `0024`** `learner.sentence_feedback` (sin frase del alumno; en Attempt): status done/failed/not_authorized, verdict/explanation/example, `failure_code`, `prompt_version`, `reported`/`reported_at`; una por attempt; sin FSRS/dominio/bandas/plan/ReviewLog. **Report** `?/report-sentence-feedback` (owner, idempotente, solo done; fallback/consent 409 `not_reportable`), audit `sentence_feedback.reported` solo ids; admin `#admin-sentence-feedback` (`[data-sentence-feedback-report]`, sin frase/email/PII, read-only; no reutiliza `?/report` de ficha/H-207). IDs/UI `#encounter-sentence-feedback[data-state=checking|result|fallback|consent|reported]`, `#sentence-feedback-sentence/verdict/explanation/example/loading/fallback/consent/report/reported`, `#encounter-sentence-feedback-continue` (enlace `/app/practice`), `data-reported`; `Continue` y `report` no en fallback/consent. QA sin LLM real: `LLM_PROVIDER=fake` y HTTP falso por `LLM_PROVIDER=deepseek` + `DEEPSEEK_BASE_URL` local + `DEEPSEEK_API_KEY=test` (solo test/dev) para forzar veredictos/`example:null`/inválido/500/timeout; **calidad real content**: 20 casos DeepSeek real, **≥18/20 y 0 reescrituras** (evidencia solo contadores; casos no se muestran a Pablo; QA no hace llamadas reales; no se activa sin pasar); H-401 bis/H-410 bis fuera; H-410/H-411 intactos.
 
+**H-308 · Cargar el pasaje desde un PDF** · M *(docs-v0.8.65, decisión de Pablo)*
+Como estudiante, quiero elegir el PDF de mi libro y marcar el capítulo o las páginas, para no tener que copiar y pegar el texto.
+- CU: CU-36, CU-05 · RN-98, RN-87 · ADR-010 · Spec: `docs/specs/lectura-escritura.md` §2.1 · Pantalla: `Main` ("Reading now") · Dependencias: H-301
+- Sin migración ni endpoint nuevo: el texto confirmado se guarda con la acción de H-301. Dependencia nueva (`pdfjs-dist`): corre la suite e2e completa (arquitectura §10.4). Los PDF de prueba se generan con texto propio; nunca con un libro real.
+```gherkin
+Escenario: El archivo no sale del dispositivo (RN-98)
+  Cuando elige un PDF y guarda un capítulo
+  Entonces ninguna petición lleva el archivo ni texto fuera del fragmento confirmado
+
+Escenario: Elegir del índice
+  Dado un PDF con marcadores
+  Cuando elige "Chapter 3"
+  Entonces ve el texto de ese capítulo, editable, con su número de palabras
+
+Escenario: Elegir páginas
+  Dado un PDF sin marcadores
+  Cuando indica de la página 12 a la 18
+  Entonces ve solo el texto de esas páginas
+
+Escenario: Capítulo demasiado largo (RN-87)
+  Dado un capítulo de 4500 palabras
+  Cuando lo elige
+  Entonces debe escoger un fragmento de 3000 palabras como máximo antes de guardar
+
+Escenario: PDF escaneado
+  Cuando las páginas elegidas no tienen texto
+  Entonces se le explica y puede elegir otras o pegar el pasaje
+```
+
 **H-305 · Marcos y estructuras entran al repaso** · L *(v0.8.43, decisiones de Pablo)*
 Como estudiante, quiero que los marcos funcionales y las estructuras C1 entren a mi repaso en orden y cuando me los encuentre, para usarlos al escribir.
 - CU: CU-45 · RN-93, RN-94, RN-95 · Spec: `docs/specs/funciones-estructuras.md` §2–8 (docs-v0.8.48) · Dependencias: H-202, H-207, H-301, C-07 (revisado) · La activación al producir se cierra en H-504
