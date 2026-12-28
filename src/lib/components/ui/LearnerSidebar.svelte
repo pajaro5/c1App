@@ -2,41 +2,14 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { copy } from '$lib/i18n';
+  import { learnerNavItems } from './learner-nav';
 
   // #233 · Menú lateral del aprendiz (≥64rem, design-system v0.3 §4.1/§4.4).
-  // Mismos destinos construidos que la navegación del aprendiz: Today, Read
-  // (Reading now, H-301), Practice y Progress; Account abajo. Write se añadirá
-  // cuando exista su pantalla ("solo los que ya están construidos", §4.1).
-  // En <64rem este bloque no se pinta (AppShell); la topbar sigue con marca y
-  // Account. La página activa lleva aria-current="page".
+  // Mismos destinos que la barra inferior: Today, Read (Reading now, H-301),
+  // Practice, Write (H-503) y Progress; Account abajo. En <64rem este bloque
+  // no se pinta (AppShell); la topbar sigue con marca y Account. La página
+  // activa lleva aria-current="page".
   const pathname = $derived(page.url.pathname);
-
-  const primary = [
-    {
-      key: 'today',
-      label: copy.nav.today,
-      href: resolve('/app/today'),
-      match: (path: string) => path === '/app/today' || path.startsWith('/app/placement')
-    },
-    {
-      key: 'read',
-      label: copy.nav.read,
-      href: `${resolve('/app')}#reading-now`,
-      match: (path: string) => path === '/app' || path.startsWith('/app/read')
-    },
-    {
-      key: 'practice',
-      label: copy.nav.practice,
-      href: resolve('/app/practice'),
-      match: (path: string) => path.startsWith('/app/practice')
-    },
-    {
-      key: 'progress',
-      label: copy.nav.progress,
-      href: resolve('/app/progress'),
-      match: (path: string) => path.startsWith('/app/progress')
-    }
-  ];
 
   const accountActive = $derived(
     pathname === '/account' || pathname.startsWith('/account/')
@@ -51,7 +24,7 @@
     <!-- Los href ya salen de resolve(); el de Read añade el ancla #reading-now. -->
     <!-- eslint-disable svelte/no-navigation-without-resolve -->
     <ul class="learner-nav__list">
-      {#each primary as item (item.key)}
+      {#each learnerNavItems as item (item.key)}
         <li>
           <a
             class={`learner-nav__link${item.match(pathname) ? ' learner-nav__link--active' : ''}`}
