@@ -29,6 +29,8 @@ export type H307FakeResponse =
       explanation?: string;
       /** `undefined`/`null` → example null; string → example presente. */
       example?: string | null;
+      /** H-309: tip de naturalidad (null/undefined → null). */
+      tip?: { fragment: string; note: string } | null;
     }
   | { mode: 'invalid_json' }
   | { mode: 'invalid_output' }
@@ -64,14 +66,21 @@ function extractChunk(prompt: string): string {
 }
 
 function extractLearnerSentence(prompt: string): string {
-  const match = /<learner_sentence>\s*([\s\S]*?)\s*<\/learner_sentence>/.exec(prompt);
-  return (match?.[1] ?? '').trim();
+  // Las reglas del prompt mencionan las etiquetas como texto; la frase real es
+  // el último bloque <learner_sentence>...</learner_sentence>.
+  const matches = [...prompt.matchAll(/<learner_sentence>\s*([\s\S]*?)\s*<\/learner_sentence>/g)];
+  return (matches.at(-1)?.[1] ?? '').trim();
 }
 
 function validOutput(
   chunk: string,
   response: Extract<H307FakeResponse, { mode?: 'valid' }>,
-): { verdict: H307Verdict; explanation: string; example: string | null } {
+): {
+  verdict: H307Verdict;
+  explanation: string;
+  example: string | null;
+  tip: { fragment: string; note: string } | null;
+} {
   const verdict = response.verdict ?? 'correct';
   const fallbackByVerdict: Record<H307Verdict, string> = {
     correct: `${chunk} is used correctly in your sentence.`,
@@ -80,7 +89,8 @@ function validOutput(
   };
   const explanation = response.explanation ?? fallbackByVerdict[verdict];
   const example = response.example === undefined ? null : response.example;
-  return { verdict, explanation, example };
+  const tip = response.tip ?? null;
+  return { verdict, explanation, example, tip };
 }
 
 function outputFor(response: H307FakeResponse, chunk: string, learnerSentence: string): unknown {
@@ -91,10 +101,11 @@ function outputFor(response: H307FakeResponse, chunk: string, learnerSentence: s
       verdict: 'correct',
       explanation: `${chunk} is fine. ${words} works well here.`,
       example: null,
+      tip: null,
     };
   }
   if (response.mode === 'invalid_output') {
-    return { verdict: 'unknown', explanation: '', example: null };
+    return { verdict: 'unknown', explanation: '', example: null, tip: null };
   }
   if (response.mode === 'delay') {
     return outputFor(response.then ?? { mode: 'valid', verdict: 'correct' }, chunk, learnerSentence);
