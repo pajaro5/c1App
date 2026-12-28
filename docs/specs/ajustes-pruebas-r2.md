@@ -84,6 +84,11 @@ Solo en práctica (`/app/writing/plan` y `/app/writing/creative`). **Nunca en la
 
 Sube de nivel tras 2 textos seguidos con *Organisation* ≥ 3 (de `full` a `partial`) y ≥ 4 (de `partial` a `none`) **[Revisar]**. El tutor IA lo asumirá con H-611. Los inicios son contenido fijo, no los genera la IA para el texto del estudiante.
 
+**Implementación (H-315).**
+- **Contenido y servidor:** `src/lib/server/writing-guides.ts` lee `content/writing/guides.yaml` (`what`, `task`, `example[]` y `starters` por función) y `content/writing/genres.yaml` (reader, purpose, párrafos y guía) **sin reescribir content #249** y sin LLM. `getWritingScaffolding(learnerId, genre)` devuelve `{genre, what, reader, purpose, level, templates:[{id,label,task,example,paragraphs:[{function,guide,starter}]}]}`; el nivel se calcula con `deriveScaffoldingLevel` (`src/lib/shared/writing-scaffolding.ts`) sobre las evaluaciones de escritura de práctica (`kind='writing'`, `completed|partial`, H-411 y H-503), **excluyendo la evaluación inicial** (placement block 3), en orden cronológico: full→partial con 2 seguidos Organisation ≥3; partial→none con 2 seguidos ≥4; una transición por texto y nunca baja de nivel. Sin migración.
+- **UI:** componente compartido `WritingGuide.svelte` (`<details open>` desplegable; panel a la derecha en ≥64rem y una columna en móvil) en `/app/writing/plan` (`#writing-plan-guide`, `data-scaffolding-level`, `data-template-id`, `#writing-plan-guide-{what,reader,purpose,level,task,example}`) y `/app/writing/creative` (`#creative-guide`). Por párrafo: función + guía + inicio si el nivel lo permite (`#writing-plan-starter-{n}` / `#creative-starter-{n}`, `data-starter-function`); en `partial` solo primer y último párrafo; en `none` ninguno. El ejemplo completo es de otro tema; el borrador no se rellena. Ni H-411 (`/app/writing`) ni H-402 (`/app/placement/writing`) reciben guía/inicios.
+- **Tests:** `tests/unit/writing/h315-scaffolding.test.ts` (niveles/rachas) y `tests/e2e/h315-writing-scaffolding.e2e.ts` (plan y creative: guía, lector, párrafos, ejemplo, inicios full→partial→none con evaluaciones sembradas; desplegable en móvil; H-411 sin guía).
+
 ## 8. Feedback útil y reescritura (H-316)
 
 **Qué se muestra** en el resultado de cualquier texto:

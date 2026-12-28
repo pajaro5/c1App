@@ -516,7 +516,6 @@
     font-size: var(--text-xs);
     font-weight: var(--font-weight-semibold);
     line-height: var(--leading-snug);
-    opacity: 0.86;
   }
 
   .practised__legend {

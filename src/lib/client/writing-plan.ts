@@ -55,6 +55,8 @@ export interface WritingPlanView {
   weekStart: string;
   genre: string;
   genreLabel: string;
+  /** H-315: guía + inicios de párrafo (solo práctica); null si no hay guía. */
+  scaffolding: import('$lib/client/writing-guide').WritingGuideView | null;
   templates: WritingPlanTemplate[];
   chunks: WritingPlanChunk[];
   requiredChunks: { min: number; max: number };
@@ -108,6 +110,8 @@ function stringList(value: unknown): string[] {
     .map((entry) => str(entry))
     .filter(Boolean);
 }
+
+import { normalizeWritingGuide } from '$lib/client/writing-guide';
 
 function normalizeParagraph(raw: unknown): WritingPlanParagraph | null {
   const obj = rec(raw);
@@ -205,6 +209,7 @@ export function normalizeWritingPlan(data: unknown): WritingPlanView {
     genre,
     genreLabel:
       str(source.genreLabel ?? source.genre_label) || GENRE_LABELS[genre] || genre,
+    scaffolding: normalizeWritingGuide(source.scaffolding ?? source.guide ?? null),
     templates: arr(source.templates)
       .map(normalizeTemplate)
       .filter((entry): entry is WritingPlanTemplate => entry !== null),

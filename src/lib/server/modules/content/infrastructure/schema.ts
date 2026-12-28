@@ -564,9 +564,10 @@ export const captures = contentSchema.table(
 	{
 		id: uuid('id').primaryKey(),
 		learnerId: uuid('learner_id').notNull(),
-		chapterId: uuid('chapter_id')
-			.notNull()
-			.references(() => chapters.id),
+		/** Lector: capítulo del libro; H-314 listening: null (se ancla al turno). */
+		chapterId: uuid('chapter_id').references(() => chapters.id),
+		/** H-314: `reading` (H-302 lector) o `listening` (transcripción de review). */
+		origin: text('origin').notNull().default('reading'),
 		selection: text('selection').notNull(),
 		/** Frase privada del libro (≤40 palabras); null si no se aportó. */
 		sentence: text('sentence'),
@@ -591,7 +592,13 @@ export const captures = contentSchema.table(
 	(t) => [
 		index('captures_learner_seq').on(t.learnerId, t.serverSeq),
 		index('captures_learner_chapter').on(t.learnerId, t.chapterId),
+		index('captures_learner_origin').on(t.learnerId, t.origin),
 		check('captures_channel_check', sql`${t.channel} in ('manual','ocr','kindle')`),
+		check('captures_origin_check', sql`${t.origin} in ('reading','listening')`),
+		check(
+			'captures_origin_chapter_check',
+			sql`(${t.origin} = 'reading' and ${t.chapterId} is not null) or (${t.origin} = 'listening' and ${t.chapterId} is null)`
+		),
 		check(
 			'captures_triage_suggested_check',
 			sql`${t.triageSuggested} is null or ${t.triageSuggested} in ('high_value','low_frequency','book_only')`
