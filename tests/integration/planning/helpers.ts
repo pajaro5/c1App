@@ -252,6 +252,13 @@ export function createHarness(options: {
 		async listFirstEncounterItemIds() {
 			return [...state.firstEncounterItemIds];
 		},
+		// H-311 (stubs de la ronda rápida para tests de H-202/H-204/H-207)
+		async listQuickRoundItemIds() {
+			return [];
+		},
+		async recordQuickRound() {
+			return { attemptId: 'stub', duplicate: false };
+		},
 		// H-305 (stubs para tests H-202/H-204/H-207; H-305 tiene sus propios helpers)
 		async listChapterFinishes() {
 			return [];

@@ -6,7 +6,7 @@
   import { enhancedForm } from '$lib/client/enhance';
   import { notifySessionEnded } from '$lib/client/sync';
   import { closeErrorText, copy, formatMessage } from '$lib/i18n';
-  import type { SessionCloseData } from './types';
+  import type { SessionCloseData, SessionQuickRoundItem } from './types';
 
   // H-204 · SessionClose: fase `close` de /app/practice. Ítems que subieron de
   // estado hoy + "one chunk for tomorrow" (obligatorio solo si hay opciones).
@@ -36,6 +36,70 @@
   let selected = $state(formValues?.chunkId ?? close.chosenChunkId ?? '');
   let pending = $state(false);
   let clientError = $state<string | null>(null);
+
+  // H-311 · ronda rápida al cierre: un recuerdo por ítem nuevo del día. El
+  // Attempt se guarda sin FSRS; "Skip quick round" solo oculta la ronda y no
+  // impide cerrar la sesión.
+  const quickItems = $derived(close.quickRound ?? []);
+  let quickSkipped = $state(false);
+  let quickAnswers = $state<Record<string, string>>({});
+  let quickResults = $state<Record<string, { correct: boolean; expected: string }>>({});
+  let quickPending = $state<string | null>(null);
+  let quickError = $state<string | null>(null);
+  const quickAttempts: Record<string, string> = {};
+  function quickAttemptId(learnerItemId: string): string {
+    let id = quickAttempts[learnerItemId];
+    if (!id) {
+      id =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `qr-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      quickAttempts[learnerItemId] = id;
+    }
+    return id;
+  }
+  function quickSentenceParts(item: SessionQuickRoundItem): string[] {
+    return (item.sentence ?? '').split('[[gap]]');
+  }
+  const submitQuick: SubmitFunction = ({ cancel, formData }) => {
+    if (quickPending) {
+      cancel();
+      return;
+    }
+    const rawItem = formData.get('learnerItemId');
+    const rawAnswer = formData.get('answer');
+    const learnerItemId = typeof rawItem === 'string' ? rawItem : '';
+    const answer = typeof rawAnswer === 'string' ? rawAnswer.trim() : '';
+    if (!learnerItemId || answer.length === 0) {
+      cancel();
+      quickError = closeCopy.errors.generic;
+      return;
+    }
+    quickError = null;
+    quickPending = learnerItemId;
+    return async ({ result }) => {
+      try {
+        if (result.type !== 'success') {
+          quickError = closeCopy.quickError;
+          return;
+        }
+        const data = result.data as
+          | { quickResult?: { learnerItemId?: string; correct?: boolean; expected?: string } }
+          | undefined;
+        const quick = data?.quickResult;
+        const id = quick?.learnerItemId || learnerItemId;
+        if (quick) {
+          quickResults = {
+            ...quickResults,
+            [id]: { correct: quick.correct === true, expected: quick.expected ?? '' }
+          };
+        }
+      } finally {
+        quickPending = null;
+      }
+    };
+  };
+  const quickForm = enhancedForm(submitQuick);
 
   const errorMessage = $derived(
     pending ? null : (clientError ?? closeErrorText(errorCode) ?? null)
@@ -151,6 +215,99 @@
     {/if}
     <h1 id="session-close-title" tabindex="-1">{closeCopy.title}</h1>
   </header>
+
+  {#if !offline && !quickSkipped && quickItems.some((item) => !quickResults[item.learnerItemId])}
+    <section class="quick-round" id="quick-round" aria-labelledby="quick-round-title">
+      <h2 class="quick-round__title" id="quick-round-title">{closeCopy.quickTitle}</h2>
+      <p class="quick-round__caption" id="quick-round-intro">{closeCopy.quickIntro}</p>
+      {#if quickError}
+        <div id="quick-round-error" role="alert" tabindex="-1">
+          <Alert tone="error">{quickError}</Alert>
+        </div>
+      {/if}
+      {#each quickItems as item (item.learnerItemId)}
+        <div
+          class="quick-round__item"
+          id={`quick-round-item-${item.learnerItemId}`}
+          data-quick-item={item.learnerItemId}
+          data-sense-id={item.senseId ?? ''}
+        >
+          {#if quickResults[item.learnerItemId]}
+            <p
+              class="quick-round__result"
+              id={`quick-round-result-${item.learnerItemId}`}
+              role="status"
+              data-correct={quickResults[item.learnerItemId]?.correct ? 'true' : 'false'}
+            >
+              {#if quickResults[item.learnerItemId]?.correct}
+                {closeCopy.quickCorrect}
+              {:else}
+                {formatMessage(closeCopy.quickIncorrect, {
+                  answer: quickResults[item.learnerItemId]?.expected ?? ''
+                })}
+              {/if}
+            </p>
+          {:else}
+            <form
+              class="quick-round__form"
+              method="POST"
+              action="?/quick-round"
+              {@attach quickForm}
+              novalidate
+            >
+              <input type="hidden" name="attemptId" value={quickAttemptId(item.learnerItemId)} />
+              <input type="hidden" name="learnerItemId" value={item.learnerItemId} />
+              <p class="quick-round__hint" id={`quick-round-hint-${item.learnerItemId}`}>
+                <strong>{closeCopy.quickPromptHint}:</strong> {item.hint}
+              </p>
+              <p class="quick-round__sentence" id={`quick-round-sentence-${item.learnerItemId}`}>
+                {#each quickSentenceParts(item) as part, index (index)}
+                  {part}{#if index < quickSentenceParts(item).length - 1}<span
+                      class="quick-round__gap">_____</span
+                    >{/if}
+                {/each}
+              </p>
+              <label class="quick-round__label" for={`quick-round-answer-${item.learnerItemId}`}>
+                {closeCopy.quickAnswerLabel}
+              </label>
+              <input
+                class="quick-round__answer"
+                id={`quick-round-answer-${item.learnerItemId}`}
+                name="answer"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                value={quickAnswers[item.learnerItemId] ?? ''}
+                oninput={(event) => {
+                  quickAnswers = {
+                    ...quickAnswers,
+                    [item.learnerItemId]: event.currentTarget.value
+                  };
+                }}
+              />
+              <Button
+                id={`quick-round-submit-${item.learnerItemId}`}
+                type="submit"
+                loading={quickPending === item.learnerItemId}
+              >
+                {closeCopy.quickSubmit}
+              </Button>
+            </form>
+          {/if}
+        </div>
+      {/each}
+      <Button
+        id="quick-round-skip"
+        type="button"
+        variant="secondary"
+        onclick={() => {
+          quickSkipped = true;
+        }}
+      >
+        {closeCopy.quickSkip}
+      </Button>
+    </section>
+  {/if}
 
   <section class="session-close__moved" aria-labelledby="moved-up-title">
     <h2 class="session-close__h2" id="moved-up-title">{movedUpTitle}</h2>
@@ -400,6 +557,101 @@
   .session-close__tomorrow {
     color: var(--color-text-muted);
     font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+  .quick-round {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-alt);
+  }
+
+  .quick-round__title {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-tight);
+  }
+
+  .quick-round__caption {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+  }
+
+  .quick-round__item {
+    min-inline-size: 0;
+  }
+
+  .quick-round__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+  }
+
+  .quick-round__hint,
+  .quick-round__sentence {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .quick-round__sentence {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .quick-round__gap {
+    display: inline-block;
+    min-inline-size: 5ch;
+    border-block-end: var(--border-width) solid var(--color-border-control);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  .quick-round__label {
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .quick-round__answer {
+    inline-size: 100%;
+    min-block-size: var(--target-min);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width-strong) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-md);
+  }
+
+  .quick-round__answer:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--space-1);
+  }
+
+  .quick-round__result {
+    margin: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-md);
     line-height: var(--leading-snug);
   }
 </style>

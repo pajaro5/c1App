@@ -19,7 +19,9 @@ export type PlanningRuleErrorCode =
 	| 'c07_unavailable'
 	// H-304 (FirstEncounter de captura/PHaVE): ítem inexistente o no `captured`.
 	| 'item_not_found'
-	| 'invalid_state_transition';
+	| 'invalid_state_transition'
+	// H-311 (ronda rápida): attemptId inválido.
+	| 'invalid_attempt';
 
 export class PlanningRuleError extends Error {
 	readonly code: PlanningRuleErrorCode;

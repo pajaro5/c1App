@@ -119,6 +119,19 @@ export interface PlanningLearnerGateway {
 		learnerId: string,
 		filter: { from: Date; to: Date }
 	): Promise<string[]>;
+	/** H-311: learnerItemIds ya respondidos en la ronda rápida del rango. */
+	listQuickRoundItemIds(learnerId: string, filter: { from: Date; to: Date }): Promise<string[]>;
+	/** H-311: guarda el Attempt de la ronda rápida sin ReviewLog ni FSRS. */
+	recordQuickRound(
+		learnerId: string,
+		input: {
+			attemptId: string;
+			learnerItemId: string;
+			answer: string;
+			correct: boolean;
+			occurredAt?: Date;
+		}
+	): Promise<{ attemptId: string; duplicate: boolean }>;
 	// --- H-305 · fin de capítulo / noticing C-07 / fallback ---
 	/** Capítulos terminados del aprendiz (solo los suyos), con snapshot Spot it. */
 	listChapterFinishes(learnerId: string): Promise<PlanningChapterFinish[]>;

@@ -499,6 +499,44 @@ export const actions: Actions = {
 		throw redirect(303, '/app/practice');
 	},
 
+	/**
+	 * H-311 `?/quick-round`: responde un ítem de la ronda rápida del cierre;
+	 * guarda un Attempt sin FSRS y devuelve si acertó (sin redirect).
+	 */
+	'quick-round': async (event) => {
+		const actor = await requireLearner(event);
+		const form = await event.request.formData();
+		const attemptId = formString(form, 'attemptId').trim();
+		const learnerItemId = formString(form, 'learnerItemId').trim();
+		const answer = formString(form, 'answer');
+		if (!attemptId || !learnerItemId || answer.trim().length === 0) {
+			return fail(400, { error: 'invalid_answer' as const });
+		}
+		try {
+			const result = await getPlanning().submitQuickRound(actor, {
+				attemptId,
+				learnerItemId,
+				answer
+			});
+			return {
+				quickResult: {
+					learnerItemId,
+					correct: result.correct,
+					expected: result.expected
+				}
+			};
+		} catch (caught) {
+			if (caught instanceof PlanningRuleError) {
+				return fail(400, { error: caught.code });
+			}
+			if (caught instanceof AuthorizationError) {
+				await auditDenial(actor, 'learner.data.write', caught.decision);
+				return fail(caught.decision.status === 401 ? 401 : 403, { error: 'unknown' as const });
+			}
+			throw caught;
+		}
+	},
+
 	/** `?/close`: cierre con "one chunk for tomorrow" (obligatorio si hubo subidas hoy). */
 	close: async (event) => {
 		const actor = await requireLearner(event);

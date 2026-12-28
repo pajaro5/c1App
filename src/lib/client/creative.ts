@@ -87,7 +87,20 @@ export interface CreativeChunkFeedback {
     rating: CreativeRating;
     feedback: string;
     example: string;
+    /** H-311: feedback de phrasal verb (misma forma que un chunk). */
+    kind?: 'phrasal_verb';
+    verb?: string;
+    meaning?: string;
   }>;
+}
+
+export interface CreativePhrasalVerb {
+  id: string;
+  senseId: string;
+  verb: string;
+  meaning: string;
+  state: string;
+  example: string;
 }
 
 export interface CreativeView {
@@ -101,6 +114,9 @@ export interface CreativeView {
   requiredChunks: CreativeRequiredChunk[];
   task: CreativeTask | null;
   taskPending: boolean;
+  /** H-311: phrasal verbs ya practicados que pide la tarea (verb + meaning). */
+  requiredPhrasalVerbs: CreativePhrasalVerb[];
+  phrasalFeedback: CreativeChunkFeedback;
   draft: CreativeDraft;
   evaluation: CreativeEvaluation | null;
   chunkFeedback: CreativeChunkFeedback;
@@ -304,11 +320,19 @@ function normalizeChunkFeedback(raw: unknown): CreativeChunkFeedback {
         ratingRaw === 'good' || ratingRaw === 'easy' || ratingRaw === 'hard'
           ? ratingRaw
           : 'absent';
+      const kind = str(chunk.kind);
       return {
         chunkId,
         rating,
         feedback: str(chunk.feedback),
-        example: str(chunk.example)
+        example: str(chunk.example),
+        ...(kind === 'phrasal_verb'
+          ? {
+              kind: 'phrasal_verb' as const,
+              verb: str(chunk.verb),
+              meaning: str(chunk.meaning)
+            }
+          : {})
       };
     })
     .filter((entry): entry is CreativeChunkFeedback['chunks'][number] => entry !== null);
@@ -317,6 +341,26 @@ function normalizeChunkFeedback(raw: unknown): CreativeChunkFeedback {
     confirmedAt: str(obj.confirmedAt ?? obj.confirmed_at),
     chunks
   };
+}
+
+function normalizePhrasalVerbs(raw: unknown): CreativePhrasalVerb[] {
+  return arr(raw)
+    .map((entry) => {
+      const pv = rec(entry);
+      if (!pv) return null;
+      const id = str(pv.id);
+      const verb = str(pv.verb);
+      if (!id || !verb) return null;
+      return {
+        id,
+        senseId: str(pv.senseId ?? pv.sense_id),
+        verb,
+        meaning: str(pv.meaning),
+        state: str(pv.state),
+        example: str(pv.example)
+      };
+    })
+    .filter((entry): entry is CreativePhrasalVerb => entry !== null);
 }
 
 export function normalizeCreative(data: unknown): CreativeView {
@@ -344,6 +388,12 @@ export function normalizeCreative(data: unknown): CreativeView {
       .filter((entry): entry is CreativeRequiredChunk => entry !== null),
     task: normalizeTask(source.task),
     taskPending: bool(source.taskPending ?? source.task_pending) === true,
+    requiredPhrasalVerbs: normalizePhrasalVerbs(
+      source.requiredPhrasalVerbs ?? source.required_phrasal_verbs
+    ),
+    phrasalFeedback: normalizeChunkFeedback(
+      source.phrasalFeedback ?? source.phrasal_feedback
+    ),
     draft: normalizeDraft(source.draft),
     evaluation: normalizeEvaluation(source.evaluation),
     chunkFeedback: normalizeChunkFeedback(source.chunkFeedback ?? source.chunk_feedback),

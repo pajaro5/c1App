@@ -2870,6 +2870,62 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		return { id: attemptId, duplicate: recorded.status === 'duplicate' };
 	}
 
+	/**
+	 * H-311 · ronda rápida al cierre: guarda un Attempt `quick_round` SIN
+	 * ReviewLog ni cambio de `LearnerItem` (no reprograma FSRS). Idempotente por
+	 * `attemptId`; solo ítems ya practicados (no `captured`).
+	 */
+	async function recordQuickRoundAttempt(
+		learnerId: string,
+		input: {
+			attemptId: string;
+			learnerItemId: string;
+			answer: string;
+			correct: boolean;
+			occurredAt?: Date;
+		}
+	): Promise<{ attemptId: string; duplicate: boolean }> {
+		const learner = assertLearnerId(learnerId);
+		const attemptId = typeof input?.attemptId === 'string' ? input.attemptId.trim() : '';
+		const learnerItemId =
+			typeof input?.learnerItemId === 'string' ? input.learnerItemId.trim() : '';
+		if (!UUID_PATTERN.test(attemptId) || !UUID_PATTERN.test(learnerItemId)) {
+			throw new LearnerRuleError('invalid_attempt');
+		}
+		const item = await repository.findItemById(learner, learnerItemId);
+		if (!item) throw new LearnerRuleError('item_not_found');
+		if (item.masteryState === 'captured') throw new LearnerRuleError('item_not_practicable');
+		const receivedAt = now();
+		const at = input.occurredAt ?? receivedAt;
+		const answer = typeof input.answer === 'string' ? input.answer.trim().slice(0, 300) : '';
+		const attempt: NewLearnerAttempt = {
+			id: attemptId,
+			learnerId: learner,
+			learnerItemId: item.id,
+			taskId: null,
+			activityType: 'quick_round',
+			track: 'productive',
+			examPart: 'RUE1',
+			subskillCodes: ['RUE1.PHRV'],
+			verb: 'recalled',
+			response: { answer, quickRound: true },
+			result: { quickRound: true, correct: input.correct === true },
+			occurredAt: at,
+			receivedAt,
+			examItemId: null,
+			family: 'cued_recall',
+			clockSkew: false
+		};
+		const recorded = await repository.recordAttempt({
+			attempt,
+			reviewLog: null,
+			itemUpdate: null
+		});
+		if (recorded.status === 'stale') throw new LearnerRuleError('invalid_state_transition');
+		if (recorded.status === 'conflict') throw new LearnerRuleError('attempt_conflict');
+		return { attemptId, duplicate: recorded.status === 'duplicate' };
+	}
+
 	async function deleteLearnerData(learnerId: string): Promise<LearnerLearningDeletion> {
 		const learner = assertLearnerId(learnerId);
 		return repository.deleteAllForLearner(learner);
@@ -2902,6 +2958,8 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		// H-207 (primer encuentro; alias para UI/QA)
 		recordFirstEncounter,
 		submitFirstEncounter: recordFirstEncounter,
+		// H-311 · ronda rápida (Attempt sin FSRS)
+		recordQuickRoundAttempt,
 		getAttempt,
 		listAttempts,
 		getLastActivityByItem,
