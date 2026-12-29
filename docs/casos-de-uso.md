@@ -1570,3 +1570,14 @@ Cada parte del examen debe estar cubierta por al menos dos casos de uso: uno de 
 4. **R5 y R6:** se detallan como historias cuando el MVP esté en la iteración 6; su alcance actual es §4/§6 y no bloquea R1–R4.
 5. **Diagramas e iteración:** los diagramas de secuencia que aún falten (CU-44, CU-29 sin conexión, CU-33, CU-10, CU-51, CU-56) se añaden solo si aclaran una decisión antes de su iteración; lo ya implementado no se rehace. El diagrama de estados del `LearnerItem` ya está en `docs/specs/srs.md`.
 6. **Deuda y acuerdos sin historia:** `docs/trazabilidad.md`. Los R-04–R-07 de la auditoría #232 quedan resueltos en docs-v0.8.45.
+
+---
+
+## 8. Anexo · Encargo de revisión, tanda 3 (2026-12-29)
+
+Decisiones aprobadas por Pablo; detalle operativo en `docs/specs/encargo-tanda3.md` (prevalece sobre lo anterior donde lo cambie).
+
+- **CU-20 (Progress) y resultado inicial:** el resultado de H-404 se resume (nivel = C1 Advanced, 2 prioridades = dos medias más bajas, esta semana y `See details`); el resultado H-108 (solo bloque 1) no cambia. Progress muestra cada habilidad una vez (estimación, intervalo, meta, trayectoria) y conserva el mapa y el repertorio; redondeo solo de presentación. Sin notas/CEFR inventados.
+- **CU-33 (Write semanal):** H-503 cambia: con menos de 3 marcos pendientes se completa con marcos C-07 nuevos adecuados al género, marcados `New` y con ejemplo de otro tema; siempre hay tarea si hay marcos adecuados. Los marcos nuevos no crean SRS/ReviewLog; los del repertorio siguen igual. La IA nunca escribe la producción (ADR-016). Today muestra una sola tarjeta `Weekly writing` → Write y la marca hecha al entregar el texto (no con una reflexión).
+- **CU-42/CU-43 (Read/Practice):** Read y Practice tienen pantalla propia (Read: libros/capítulos; Practice: sesión diaria, UoE y Listening); Today queda con lo de hoy. La sesión diaria H-204 pasa a `/app/practice/session` y `/app/practice` es el hub.
+- **CU-15/CU-16:** el resultado y el progreso se presentan resumidos; el detalle se pliega en `See details`/mapa/repertorio, sin duplicar destrezas ni porcentajes con decimales.
