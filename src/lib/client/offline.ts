@@ -63,14 +63,14 @@ export function isLocalLearnerPath(pathname: string): boolean {
     pathname === '/' ||
     pathname === '/app' ||
     pathname === '/app/today' ||
-    pathname === '/app/practice' ||
+    pathname === '/app/practice/session' ||
     pathname === '/app/progress' ||
     pathname === '/account'
   );
 }
 
 export function viewForPath(pathname: string): OfflineView {
-  if (pathname === '/app/practice') return 'practice';
+  if (pathname === '/app/practice/session') return 'practice';
   if (pathname === '/account') return 'account';
   if (pathname === '/app/progress') return 'progress';
   if (pathname === '/' || pathname === '/app' || pathname === '/app/today') return 'today';

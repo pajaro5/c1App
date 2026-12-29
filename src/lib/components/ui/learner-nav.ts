@@ -34,13 +34,16 @@ export const learnerNavItems: LearnerNavItem[] = [
   {
     key: 'read',
     label: copy.nav.read,
-    href: `${resolve('/app')}#reading-now`,
-    match: (path: string) => path === '/app' || path.startsWith('/app/read')
+    href: resolve('/app/read'),
+    // Encargo tanda 3 §13: Read tiene pantalla propia y queda activo en todo
+    // `/app/read/**` (índice, Reader y Questions); ya no cuelga de `/app`.
+    match: (path: string) => path.startsWith('/app/read')
   },
   {
     key: 'practice',
     label: copy.nav.practice,
     href: resolve('/app/practice'),
+    // Hub, sesión diaria (`/app/practice/session`) y los índices UoE/Listening.
     match: (path: string) => path.startsWith('/app/practice')
   },
   {

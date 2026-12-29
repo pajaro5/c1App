@@ -4,7 +4,7 @@ import { settleUi } from './signin';
 
 /**
  * Helpers de H-207 · FirstEncounter (ficha del primer encuentro en
- * `/app/practice`). La ficha se resuelve por `data-card-id` leyendo C-08 en
+ * `/app/practice/session`). La ficha se resuelve por `data-card-id` leyendo C-08 en
  * runtime; los textos de la ficha no se copian a los tests ni a los mensajes
  * de fallo.
  */

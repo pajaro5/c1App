@@ -307,7 +307,7 @@ test.describe('H-309 · Try again + tip (sentence-feedback-v2)', () => {
 
       // Tercero directo (aunque la UI ya no lo ofrece): 409 y sin Attempt/fila extra.
       const thirdAttemptId = crypto.randomUUID();
-      const third = await postAction(page, '/app/practice?/retry-sentence-feedback', {
+      const third = await postAction(page, '/app/practice/session?/retry-sentence-feedback', {
         attemptId: thirdAttemptId,
         parentAttemptId: retry2Row.attemptId,
         sentence: retry1

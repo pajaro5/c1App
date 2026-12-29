@@ -14,7 +14,7 @@ import { completeBlock1ToToday } from './session';
  *
  * A-G usan el **FirstEncounter PHaVE (H-207)** (misma acción `?/first-encounter`
  * y misma tarjeta que captura; H-307 aplica a ambas). El preludio es el de
- * H-304: bloque 1 hasta Today + `deferPracticeItemsForEmail` → `/app/practice`
+ * H-304: bloque 1 hasta Today + `deferPracticeItemsForEmail` → `/app/practice/session`
  * sirve el primer FirstEncounter PHaVE.
  *
  * Para llegar al estado de frase propia sin depender de ítems/claves del banco:
@@ -54,12 +54,12 @@ export async function onboard(page: Page, email: string): Promise<void> {
   await ready(page);
 }
 
-/** Abre `/app/practice` y espera el FirstEncounter (PHaVE por defecto). */
+/** Abre `/app/practice/session` y espera el FirstEncounter (PHaVE por defecto). */
 export async function openFirstEncounter(
   page: Page,
   options: { source?: 'phave' | 'capture' } = {},
 ): Promise<{ turn: EncounterTurn; handle: OwnEncounterHandle }> {
-  await page.goto('/app/practice');
+  await page.goto('/app/practice/session');
   await ready(page);
   const article = page.locator('article.first-encounter');
   await expect(article).toBeVisible({ timeout: 30_000 });
@@ -246,11 +246,11 @@ export async function waitOwnSentenceOutcome(
   );
 }
 
-/** Cierra el tour de feedback con Continue → `/app/practice`. */
+/** Cierra el tour de feedback con Continue → `/app/practice/session`. */
 export async function continueFromFeedback(page: Page): Promise<void> {
   const link = page.locator('#encounter-sentence-feedback-continue');
-  await expect(link).toHaveAttribute('href', '/app/practice');
+  await expect(link).toHaveAttribute('href', '/app/practice/session');
   await link.click();
-  await expect(page).toHaveURL(/\/app\/practice$/);
+  await expect(page).toHaveURL(/\/app\/practice\/session$/);
   await ready(page);
 }

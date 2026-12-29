@@ -105,7 +105,7 @@ test.describe('H-210 Â· audio C-08', () => {
     const encounter = page.locator('article.first-encounter');
 
     // --- Sin audio: sin botÃ³n y /media 404 ---
-    await page.goto('/app/practice');
+    await page.goto('/app/practice/session');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     await settleUi(page);
     await expect(encounter).toHaveCount(1);

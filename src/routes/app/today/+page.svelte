@@ -21,8 +21,9 @@
   // capMinutes, estimatedMinutes, reviewCount, blockLabel, ... }).
   // Acción ?/done con taskId + reflection; éxito 303 a /app/today?saved=1;
   // fallo fail(400, { error, values: { taskId, reflection } }).
-  // La sesión diaria (repaso + cierre) vive en /app/practice; el "bloque del
-  // día" en R1 son estas tareas guiadas de Today.
+  // La sesión diaria (repaso + cierre) vive en /app/practice/session; el
+  // "bloque del día" en R1 son estas tareas guiadas de Today. Encargo tanda 3
+  // §13: Today ya no enlaza sueltos UoE/Listening ni «Reading now».
   let { data, form }: { data: TodayData; form: TodayActionData | null } = $props();
 
   const tasks = $derived(data.tasks ?? []);
@@ -255,7 +256,7 @@
               </li>
             </ul>
             <LinkButton
-              href={resolve('/app/practice')}
+              href={resolve('/app/practice/session')}
               class="today__session-cta"
               fullWidth
             >
@@ -267,18 +268,6 @@
         {/if}
       </section>
     {/if}
-
-    <p class="today__exam-link" id="today-uoe-link">
-      <Link href={resolve('/app/practice/uoe')} standalone>
-        Practise Use of English Parts 2–4
-      </Link>
-    </p>
-
-    <p class="today__exam-link" id="today-listening-bank-link">
-      <Link href={resolve('/app/practice/listening')} standalone>
-        Practise authentic Listening Parts 1, 3 and 4
-      </Link>
-    </p>
 
     {#if writing}
       <section
@@ -882,10 +871,5 @@
     .today__heading h1 {
       font-size: var(--text-3xl);
     }
-  }
-
-  .today__exam-link {
-    margin: var(--space-3) 0 0;
-    font-size: var(--text-sm);
   }
 </style>

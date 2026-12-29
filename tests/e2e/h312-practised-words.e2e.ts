@@ -22,7 +22,7 @@ test.use({ baseURL: 'http://localhost:5174' });
 test.describe.configure({ mode: 'serial', retries: 1, timeout: 300_000 });
 
 async function openClose(page: Page, email: string): Promise<void> {
-  await page.goto('/app/practice');
+  await page.goto('/app/practice/session');
   await settleUi(page);
   await forceReviewFinished(email);
   await page.reload();

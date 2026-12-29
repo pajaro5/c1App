@@ -9,7 +9,7 @@
  *   (`state: ready|in_progress|done`, `targetMinutes`, `capMinutes`,
  *   `estimatedMinutes`, `reviewCount`, `blockLabel`, `startedAt`,
  *   `elapsedSeconds`, `offerEnd`, `capReached`) desde `getTodayView`; el
- *   botón de la tarjeta lleva a `/app/practice` (inicio/retoma). Si no hay
+ *   botón de la tarjeta lleva a `/app/practice/session` (inicio/retoma). Si no hay
  *   plan (bloque 1 incompleto) → 303 a `/app`.
  * POST `?/done`: campos `taskId` (slotKey) y `reflection` (una línea,
  *   obligatoria, 1–280 caracteres tras normalizar espacios). Éxito → 303 a

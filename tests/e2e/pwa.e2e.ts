@@ -44,7 +44,7 @@ import { settleUi } from './helpers/signin';
  * - Online/offline: `#network-status[data-state]`; aviso iOS `#ios-install-notice`
  *   en Today una vez por navegador, no en `/account`, no standalone.
  * - Update: `#pwa-update` + `#pwa-update-restart` con SW falso
- *   (`controller`+`waiting`), oculto en `/app/practice`, Restart manda
+ *   (`controller`+`waiting`), oculto en `/app/practice/session`, Restart manda
  *   `SKIP_WAITING` y recarga una sola vez; primera instalación sin banner ni
  *   recarga. (El update real v1→v2 con build está verificado por infra en
  *   `docs/runbooks/pwa.md` §4; en dev el SW es el mismo fichero.)
@@ -665,7 +665,7 @@ test.describe('H-205 PR1 · PWA, SW, shell offline, NetworkOnly y no-store', () 
     await context.close();
   });
 
-  test('banner "Update ready · Restart" con SW fake: waiting+controller, oculto en /app/practice, Restart → SKIP_WAITING + una recarga; primera instalación sin banner ni recarga', async ({
+  test('banner "Update ready · Restart" con SW fake: waiting+controller, oculto en /app/practice/session, Restart → SKIP_WAITING + una recarga; primera instalación sin banner ni recarga', async ({
     browser,
   }) => {
     test.setTimeout(240_000);
@@ -697,7 +697,7 @@ test.describe('H-205 PR1 · PWA, SW, shell offline, NetworkOnly y no-store', () 
     await setViewport(p, 1280);
 
     // En la sesión de práctica no se muestra; al volver a Today reaparece.
-    await p.goto('/app/practice');
+    await p.goto('/app/practice/session');
     await settleUi(p);
     await expect(p.locator('#pwa-update')).toHaveCount(0);
     await p.goto('/app/today');

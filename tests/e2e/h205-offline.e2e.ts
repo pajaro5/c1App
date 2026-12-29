@@ -58,7 +58,7 @@ import { settleUi } from './helpers/signin';
  *    outbox vacío.
  * 2. 3/7 días: mutando `c1app-meta` (`lastValidatedAt`/`offlineUntil`) aparecen
  *    `#offline-backup-notice` y `#offline-expired`; expirado no hay CTA y
- *    `/app/practice` queda bloqueada; Progress/Account siguen locales; directo
+ *    `/app/practice/session` queda bloqueada; Progress/Account siguen locales; directo
  *    a `/offline-shell`/`/admin` → shell genérico.
  * 3. Cierre offline con 1 pendiente: Stay signed in/Cancel conservan la base;
  *    borrar exige `DELETE`; guarda `pendingRevoke`, borra `c1app-<id>`, avisa
@@ -276,7 +276,7 @@ test.describe('H-205 PR3 · offline real (build)', () => {
     expect(localBefore[1], 'ítem noticed cacheado en Dexie').toBeTruthy();
 
     await page.locator('#offline-start-session').click();
-    await expect(page).toHaveURL(/\/app\/practice$/);
+    await expect(page).toHaveURL(/\/app\/practice\/session$/);
     await expect(page.locator('#offline-practice')).toBeVisible({ timeout: 30_000 });
     const answered = await answerOfflineSession(page);
     expect(answered.productionPending, '1 turno production pending').toBe(1);
@@ -520,7 +520,7 @@ test.describe('H-205 PR3 · offline real (build)', () => {
     await expectNoAxeViolations(page, 'offline Today (expirado) @390');
 
     // Práctica bloqueada; Progress y Account siguen locales.
-    await page.goto('/app/practice');
+    await page.goto('/app/practice/session');
     await expect(page.locator('#offline-practice')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('#offline-practice-blocked')).toContainText(
       'Connect to keep practising.',
@@ -579,7 +579,7 @@ test.describe('H-205 PR3 · offline real (build)', () => {
     const oldCookie = (await context.cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
 
     await context.setOffline(true);
-    await page.goto('/app/practice');
+    await page.goto('/app/practice/session');
     await expect(page.locator('#offline-practice')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('article.activity')).toHaveAttribute('data-activity', 'write_definition');
     await page

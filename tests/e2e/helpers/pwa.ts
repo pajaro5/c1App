@@ -196,7 +196,7 @@ export interface FakeSwOptions {
 }
 
 /**
- * SW falso para `/app/practice` + banner de update: `navigator.serviceWorker`
+ * SW falso para `/app/practice/session` + banner de update: `navigator.serviceWorker`
  * con `controller` (o null), `getRegistration()` que devuelve una registration
  * con `waiting` (postMessage registra `SKIP_WAITING`; si hay controller emite
  * `controllerchange` tras 50 ms) y `update()`. Los contadores/`loads` viven en

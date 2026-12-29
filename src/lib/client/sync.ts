@@ -451,7 +451,7 @@ export async function offlineSignOut(): Promise<void> {
  * (el endpoint genera la sesión/cola y en placement bloqueaba `networkidle`).
  * Sin red o sin plan no hace nada; 401 se delega al manejo de sesión de PR2.
  */
-const OFFLINE_BUNDLE_ROUTES = new Set(['/app/today', '/app/practice']);
+const OFFLINE_BUNDLE_ROUTES = new Set(['/app/today', '/app/practice/session']);
 
 export async function refreshOfflineBundle(): Promise<void> {
   if (typeof window === 'undefined' || !isOnline()) return;

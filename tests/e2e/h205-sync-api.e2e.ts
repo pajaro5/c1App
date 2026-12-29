@@ -406,8 +406,8 @@ test.describe('H-205 PR2 · sync API real', () => {
     const base = origin();
     const { email: emailA } = await completeLearner(page, 'sync-a');
     // Los ítems `captured` del primer encuentro (H-207) se siembran al abrir la
-    // práctica (cola de la sesión); abrir `/app/practice` los crea sin responder.
-    await page.goto('/app/practice');
+    // práctica (cola de la sesión); abrir `/app/practice/session` los crea sin responder.
+    await page.goto('/app/practice/session');
     await settleUi(page);
     const itemsA = await fetchSyncItems(emailA);
     const captured = itemsA.filter((item) => item.masteryState === 'captured');

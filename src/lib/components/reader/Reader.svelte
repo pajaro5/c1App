@@ -560,7 +560,7 @@
 >
   <div class="reader" id="reader" data-finished={finished ? 'true' : 'false'}>
     <header class="reader__intro">
-      <a class="reader__back" id="reader-back" href={resolve('/app')} aria-label={readerCopy.backAria}>
+      <a class="reader__back" id="reader-back" href={resolve('/app/read')} aria-label={readerCopy.backAria}>
         <span aria-hidden="true">←</span> {readerCopy.back}
       </a>
       <h1 class="reader__title" id="reader-title" tabindex="-1">{chapterLabel}</h1>

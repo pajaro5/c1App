@@ -106,7 +106,7 @@ test.describe('H-310 · varios significados del mismo verbo', () => {
 
     // La anterior pasa a recognized: la actual es el FirstEncounter.
     await unlockH310Previous(email, target);
-    await page.goto('/app/practice');
+    await page.goto('/app/practice/session');
     const article = page.locator('article.first-encounter');
     await expect(article).toHaveAttribute('data-sense-id', target.current.senseId, {
       timeout: 30_000,

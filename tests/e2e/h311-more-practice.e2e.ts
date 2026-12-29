@@ -66,7 +66,7 @@ function buildWeeklyText(phrases: string[]): string {
 }
 
 async function openQuickRound(page: Page, email: string): Promise<void> {
-  await page.goto('/app/practice');
+  await page.goto('/app/practice/session');
   await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
   await settleUi(page);
   // Pasa al cierre sin esperar el tope de tiempo (RN-03); no cierra la sesión.

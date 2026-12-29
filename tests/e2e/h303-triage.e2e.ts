@@ -177,7 +177,7 @@ async function maybeShot(page: Page, name: string): Promise<void> {
 
 /** Copia mínima de los helpers H-301/H-302 (libro/capítulo sintéticos). */
 async function waitReadingList(page: Page): Promise<void> {
-  await expect(page.locator('#reading-now')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#reading-library')).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
   await settleUi(page);
   await page.waitForTimeout(150);
@@ -222,7 +222,7 @@ async function seedReader(
   passage: string,
 ): Promise<SeededReader> {
   await completeBlock1ToToday(page, email);
-  await page.goto('/app');
+  await page.goto('/app/read');
   await waitReadingList(page);
   const bookTitle = `QA H303 qah303t${stamp}`;
   await openBookForm(page);
@@ -1229,7 +1229,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       expect(readerData, 'Reader sin sentence').not.toContain('"sentence":');
       expect(readerData, 'Reader sin captures').not.toContain('"captures"');
       expect(readerData, 'Reader sin contexts').not.toContain('"contexts":');
-      const appData = await (await pageC.request.get('/app/__data.json')).text();
+      const appData = await (await pageC.request.get('/app/read/__data.json')).text();
       expect(appData, '/app sin pasaje').not.toContain(`qah303p${stamp}`);
       expect(appData, '/app sin frases/contextos').not.toContain('qah303s');
       const listText = await pageC.locator('#reader-captures').innerText();
@@ -1239,11 +1239,11 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
 
       // --- B: no ve nada de C; Reader ajeno 404; su pull sin contexts/sentence de C ---
       await completeBlock1ToToday(pageB, emailB);
-      await pageB.goto('/app');
+      await pageB.goto('/app/read');
       await ready(pageB);
-      const appB = await (await pageB.request.get('/app')).text();
+      const appB = await (await pageB.request.get('/app/read')).text();
       expect(appB, 'HTML de B sin marcadores de C').not.toContain('qah303');
-      const appDataB = await (await pageB.request.get('/app/__data.json')).text();
+      const appDataB = await (await pageB.request.get('/app/read/__data.json')).text();
       expect(appDataB, 'data de B sin marcadores de C').not.toContain('qah303');
       const foreign = await pageB.goto(seeded.readerPath);
       expect(foreign?.status(), 'Reader ajeno → 404').toBe(404);

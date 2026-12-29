@@ -284,7 +284,7 @@ async function answerEncounterByFailure(
 /** Responde los 4 FirstEncounter PHaVE iniciales (H-207) y vuelve a práctica. */
 async function passPhaveFirstEncounters(page: Page, count = 4): Promise<void> {
   for (let index = 0; index < count; index += 1) {
-    await page.goto('/app/practice');
+    await page.goto('/app/practice/session');
     await ready(page);
     await expect(
       page.locator('article.first-encounter[data-encounter-source="phave"]'),
@@ -295,7 +295,7 @@ async function passPhaveFirstEncounters(page: Page, count = 4): Promise<void> {
     );
     await answerEncounterByFailure(page);
   }
-  await page.goto('/app/practice');
+  await page.goto('/app/practice/session');
   await ready(page);
 }
 
@@ -479,7 +479,7 @@ test.describe('H-304 · ficha de captura, FirstEncounter, Now You, familia, repo
       expect(cardJson, 'ficha sin learner/email').not.toContain(emailG);
 
       // Recargar: la siguiente carga usa la ficha lista (AI-generated + report).
-      await page.goto('/app/practice');
+      await page.goto('/app/practice/session');
       await ready(page);
       const readyG = await waitCaptureEncounter(page);
       expect(readyG.senseId).toBe(seededG.senseId);
@@ -547,7 +547,7 @@ test.describe('H-304 · ficha de captura, FirstEncounter, Now You, familia, repo
       expect(bookCtxG[0]).toMatchObject({ kind: 'book', text: sentenceG, source: seededG.captureId });
       expect(contextsG.filter((ctx) => ctx.kind === 'book'), '1 contexto book (sin duplicar)').toHaveLength(1);
       // Idempotencia: recargar no repite FirstEncounter ni duplica item/contexto/intento.
-      await page.goto('/app/practice');
+      await page.goto('/app/practice/session');
       await ready(page);
       await expect(
         page.locator(`article.first-encounter[data-sense-id="${seededG.senseId}"]`),
@@ -583,7 +583,7 @@ test.describe('H-304 · ficha de captura, FirstEncounter, Now You, familia, repo
       await expect(page.locator('#encounter-context'), 'C no ve la frase de G').not.toContainText(sentenceG);
       await expect(page.locator('#encounter-definition')).toContainText(definition);
       await expect(page.locator('#now-you-sentence')).toContainText('____');
-      const cData = await page.request.get('/app/practice/__data.json');
+      const cData = await page.request.get('/app/practice/session/__data.json');
       const cDataText = await cData.text();
       expect(cDataText, 'data C sin frase de G').not.toContain(sentenceG);
       expect(await page.content(), 'HTML C sin frase de G').not.toContain(sentenceG);
@@ -617,7 +617,7 @@ test.describe('H-304 · ficha de captura, FirstEncounter, Now You, familia, repo
       await expect(page.locator('#encounter-context'), 'B no ve la frase de G').not.toContainText(sentenceG);
       await expect(page.locator('#encounter-family')).toContainText('reluctance');
       expect(await page.content(), 'HTML B sin frase de G').not.toContain(sentenceG);
-      expect((await (await page.request.get('/app/practice/__data.json')).text()), 'data B sin frase de G').not.toContain(
+      expect((await (await page.request.get('/app/practice/session/__data.json')).text()), 'data B sin frase de G').not.toContain(
         sentenceG,
       );
       expect(page.url()).not.toContain('qah304');
@@ -652,7 +652,7 @@ test.describe('H-304 · ficha de captura, FirstEncounter, Now You, familia, repo
       expect(audit[0]!.subjectId, 'subject = senseId').toBe(seededG.senseId);
 
       // Tras reportar: B y C reciben mínima `reported`; G (ya noticed) no repite FE.
-      await page.goto('/app/practice');
+      await page.goto('/app/practice/session');
       await ready(page);
       await waitCaptureEncounter(page);
       await expect(root).toHaveAttribute('data-card-source', 'minimal');
@@ -671,7 +671,7 @@ test.describe('H-304 · ficha de captura, FirstEncounter, Now You, familia, repo
       // La página estaba firmada como B: volver a entrar como C.
       await signInWithMagicLink(page, emailC);
       await ready(page);
-      await page.goto('/app/practice');
+      await page.goto('/app/practice/session');
       await ready(page);
       await waitCaptureEncounter(page);
       await expect(root).toHaveAttribute('data-card-source', 'minimal');
@@ -750,7 +750,7 @@ test.describe('H-304 · ficha de captura, FirstEncounter, Now You, familia, repo
         await fakeInvalid.close();
       }
       expect(await fetchCaptureCard(seededF.senseId), '2 fallos → sin ficha').toBeNull();
-      await page.goto('/app/practice');
+      await page.goto('/app/practice/session');
       await ready(page);
       await waitCaptureEncounter(page);
       await expect(root).toHaveAttribute('data-card-source', 'minimal');
@@ -918,7 +918,7 @@ test.describe('H-304 · ficha de captura, FirstEncounter, Now You, familia, repo
 
       // Sin cupo al día siguiente (pending_for a ayer, 10 nuevos aún): sigue pending.
       await setPendingFor(email, seeded.learnerItemId, localDay(-1));
-      await page.goto('/app/practice');
+      await page.goto('/app/practice/session');
       await ready(page);
       await expect(page.locator('article.activity')).toBeVisible({ timeout: 20_000 });
       const itemStill = await fetchCaptureItemDetail(email, seeded.senseId);
@@ -929,7 +929,7 @@ test.describe('H-304 · ficha de captura, FirstEncounter, Now You, familia, repo
 
       // Con cupo: liberar C-07 (los 10 nuevos de hoy) y recargar → promueve primero.
       await deleteC07ItemsForEmail(email);
-      await page.goto('/app/practice');
+      await page.goto('/app/practice/session');
       await ready(page);
       const itemPromoted = await fetchCaptureItemDetail(email, seeded.senseId);
       expect(itemPromoted, 'ítem promovido').toHaveLength(1);

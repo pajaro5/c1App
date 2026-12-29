@@ -34,10 +34,10 @@ import { settleUi } from './helpers/signin';
  *    incluya las 4 actividades —Fill in the Blanks (reconocida→productiva),
  *    Multiple Choice y Drag the Words (noticed) y Write it from the definition
  *    (produced_free)— y un ítem que sube de estado hoy (recognized con avance de
- *    ayer → produced_cued). Al abrir `/app/practice` la cola siembra 4 captured
+ *    ayer → produced_cued). Al abrir `/app/practice/session` la cola siembra 4 captured
  *    de PHaVE (banda 2, RN-01) que se sirven como FirstEncounter tras los 13
  *    repasos (`total = 13 + 4 = 17`).
- * 3. En `/app/practice`: se resuelve cada turno por `cardId` leyendo C-08/C-20
+ * 3. En `/app/practice/session`: se resuelve cada turno por `cardId` leyendo C-08/C-20
  *    en runtime, se responde con los controles reales (≥44×44, teclado/axe), se
  *    comprueba que no hay claves antes de enviar, Pause → Today ("New chunks ·
  *    4") → Continue y recarga retoman el mismo turno. Las 4 actividades
@@ -161,7 +161,7 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
     expect(sessionText).toContain("Today's block · Guided tasks");
     expect(sessionText).toContain('Close · what moved up and one chunk for tomorrow');
     const startSession = page.getByRole('link', { name: "Start today's session", exact: true });
-    await expect(startSession).toHaveAttribute('href', '/app/practice');
+    await expect(startSession).toHaveAttribute('href', '/app/practice/session');
     await expectNoAxeViolations(page, '/app/today con sesión');
     await expect(
       page.getByRole('link', { name: 'View your starting point', exact: true }),
@@ -179,7 +179,7 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
     for (const item of seeded.filling) kindByCard.set(item.cardId, ['fill_blanks']);
 
     await startSession.click();
-    await expect(page).toHaveURL(/\/app\/practice$/);
+    await expect(page).toHaveURL(/\/app\/practice\/session$/);
     await expect(page.locator('main .practice[data-phase="activity"]')).toBeVisible();
     await settleUi(page);
 
@@ -191,7 +191,7 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
     ).toHaveAttribute('aria-valuemax', '17');
 
     // Responsive/axe y objetivos táctiles de la primera actividad (Fill in the Blanks).
-    await expectPracticeLayout(page, '/app/practice (activity)');
+    await expectPracticeLayout(page, '/app/practice/session (activity)');
     await expectTouchTargets(page);
 
     // -----------------------------------------------------------------
@@ -274,12 +274,12 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
           exact: true,
         });
         await expect(continueSession).toBeVisible();
-        await expect(continueSession).toHaveAttribute('href', '/app/practice');
+        await expect(continueSession).toHaveAttribute('href', '/app/practice/session');
         await expect(page.getByRole('link', { name: "Start today's session", exact: true })).toHaveCount(
           0,
         );
         await continueSession.click();
-        await expect(page).toHaveURL(/\/app\/practice$/);
+        await expect(page).toHaveURL(/\/app\/practice\/session$/);
         await settleUi(page);
         expect(await currentPracticeActivityId(page), 'Continue retoma el mismo turno').toBe(
           beforePause,
@@ -489,7 +489,7 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
     // Cierre: ítems que subieron + one chunk for tomorrow.
     // -----------------------------------------------------------------
     await expect(page.locator('#session-close-title')).toHaveText('Well done');
-    await expect(page).toHaveURL(/\/app\/practice$/);
+    await expect(page).toHaveURL(/\/app\/practice\/session$/);
     await settleUi(page);
     const close = page.locator('div.session-close');
     await expect(close).toBeVisible();
@@ -516,7 +516,7 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
     expect(chosenChunk, 'chunkId = learnerItemId').toBeTruthy();
 
     // Responsive/axe del cierre.
-    await expectPracticeLayout(page, '/app/practice (cierre)');
+    await expectPracticeLayout(page, '/app/practice/session (cierre)');
 
     // Sin elegir chunk → error role=alert y no sale del cierre.
     const finishButton = close.getByRole('button', { name: 'Finish', exact: true });
@@ -525,7 +525,7 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
       'Choose one chunk for tomorrow before you finish.',
     );
     await expect(page.locator('#session-close-title')).toBeVisible();
-    await expect(page).toHaveURL(/\/app\/practice$/);
+    await expect(page).toHaveURL(/\/app\/practice\/session$/);
 
     // Elegir el primer chunk y terminar → Today con sesión completada.
     await chunkRadios.first().check();

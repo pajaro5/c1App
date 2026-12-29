@@ -49,7 +49,7 @@ import { STAGE1_PLANS, answerStage1 } from './helpers/stage1';
  *    controles ni pistas/respuestas**), `aside.shell__rail` 320 a la derecha
  *    de main 640 a ≥64 y encima en móvil; Result intermedio con sidebar,
  *    skills, plan/tiles/actions y Back H-108.
- * 4. **Práctica (H-204)**: sesión de Today → `/app/practice` sin sidebar, con
+ * 4. **Práctica (H-204)**: sesión de Today → `/app/practice/session` sin sidebar, con
  *    panel de actividad y rail; 390 encima de main.
  *
  * Sin ítems/claves del banco: solo estructura/ids/medidas/aria y copia estática;
@@ -175,11 +175,11 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     await expectNoAxeViolations(pageA, 'Profile @390');
     await ctxIncomplete.close();
 
-    // --- Bloque 1 completo: /app con sidebar (main 1056, Read activo) ---
+    // --- Bloque 1 completo: /app/read con sidebar (main 1056, Read activo) ---
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await completeBlock1ToToday(page, email);
-    await page.goto('/app');
+    await page.goto('/app/read');
     await ready(page);
     await expect(page.locator('#learner-sidebar')).toBeVisible();
     await expectWidth(page, '#learner-sidebar', 224, '/app sidebar');
@@ -207,7 +207,7 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     await expect(page.locator('#sidebar-write')).toHaveAttribute('href', '/app/writing/creative');
     await expect(page.locator('#sidebar-write')).not.toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#sidebar-today')).toHaveAttribute('href', '/app/today');
-    await expect(page.locator('#sidebar-read')).toHaveAttribute('href', '/app#reading-now');
+    await expect(page.locator('#sidebar-read')).toHaveAttribute('href', '/app/read');
     await expect(page.locator('#sidebar-practice')).toHaveAttribute('href', '/app/practice');
     await expect(page.locator('#sidebar-progress')).toHaveAttribute('href', '/app/progress');
     await expect(page.locator('#learner-sidebar-account')).toHaveAttribute('href', '/account');
@@ -683,7 +683,7 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     await ctx.close();
   });
 
-  test('D: práctica H-204: sesión de Today → /app/practice sin sidebar, panel de actividad y rail (1280 derecha; 390 encima); axe/scroll', async ({
+  test('D: práctica H-204: sesión de Today → /app/practice/session sin sidebar, panel de actividad y rail (1280 derecha; 390 encima); axe/scroll', async ({
     browser,
   }) => {
     test.setTimeout(300_000);
@@ -693,7 +693,7 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     await completeBlock1ToToday(page, email);
     await ready(page);
     await page.getByRole('link', { name: /today's session/i }).click();
-    await expect(page).toHaveURL(/\/app\/practice$/);
+    await expect(page).toHaveURL(/\/app\/practice\/session$/);
     await ready(page);
     // En práctica activa el h1 es la instrucción de la actividad (no "Practice",
     // que solo aparece en cierre/carga); el panel/rail se asertan abajo.

@@ -182,7 +182,7 @@ interface SeededReader {
 }
 
 async function waitReadingList(page: Page): Promise<void> {
-  await expect(page.locator('#reading-now')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#reading-library')).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
   await settleUi(page);
   await page.waitForTimeout(150);
@@ -220,7 +220,7 @@ async function addChapter(
   title: string,
   passage: string,
 ): Promise<{ chapterId: string; readerPath: string }> {
-  await page.goto('/app');
+  await page.goto('/app/read');
   await waitReadingList(page);
   await openChapterForm(page);
   await page.locator('#reading-chapter-book').selectOption(bookId);
@@ -250,7 +250,7 @@ async function seedReader(
   tag: string,
 ): Promise<SeededReader> {
   await completeBlock1ToToday(page, email);
-  await page.goto('/app');
+  await page.goto('/app/read');
   await waitReadingList(page);
   const bookTitle = `QA H305 qah305t${stamp}-${tag}`;
   await openBookForm(page);
@@ -704,7 +704,7 @@ test.describe('H-305 · marcos/estructuras (C-07): fin de capítulo, Spot it, no
       );
 
       // Reading now: capítulo Finished + enlace al Reader, sin frase/pasaje.
-      await page.goto('/app');
+      await page.goto('/app/read');
       await waitReadingList(page);
       const chapterLi = page.locator(`li.reading-chapter[data-chapter-id="${seeded.chapterId}"]`);
       await expect(chapterLi).toHaveAttribute('data-finished', 'true');
@@ -726,12 +726,12 @@ test.describe('H-305 · marcos/estructuras (C-07): fin de capítulo, Spot it, no
       expect(readerData, 'Reader sin sentence').not.toContain('"sentence":');
       expect(readerData, 'Reader sin captures').not.toContain('"captures"');
       expect(readerData, 'Reader sin contexts').not.toContain('"contexts":');
-      const appData = await (await page.request.get('/app/__data.json')).text();
+      const appData = await (await page.request.get('/app/read/__data.json')).text();
       expect(appData, '/app sin pasaje/frase').not.toContain(`qah305f${stamp}`);
       expect(appData, '/app sin marcador de pasaje').not.toContain(`qah305p${stamp}`);
       expect(appData, '/app sin spotIt').not.toContain('"spotIt"');
       expect(appData, '/app sin phrase').not.toContain('"phrase":');
-      const listText = await page.locator('#reading-now').innerText();
+      const listText = await page.locator('#reading-library').innerText();
       expect(listText, 'Reading now sin frase/pasaje').not.toContain(`qah305f${stamp}`);
       expect(listText, 'Reading now sin marcador de pasaje').not.toContain(`qah305p${stamp}`);
       const audit = await fetchCaptureAuditForEmail(email);
@@ -880,9 +880,9 @@ test.describe('H-305 · marcos/estructuras (C-07): fin de capítulo, Spot it, no
 
       // --- B/admin/tutor: sin frase, marcador ni acceso al finish de A ---
       await completeBlock1ToToday(pageB, emailB);
-      await pageB.goto('/app');
+      await pageB.goto('/app/read');
       await ready(pageB);
-      for (const target of ['/app', '/app/__data.json', '/app/read']) {
+      for (const target of ['/app', '/app/read/__data.json', '/app/read']) {
         const response = await pageB.request.get(target);
         const text = await response.text();
         expect(text, `B ${target} sin marcadores de A`).not.toContain('qah305');
@@ -1339,7 +1339,7 @@ test.describe('H-305 · marcos/estructuras (C-07): fin de capítulo, Spot it, no
       const startSession = page.getByRole('link', { name: "Start today's session", exact: true });
       await expect(startSession, 'CTA de sesión').toBeVisible();
       await startSession.click();
-      await expect(page).toHaveURL(/\/app\/practice$/);
+      await expect(page).toHaveURL(/\/app\/practice\/session$/);
       // Sin repasos vencidos, la sesión empieza directamente por los 4
       // FirstEncounter PHaVE; los C-07 llegan después.
       await expect(page.locator('main .practice[data-phase="first_encounter"]')).toBeVisible({
