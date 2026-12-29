@@ -1288,7 +1288,7 @@ Escenario: Fallo visible
 
 Se programa sin tests (`CLAUDE.md`, "Qué probar y cuándo"). Maquetas de escritorio: `docs/mockups/TodayColor.dc.html` y `SenseCompare.dc.html`.
 
-**H-318 · Nuevo aspecto y adaptación al portátil** · M
+**H-318 · Nuevo aspecto y adaptación al portátil** · M · **Hecha**
 Como estudiante, quiero una app colorida y legible en mi computador.
 - Pantalla: `TodayColor`; se aplica a todas las pantallas del aprendiz · Dependencias: —
 ```gherkin
@@ -1308,6 +1308,8 @@ Escenario: Móvil
   Entonces el menú y los paneles se apilan sin desplazamiento horizontal
 ```
 
+- **Notas H-318 (bloque 1, PR #129):** shell learner a ancho completo con sidebar oscura (tokens `--color-sidebar*`, 220 px `--sidebar-learner-width`, sin franja blanca, iconos SVG y marca blanca, activo azul principal, Account abajo) pegada al borde izquierdo en ≥64rem; fondo `--color-surface-alt`; main ≤1100 px (`--learner-main-max`); base 18 px solo en pantallas del aprendiz (auth/tutor/admin 16 px). Today: cabecera azul, filas por destreza con fondo/barra/nombre, Writing con tono propio, rail "This week" con barras por destreza (done/total existente, sin inventar minutos), fecha 16 px / h1 36 px, CTA 56 px. `GuidedTask` con color y nombre de destreza. Corrige Result y Writing, que pintaban `<LearnerSidebar />` dentro de `<main>` en vez de `{#snippet sidebar()}`. `--sidebar-learner`/`--dashboard-max` se conservan como tokens legados; sin hex/rgb sueltos en componentes. Riesgos: sin QA visual/e2e/axe (regla QA); e2e viejos H-233 asumen 224px/fondo blanco/80rem; `/offline-shell` mantiene topbar; Account de tutor/admin hereda 18px/fondo alt por usar variant learner.
+
 **H-319 · Ficha que compara significados** · S · **Hecha**
 Como estudiante, quiero ver de un vistazo en qué cambia el significado nuevo de un verbo que ya conozco.
 - Pantalla: `SenseCompare` · Dependencias: H-310
@@ -1318,7 +1320,7 @@ Escenario: Segundo significado
   Entonces ve dos tarjetas, "You already know" y "New today", cada una con significado y ejemplo
 ```
 
-**H-320 · Sin doble clic y estado de los bloques** · S
+**H-320 · Sin doble clic y estado de los bloques** · S · **Hecha**
 - Dependencias: —
 ```gherkin
 Escenario: Doble clic
