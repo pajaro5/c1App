@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { resolve } from '$app/paths';
+  import { deserialize } from '$app/forms';
   import type { SubmitFunction } from '@sveltejs/kit';
   import ReviewPlayer from '$lib/components/audio/ReviewPlayer.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
@@ -95,11 +96,12 @@
         body,
         headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
       });
-      const payload = (await response.json().catch(() => null)) as
-        | { type?: string; data?: Record<string, unknown> }
-        | null;
-      if (payload?.type === 'success') return { ok: true, data: payload.data ?? {} };
-      return { ok: false, data: payload?.data ?? {} };
+      const result = deserialize(await response.text());
+      if (result.type === 'success') {
+        return { ok: true, data: result.data ?? {} };
+      }
+      const failure = result.type === 'failure' ? result.data : undefined;
+      return { ok: false, data: failure ?? {} };
     } catch {
       return { ok: false, data: {} };
     }

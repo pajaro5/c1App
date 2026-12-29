@@ -624,7 +624,7 @@
     "examLabel": "Listening · Part {part}",
     "contextLabel": "Context",
     "listenTitle": "Listen to the extract",
-    "listenHint": "Play and pause as often as you need. The questions appear when the audio ends.",
+    "listenHint": "Play and pause as often as you need.",
     "questionsPending": "Listen to the audio first. The two questions will appear when it ends.",
     "questionsTitle": "Questions",
     "questionLabel": "Question {n} of {total}",
