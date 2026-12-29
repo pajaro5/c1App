@@ -3,7 +3,7 @@ id: STR-LISTENING-1
 part: Listening · Part 1
 task: Short extracts
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Use the pause to read both questions for the extract and underline the key words.
@@ -11,5 +11,5 @@ steps:
 - Questions often test opinion, feeling or purpose, not facts. Listen for how people say things.
 - Distractors are often mentioned and then rejected. Listen to the end of the sentence.
 words: 55
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

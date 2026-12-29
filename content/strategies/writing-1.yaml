@@ -3,7 +3,7 @@ id: STR-WRITING-1
 part: Writing · Part 1
 task: Essay
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Choose two of the three points and decide which matters more before you start.
@@ -12,5 +12,5 @@ steps:
 - Use a formal or neutral register from start to finish.
 - Leave five minutes to check grammar, spelling and the word count (220–260).
 words: 59
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

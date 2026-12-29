@@ -3,7 +3,7 @@ id: STR-RUE-6
 part: Reading and Use of English · Part 6
 task: Cross-text multiple matching
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Read the four texts and note each writer's opinion on every topic in a few words.
@@ -11,5 +11,5 @@ steps:
 - 'Look for agreement and disagreement: ''shares the view of A'' means you compare two writers.'
 - 'Watch for writers who agree in part: the question may be about a detail.'
 words: 58
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

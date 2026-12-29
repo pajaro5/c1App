@@ -1,0 +1,159 @@
+# C-10 · Reevaluación (H-405): forma B de stage2-easy. Ítems nuevos; Pablo no los ve.
+version: 0.1.0
+status: validated
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28
+source: ai
+form: B
+stage: easy
+part4_instructions: "Complete the second sentence so that it means the same as the first. Use between three and six words, including the word given. Do not change the word given."
+items:
+  - id: E2B-01
+    part: 1
+    subskill: RUE1.COLLOC
+    difficulty: 1
+    prompt: "Before you decide, you should ___ some advice from a specialist."
+    options:
+      - "put"
+      - "get"
+      - "do"
+      - "make"
+    answer: 1
+    explanation: "'Get advice' is the natural collocation."
+    status: validated
+  - id: E2B-02
+    part: 1
+    subskill: RUE1.PHRV
+    difficulty: 2
+    prompt: "I'm sorry, but we've ___ out of printer paper."
+    options:
+      - "run"
+      - "gone"
+      - "fallen"
+      - "come"
+    answer: 0
+    explanation: "'Run out of' means have none left."
+    status: validated
+  - id: E2B-03
+    part: 1
+    subskill: RUE1.PRECIS
+    difficulty: 2
+    prompt: "The museum does not ___ visitors to take photographs."
+    options:
+      - "let"
+      - "permit for"
+      - "accept"
+      - "allow"
+    answer: 3
+    explanation: "'Allow someone to do' is correct; 'let' takes no 'to'."
+    status: validated
+  - id: E2B-04
+    part: 2
+    subskill: RUE2.PREP
+    difficulty: 1
+    prompt: "He is very good ___ explaining difficult ideas."
+    answer_text: ["at"]
+    explanation: "'Good at' is followed by the -ing form."
+    status: validated
+  - id: E2B-05
+    part: 2
+    subskill: RUE2.AUX
+    difficulty: 1
+    prompt: "She has lived here since 2015, ___ she?"
+    answer_text: ["hasn't"]
+    explanation: "A question tag repeats the auxiliary in the negative."
+    status: validated
+  - id: E2B-06
+    part: 2
+    subskill: RUE2.PRON
+    difficulty: 2
+    prompt: "That's the village ___ my grandparents were born."
+    answer_text: ["where"]
+    explanation: "'Where' is the relative adverb for places."
+    status: validated
+  - id: E2B-07
+    part: 3
+    subskill: RUE3.SUFFIX
+    difficulty: 1
+    prompt: "We received a warm ______ from our hosts. (INVITE)"
+    answer_text: ["invitation"]
+    explanation: "After 'a warm' we need the noun 'invitation'."
+    status: validated
+  - id: E2B-08
+    part: 3
+    subskill: RUE3.PREFIX
+    difficulty: 2
+    prompt: "It was ______ of him to leave without saying goodbye. (POLITE)"
+    answer_text: ["impolite"]
+    explanation: "The negative prefix is im-."
+    status: validated
+  - id: E2B-09
+    part: 3
+    subskill: RUE3.SUFFIX
+    difficulty: 2
+    prompt: "The child waited ______ for the results. (ANXIETY)"
+    answer_text: ["anxiously"]
+    explanation: "An adverb is needed to describe how the child waited."
+    status: validated
+  - id: E2B-10
+    part: 4
+    subskill: RUE4.GRAM
+    difficulty: 1
+    prompt: "'Where do you work?' he asked me. (WHERE) He asked me ______."
+    answer_text: ["where i worked", "where i work"]
+    explanation: "Reported questions use statement word order and shift the tense."
+    status: validated
+  - id: E2B-11
+    part: 4
+    subskill: RUE4.LEX
+    difficulty: 2
+    prompt: "It isn't necessary for members to pay at the door. (HAVE) Members ______ at the door."
+    answer_text: ["do not have to pay", "don't have to pay", "have no need to pay"]
+    explanation: "'Don't have to' expresses lack of necessity."
+    status: validated
+  - id: E2B-12
+    part: 5
+    subskill: RUE5.DETAIL
+    difficulty: 1
+    passage: Q1
+    prompt: "What did the librarians notice after the change?"
+    options:
+      - "Children stopped visiting."
+      - "People stayed longer than before."
+      - "Fewer books were returned late."
+      - "The building became too noisy to use."
+    answer: 1
+    explanation: "Visits grew longer: people 'now often stay for a whole afternoon'."
+    status: validated
+  - id: E2B-13
+    part: 5
+    subskill: RUE5.OPINION
+    difficulty: 2
+    passage: Q1
+    prompt: "What is Rosa Mendel's view?"
+    options:
+      - "A library's value lies partly in giving people a place to be."
+      - "Older visitors are difficult to please."
+      - "Caf\u00e9s are more important than shelves."
+      - "Libraries should concentrate on lending books."
+    answer: 0
+    explanation: "She says people need somewhere 'where nobody expects you to buy anything'."
+    status: validated
+  - id: E2B-14
+    part: 5
+    subskill: RUE5.PURPOSE
+    difficulty: 2
+    passage: Q1
+    prompt: "Why does the writer mention the complaints about noise?"
+    options:
+      - "To explain why the caf\u00e9 was closed."
+      - "To show that the change has not suited everyone."
+      - "To argue that the experiment should end."
+      - "To suggest that students are careless."
+    answer: 1
+    explanation: "They are introduced as a drawback of the experiment."
+    status: validated
+passages:
+  - id: Q1
+    title: "The library that stayed open"
+    text: "When the town library in Averley was threatened with closure, its staff tried something unusual. Instead of cutting opening hours, they removed several rows of little-used shelves and put in armchairs, a few large tables and a corner selling coffee. The number of books borrowed hardly changed. What did change was the way people behaved. Visitors who used to hurry in and out now often stay for a whole afternoon, and students, parents and retired people share the same room. Rosa Mendel, who has worked there for twenty years, is not surprised. \"People need somewhere they can sit where nobody expects you to buy anything,\" she says. \"The books matter, but so does that.\" Not everyone is delighted. Some long-standing members complain that the building is no longer quiet enough for serious reading, and the staff have since set aside one small room where talking is not allowed. Still, the council, which once regarded the library as an expense it could do without, has renewed its funding for another five years."

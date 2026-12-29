@@ -4,7 +4,9 @@
 # Estado draft: falta la revisión independiente con item-review-v1 (DeepSeek), docs/specs/reparto-papeles.md §3.
 # answer_text: lista completa de respuestas aceptadas (en minúsculas; la app compara sin mayúsculas).
 version: 0.1.0
-status: draft
+status: validated
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28
 source: ai
 license: CC BY 4.0 (proyecto)
 part: 2
@@ -23,7 +25,7 @@ tasks:
     - however
     - though
     explanation: '''However'' between commas marks a contrast with the previous sentence.'
-    status: draft
+    status: validated
   - id: UOE2-T1-2
     gap: 2
     subskill: RUE2.FIXED
@@ -31,15 +33,16 @@ tasks:
     answer_text:
     - than
     explanation: A comparative adjective ('healthier') is followed by 'than'.
-    status: draft
+    status: validated
   - id: UOE2-T1-3
     gap: 3
     subskill: RUE2.PREP
     difficulty: 3
     answer_text:
     - over
+    - up
     explanation: '''Be given over to'' means ''be used only for''.'
-    status: draft
+    status: validated
   - id: UOE2-T1-4
     gap: 4
     subskill: RUE2.FIXED
@@ -47,7 +50,7 @@ tasks:
     answer_text:
     - far
     explanation: '''Far from universal'' means ''not at all universal''.'
-    status: draft
+    status: validated
   - id: UOE2-T1-5
     gap: 5
     subskill: RUE2.FIXED
@@ -55,15 +58,16 @@ tasks:
     answer_text:
     - than
     explanation: 'Fixed phrase: ''do more harm than good''.'
-    status: draft
+    status: validated
   - id: UOE2-T1-6
     gap: 6
     subskill: RUE2.LINK
     difficulty: 2
     answer_text:
     - if
+    - assuming
     explanation: '''If'' introduces a condition: the experts are not yet sure the claim is true.'
-    status: draft
+    status: validated
   - id: UOE2-T1-7
     gap: 7
     subskill: RUE2.PREP
@@ -71,7 +75,7 @@ tasks:
     answer_text:
     - down
     explanation: '''Show no sign of slowing down'' means ''continue at the same speed''.'
-    status: draft
+    status: validated
   - id: UOE2-T1-8
     gap: 8
     subskill: RUE2.PRON
@@ -80,7 +84,7 @@ tasks:
     - who
     - that
     explanation: Relative pronoun for people ('clients') that is the subject of the clause.
-    status: draft
+    status: validated
 - id: UOE2-T2
   title: The return of the letter
   exam_target:
@@ -94,7 +98,7 @@ tasks:
     answer_text:
     - a
     explanation: '''A thing of the past'' means ''something that no longer exists''.'
-    status: draft
+    status: validated
   - id: UOE2-T2-2
     gap: 2
     subskill: RUE2.PRON
@@ -102,7 +106,7 @@ tasks:
     answer_text:
     - what
     explanation: 'What-cleft: ''What makes X special is …''.'
-    status: draft
+    status: validated
   - id: UOE2-T2-3
     gap: 3
     subskill: RUE2.PREP
@@ -110,15 +114,16 @@ tasks:
     answer_text:
     - unlike
     explanation: '''Unlike'' introduces a contrast between two things.'
-    status: draft
+    status: validated
   - id: UOE2-T2-4
     gap: 4
     subskill: RUE2.AUX
     difficulty: 3
     answer_text:
     - do
+    - can
     explanation: After 'So rarely' at the start, the auxiliary comes before the subject (inversion).
-    status: draft
+    status: validated
   - id: UOE2-T2-5
     gap: 5
     subskill: RUE2.PRON
@@ -126,7 +131,7 @@ tasks:
     answer_text:
     - which
     explanation: 'Non-defining relative clause about things, after a comma: ''which'', not ''that''.'
-    status: draft
+    status: validated
   - id: UOE2-T2-6
     gap: 6
     subskill: RUE2.FIXED
@@ -134,7 +139,7 @@ tasks:
     answer_text:
     - as
     explanation: '''As many as'' + number stresses that the number is large.'
-    status: draft
+    status: validated
   - id: UOE2-T2-7
     gap: 7
     subskill: RUE2.PREP
@@ -142,15 +147,16 @@ tasks:
     answer_text:
     - up
     explanation: '''Give up'' means ''stop using''.'
-    status: draft
+    status: validated
   - id: UOE2-T2-8
     gap: 8
     subskill: RUE2.PRON
     difficulty: 3
     answer_text:
     - that
+    - which
     explanation: 'It-cleft: ''It is not X that …, but Y''.'
-    status: draft
+    status: validated
 - id: UOE2-T3
   title: Learning to fail
   exam_target:
@@ -170,8 +176,11 @@ tasks:
     - said
     - supposed
     - held
+    - deemed
+    - presumed
+    - understood
     explanation: 'Passive reporting verb + ''to be'': ''was thought to be''.'
-    status: draft
+    status: validated
   - id: UOE2-T3-2
     gap: 2
     subskill: RUE2.PRON
@@ -180,7 +189,7 @@ tasks:
     - who
     - that
     explanation: Defining relative pronoun for people.
-    status: draft
+    status: validated
   - id: UOE2-T3-3
     gap: 3
     subskill: RUE2.LINK
@@ -188,7 +197,7 @@ tasks:
     answer_text:
     - instead
     explanation: '''Instead of'' + -ing: one action replaces another.'
-    status: draft
+    status: validated
   - id: UOE2-T3-4
     gap: 4
     subskill: RUE2.FIXED
@@ -196,7 +205,7 @@ tasks:
     answer_text:
     - than
     explanation: '''Little more than'' means ''only''.'
-    status: draft
+    status: validated
   - id: UOE2-T3-5
     gap: 5
     subskill: RUE2.DET
@@ -204,7 +213,7 @@ tasks:
     answer_text:
     - 'no'
     explanation: '''By no means'' means ''not at all''.'
-    status: draft
+    status: validated
   - id: UOE2-T3-6
     gap: 6
     subskill: RUE2.FIXED
@@ -212,7 +221,7 @@ tasks:
     answer_text:
     - if
     explanation: '''If anything'' introduces an idea that goes further than, or against, the previous one.'
-    status: draft
+    status: validated
   - id: UOE2-T3-7
     gap: 7
     subskill: RUE2.FIXED
@@ -220,7 +229,7 @@ tasks:
     answer_text:
     - not
     explanation: '''Whether or not'' means ''it does not matter if''.'
-    status: draft
+    status: validated
   - id: UOE2-T3-8
     gap: 8
     subskill: RUE2.PRON
@@ -229,7 +238,7 @@ tasks:
     - that
     - which
     explanation: Relative pronoun after 'one' (= a change).
-    status: draft
+    status: validated
 - id: UOE2-T4
   title: Slow travel
   exam_target:
@@ -243,7 +252,7 @@ tasks:
     answer_text:
     - as
     explanation: '''As quickly as possible'': ''as … as possible''.'
-    status: draft
+    status: validated
   - id: UOE2-T4-2
     gap: 2
     subskill: RUE2.DET
@@ -251,7 +260,7 @@ tasks:
     answer_text:
     - an
     explanation: '''An increasing number of'' + plural noun; ''an'' before a vowel sound.'
-    status: draft
+    status: validated
   - id: UOE2-T4-3
     gap: 3
     subskill: RUE2.LINK
@@ -259,7 +268,7 @@ tasks:
     answer_text:
     - rather
     explanation: '''Rather than'' compares two choices.'
-    status: draft
+    status: validated
   - id: UOE2-T4-4
     gap: 4
     subskill: RUE2.LINK
@@ -268,7 +277,7 @@ tasks:
     - though
     - as
     explanation: 'Concession with fronting: ''important though/as that is'' = ''although that is important''.'
-    status: draft
+    status: validated
   - id: UOE2-T4-5
     gap: 5
     subskill: RUE2.PRON
@@ -276,7 +285,7 @@ tasks:
     answer_text:
     - which
     explanation: '''None of which'' refers back to the whole list of activities.'
-    status: draft
+    status: validated
   - id: UOE2-T4-6
     gap: 6
     subskill: RUE2.PREP
@@ -284,7 +293,7 @@ tasks:
     answer_text:
     - in
     explanation: 'Fixed phrase: ''in the case of''.'
-    status: draft
+    status: validated
   - id: UOE2-T4-7
     gap: 7
     subskill: RUE2.LINK
@@ -293,7 +302,7 @@ tasks:
     - despite
     - notwithstanding
     explanation: '''Despite'' + noun phrase, without ''of''.'
-    status: draft
+    status: validated
   - id: UOE2-T4-8
     gap: 8
     subskill: RUE2.FIXED
@@ -301,4 +310,4 @@ tasks:
     answer_text:
     - take
     explanation: '''Take advantage of'' means ''use an opportunity''.'
-    status: draft
+    status: validated

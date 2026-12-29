@@ -3,7 +3,7 @@ id: STR-RUE-3
 part: Reading and Use of English · Part 3
 task: Word formation
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - 'Read the whole sentence: decide the word class you need (noun, verb, adjective, adverb).'
@@ -11,5 +11,5 @@ steps:
 - Some answers change the inside of the word (strong → strength). Think of the whole family.
 - Spelling counts. Read your word in the sentence once more.
 words: 58
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

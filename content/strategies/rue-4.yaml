@@ -3,7 +3,7 @@ id: STR-RUE-4
 part: Reading and Use of English · Part 4
 task: Key word transformation
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Read both sentences and underline the idea that must stay the same.
@@ -12,5 +12,5 @@ steps:
 - 'Think of typical C1 changes: active to passive, reported speech, phrasal verbs, fixed phrases, wish/if only.'
 - Each answer has two halves; even a partly right answer can earn one mark.
 words: 61
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

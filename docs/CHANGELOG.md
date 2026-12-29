@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.73` | 2026-12-28 | v0.8.8 | v0.8.28 | v0.4.17 | v0.2 | 27 |
 | `docs-v0.8.72` | 2026-12-28 | v0.8.8 | v0.8.28 | v0.4.17 | v0.2 | 27 |
 | `docs-v0.8.71` | 2026-12-28 | v0.8.8 | v0.8.28 | v0.4.16 | v0.2 | 27 |
 | `docs-v0.8.70` | 2026-12-28 | v0.8.8 | v0.8.28 | v0.4.15 | v0.2 | 25 |
@@ -76,6 +77,11 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.73 — 2026-12-28
+
+- **Qué cambió:** contenido para H-321 (`content/listening-practice/`, con audio), H-405 (`content/reassessment/`, con audio; faltan las tres fotos de Speaking) y H-702 (`bank/uoe` y `strategies` pasan a `validated`).
+- **Qué revisar (DEV):** en `bank/uoe/part4.yaml`, UOE4-T1-5 cambió el reparto de las dos mitades. Falta el cargador de las dos carpetas nuevas.
 
 ## docs-v0.8.72 — 2026-12-28
 

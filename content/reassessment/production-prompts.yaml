@@ -1,0 +1,45 @@
+# C-10 · Reevaluación (H-405): forma B de las consignas de producción. Redacción original; Pablo no las ve.
+# Speaking Part 2: faltan las imágenes (descripciones listas; image: null hasta obtenerlas con licencia libre).
+version: 0.1.0
+status: draft
+source: ai
+form: B
+writing:
+  id: PW-2
+  part: 1
+  genre: essay
+  subskills: [W1.CONTENT, W1.CA, W1.ORG, W1.LANG]
+  words: {min: 150, max: 180}
+  time_minutes: 25
+  instructions: >-
+    Your class has attended a discussion on how schools could help young people manage money wisely.
+    You have made the notes below. Write an essay discussing two of the methods in your notes. You should explain
+    which method you think would be more effective, giving reasons in support of your answer. You may, if you wish,
+    make use of the opinions expressed in the discussion, but you should use your own words as far as possible.
+  notes:
+    title: "Ways schools could teach money management"
+    methods: ["lessons on budgeting", "running a small business project", "advice for parents"]
+    opinions:
+      - "You only learn about money when it's your own."
+      - "A lesson once a year is soon forgotten."
+      - "Children copy what they see at home."
+speaking:
+  long_turn:
+    id: PS-6
+    part: 2
+    subskills: [S2.COMPARE, S2.SPECULATE]
+    time_seconds: 60
+    instructions: "Here are three pictures. They show people learning something. Compare two of the pictures, and say why the people might be learning these things and how they might be feeling."
+    pictures:
+      - {id: A, description: "An adult learning to cook from an older person in a home kitchen.", image: null, status: draft}
+      - {id: B, description: "A teenager having a driving lesson.", image: null, status: draft}
+      - {id: C, description: "A group of adults in an evening language class.", image: null, status: draft}
+  discussion:
+    id: PS-8
+    part: 4
+    subskills: [S4.JUSTIFY, S4.SPECULATE]
+    time_seconds_per_question: 60
+    questions:
+      - "Some people say we learn more outside school than in it. What do you think?"
+      - "Do you think it becomes harder to learn new skills as we get older? Why or why not?"
+  criteria: [S.GR, S.LR, S.DM, S.PRON, S.IC]

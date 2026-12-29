@@ -3,7 +3,7 @@ id: STR-WRITING-2
 part: Writing · Part 2
 task: Email, letter, proposal, report or review
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Choose the task whose genre and topic you know best.
@@ -12,5 +12,5 @@ steps:
 - Cover every point the task asks for, in its own paragraph.
 - Check the word count (220–260) and the register at the end.
 words: 66
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28
