@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.74` | 2026-12-28 | v0.8.8 | v0.8.29 | v0.4.17 | v0.2 | 27 |
 | `docs-v0.8.73` | 2026-12-28 | v0.8.8 | v0.8.28 | v0.4.17 | v0.2 | 27 |
 | `docs-v0.8.72` | 2026-12-28 | v0.8.8 | v0.8.28 | v0.4.17 | v0.2 | 27 |
 | `docs-v0.8.71` | 2026-12-28 | v0.8.8 | v0.8.28 | v0.4.16 | v0.2 | 27 |
@@ -77,6 +78,11 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.74 — 2026-12-28
+
+- **Qué cambió:** historias de R5 (H-801 a H-806) y contenido C-12 a C-14.
+- **Qué revisar (DEV):** backlog, "Iteración 8".
 
 ## docs-v0.8.73 — 2026-12-28
 

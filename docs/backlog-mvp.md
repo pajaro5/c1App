@@ -94,6 +94,9 @@ Estas tareas bloquean historias de código. **Reparto (ADR-042, `docs/specs/repa
 | **C-09** *(v0.8.24)* | Catálogo de `ScoreBand`: foco, partes, subdestrezas y actividades por tramo para las 5 destrezas (`content/score-bands/score-bands.yaml`, borrador de Claude). Lo valida Pablo (CU-41). | H-108 (foco del slot), H-7xx | Iteración 2 |
 | **C-10** *(v0.8.43)* | Ítems nuevos para la reevaluación de la semana 3 (equivalentes a C-01 y C-02), validados como el banco (`reparto-papeles.md` §3 y §7); Pablo no los ve. | H-405 | Antes de cerrar la iteración 4 |
 | **C-11** *(v0.8.44)* | Datos de referencia del lector: `content/reference/zipf-en.json` (frecuencia Zipf, `wordfreq`, CC BY-SA 4.0) y glosas cortas de Open English WordNet (CC BY 4.0), recortadas y con atribución (`primer-encuentro.md` §4). Se generan con un script, no a mano. | H-302, H-303 | Antes de H-302 |
+| **C-12** *(v0.8.74)* | Listening auténtico: 12 audios (Parts 1, 3, 4) con preguntas, transcripción y audio; fuera del banco de evaluación. | H-801 | Antes de H-801 |
+| **C-13** *(v0.8.74)* | Textos de dictogloss (60–120 palabras) con sus chunks objetivo y audio. | H-802 | Antes de H-802 |
+| **C-14** *(v0.8.74)* | Tareas de Speaking Parts 3 y 4 y el prompt del compañero IA. | H-803, H-804 | Antes de H-803 |
 
 ---
 
@@ -1516,6 +1519,96 @@ Escenario: Aviso de no oficial
 ```
 
 > **Fin de R4: MVP completo.** Métricas a 30 días (propuesta §1): retención productiva, adherencia ≥ 5 días por semana y primeras estimaciones de UoE, Reading y Writing.
+
+
+### Iteración 8 · Listening y Speaking (R5, iteraciones 8 a 10) *(docs-v0.8.74)*
+
+Orden de construcción. Sin tests (`CLAUDE.md`). Voz con los puertos de H-412 (`docs/specs/voz.md`): consentimiento de voz (H-403), presupuesto y, si no hay voz, aviso sin inventar resultados. **Supuesto:** las conversaciones son **por turnos grabados** (pulsar para hablar), no voz en tiempo real: cuesta menos y se construye antes.
+
+**H-801 · Listening auténtico con preguntas de actitud** · L
+Como estudiante, quiero escuchar entrevistas y monólogos con preguntas de actitud, opinión y propósito, para preparar Listening Parts 1, 3 y 4.
+- CU: CU-43 · Pantalla: `Practice` (reproductor de H-321) · `ExamTarget`: Listening 1, 3, 4 · Dependencias: H-321, C-12
+```gherkin
+Escenario: Escuchar y responder
+  Dado un audio que no ha hecho
+  Cuando lo abre
+  Entonces lee las preguntas antes, puede pausar y escuchar dos veces
+  Y al entregar ve la corrección, la explicación y la transcripción
+
+Escenario: Guardar palabras
+  Dado la transcripción visible
+  Cuando selecciona una palabra
+  Entonces puede capturarla igual que en el lector
+```
+
+**H-802 · Dictogloss** · M
+Como estudiante, quiero reconstruir un texto que escuché, para descubrir qué no sé producir todavía.
+- CU: CU-12 · Reglas: RN-06, RN-07 · Spec: `srs.md` §4.3 · `ExamTarget`: Listening 2 · Dependencias: H-801, C-13
+```gherkin
+Escenario: Reconstruir y comparar
+  Dado un texto de 60 a 120 palabras con 3 o más ítems de su repertorio
+  Cuando lo escucha, toma notas y escribe su versión
+  Entonces ve qué chunks usó, cuáles parafraseó y cuáles faltaron
+  Y cada ítem queda reprogramado
+
+Escenario: Límite de escuchas (RN-07)
+  Cuando ya escuchó tres veces
+  Entonces no puede volver a reproducir
+```
+
+**H-803 · Compañero IA: Speaking Part 3** · L
+Como estudiante, quiero discutir con un compañero una pregunta con varias opciones y decidir juntos, como en el examen.
+- CU: CU-34, CU-37 · Spec: `tutor-ia.md` §5 · `voz.md` · `ExamTarget`: Speaking 3 · Dependencias: H-403, H-412, C-14
+```gherkin
+Escenario: Conversación por turnos
+  Dado una tarea de Part 3 y consentimiento de voz
+  Cuando graba un turno
+  Entonces el compañero responde con voz y texto a lo que dijo
+  Y la tarea sigue con 2 minutos de discusión y 1 de decisión
+
+Escenario: No habla por él (ADR-016)
+  Entonces el compañero nunca le dicta qué decir ni completa sus frases
+
+Escenario: Sin voz disponible
+  Dado el presupuesto de voz agotado o sin conexión
+  Entonces ve el motivo y no se registra ninguna puntuación
+```
+
+**H-804 · Speaking Part 4 y evaluación de la conversación** · M
+Como estudiante, quiero que al terminar me evalúen los criterios del examen, para saber qué mejorar al hablar.
+- CU: CU-34, CU-37 · Spec: `evaluacion.md` (criterios S.*) · `ExamTarget`: Speaking 3, 4 · Dependencias: H-803
+```gherkin
+Escenario: Evaluación
+  Dado una Part 3 y una Part 4 terminadas
+  Entonces ve gramática y léxico, discurso, pronunciación, interacción y logro global
+  Y cada criterio trae un ejemplo de sus propias palabras y un paso concreto
+
+Escenario: Reclamar
+  Cuando no está de acuerdo
+  Entonces puede impugnar y decide el panel IA
+```
+
+**H-805 · Club de lectura** · M
+Como estudiante, quiero conversar sobre lo que leí, para usar en voz alta las palabras nuevas.
+- CU: CU-34 · Reglas: ADR-010, ADR-016 · `ExamTarget`: Speaking 3, 4 · Dependencias: H-501, H-803
+```gherkin
+Escenario: Hablar del capítulo
+  Dado un capítulo leído y consentimiento para enviar texto a la IA
+  Cuando abre el club
+  Entonces conversa por turnos sobre ese capítulo
+  Y al terminar ve qué palabras de su repertorio usó
+```
+
+**H-806 · Shadowing** · M
+Como estudiante, quiero repetir frases siguiendo el audio, para ganar fluidez y pronunciación.
+- CU: CU-13 · Spec: `voz.md` (modo con guion) · `ExamTarget`: Speaking 2 · Dependencias: H-403, H-412 · **Opcional:** se hace al final
+```gherkin
+Escenario: Repetir y ver el resultado
+  Dado una frase de 15 segundos o menos
+  Cuando la escucha y la graba
+  Entonces ve precisión, fluidez y las palabras mal pronunciadas
+  Y puede repetirla
+```
 
 ---
 
