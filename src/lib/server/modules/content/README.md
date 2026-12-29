@@ -560,7 +560,7 @@ const all = await getContent().notifications.list();      // [N-L1]; weekly-revi
   `content/notifications` en runtime (`content/` va en la imagen).
 - El tono (sin `streak`/`missed`/`lost`), las variables tipadas, las longitudes
   push-safe y el resto de reglas están en `content/notifications/README.md`;
-  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy **87** archivos con C-08, C-07, H-410, H-304, H-411, H-502, H-307, H-503, H-613, H-504 y H-309; en H-208 eran 18/27),
+  `content:validate` valida N-L1 y `weekly-review.yaml` (hoy **89** archivos con C-08, C-07, H-410, H-304, H-411, H-502, H-307, H-503, H-613, H-504, H-309 y H-501; en H-208 eran 18/27),
   C-07 y los textos legales de H-306/#231: v1 registro + v2 vigente).
 - Contrato con auth/ui: el clic del push abre `action.href`; la UI in-app pinta
   `title` + `body` del backend y su propio botón de leído; la copy de
@@ -897,7 +897,7 @@ estructuras por `group`/`seedOrder`; orden combinado **marcos → estructuras**.
   - La release suma `frame_details`, `grammar_structures` y
     `grammar_patterns` al `summary` (`lexical_items`/`lexical_senses` incluyen
     los marcos).
-- **`content:validate` = 27 archivos en H-305 (hoy **87** con H-410, H-304, H-411, H-502, H-307, H-503, H-613, H-504 y H-309)**: añade `functions/frames.yaml`,  `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
+- **`content:validate` = 27 archivos en H-305 (hoy **89** con H-410, H-304, H-411, H-502, H-307, H-503, H-613, H-504, H-309 y H-501)**: añade `functions/frames.yaml`,  `grammar/structures.yaml` y `grammar/patterns.yaml` (el `patterns.yaml` real
   es `content/grammar/`, no `functions/`). Valida versión C-07 (0.2.0/0.2.0;
   patrones 0.1.0), 40 marcos = 10 funciones × 4 con **2 de ola 1 + 2 de ola 2**
   por función y `seed_order` de funciones aprobado, `use` obligatorio no vacío
@@ -1566,3 +1566,19 @@ H-410/H-411/FSRS/dominio/bandas/plan intactos).
 - **UI**: Tip aparte (`#sentence-feedback-tip`, título `Tip`, fragmento/nota); Try again tras `minor`/`incorrect` (`#sentence-feedback-try-again`), campo `#sentence-feedback-retry-sentence` con la frase del alumno (nunca explicación/tip/IA), Check again; al agotar 2 o tras `correct` solo Continue; `Good use` en reintento correct.
 - **Prueba real DeepSeek (2026-12-27, antes de activar; solo agregados)**: 20 casos H-307 + 6 de faltas fuera del chunk, 26 calls; `standardVerdictMatches 20/20`, `extraVerdictMatches 4/6`, `expectedTipHits 5/5`, `tipFragmentInSentence 7/7`, 0 reescrituras finales, 0 inválidos, 26/26 aceptados. Log fuera del repo: `work/qa-arch/h309-quality-v2-final.log` (sin frases/ítems/claves/PII).
 - **Tests**: `tests/unit/sentence-feedback-v2.test.ts` (3); `tests/integration/content/h307-sentence-feedback.test.ts` (10) + `h309-sentence-feedback.test.ts` (6); `tests/integration/learner/h307-sentence-feedback.test.ts` (5) + `h309-sentence-feedback-retry.test.ts` (5); e2e `tests/e2e/h309-sentence-feedback-retry.e2e.ts` (2; 5174+5117; c1 usuarios e2e únicos y limpieza; sin worker/jobs).
+
+## H-501 · Preguntas del capítulo: `comprehension-v1` y `comprehension-check-v1` (`lectura-escritura.md` §3)
+
+**Prompts existentes, sin reescribir; +2 → `content:validate` = 89.** Sin BD/LLM/red en content; servicio/migración/ruta/UI y RN-16 punto 2 (segundo respondedor) son de H-501/auth. No se toca rúbrica/anclas/C-02/C-04/C-07.
+
+- **Prompts** `content/prompts/comprehension-v1.md` (`temperature 0.4`) y `comprehension-check-v1.md` (`temperature 0`): se cargan/validan en `comprehension-content.ts` (frontmatter, placeholders exactos, datos, reglas y schema; `filesChecked` +2). **No se editan**.
+- **Dominio** `domain/comprehension.ts`: schema de `comprehension-v1` (2–3 literales abiertas, 2 de inferencia con 4 opciones A–D, 1 crítica; 5–6; evidencia 1–3 spans 3–300; `exam_target`) y de `comprehension-check-v1` (`blind_answer`/`grade_literal`; `results` parciales).
+  - `validateComprehensionQuestion({question, passage})` → `{ok:true, question}|{ok:false, reasons}`: schema de UNA pregunta + evidencia literal + **RN-17 12-gramas normalizados** en `stem/options/why/follow_up/counterpoint`; **no** en `answer_key/evidence`. Exporta `isEvidenceLiteral` y `validateEvidenceSpans`.
+  - `parseComprehensionOutput({output, passage})` → `{schema_version, questions, invalid:[{index, reasons}]}`: parser tolerante por pregunta (acepta objeto o string JSON); conserva las válidas; sobre inválido → `invalid[{index:-1}]`; el servicio aplica mínimo 3/regenera.
+  - `validateGenerateOutput({output, passage})`: validador global (schema + 5–6 + 2–3/2/1 + evidencia literal + RN-17).
+  - `validateCheckOutput({output, mode})`: `blind_answer` exige `choice` A–D; `grade_literal` exige `verdict` correct/partial/incorrect; índices únicos ≥0; `evidence`/`reason`; admite `results` parciales y devuelve lo que haya; sin pasaje (el servicio cruza por `question_index`; no exige evidencia literal en el segundo respondedor).
+- **Render**: `renderGeneratePrompt({passage, subskills?})` (si `subskills` falta, usa por defecto las 18 subdestrezas `RUE5.*/RUE7.*/RUE8.*/W1.*` de `content/subskills/subskills.yaml` como `CÓDIGO — nombre`); `renderCheckPrompt({mode, questions, passage, learnerAnswer?})` (`learnerAnswer` vacío por defecto; en blind las preguntas sin clave las garantiza el llamador). El pasaje va como dato en `<passage>`; no se incluye en errores.
+- **API** `getContent().comprehension`: `renderGeneratePrompt`, `renderCheckPrompt`, `validateGenerateOutput`, `validateComprehensionQuestion`, `parseComprehensionOutput`, `validateCheckOutput`, `isEvidenceLiteral`, `validateEvidenceSpans`. `renderGeneratePrompt` devuelve `{prompt, promptVersion:'comprehension@v1+sha8', outputSchemaVersion:'comprehension-v1', temperature:0.4}|null`; check `{prompt, promptVersion:'comprehension-check@v1+sha8', outputSchemaVersion:'comprehension-check-v1', temperature:0}|null`.
+- **RN-17**: también en `why`, `follow_up` y `counterpoint` (el prompt solo menciona question/option; no se modifica el prompt).
+- **Tests**: `tests/unit/content/comprehension.test.ts` (17) y `tests/integration/content/h501-comprehension.test.ts` (7); sin BD; textos/preguntas sintéticas propias; sin libro/ítems/claves/PII. Counts 87→89 en tests de content/r1/r2 y README actuales.
+

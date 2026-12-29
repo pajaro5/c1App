@@ -22,6 +22,8 @@ import type {
 	WritingPlanGenre,
 	WritingPlanSource,
 	ChallengeContentSource,
+	ComprehensionContentSource,
+	ComprehensionDirectory,
 	SentenceFeedbackDirectory,
 	SentenceFeedbackFakeProfile,
 	SentenceFeedbackPromptContent,
@@ -169,6 +171,16 @@ import {
 	type ChallengeRenderedPrompt,
 	type ChallengeRenderPromptInput
 } from '../domain/challenge';
+import {
+	isEvidenceLiteral,
+	parseComprehensionOutput,
+	renderCheckPrompt as renderComprehensionCheckPrompt,
+	renderGeneratePrompt as renderComprehensionGeneratePrompt,
+	validateCheckOutput as validateComprehensionCheckOutput,
+	validateComprehensionQuestion,
+	validateEvidenceSpans,
+	validateGenerateOutput as validateComprehensionGenerateOutput
+} from '../domain/comprehension';
 import { validateSpeakingOutput } from '../domain/speaking-feedback';
 import {
 	buildSentenceFeedbackRequest,
@@ -207,6 +219,8 @@ export interface ContentServiceDeps {
 	upgradeSource: UpgradeContentSource;
 	/** H-613: prompt `challenge-v1` para impugnación/panel Writing. */
 	challengeSource: ChallengeContentSource;
+	/** H-501: prompts `comprehension-v1` y `comprehension-check-v1`. */
+	comprehensionSource: ComprehensionContentSource;
 	/** H-307: prompt/validador/fake de `sentence-feedback-v1` (YAML/MD). */
 	sentenceFeedbackSource: SentenceFeedbackSource;
 	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
@@ -253,6 +267,8 @@ export interface ContentService {
 	creative: CreativeDirectory;
 	/** H-504: pasada de mejora (candidatas/ejemplo/verificación/RN-89). */
 	upgrade: UpgradeDirectory;
+	/** H-501: preguntas del capítulo (render + validadores por pregunta/global/check). */
+	comprehension: ComprehensionDirectory;
 	/** H-307: corrección de la frase propia (`sentence-feedback-v1`). */
 	sentenceFeedback: SentenceFeedbackDirectory;
 }
@@ -424,6 +440,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		creativeSource,
 		upgradeSource,
 		challengeSource,
+		comprehensionSource,
 		sentenceFeedbackSource,
 		evaluationSource,
 		captureCardSource,
@@ -1889,6 +1906,24 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		validateChunkUseOutput: (input) => validateChunkUseOutput(input)
 	};
 
+	const comprehension: ComprehensionDirectory = {
+		renderGeneratePrompt: async (input) => {
+			const [prompt, defaultSubskills] = await Promise.all([
+				comprehensionSource.generatePrompt(),
+				comprehensionSource.defaultSubskills()
+			]);
+			return renderComprehensionGeneratePrompt(prompt, defaultSubskills, input);
+		},
+		renderCheckPrompt: async (input) =>
+			renderComprehensionCheckPrompt(await comprehensionSource.checkPrompt(), input),
+		validateGenerateOutput: (input) => validateComprehensionGenerateOutput(input),
+		validateComprehensionQuestion: (input) => validateComprehensionQuestion(input),
+		parseComprehensionOutput: (input) => parseComprehensionOutput(input),
+		validateCheckOutput: (input) => validateComprehensionCheckOutput(input),
+		isEvidenceLiteral: (span, passage) => isEvidenceLiteral(span, passage),
+		validateEvidenceSpans: (input) => validateEvidenceSpans(input)
+	};
+
 	const sentenceFeedback: SentenceFeedbackDirectory = {
 		prompt: (): Promise<SentenceFeedbackPromptContent> => sentenceFeedbackSource.prompt(),
 		request: async (input: SentenceFeedbackRequestInput) =>
@@ -1912,6 +1947,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		writingPlan,
 		creative,
 		upgrade,
+		comprehension,
 		sentenceFeedback
 	};
 

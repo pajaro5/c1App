@@ -957,6 +957,17 @@
                     {/if}
                     <span class="reading-chapter__read">{copy.reading.readChapter}</span>
                   </a>
+                  {#if chapter.finished}
+                    <a
+                      class="reading-chapter__questions"
+                      href={resolve('/app/read/[bookId]/[chapterId]/questions', {
+                        bookId: book.id,
+                        chapterId: chapter.id
+                      })}
+                    >
+                      {copy.reading.questions}
+                    </a>
+                  {/if}
                 </li>
               {/each}
             </ol>
@@ -1652,6 +1663,24 @@
   .reading-chapter__link:hover .reading-chapter__number,
   .reading-chapter__link:hover .reading-chapter__title {
     text-decoration: underline;
+  }
+
+  .reading-chapter__questions {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+    color: var(--color-primary-strong);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+  }
+
+  .reading-chapter__questions:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-sm);
   }
 
   .reading-chapter__badge {

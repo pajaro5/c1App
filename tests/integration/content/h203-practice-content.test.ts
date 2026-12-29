@@ -192,7 +192,7 @@ describe('H-203 · contenido de práctica actual', () => {
 	it('el content/ actual valida (81 archivos: 27 base/C-07 + 50 H-410 + 2 H-304 + 1 H-411) y las fichas C-08 cubren las 288 acepciones', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(87);
+		expect(result.filesChecked).toHaveLength(89);
 		expect(result.filesChecked).toContain('content/practice/phave-practice.yaml');
 		expect(result.filesChecked).toContain('content/placement/phave-recognition.yaml');
 		expect(result.filesChecked).toContain('content/phave/encounters/band-1.yaml');
