@@ -212,6 +212,8 @@ export interface TodayTaskView {
 	reflectionPrompt: string;
 	minutes: number;
 	examLabel: string | null;
+	/** H-321: id de la tarea guiada de contenido (p. ej. `listen-01`); Today lo usa para enlazar la práctica. */
+	guidedTaskId: string | null;
 	done: boolean;
 	reflection: string | null;
 }
@@ -2189,6 +2191,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 							slot.guidedTask?.reflectionPrompt ?? 'What did you notice in this task?',
 						minutes: slot.minutes,
 						examLabel: slot.examLabel,
+						guidedTaskId: slot.guidedTask?.id ?? null,
 						done: Boolean(completion),
 						reflection: completion?.reflection ?? null
 					};

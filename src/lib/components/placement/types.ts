@@ -222,6 +222,8 @@ export interface GuidedTask {
   reflectionPrompt: string;
   minutes?: number | null;
   examLabel?: string | null;
+  /** H-321: id de la tarea guiada de contenido (`listen-01`/`listen-02`); enlaza la práctica en la app. */
+  guidedTaskId?: string | null;
   done?: boolean;
   reflection?: string | null;
 }
@@ -265,6 +267,8 @@ export interface TodayData {
   reminderNotice?: ReminderNotice | null;
   /** H-317: siguiente paso de Writing derivado de H-502/H-503/H-504. */
   writing?: TodayWriting | null;
+  /** H-321: tareas guiadas de Listening con práctica dentro de la app. */
+  listeningPracticeTaskIds?: string[] | null;
 }
 
 export interface TodayWriting {

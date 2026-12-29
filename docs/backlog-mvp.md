@@ -1341,6 +1341,7 @@ Escenario: Practicar
   Entonces puede reproducir y pausar el audio y responder dos preguntas
   Y ve la corrección al responder y la transcripción al terminar
 ```
+- **Notas H-321:** contenido NUEVO en `content/listening-practice/listening-practice.yaml` + `audio/lp1.mp3`/`lp2.mp3` (C-10; **no** es el banco C-02): LP1 → tarea `listen-02` (Part 1), LP2 → tarea `listen-01` (Part 3); `listen-03` no tiene extracto y sigue siendo tarea externa de Today. Ruta `/app/listening/[taskId]` (el `taskId` es `listen-01`/`listen-02`): se entra desde la tarjeta guiada de Listening de Today (se conserva la reflexión H-108 de Today y se añade el enlace a la práctica); el audio local se sirve como data URL del servidor (patrón H-401/H-313) y usa `ReviewPlayer` (Play/Pause, barra, velocidad). Las dos preguntas se ven desde el inicio (como H-401); `?/check` corrige cada una y solo entonces revela la clave/explicación; `?/finish` exige las dos respuestas y devuelve la transcripción; `?/done` registra la tarea guiada (H-108) con la reflexión y vuelve a `/app/today?saved=1`. Sin Attempts de evaluación, sin migración, sin tocar `placement/listening.yaml` ni H-401/H-313. `content:validate` pasa de 89 a 92 archivos (+YAML y 2 audios). No hay persistencia de respuestas entre recargas: solo se guarda el Done/reflexión de H-108.
 
 ### Iteración 6 · Tutor IA y privacidad (R3 · Listo para otros estudiantes)
 
