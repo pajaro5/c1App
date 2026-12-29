@@ -1,4 +1,4 @@
-<script lang="ts">
+﻿<script lang="ts">
   import { resolve } from '$app/paths';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
@@ -108,7 +108,7 @@
 </script>
 
 <svelte:head>
-  <title>My data · C1 Advanced</title>
+  <title>My data Â· C1 Advanced</title>
 </svelte:head>
 
 {#snippet learnerSidebar()}
@@ -119,7 +119,7 @@
   <div class="mydata">
     {#if !deletion}
       <p class="mydata__back">
-        <Link href={resolve('/account')} standalone>← {copy.myData.back}</Link>
+        <Link href={resolve('/account')} standalone>â† {copy.myData.back}</Link>
       </p>
     {/if}
 
@@ -167,7 +167,7 @@
             })}
           {/if}
         </p>
-        <!-- Descarga privada con sesión: API autenticada, no una ruta de página. -->
+        <!-- Descarga privada con sesiÃ³n: API autenticada, no una ruta de pÃ¡gina. -->
         <!-- eslint-disable svelte/no-navigation-without-resolve -->
         <a
           class="mydata__download"
@@ -334,7 +334,7 @@
     padding-inline: var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md, 8px);
-    background: var(--color-surface, #fff);
+    background: var(--color-bg);
     color: var(--color-text);
     font: inherit;
   }
@@ -346,8 +346,8 @@
     min-block-size: 44px;
     padding-inline: var(--space-4);
     border-radius: var(--radius-md, 8px);
-    background: var(--color-primary, #0f6e6e);
-    color: #fff;
+    background: var(--color-primary);
+    color: var(--color-bg);
     font-weight: var(--font-weight-semibold);
     text-decoration: none;
     inline-size: fit-content;

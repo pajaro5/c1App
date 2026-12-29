@@ -1,4 +1,4 @@
-<script lang="ts">
+﻿<script lang="ts">
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import AppShell from '$lib/components/ui/AppShell.svelte';
@@ -176,7 +176,7 @@
         <p class="uoe__result-note">
           {feedback.mode === 'timed' ? 'Timed practice' : 'Untimed practice'}
           {#if !feedback.countsForEstimate}
-            · This task was seen recently, so this attempt counts for practice but not for your
+            Â· This task was seen recently, so this attempt counts for practice but not for your
             estimated score.
           {/if}
         </p>
@@ -200,21 +200,21 @@
                   data-verdict={item.partial ? 'partial' : item.correct ? 'correct' : 'incorrect'}
                 >
                   {#if item.partial}
-                    Partly correct · {item.marks} of {item.maxMarks}
+                    Partly correct Â· {item.marks} of {item.maxMarks}
                   {:else if item.correct}
-                    Correct · {item.marks} of {item.maxMarks}
+                    Correct Â· {item.marks} of {item.maxMarks}
                   {:else}
-                    Incorrect · {item.marks} of {item.maxMarks}
+                    Incorrect Â· {item.marks} of {item.maxMarks}
                   {/if}
                 </span>
               </div>
               <p class="uoe__answer-line">
                 <span class="uoe__label">Your answer:</span>
-                <span class="uoe__answer">{item.answer || '—'}</span>
+                <span class="uoe__answer">{item.answer || 'â€”'}</span>
               </p>
               <p class="uoe__answer-line">
                 <span class="uoe__label">Acceptable answer{item.accepted.length === 1 ? '' : 's'}:</span>
-                <span class="uoe__answer">{item.accepted.join(' · ')}</span>
+                <span class="uoe__answer">{item.accepted.join(' Â· ')}</span>
               </p>
               <p class="uoe__explanation">{item.explanation}</p>
               <p class="uoe__subskill">Subskill: {item.subskillName ?? item.subskill}</p>
@@ -346,7 +346,7 @@
   .uoe__pill {
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-full, 999px);
-    background: var(--color-surface-alt, #eef1f6);
+    background: var(--color-surface-alt);
     color: var(--color-text);
     font-size: var(--text-xs, 0.75rem);
     font-weight: var(--font-weight-semibold);
@@ -360,7 +360,7 @@
     padding: var(--space-3);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-md);
-    background: var(--color-surface, #fff);
+    background: var(--color-bg);
     color: var(--color-text-muted);
     line-height: var(--leading-relaxed);
   }
@@ -368,7 +368,7 @@
     padding: var(--space-3) var(--space-4);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
-    background: var(--color-surface, #fff);
+    background: var(--color-bg);
   }
   .uoe__strategy-head {
     display: flex;
@@ -424,7 +424,7 @@
     padding: var(--space-4);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
-    background: var(--color-surface, #fff);
+    background: var(--color-bg);
     font-size: var(--text-lg, 1.125rem);
     line-height: 1.8;
     white-space: pre-wrap;
@@ -451,7 +451,7 @@
     min-width: 5rem;
   }
   .uoe__input:focus-visible {
-    outline: 2px solid var(--color-focus, #0060c4);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
   .uoe__stem {
@@ -472,7 +472,7 @@
     padding: var(--space-4);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
-    background: var(--color-surface, #fff);
+    background: var(--color-bg);
   }
   .uoe__transform-first {
     margin: 0;
@@ -485,7 +485,7 @@
     display: inline-block;
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-sm);
-    background: var(--color-surface-alt, #eef1f6);
+    background: var(--color-surface-alt);
     font-weight: var(--font-weight-bold, 700);
     letter-spacing: 0.04em;
   }
@@ -512,8 +512,8 @@
     padding: 0 var(--space-5);
     border: 0;
     border-radius: var(--radius-md);
-    background: var(--color-primary, #0060c4);
-    color: #fff;
+    background: var(--color-primary);
+    color: var(--color-bg);
     font: inherit;
     font-weight: var(--font-weight-semibold);
     cursor: pointer;
@@ -531,8 +531,8 @@
     margin: 0;
     padding: var(--space-3);
     border-radius: var(--radius-md);
-    background: var(--color-danger-bg, #fdeceb);
-    color: var(--color-danger, #a1170a);
+    background: var(--color-surface-alt);
+    color: var(--color-danger);
     font-weight: var(--font-weight-semibold);
   }
   .uoe__result {
@@ -569,7 +569,7 @@
     padding: var(--space-4);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
-    background: var(--color-surface, #fff);
+    background: var(--color-bg);
   }
   .uoe__feedback-head {
     display: flex;
@@ -587,13 +587,13 @@
     font-weight: var(--font-weight-semibold);
   }
   .uoe__verdict[data-verdict='correct'] {
-    color: var(--color-success, #1f6b3a);
+    color: var(--color-success);
   }
   .uoe__verdict[data-verdict='incorrect'] {
-    color: var(--color-danger, #a1170a);
+    color: var(--color-danger);
   }
   .uoe__verdict[data-verdict='partial'] {
-    color: var(--color-warning, #8a4500);
+    color: var(--color-exam);
   }
   .uoe__answer-line {
     margin: 0;
@@ -626,7 +626,7 @@
     min-height: 44px;
     display: inline-flex;
     align-items: center;
-    color: var(--color-primary, #0060c4);
+    color: var(--color-primary);
     font-weight: var(--font-weight-semibold);
   }
   .uoe__back {
