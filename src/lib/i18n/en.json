@@ -114,7 +114,8 @@
       "emailLabel": "Email",
       "emailPlaceholder": "you@example.com",
       "emailSubmit": "Email me a sign-in link",
-      "emailHelp": "No password needed. We will email you a link and a 6-digit code. Both work once, for 15 minutes."
+      "emailHelp": "No password needed. We will email you a link and a 6-digit code. Both work once, for 15 minutes.",
+      "deletionScheduled": "Your account is scheduled for deletion. Until the deletion date you can sign in with a magic link and cancel it in My data."
     },
     "checkEmail": {
       "title": "Check your email",
@@ -289,7 +290,8 @@
         "pending_conflict": "This answer conflicts with another answer that's waiting.",
         "unknown": "The server didn't accept this answer."
       }
-    }
+    },
+    "myDataLink": "My data, export and delete account"
   },
   "admin": {
     "title": "Admin",
@@ -1965,5 +1967,59 @@
     },
     "empty": "There are no questions for this chapter yet.",
     "emptyHint": "Try a practice task from the bank while you wait."
+  },
+  "myData": {
+    "title": "My data",
+    "back": "Settings",
+    "intro": "You control your data. Download a copy or delete your account.",
+    "export": {
+      "title": "Download my data",
+      "intro": "Profile, repertoire, answers, drafts and feedback, and your books, in one file.",
+      "request": "Download my data",
+      "requested": "Your export is being prepared. It will be ready within an hour; refresh this page to download it.",
+      "ready": "Your export is ready.",
+      "expires": "Available until {date}.",
+      "download": "Download my data",
+      "failed": "We couldn't prepare your export. Please try again tomorrow.",
+      "limit": "You already requested an export today. You can request another one tomorrow.",
+      "pendingDeletion": "Your account is scheduled for deletion, so a new export can't be requested. You can still download an export that is ready.",
+      "errorLimit": "You already requested an export today. You can request another one tomorrow.",
+      "errorDeletionPending": "Your account is scheduled for deletion; a new export can't be requested.",
+      "errorForbidden": "Only the student account can use My data.",
+      "errorUnknown": "We couldn't request the export. Please try again."
+    },
+    "delete": {
+      "title": "Delete my account",
+      "intro": "Removes your personal data, your book passages and your recordings. This can't be undone.",
+      "deletedTitle": "What we delete",
+      "deletedList": "Your profile and plan, repertoire, answers, drafts and feedback, books and passages, recordings and your AI tutor's reviews.",
+      "keptTitle": "What we keep",
+      "keptList": "Your consent records and security audit entries without your email or name, and anonymous AI usage totals. They are kept as described in the privacy notice.",
+      "graceNote": "After you confirm, your account is deactivated for 7 days. During those days you can sign in with a magic link and cancel the deletion. After 7 days the deletion is permanent.",
+      "reauthNote": "To confirm, type DELETE and we will email you a magic link. Open the link to finish.",
+      "confirmLabel": "Type DELETE to confirm",
+      "confirmPlaceholder": "DELETE",
+      "sendLink": "Send confirmation link",
+      "linkSent": "We sent you a magic link. Open it to confirm the deletion. Nothing changes until you confirm; the link expires in 15 minutes.",
+      "linkInvalid": "That confirmation link is invalid or has expired. Start again.",
+      "confirmationRequired": "Type DELETE exactly to continue.",
+      "rateLimited": "Too many sign-in links requested. Wait a moment and try again.",
+      "deletionExists": "Your account already has a deletion scheduled.",
+      "forbidden": "Only the student account can delete itself.",
+      "errorUnknown": "We couldn't request the deletion. Please try again.",
+      "scheduledTitle": "Deletion scheduled",
+      "scheduledText": "Your account is scheduled for deletion on {date}. Until then you can sign in with a magic link and choose Cancel deletion to keep your account and data.",
+      "cancel": "Cancel deletion",
+      "cancelled": "Deletion cancelled. Your account and data are back.",
+      "cancelError": "The grace period has ended or there is no deletion to cancel.",
+      "cancelUnknown": "We couldn't cancel the deletion. Please try again.",
+      "confirmTitle": "Confirm account deletion",
+      "confirmText": "You are about to delete the account {email}. After you confirm, it will be deactivated for 7 days; you can cancel by signing in with a magic link during those days. After 7 days your personal data, book passages and recordings will be deleted permanently.",
+      "confirmButton": "Delete my account",
+      "confirmInvalid": "This confirmation is not valid. Start again from My data.",
+      "confirmDeletionExists": "Your account already has a deletion scheduled.",
+      "confirmUnknown": "We couldn't confirm the deletion. Please try again.",
+      "backToMyData": "Back to My data"
+    }
   }
 }

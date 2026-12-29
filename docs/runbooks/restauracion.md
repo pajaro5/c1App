@@ -235,22 +235,23 @@ Después:
 ## 3. Si la restauración de `erasure_log` falla
 
 Es el comportamiento correcto (fail-closed): la app **no** debe abrirse con esa
-base. El mensaje indica las tablas con filas de usuarios borrados. Las tablas
-con `learner_id` de R1/R1.2/R2 (`learner.learner_items`, `learner.profiles`,
-`learner.attempts`, `learner.review_logs`, `assessment.placement_sessions`,
-`assessment.estimates`, `assessment.score_observations`,
-`planning.plan_snapshots`, `planning.plan_adjustments`,
-`planning.slot_completions`, `planning.practice_sessions`) se limpian por la
-cascada de `identity.users`; cuando un módulo añada datos de estudiante sin
-cascada, añade su borrado a `scripts/restore/reapply-erasure.sql` siguiendo
-CU-24a (cada módulo borra sus propias tablas por `user_id`/`learner_id`), y
-repite el paso 4.
+base. El mensaje indica las tablas con filas de usuarios borrados. Desde
+H-608 (`0036_h608_privacy`) `scripts/restore/reapply-erasure.sql` borra todas
+las tablas de estudiante (learner, assessment, planning, content, H-501
+`comprehension_sets/answers`, coaching, sync, notifications), invitaciones,
+tokens, solicitudes e intenciones; anonimiza `ai.usage_ledger.learner_id`; y
+conserva `identity.consents` (sin FK; en copias antiguas elimina la FK),
+`public.audit_log` y `identity.erasure_log`. El fail-closed comprueba
+`user_id`, `learner_id`, `recipient_id` y `accepted_user_id`. Si un módulo
+nuevo añade datos de estudiante, añade su borrado a ese SQL y repite el paso 4;
+el propio chequeo fail-closed avisará de la tabla que falte.
 
-**Riesgo abierto (R0/R1/R2):** `identity.erasure_log` aún no existe (R3). Cuando se
-implemente, ten en cuenta que una copia anterior a un borrado no contiene esa
-fila; para que los borrados sobrevivan a la restauración de copias antiguas
-habrá que guardar además un registro externo append-only de `user_id` borrados
-(ver [`backups.md`](./backups.md) §6). Está señalado al lead.
+**Riesgo abierto:** `identity.erasure_log` solo existe dentro de cada copia; una
+copia anterior a un borrado no contiene esa fila, así que ese borrado no se
+puede reaplicar solo. Para que los borrados sobrevivan a la restauración de
+copias antiguas conviene guardar además un registro externo append-only de
+`user_id` borrados (ver [`backups.md`](./backups.md) §6 y
+[`privacidad.md`](./privacidad.md)).
 
 ## 4. Prueba local reproducible
 
@@ -281,9 +282,11 @@ Resultados obtenidos (2026-12-23, Windows + Docker Desktop):
   descifrado con la clave de Pablo.
 - Restauración en el Droplet real (nombres de usuario/base del `.env`, permisos
   y renombrado de bases con `POSTGRES_DB` real).
-- `identity.erasure_log` real (no existe aún; R3) y los módulos con datos de
-  estudiante sin cascada que se añadan en el futuro y ampliarán
-  `reapply-erasure.sql`.
+- `identity.erasure_log` real con las tablas nuevas de H-608 (el drill local es
+  anterior a `0036_h608_privacy`); el SQL de reaplicación se apoya en la lista
+  completa de tablas y en el chequeo fail-closed, pero falta repetir el drill
+  contra el esquema real de R3. Los módulos con datos de estudiante que se
+  añadan en el futuro ampliarán `reapply-erasure.sql`.
 - `learner.attempts` real: existe desde `0006_learner_attempts` (H-201/R2), pero
   la prueba local del drill usa una tabla simulada con el mismo nombre y
   columnas; falta repetir el drill contra el esquema real de R2. La verificación

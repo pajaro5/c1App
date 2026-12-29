@@ -13,6 +13,8 @@
   interface SignInData {
     googleEnabled?: boolean;
     error?: string | null;
+    /** H-608 · acaba de confirmar el borrado (cuenta en gracia, sin sesiones). */
+    deletionScheduled?: boolean;
   }
 
   interface SignInForm {
@@ -98,6 +100,10 @@
       <p class="signin__tagline">{copy.auth.signIn.tagline}</p>
       <p class="signin__intro-text">{copy.auth.signIn.intro}</p>
     </header>
+
+    {#if data.deletionScheduled}
+      <Alert tone="info">{copy.auth.signIn.deletionScheduled}</Alert>
+    {/if}
 
     {#if errorMessage}
       <Alert tone="error">{errorMessage}</Alert>

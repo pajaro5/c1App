@@ -49,11 +49,24 @@ export const load: PageServerLoad = async (event) => {
 		if (mapped !== rawError) throw redirect(303, `/sign-in?error=${mapped}`);
 		return {
 			googleEnabled: isGoogleConfigured(readAuthEnv()),
-			error: mapped
+			error: mapped,
+			deletionScheduled: deletionScheduledNotice(event)
 		};
 	}
-	return { googleEnabled: isGoogleConfigured(readAuthEnv()), error: null };
+	return {
+		googleEnabled: isGoogleConfigured(readAuthEnv()),
+		error: null,
+		deletionScheduled: deletionScheduledNotice(event)
+	};
 };
+
+/**
+ * H-608 · Aviso tras confirmar el borrado (la cuenta queda desactivada y sin
+ * sesiones): solo copy neutro, sin correo ni datos.
+ */
+function deletionScheduledNotice(event: { url: URL }): boolean {
+	return event.url.searchParams.get('deletion') === 'scheduled';
+}
 
 async function dispatchToAuth(
 	event: RequestEvent,

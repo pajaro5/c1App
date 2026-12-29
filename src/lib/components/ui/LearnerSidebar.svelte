@@ -12,7 +12,10 @@
   const pathname = $derived(page.url.pathname);
 
   const accountActive = $derived(
-    pathname === '/account' || pathname.startsWith('/account/')
+    pathname === '/account' ||
+      pathname.startsWith('/account/') ||
+      pathname === '/my-data' ||
+      pathname.startsWith('/my-data/')
   );
 </script>
 

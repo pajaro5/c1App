@@ -253,6 +253,13 @@
       "when": 1798450000000,
       "tag": "0035_h614_learnability",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798460000000,
+      "tag": "0036_h608_privacy",
+      "breakpoints": true
     }
   ]
 }

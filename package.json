@@ -34,6 +34,7 @@
         "learnability:recalc": "tsx scripts/learnability.ts",
         "worker": "tsx src/worker.ts",
         "reminder:scan": "tsx scripts/reminder-scan.ts",
+        "privacy:scan": "tsx scripts/privacy-scan.ts",
         "calibrate": "tsx scripts/calibrate.ts"
     },
     "dependencies": {
