@@ -1389,6 +1389,12 @@
       "meaningLabel": "{form} · meaning {current} of {total}",
       "newMeaningTitle": "New meaning of a verb you know",
       "previousMeaning": "You already know: {definition}",
+      "compareIntro": "Same verb, a different meaning. Compare them.",
+      "alreadyKnowBadge": "You already know",
+      "newTodayBadge": "New today",
+      "compareMeaning": "Meaning {current} of {total}",
+      "pattern": "Pattern: {pattern}",
+      "compareNowYouTitle": "Now write your own sentence",
       "sentenceFeedback": {
         "yourSentence": "Your sentence",
         "checking": "Checking your sentence…",

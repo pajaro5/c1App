@@ -172,6 +172,14 @@ Estados: **Vacío**, **Carga**, **Error**, **Sin conexión**, **Permiso** (sin a
 - **Admin (`/admin`, `#admin-sentence-feedback`):** lista de correcciones reportadas `[data-sentence-feedback-report]` con veredicto, explicación, ejemplo (si hay), `senseId`, `attemptId` y fecha; vacío *"No reported sentence feedback."*; **sin** la frase del alumno, email ni PII; solo lectura (no reutiliza la lista de fichas reportadas de H-207).
 - **Aceptación:** axe/teclado 390/1280; veredicto con icono y texto; la frase nunca se reescribe; sin consentimiento 0 llamada; fallo/timeout con aviso y Continue; doble envío/recarga sin segunda llamada; report idempotente y solo dueño; admin sin texto del alumno/PII; sin ítems/claves en mensajes/tests.
 
+**Copy de H-319 · SenseCompare (FirstEncounter):**
+- **Bloque comparativo** (`#encounter-new-meaning`, solo si hay otro significado reconocido del mismo verbo): título existente **New meaning of a verb you know**; línea `#encounter-compare-intro` **Same verb, a different meaning. Compare them.**; dos tarjetas `#encounter-sense-compare`:
+  - Izquierda (`data-sense-card="previous"`, borde neutro): badge **You already know** (`#encounter-previous-meaning` = definición antigua; ejemplo C-08 `#encounter-compare-old-example`, se omite si no hay; meta `Meaning {N} of {M}` en `#encounter-compare-old-meta`).
+  - Derecha (`data-sense-card="new"`, borde lila de Writing + `tone-writing`): badge **New today**; definición nueva en `#encounter-definition`; **Pattern: {pattern}** en `#encounter-compare-pattern` solo si hay pauta; ejemplo nuevo en `#encounter-compare-new-example`; meta `Meaning {N} of {M} · {pct}% of uses` en `#encounter-usage`.
+- **Sin ejemplo antiguo:** la tarjeta izquierda no pinta párrafo de ejemplo (cadena vacía; sin placeholder).
+- **Now You en comparación:** título `#now-you-title` **Now write your own sentence** (el Now You existente; en ficha normal sigue `Now you: complete the sentence`). Se conservan audio, imagen, partners, More, report y Now You.
+- **Aceptación:** dos tarjetas con texto + color (no solo color); 390 apiladas / 1366 en dos columnas sin overflow; axe/contraste; sin cambios en ficha normal ni mínima.
+
 **Copy de H-310 · varios significados del mismo verbo (FirstEncounter/actividad, docs-v0.8.70):**
 - **Ficha:** `#encounter-meaning` *"{form} · meaning {N} of {M}"* (M = acepciones del verbo en PHaVE); la definición corta actual sigue en `#encounter-definition`.
 - **Acepción nueva de un verbo conocido:** `#encounter-new-meaning` con título `#encounter-new-meaning-title` **New meaning of a verb you know** y `#encounter-previous-meaning` *"You already know: {definición de la acepción anterior}"* (una línea). Solo si hay otra acepción reconocida del mismo verbo.

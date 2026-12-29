@@ -337,8 +337,19 @@ export interface FirstEncounterView {
 	/** H-310: número de acepción PHaVE (1–M) y total M del verbo; null en captura. */
 	sense: number | null;
 	senseCount: number | null;
-	/** H-310: otra acepción reconocida del mismo verbo, para «New meaning of a verb you know». */
-	previousSense: { sense: number; definition: string } | null;
+	/**
+	 * H-310/H-319: otra acepción reconocida del mismo verbo, para «New meaning of
+	 * a verb you know» y la comparación. `example` es el ejemplo de la ficha C-08
+	 * del sentido antiguo (cadena vacía si no hay / está reportada).
+	 */
+	previousSense: { sense: number; definition: string; example: string } | null;
+	/**
+	 * H-319: pauta del significado nuevo para la tarjeta «New today» (p. ej.
+	 * `go on to do`). Sale de un `pattern` explícito de la ficha C-08 si existiera
+	 * o, si no, de la notación `(+ to) … to do` de su definición; null si no hay.
+	 * Opcional en el tipo para no romper fixtures antiguas de la vista.
+	 */
+	pattern?: string | null;
 	ipa: string | null;
 	definition: string;
 	definitionList: string | null;
@@ -797,6 +808,30 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		return out;
 	}
 
+	/** H-319: texto visible de una ficha (espacios normalizados, sin inventar). */
+	function cleanCompareText(value: unknown): string {
+		return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+	}
+
+	/**
+	 * H-319: pauta del significado nuevo. Prioriza un `pattern` explícito de la
+	 * ficha C-08 (si el contenido lo añade) y, si no, reconoce la notación
+	 * `(+ to) … to do` de la definición PHaVE (`go on to do`). No deriva pautas
+	 * de otras preposiciones para no inventar gramática.
+	 */
+	function patternForEncounter(card: PlanningEncounterCard): string | null {
+		const explicit = cleanCompareText(
+			(card as PlanningEncounterCard & { pattern?: unknown }).pattern
+		);
+		if (explicit) return explicit;
+		const form = cleanCompareText(card.form);
+		const definition = cleanCompareText(card.definition);
+		if (!form) return null;
+		const match = /^\(\+\s*([^)]+)\)\s*(.*)$/.exec(definition);
+		if (match && /\bto\s+do\b/i.test(match[2] ?? '')) return `${form} to do`;
+		return null;
+	}
+
 	/** H-207: vista de ficha para la UI (sin claves; `acceptedLemmas` va para comparar en cliente). */
 	async function buildFirstEncounterView(
 		learnerId: string,
@@ -825,7 +860,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				? catalog.filter((candidate) => candidate.rank === card.rank)
 				: [];
 		const senseCount = senseNumber === null ? null : verbSenses.length > 0 ? verbSenses.length : null;
-		let previousSense: { sense: number; definition: string } | null = null;
+		let previousSense: { sense: number; definition: string; example: string } | null = null;
 		if (sense && senseNumber !== null) {
 			const items = await learner.listLearnerItems(learnerId);
 			const known = items.flatMap((item) => {
@@ -834,11 +869,35 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				}
 				const other = catalog.find((candidate) => candidate.senseId === item.senseId);
 				if (!other || other.lexicalItemId !== sense.lexicalItemId) return [];
-				return [{ sense: other.sense, definition: (other.definition ?? '').replace(/\s+/g, ' ').trim() }];
+				return [
+					{
+						senseId: other.senseId,
+						sense: other.sense,
+						definition: cleanCompareText(other.definition)
+					}
+				];
 			});
 			const lower = known.filter((entry) => entry.sense < senseNumber).sort((a, b) => b.sense - a.sense);
 			const higher = known.filter((entry) => entry.sense > senseNumber).sort((a, b) => a.sense - b.sense);
-			previousSense = lower[0] ?? higher[0] ?? null;
+			const candidate = lower[0] ?? higher[0] ?? null;
+			if (candidate) {
+				// H-319: ejemplo del significado antiguo desde su ficha C-08; si no
+				// hay ficha/ejemplo (o está reportada), cadena vacía y la UI adapta.
+				let example = '';
+				try {
+					const previousCard = await phaveGateway.getEncounterCard(candidate.senseId);
+					if (previousCard && previousCard.status !== 'reported') {
+						example = cleanCompareText(previousCard.exampleContext);
+					}
+				} catch {
+					example = '';
+				}
+				previousSense = {
+					sense: candidate.sense,
+					definition: candidate.definition,
+					example
+				};
+			}
 		}
 		return {
 			learnerItemId,
@@ -857,6 +916,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			sense: senseNumber,
 			senseCount,
 			previousSense,
+			pattern: patternForEncounter(card),
 			ipa: card.ipa,
 			definition: card.definition,
 			definitionList: card.definitionList,
@@ -904,6 +964,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			sense: null,
 			senseCount: null,
 			previousSense: null,
+			pattern: null,
 			ipa: minimal ? null : capture.ipa,
 			definition: capture.definition,
 			definitionList: null,

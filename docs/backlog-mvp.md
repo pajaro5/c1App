@@ -1304,7 +1304,7 @@ Escenario: Móvil
   Entonces el menú y los paneles se apilan sin desplazamiento horizontal
 ```
 
-**H-319 · Ficha que compara significados** · S
+**H-319 · Ficha que compara significados** · S · **Hecha**
 Como estudiante, quiero ver de un vistazo en qué cambia el significado nuevo de un verbo que ya conozco.
 - Pantalla: `SenseCompare` · Dependencias: H-310
 ```gherkin
