@@ -152,12 +152,41 @@ describe('H-302 · glosa C-11 (lema → zipf/glosses; ≤15 palabras; PHaVE si W
 		expect(result.source).toBe('phave');
 		expect(result.gloss).toBe('a synthetic phave definition');
 		expect(wordCount(result.gloss!)).toBeLessThanOrEqual(CAPTURE_LIMITS.glossMaxWords);
-		// Una glosa de WordNet tiene prioridad sobre PHaVE.
-		const wordnet = computeGloss('reluctant', reference, [
+		// Encargo tanda 2: PHaVE va primero cuando la expresión está en la lista;
+		// WordNet sigue siendo el respaldo si no hay entrada PHaVE.
+		const phaveFirst = computeGloss('reluctant', reference, [
 			{ verb: 'reluctant', definition: 'should not be used' }
 		]);
+		expect(phaveFirst.source).toBe('phave');
+		expect(phaveFirst.gloss).toBe('should not be used');
+		expect(phaveFirst.meanings[0]).toMatchObject({ source: 'phave', gloss: 'should not be used' });
+		const wordnet = computeGloss('reluctant', reference, []);
 		expect(wordnet.source).toBe('wordnet');
+		expect(wordnet.gloss).toBeTruthy();
 		expect(wordnet.gloss).not.toBe('should not be used');
+	});
+
+	it('meanings 2–3 con PHaVE primero (going over → go over) sin duplicar definiciones', async () => {
+		const reference = await loadReference();
+		const result = computeGloss('going over', reference, [
+			{ verb: 'go over', definition: 'examine or review something', senseId: '01900000-0000-7000-8000-000000000291' },
+			{ verb: 'go over', definition: 'move towards and reach a place', senseId: '01900000-0000-7000-8000-000000000292' }
+		]);
+		expect(result.lemma).toBe('go over');
+		expect(result.meanings.length).toBeGreaterThanOrEqual(2);
+		expect(result.meanings.length).toBeLessThanOrEqual(3);
+		expect(result.meanings[0]).toMatchObject({
+			source: 'phave',
+			gloss: 'examine or review something',
+			senseId: '01900000-0000-7000-8000-000000000291'
+		});
+		expect(result.meanings[1]).toMatchObject({
+			source: 'phave',
+			gloss: 'move towards and reach a place'
+		});
+		expect(result.source).toBe('phave');
+		expect(result.gloss).toBe(result.meanings[0]!.gloss);
+		expect(new Set(result.meanings.map((meaning) => meaning.gloss)).size).toBe(result.meanings.length);
 	});
 });
 
@@ -201,7 +230,9 @@ describe('H-302 · límites y validación de capturas', () => {
 				chapterId: base.chapterId,
 				selection: 'reluctant',
 				sentence: 'She was reluctant to speak.',
-				channel: 'manual'
+				channel: 'manual',
+				gloss: null,
+				senseId: null
 			}
 		});
 		expect(validateCaptureCreate({ ...base, captureId: 'nope' }).ok).toBe(false);
@@ -210,6 +241,25 @@ describe('H-302 · límites y validación de capturas', () => {
 		expect(validateCaptureCreate({ ...base, selection: '' }).ok).toBe(false);
 		expect(validateCaptureCreate({ ...base, sentence: 'x '.repeat(41) }).ok).toBe(false);
 		expect(validateCaptureCreate({ ...base, sentence: null }).ok).toBe(true);
+		// Encargo tanda 2: el Reader guarda glosa/elegida y senseId PHaVE en capture.created.
+		const senseId = '01900000-0000-7000-8000-000000000302';
+		expect(
+			validateCaptureCreate({ ...base, gloss: '  unwilling to do something  ', senseId })
+		).toEqual({
+			ok: true,
+			value: {
+				captureId: base.captureId,
+				chapterId: base.chapterId,
+				selection: 'reluctant',
+				sentence: 'She was reluctant to speak.',
+				channel: 'manual',
+				gloss: 'unwilling to do something',
+				senseId
+			}
+		});
+		expect(validateCaptureCreate({ ...base, gloss: '   ' }) ).toMatchObject({ ok: true, value: { gloss: null } });
+		expect(validateCaptureCreate({ ...base, gloss: 'x'.repeat(CAPTURE_LIMITS.glossMaxChars + 1) }).ok).toBe(false);
+		expect(validateCaptureCreate({ ...base, senseId: 'nope' }).ok).toBe(false);
 	});
 
 	it('validateCaptureFields: solo campos editables válidos; selection no puede ser null', () => {

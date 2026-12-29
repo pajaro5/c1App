@@ -66,7 +66,7 @@ describe('H-504 · prompt upgrade-v1 validado y catálogo de mejora', () => {
 	it('content:validate real = 89; upgrade-v1 carga con placeholders/datos/reglas; catálogo sin cambiar C-07', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(89);
+		expect(result.filesChecked).toHaveLength(92);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('prompts/upgrade-v1.md'))
 		).toBe(true);

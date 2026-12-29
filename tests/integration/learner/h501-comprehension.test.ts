@@ -6,7 +6,7 @@
  * Cubre: load sin claves/evidencia, generación fake (6; reorder en pasaje
  * largo), respuestas y Attempts (RUE5/RUE8/RUE7/W1), idempotencia, RN-88
  * (`H501_DISCARD_ONCE` / `H501_ALWAYS_DISCARD`), `H501_FAIL` y
- * `failure_code`, sin `llm_transfer` (needs_connection/not_authorized),
+ * `failure_code`, sin `llm_transfer` (needs_consent/not_authorized),
  * capítulo no terminado y acceso de otro aprendiz.
  */
 import { randomUUID } from 'node:crypto';
@@ -395,14 +395,14 @@ describe('H-501 · RN-88, fallo y acceso (servicio)', () => {
 		expect(await attemptsFor(fx.learnerId)).toEqual([]);
 	});
 
-	it('sin llm_transfer: needs_connection y generate not_authorized, 0 sets; capítulo no terminado y acceso ajeno', async () => {
+	it('sin llm_transfer: needs_consent y generate not_authorized, 0 sets; capítulo no terminado y acceso ajeno', async () => {
 		const noConsent = await createFixture({ consent: false });
 		const view = await getComprehensionPage(
 			noConsent.learnerId,
 			noConsent.bookId,
 			noConsent.chapterId
 		);
-		expect(view).toMatchObject({ kind: 'ok', data: { state: 'needs_connection' } });
+		expect(view).toMatchObject({ kind: 'ok', data: { state: 'needs_consent' } });
 		await expect(
 			generateComprehension(noConsent.learnerId, noConsent.bookId, noConsent.chapterId)
 		).rejects.toMatchObject({ code: 'not_authorized', status: 403 });

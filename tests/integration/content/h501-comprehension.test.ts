@@ -35,7 +35,7 @@ describe('H-501 · prompts existentes validados (content:validate 89)', () => {
 	it('content:validate real = 89; ambos prompts entran en filesChecked; subskills por defecto 18', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(89);
+		expect(result.filesChecked).toHaveLength(92);
 		for (const fragment of [
 			'prompts/comprehension-v1.md',
 			'prompts/comprehension-check-v1.md'

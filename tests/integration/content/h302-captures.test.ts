@@ -789,7 +789,13 @@ describe('H-302 · Reader: capítulo privado + chunks PHaVE/C-07 (sin LLM) y glo
 		const phrase = await captureSvc.gloss('turned down');
 		expect(phrase.lemma).toBe('turn down');
 		expect(phrase.gloss).toBeTruthy();
-		expect(phrase.source).toBe('wordnet');
+		expect(phrase.source).toBe('phave');
+		expect(phrase.meanings.length).toBeGreaterThanOrEqual(2);
+		expect(phrase.meanings.length).toBeLessThanOrEqual(3);
+		expect(phrase.meanings[0]?.source).toBe('phave');
+		expect(phrase.gloss).toBe(phrase.meanings[0]?.gloss);
+		// STH/SB solo se expanden al mostrar; el dato guardado no cambia.
+		for (const meaning of phrase.meanings) expect(meaning.gloss).not.toMatch(/\b(?:STH|SB)\b/);
 		for (const result of [glanced, reluctant, phrase]) {
 			expect(wordCount(result.gloss!)).toBeLessThanOrEqual(CAPTURE_LIMITS.glossMaxWords);
 		}
@@ -797,8 +803,21 @@ describe('H-302 · Reader: capítulo privado + chunks PHaVE/C-07 (sin LLM) y glo
 			lemma: 'qah302zzz',
 			zipf: null,
 			gloss: null,
-			source: 'none'
+			source: 'none',
+			meanings: []
 		});
+		// Encargo tanda 2 · "going over" (the conversation) → "go over": PHaVE
+		// primero y 2–3 significados para que el estudiante elija el del contexto.
+		const goingOver = await captureSvc.gloss('going over');
+		expect(goingOver.lemma).toBe('go over');
+		expect(goingOver.source).toBe('phave');
+		expect(goingOver.meanings.length).toBeGreaterThanOrEqual(2);
+		expect(goingOver.meanings.length).toBeLessThanOrEqual(3);
+		expect(goingOver.meanings[0]).toMatchObject({ source: 'phave' });
+		expect(goingOver.meanings[0]?.senseId).toBeTruthy();
+		expect(goingOver.gloss).toBe(goingOver.meanings[0]!.gloss);
+		expect(new Set(goingOver.meanings.map((meaning) => meaning.gloss)).size).toBe(goingOver.meanings.length);
+
 		// La glosa no toca BD ni requiere dueño/capítulo; no devuelve sentence.
 		expect(JSON.stringify(await captureSvc.gloss('reluctant'))).not.toContain('sentence');
 
