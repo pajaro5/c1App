@@ -47,7 +47,7 @@ import { settleUi } from './helpers/signin';
  * B. RN-88: `H501_DISCARD_ONCE` (se descarta una inferencia por el segundo
  *    respondedor y se regenera una vez; quedan 6) y `H501_ALWAYS_DISCARD`
  *    (la marcada no aparece; quedan 4 válidas).
- * C. Sin `llm_transfer`: `needs_connection` + banco, 0 sets/0 Attempts.
+ * C. Sin `llm_transfer`: `needs_consent` + enlace a /consent/llm?returnTo + banco, 0 sets/0 Attempts.
  *    ReadingNow (que exige bloque 1) no se cubre: H-501 no depende de placement.
  * D. `H501_FAIL`: `failed` + banco + `failure_code='comprehension_generation_failed'`.
  * E. Acceso: otro aprendiz no ve el capítulo/preguntas ni el pasaje.
@@ -464,17 +464,21 @@ test.describe('H-501 · preguntas del capítulo', () => {
     await expect(page.locator('#comprehension-tab-inference')).toHaveCount(0);
   });
 
-  test('C: sin llm_transfer — needs_connection + banco, 0 sets y 0 Attempts', async ({ page }) => {
+  test('C: sin llm_transfer — needs_consent + enlace a AI feedback + banco, 0 sets y 0 Attempts', async ({ page }) => {
     const email = await directLearner(page, 'h501-c', { llm: false });
     const fixture = await seedH501Chapter(email, { passage: makeH501Passage() });
     await openFromReader(page, fixture);
-    await waitState(page, 'needs_connection');
-    await expect(page.locator('#comprehension-connection')).toBeVisible();
+    await waitState(page, 'needs_consent');
+    await expect(page.locator('#comprehension-consent')).toBeVisible();
+    await expect(page.locator('#comprehension-connection')).toHaveCount(0);
+    const consentLink = page.locator('#comprehension-consent-link');
+    await expect(consentLink).toBeVisible();
+    await expect(consentLink).toHaveAttribute('href', /\/consent\/llm\?returnTo=/);
     await expect(page.locator('#comprehension-bank-link')).toBeVisible();
     await expect(page.locator('#comprehension-preparing')).toHaveCount(0);
     expect(await fetchH501Sets(email), 'sin consentimiento no se genera set').toHaveLength(0);
     expect(await fetchH501Attempts(email), 'sin Attempts H-501').toHaveLength(0);
-    await expectNoAxeViolations(page, 'H-501 conexión @1280');
+    await expectNoAxeViolations(page, 'H-501 consentimiento @1280');
   });
 
   test('D: H501_FAIL — failed + banco y failure_code comprehension_generation_failed', async ({

@@ -238,6 +238,33 @@ async function openManual(page: Page): Promise<void> {
   await expect(page.locator('#reader-manual-word')).toBeFocused();
 }
 
+/**
+ * Encargo tanda 2: si la glosa trae 2–3 significados, los radios no vienen
+ * preseleccionados y Save está deshabilitado hasta elegir. Elige el primero y
+ * devuelve la glosa/senseId elegidos (para comprobar que se guardan en la captura).
+ */
+async function chooseFirstMeaning(page: Page): Promise<{ gloss: string; senseId: string | null }> {
+  // Espera a que la glosa esté lista: durante "loading" Save aún no refleja
+  // `needsMeaningChoice` y un clic podría quedar esperando a que se habilite.
+  await expect(page.locator('#reader-gloss')).toBeVisible({ timeout: 15_000 });
+  const radios = page.locator('input[name="reader-gloss-meaning"]');
+  const count = await radios.count();
+  const save = page.locator('#reader-save');
+  if (count === 0) {
+    await expect(save).toBeEnabled();
+    return { gloss: '', senseId: null };
+  }
+  if (count > 1) {
+    for (let i = 0; i < count; i += 1) await expect(radios.nth(i)).not.toBeChecked();
+    await expect(save).toBeDisabled();
+    await radios.first().check();
+  }
+  await expect(save).toBeEnabled();
+  const gloss = ((await radios.first().locator('..').locator('.reader__meaning-text').innerText()) ?? '').trim();
+  const senseId = (await radios.first().getAttribute('data-sense-id'))?.trim() || null;
+  return { gloss, senseId };
+}
+
 async function waitSyncedCapture(page: Page, selection: string): Promise<void> {
   const item = page
     .locator('li.reader-capture[data-status="synced"]')
@@ -415,6 +442,21 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
         'Zipf: wordfreq 3.1.1 · CC BY-SA 4.0',
       );
       await expect(page.locator('#reader-save')).toHaveText('Save word');
+      // Encargo tanda 2 · hasta 3 significados; si hay varios, los radios no
+      // vienen preseleccionados y Save está deshabilitado hasta elegir
+      // (hallazgo 29). “hesitated” puede tener un único significado: entonces no
+      // hay radios y Save ya está habilitado. El caso multi-significado se
+      // comprueba en chooseFirstMeaning (glanced/chunk) y en integración.
+      const hesRadios = page.locator('input[name="reader-gloss-meaning"]');
+      const hesCount = await hesRadios.count();
+      expect(hesCount, 'significados de hesitated').toBeLessThanOrEqual(3);
+      if (hesCount > 1) {
+        await expect(page.locator('#reader-gloss-meanings')).toBeVisible();
+        for (let i = 0; i < hesCount; i += 1) await expect(hesRadios.nth(i)).not.toBeChecked();
+        await expect(page.locator('#reader-save')).toBeDisabled();
+      } else {
+        await expect(page.locator('#reader-save')).toBeEnabled();
+      }
       // Escape cierra y devuelve el foco a la palabra pulsada.
       await page.keyboard.press('Escape');
       await expect(panel).toHaveCount(0);
@@ -428,6 +470,7 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
       await expect(page.locator('#reader-lemma')).toHaveText('Lemma: glance');
       // Dato C-11 de `glance` (lema): zipf 3.91 (no el de la forma flexionada).
       await expect(page.locator('#reader-zipf')).toContainText('3.91');
+      const chosenGlanced = await chooseFirstMeaning(page);
       await page.locator('#reader-save').click();
       await expect(page.locator('#reader-capture-status')).toHaveText('Saved.');
       await expect(page.locator('#reader-capture-status')).toBeFocused();
@@ -455,7 +498,8 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
         proposedChunk: null,
         chunkAccepted: null,
       });
-      expect(glanced.gloss, 'glosa completada al sincronizar').toBeTruthy();
+      expect(glanced.gloss, 'glosa elegida y guardada en capture.created').toBe(chosenGlanced.gloss);
+      if (chosenGlanced.senseId) expect(glanced.senseId, 'senseId PHaVE elegido').toBe(chosenGlanced.senseId);
       expect(glanced.zipf, 'zipf de glance (lema)').toBeCloseTo(3.91, 1);
       expect(glanced.serverSeq, 'server_seq asignado').toBeGreaterThan(0);
       expect(glanced.sentence, 'frase privada guardada').toContain(`qah302p${stamp}`);
@@ -474,6 +518,7 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
       await expect(page.locator('#reader-selected-kind')).toHaveText('chunk');
       await expect(page.locator('#reader-selected-text')).toHaveText(chunkText);
       await expect(page.locator('#reader-save')).toHaveText('Save chunk');
+      await chooseFirstMeaning(page);
       await page.locator('#reader-save').click();
       await expect(page.locator('#reader-capture-status')).toHaveText('Saved.');
       await waitSyncedCapture(page, chunkText);

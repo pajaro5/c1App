@@ -467,9 +467,13 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
     expect(outcome.result?.vocabulary?.unreliable).toBe(true);
     expect(outcome.result?.vocabulary?.range).toEqual(expected.range);
 
-    const accountCta = page.getByRole('link', { name: 'Go to your account', exact: true });
+    // Encargo tanda 2 · hallazgo 33: el CTA principal tras vocabulario/PHaVE es
+    // "Continue Block 1" hacia la etapa 1 (Use of English y Reading); ya no
+    // "Go to your account" (Account sigue en el topbar).
+    const continueCta = page.getByRole('link', { name: 'Continue Block 1', exact: true });
     const backCta = page.getByRole('link', { name: 'Back to your starting point', exact: true });
-    await expect(accountCta).toHaveAttribute('href', '/account');
+    await expect(continueCta).toHaveAttribute('href', '/app/placement/stage1');
+    await expect(page.getByRole('link', { name: 'Go to your account', exact: true })).toHaveCount(0);
     await expect(backCta).toHaveAttribute('href', '/app');
 
     // H-104/H-107 tras H-106: hub con el bloque 1 en curso y CTA para seguir

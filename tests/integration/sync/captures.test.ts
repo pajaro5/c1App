@@ -429,24 +429,46 @@ describe('H-302 Â· sync de capturas', () => {
 		});
 		const badChannel = captureCreated(learnerA, chapterA, randomUUID());
 		(badChannel.payload as { capture: Record<string, unknown> }).capture.channel = 'photo';
-		const clientOwned = captureCreated(learnerA, chapterA, randomUUID());
-		(clientOwned.payload as { capture: Record<string, unknown> }).capture.gloss = 'client gloss';
 		const results = await push(svc, learnerA, [
 			badSelection,
 			longSelection,
 			longSentence,
-			badChannel,
-			clientOwned
+			badChannel
 		]);
 		expect(results.map((r) => r.reason)).toEqual([
 			'invalid_payload',
 			'invalid_payload',
 			'invalid_payload',
-			'invalid_payload',
 			'invalid_payload'
 		]);
-		// Nada de eso se aplicÃ³.
+		// Nada de eso se aplicó.
 		expect((await svc.pull(learnerA, 0)).captures).toHaveLength(1);
+
+		// Encargo tanda 2: el Reader puede crear la captura con la glosa elegida y
+		// el sense_id PHaVE (campos opcionales; ya no son "client-owned" prohibidos).
+		const clientOwned = captureCreated(learnerA, chapterA, randomUUID());
+		const clientCapture = (clientOwned.payload as { capture: Record<string, unknown> }).capture;
+		clientCapture.gloss = 'client gloss';
+		clientCapture.sense_id = '01900000-0000-7000-8000-000000000302';
+		const acceptedClientOwned = await push(svc, learnerA, [clientOwned]);
+		expect(acceptedClientOwned[0]).toMatchObject({ status: 'accepted' });
+		expect(captures.created.at(-1)).toMatchObject({
+			gloss: 'client gloss',
+			senseId: '01900000-0000-7000-8000-000000000302'
+		});
+		expect((await svc.pull(learnerA, 0)).captures).toHaveLength(2);
+		const badSense = captureCreated(learnerA, chapterA, randomUUID());
+		(badSense.payload as { capture: Record<string, unknown> }).capture.sense_id = 'nope';
+		expect((await push(svc, learnerA, [badSense]))[0]).toMatchObject({
+			status: 'rejected',
+			reason: 'invalid_payload'
+		});
+		const longGloss = captureCreated(learnerA, chapterA, randomUUID());
+		(longGloss.payload as { capture: Record<string, unknown> }).capture.gloss = 'g'.repeat(501);
+		expect((await push(svc, learnerA, [longGloss]))[0]).toMatchObject({
+			status: 'rejected',
+			reason: 'invalid_payload'
+		});
 
 		// capture.updated: captura inexistente / de otro learner â†’ capture_not_found.
 		expect(

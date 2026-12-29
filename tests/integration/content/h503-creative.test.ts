@@ -107,7 +107,7 @@ describe('H-503 · prompts nuevos validados (content:validate 89)', () => {
 	it('content:validate real = 89; ambos prompts cargan con placeholders/datos/versión; sin archivos de datos nuevos', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(89);
+		expect(result.filesChecked).toHaveLength(92);
 		for (const fragment of ['prompts/creative-task-v1.md', 'prompts/chunk-use-v1.md']) {
 			expect(
 				result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith(fragment)),

@@ -231,6 +231,13 @@ test('A: consentimiento → 3 clips (long turn 60 s auto-stop, Re-record 1×, ti
     await expect(page.locator('#placement-speaking-pictures')).toHaveCount(0);
     await expect(page.locator('#placement-speaking-clip-progress')).toContainText('Clip 2 of 3');
     await expect(timer(page)).toHaveText('Time left: 1:00');
+    // Encargo tanda 2 · hallazgo 32: al pasar de clip no se hereda el estado del
+    // anterior: sin audio ni Continue habilitado hasta grabar; las preguntas van
+    // keyed y el reloj es el del clip nuevo (1:00, ya comprobado).
+    await expect(page.locator('#placement-speaking-continue')).toBeVisible();
+    await expect(page.locator('#placement-speaking-continue')).toBeDisabled();
+    await expect(playback(page)).toHaveCount(0);
+    await expect(page.locator('#placement-speaking-rerecord')).toHaveCount(0);
 
     // ---------- Part 4 q1: Stop manual → Re-record 1× (nuevo attemptId, descartado no sube) ----------
     await recordClip(page, { ms: 800 });
@@ -242,6 +249,10 @@ test('A: consentimiento → 3 clips (long turn 60 s auto-stop, Re-record 1×, ti
     await continueClip(page, 'part4_2');
     await expect(page.locator('#placement-speaking-clip-progress')).toContainText('Clip 3 of 3');
     await expect(timer(page)).toHaveText('Time left: 1:00');
+    // La segunda pregunta de Part 4 tampoco conserva audio/Continue/reloj del clip anterior.
+    await expect(page.locator('#placement-speaking-continue')).toBeVisible();
+    await expect(page.locator('#placement-speaking-continue')).toBeDisabled();
+    await expect(playback(page)).toHaveCount(0);
 
     // ---------- Part 4 q2 → review (3 audios, sin Block 3 saved todavía) ----------
     await recordClip(page, { ms: 800 });
