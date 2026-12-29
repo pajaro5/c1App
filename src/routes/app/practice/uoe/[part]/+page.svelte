@@ -188,7 +188,11 @@
 
         <ol class="uoe__feedback-list">
           {#each feedback.items as item (item.itemId)}
-            <li class="uoe__feedback-item" data-item-id={item.itemId}>
+            <li
+              class="uoe__feedback-item"
+              data-item-id={item.itemId}
+              data-subskill={item.subskill}
+            >
               <div class="uoe__feedback-head">
                 <h3>Question {item.gap ?? ''}</h3>
                 <span
@@ -213,7 +217,7 @@
                 <span class="uoe__answer">{item.accepted.join(' · ')}</span>
               </p>
               <p class="uoe__explanation">{item.explanation}</p>
-              <p class="uoe__subskill">Subskill: {item.subskill}</p>
+              <p class="uoe__subskill">Subskill: {item.subskillName ?? item.subskill}</p>
             </li>
           {/each}
         </ol>

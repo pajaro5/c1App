@@ -55,11 +55,14 @@ export interface Placement2ErrorCarrier {
 export class Placement2Error extends Error {
 	readonly status: number;
 	readonly code: string;
-	constructor(status: number, code: string) {
+	/** H-401/H-405 · ids de las preguntas sin responder (solo `missing_answers`). */
+	readonly missingItemIds?: string[];
+	constructor(status: number, code: string, missingItemIds?: string[]) {
 		super(code);
 		this.name = 'Placement2Error';
 		this.status = status;
 		this.code = code;
+		this.missingItemIds = missingItemIds;
 	}
 }
 
@@ -994,10 +997,18 @@ export async function submitListeningExtract(
 		const listening = result.listening!;
 		if (listening.submittedAt) throw new Placement2Error(409, 'invalid_state');
 		if (listening.submittedExtracts.includes(extract.id)) return { result, value: { review: false } };
-		const missing = extract.items.some(
-			(item) => typeof listening.answers[item.id] !== 'string' || listening.answers[item.id] === ''
-		);
-		if (missing) throw new Placement2Error(400, 'missing_answers');
+		// H-401/H-405 · al faltar respuestas se devuelven sus ids (en orden de
+		// pregunta) para que la UI diga cuáles faltan y las marque; no se inventa
+		// ninguna respuesta ni se cambia el contrato `missing_answers`.
+		const missingItemIds = extract.items
+			.filter(
+				(item) =>
+					typeof listening.answers[item.id] !== 'string' || listening.answers[item.id] === ''
+			)
+			.map((item) => item.id);
+		if (missingItemIds.length > 0) {
+			throw new Placement2Error(400, 'missing_answers', missingItemIds);
+		}
 		const submittedExtracts = [...listening.submittedExtracts, extract.id];
 		const allSubmitted = content.extracts.every((candidate) =>
 			submittedExtracts.includes(candidate.id)

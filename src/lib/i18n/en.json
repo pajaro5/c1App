@@ -1016,6 +1016,9 @@
       "savingAnswer": "Saving…",
       "answerError": "We couldn't save your answer. Try again.",
       "submitError": "We couldn't submit this extract. Try again.",
+  "answerNeeded": "Answer needed",
+  "missingAnswersOne": "Answer question {number} before submitting.",
+  "missingAnswersMany": "Answer questions {numbers} before submitting.",
       "errors": {
         "save": "We couldn't save your answers. Try again.",
         "audio": "Audio needs a connection.",
@@ -1425,9 +1428,10 @@
     "mapEmpty": "Not enough evidence yet",
     "mapNoEvidence": "No evidence yet. Your map will fill in as you practise.",
     "mapBasedOn": "Based on your last 20 attempts",
-    "mapLegend": "Levels: ○ Emerging, ◐ Developing, ● Secure. Trend in the last 14 days: ▲ up, ■ stable, ▼ down. Not enough evidence shows no level.",
+    "mapLegend": "Levels: ○ Emerging, ■ Developing, ● Secure. Trend in the last 14 days: ▲ up, ■ stable, ▼ down. Not enough evidence shows no level. Subskills without evidence are grouped under Not practised yet.",
     "mapPartColumn": "Part",
     "mapSubskillsColumn": "Subskills",
+    "mapEmptyGroup": "Not practised yet ({count})",
     "mapPart": "Part {part} · {task}",
     "mapAllParts": "All parts · {task}",
     "mapLevels": {

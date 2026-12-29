@@ -45,6 +45,9 @@ function failFrom(caught: unknown) {
 		if (caught.code === 'stage2_incomplete') throw redirect(303, STAGE2);
 		return fail(caught.status, {
 			error: caught.code,
+			...(caught.code === 'missing_answers' && caught.missingItemIds
+				? { missingItemIds: caught.missingItemIds }
+				: {}),
 			...(caught.code === 'no_plays_left' ? { playsUsed: 2, playsLeft: 0 } : {})
 		});
 	}

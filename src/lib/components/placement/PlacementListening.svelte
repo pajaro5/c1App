@@ -29,7 +29,11 @@
   // `?/submit`; sin transcripción ni velocidad. Review: misma ruta con
   // `data-state="review"`, transcripción visible, `Play again` sin límite,
   // velocidad 0.75/1/1.25, respuestas read-only y `Block 2 saved.`.
-  let { view, errorCode = null }: { view: ListeningView; errorCode?: string | null } = $props();
+  let {
+    view,
+    errorCode = null,
+    formMissingItemIds = []
+  }: { view: ListeningView; errorCode?: string | null; formMissingItemIds?: string[] } = $props();
 
   const c = copy.placement.listening;
   const isReview = $derived(view.state === 'review');
@@ -42,6 +46,9 @@
 
   let playsLeft = $state<number>(untrack(() => extract?.playsLeft ?? 2));
   let answers = $state<Record<string, string>>(untrack(() => ({ ...(extract?.answers ?? {}) })));
+  // H-401/H-405 · preguntas que el servidor señaló como sin responder en el
+  // último `?/submit`; se limpian al responder esa pregunta o cambiar de extracto.
+  let missingItemIds = $state<string[]>(untrack(() => [...formMissingItemIds]));
   let blockAudioUrl = $state<string | null>(untrack(() => (view.state === 'block' ? (extract?.audioUrl ?? null) : null)));
   let lastKey = '';
   let audioEl = $state<HTMLAudioElement | null>(null);
@@ -66,7 +73,9 @@
   $effect(() => {
     const key = extractKey;
     if (key !== lastKey) {
+      const hadKey = lastKey !== '';
       lastKey = key;
+      if (hadKey) missingItemIds = [];
       playsLeft = extract?.playsLeft ?? 2;
       answers = { ...(extract?.answers ?? {}) };
       blockAudioUrl = view.state === 'block' ? (extract?.audioUrl ?? null) : null;
@@ -141,12 +150,58 @@
     if (lastSaved) return c.savedAnswer;
     return '';
   });
-  const errorText = $derived.by(() => answerError ?? submitError ?? errorCodeText(errorCode));
+  const missingSet = $derived(new Set(missingItemIds));
+  const missingNumbers = $derived.by(() => questionNumbers(missingItemIds));
+  const missingMessage = $derived.by(() => missingMessageForNumbers(missingNumbers));
+  const errorText = $derived.by(
+    () => answerError ?? submitError ?? missingMessage ?? errorCodeText(errorCode)
+  );
   const canSubmit = $derived(savingCount === 0 && !submitting);
 
   function errorCodeText(code: string | null): string | null {
     if (!code) return null;
     return c.errors.generic;
+  }
+
+  function questionNumbers(ids: string[]): number[] {
+    if (!extract) return [];
+    const byId = new Map(extract.items.map((item, index) => [item.id, index + 1]));
+    return ids
+      .map((id) => byId.get(id))
+      .filter((number): number is number => typeof number === 'number');
+  }
+
+  function formatQuestionNumbers(numbers: number[]): string {
+    if (numbers.length <= 1) return numbers[0]?.toString() ?? '';
+    if (numbers.length === 2) return `${numbers[0]} and ${numbers[1]}`;
+    return `${numbers.slice(0, -1).join(', ')} and ${numbers[numbers.length - 1]}`;
+  }
+
+  function missingMessageForNumbers(numbers: number[]): string | null {
+    if (numbers.length === 0) return null;
+    if (numbers.length === 1) {
+      return formatMessage(c.missingAnswersOne, { number: numbers[0] });
+    }
+    return formatMessage(c.missingAnswersMany, { numbers: formatQuestionNumbers(numbers) });
+  }
+
+  function focusFirstMissing(ids: string[]): void {
+    const first = extract?.items.find((item) => ids.includes(item.id));
+    if (!first) {
+      focusById('listening-error');
+      return;
+    }
+    void tick().then(() => {
+      document.getElementById(`listen-${first.id}-0`)?.focus();
+    });
+  }
+
+  /** Al responder una pregunta marcada se limpia su aviso (y el mensaje si ya no falta ninguna). */
+  function clearMissing(itemId: string): void {
+    if (!missingItemIds.includes(itemId)) return;
+    const next = missingItemIds.filter((id) => id !== itemId);
+    missingItemIds = next;
+    if (submitError) submitError = missingMessageForNumbers(questionNumbers(next));
   }
 
   function focusById(id: string) {
@@ -241,6 +296,7 @@
     answers = { ...answers, [itemId]: value };
     answerError = null;
     lastSaved = false;
+    clearMissing(itemId);
   }
 
   // `?/answer`: autoguarda al marcar una opción; JSON `{saved:true,answer}`.
@@ -275,14 +331,31 @@
     }
     submitError = null;
     answerError = null;
+    missingItemIds = [];
     submitting = true;
     formData.set('extractId', extract.id);
     return async ({ result, update }) => {
       try {
         if (result.type === 'failure') {
-          submitError = c.submitError;
-          await update({ reset: false });
-          focusById('listening-error');
+          const data = (result.data ?? {}) as {
+            error?: unknown;
+            missingItemIds?: unknown;
+          };
+          const ids = Array.isArray(data.missingItemIds)
+            ? data.missingItemIds.filter((id): id is string => typeof id === 'string')
+            : [];
+          if (data.error === 'missing_answers' && ids.length > 0) {
+            // Se señalan las preguntas que faltan y se enfoca la primera; no se
+            // pierde lo ya marcado y el resto de errores sigue igual.
+            missingItemIds = ids;
+            submitError = missingMessageForNumbers(questionNumbers(ids));
+            await tick();
+            focusFirstMissing(ids);
+          } else {
+            submitError = c.submitError;
+            await update({ reset: false });
+            focusById('listening-error');
+          }
         } else if (result.type === 'error') {
           // Fallo de red: no se pierde lo marcado; se puede reintentar.
           submitError = c.submitError;
@@ -290,6 +363,7 @@
         } else {
           // El 303 vuelve a la MISMA ruta (extracto 2 / review): `update()`
           // solo no recarga el load; `invalidateAll()` trae el estado nuevo.
+          missingItemIds = [];
           await update();
           await invalidateAll();
         }
@@ -828,8 +902,20 @@
 
           <div class="listening__questions">
             {#each extract.items as q (q.id)}
-              <fieldset class="listening__question" data-item-id={q.id}>
+              <fieldset
+                class={`listening__question${missingSet.has(q.id) ? ' listening__question--missing' : ''}`}
+                data-item-id={q.id}
+                data-missing={missingSet.has(q.id) ? 'true' : undefined}
+                role="radiogroup"
+                aria-invalid={missingSet.has(q.id) ? 'true' : undefined}
+                aria-describedby={missingSet.has(q.id) ? `listening-missing-${q.id}` : undefined}
+              >
                 <legend class="listening__prompt">{q.prompt}</legend>
+                {#if missingSet.has(q.id)}
+                  <p class="listening__missing" id={`listening-missing-${q.id}`}>
+                    {c.answerNeeded}
+                  </p>
+                {/if}
                 <form
                   class="listening__question-form"
                   method="POST"
@@ -849,6 +935,9 @@
                           name="option"
                           value={String(optionIndex)}
                           checked={answers[q.id] === String(optionIndex)}
+                          aria-describedby={missingSet.has(q.id)
+                            ? `listening-missing-${q.id}`
+                            : undefined}
                           onchange={(event) => {
                             const form = event.currentTarget.form;
                             setAnswer(q.id, String(optionIndex));
@@ -1043,6 +1132,20 @@
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-bg);
+  }
+
+  .listening__question--missing {
+    border-color: var(--color-danger);
+    border-width: var(--border-width-strong);
+  }
+
+  .listening__missing {
+    margin: 0 0 var(--space-2);
+    color: var(--color-danger);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
   }
 
   .listening__prompt {

@@ -169,6 +169,42 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
+{#snippet mapCell(cell: Cell)}
+  <li>
+    <button
+      type="button"
+      class={`map-cell${selectedCode === cell.code ? ' map-cell--selected' : ''}`}
+      data-subskill={cell.code}
+      data-level={cell.level}
+      data-trend={cell.trend}
+      data-evidence-count={cell.evidenceCount}
+      data-p={cell.p}
+      aria-expanded={selectedCode === cell.code ? 'true' : 'false'}
+      aria-controls={selectedCode === cell.code ? 'knowledge-map-evidence' : undefined}
+      aria-label={cellAria(cell)}
+      onclick={() => void toggleCell(cell)}
+    >
+      <span class="map-cell__name">{cell.name}</span>
+      <span class="map-cell__meta">
+        {#if showTrend(cell)}
+          <span class={`map-cell__trend map-cell__trend--${cell.trend}`} aria-hidden="true">
+            {trendPattern(cell.trend)}
+          </span>
+        {/if}
+        <span class={`map-cell__level map-cell__level--${cell.level}`}>
+          {#if levelPattern(cell.level)}
+            <span class="map-cell__pattern" aria-hidden="true">
+              {levelPattern(cell.level)}
+            </span>
+          {/if}
+          {levelLabel(cell.level)}
+        </span>
+        <span class="map-cell__count">({cell.evidenceCount})</span>
+      </span>
+    </button>
+  </li>
+{/snippet}
+
 <section
   class="knowledge-map"
   id="knowledge-map"
@@ -213,47 +249,27 @@
                 <tr data-part={row.part ?? 'criteria'}>
                   <th scope="row" class="knowledge-map__row-head">{rowLabel(row)}</th>
                   <td class="knowledge-map__row-cells">
-                    <ul class="knowledge-map__cells">
-                      {#each row.cells as cell (cell.code)}
-                        <li>
-                          <button
-                            type="button"
-                            class={`map-cell${
-                              selectedCode === cell.code ? ' map-cell--selected' : ''
-                            }`}
-                            data-subskill={cell.code}
-                            data-level={cell.level}
-                            data-trend={cell.trend}
-                            data-evidence-count={cell.evidenceCount}
-                            data-p={cell.p}
-                            aria-expanded={selectedCode === cell.code ? 'true' : 'false'}
-                            aria-controls={selectedCode === cell.code
-                              ? 'knowledge-map-evidence'
-                              : undefined}
-                            aria-label={cellAria(cell)}
-                            onclick={() => void toggleCell(cell)}
-                          >
-                            {#if showTrend(cell)}
-                              <span
-                                class={`map-cell__trend map-cell__trend--${cell.trend}`}
-                                aria-hidden="true"
-                              >
-                                {trendPattern(cell.trend)}
-                              </span>
-                            {/if}
-                            <span class={`map-cell__level map-cell__level--${cell.level}`}>
-                              {#if levelPattern(cell.level)}
-                                <span class="map-cell__pattern" aria-hidden="true">
-                                  {levelPattern(cell.level)}
-                                </span>
-                              {/if}
-                              {levelLabel(cell.level)}
-                            </span>
-                            <span class="map-cell__count">({cell.evidenceCount})</span>
-                          </button>
-                        </li>
-                      {/each}
-                    </ul>
+                    {#if row.cells.some((cell) => cell.evidenceCount > 0)}
+                      <ul class="knowledge-map__cells">
+                        {#each row.cells.filter((cell) => cell.evidenceCount > 0) as cell (cell.code)}
+                          {@render mapCell(cell)}
+                        {/each}
+                      </ul>
+                    {/if}
+                    {#if row.cells.some((cell) => cell.evidenceCount === 0)}
+                      <details class="knowledge-map__more">
+                        <summary class="knowledge-map__more-summary">
+                          {formatMessage(p.mapEmptyGroup, {
+                            count: row.cells.filter((cell) => cell.evidenceCount === 0).length
+                          })}
+                        </summary>
+                        <ul class="knowledge-map__cells knowledge-map__cells--more">
+                          {#each row.cells.filter((cell) => cell.evidenceCount === 0) as cell (cell.code)}
+                            {@render mapCell(cell)}
+                          {/each}
+                        </ul>
+                      </details>
+                    {/if}
                   </td>
                 </tr>
               {/each}
@@ -455,12 +471,13 @@
 
   .map-cell {
     display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
     gap: var(--space-1);
     min-block-size: var(--target-min);
     max-inline-size: 100%;
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-2);
     border: var(--border-width-strong) solid var(--color-border-control);
     border-radius: var(--radius-md);
     background: var(--color-bg);
@@ -484,6 +501,23 @@
   .map-cell:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: var(--focus-ring-offset);
+  }
+
+  .map-cell__name {
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+
+  .map-cell__meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    max-inline-size: 100%;
   }
 
   .map-cell__trend {
@@ -533,6 +567,35 @@
     color: var(--color-text-muted);
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
+  }
+
+  .knowledge-map__more {
+    margin-block-start: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .knowledge-map__more-summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target-min);
+    padding-block: var(--space-1);
+    color: var(--color-primary-strong);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+
+  .knowledge-map__more-summary:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: var(--radius-sm);
+  }
+
+  .knowledge-map__cells--more {
+    margin-block-start: var(--space-2);
   }
 
   .map-evidence {

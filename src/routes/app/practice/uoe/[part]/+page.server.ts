@@ -13,6 +13,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { getActor } from '$lib/server/auth/actor';
 import { AuthorizationError, type Actor } from '$lib/server/auth/identity';
 import { getUoePractice, isUoePart, type UoeMode } from '$lib/server/uoe-practice';
+import { getSubskillName } from '$lib/server/subskills';
 
 function requireLearner(actor: Actor | null): Actor {
 	if (!actor) throw redirect(303, '/sign-in');
@@ -85,6 +86,16 @@ export const actions: Actions = {
 		if (result.status === 'invalid') {
 			return fail(400, { error: result.code });
 		}
-		return { feedback: result.feedback };
+		// H-702 · la corrección muestra el nombre de C-03 (el mismo del mapa);
+		// el código sigue en `subskill` para datos/`data-subskill`. Si un código
+		// no está en C-03 se conserva el código en vez de inventar un nombre.
+		const feedback = {
+			...result.feedback,
+			items: result.feedback.items.map((item) => ({
+				...item,
+				subskillName: getSubskillName(item.subskill) ?? item.subskill
+			}))
+		};
+		return { feedback };
 	}
 };
