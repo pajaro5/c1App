@@ -181,6 +181,27 @@ export interface LearnerAttemptResult {
 	alsoReviewReceptive?: boolean;
 	/** H-205 PR3: presente si el intento se evaluó (pending → nota por categoría). */
 	evaluation?: AttemptEvaluation;
+	/**
+	 * H-702: intento de práctica de examen UoE (sin FSRS/ReviewLog). `score`
+	 * 0–1 global; `rawScore`/`maxRawScore` en puntos del examen; `timed` y
+	 * `countsForEstimate` quedan para H-704/H-107 (aún no conectados).
+	 */
+	uoePractice?: {
+		taskId: string;
+		part: number;
+		score: number;
+		rawScore: number;
+		maxRawScore: number;
+		timed: boolean;
+		countsForEstimate: boolean;
+		items: Array<{
+			itemId: string;
+			subskill: string;
+			marks: number;
+			maxMarks: number;
+			score: number;
+		}>;
+	};
 }
 
 export interface AttemptRecord {
@@ -291,6 +312,8 @@ export interface EvaluateAttemptReplayInput {
 
 export interface AttemptListFilter {
 	itemIds?: string[];
+	/** H-702: filtra por `activity_type` (p. ej. `uoe_practice`). */
+	activityTypes?: string[];
 	/** Máximo de filas (por defecto 100; tope 500). */
 	limit?: number;
 }

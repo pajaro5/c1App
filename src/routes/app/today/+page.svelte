@@ -265,6 +265,12 @@
       </section>
     {/if}
 
+    <p class="today__exam-link" id="today-uoe-link">
+      <Link href={resolve('/app/practice/uoe')} standalone>
+        Practise Use of English Parts 2–4
+      </Link>
+    </p>
+
     {#if writing}
       <section
         class="today__writing tone-writing"
@@ -770,5 +776,10 @@
     .today__heading h1 {
       font-size: var(--text-3xl);
     }
+  }
+
+  .today__exam-link {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-sm);
   }
 </style>
