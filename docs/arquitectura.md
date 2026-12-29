@@ -693,16 +693,17 @@ flowchart LR
 2. En `main`: construir la imagen, publicarla, conectarse por SSH al Droplet, ejecutar migraciones y reiniciar con `docker compose up -d`.
 3. Test de humo de Playwright contra producción tras el despliegue (inicio de sesión y una sesión de práctica con usuario de prueba).
 
-### 10.4 Estrategia de pruebas *(v0.4.16, decisión de Pablo)*
+### 10.4 Estrategia de pruebas *(v0.4.17, decisión de Pablo)*
 
-Primero se programa; el QA va al final, sobre los fallos que Pablo encuentra al usar la app.
+Se programa. El QA se hace solo cuando Pablo lo pide expresamente.
 
 | Momento | Qué se ejecuta |
 |---|---|
 | Durante el desarrollo | Nada de tests; `pnpm check` antes de subir |
 | PR de código | `pnpm check` en CI |
-| Fallo reportado por Pablo | Se corrige; el test es opcional |
-| Publicar (`deploy.yml`) | Suite completa |
+| Fallo reportado por Pablo | Se corrige, sin tests |
+| Pablo pide QA | Lo que pida |
+| Publicar (`deploy.yml`, en pausa) | Preguntar antes: hoy incluye la suite |
 
 - Las reglas detalladas están en `CLAUDE.md`, "Qué probar y cuándo".
 - **Riesgo aceptado:** habrá fallos que antes detectaban los tests y ahora los verá Pablo. Los tests existentes quedarán desactualizados y la suite previa a publicar puede fallar hasta arreglarlos.

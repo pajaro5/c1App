@@ -61,12 +61,12 @@ Por defecto `AI_MODE=fake`: los adaptadores de LLM y ASR son falsos y determinis
 - Commits pequeños con mensaje en español que cite la historia y el caso de uso: `H-201 (CU-14): registrar intento en la pista productiva`.
 
 ## Qué probar y cuándo (decisión de Pablo, `arquitectura.md` §10.4)
-**Primero se programa; el QA va al final, cuando Pablo encuentra un fallo.**
+**Se programa. El QA se hace solo cuando Pablo lo pide expresamente.**
 - **Al programar no se escriben ni se corren tests**, ni e2e ni de unidad. No hay "primero el test".
 - Antes de subir: solo `pnpm check` (tipos, lint, arquitectura). En un PR, CI ejecuta únicamente eso.
 - **No esperar parado:** se abre el PR y se sigue con la siguiente historia; se fusiona cuando `pnpm check` esté verde.
-- **Fallos:** se corrigen cuando Pablo los reporta. El test que lo reproduzca es opcional.
-- La suite completa no se corre por tanda. `deploy.yml` la sigue ejecutando antes de publicar.
+- **Fallos:** un fallo reportado se corrige, sin escribir ni correr tests. Reportar un fallo no es pedir QA.
+- La suite completa no se corre por tanda ni al corregir. Publicar está en pausa; `deploy.yml` aún la incluye, así que antes de publicar se le pregunta a Pablo.
 - Migraciones: se prueban con `pnpm db:migrate` en la base local antes de entregar.
 - PR solo de documentos o de `content/`: `node scripts/check-docs-cu-h.mjs` (y `pnpm content:validate`); `[skip ci]` en el commit.
 
