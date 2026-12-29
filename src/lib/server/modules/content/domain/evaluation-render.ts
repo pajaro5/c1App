@@ -146,6 +146,16 @@ export function renderEvaluationPrompt(
 	) {
 		return null;
 	}
+	// H-405 · consigna custom de Speaking para la reevaluación (C-10, PS-6/PS-8):
+	// mismo prompt/rúbrica/anclas de long_turn; `{{task}}` es la consigna real de
+	// la forma B. Sin este purpose el render interno sigue exigiendo PS-2.
+	const customSpeaking =
+		input.kind === 'speaking' &&
+		input.purpose === 'reassessment_speaking' &&
+		typeof input.taskText === 'string' &&
+		input.taskText.trim().length > 0;
+	const speakingTaskText = customSpeaking ? input.taskText!.trim() : null;
+	if (customSpeaking && (speakingTaskText === null || speakingTaskText.length > 2000)) return null;
 	const taskGenreRaw =
 		typeof input.taskGenre === 'string' && input.taskGenre.trim().length > 0
 			? input.taskGenre.trim().toLowerCase()
@@ -167,6 +177,11 @@ export function renderEvaluationPrompt(
 		anchorGenre = externalTaskGenre === 'email_letter' ? 'email_letter' : 'essay';
 		taskText = external ? externalTaskText! : weeklyTaskText!;
 		promptGenre = externalTaskGenre;
+	} else if (speakingTaskText) {
+		if (requestedGenre !== 'long_turn') return null;
+		anchorGenre = 'long_turn';
+		taskText = speakingTaskText;
+		promptGenre = 'long_turn';
 	} else {
 		if (input.kind === 'speaking') {
 			if (requestedGenre !== 'long_turn') return null;
@@ -197,7 +212,7 @@ export function renderEvaluationPrompt(
 		genre: promptGenre,
 		learner_text: input.learnerText,
 		transcript: input.learnerText,
-		part: String(task?.part ?? 1)
+		part: String(task?.part ?? (input.kind === 'speaking' ? 2 : 1))
 	};
 	if (input.kind === 'speaking') {
 		if (!input.timing) return null;

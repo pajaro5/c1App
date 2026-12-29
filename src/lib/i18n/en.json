@@ -977,9 +977,59 @@
       },
       "footer": "You can stop anytime and continue where you left off."
     },
+    "reassessment": {
+      "eyebrow": "Week 3 · Check",
+      "title": "Your week 3 check",
+      "intro": "A short check with new items, three weeks after your starting point. It updates your estimates and your plan. There is no pass or fail.",
+      "initialIncomplete": "Finish your starting point first. Then you can do the week 3 check.",
+      "tooEarly": "Your week 3 check opens on {date}.",
+      "eligible": "You are ready for the week 3 check. It uses new items you have not seen.",
+      "inProgress": "You have started the week 3 check. You can continue where you left off.",
+      "completed": "You finished the week 3 check. Your updated starting point is ready.",
+      "start": "Start week 3 check",
+      "continue": "Continue week 3 check",
+      "viewResult": "See your updated starting point",
+      "back": "Back to Today",
+      "note": "Your starting point stays saved. This check does not replace it."
+    },
+    "resultReassessment": {
+      "title": "Your updated starting point",
+      "provisional": "Updated after your week 3 check · not an official score",
+      "provisionalTag": "Provisional",
+      "goalTitle": "Your goal",
+      "goal": "Target {target}",
+      "goalWithDate": "Target {target} · exam on {date}",
+      "skillsTitle": "Your updated starting point by skill",
+      "planTitle": "Your next 2 weeks",
+      "weekLabel": "Week {week}",
+      "focusLabel": "Focus",
+      "partLabel": "Exam part",
+      "pendingNote": "Some feedback is still being checked.",
+      "aiLabel": "AI evaluation · not an official score",
+      "lowConfidence": "Low confidence",
+      "continue": "Go to Today",
+      "back": "Back to week 3 check",
+      "skills": {
+        "use_of_english": "Use of English",
+        "reading": "Reading",
+        "listening": "Listening",
+        "writing": "Writing",
+        "speaking": "Speaking"
+      },
+      "notes": {
+        "writingPending": "Writing feedback is still being checked.",
+        "speakingPending": "Speaking feedback is still being checked.",
+        "writingNotAuthorized": "AI evaluation is off. Turn on AI feedback in Account to get your Writing estimate.",
+        "speakingNotAuthorized": "AI evaluation is off. Turn on AI feedback in Account to get your Speaking estimate.",
+        "speakingNoMic": "Speaking uses only your self-assessment with a wide range.",
+        "notAvailable": "Not available yet.",
+        "pendingGeneral": "Some feedback is still being checked."
+      }
+    },
     "resultInitial": {
       "title": "Your starting point",
       "provisional": "Provisional · we will check your level again in week 3",
+      "provisionalTag": "Provisional",
       "goalTitle": "Your goal",
       "goal": "Target {target}",
       "goalWithDate": "Target {target} · exam on {date}",
@@ -1107,6 +1157,7 @@
       "continueResult": "Go to your starting point",
       "back": "Back to placement",
       "noMicNote": "Speaking will use only your self-assessment with a wide range.",
+      "pictureUnavailable": "Pictures for this check aren't available yet. Use the descriptions to compare your ideas.",
       "reviewTitle": "Review your recordings",
       "criteria": {
         "S.GR": "Grammatical Resource",

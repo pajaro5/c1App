@@ -17,6 +17,7 @@ import { randomUUID } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { pool } from './db/client';
 import type { Actor } from './auth/identity';
+import type { PlacementRound } from './modules/assessment/domain/placement';
 
 export class PlacementWritingError extends Error {
 	readonly code: string;
@@ -40,8 +41,8 @@ interface Pw1 {
 	notes: { title: string; methods: string[]; opinions: string[] };
 }
 
-async function loadPw1(): Promise<Pw1> {
-	const dir = path.resolve(process.cwd(), 'content', 'placement');
+async function loadPw1(round: PlacementRound = 'initial'): Promise<Pw1> {
+	const dir = path.resolve(process.cwd(), 'content', round === 'reassessment' ? 'reassessment' : 'placement');
 	const raw = parseYaml(await readFile(path.join(dir, 'production-prompts.yaml'), 'utf8')) as {
 		writing?: Pw1;
 	};
@@ -186,11 +187,15 @@ interface Block3Result {
 
 const BLOCK3_VERSION = 'placement-block3-v1' as const;
 
-async function blockRows(learnerId: string): Promise<Map<number, BlockRow>> {
+async function blockRows(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<Map<number, BlockRow>> {
 	const rows = await pool.query<BlockRow>(
 		`select block, status, result, content_release_id
-		   from assessment.placement_sessions where learner_id=$1 and block in (1,2,3)`,
-		[learnerId]
+		   from assessment.placement_sessions
+		  where learner_id=$1 and round=$2 and block in (1,2,3)`,
+		[learnerId, round]
 	);
 	return new Map(rows.rows.map((row) => [row.block, row]));
 }
@@ -209,11 +214,14 @@ function listeningDone(row: BlockRow | undefined): boolean {
 }
 
 /** Devuelve la fila bloque 2 si el bloque 2 está completo; si no, el paso pendiente. */
-async function requireBlock2Done(learnerId: string): Promise<{
+async function requireBlock2Done(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<{
 	rows: Map<number, BlockRow>;
 	block2: BlockRow;
 }> {
-	const rows = await blockRows(learnerId);
+	const rows = await blockRows(learnerId, round);
 	const block1 = rows.get(1);
 	const block2 = rows.get(2);
 	if (!stage1Done(block1)) throw new PlacementWritingError('block1_incomplete', 409);
@@ -248,26 +256,28 @@ function normalizeResult(raw: unknown, fallbackAttemptId: string): Block3Result 
 async function updateBlock3(
 	learnerId: string,
 	expected: Block3Result,
-	next: Block3Result
+	next: Block3Result,
+	round: PlacementRound = 'initial'
 ): Promise<boolean> {
 	const updated = await pool.query(
 		`update assessment.placement_sessions
 		    set result=$3::jsonb
-		  where learner_id=$1 and block=3 and result=$2::jsonb`,
-		[learnerId, JSON.stringify(expected), JSON.stringify(next)]
+		  where learner_id=$1 and round=$4 and block=3 and result=$2::jsonb`,
+		[learnerId, JSON.stringify(expected), JSON.stringify(next), round]
 	);
 	return (updated.rowCount ?? 0) > 0;
 }
 
 async function mutateBlock3(
 	learnerId: string,
-	mutator: (result: Block3Result, now: Date) => Promise<{ result: Block3Result; value: unknown } | { error: PlacementWritingError }>
+	mutator: (result: Block3Result, now: Date) => Promise<{ result: Block3Result; value: unknown } | { error: PlacementWritingError }>,
+	round: PlacementRound = 'initial'
 ): Promise<unknown> {
 	for (let attempt = 0; attempt < 4; attempt += 1) {
-		const { result } = await ensureBlock3(learnerId);
+		const { result } = await ensureBlock3(learnerId, round);
 		const outcome = await mutator(result, new Date());
 		if ('error' in outcome) throw outcome.error;
-		if (await updateBlock3(learnerId, result, outcome.result)) return outcome.value;
+		if (await updateBlock3(learnerId, result, outcome.result, round)) return outcome.value;
 	}
 	throw new PlacementWritingError('stale', 409);
 }
@@ -277,21 +287,25 @@ async function mutateBlock3(
  * `startedAt` fija el inicio; `?/pause` guarda `remainingMs` + `pausedAt`; al
  * reabrir se reanuda desde el restante (no hay `?/resume`).
  */
-export async function ensureBlock3(learnerId: string): Promise<{
+export async function ensureBlock3(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<{
 	result: Block3Result;
 	block3: BlockRow;
 }> {
-	const { block2 } = await requireBlock2Done(learnerId);
+	const { block2 } = await requireBlock2Done(learnerId, round);
 	const now = new Date();
 	const attemptId = randomUUID();
 	const existing = await pool.query<BlockRow>(
 		`select block, status, result, content_release_id
-		   from assessment.placement_sessions where learner_id=$1 and block=3 limit 1`,
-		[learnerId]
+		   from assessment.placement_sessions
+		  where learner_id=$1 and round=$2 and block=3 limit 1`,
+		[learnerId, round]
 	);
 	let row = existing.rows[0];
 	if (!row) {
-		const pw1 = await loadPw1();
+		const pw1 = await loadPw1(round);
 		const startedAt = now.toISOString();
 		const base: Block3Result = {
 			version: 1,
@@ -309,16 +323,17 @@ export async function ensureBlock3(learnerId: string): Promise<{
 		};
 		await pool.query(
 			`insert into assessment.placement_sessions
-			 (id, learner_id, block, status, stage2_route, content_release_id, started_at, result)
-			 values ($1,$2,3,'in_progress',null,$3,$4,$5::jsonb)
-			 on conflict (learner_id, block) do nothing`,
-			[randomUUID(), learnerId, block2.content_release_id, now, JSON.stringify(base)]
+			 (id, learner_id, round, block, status, stage2_route, content_release_id, started_at, result)
+			 values ($1,$2,$3,3,'in_progress',null,$4,$5,$6::jsonb)
+			 on conflict (learner_id, round, block) do nothing`,
+			[randomUUID(), learnerId, round, block2.content_release_id, now, JSON.stringify(base)]
 		);
 		row = (
 			await pool.query<BlockRow>(
 				`select block, status, result, content_release_id
-				   from assessment.placement_sessions where learner_id=$1 and block=3 limit 1`,
-				[learnerId]
+				   from assessment.placement_sessions
+				  where learner_id=$1 and round=$2 and block=3 limit 1`,
+				[learnerId, round]
 			)
 		).rows[0];
 	}
@@ -330,7 +345,7 @@ export async function ensureBlock3(learnerId: string): Promise<{
 	if (writing.pausedAt) {
 		const remaining = Math.min(
 			Math.max(0, writing.remainingMs),
-			(await loadPw1()).time_minutes * 60_000
+			(await loadPw1(round)).time_minutes * 60_000
 		);
 		const next: Block3Result = {
 			...result,
@@ -341,14 +356,15 @@ export async function ensureBlock3(learnerId: string): Promise<{
 				pausedAt: null
 			}
 		};
-		if (await updateBlock3(learnerId, result, next)) result = next;
+		if (await updateBlock3(learnerId, result, next, round)) result = next;
 		else {
 			// Otra petición reanudó/pausó a la vez: recargar.
 			row = (
 				await pool.query<BlockRow>(
 					`select block, status, result, content_release_id
-					   from assessment.placement_sessions where learner_id=$1 and block=3 limit 1`,
-					[learnerId]
+					   from assessment.placement_sessions
+					  where learner_id=$1 and round=$2 and block=3 limit 1`,
+					[learnerId, round]
 				)
 			).rows[0]!;
 			result = normalizeResult(row.result, attemptId);
@@ -412,10 +428,13 @@ function remainingAt(writing: WritingState, now: Date): number {
 	return Math.max(0, deadline - now.getTime());
 }
 
-export async function getPlacementWritingView(actor: Actor): Promise<PlacementWritingView> {
-	const { result } = await ensureBlock3(actor.userId);
+export async function getPlacementWritingView(
+	actor: Actor,
+	round: PlacementRound = 'initial'
+): Promise<PlacementWritingView> {
+	const { result } = await ensureBlock3(actor.userId, round);
 	const writing = result.writing;
-	const pw1 = await loadPw1();
+	const pw1 = await loadPw1(round);
 	let evaluation: PlacementWritingView['evaluation'] = null;
 	let state: PlacementWritingView['state'] = 'writing';
 	if (writing.evaluationId) {
@@ -472,7 +491,11 @@ export async function getPlacementWritingView(actor: Actor): Promise<PlacementWr
 		structuresUsed: writing.structuresUsed ?? [],
 		structuresAvoided: writing.structuresAvoided ?? [],
 		evaluation,
-		continueHref: writing.evaluationId ? '/app/placement/speaking' : null,
+		continueHref: writing.evaluationId
+			? round === 'reassessment'
+				? '/app/reassessment/speaking'
+				: '/app/placement/speaking'
+			: null,
 		feedbackHref:
 			writing.evaluationId &&
 			(state === 'completed' || state === 'partial')
@@ -484,7 +507,8 @@ export async function getPlacementWritingView(actor: Actor): Promise<PlacementWr
 /** `?/save`: autosave/manual del borrador; recalcula el restante en servidor. */
 export async function savePlacementDraft(
 	learnerId: string,
-	draft: string
+	draft: string,
+	round: PlacementRound = 'initial'
 ): Promise<{ saved: true; timer: PlacementWritingTimer }> {
 	const value = await mutateBlock3(learnerId, async (result, now) => {
 		if (result.writing.submittedAt) {
@@ -506,12 +530,16 @@ export async function savePlacementDraft(
 				}
 			}
 		};
-	});
+	}, round);
 	return value as { saved: true; timer: PlacementWritingTimer };
 }
 
 /** `?/pause`: guarda borrador + restante y detiene el reloj (303 a `/app`). */
-export async function pausePlacementWriting(learnerId: string, draft: string): Promise<void> {
+export async function pausePlacementWriting(
+	learnerId: string,
+	draft: string,
+	round: PlacementRound = 'initial'
+): Promise<void> {
 	await mutateBlock3(learnerId, async (result, now) => {
 		if (result.writing.submittedAt) {
 			return { error: new PlacementWritingError('invalid_state', 409) };
@@ -529,7 +557,7 @@ export async function pausePlacementWriting(learnerId: string, draft: string): P
 			},
 			value: undefined
 		};
-	});
+	}, round);
 }
 
 export interface SubmitPlacementWritingOutcome {
@@ -545,9 +573,10 @@ export interface SubmitPlacementWritingOutcome {
  */
 export async function submitPlacementWriting(
 	actor: Actor,
-	input: { attemptId: string; text: string }
+	input: { attemptId: string; text: string },
+	round: PlacementRound = 'initial'
 ): Promise<SubmitPlacementWritingOutcome> {
-	const { result } = await ensureBlock3(actor.userId);
+	const { result } = await ensureBlock3(actor.userId, round);
 	const writing = result.writing;
 	const attemptId = input.attemptId.trim();
 	// Mismo attemptId = idempotente; otro attemptId (aunque ya enviado) → 400.
@@ -558,7 +587,7 @@ export async function submitPlacementWriting(
 		return { evaluationId: writing.evaluationId, status: 'submitted' };
 	}
 	const text = input.text.trim();
-	const pw1 = await loadPw1();
+	const pw1 = await loadPw1(round);
 	const words = text.split(/\s+/).filter(Boolean).length;
 	if (words < pw1.words.min) throw new PlacementWritingError('too_short', 400);
 	const { submitPlacementWriting: submitEvaluation, EvaluationActionError } = await import(
@@ -566,7 +595,13 @@ export async function submitPlacementWriting(
 	);
 	let outcome: { evaluationId: string; status: string };
 	try {
-		outcome = await submitEvaluation(actor, { attemptId, text });
+		outcome = await submitEvaluation(
+			actor,
+			{ attemptId, text },
+			round === 'reassessment'
+				? { taskRef: pw1.id, genre: 'essay', minWords: pw1.words.min }
+				: undefined
+		);
 	} catch (caught) {
 		if (caught instanceof EvaluationActionError) {
 			if (caught.code === 'invalid_attempt') throw new PlacementWritingError('invalid_attempt', 400);
@@ -591,8 +626,8 @@ export async function submitPlacementWriting(
 			structuresAvoided: structures.avoided
 		}
 	};
-	if (!(await updateBlock3(actor.userId, result, next))) {
-		const reloaded = await ensureBlock3(actor.userId);
+	if (!(await updateBlock3(actor.userId, result, next, round))) {
+		const reloaded = await ensureBlock3(actor.userId, round);
 		if (reloaded.result.writing.submittedAt && reloaded.result.writing.evaluationId) {
 			return {
 				evaluationId: reloaded.result.writing.evaluationId,
@@ -607,9 +642,10 @@ export async function submitPlacementWriting(
 /** `?/retry-evaluation`: pending o not_authorized con consentimiento (H-411). */
 export async function retryPlacementEvaluation(
 	actor: Actor,
-	evaluationIdInput?: string
+	evaluationIdInput?: string,
+	round: PlacementRound = 'initial'
 ): Promise<void> {
-	const { result } = await ensureBlock3(actor.userId);
+	const { result } = await ensureBlock3(actor.userId, round);
 	const evaluationId = evaluationIdInput?.trim() || result.writing.evaluationId;
 	if (!evaluationId) throw new PlacementWritingError('invalid_state', 409);
 	const { retryEvaluation } = await import('./evaluations');
@@ -617,10 +653,14 @@ export async function retryPlacementEvaluation(
 }
 
 /** Guardas para rutas: traduce el error a redirect/fail. */
-export function guardRedirectTarget(error: unknown): string | null {
+export function guardRedirectTarget(
+	error: unknown,
+	round: PlacementRound = 'initial'
+): string | null {
 	if (!(error instanceof PlacementWritingError)) return null;
-	if (error.code === 'block1_incomplete') return '/app/placement/stage1';
-	if (error.code === 'stage2_incomplete') return '/app/placement/stage2';
-	if (error.code === 'listening_incomplete') return '/app/placement/listening';
+	const base = round === 'reassessment' ? '/app/reassessment' : '/app/placement';
+	if (error.code === 'block1_incomplete') return `${base}/stage1`;
+	if (error.code === 'stage2_incomplete') return `${base}/stage2`;
+	if (error.code === 'listening_incomplete') return `${base}/listening`;
 	return null;
 }

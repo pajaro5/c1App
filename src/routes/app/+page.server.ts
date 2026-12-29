@@ -7,6 +7,7 @@ import { getPlanning } from '$lib/server/planning';
 import { parseChapterNumber } from '$lib/shared/reading';
 import { getPlacement2HubStateOrNull } from '$lib/server/placement2';
 import { getPlacementSpeakingHubState } from '$lib/server/placement-speaking';
+import { getReassessmentHubState } from '$lib/server/reassessment';
 
 /**
  * H-104/H-107/H-108 · Hub `/app`: load + acciones de lectura (H-301).
@@ -82,6 +83,8 @@ export const load: PageServerLoad = async (event) => {
 		placement.completedBlocks >= 1
 			? await getPlacementSpeakingHubState(actor.userId).catch(() => null)
 			: null;
+	// H-405: estado de la reevaluación de la semana 3 (sin ítems ni claves).
+	const reassessment = await getReassessmentHubState(actor.userId).catch(() => null);
 	return {
 		displayName: actor.displayName || null,
 		completedBlocks: speakingHub?.completed
@@ -92,6 +95,14 @@ export const load: PageServerLoad = async (event) => {
 		nextStep: speakingHub?.completed ? 'result' : hub ? hub.nextStep : placement.nextStep,
 		placementBlock2: hub
 			? { state: hub.state, nextStep: hub.nextStep, href: hub.href }
+			: null,
+		reassessment: reassessment
+			? {
+					status: reassessment.status,
+					nextStep: reassessment.nextStep,
+					availableAt: reassessment.availableAt,
+					completedAt: reassessment.completedAt
+				}
 			: null,
 		reading
 	};

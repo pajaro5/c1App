@@ -569,6 +569,8 @@ export interface PlanningService {
 	completeGuidedTask(actor: Actor, input: CompleteGuidedTaskInput): Promise<CompleteGuidedTaskResult>;
 	getCurrentPlan(actor: Actor): Promise<PlanSnapshotView | null>;
 	ensureProvisionalPlan(learnerId: string): Promise<PlanSnapshotView | null>;
+	/** H-405: recalcula el plan (versiones nuevas) tras la reevaluación. */
+	recalculatePlanAfterReassessment(learnerId: string): Promise<PlanSnapshotView | null>;
 	getPlanStatusForApp(learnerId: string): Promise<PlanStatusForApp>;
 	/** H-205 pull: snapshots de plan con `server_seq > cursor` (orden asc) + `hasMore`. */
 	listChangedSnapshotsSince(
@@ -797,7 +799,10 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 	 * el bloque 1 no está completo; lanza PlanningRuleError si falta algo que
 	 * debería existir con el bloque 1 completo.
 	 */
-	async function ensureWindow(learnerId: string): Promise<WindowSnapshots | null> {
+	async function ensureWindow(
+		learnerId: string,
+		forceRecalculate = false
+	): Promise<WindowSnapshots | null> {
 		const status = await assessment.getBlockStatus(learnerId);
 		if (!status.blockOneComplete) return null;
 
@@ -814,7 +819,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			if (!latest.has(snapshot.weekStart)) latest.set(snapshot.weekStart, snapshot);
 		}
 
-		if (weekStarts.some((start) => !latest.has(start))) {
+		if (forceRecalculate || weekStarts.some((start) => !latest.has(start))) {
 			const estimates = await assessment.getEstimates(learnerId);
 			if (!estimates) throw new PlanningRuleError('estimates_missing');
 			const placement = await assessment.getPlacementInfo(learnerId);
@@ -871,18 +876,42 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			}
 
 			const createdAt = now.toISOString();
+			// H-405: recálculo tras la reevaluación. La semana en curso conserva
+			// los slots ya hechos (o pasados) y solo cambia los días que faltan;
+			// nunca reemplaza un slot hecho (plan.md §7). Las completions se
+			// copian al snapshot nuevo para que Today las siga mostrando.
+			const oldWeek0 = latest.get(weekStart) ?? null;
+			const oldCompletions =
+				forceRecalculate && oldWeek0
+					? await repository.listCompletions(learnerId, oldWeek0.id)
+					: [];
+			const completedKeys = new Set(oldCompletions.map((completion) => completion.slotKey));
 			for (const built of window.weeks) {
-				if (latest.has(built.weekStart)) continue;
+				const previous = latest.get(built.weekStart) ?? null;
+				if (!forceRecalculate && previous) continue;
+				const newVersion = forceRecalculate ? (previous?.version ?? 0) + 1 : built.version;
+				let slots = built.slots;
+				const keptOldKeys = new Set<string>();
+				if (forceRecalculate && built.weekStart === weekStart && oldWeek0) {
+					const kept = oldWeek0.slots.filter(
+						(slot) => (slot.date ?? '') <= localDate || completedKeys.has(slot.slotKey)
+					);
+					for (const slot of kept) keptOldKeys.add(slot.slotKey);
+					const future = built.slots.filter(
+						(slot) => (slot.date ?? '') > localDate && !keptOldKeys.has(slot.slotKey)
+					);
+					slots = [...kept, ...future];
+				}
 				const record: PlanSnapshotRecord = {
 					id: ids.next(),
 					learnerId,
 					weekStart: built.weekStart,
-					version: built.version,
+					version: newVersion,
 					status: built.status,
 					algorithmVersion: built.algorithmVersion,
 					inputs: built.inputs,
 					allocation: built.allocation,
-					slots: built.slots,
+					slots,
 					writingGenre: built.writingGenre,
 					guardsApplied: built.guardsApplied,
 					explanations: built.explanations,
@@ -893,6 +922,21 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				const inserted = await repository.insertSnapshotIfAbsent(record);
 				if (inserted) {
 					latest.set(built.weekStart, record);
+					if (forceRecalculate && built.weekStart === weekStart && oldWeek0) {
+						for (const completion of oldCompletions) {
+							if (!keptOldKeys.has(completion.slotKey)) continue;
+							await repository.upsertCompletion({
+								id: ids.next(),
+								learnerId,
+								planSnapshotId: record.id,
+								slotKey: completion.slotKey,
+								skill: completion.skill,
+								kind: completion.kind,
+								reflection: completion.reflection,
+								completedAt: completion.completedAt
+							});
+						}
+					}
 				} else {
 					const refetched = await repository.findLatestSnapshot(learnerId, built.weekStart);
 					if (refetched) latest.set(built.weekStart, refetched);
@@ -2170,6 +2214,20 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 	return {
 		async ensureProvisionalPlan(learnerId) {
 			const window = await ensureWindow(learnerId);
+			return window ? toView(window.week0) : null;
+		},
+
+		/**
+		 * H-405: tras la reevaluación de la semana 3 las estimaciones dejan de
+		 * ser provisionales (cuando hay evidencia suficiente) y el plan se
+		 * recalcula con versiones nuevas. Regla de `plan.md` §7: la semana en
+		 * curso conserva los días/slots ya hechos y solo cambia lo que falta;
+		 * la siguiente semana se genera de nuevo. Idempotente solo en el sentido
+		 * de que cada llamada es un recálculo completo; el llamador lo invoca
+		 * cuando cambian las observaciones de la reevaluación.
+		 */
+		async recalculatePlanAfterReassessment(learnerId) {
+			const window = await ensureWindow(learnerId, true);
 			return window ? toView(window.week0) : null;
 		},
 

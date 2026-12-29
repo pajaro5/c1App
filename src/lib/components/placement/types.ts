@@ -66,6 +66,13 @@ export interface PlacementStartData {
   completedBlocks?: number;
   nextStep?: PlacementNextStep;
   placementBlock2?: PlacementBlock2Hub | null;
+  /** H-405 · estado de la reevaluación de la semana 3 para el hub `/app`. */
+  reassessment?: {
+    status: 'initial_incomplete' | 'too_early' | 'eligible' | 'in_progress' | 'completed';
+    nextStep: 'stage1' | 'stage2' | 'listening' | 'writing' | 'speaking' | 'result' | null;
+    availableAt: string | null;
+    completedAt: string | null;
+  } | null;
 }
 
 /** `/app/placement/vocab` (H-106): load directo de placement-dev, por fases. */

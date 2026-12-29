@@ -67,7 +67,7 @@ export interface InitialPlan {
 }
 
 export interface PlacementResultInitialView {
-  mode: 'initial';
+  mode: 'initial' | 'reassessment';
   displayName: string;
   completedBlocks: 3;
   provisionalText: string;
@@ -196,7 +196,8 @@ export function normalizePlacementResultInitial(
   data: unknown
 ): PlacementResultInitialView | null {
   const root = rec(data);
-  if (!root || str(root.mode) !== 'initial') return null;
+  const mode = str(root?.mode);
+  if (!root || (mode !== 'initial' && mode !== 'reassessment')) return null;
   const source = rec(root.placementResult) ?? root;
   const skills: InitialSkill[] = [];
   for (const entry of arr(source.skills)) {
@@ -214,7 +215,7 @@ export function normalizePlacementResultInitial(
   const horizonMonths = num(goalRaw.horizonMonths ?? goalRaw.horizon_months) ?? 2;
 
   return {
-    mode: 'initial',
+    mode,
     displayName: str(source.displayName ?? source.display_name) ?? '',
     completedBlocks: 3,
     provisionalText:

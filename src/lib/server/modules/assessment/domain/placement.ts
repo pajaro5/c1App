@@ -103,6 +103,15 @@ export function createEmptyPlacementResult(): StoredPlacementResult {
 	};
 }
 
+/**
+ * H-405 · ronda de la evaluación: la inicial (C-01/C-02, `initial`) o la
+ * reevaluación de la semana 3 (C-10, `reassessment`). Las dos viven en
+ * `assessment.placement_sessions` con la misma forma de `result`; la ronda
+ * forma parte de la clave (learner, round, block).
+ */
+export const PLACEMENT_ROUNDS = ['initial', 'reassessment'] as const;
+export type PlacementRound = (typeof PLACEMENT_ROUNDS)[number];
+
 export const PLACEMENT_BLOCKS = [
 	{ block: 1, durationMinutes: 20 },
 	{ block: 2, durationMinutes: 20 },
