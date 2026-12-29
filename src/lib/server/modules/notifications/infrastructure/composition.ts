@@ -14,7 +14,7 @@ import type {
 	NotificationsPlanningGateway,
 	NotificationsRecipientGateway
 } from '../../../ports/notifications';
-import type { PushSender, ReminderTemplateGateway } from '../domain/reminder';
+import type { EmailSender, PushSender, ReminderTemplateGateway } from '../domain/reminder';
 import type { NotificationsDb } from './db';
 import { createDrizzleNotificationsRepository } from './repository';
 
@@ -25,6 +25,8 @@ export interface CreateNotificationsOptions {
 	templates: ReminderTemplateGateway;
 	/** null/omitido = push no configurado (sin VAPID): in-app sí, push no. */
 	pushSender?: PushSender | null;
+	/** H-611: envío de email para N-L11; null/omitido = sin email. */
+	emailSender?: EmailSender | null;
 	vapidPublicKey?: string | null;
 	clock?: NotificationsClock;
 	ids?: NotificationsIdGenerator;
@@ -41,6 +43,7 @@ export function createNotificationsFor(
 		planning: options.planning,
 		templates: options.templates,
 		pushSender: options.pushSender ?? null,
+		emailSender: options.emailSender ?? null,
 		vapidPublicKey: options.vapidPublicKey ?? null,
 		clock: options.clock,
 		ids: options.ids

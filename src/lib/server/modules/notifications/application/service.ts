@@ -31,6 +31,11 @@ import { AuthorizationError } from '../../identity/application/errors';
 import {
 	DEFAULT_NOTIFICATION_PREFERENCES,
 	NL1_TEMPLATE,
+	NL11_ACTION_HREF,
+	NL11_ACTION_LABEL,
+	NL11_BODY,
+	NL11_TEMPLATE,
+	NL11_TITLE,
 	PUSH_MAX_ATTEMPTS,
 	classifyPushStatus,
 	isQuietAt,
@@ -40,11 +45,14 @@ import {
 	localClockParts,
 	normalizePushSubscription,
 	reminderDedupeKey,
+	type EmailSender,
 	type NotificationPreferences,
 	type NotificationRecord,
 	type PushSendResult,
 	type PushSender,
-	type ReminderScanSummary
+	type ReminderScanSummary,
+	type WeeklyReviewReadyInput,
+	type WeeklyReviewReadySummary
 } from '../domain/reminder';
 import { NotificationsRuleError } from './errors';
 import type {
@@ -114,6 +122,8 @@ export interface NotificationsServiceDeps {
 	templates: ReminderTemplateGateway;
 	/** null = push no configurado (sin VAPID): el in-app sigue funcionando. */
 	pushSender?: PushSender | null;
+	/** H-611: sin sender SMTP, N-L11 no manda email (in-app/push siguen). */
+	emailSender?: EmailSender | null;
 	vapidPublicKey?: string | null;
 	clock?: NotificationsClock;
 	ids?: NotificationsIdGenerator;
@@ -158,6 +168,7 @@ function classifyThrown(caught: unknown): PushSendResult {
 export function createNotificationsService(deps: NotificationsServiceDeps) {
 	const { repository, recipients, learner, planning, templates } = deps;
 	const pushSender = deps.pushSender ?? null;
+	const emailSender = deps.emailSender ?? null;
 	const vapidPublicKey = deps.vapidPublicKey ?? null;
 	const clock: NotificationsClock = deps.clock ?? { now: () => new Date() };
 	const ids: NotificationsIdGenerator = deps.ids ?? { next: () => randomUUID() };
@@ -332,6 +343,120 @@ export function createNotificationsService(deps: NotificationsServiceDeps) {
 				return { id: row.id, title: row.payload.title, body: row.payload.body };
 			}
 			return null;
+		},
+
+		/**
+		 * H-611 · N-L11 "Your weekly review is ready" (lunes 08:00 local).
+		 * In-app siempre; push si está activado + VAPID + suscripción y no es
+		 * hora de silencio; email si `weekly_review_email` y hay SMTP. Dedupe
+		 * `N-L11:<user>:<week_start>`: la revisión y el aviso no se duplican.
+		 * El correo no lleva contenido de aprendizaje, solo el aviso y el enlace
+		 * (RN-85). No usa el archivo `weekly-review.yaml` (es el mensaje, no un aviso).
+		 */
+		async notifyWeeklyReviewReady(input: WeeklyReviewReadyInput): Promise<WeeklyReviewReadySummary> {
+			const at = input.now ?? clock.now();
+			const learnerId = input.learnerId;
+			if (typeof learnerId !== 'string' || !UUID_PATTERN.test(learnerId)) {
+				throw new NotificationsRuleError('invalid_user');
+			}
+			const summary: WeeklyReviewReadySummary = {
+				created: false,
+				deduped: false,
+				channels: ['app'],
+				pushSent: 0,
+				pushFailed: 0,
+				emailSent: false,
+				emailFailed: false,
+				pushSuppressedQuiet: false
+			};
+			const preferences = await effectivePreferences(learnerId);
+			const timezone = await learner.getTimezone(learnerId);
+			const { localMinute } = localClockParts(at, timezone);
+			const subscriptions = preferences.pushEnabled
+				? await repository.listSubscriptions(learnerId)
+				: [];
+			const quiet = isQuietAt(localMinute, preferences.quietFrom, preferences.quietTo);
+			const pushWanted = preferences.pushEnabled && pushSender !== null && subscriptions.length > 0;
+			const pushOn = pushWanted && !quiet;
+			if (pushWanted && quiet) summary.pushSuppressedQuiet = true;
+			const email = preferences.weeklyReviewEmail
+				? ((await recipients.getEmail?.(learnerId)) ?? null)
+				: null;
+			const emailOn = Boolean(email && emailSender);
+			const channels = [
+				'app' as const,
+				...(pushOn ? (['push'] as const) : []),
+				...(emailOn ? (['email'] as const) : [])
+			];
+			const payload: NotificationRecord['payload'] = {
+				title: NL11_TITLE,
+				body: NL11_BODY,
+				action: { label: NL11_ACTION_LABEL, href: NL11_ACTION_HREF }
+			};
+			const dedupeKey = `${NL11_TEMPLATE}:${learnerId}:${input.weekStart}`;
+			const record = await repository.insertNotificationIfAbsent({
+				id: ids.next(),
+				recipientId: learnerId,
+				template: NL11_TEMPLATE,
+				templateVersion: '1.0.0',
+				dedupeKey,
+				channels,
+				payload,
+				status: pushOn || emailOn ? 'queued' : 'sent',
+				createdAt: at.toISOString(),
+				sentAt: pushOn || emailOn ? null : at.toISOString()
+			});
+			if (!record) {
+				summary.deduped = true;
+				return summary;
+			}
+			summary.created = true;
+			summary.channels = channels;
+			if (pushOn && pushSender) {
+				const message = {
+					title: payload.title,
+					body: payload.body,
+					url: payload.action.href
+				};
+				let delivered = 0;
+				let failed = 0;
+				for (const subscription of subscriptions) {
+					const outcome = await deliverPush(
+						{ endpoint: subscription.endpoint, keys: subscription.keys },
+						message
+					);
+					if (outcome.ok) {
+						delivered += 1;
+						await repository.touchSubscription(subscription.id, at.toISOString());
+					} else {
+						failed += 1;
+						if (outcome.gone) {
+							await repository.deleteSubscriptionById(subscription.id);
+						}
+					}
+				}
+				summary.pushSent = delivered;
+				summary.pushFailed = failed;
+			}
+			if (emailOn && email && emailSender) {
+				const baseUrl = (process.env.AUTH_URL ?? 'http://localhost:5173').replace(/\/+$/, '');
+				const url = `${baseUrl}${NL11_ACTION_HREF}`;
+				const text = `${NL11_TITLE}. ${NL11_BODY} Open the app: ${url}`;
+				const html = `<p>${NL11_TITLE}.</p><p>${NL11_BODY}</p><p><a href="${url}">${NL11_ACTION_LABEL}</a></p>`;
+				const sent = await emailSender
+					.send({ to: email, subject: NL11_TITLE, text, html })
+					.catch(() => ({ ok: false }));
+				summary.emailSent = sent.ok;
+				summary.emailFailed = !sent.ok;
+			}
+			const pushOk = !pushOn || (summary.pushSent > 0 && summary.pushFailed === 0);
+			const emailOk = !emailOn || summary.emailSent;
+			await repository.updateNotificationDelivery(record.id, {
+				status: pushOk && emailOk ? 'sent' : 'partial',
+				channels,
+				sentAt: at.toISOString()
+			});
+			return summary;
 		},
 
 		/**

@@ -59,6 +59,10 @@ const all = await getContent().notifications.list();       // [N-L1] (los mensaj
   propio botón "Mark as read"; el copy de preferencias ("Remind me", iOS,
   horas de silencio…) vive en i18n, no aquí.
 
+## N-L11 · Your weekly review is ready (H-611)
+
+`N-L11` es el **aviso** de la revisión semanal (lunes 08:00 local; in-app + push/email según preferencias; dedupe `N-L11:<user>:<week_start>`). No tiene YAML en `content/notifications`: sus textos (`N-L11_TITLE`/`N-L11_BODY`/acción `/app/weekly-review`) son constantes del dominio de `notifications` (`src/lib/server/modules/notifications/domain/reminder.ts`) y el servicio los entrega; el correo solo lleva el aviso y el enlace (RN-85), sin contenido de aprendizaje. `weekly-review.yaml` sigue siendo la **plantilla del mensaje** de la revisión (la usa el tutor IA sin LLM), no un aviso.
+
 ## `weekly-review.yaml` (plantilla de mensaje, no aviso)
 
 Se valida también en `content:validate`: `version`/`status`, `variables`

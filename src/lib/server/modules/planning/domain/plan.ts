@@ -347,6 +347,84 @@ export function validateWeightAdjustment(
 	return { ok: true, weights };
 }
 
+export interface PlanAdjustmentValidationInput {
+	kind: 'weight';
+	skill: Skill;
+	/** Peso objetivo absoluto (10–60). Si falta, se usa `weightPercent` automático + `deltaPoints`. */
+	weightPercent?: number | null;
+	deltaPoints?: number;
+}
+
+export interface PlanAdjustmentValidation {
+	ok: boolean;
+	/** Peso objetivo solicitado (redondeado a 0,1). */
+	targetWeightPercent: number;
+	automaticWeight: number;
+	/** Incremento real solicitado (`target - automatic`). */
+	deltaPoints: number;
+	suggestedWeightPercent: number | null;
+	suggestedDeltaPoints: number;
+	suggestedOk: boolean;
+	message: string | null;
+	weights: Record<Skill, number> | null;
+}
+
+function roundWeight(value: number): number {
+	return Math.round(value * 10) / 10;
+}
+
+/**
+ * H-611 · validación de un ajuste de peso del tutor IA con las guardas del plan
+ * (plan.md §5–6; G1 y el reescalado que mantiene ≥ 10 % a las demás).
+ *
+ * - `weightPercent` es el peso final de la destreza; si no se da, se propone
+ *   `automatic + deltaPoints` (por defecto +10, la propuesta de consola §5).
+ * - Si el peso pedido no cabe, devuelve el máximo permitido (`suggested*`).
+ * - Solo cubre `weight`: focus/pace/task/pin/core/pause no tienen todavía
+ *   semántica de aplicación en el plan (H-701); no se inventan aquí.
+ */
+export function validatePlanAdjustment(
+	estimates: Record<Skill, SkillEstimate>,
+	input: PlanAdjustmentValidationInput,
+	goal: number = DEFAULT_GOAL
+): PlanAdjustmentValidation {
+	const automatic = automaticWeights(estimates, goal);
+	const automaticWeight = roundWeight(automatic[input.skill]);
+	const delta = input.deltaPoints ?? 10;
+	const requested =
+		typeof input.weightPercent === 'number' && Number.isFinite(input.weightPercent)
+			? roundWeight(input.weightPercent)
+			: roundWeight(automaticWeight + delta);
+	const primary = validateWeightAdjustment(automatic, input.skill, requested);
+	if (primary.ok) {
+		return {
+			ok: true,
+			targetWeightPercent: requested,
+			automaticWeight,
+			deltaPoints: roundWeight(requested - automaticWeight),
+			suggestedWeightPercent: null,
+			suggestedDeltaPoints: 0,
+			suggestedOk: false,
+			message: null,
+			weights: primary.weights
+		};
+	}
+	const suggested = roundWeight(primary.suggested);
+	const secondary = validateWeightAdjustment(automatic, input.skill, suggested);
+	const suggestedDelta = secondary.ok ? roundWeight(suggested - automaticWeight) : 0;
+	return {
+		ok: false,
+		targetWeightPercent: requested,
+		automaticWeight,
+		deltaPoints: roundWeight(requested - automaticWeight),
+		suggestedWeightPercent: suggested,
+		suggestedDeltaPoints: suggestedDelta,
+		suggestedOk: secondary.ok && suggestedDelta > 0,
+		message: primary.message,
+		weights: null
+	};
+}
+
 function weightAdjustmentPercent(adjustment: PlanAdjustmentInput): number | null {
 	const raw = adjustment.params.weightPercent ?? adjustment.params.weight ?? adjustment.params.percent;
 	return typeof raw === 'number' && Number.isFinite(raw) ? raw : null;

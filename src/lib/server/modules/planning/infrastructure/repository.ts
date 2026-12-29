@@ -161,6 +161,57 @@ export function createDrizzlePlanningRepository(db: PlanningDb): PlanningReposit
 			return rows.map(mapAdjustment);
 		},
 
+		async listAdjustments(learnerId) {
+			const rows = await db
+				.select()
+				.from(planAdjustments)
+				.where(eq(planAdjustments.learnerId, learnerId))
+				.orderBy(desc(planAdjustments.createdAt));
+			return rows.map(mapAdjustment);
+		},
+
+		async replaceActiveAdjustment(input) {
+			return db.transaction(async (tx) => {
+				// Un ajuste por tipo y destreza (plan.md §5): el vigente pasa a
+				// `superseded` antes de insertar el nuevo (índice único parcial).
+				await tx
+					.update(planAdjustments)
+					.set({ status: 'superseded', supersededBy: input.id })
+					.where(
+						and(
+							eq(planAdjustments.learnerId, input.learnerId),
+							eq(planAdjustments.kind, input.kind),
+							eq(planAdjustments.skill, input.skill),
+							eq(planAdjustments.status, 'active')
+						)
+					);
+				const rows = await tx
+					.insert(planAdjustments)
+					.values({
+						id: input.id,
+						learnerId: input.learnerId,
+						authorKind: input.authorKind,
+						kind: input.kind,
+						skill: input.skill,
+						params: input.params,
+						reason: input.reason,
+						validFrom: input.validFrom,
+						validTo: input.validTo,
+						status: 'active',
+						supersededBy: null
+					})
+					.returning();
+				return mapAdjustment(rows[0]);
+			});
+		},
+
+		async revokeAdjustment(id) {
+			await db
+				.update(planAdjustments)
+				.set({ status: 'revoked' })
+				.where(and(eq(planAdjustments.id, id), eq(planAdjustments.status, 'active')));
+		},
+
 		async listCompletions(learnerId, planSnapshotId) {
 			const rows = await db
 				.select()

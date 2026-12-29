@@ -472,6 +472,19 @@ export interface PlanAdjustmentRecord {
 	status: 'active' | 'expired' | 'superseded' | 'revoked';
 }
 
+/** H-611 · ajuste del tutor IA que se aplica (capa 2); `id` ya generado. */
+export interface PlanAdjustmentWrite {
+	id: string;
+	learnerId: string;
+	authorKind: 'ai_tutor' | 'learner';
+	kind: 'weight';
+	skill: Skill;
+	params: Record<string, unknown>;
+	reason: string;
+	validFrom: string;
+	validTo: string;
+}
+
 /** Fila de `planning.slot_completions` (Done + reflexión de Today). */
 export interface SlotCompletionRecord {
 	id: string;
@@ -510,6 +523,15 @@ export interface PlanningRepository {
 	listSnapshotsSince(learnerId: string, cursor: number, limit: number): Promise<PlanSnapshotRecord[]>;
 	insertSnapshotIfAbsent(record: PlanSnapshotRecord): Promise<boolean>;
 	listActiveAdjustments(learnerId: string, onDate: string): Promise<PlanAdjustmentRecord[]>;
+	/** H-611: todos los ajustes del aprendiz (para H-612/H-701). */
+	listAdjustments(learnerId: string): Promise<PlanAdjustmentRecord[]>;
+	/**
+	 * H-611: reemplaza el ajuste activo del mismo `(kind, skill)` por uno nuevo
+	 * (capa 2; `superseded_by`) en una transacción. Un ajuste por tipo/destreza.
+	 */
+	replaceActiveAdjustment(input: PlanAdjustmentWrite): Promise<PlanAdjustmentRecord>;
+	/** H-611: revierte un ajuste recién insertado si el recálculo del plan falla. */
+	revokeAdjustment(id: string): Promise<void>;
 	listCompletions(learnerId: string, planSnapshotId: string): Promise<SlotCompletionRecord[]>;
 	upsertCompletion(input: UpsertCompletionInput): Promise<SlotCompletionRecord>;
 	/**
