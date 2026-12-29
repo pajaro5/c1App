@@ -1486,7 +1486,7 @@ Escenario: Tarea no vista
   Entonces recibe la que no ha visto
 ```
 
-**H-703 · Mapa de conocimiento** · L
+**H-703 · Mapa de conocimiento** · L · **Hecha**
 Como estudiante, quiero ver el dominio por subdestreza de cada parte con su evidencia a un toque, para saber qué practicar.
 - CU: CU-57, CU-57a · ADR-024 · Spec: `docs/specs/practica-examen.md` §4 y `puntuacion.md` §6 · Pantalla: `MyMap` *(ADR-041; antes `TutorMap`)* · Dependencias: H-201, C-03
 ```gherkin
@@ -1504,6 +1504,8 @@ Escenario: Evidencia sin el pasaje privado (v0.8.31, ADR-010)
   Cuando abre la evidencia de la celda
   Entonces ve la pregunta y la respuesta, pero no el pasaje
 ```
+
+> **Hecha.** El mapa se calcula **bajo demanda** en `src/lib/server/knowledge-map.ts` (sin migración, sin worker y sin `analytics.mastery_current`/`mastery_snapshots`; límite anotado en `docs/trazabilidad.md`): `mastery-v1` con los últimos 20 intentos por subdestreza, prior neutro y vida media 45 días; tendencia `p` hoy vs hace 14 días; evidencia de `learner.attempts` y de las bandas vigentes de H-411/H-403 (`banda/5`), con la pregunta y la respuesta de H-501 pero nunca el pasaje. C-03 se lee de `content/subskills/subskills.yaml`; UI `MyMap` en `/app/progress#knowledge-map`.
 
 **H-704 · Progreso y trayectoria** · M
 Como estudiante, quiero ver mi estimación por destreza con su rango frente a la meta y una alerta si me salgo de la trayectoria, para saber si voy a tiempo.

@@ -3,17 +3,19 @@
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import Link from '$lib/components/ui/Link.svelte';
+  import KnowledgeMap from '$lib/components/progress/KnowledgeMap.svelte';
   import { copy, formatMessage } from '$lib/i18n';
   import { skillToneClass } from '$lib/skill-tone';
-  import type { ResultEstimate } from '$lib/components/placement/types';
+  import type { PageData } from './$types';
 
   // H-206 · Repertoire: solo el conteo por estado del aprendiz. Orden de la
   // escala de dominio (srs.md §1); los seis estados se muestran siempre que
   // haya algún ítem, con 0 donde corresponda y `data-state` estable para QA.
   //
   // #233 · Progress de escritorio: cinco tarjetas de destreza con las
-  // estimaciones del Result (H-108; `estimates` del load, solo lectura) y el
-  // repertorio debajo. Sin mapa de conocimiento: H-703 es R4 y no se inventa.
+  // estimaciones del Result (H-108; `estimates` del load, solo lectura), el
+  // mapa de conocimiento real (H-703 · MyMap, `knowledgeMap` del load) y el
+  // repertorio debajo.
   const states = [
     'captured',
     'noticed',
@@ -26,14 +28,7 @@
   const SKILL_ORDER = ['reading', 'use_of_english', 'writing', 'listening', 'speaking'] as const;
   const SKILL_LABELS = copy.placement.result.skills as Record<string, string>;
 
-  let {
-    data
-  }: {
-    data: {
-      counts: Record<(typeof states)[number], number>;
-      estimates?: ResultEstimate[] | null;
-    };
-  } = $props();
+  let { data }: { data: PageData } = $props();
 
   const total = $derived(states.reduce((sum, state) => sum + (data.counts[state] ?? 0), 0));
 
@@ -105,15 +100,9 @@
       </ul>
     </section>
 
-    <div class="progress__lower">
-      <section class="progress__map" id="knowledge-map" data-state="insufficient" aria-labelledby="map-title">
-        <h2 id="map-title">{copy.progress.mapTitle}</h2>
-        <div class="progress__empty" id="map-empty" data-empty="true">
-          <p class="progress__empty-title">{copy.progress.mapEmpty}</p>
-        </div>
-      </section>
+    <KnowledgeMap map={data.knowledgeMap ?? null} />
 
-      <section class="progress__repertoire" aria-labelledby="repertoire-title">
+    <section class="progress__repertoire" aria-labelledby="repertoire-title">
       <h2 id="repertoire-title">{copy.progress.repertoireTitle}</h2>
       {#if total === 0}
         <div class="progress__empty" data-empty="true">
@@ -132,8 +121,7 @@
           {/each}
         </ul>
       {/if}
-      </section>
-    </div>
+    </section>
   </div>
 </AppShell>
 
@@ -152,7 +140,6 @@
   }
 
   .progress__skills,
-  .progress__map,
   .progress__repertoire {
     display: flex;
     flex-direction: column;
@@ -236,13 +223,6 @@
     overflow-wrap: anywhere;
   }
 
-  .progress__lower {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-    min-inline-size: 0;
-  }
-
   .progress__list {
     display: flex;
     flex-direction: column;
@@ -294,7 +274,8 @@
     line-height: var(--leading-snug);
   }
 
-  /* ≥64rem: cinco tarjetas de destreza en una fila + repertorio en 2 columnas. */
+  /* ≥64rem: cinco tarjetas de destreza en una fila; mapa y repertorio a ancho
+     completo (H-703 necesita filas por parte con varias celdas). */
   @media (min-width: 64rem) {
     .skill-cards {
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -307,13 +288,6 @@
 
     .skill-card__range {
       font-size: var(--text-lg);
-    }
-
-    .progress__lower {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-6);
-      align-items: start;
     }
   }
 </style>

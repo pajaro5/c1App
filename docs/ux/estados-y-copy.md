@@ -180,6 +180,13 @@ Estados: **Vacío**, **Carga**, **Error**, **Sin conexión**, **Permiso** (sin a
 - **Now You en comparación:** título `#now-you-title` **Now write your own sentence** (el Now You existente; en ficha normal sigue `Now you: complete the sentence`). Se conservan audio, imagen, partners, More, report y Now You.
 - **Aceptación:** dos tarjetas con texto + color (no solo color); 390 apiladas / 1366 en dos columnas sin overflow; axe/contraste; sin cambios en ficha normal ni mínima.
 
+**Copy de H-703 · MyMap (`/app/progress`, `#knowledge-map`):**
+- Título **My knowledge map**; línea **Based on your last 20 attempts**; leyenda **Levels: ○ Emerging, ◐ Developing, ● Secure. Trend in the last 14 days: ▲ up, ■ stable, ▼ down. Not enough evidence shows no level.**
+- Niveles: **Not enough evidence** (<5 evidencias, sin nivel; sin patrón de nivel), **Emerging** (○), **Developing** (◐), **Secure** (●); el texto y el patrón acompañan al color (RN-41). Tendencia ▲ sube / ▼ baja / ■ estable, con etiqueta accesible; el contador `(N)` es el número de evidencias usadas (≤20). Sin nivel no se pinta tendencia.
+- Filas por parte: **Part {N} · {task}** y **All parts · {task}** (criterios de Speaking); cada celda es un `<button>` real con `data-subskill`, `data-level`, `data-trend`, `aria-expanded`.
+- Evidencia (`#knowledge-map-evidence`, `aria-labelledby`): **Evidence**, **Based on your last 20 attempts**, fecha (UTC, `12 Dec 2026`), actividad, **Score: {score}** (`1`/`0.5`/`0` o `4/5`); en H-501, **Question** y **Your answer** (nunca el pasaje); **Open bank item** solo si hay `exam_item_id`; **Close** y Escape devuelven el foco a la celda.
+- Sin evidencia: celdas **Not enough evidence (0)** y nota **No evidence yet. Your map will fill in as you practise.**; estado honesto, sin rangos ni niveles inventados.
+
 **Copy de H-310 · varios significados del mismo verbo (FirstEncounter/actividad, docs-v0.8.70):**
 - **Ficha:** `#encounter-meaning` *"{form} · meaning {N} of {M}"* (M = acepciones del verbo en PHaVE); la definición corta actual sigue en `#encounter-definition`.
 - **Acepción nueva de un verbo conocido:** `#encounter-new-meaning` con título `#encounter-new-meaning-title` **New meaning of a verb you know** y `#encounter-previous-meaning` *"You already know: {definición de la acepción anterior}"* (una línea). Solo si hay otra acepción reconocida del mismo verbo.
