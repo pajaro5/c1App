@@ -1454,7 +1454,7 @@ Escenario: Cuenta inactiva (privacidad.md §7, v0.8.43)
 
 ### Iteración 7 · Ajustes, práctica de examen y mapa (R4 · MVP completo)
 
-**H-701 · Ajustes del tutor IA y tareas con guardas** · L
+**H-701 · Ajustes del tutor IA y tareas con guardas** · L · **Hecha**
 Como estudiante, quiero que el tutor IA cambie pesos, ritmo o tareas con motivo y vigencia, para cerrar una brecha sin rehacer el plan.
 - CU: CU-51, CU-51a, CU-51c · ADR-021, ADR-041 · Spec: `docs/specs/plan.md` §5–6 y `consola-tutor.md` §4 (tareas) · Dependencias: H-611
 ```gherkin
@@ -1477,6 +1477,8 @@ Escenario: Tarea sin ExamTarget (G3)
   Cuando se asigna una tarea sin parte ni subdestreza
   Entonces se rechaza
 ```
+
+> **Notas H-701 (docs-v0.8.74, task-187; ver `plan.md` §5–6, `consola-tutor.md` §4 y `docs/trazabilidad.md` · H-701):** planning amplía `validatePlanAdjustment`/`applyPlanAdjustment` (weight de H-611 + **focus**, **task** y **pause**; `pace/pin/core/exam_date` se rechazan con `adjustment_unsupported` porque plan-v1 todavía no tiene su semántica), `proposeWeightAdjustment` (G1 también propone el valor permitido al bajar; el flujo +10 de H-611 no cambia), `listPlanAdjustments`, `getActivePlanAdjustments` y `expirePlanAdjustments`; la capa de dominio añade `PlanSlot.task`, tarea que ocupa un slot existente (Writing: el semanal por defecto; conserva nº de slots y `assignableMinutes`), `applyPauseAdjustments` (G8), G4 con recorte a 15 y `G8` solo si hay pausa. **Vigencias:** weight/pause fin ≤8 semanas (pause ≤2 por G8), task con entrega, focus hasta revisión; un ajuste por tipo/destreza reemplaza (`superseded_by`), estado `expired` al vencer. **Estudiante:** `TodayView.adjustments` (motivo y vigencia) y la tarea en `Today` con motivo/entrega; H-612 sigue mostrando el ajuste. **Vencimiento:** `expirePlanAdjustments` y el tick del worker (`runWeeklyReviewTick`) lo ejecuta tras la revisión semanal; recalcula la semana siguiente al fin del ajuste (RN-32). Sin migración: `planning.plan_adjustments` (0005/0026) ya soporta los 8 tipos y las vigencias; **0039 no se usa**. Límites/decisión de datos en trazabilidad (G2/G6 no aplican en plan-v1; pace/pin/core/exam_date sin efecto; sin tabla `Task`/H-702, la tarea vive en `plan_adjustment.params.task` + slot; `inputs.adjustments` no cambia de forma; recálculo semanal, no por días).
 
 **H-702 · Practicar UoE Parts 1–4** · L
 Como estudiante, quiero hacer una tarea completa de una parte del examen con su formato real y su estrategia, para familiarizarme con el examen.

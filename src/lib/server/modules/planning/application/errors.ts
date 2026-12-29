@@ -22,8 +22,9 @@ export type PlanningRuleErrorCode =
 	| 'invalid_state_transition'
 	// H-311 (ronda rápida): attemptId inválido.
 	| 'invalid_attempt'
-	// H-611: ajuste de peso invÃ¡lido o fuera de las guardas del plan.
-	| 'adjustment_invalid';
+	// H-611/H-701: ajuste inválido, fuera de las guardas o tipo aún sin efecto.
+	| 'adjustment_invalid'
+	| 'adjustment_unsupported';
 
 export class PlanningRuleError extends Error {
 	readonly code: PlanningRuleErrorCode;

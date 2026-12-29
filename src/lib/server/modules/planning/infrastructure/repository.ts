@@ -2,7 +2,7 @@
  * Repositorio Drizzle de planning (H-108): plan_snapshots, plan_adjustments
  * (solo lectura en R1) y slot_completions (Today mínimo).
  */
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, or } from 'drizzle-orm';
 import type {
 	PlanAdjustmentRecord,
 	PlanSnapshotRecord,
@@ -13,7 +13,14 @@ import type {
 	SlotCompletionRecord,
 	UpsertCompletionInput
 } from '../../../ports/planning';
-import type { PlanInputsSnapshot, PlanSlot, GuardApplication, Skill, WritingGenre } from '../domain/plan';
+import {
+	isoDateAddDays,
+	type PlanInputsSnapshot,
+	type PlanSlot,
+	type GuardApplication,
+	type Skill,
+	type WritingGenre
+} from '../domain/plan';
 import type { PlanningDb } from './db';
 import { planAdjustments, planSnapshots, practiceSessions, slotCompletions } from './schema';
 
@@ -146,6 +153,9 @@ export function createDrizzlePlanningRepository(db: PlanningDb): PlanningReposit
 		},
 
 		async listActiveAdjustments(learnerId, onDate) {
+			// H-701: ventana semanal (lunes..domingo); un ajuste que empieza o
+			// vence a mitad de semana cuenta para esa semana (plan-v1 es semanal).
+			const weekEnd = isoDateAddDays(onDate, 6);
 			const rows = await db
 				.select()
 				.from(planAdjustments)
@@ -153,7 +163,7 @@ export function createDrizzlePlanningRepository(db: PlanningDb): PlanningReposit
 					and(
 						eq(planAdjustments.learnerId, learnerId),
 						eq(planAdjustments.status, 'active'),
-						lte(planAdjustments.validFrom, onDate),
+						lte(planAdjustments.validFrom, weekEnd),
 						or(isNull(planAdjustments.validTo), gte(planAdjustments.validTo, onDate))
 					)
 				)
@@ -170,6 +180,24 @@ export function createDrizzlePlanningRepository(db: PlanningDb): PlanningReposit
 			return rows.map(mapAdjustment);
 		},
 
+		async expireAdjustments(learnerId, onDate) {
+			// H-701/RN-32: solo los que ya vencieron (`validTo < onDate`); el día
+			// de fin sigue vigente. Devuelve los recién marcados para recalcular.
+			const rows = await db
+				.update(planAdjustments)
+				.set({ status: 'expired' })
+				.where(
+					and(
+						eq(planAdjustments.learnerId, learnerId),
+						eq(planAdjustments.status, 'active'),
+						isNotNull(planAdjustments.validTo),
+						lt(planAdjustments.validTo, onDate)
+					)
+				)
+				.returning();
+			return rows.map(mapAdjustment);
+		},
+
 		async replaceActiveAdjustment(input) {
 			return db.transaction(async (tx) => {
 				// Un ajuste por tipo y destreza (plan.md §5): el vigente pasa a
@@ -181,7 +209,9 @@ export function createDrizzlePlanningRepository(db: PlanningDb): PlanningReposit
 						and(
 							eq(planAdjustments.learnerId, input.learnerId),
 							eq(planAdjustments.kind, input.kind),
-							eq(planAdjustments.skill, input.skill),
+							input.skill === null
+								? isNull(planAdjustments.skill)
+								: eq(planAdjustments.skill, input.skill),
 							eq(planAdjustments.status, 'active')
 						)
 					);

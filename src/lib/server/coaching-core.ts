@@ -129,6 +129,14 @@ export interface WeeklyPlanningApi {
 			validTo: string;
 		}
 	): Promise<{ adjustment: { id: string; params: Record<string, unknown> } }>;
+	/**
+	 * H-701/RN-32: marca vencidos y recalcula la semana siguiente. Opcional para
+	 * no romper dobles de H-611; el servicio real y `coaching-planning` lo traen.
+	 */
+	expirePlanAdjustments?(
+		learnerId: string,
+		today?: string
+	): Promise<{ expired: unknown[] }>;
 }
 
 export const WEEKLY_REVIEW_QUEUE = 'coaching.weekly-reviews';
@@ -1203,10 +1211,22 @@ export async function runWeeklyReviewTick(params: {
 		emailFailed: 0
 	};
 	const recipients = await listRecipients(pool);
+	const expireAdjustmentsFor = async (learnerId: string, today: string): Promise<void> => {
+		if (typeof planning.expirePlanAdjustments !== 'function') return;
+		try {
+			await planning.expirePlanAdjustments(learnerId, today);
+		} catch {
+			// H-701: un vencimiento no tumba el tick de la revisión semanal.
+		}
+	};
 	for (const recipient of recipients) {
 		summary.scanned += 1;
 		const clock = localClock(at, recipient.timezone);
-		if (clock.isoWeekday !== 1 || clock.localMinute < 30) continue;
+		if (clock.isoWeekday !== 1 || clock.localMinute < 30) {
+			// H-701: el worker (cada 15 min) marca vencidos aunque no toque revisión.
+			await expireAdjustmentsFor(recipient.id, clock.localDay);
+			continue;
+		}
 		summary.due += 1;
 		const weekStart = reviewedWeekStart(clock.localDay);
 		try {
@@ -1259,6 +1279,10 @@ export async function runWeeklyReviewTick(params: {
 					if (notification.emailFailed) summary.emailFailed += 1;
 				}
 			}
+			// H-701: la revisión se genera antes de marcar vencidos para que la
+			// señal de ajuste que vence (H-611) entre en esta revisión; después se
+			// marca `expired` y se recalcula la semana siguiente.
+			await expireAdjustmentsFor(recipient.id, clock.localDay);
 		} catch {
 			// Un aprendiz con datos incompletos no tumba al resto del tick.
 			summary.failed += 1;

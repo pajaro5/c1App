@@ -55,10 +55,129 @@ export interface PlanProfileInput {
 	sessionDays: readonly number[];
 }
 
+export const PLAN_ADJUSTMENT_KINDS = [
+	'weight',
+	'focus',
+	'pace',
+	'exam_date',
+	'task',
+	'pin',
+	'core',
+	'pause'
+] as const;
+export type PlanAdjustmentKind = (typeof PLAN_ADJUSTMENT_KINDS)[number];
+
 export interface PlanAdjustmentInput {
 	kind: string;
 	skill: Skill | null;
 	params: Record<string, unknown>;
+	/** H-701: id/reason del `plan_adjustment` (para la tarea que ocupa el slot). */
+	id?: string;
+	reason?: string;
+}
+
+/** H-701 · tarea del tutor que ocupa un slot (consola-tutor.md §4, CU-51c). */
+export interface PlanTaskAssignment {
+	title: string;
+	instructions: string;
+	examPart: number;
+	subskills: string[];
+	minutes: number;
+	dueDate: string;
+	genre: WritingGenre | null;
+	reflectionPrompt: string;
+}
+
+export interface PlanTaskDraft {
+	title: string | null;
+	instructions: string | null;
+	examPart: number | null;
+	subskills: string[];
+	minutes: number | null;
+	dueDate: string | null;
+	genre: string | null;
+	reflectionPrompt: string | null;
+	slotKey: string | null;
+	taskId: string | null;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+	return value && typeof value === 'object' && !Array.isArray(value)
+		? (value as Record<string, unknown>)
+		: {};
+}
+
+function textOrNull(value: unknown): string | null {
+	return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+/**
+ * H-701 · lee la tarea de `params` aceptando la forma normalizada
+ * (`params.task`) y la plana (`params.examPart/subskills/minutes/dueDate`), más
+ * `examTarget: {part, subskills}`. Sin campos inventados: devuelve null en lo
+ * que falte y la validación aplica G3/consola §4.
+ */
+export function readPlanTaskParams(params: Record<string, unknown>): PlanTaskDraft {
+	const nested = asRecord(params.task);
+	const target = asRecord(nested.examTarget ?? params.examTarget);
+	const pick = (key: string): unknown =>
+		nested[key] !== undefined ? nested[key] : params[key];
+	const rawPart = pick('examPart') ?? target.part ?? target.examPart;
+	const examPart =
+		typeof rawPart === 'number' && Number.isInteger(rawPart) && rawPart > 0 ? rawPart : null;
+	const rawSubskills = pick('subskills') ?? pick('subskillCodes') ?? target.subskills;
+	const subskills = Array.isArray(rawSubskills)
+		? [
+				...new Set(
+					rawSubskills
+						.filter((value): value is string => typeof value === 'string')
+						.map((value) => value.trim())
+						.filter(Boolean)
+				)
+			]
+		: [];
+	const rawMinutes = pick('minutes') ?? pick('estimatedMinutes');
+	const minutes =
+		typeof rawMinutes === 'number' && Number.isFinite(rawMinutes) && rawMinutes > 0
+			? Math.round(rawMinutes)
+			: null;
+	return {
+		title: textOrNull(pick('title')),
+		instructions: textOrNull(pick('instructions') ?? pick('description')),
+		examPart,
+		subskills,
+		minutes,
+		dueDate: textOrNull(pick('dueDate')),
+		genre: textOrNull(pick('genre')),
+		reflectionPrompt: textOrNull(pick('reflectionPrompt') ?? pick('reflectionQuestion')),
+		slotKey: textOrNull(params.slotKey ?? nested.slotKey),
+		taskId: textOrNull(pick('taskId') ?? pick('taskRef'))
+	};
+}
+
+/** Tarea utilizable por el plan (G3: parte + subdestreza; minutos y entrega). */
+export function planTaskFromDraft(
+	draft: PlanTaskDraft,
+	skill: Skill
+): PlanTaskAssignment | null {
+	if (draft.examPart === null || draft.subskills.length === 0 || draft.minutes === null || !draft.dueDate) {
+		return null;
+	}
+	return {
+		title: draft.title ?? `Tutor task: ${SKILL_LABELS[skill]}`,
+		instructions:
+			draft.instructions ??
+			`Complete this ${SKILL_LABELS[skill]} task chosen for you by your tutor. Follow the task brief and write a one-line reflection when you finish.`,
+		examPart: draft.examPart,
+		subskills: [...draft.subskills],
+		minutes: draft.minutes,
+		dueDate: draft.dueDate,
+		genre:
+			draft.genre && (WRITING_GENRES as readonly string[]).includes(draft.genre)
+				? (draft.genre as WritingGenre)
+				: null,
+		reflectionPrompt: draft.reflectionPrompt ?? 'What did you learn from this task?'
+	};
 }
 
 export interface PlanHistoryEntry {
@@ -99,6 +218,18 @@ export interface PlanSlotGuidedTask {
 	reflectionPrompt: string;
 }
 
+/** H-701 · tarea del tutor que ocupa este slot (consola-tutor.md §4). */
+export interface PlanSlotTask {
+	id: string;
+	title: string;
+	instructions: string;
+	examPart: number;
+	subskills: string[];
+	minutes: number;
+	dueDate: string;
+	reason: string;
+}
+
 export interface PlanSlot {
 	slotKey: string;
 	weekStart: string;
@@ -112,6 +243,8 @@ export interface PlanSlot {
 	kind: SlotKind;
 	minutes: number;
 	guidedTask: PlanSlotGuidedTask | null;
+	/** Solo en el slot que ocupa una tarea del tutor (H-701). */
+	task?: PlanSlotTask | null;
 }
 
 export interface GuardApplication {
@@ -419,7 +552,10 @@ export function validatePlanAdjustment(
 		deltaPoints: roundWeight(requested - automaticWeight),
 		suggestedWeightPercent: suggested,
 		suggestedDeltaPoints: suggestedDelta,
-		suggestedOk: secondary.ok && suggestedDelta > 0,
+		// G1: el valor permitido más cercano también vale cuando el tutor pedía
+		// bajar (p. ej. Speaking 12 % → 5 % queda en 10 %). H-611 solo propone
+		// subidas, así que su flujo no cambia.
+		suggestedOk: secondary.ok,
 		message: primary.message,
 		weights: null
 	};
@@ -473,6 +609,36 @@ export function applyWeightAdjustments(
 		);
 	}
 	return { weights, adjusted: Object.keys(fixed) as Skill[] };
+}
+
+/**
+ * H-701 · capa 2 `pause`: la destreza (o todas si `skill` es null) queda a 0
+ * durante la pausa; las demás se reescalan en proporción a su peso. G8 limita
+ * la pausa a 2 semanas y esta es la única excepción a G1 (piso 10 %) y G7
+ * (presencia), documentada en plan.md §6.
+ */
+export function applyPauseAdjustments(
+	weights: Record<Skill, number>,
+	adjustments: readonly PlanAdjustmentInput[]
+): { weights: Record<Skill, number>; paused: Skill[] } {
+	const pausedSet = new Set<Skill>();
+	for (const adjustment of adjustments) {
+		if (adjustment.kind !== 'pause') continue;
+		if (adjustment.skill === null) {
+			for (const skill of SKILLS) pausedSet.add(skill);
+		} else if ((SKILLS as readonly string[]).includes(adjustment.skill)) {
+			pausedSet.add(adjustment.skill);
+		}
+	}
+	if (pausedSet.size === 0) return { weights: { ...weights }, paused: [] };
+	const paused = SKILLS.filter((skill) => pausedSet.has(skill));
+	const kept = SKILLS.filter((skill) => !pausedSet.has(skill));
+	const keptSum = kept.reduce((sum, skill) => sum + Math.max(0, weights[skill]), 0);
+	const out = zeroSkills();
+	if (keptSum > 0) {
+		for (const skill of kept) out[skill] = (Math.max(0, weights[skill]) * 100) / keptSum;
+	}
+	return { weights: out, paused };
 }
 
 // ---------------------------------------------------------------------------
@@ -556,13 +722,20 @@ export function computeSlotCounts(input: {
 	sessionsPerWeek: number;
 	assignableMinutes: number;
 	weeklyWritingMinutes: number;
+	/** H-701: destrezas en pausa (G8); no reciben slots ni tarea semanal. */
+	pausedSkills?: readonly Skill[];
 }): SlotCounts {
 	const n = Math.max(2, Math.min(7, Math.round(input.sessionsPerWeek)));
-	const otherSkills = SKILLS.filter((skill) => skill !== 'writing');
+	const paused = new Set(input.pausedSkills ?? []);
+	const writingPaused = paused.has('writing');
+	const otherSkills = SKILLS.filter((skill) => skill !== 'writing' && !paused.has(skill));
 	const writingSharePct = (input.weeklyWritingMinutes / input.assignableMinutes) * 100;
-	const writingHasBlockSlots = input.weights.writing > writingSharePct && n >= 5;
+	const writingHasBlockSlots = !writingPaused && input.weights.writing > writingSharePct && n >= 5;
 	const week1 = zeroSkills();
 	const week2 = zeroSkills();
+	if (otherSkills.length === 0 && writingPaused) {
+		return { week1, week2, writingHasBlockSlots: false, alternationMessage: null };
+	}
 
 	if (writingHasBlockSlots) {
 		const counts = hamilton(
@@ -710,6 +883,8 @@ function allocationPercentages(weights: Record<Skill, number>): Record<Skill, nu
 	const result = zeroSkills();
 	for (const skill of SKILLS) result[skill] = round1(weights[skill]);
 	const sum = SKILLS.reduce((acc, skill) => acc + result[skill], 0);
+	// H-701: una pausa global deja todas las destrezas a 0; no se reparte el 100 %.
+	if (sum <= 0) return result;
 	const diff = round1(100 - sum);
 	if (diff !== 0) {
 		const largest = [...SKILLS].sort((a, b) => weights[b] - weights[a] || SKILLS.indexOf(a) - SKILLS.indexOf(b))[0];
@@ -760,6 +935,8 @@ function buildWeek(input: {
 	alternationMessage: string | null;
 	writingHasBlockSlots: boolean;
 	adjustedSkills: Skill[];
+	/** H-701: destrezas en pausa (G8); no tienen slots ni tarea semanal. */
+	pausedSkills: Skill[];
 	previousWeekSlots?: readonly PlanSlot[];
 }): PlanWeek {
 	const { base, weekStart } = input;
@@ -827,29 +1004,76 @@ function buildWeek(input: {
 		templates: guidedTemplates
 	});
 	const writingPart = GENRE_PARTS[input.genre.genre];
-	slots.push({
-		slotKey: `${weekStart}:weekly-writing`,
-		weekStart,
-		day: null,
-		date: null,
-		weekday: null,
-		skill: 'writing',
-		examPart: writingPart,
-		examLabel: `Writing · Part ${writingPart}`,
-		focus: writingBand?.focus ?? 'Write a clear, well-structured text for the exam',
-		kind: 'weekly_writing',
-		minutes: writingTask?.minutes ?? input.weeklyWritingMinutes,
-		guidedTask: {
-			id: writingTask?.id ?? 'fallback-write-01',
-			title: writingTask?.title ?? 'Writing · weekly task',
-			instructions:
-				writingTask?.instructions ??
-				`Write this week’s ${GENRE_DESCRIPTIONS[input.genre.genre]}. Plan your main points, write it in one pass, then check it once.`,
-			reflectionPrompt:
-				writingTask?.reflectionPrompt ??
-				'What did you write about, and what will you check next time?'
-		}
-	});
+	const writingPaused = input.pausedSkills.includes('writing');
+	if (!writingPaused) {
+		slots.push({
+			slotKey: `${weekStart}:weekly-writing`,
+			weekStart,
+			day: null,
+			date: null,
+			weekday: null,
+			skill: 'writing',
+			examPart: writingPart,
+			examLabel: `Writing · Part ${writingPart}`,
+			focus: writingBand?.focus ?? 'Write a clear, well-structured text for the exam',
+			kind: 'weekly_writing',
+			minutes: writingTask?.minutes ?? input.weeklyWritingMinutes,
+			guidedTask: {
+				id: writingTask?.id ?? 'fallback-write-01',
+				title: writingTask?.title ?? 'Writing · weekly task',
+				instructions:
+					writingTask?.instructions ??
+					`Write this week’s ${GENRE_DESCRIPTIONS[input.genre.genre]}. Plan your main points, write it in one pass, then check it once.`,
+				reflectionPrompt:
+					writingTask?.reflectionPrompt ??
+					'What did you write about, and what will you check next time?'
+			}
+		});
+	}
+
+	// H-701 · tarea del tutor (CU-51c): ocupa un slot existente de su destreza
+	// (uno de Writing si hay dos), conserva el número de slots y el tiempo total
+	// A; el slot pasa a `self_reported` salvo que ya fuera `weekly_writing`.
+	for (const adjustment of adjustments) {
+		if (adjustment.kind !== 'task' || !adjustment.skill) continue;
+		const skill = adjustment.skill;
+		const draft = readPlanTaskParams(adjustment.params);
+		const task = planTaskFromDraft(draft, skill);
+		if (!task || !/^\d{4}-\d{2}-\d{2}$/.test(task.dueDate)) continue;
+		// La tarea se materializa en la semana de su fecha de entrega; en las
+		// demás semanas activas el ajuste no ocupa slot.
+		if (weekStart !== weekStartOf(task.dueDate)) continue;
+		const candidates = slots.filter((slot) => slot.skill === skill);
+		if (candidates.length === 0) continue;
+		const target = draft.slotKey
+			? candidates.find((slot) => slot.slotKey === draft.slotKey)
+			: skill === 'writing'
+				? (candidates.find((slot) => slot.kind === 'weekly_writing') ?? candidates[0])
+				: candidates[0];
+		if (!target) continue;
+		const taskId = adjustment.id ?? draft.taskId ?? `${target.slotKey}:task`;
+		target.examPart = task.examPart;
+		target.examLabel = `${SKILL_LABELS[skill]} · Part ${task.examPart}`;
+		target.focus = task.title;
+		if (target.kind !== 'weekly_writing') target.kind = 'self_reported';
+		target.minutes = task.minutes;
+		target.guidedTask = {
+			id: draft.taskId ?? taskId,
+			title: task.title,
+			instructions: task.instructions,
+			reflectionPrompt: task.reflectionPrompt
+		};
+		target.task = {
+			id: taskId,
+			title: task.title,
+			instructions: task.instructions,
+			examPart: task.examPart,
+			subskills: [...task.subskills],
+			minutes: task.minutes,
+			dueDate: task.dueDate,
+			reason: adjustment.reason ?? ''
+		};
+	}
 
 	// Explicaciones para el estudiante (sin "pass" ni "fail").
 	const explanations: string[] = [
@@ -868,12 +1092,27 @@ function buildWeek(input: {
 				: `${SKILL_LABELS[skill]} keeps ${percent}% of your week so it stays strong.`
 		);
 	}
-	explanations.push(
-		`Writing also has the weekly task (${input.weeklyWritingMinutes} min); this week it is ${GENRE_DESCRIPTIONS[input.genre.genre]}.`
-	);
+	if (!writingPaused) {
+		explanations.push(
+			`Writing also has the weekly task (${input.weeklyWritingMinutes} min); this week it is ${GENRE_DESCRIPTIONS[input.genre.genre]}.`
+		);
+	}
 	if (input.adjustedSkills.length > 0) {
 		const adjusted = input.adjustedSkills.map((skill) => SKILL_LABELS[skill]).join(', ');
 		explanations.push(`Your tutor set the time for ${adjusted}; the other skills were adjusted to keep the week balanced.`);
+	}
+	const taskSlots = slots.filter((slot) => slot.task);
+	for (const slot of taskSlots) {
+		const task = slot.task!;
+		explanations.push(
+			`Your tutor assigned a ${SKILL_LABELS[slot.skill]} task, “${task.title}”, due ${task.dueDate}. It takes the place of one of your ${SKILL_LABELS[slot.skill]} slots, so your total time does not change. Reason: ${task.reason || 'see your plan'}.`
+		);
+	}
+	if (input.pausedSkills.length > 0) {
+		const paused = input.pausedSkills.map((skill) => SKILL_LABELS[skill]).join(', ');
+		explanations.push(
+			`${paused} ${input.pausedSkills.length === 1 ? 'is' : 'are'} paused for now; the rest of your plan keeps your weekly time.`
+		);
 	}
 	const selfReportedWithSlots = R1_SELF_REPORTED_SKILLS.filter((skill) => input.counts[skill] > 0);
 	if (selfReportedWithSlots.length > 0) {
@@ -886,24 +1125,31 @@ function buildWeek(input: {
 		`You start with PHaVE band ${base.phaveBand}, with up to ${input.newItemsPerDay} new items a day.`
 	);
 
+	const paused = input.pausedSkills.length > 0;
+	const taskCount = slots.filter((slot) => slot.task).length;
 	const guardsApplied: GuardApplication[] = [
 		{
 			guard: 'G1',
-			applied: input.adjustedSkills.length > 0,
+			applied: input.adjustedSkills.length > 0 || paused,
 			detail:
-				input.adjustedSkills.length > 0
-					? 'Tutor weight kept every skill at 10 % or more.'
-					: 'Every skill gets at least 10 % of the week.'
+				paused
+					? 'Tutor weight kept every active skill at 10 % or more; paused skills are the G8 exception.'
+					: input.adjustedSkills.length > 0
+						? 'Tutor weight kept every skill at 10 % or more.'
+						: 'Every skill gets at least 10 % of the week.'
 		},
 		{
 			guard: 'G3',
 			applied: true,
-			detail: 'Every block slot has an exam part and a focus (ExamTarget).'
+			detail:
+				taskCount > 0
+					? `Every block slot and tutor task (${taskCount}) has an exam part and a subskill (ExamTarget).`
+					: 'Every block slot has an exam part and a focus (ExamTarget).'
 		},
 		{
 			guard: 'G4',
-			applied: false,
-			detail: `New items a day: ${input.newItemsPerDay} (system maximum ${base.maxNewItems ?? MAX_NEW_ITEMS_SYSTEM}).`
+			applied: (base.maxNewItems ?? MAX_NEW_ITEMS_SYSTEM) > MAX_NEW_ITEMS_SYSTEM,
+			detail: `New items a day: ${input.newItemsPerDay} (system maximum ${MAX_NEW_ITEMS_SYSTEM}; tutor limit ${Math.min(base.maxNewItems ?? MAX_NEW_ITEMS_SYSTEM, MAX_NEW_ITEMS_SYSTEM)}).`
 		},
 		{
 			guard: 'G5',
@@ -915,13 +1161,22 @@ function buildWeek(input: {
 		},
 		{
 			guard: 'G7',
-			applied: input.n < 4,
+			applied: input.n < 4 || paused,
 			detail:
-				input.n < 4
-					? `Presence across two weeks with ${input.n} sessions a week.`
-					: 'Every skill has at least one block slot this week.'
+				paused
+					? `Presence across active skills${input.n < 4 ? ' over two weeks' : ''}; paused skills are the G8 exception.`
+					: input.n < 4
+						? `Presence across two weeks with ${input.n} sessions a week.`
+						: 'Every skill has at least one block slot this week.'
 		}
 	];
+	if (paused) {
+		guardsApplied.push({
+			guard: 'G8',
+			applied: true,
+			detail: 'Pause capped at 2 consecutive weeks per skill; paused skills are exempt from G1/G7 only for that window.'
+		});
+	}
 
 	const inputsSnapshot: PlanInputsSnapshot = {
 		algorithmVersion: ALGORITHM_VERSION,
@@ -1005,13 +1260,16 @@ export function buildPlanWindow(input: BuildPlanInput): PlanWindow {
 	});
 	const sessionDays = normalizeSessionDays(input.profile.sessionDays, n);
 	const automatic = automaticWeights(input.estimates, goal, uncertaintyFactor);
-	const { weights, adjusted } = applyWeightAdjustments(automatic, input.adjustments ?? []);
+	const weighted = applyWeightAdjustments(automatic, input.adjustments ?? []);
+	const { weights, paused } = applyPauseAdjustments(weighted.weights, input.adjustments ?? []);
+	const adjusted = weighted.adjusted;
 	const allocation = allocationPercentages(weights);
 	const counts = computeSlotCounts({
 		weights,
 		sessionsPerWeek: n,
 		assignableMinutes,
-		weeklyWritingMinutes
+		weeklyWritingMinutes,
+		pausedSkills: paused
 	});
 	const genre = selectWritingGenre(input.history ?? [], input.weekStart);
 	const newItemsPerDay = Math.min(
@@ -1036,7 +1294,8 @@ export function buildPlanWindow(input: BuildPlanInput): PlanWindow {
 		genre,
 		alternationMessage: counts.alternationMessage,
 		writingHasBlockSlots: counts.writingHasBlockSlots,
-		adjustedSkills: adjusted
+		adjustedSkills: adjusted,
+		pausedSkills: paused
 	};
 	const week1 = buildWeek({ ...baseArgs, weekStart: input.weekStart, counts: counts.week1 });
 	const week2 = buildWeek({

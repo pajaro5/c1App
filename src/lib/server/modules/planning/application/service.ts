@@ -27,14 +27,19 @@ import {
 	NEW_ITEMS_PER_DAY_LOW_T,
 	SKILLS,
 	SKILL_LABELS,
+	WRITING_GENRES,
 	buildPlanWindow,
 	daysBetween,
 	isoDateAddDays,
+	planTaskFromDraft,
+	readPlanTaskParams,
 	validatePlanAdjustment,
 	weekStartOf,
 	type GuardApplication,
+	type PlanAdjustmentInput,
 	type PlanInputsSnapshot,
 	type PlanSlot,
+	type PlanTaskDraft,
 	type PlanValidationError,
 	type Skill,
 	type SkillEstimate,
@@ -216,6 +221,24 @@ export interface TodayTaskView {
 	guidedTaskId: string | null;
 	done: boolean;
 	reflection: string | null;
+	/** H-701: tarea del tutor que ocupa este slot (con su motivo y entrega). */
+	task?: {
+		id: string;
+		examPart: number;
+		subskills: string[];
+		dueDate: string;
+		reason: string;
+	} | null;
+}
+
+/** H-701: ajuste vigente visible para el estudiante en Today (RN-30). */
+export interface TodayAdjustmentView {
+	id: string;
+	kind: string;
+	skill: Skill | null;
+	reason: string;
+	validFrom: string;
+	validTo: string | null;
 }
 
 export type TodaySessionState = 'ready' | 'in_progress' | 'done';
@@ -246,6 +269,8 @@ export interface TodayView {
 	blocksPending: Array<'block2' | 'block3'>;
 	/** H-204: sesión de hoy (null si aún no hay plan/bloque 1). */
 	session: TodaySessionView | null;
+	/** H-701: ajustes del tutor vigentes esta semana, con motivo y vigencia. */
+	adjustments: TodayAdjustmentView[];
 }
 
 export interface PracticeCapView {
@@ -454,6 +479,70 @@ export interface PlanAdjustmentValidationView {
 	suggestedDeltaPoints: number;
 	suggestedOk: boolean;
 	message: string | null;
+	/** H-701: kind validado, guarda que bloquea (si alguna) y slot elegido para `task`. */
+	kind?: string;
+	guard?: string | null;
+	slotKey?: string | null;
+}
+
+/** H-701 · tarea del tutor (consola-tutor.md §4): campos mínimos de la consola. */
+export interface TaskAssignmentInput {
+	title?: string;
+	instructions?: string;
+	examPart?: number | null;
+	subskills?: string[];
+	minutes?: number;
+	dueDate?: string;
+	genre?: string;
+	taskId?: string;
+	reflectionPrompt?: string;
+	examTarget?: { part?: number; subskills?: string[] };
+}
+
+/** H-701: la validación acepta weight (H-611) y el resto de tipos de plan.md §5. */
+export interface PlanAdjustmentValidationInput {
+	kind: string;
+	skill?: Skill | null;
+	weightPercent?: number | null;
+	deltaPoints?: number;
+	focus?: string;
+	examPart?: number | null;
+	subskills?: string[];
+	minutes?: number;
+	dueDate?: string;
+	title?: string;
+	instructions?: string;
+	genre?: string;
+	slotKey?: string;
+	validFrom?: string;
+	validTo?: string | null;
+	task?: TaskAssignmentInput;
+}
+
+export interface ApplyPlanAdjustmentInput {
+	kind: string;
+	skill?: Skill | null;
+	weightPercent?: number;
+	deltaPoints?: number;
+	/** H-701 task: forma anidada (`task`) o plana (examPart/subskills/minutes/dueDate/title…). */
+	task?: TaskAssignmentInput;
+	examPart?: number | null;
+	subskills?: string[];
+	minutes?: number;
+	dueDate?: string;
+	title?: string;
+	instructions?: string;
+	genre?: string;
+	slotKey?: string;
+	focus?: string;
+	reason: string;
+	validFrom?: string;
+	validTo?: string | null;
+}
+
+export interface ExpirePlanAdjustmentsView {
+	expired: PlanAdjustmentRecord[];
+	snapshots: PlanSnapshotRecord[];
 }
 
 export interface PlanWeightProposalView {
@@ -466,15 +555,6 @@ export interface PlanWeightProposalView {
 	clamped: boolean;
 	suggestedWeightPercent: number | null;
 	message: string | null;
-}
-
-export interface ApplyPlanAdjustmentInput {
-	kind: 'weight';
-	skill: Skill;
-	weightPercent: number;
-	reason: string;
-	validFrom: string;
-	validTo: string;
 }
 
 export interface AppliedPlanAdjustmentView {
@@ -497,10 +577,10 @@ export interface PlanningService {
 	): Promise<SyncPlansDelta>;
 	/** H-205 pull: estimaciones actuales por destreza (o null) para sync, sin actor. */
 	getEstimatesForSync(learnerId: string): Promise<Record<Skill, PlanningEstimateRecord> | null>;
-	/** H-611/H-701: valida un ajuste de peso con las guardas del plan (sin aplicarlo). */
+	/** H-611/H-701: valida weight (H-611) y el resto de tipos con las guardas del plan. */
 	validatePlanAdjustment(
 		learnerId: string,
-		input: { kind: 'weight'; skill: Skill; weightPercent?: number | null; deltaPoints?: number }
+		input: PlanAdjustmentValidationInput
 	): Promise<PlanAdjustmentValidationView>;
 	/**
 	 * H-611/H-701: propone el peso máximo permitido para `+deltaPoints` (por
@@ -511,13 +591,17 @@ export interface PlanningService {
 		skill: Skill,
 		deltaPoints?: number
 	): Promise<PlanWeightProposalView>;
-	/** H-611/H-701: aplica un ajuste de peso del tutor IA y recalcula el plan. */
+	/** H-611/H-701: aplica un ajuste del tutor IA (weight/focus/task/pause) y recalcula el plan. */
 	applyPlanAdjustment(
 		learnerId: string,
 		input: ApplyPlanAdjustmentInput
 	): Promise<AppliedPlanAdjustmentView>;
 	/** H-611/H-701: ajustes del aprendiz (activos, vencidos, reemplazados, revocados). */
 	listPlanAdjustments(learnerId: string): Promise<PlanAdjustmentRecord[]>;
+	/** H-701: ajustes activos que solapan la semana de `onDate` (por defecto, hoy local). */
+	getActivePlanAdjustments(learnerId: string, onDate?: string): Promise<PlanAdjustmentRecord[]>;
+	/** H-701/RN-32: marca vencidos y recalcula las semanas afectadas. */
+	expirePlanAdjustments(learnerId: string, today?: string): Promise<ExpirePlanAdjustmentsView>;
 
 	/**
 	 * H-205 PR3: base del bundle de sesión offline (día local, sesión, repasos
@@ -662,6 +746,27 @@ export function normalizeReflection(value: string): string {
 	return value.replace(/\s+/g, ' ').trim();
 }
 
+function adjustmentView(
+	ok: boolean,
+	message: string | null,
+	kind: string,
+	guard: string | null = null
+): PlanAdjustmentValidationView {
+	return {
+		ok,
+		automaticWeight: 0,
+		targetWeightPercent: 0,
+		deltaPoints: 0,
+		suggestedWeightPercent: null,
+		suggestedDeltaPoints: 0,
+		suggestedOk: false,
+		message,
+		kind,
+		guard,
+		slotKey: null
+	};
+}
+
 export function createPlanningService(deps: PlanningServiceDeps): PlanningService {
 	const { repository, content, assessment, learner, clock, ids } = deps;
 	const goal = deps.goal ?? GOAL_DEFAULT;
@@ -674,6 +779,17 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 	interface WindowSnapshots {
 		week0: PlanSnapshotRecord;
 		week1: PlanSnapshotRecord;
+	}
+
+	/** H-701: la capa de dominio necesita id/motivo para materializar `task`. */
+	function toPlanAdjustmentInputs(adjustments: readonly PlanAdjustmentRecord[]): PlanAdjustmentInput[] {
+		return adjustments.map((adjustment) => ({
+			kind: adjustment.kind,
+			skill: adjustment.skill,
+			params: adjustment.params,
+			id: adjustment.id,
+			reason: adjustment.reason
+		}));
 	}
 
 	/**
@@ -740,11 +856,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					phaveBand: placement.phaveBand,
 					scoreBands,
 					guidedTasks,
-					adjustments: adjustments.map((adjustment) => ({
-						kind: adjustment.kind,
-						skill: adjustment.skill,
-						params: adjustment.params
-					})),
+					adjustments: toPlanAdjustmentInputs(adjustments),
 					// R1 no persiste historial de géneros escritos: el primer género es ensayo.
 					history: [],
 					goal,
@@ -853,11 +965,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					phaveBand: placement.phaveBand,
 					scoreBands,
 					guidedTasks,
-					adjustments: adjustments.map((adjustment) => ({
-						kind: adjustment.kind,
-						skill: adjustment.skill,
-						params: adjustment.params
-					})),
+					adjustments: toPlanAdjustmentInputs(adjustments),
 					history: [],
 					goal,
 					maxNewItems: 15
@@ -896,6 +1004,184 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			}
 		}
 		return out;
+	}
+
+	function isIsoDateValue(value: unknown): value is string {
+		if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+		const [y, m, d] = value.split('-').map(Number) as [number, number, number];
+		const date = new Date(Date.UTC(y, m - 1, d));
+		return (
+			date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d
+		);
+	}
+
+	async function localDayFor(learnerId: string): Promise<string> {
+		const profile = await learner.getProfile(learnerId);
+		return localDateInTimezone(clock.now(), profile.timezone);
+	}
+
+	type TaskCheck =
+		| { ok: true; draft: PlanTaskDraft; weekStart: string; slotKey: string }
+		| { ok: false; guard: string | null; message: string };
+
+	/**
+	 * H-701 · valida una tarea del tutor (consola §4): G3 (ExamTarget parte +
+	 * subdestreza), minutos, entrega, slot de su destreza/género y G5 (ensayo).
+	 * Elige el slot que ocupa: `slotKey` pedido, o el semanal de Writing, o el
+	 * primero de la destreza; sin slot se rechaza y la consola debe elegir uno.
+	 */
+	async function checkTaskAdjustment(
+		learnerId: string,
+		input: {
+			skill?: Skill | null;
+			slotKey?: string;
+			[key: string]: unknown;
+		}
+	): Promise<TaskCheck> {
+		const skill = input.skill;
+		if (!skill || !(SKILLS as readonly string[]).includes(skill)) {
+			return { ok: false, guard: 'G3', message: 'A task needs a valid skill for its ExamTarget.' };
+		}
+		const draft = readPlanTaskParams(input);
+		if (draft.examPart === null || draft.subskills.length === 0) {
+			return {
+				ok: false,
+				guard: 'G3',
+				message: 'G3: a task needs an ExamTarget with an exam part and at least one subskill.'
+			};
+		}
+		if (draft.minutes === null) {
+			return { ok: false, guard: null, message: 'A task needs estimated minutes.' };
+		}
+		if (!isIsoDateValue(draft.dueDate)) {
+			return { ok: false, guard: null, message: 'A task needs a due date (YYYY-MM-DD).' };
+		}
+		if (draft.genre && !(WRITING_GENRES as readonly string[]).includes(draft.genre)) {
+			return { ok: false, guard: null, message: 'The writing genre of the task is not valid.' };
+		}
+		const window = await ensureWindow(learnerId);
+		if (!window) throw new PlanningRuleError('plan_not_ready');
+		const weekStart = weekStartOf(draft.dueDate);
+		const week =
+			weekStart === window.week0.weekStart
+				? window.week0
+				: weekStart === window.week1.weekStart
+					? window.week1
+					: null;
+		if (!week) {
+			return {
+				ok: false,
+				guard: null,
+				message: 'The task due date must fall in the current or next plan week.'
+			};
+		}
+		const candidates = week.slots.filter((slot) => slot.skill === skill);
+		if (draft.slotKey) {
+			const chosen = candidates.find((slot) => slot.slotKey === draft.slotKey);
+			if (!chosen) {
+				return {
+					ok: false,
+					guard: null,
+					message: `The chosen slot is not a ${SKILL_LABELS[skill]} slot of that week.`
+				};
+			}
+			if (
+				skill === 'writing' &&
+				draft.genre &&
+				draft.genre !== 'essay' &&
+				chosen.kind === 'weekly_writing'
+			) {
+				return {
+					ok: false,
+					guard: 'G5',
+					message:
+						'G5: replacing the weekly writing slot with a non-essay task would leave 3 weeks without an essay.'
+				};
+			}
+			return { ok: true, draft, weekStart, slotKey: chosen.slotKey };
+		}
+		if (candidates.length === 0) {
+			return {
+				ok: false,
+				guard: 'G7',
+				message: `No ${SKILL_LABELS[skill]} slot this week; choose another week or a slot to replace.`
+			};
+		}
+		const target =
+			skill === 'writing'
+				? (candidates.find((slot) => slot.kind === 'weekly_writing') ?? candidates[0])
+				: candidates[0];
+		if (
+			skill === 'writing' &&
+			draft.genre &&
+			draft.genre !== 'essay' &&
+			target.kind === 'weekly_writing'
+		) {
+			return {
+				ok: false,
+				guard: 'G5',
+				message:
+					'G5: replacing the weekly writing slot with a non-essay task would leave 3 weeks without an essay.'
+			};
+		}
+		return { ok: true, draft, weekStart, slotKey: target.slotKey };
+	}
+
+	/** H-701/RN-30 y G8: pausa con fin obligatorio y como máximo 2 semanas. */
+	async function checkPauseAdjustment(
+		learnerId: string,
+		input: { skill?: Skill | null; validFrom?: string; validTo?: string | null }
+	): Promise<
+		| { ok: true; validFrom: string; validTo: string; pauseSkill: Skill | null }
+		| { ok: false; guard: string | null; message: string }
+	> {
+		const pauseSkill = input.skill ?? null;
+		if (pauseSkill !== null && !(SKILLS as readonly string[]).includes(pauseSkill)) {
+			return { ok: false, guard: null, message: 'The paused skill is not valid.' };
+		}
+		const validFrom = isIsoDateValue(input.validFrom)
+			? input.validFrom
+			: await localDayFor(learnerId);
+		if (!isIsoDateValue(input.validTo)) {
+			return {
+				ok: false,
+				guard: 'G8',
+				message: 'G8: a pause needs an end date within 2 weeks.'
+			};
+		}
+		if (input.validTo < validFrom) {
+			return { ok: false, guard: 'G8', message: 'The pause ends before it starts.' };
+		}
+		const days = daysBetween(validFrom, input.validTo) + 1;
+		if (days > 14) {
+			return {
+				ok: false,
+				guard: 'G8',
+				message:
+					'G8: a pause cannot leave a skill at 0 for more than 2 consecutive weeks. Choose an end date within 14 days.'
+			};
+		}
+		return { ok: true, validFrom, validTo: input.validTo, pauseSkill };
+	}
+
+	function checkFocusAdjustment(input: {
+		skill?: Skill | null;
+		focus?: string;
+		examPart?: number | null;
+	}): { ok: true; focus: string; examPart: number | null } | { ok: false; guard: string | null; message: string } {
+		if (!input.skill || !(SKILLS as readonly string[]).includes(input.skill)) {
+			return { ok: false, guard: null, message: 'A focus adjustment needs a valid skill.' };
+		}
+		const focus = typeof input.focus === 'string' ? input.focus.trim() : '';
+		if (focus.length < 3 || focus.length > 280) {
+			return { ok: false, guard: null, message: 'The focus must be text (3–280 characters).' };
+		}
+		if (input.examPart !== undefined && input.examPart !== null) {
+			if (!Number.isInteger(input.examPart) || input.examPart < 1 || input.examPart > 8) {
+				return { ok: false, guard: null, message: 'The exam part must be between 1 and 8.' };
+			}
+		}
+		return { ok: true, focus, examPart: input.examPart ?? null };
 	}
 
 	async function loadPhaveCatalog(): Promise<QueueCatalogSense[]> {
@@ -1901,43 +2187,77 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		},
 
 		async validatePlanAdjustment(learnerId, input) {
-			const estimates = await assessment.getEstimates(learnerId);
-			if (!estimates) throw new PlanningRuleError('estimates_missing');
-			const domainEstimates = Object.fromEntries(
-				SKILLS.map((skill) => {
-					const estimate = estimates[skill];
-					return [
+			const kind = input.kind;
+			if (kind === 'weight') {
+				const estimates = await assessment.getEstimates(learnerId);
+				if (!estimates) throw new PlanningRuleError('estimates_missing');
+				const domainEstimates = Object.fromEntries(
+					SKILLS.map((skill) => {
+						const estimate = estimates[skill];
+						return [
+							skill,
+							{
+								mean: estimate.mean,
+								lo: estimate.lo,
+								hi: estimate.hi,
+								provisional: estimate.provisional,
+								source: estimate.source
+							} satisfies SkillEstimate
+						];
+					})
+				) as Record<Skill, SkillEstimate>;
+				const skill = input.skill;
+				if (!skill || !(SKILLS as readonly string[]).includes(skill)) {
+					return adjustmentView(false, 'A weight adjustment needs a valid skill.', 'weight', 'G1');
+				}
+				const validation = validatePlanAdjustment(
+					domainEstimates,
+					{
+						kind: 'weight',
 						skill,
-						{
-							mean: estimate.mean,
-							lo: estimate.lo,
-							hi: estimate.hi,
-							provisional: estimate.provisional,
-							source: estimate.source
-						} satisfies SkillEstimate
-					];
-				})
-			) as Record<Skill, SkillEstimate>;
-			const validation = validatePlanAdjustment(
-				domainEstimates,
-				{
-					kind: input.kind,
-					skill: input.skill,
-					weightPercent: input.weightPercent,
-					deltaPoints: input.deltaPoints
-				},
-				goal
+						weightPercent: input.weightPercent,
+						deltaPoints: input.deltaPoints
+					},
+					goal
+				);
+				return {
+					ok: validation.ok,
+					automaticWeight: validation.automaticWeight,
+					targetWeightPercent: validation.targetWeightPercent,
+					deltaPoints: validation.deltaPoints,
+					suggestedWeightPercent: validation.suggestedWeightPercent,
+					suggestedDeltaPoints: validation.suggestedDeltaPoints,
+					suggestedOk: validation.suggestedOk,
+					message: validation.message,
+					kind: 'weight',
+					guard: validation.ok ? null : 'G1',
+					slotKey: null
+				};
+			}
+			if (kind === 'task') {
+				const check = await checkTaskAdjustment(
+					learnerId,
+					input as unknown as { skill?: Skill | null; slotKey?: string; [key: string]: unknown }
+				);
+				if (!check.ok) return adjustmentView(false, check.message, 'task', check.guard);
+				return { ...adjustmentView(true, null, 'task', 'G3'), slotKey: check.slotKey };
+			}
+			if (kind === 'pause') {
+				const check = await checkPauseAdjustment(learnerId, input);
+				if (!check.ok) return adjustmentView(false, check.message, 'pause', check.guard);
+				return adjustmentView(true, null, 'pause', 'G8');
+			}
+			if (kind === 'focus') {
+				const check = checkFocusAdjustment(input);
+				if (!check.ok) return adjustmentView(false, check.message, 'focus', check.guard);
+				return adjustmentView(true, null, 'focus', null);
+			}
+			return adjustmentView(
+				false,
+				`The adjustment kind "${kind}" is not supported by plan-v1 yet.`,
+				kind,
+				null
 			);
-			return {
-				ok: validation.ok,
-				automaticWeight: validation.automaticWeight,
-				targetWeightPercent: validation.targetWeightPercent,
-				deltaPoints: validation.deltaPoints,
-				suggestedWeightPercent: validation.suggestedWeightPercent,
-				suggestedDeltaPoints: validation.suggestedDeltaPoints,
-				suggestedOk: validation.suggestedOk,
-				message: validation.message
-			};
 		},
 
 		async proposeWeightAdjustment(learnerId, skill, deltaPoints = 10) {
@@ -1961,7 +2281,7 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 			if (
 				validation.suggestedOk &&
 				validation.suggestedWeightPercent !== null &&
-				validation.suggestedDeltaPoints > 0
+				(validation.suggestedDeltaPoints > 0 || deltaPoints < 0)
 			) {
 				return {
 					ok: true,
@@ -1987,68 +2307,234 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		},
 
 		async applyPlanAdjustment(learnerId, input) {
-			if (input.kind !== 'weight') throw new PlanningRuleError('adjustment_invalid', 'Solo weight');
-			if (!SKILLS.includes(input.skill)) throw new PlanningRuleError('adjustment_invalid', 'Skill');
-			if (!Number.isFinite(input.weightPercent)) {
-				throw new PlanningRuleError('adjustment_invalid', 'weightPercent');
-			}
-			const reason = input.reason.trim();
+			const kind = input.kind;
+			const reason = (input.reason ?? '').trim();
 			if (reason.length < 5 || reason.length > 280) {
 				throw new PlanningRuleError('adjustment_invalid', 'reason');
 			}
-			const dateRe = /^\d{4}-\d{2}-\d{2}$/;
-			if (!dateRe.test(input.validFrom) || !dateRe.test(input.validTo)) {
-				throw new PlanningRuleError('adjustment_invalid', 'dates');
+			if (kind === 'weight') {
+				if (!input.skill || !SKILLS.includes(input.skill)) {
+					throw new PlanningRuleError('adjustment_invalid', 'Skill');
+				}
+				if (!Number.isFinite(input.weightPercent)) {
+					throw new PlanningRuleError('adjustment_invalid', 'weightPercent');
+				}
+				const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+				if (!dateRe.test(input.validFrom ?? '') || !dateRe.test(input.validTo ?? '')) {
+					throw new PlanningRuleError('adjustment_invalid', 'dates');
+				}
+				const validFrom = input.validFrom as string;
+				const validTo = input.validTo as string;
+				if (validTo < validFrom) throw new PlanningRuleError('adjustment_invalid', 'range');
+				if (validTo > isoDateAddDays(validFrom, 56)) {
+					throw new PlanningRuleError('adjustment_invalid', 'max_weeks');
+				}
+				// Garantiza que existe plan (bloque 1 + estimaciones + PHaVE) antes de tocar.
+				const windowBefore = await ensureWindow(learnerId);
+				if (!windowBefore) throw new PlanningRuleError('plan_not_ready');
+				const validation = await this.validatePlanAdjustment(learnerId, {
+					kind: 'weight',
+					skill: input.skill,
+					weightPercent: input.weightPercent
+				});
+				if (!validation.ok) {
+					throw new PlanningRuleError(
+						'adjustment_invalid',
+						validation.message ?? 'El peso no cabe en las guardas del plan.'
+					);
+				}
+				const adjustmentId = ids.next();
+				const weeks = Math.max(1, Math.round((daysBetween(validFrom, validTo) + 1) / 7));
+				const write: PlanAdjustmentWrite = {
+					id: adjustmentId,
+					learnerId,
+					authorKind: 'ai_tutor',
+					kind: 'weight',
+					skill: input.skill,
+					params: {
+						weightPercent: validation.targetWeightPercent,
+						deltaPoints: validation.deltaPoints,
+						weeks
+					},
+					reason,
+					validFrom,
+					validTo
+				};
+				const adjustment = await repository.replaceActiveAdjustment(write);
+				try {
+					const start = weekStartOf(validFrom);
+					const snapshots = await recalculateAdjustedWeeks(learnerId, [
+						start,
+						isoDateAddDays(start, 7)
+					]);
+					return { adjustment, snapshots };
+				} catch (error) {
+					// No dejar un ajuste activo sin plan recalculado.
+					await repository.revokeAdjustment(adjustmentId).catch(() => undefined);
+					throw error;
+				}
 			}
-			if (input.validTo < input.validFrom) throw new PlanningRuleError('adjustment_invalid', 'range');
-			if (input.validTo > isoDateAddDays(input.validFrom, 56)) {
-				throw new PlanningRuleError('adjustment_invalid', 'max_weeks');
-			}
-			// Garantiza que existe plan (bloque 1 + estimaciones + PHaVE) antes de tocar.
-			const windowBefore = await ensureWindow(learnerId);
-			if (!windowBefore) throw new PlanningRuleError('plan_not_ready');
-			const validation = await this.validatePlanAdjustment(learnerId, {
-				kind: 'weight',
-				skill: input.skill,
-				weightPercent: input.weightPercent
-			});
-			if (!validation.ok) {
-				throw new PlanningRuleError(
-					'adjustment_invalid',
-					validation.message ?? 'El peso no cabe en las guardas del plan.'
+
+			if (kind === 'task') {
+				const check = await checkTaskAdjustment(
+					learnerId,
+					input as unknown as { skill?: Skill | null; slotKey?: string; [key: string]: unknown }
 				);
+				if (!check.ok) {
+					throw new PlanningRuleError('adjustment_invalid', check.message);
+				}
+				const skill = input.skill as Skill;
+				const task = planTaskFromDraft(check.draft, skill);
+				if (!task) throw new PlanningRuleError('adjustment_invalid', 'task');
+				const validFrom = isIsoDateValue(input.validFrom)
+					? input.validFrom
+					: await localDayFor(learnerId);
+				if (validFrom > task.dueDate) {
+					throw new PlanningRuleError('adjustment_invalid', 'range');
+				}
+				const adjustmentId = ids.next();
+				const write: PlanAdjustmentWrite = {
+					id: adjustmentId,
+					learnerId,
+					authorKind: 'ai_tutor',
+					kind: 'task',
+					skill,
+					params: {
+						task: {
+							title: task.title,
+							instructions: task.instructions,
+							examPart: task.examPart,
+							subskills: [...task.subskills],
+							minutes: task.minutes,
+							dueDate: task.dueDate,
+							...(check.draft.genre ? { genre: check.draft.genre } : {}),
+							...(check.draft.taskId ? { taskId: check.draft.taskId } : {})
+						},
+						slotKey: check.slotKey
+					},
+					reason,
+					validFrom,
+					validTo: task.dueDate
+				};
+				const adjustment = await repository.replaceActiveAdjustment(write);
+				try {
+					// Recalcula la semana actual y la siguiente: limpia una tarea
+					// anterior de la misma destreza aunque venciera en otra semana.
+					const nowWeek = weekStartOf(await localDayFor(learnerId));
+					const snapshots = await recalculateAdjustedWeeks(learnerId, [
+						nowWeek,
+						isoDateAddDays(nowWeek, 7)
+					]);
+					return { adjustment, snapshots };
+				} catch (error) {
+					await repository.revokeAdjustment(adjustmentId).catch(() => undefined);
+					throw error;
+				}
 			}
-			const adjustmentId = ids.next();
-			const weeks = Math.max(1, Math.round((daysBetween(input.validFrom, input.validTo) + 1) / 7));
-			const write: PlanAdjustmentWrite = {
-				id: adjustmentId,
-				learnerId,
-				authorKind: 'ai_tutor',
-				kind: 'weight',
-				skill: input.skill,
-				params: {
-					weightPercent: validation.targetWeightPercent,
-					deltaPoints: validation.deltaPoints,
-					weeks
-				},
-				reason,
-				validFrom: input.validFrom,
-				validTo: input.validTo
-			};
-			const adjustment = await repository.replaceActiveAdjustment(write);
-			try {
-				const start = weekStartOf(input.validFrom);
-				const snapshots = await recalculateAdjustedWeeks(learnerId, [start, isoDateAddDays(start, 7)]);
-				return { adjustment, snapshots };
-			} catch (error) {
-				// No dejar un ajuste activo sin plan recalculado.
-				await repository.revokeAdjustment(adjustmentId).catch(() => undefined);
-				throw error;
+
+			if (kind === 'pause') {
+				const check = await checkPauseAdjustment(learnerId, input);
+				if (!check.ok) throw new PlanningRuleError('adjustment_invalid', check.message);
+				const adjustmentId = ids.next();
+				const weeks = Math.max(1, Math.round((daysBetween(check.validFrom, check.validTo) + 1) / 7));
+				const write: PlanAdjustmentWrite = {
+					id: adjustmentId,
+					learnerId,
+					authorKind: 'ai_tutor',
+					kind: 'pause',
+					skill: check.pauseSkill,
+					params: { weeks },
+					reason,
+					validFrom: check.validFrom,
+					validTo: check.validTo
+				};
+				const adjustment = await repository.replaceActiveAdjustment(write);
+				try {
+					const nowWeek = weekStartOf(await localDayFor(learnerId));
+					const snapshots = await recalculateAdjustedWeeks(learnerId, [
+						nowWeek,
+						isoDateAddDays(nowWeek, 7)
+					]);
+					return { adjustment, snapshots };
+				} catch (error) {
+					await repository.revokeAdjustment(adjustmentId).catch(() => undefined);
+					throw error;
+				}
 			}
+
+			if (kind === 'focus') {
+				const check = checkFocusAdjustment(input);
+				if (!check.ok) throw new PlanningRuleError('adjustment_invalid', check.message);
+				const validFrom = isIsoDateValue(input.validFrom)
+					? input.validFrom
+					: await localDayFor(learnerId);
+				const adjustmentId = ids.next();
+				const write: PlanAdjustmentWrite = {
+					id: adjustmentId,
+					learnerId,
+					authorKind: 'ai_tutor',
+					kind: 'focus',
+					skill: input.skill as Skill,
+					params: {
+						focus: check.focus,
+						...(check.examPart !== null ? { examPart: check.examPart } : {})
+					},
+					reason,
+					validFrom,
+					validTo: null
+				};
+				const adjustment = await repository.replaceActiveAdjustment(write);
+				try {
+					const nowWeek = weekStartOf(await localDayFor(learnerId));
+					const snapshots = await recalculateAdjustedWeeks(learnerId, [
+						nowWeek,
+						isoDateAddDays(nowWeek, 7)
+					]);
+					return { adjustment, snapshots };
+				} catch (error) {
+					await repository.revokeAdjustment(adjustmentId).catch(() => undefined);
+					throw error;
+				}
+			}
+
+			throw new PlanningRuleError(
+				'adjustment_unsupported',
+				`El tipo de ajuste "${kind}" aún no tiene efecto en plan-v1.`
+			);
 		},
 
 		async listPlanAdjustments(learnerId) {
 			return repository.listAdjustments(learnerId);
+		},
+
+		async getActivePlanAdjustments(learnerId, onDate) {
+			const date = isIsoDateValue(onDate) ? onDate : await localDayFor(learnerId);
+			return repository.listActiveAdjustments(learnerId, date);
+		},
+
+		async expirePlanAdjustments(learnerId, today) {
+			const date = isIsoDateValue(today) ? today : await localDayFor(learnerId);
+			const expired = await repository.expireAdjustments(learnerId, date);
+			if (expired.length === 0) return { expired, snapshots: [] };
+			// RN-32: "recalcula el plan desde la semana siguiente". La semana
+			// siguiente a la del fin del ajuste: si venció el domingo, es la
+			// semana que empieza hoy; si venció a mitad de semana, la próxima.
+			const targetWeeks = [
+				...new Set(
+					expired
+						.filter((adjustment) => adjustment.validTo !== null)
+						.map((adjustment) => isoDateAddDays(weekStartOf(adjustment.validTo as string), 7))
+				)
+			].sort();
+			let snapshots: PlanSnapshotRecord[] = [];
+			try {
+				// Las versiones nuevas son el efecto observable (no hay outbox).
+				snapshots = await recalculateAdjustedWeeks(learnerId, targetWeeks);
+			} catch {
+				// Sin plan/estimaciones no se puede recalcular; el ajuste queda
+				// marcado `expired` y la UI lo muestra como histórico.
+			}
+			return { expired, snapshots };
 		},
 
 		async getEstimatesForSync(learnerId) {
@@ -2193,9 +2679,34 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 						examLabel: slot.examLabel,
 						guidedTaskId: slot.guidedTask?.id ?? null,
 						done: Boolean(completion),
-						reflection: completion?.reflection ?? null
+						reflection: completion?.reflection ?? null,
+						...(slot.task
+							? {
+									task: {
+										id: slot.task.id,
+										examPart: slot.task.examPart,
+										subskills: [...slot.task.subskills],
+										dueDate: slot.task.dueDate,
+										reason: slot.task.reason
+									}
+								}
+							: {})
 					};
 				});
+			const activeAdjustments = await repository.listActiveAdjustments(
+				actor.userId,
+				week0.weekStart
+			);
+			const adjustments: TodayAdjustmentView[] = activeAdjustments
+				.filter((adjustment) => adjustment.validTo === null || adjustment.validTo >= localDay)
+				.map((adjustment) => ({
+					id: adjustment.id,
+					kind: adjustment.kind,
+					skill: adjustment.skill,
+					reason: adjustment.reason,
+					validFrom: adjustment.validFrom,
+					validTo: adjustment.validTo
+				}));
 			return {
 				displayName: actor.displayName || null,
 				localDate: localDay,
@@ -2203,7 +2714,8 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				tasks,
 				goal: { target: week0.inputs.goal },
 				blocksPending: ['block2', 'block3'],
-				session
+				session,
+				adjustments
 			};
 		},
 
