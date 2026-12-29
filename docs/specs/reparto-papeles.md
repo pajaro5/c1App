@@ -64,7 +64,7 @@ Pablo sí es **educador**. Lo pedagógico (qué se aprende, en qué orden, con q
 ## 6. Contenido que se corrige sin Pablo
 
 - **Fichas PHaVE reportadas:** la IA propone la corrección, el validador de `primer-encuentro.md` §6 la comprueba y la ficha vuelve a `unreviewed` con versión nueva. Sin cola humana.
-- **Aprendibilidad:** con 20 intentos productivos o más, la regla de `tutor-ia.md` §6 **asigna** la etiqueta (autor `system`, con fecha y motivo). El admin la puede cambiar en `CuratorLearnability`, pero no tiene que confirmarla.
+- **Aprendibilidad:** con 20 intentos productivos o más, la regla de `tutor-ia.md` §6 **asigna** la etiqueta (autor `system`, con fecha y motivo). El admin la puede cambiar en `CuratorLearnability`, pero no tiene que confirmarla. Se ejecuta con `pnpm learnability:recalc` o "Apply rule now" (`docs/runbooks/learnability.md`); no pisa etiquetas `admin`.
 - **Plantillas del mensaje semanal:** la IA revisa el inglés; Pablo revisa si el tono motiva y si el mensaje dice lo que tiene que decir.
 
 ## 7. La evaluación inicial de Pablo es provisional

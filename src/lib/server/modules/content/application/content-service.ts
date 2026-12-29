@@ -68,6 +68,7 @@ import type {
 	PrivacyNotice,
 	PhaveSenseDirectory,
 	PhaveSenseRecord,
+	LearnabilityDirectory,
 	PracticeCard,
 	PracticeCardSource,
 	ReferenceSource,
@@ -188,6 +189,7 @@ import {
 	validateSentenceFeedbackOutput
 } from '../domain/sentence-feedback';
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
+import { isLearnability } from '../domain/learnability';
 import {
 	validateBookValues,
 	validateChapterValues,
@@ -269,6 +271,8 @@ export interface ContentService {
 	upgrade: UpgradeDirectory;
 	/** H-501: preguntas del capítulo (render + validadores por pregunta/global/check). */
 	comprehension: ComprehensionDirectory;
+	/** H-614: aprendibilidad (regla system + cambio manual del curador; solo content). */
+	learnability: LearnabilityDirectory;
 	/** H-307: corrección de la frase propia (`sentence-feedback-v1`). */
 	sentenceFeedback: SentenceFeedbackDirectory;
 }
@@ -1906,6 +1910,100 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		validateChunkUseOutput: (input) => validateChunkUseOutput(input)
 	};
 
+	const learnability: LearnabilityDirectory = {
+		listSenses: async () => {
+			const rows = await repository.listPhaveLearnability();
+			return rows
+				.slice()
+				.sort((a, b) => a.rank - b.rank || a.sense - b.sense)
+				.map((row) => ({
+					senseId: row.senseId,
+					rank: row.rank,
+					sense: row.sense,
+					band: phaveBand(row.rank),
+					verb: row.lemma,
+					definition: row.definition,
+					learnability: row.learnability,
+					authorKind: row.authorKind,
+					authorId: row.authorId,
+					setAt: row.setAt,
+					reason: row.reason
+				}));
+		},
+		forSense: async (senseId) => {
+			if (typeof senseId !== 'string' || senseId.length === 0) return null;
+			return repository.getSenseLearnability(senseId);
+		},
+		setManual: async (input) => {
+			const reason = typeof input?.reason === 'string' ? input.reason.trim() : '';
+			const actorId = typeof input?.actorId === 'string' ? input.actorId.trim() : '';
+			if (
+				!isLearnability(input?.learnability) ||
+				reason.length === 0 ||
+				reason.length > 500 ||
+				actorId.length === 0
+			) {
+				return null;
+			}
+			const now = input.now ?? clock.now();
+			const { updated } = await repository.setPhaveLearnability({
+				senseId: input.senseId,
+				learnability: input.learnability,
+				authorKind: 'admin',
+				authorId: actorId,
+				reason,
+				now,
+				onlyIfSystemOrUnset: false
+			});
+			if (!updated) return null;
+			const rows = await repository.listPhaveLearnability();
+			const row = rows.find((candidate) => candidate.senseId === input.senseId);
+			if (!row) return null;
+			return {
+				senseId: row.senseId,
+				rank: row.rank,
+				sense: row.sense,
+				band: phaveBand(row.rank),
+				verb: row.lemma,
+				definition: row.definition,
+				learnability: row.learnability,
+				authorKind: row.authorKind,
+				authorId: row.authorId,
+				setAt: row.setAt,
+				reason: row.reason
+			};
+		},
+		applyRule: async (input) => {
+			const reason = typeof input?.reason === 'string' ? input.reason.trim() : '';
+			if (!isLearnability(input?.learnability) || reason.length === 0) {
+				return { changed: false, outcome: 'unchanged' };
+			}
+			const current = (await learnability.listSenses()).find(
+				(candidate) => candidate.senseId === input.senseId
+			);
+			if (!current) return { changed: false, outcome: 'not_found' };
+			if (current.learnability !== null && current.authorKind !== 'system') {
+				return { changed: false, outcome: 'admin_locked' };
+			}
+			if (current.learnability === input.learnability && current.authorKind === 'system') {
+				return { changed: false, outcome: 'unchanged' };
+			}
+			const now = input.now ?? clock.now();
+			const { updated } = await repository.setPhaveLearnability({
+				senseId: input.senseId,
+				learnability: input.learnability,
+				authorKind: 'system',
+				authorId: null,
+				reason,
+				now,
+				onlyIfSystemOrUnset: true
+			});
+			return updated
+				? { changed: true, outcome: 'applied' }
+				: { changed: false, outcome: 'admin_locked' };
+		}
+	};
+
 	const comprehension: ComprehensionDirectory = {
 		renderGeneratePrompt: async (input) => {
 			const [prompt, defaultSubskills] = await Promise.all([
@@ -1948,6 +2046,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		creative,
 		upgrade,
 		comprehension,
+		learnability,
 		sentenceFeedback
 	};
 

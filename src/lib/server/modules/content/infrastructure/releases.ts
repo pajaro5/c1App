@@ -3,7 +3,7 @@
  * Implementa `ContentRepository` (ports/content.ts). Solo este módulo toca sus
  * tablas; otros módulos usan `getContent().releases` / `.phave`.
  */
-import { and, count, desc, eq, isNotNull, ne } from 'drizzle-orm';
+import { and, count, desc, eq, isNotNull, isNull, ne, or } from 'drizzle-orm';
 import type {
 	ContentRepository,
 	C07ExamTarget,
@@ -15,10 +15,14 @@ import type {
 	EncounterImageStatus,
 	EncounterNowYou,
 	GeneratedCaptureCard,
+	Learnability,
+	LearnabilityAuthorKind,
+	PhaveLearnabilityRecord,
 	PhaveSenseRecord
 } from '../../../ports/content';
 import type { ContentRelease, ContentSummary } from '../domain/content-release';
 import { PHAVE_SOURCE_ID } from '../domain/phave';
+import { isLearnability } from '../domain/learnability';
 import type { ContentDb } from './db';
 import { createCapturesRepository } from './captures';
 import { createReadingRepository } from './reading';
@@ -222,7 +226,104 @@ export function createDrizzleContentRepository(db: ContentDb): ContentRepository
 			);
 		},
 
-		async listEncounterCards(): Promise<EncounterCardRow[]> {
+		/** H-614 · acepciones PHaVE con learnability, autor, fecha y motivo (sin PII de alumnos). */
+	async listPhaveLearnability(): Promise<PhaveLearnabilityRecord[]> {
+		const rows = await db
+			.select({
+				senseId: lexicalSenses.id,
+				rank: lexicalSenses.sourceRank,
+				sense: lexicalSenses.sourceSenseNo,
+				lemma: lexicalItems.lemma,
+				definition: lexicalSenses.definition,
+				learnability: lexicalSenses.learnability,
+				learnabilityAuthorKind: lexicalSenses.learnabilityAuthorKind,
+				learnabilitySetBy: lexicalSenses.learnabilitySetBy,
+				learnabilitySetAt: lexicalSenses.learnabilitySetAt,
+				learnabilityReason: lexicalSenses.learnabilityReason
+			})
+			.from(lexicalSenses)
+			.innerJoin(lexicalItems, eq(lexicalSenses.lexicalItemId, lexicalItems.id))
+			.where(
+				and(
+					eq(lexicalSenses.sourceListId, PHAVE_SOURCE_ID),
+					isNotNull(lexicalSenses.sourceRank),
+					isNotNull(lexicalSenses.sourceSenseNo)
+				)
+			);
+		return rows.flatMap((row) => {
+			if (row.rank === null || row.sense === null) return [];
+			const learnability = isLearnability(row.learnability) ? row.learnability : null;
+			const authorKind: LearnabilityAuthorKind | null =
+				learnability === null
+					? null
+					: row.learnabilityAuthorKind === 'system'
+						? 'system'
+						: 'admin';
+			return [
+				{
+					senseId: row.senseId,
+					rank: row.rank,
+					sense: row.sense,
+					lemma: row.lemma,
+					definition: row.definition,
+					learnability,
+					authorKind,
+					authorId: row.learnabilitySetBy ?? null,
+					setAt: row.learnabilitySetAt ?? null,
+					reason: row.learnabilityReason ?? null
+				}
+			];
+		});
+	},
+
+	/** H-614 · etiqueta vigente de una acepción (para siembras futuras); null si no hay. */
+	async getSenseLearnability(senseId: string): Promise<Learnability | null> {
+		const [row] = await db
+			.select({ learnability: lexicalSenses.learnability })
+			.from(lexicalSenses)
+			.where(eq(lexicalSenses.id, senseId))
+			.limit(1);
+		return row && isLearnability(row.learnability) ? row.learnability : null;
+	},
+
+	/**
+	 * H-614 · escribe la aprendibilidad en content (nunca en learner). Con
+	 * onlyIfSystemOrUnset no pisa una etiqueta de admin/legado (la regla solo
+	 * asigna sobre null o sobre una etiqueta previa de system).
+	 */
+	async setPhaveLearnability(input: {
+		senseId: string;
+		learnability: Learnability;
+		authorKind: LearnabilityAuthorKind;
+		authorId: string | null;
+		reason: string;
+		now: Date;
+		onlyIfSystemOrUnset: boolean;
+	}): Promise<{ updated: boolean }> {
+		const guarded = input.onlyIfSystemOrUnset
+			? or(isNull(lexicalSenses.learnability), eq(lexicalSenses.learnabilityAuthorKind, 'system'))
+			: undefined;
+		const rows = await db
+			.update(lexicalSenses)
+			.set({
+				learnability: input.learnability,
+				learnabilityAuthorKind: input.authorKind,
+				learnabilitySetBy: input.authorId,
+				learnabilitySetAt: input.now,
+				learnabilityReason: input.reason
+			})
+			.where(
+				and(
+					eq(lexicalSenses.id, input.senseId),
+					eq(lexicalSenses.sourceListId, PHAVE_SOURCE_ID),
+					...(guarded ? [guarded] : [])
+				)
+			)
+			.returning({ id: lexicalSenses.id });
+		return { updated: rows.length > 0 };
+	},
+
+	async listEncounterCards(): Promise<EncounterCardRow[]> {
 			const rows = await db.select().from(encounterCards);
 			return rows.map(toEncounterCardRow);
 		},

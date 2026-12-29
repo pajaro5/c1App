@@ -94,6 +94,8 @@ create table content.reference_lists (
   imported_at timestamptz not null
 );
 -- lexical_senses.source_list_id pasa a: text references content.reference_lists(id)
+-- H-614: lexical_senses añade learnability_author_kind text check in ('system','admin');
+--   author system → set_by NULL; author admin → set_by uuid (migración 0035).
 
 create table content.content_releases (              -- qué versión de content/ está cargada (ADR-033)
   id text primary key,                               -- tag git, p. ej. 'docs-v0.8.22'

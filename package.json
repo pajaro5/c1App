@@ -31,6 +31,7 @@
         "content:audio": "tsx scripts/content-audio.ts",
         "voice:smoke": "tsx scripts/voice-smoke.ts",
         "learner:reset": "tsx scripts/learner-reset.ts",
+        "learnability:recalc": "tsx scripts/learnability.ts",
         "worker": "tsx src/worker.ts",
         "reminder:scan": "tsx scripts/reminder-scan.ts",
         "calibrate": "tsx scripts/calibrate.ts"

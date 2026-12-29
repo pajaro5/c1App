@@ -4,37 +4,61 @@
   import { copy } from '$lib/i18n';
 
   // #233 · Sidebar de admin (16rem ≥64rem; fila superior con scroll propio en
-  // <64rem). Overview, Reported cards (ancla de la sección existente) y
-  // Account. Content (/admin/content) se añadirá cuando exista la capacidad de
-  // curador y su pantalla; no se pinta una entrada sin destino.
+  // <64rem). Overview/Reported cards (platform), Content (curator, H-614) y
+  // Account. Cada entrada se pinta solo si la capacidad correspondiente está
+  // presente; no se pinta una entrada sin destino.
+  interface Props {
+    capabilities?: string[];
+  }
+  let { capabilities = ['platform', 'curator'] }: Props = $props();
+  const canPlatform = $derived(capabilities.includes('platform'));
+  const canContent = $derived(capabilities.includes('curator'));
   const pathname = $derived(page.url.pathname);
   const overviewActive = $derived(pathname === '/admin' || pathname === '/admin/');
+  const contentActive = $derived(
+    pathname === '/admin/content' || pathname.startsWith('/admin/content/')
+  );
   const accountActive = $derived(pathname === '/account' || pathname.startsWith('/account/'));
+  const brandHref = $derived(canPlatform ? resolve('/admin') : resolve('/admin/content'));
 </script>
 
 <div class="admin-nav" id="admin-nav">
-  <a class="admin-nav__brand" id="admin-sidebar-brand" href={resolve('/admin')}>
+  <a class="admin-nav__brand" id="admin-sidebar-brand" href={brandHref}>
     {copy.app.name}
   </a>
   <nav class="admin-nav__nav" aria-label={copy.nav.primary}>
     <!-- El ancla de Reported cards ya sale de resolve(); el lint no lo detecta. -->
     <!-- eslint-disable svelte/no-navigation-without-resolve -->
     <ul class="admin-nav__list">
-      <li>
-        <a
-          class={`admin-nav__link${overviewActive ? ' admin-nav__link--active' : ''}`}
-          id="admin-sidebar-overview"
-          href={resolve('/admin')}
-          aria-current={overviewActive ? 'page' : undefined}
-        >
-          {copy.nav.adminOverview}
-        </a>
-      </li>
-      <li>
-        <a class="admin-nav__link" id="admin-sidebar-reported" href={`${resolve('/admin')}#reported-title`}>
-          {copy.admin.reported.title}
-        </a>
-      </li>
+      {#if canPlatform}
+        <li>
+          <a
+            class={`admin-nav__link${overviewActive ? ' admin-nav__link--active' : ''}`}
+            id="admin-sidebar-overview"
+            href={resolve('/admin')}
+            aria-current={overviewActive ? 'page' : undefined}
+          >
+            {copy.nav.adminOverview}
+          </a>
+        </li>
+        <li>
+          <a class="admin-nav__link" id="admin-sidebar-reported" href={`${resolve('/admin')}#reported-title`}>
+            {copy.admin.reported.title}
+          </a>
+        </li>
+      {/if}
+      {#if canContent}
+        <li>
+          <a
+            class={`admin-nav__link${contentActive ? ' admin-nav__link--active' : ''}`}
+            id="admin-sidebar-content"
+            href={resolve('/admin/content')}
+            aria-current={contentActive ? 'page' : undefined}
+          >
+            {copy.nav.content}
+          </a>
+        </li>
+      {/if}
     </ul>
     <!-- eslint-enable svelte/no-navigation-without-resolve -->
   </nav>

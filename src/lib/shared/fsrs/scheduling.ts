@@ -83,6 +83,29 @@ export function deserializeCard(stored: StoredFsrsCard): FsrsCard {
 }
 
 /** Tarjeta nueva (estado New) que vence en `now`. `cardId` opcional y determinista para tests. */
+/** H-614 · ajuste de dificultad inicial por aprendibilidad (srs.md §4.2; RN-55). */
+export const FSRS_LEARNABILITY_DELTA = {
+	directional: 0,
+	aspectual: 0.5,
+	idiomatic: 1
+} as const;
+
+/**
+ * Ajusta la dificultad de una tarjeta inicial/recién sembrada: directional sin
+ * cambio, aspectual +0.5, idiomatic +1.0, tope 10. Null/ausente no toca la
+ * tarjeta. Solo se usa al crear/sembrar la tarjeta (las existentes no se
+ * reescriben al cambiar la aprendibilidad; H-614).
+ */
+export function applyLearnabilityDifficulty(
+	card: StoredFsrsCard,
+	learnability: 'directional' | 'aspectual' | 'idiomatic' | null | undefined
+): StoredFsrsCard {
+	if (!learnability) return card;
+	const delta = FSRS_LEARNABILITY_DELTA[learnability];
+	if (delta === 0) return card;
+	return { ...card, difficulty: Math.min(10, card.difficulty + delta) };
+}
+
 export async function newFsrsCard(
 	now: Date,
 	options: FsrsOptions & { cardId?: string } = {}

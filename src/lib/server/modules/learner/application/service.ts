@@ -87,6 +87,8 @@ import type {
 	LearnerItemRecord,
 	LearnerItemUpdate,
 	LearnerLearningDeletion,
+	LearnabilityEvidenceRow,
+	LearnabilityLookup,
 	LearnerProfileRecord,
 	LearnerRepository,
 	NewLearnerAttempt,
@@ -101,6 +103,7 @@ import type {
 import {
 	FSRS_LIB_VERSION,
 	FSRS_PARAMS_VERSION,
+	applyLearnabilityDifficulty,
 	newFsrsCard,
 	reviewFsrsCard
 } from '../../../../shared/fsrs/scheduling';
@@ -658,6 +661,8 @@ export interface LearnerServiceDeps {
 	clock?: Clock;
 	ids: IdGenerator;
 	fsrs?: { enableFuzz?: boolean };
+	/** H-614: aprendibilidad vigente para las tarjetas iniciales (siembras futuras); ausente en tests/scripts → sin efecto. */
+	learnability?: LearnabilityLookup;
 }
 
 function toItemView(item: LearnerItemRecord): LearnerItemView {
@@ -746,6 +751,21 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 	const clock: Clock = deps.clock ?? { now: () => new Date() };
 	const enableFuzz = deps.fsrs?.enableFuzz ?? true;
 	const fsrsOptions = { enableFuzz };
+
+	/**
+	 * H-614: aprende la etiqueta vigente de la acepción al sembrar una tarjeta
+	 * inicial. Fail-open: si content no está disponible, la siembra sigue como
+	 * antes (dificultad por defecto) sin romper H-207/H-310.
+	 */
+	async function learnabilityFor(senseId: string | null): Promise<'directional' | 'aspectual' | 'idiomatic' | null> {
+		if (!senseId || !deps.learnability) return null;
+		try {
+			const value = await deps.learnability.forSense(senseId);
+			return value === 'directional' || value === 'aspectual' || value === 'idiomatic' ? value : null;
+		} catch {
+			return null;
+		}
+	}
 
 	function now(): Date {
 		return clock.now();
@@ -1000,7 +1020,10 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 			cardId: cardIdFor(item.id, 'receptive'),
 			...fsrsOptions
 		});
-		const receptiveFsrs = await reviewFsrsCard(fresh, 'good', at, fsrsOptions);
+		const receptiveFsrs = applyLearnabilityDifficulty(
+			await reviewFsrsCard(fresh, 'good', at, fsrsOptions),
+			await learnabilityFor(item.senseId)
+		);
 		const updated = await repository.updateItem(learner, item.id, {
 			masteryState: 'noticed',
 			receptiveFsrs,
@@ -1054,10 +1077,13 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		const progression = advanceOnSuccess(current, 'recognition', localDay);
 		let productiveFsrs = item.productiveFsrs;
 		if (progression.masteryState === 'recognized' && productiveFsrs === null) {
-			productiveFsrs = await newFsrsCard(at, {
-				cardId: cardIdFor(item.id, 'productive'),
-				...fsrsOptions
-			});
+			productiveFsrs = applyLearnabilityDifficulty(
+				await newFsrsCard(at, {
+					cardId: cardIdFor(item.id, 'productive'),
+					...fsrsOptions
+				}),
+				await learnabilityFor(item.senseId)
+			);
 		}
 		const updated = await repository.updateItem(learner, item.id, {
 			masteryState: progression.masteryState,
@@ -1098,15 +1124,22 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		const inputs: NewLearnerItemInput[] = [];
 		for (const senseId of unique) {
 			const id = ids.v7(at);
+			const learnability = await learnabilityFor(senseId);
 			const receptiveNew = await newFsrsCard(at, {
 				cardId: cardIdFor(id, 'receptive'),
 				...fsrsOptions
 			});
-			const receptiveFsrs = await reviewFsrsCard(receptiveNew, 'good', at, fsrsOptions);
-			const productiveFsrs = await newFsrsCard(at, {
-				cardId: cardIdFor(id, 'productive'),
-				...fsrsOptions
-			});
+			const receptiveFsrs = applyLearnabilityDifficulty(
+				await reviewFsrsCard(receptiveNew, 'good', at, fsrsOptions),
+				learnability
+			);
+			const productiveFsrs = applyLearnabilityDifficulty(
+				await newFsrsCard(at, {
+					cardId: cardIdFor(id, 'productive'),
+					...fsrsOptions
+				}),
+				learnability
+			);
 			inputs.push({
 				id,
 				learnerId: learner,
@@ -1303,10 +1336,13 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 				receptiveFsrs = receptiveReviewed;
 			}
 			if (progression.createProductiveCard) {
-				productiveFsrs = await newFsrsCard(occurredAt, {
-					enableFuzz,
-					cardId: `${item.id}:productive`
-				});
+				productiveFsrs = applyLearnabilityDifficulty(
+					await newFsrsCard(occurredAt, {
+						enableFuzz,
+						cardId: `${item.id}:productive`
+					}),
+					await learnabilityFor(item.senseId)
+				);
 			}
 			if (progression.clearProductiveCard) productiveFsrs = null;
 
@@ -1658,7 +1694,10 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 				cardId: cardIdFor(item.id, 'receptive'),
 				...fsrsOptions
 			});
-			const receptiveFsrs = await reviewFsrsCard(fresh, 'good', at, fsrsOptions);
+			const receptiveFsrs = applyLearnabilityDifficulty(
+				await reviewFsrsCard(fresh, 'good', at, fsrsOptions),
+				await learnabilityFor(item.senseId)
+			);
 			const update: LearnerItemUpdate = {
 				masteryState: 'noticed',
 				receptiveFsrs,
@@ -1753,7 +1792,10 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 				cardId: cardIdFor(item.id, 'receptive'),
 				...fsrsOptions
 			});
-			const receptiveFsrs = await reviewFsrsCard(fresh, 'good', at, fsrsOptions);
+			const receptiveFsrs = applyLearnabilityDifficulty(
+				await reviewFsrsCard(fresh, 'good', at, fsrsOptions),
+				await learnabilityFor(item.senseId)
+			);
 			const updated = await repository.updateItem(learner, item.id, {
 				masteryState: 'noticed',
 				receptiveFsrs,
@@ -2024,10 +2066,13 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 				}
 			}
 			if (progression.createProductiveCard) {
-				nextProductive = await newFsrsCard(attempt.occurredAt, {
-					enableFuzz,
-					cardId: `${item.id}:productive`
-				});
+				nextProductive = applyLearnabilityDifficulty(
+					await newFsrsCard(attempt.occurredAt, {
+						enableFuzz,
+						cardId: `${item.id}:productive`
+					}),
+					await learnabilityFor(item.senseId)
+				);
 			}
 			if (progression.clearProductiveCard) nextProductive = null;
 			reviewLogs.push({
@@ -2597,10 +2642,13 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 				);
 			}
 			if (progression.createProductiveCard) {
-				productiveFsrs = await newFsrsCard(input.occurredAt, {
-					enableFuzz,
-					cardId: `${item.id}:productive`
-				});
+				productiveFsrs = applyLearnabilityDifficulty(
+					await newFsrsCard(input.occurredAt, {
+						enableFuzz,
+						cardId: `${item.id}:productive`
+					}),
+					await learnabilityFor(item.senseId)
+				);
 			}
 			if (progression.clearProductiveCard) productiveFsrs = null;
 			const stateAfter = progression.masteryState;
@@ -2926,6 +2974,11 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		return { attemptId, duplicate: recorded.status === 'duplicate' };
 	}
 
+	/** H-614 · evidencia agregada para la regla de aprendibilidad (solo cifras). */
+	async function learnabilityEvidence(): Promise<LearnabilityEvidenceRow[]> {
+		return repository.learnabilityEvidence();
+	}
+
 	async function deleteLearnerData(learnerId: string): Promise<LearnerLearningDeletion> {
 		const learner = assertLearnerId(learnerId);
 		return repository.deleteAllForLearner(learner);
@@ -2950,6 +3003,8 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		getLearnerItem,
 		// H-206 · Repertoire (conteo por estado)
 		getRepertoireCounts,
+		// H-614 · evidencia agregada de aprendibilidad (sin PII)
+		learnabilityEvidence,
 		// H-201
 		getItemSchedule,
 		recordAttempt,

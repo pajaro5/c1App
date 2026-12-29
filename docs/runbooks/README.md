@@ -11,6 +11,7 @@ Documentos para operar la app C1 Advanced en producción (R0/R1/R2). Referencias
 | [`operacion.md`](./operacion.md) | Reset de progreso de un aprendiz de prueba (#190): CLI `pnpm learner:reset`, flag `ALLOW_LEARNER_RESET` (solo dev/ensayo local), códigos de salida y prueba en local. **Nunca en producción real.** |
 | [`worker.md`](./worker.md) | Worker de pg-boss y recordatorio diario N-L1 (H-208): `pnpm worker`, `pnpm reminder:scan --once`, cola/cron, VAPID (generar/rotar, nunca en el repo), worker en Compose/deploy y problemas frecuentes. |
 | [`pwa.md`](./pwa.md) | PWA y service worker (H-205 PR1 + PR3): manifest/iconos, precache por build, shell offline `/offline-shell` (bootstrapper local desde IndexedDB en PR3), NetworkOnly de datos, CacheFirst `/content/**`, CSP con nonce (`style-src-attr` documentado), `no-store`, actualización controlada y verificación en build. |
+| [`learnability.md`](./learnability.md) | Aprendibilidad automática (H-614): regla y evidencia agregada, `pnpm learnability:recalc`, `/admin/content` (CuratorLearnability), autoría `system`/`admin`, migración `0035` y siembras futuras. |
 | [`ci.md`](./ci.md) | CI y estrategia de pruebas (H-238): matriz docs/content/código/suite completa, filtro de paths, `scripts/ci-plan.mjs`, e2e `@critical` + e2e de la historia, cómo lanzar la suite completa (`workflow_dispatch`) y `workflow_call` desde deploy, coste y verificación. |
 | [`produccion.env.example`](./produccion.env.example) | Plantilla del `.env` del Droplet (sin secretos reales). |
 
