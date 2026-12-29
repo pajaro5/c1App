@@ -562,8 +562,11 @@ test.describe('H-108 · PlacementResult provisional y Today', () => {
       '/account',
     );
 
+    // Tanda 3: Writing no es tarea guiada en Today (tarjeta única H-503).
     const expectedToday = week0.slots.filter(
-      (slot) => slot.kind === 'self_reported' || slot.kind === 'weekly_writing',
+      (slot) =>
+        (slot.kind === 'self_reported' || slot.kind === 'weekly_writing') &&
+        slot.skill !== 'writing',
     );
     const tasks = page.locator('article.guided-task');
     await expect(tasks).toHaveCount(expectedToday.length);

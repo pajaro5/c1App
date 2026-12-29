@@ -83,8 +83,9 @@ export const load: PageServerLoad = async (event) => {
 	} catch {
 		reminderNotice = null;
 	}
-	// H-317: siguiente paso de Writing (planificar/escribir/ver feedback/mejorar).
-	// Si la vista de Writing falla, Today sigue funcionando sin la tarjeta.
+	// Encargo tanda 3 · H-503/H-317: una sola tarjeta `Weekly writing` (Write /
+	// Open writing; Done si `drafts.submitted_at`). Si Writing falla, Today
+	// sigue funcionando sin la tarjeta.
 	let writing: Awaited<ReturnType<typeof getTodayWritingView>> = null;
 	try {
 		writing = await getTodayWritingView(actor);
@@ -114,9 +115,13 @@ export const load: PageServerLoad = async (event) => {
 	if (!block2Done) blocksPending.push('block2');
 	if (!block3Done) blocksPending.push('block3');
 	// H-204: `session` viene de planning (getTodayView) y se expone
-	// explícitamente; el resto de campos de H-108 queda intacto.
+	// explícitamente. Encargo tanda 3: Writing no se pinta como tarea guiada
+	// con reflexión/Done (semanal ni bloques de Writing); su única tarjeta es
+	// `writing` (H-503). El slot `weekly_writing` sigue en el plan (35 min/G5).
+	const guidedTasks = view.tasks.filter((task) => task.skill !== 'writing');
 	return {
 		...view,
+		tasks: guidedTasks,
 		blocksPending,
 		session: view.session,
 		reminderNotice,

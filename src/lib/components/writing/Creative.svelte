@@ -79,7 +79,12 @@
   const recordingRows = $derived(
     view.requiredChunks.map((chunk) => ({
       chunk,
-      sourceLabel: chunk.source === 'plan' ? c.planSource : c.dueSource
+      sourceLabel:
+        chunk.source === 'plan'
+          ? c.planSource
+          : chunk.source === 'new'
+            ? c.newSource
+            : c.dueSource
     }))
   );
 
@@ -90,6 +95,7 @@
       return {
         ...entry,
         label: required?.frame || entry.chunkId,
+        source: required?.source ?? null,
         // El load usa `absent` como rating interno; el contrato muestra `Again`.
         ratingLabel: ratingLabels[dataRating] ?? entry.rating,
         dataRating
@@ -581,6 +587,9 @@
               >
                 <span class="creative__chunk-frame">{row.chunk.frame}</span>
                 <span class="creative__chunk-source">{row.sourceLabel}</span>
+                {#if row.chunk.source === 'new' && row.chunk.example}
+                  <p class="creative__chunk-example">{c.examplePrefix}{row.chunk.example}</p>
+                {/if}
               </li>
             {/each}
           </ul>
@@ -831,11 +840,15 @@
                     <li
                       class="creative__chunk-feedback-item"
                       data-chunk-id={row.chunkId}
+                      data-chunk-source={row.source ?? undefined}
                       data-rating={row.dataRating}
                       data-rating-source={row.rating}
                     >
                       <div class="creative__chunk-feedback-head">
                         <span class="creative__chunk-feedback-frame">{row.label}</span>
+                        {#if row.source === 'new'}
+                          <span class="creative__chunk-source">{c.newSource}</span>
+                        {/if}
                         <span class="creative__rating" data-rating-label={row.rating}>
                           {row.ratingLabel}
                         </span>
@@ -1042,6 +1055,16 @@
     font-weight: var(--font-weight-semibold);
     text-transform: uppercase;
     letter-spacing: 0.04em;
+  }
+
+  /* Encargo tanda 3: ejemplo de otro tema del catálogo C-07 para un marco New. */
+  .creative__chunk-example {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
   }
 
   .creative__task-text {

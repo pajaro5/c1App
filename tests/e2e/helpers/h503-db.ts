@@ -330,6 +330,51 @@ export async function seedCreativeRepertoire(
   });
 }
 
+/**
+ * Tanda 3 · H-503: marcos C-07 de catálogo **sin** LearnerItem (posibles
+ * `source:'new'`), con `use`/registro del género y ejemplo de otro tema. Se
+ * usan cuando plan+due no llegan a 3 y el catálogo de la base no tiene marcos
+ * suficientes; `cleanupH503ForEmail` los borra (`fr-h503-new-*`).
+ */
+export async function seedCreativeCatalogFrames(genre: string, count: number): Promise<string[]> {
+  return await withClient(async (client) => {
+    const use = useForGenre(genre);
+    const registers = GENRE_REGISTER[genre] ?? ['formal', 'neutral'];
+    const frameIds: string[] = [];
+    for (let index = 0; index < count; index += 1) {
+      const suffix = randomUUID().slice(0, 8);
+      const frameId = `fr-h503-new-${suffix}`;
+      const lexId = randomUUID();
+      const senseId = randomUUID();
+      await client.query(
+        `insert into content.lexical_items (id, lemma, kind, origin)
+         values ($1,$2,'frame','list')`,
+        [lexId, `catalog extra ${suffix}`],
+      );
+      await client.query(
+        `insert into content.lexical_senses (id, lexical_item_id, definition)
+         values ($1,$2,$3)`,
+        [senseId, lexId, `Catalog extra ${suffix}`],
+      );
+      await client.query(
+        `insert into content.frame_details
+           (sense_id, frame_id, function, function_order, use, wave, register, seed_order, detect, example)
+         values ($1,$2,'addition',1,$3::text[],1,$4::text[],$5,'x',$6)`,
+        [
+          senseId,
+          frameId,
+          [use],
+          registers,
+          index + 1,
+          `The new frame ${suffix} belongs to another topic.`,
+        ],
+      );
+      frameIds.push(frameId);
+    }
+    return frameIds;
+  });
+}
+
 export interface H503PlanSeed {
   genre: string;
   chunkIds: string[];
@@ -562,6 +607,12 @@ export async function cleanupH503ForEmail(email: string): Promise<void> {
     if (!userId) return;
     // H-317: que ningún trabajo writing-evaluation de este e2e quede en la cola.
     await purgeWritingJobsForEmail(email);
+    // Tanda 3: marcos de catálogo sintéticos (`fr-h503-new-*`) de este e2e.
+    await client.query("delete from content.frame_details where frame_id like 'fr-h503-new-%'");
+    await client.query(
+      "delete from content.lexical_senses where lexical_item_id in (select id from content.lexical_items where lemma like 'catalog extra %')",
+    );
+    await client.query("delete from content.lexical_items where lemma like 'catalog extra %'");
     await client.query('delete from learner.drafts where learner_id = $1', [userId]);
     await client.query(
       'delete from learner.review_logs where learner_item_id in (select id from learner.learner_items where learner_id = $1)',

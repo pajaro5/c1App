@@ -253,7 +253,7 @@ describe('H-108 · planning (bloque 1, plan provisional, PlacementResult, Today)
 		expect(await countRows('select count(*) as n from planning.plan_snapshots where learner_id = $1', [learnerId])).toBe(2);
 	});
 
-	it('Today mínimo: tareas guiadas (Reading/Listening/Speaking + tarea semanal de Writing) con instrucciones y reflexión', async () => {
+	it('Today mínimo: tareas guiadas (Reading/Listening/Speaking) con instrucciones y reflexión; Writing ya no es tarea guiada (tanda 3)', async () => {
 		const { actor } = await createLearnerUser();
 		const { service } = createHarness();
 		const view = await service.getTodayView(actor);
@@ -265,13 +265,12 @@ describe('H-108 · planning (bloque 1, plan provisional, PlacementResult, Today)
 			weekStart: WEEK0,
 			goal: { target: 193 }
 		});
-		expect(today.tasks).toHaveLength(5);
+		expect(today.tasks).toHaveLength(4);
 		expect(today.tasks.map((task) => task.skill)).toEqual([
 			'speaking',
 			'speaking',
 			'reading',
-			'listening',
-			'writing'
+			'listening'
 		]);
 		const listening = today.tasks.find((task) => task.skill === 'listening')!;
 		expect(listening).toMatchObject({
@@ -284,15 +283,10 @@ describe('H-108 · planning (bloque 1, plan provisional, PlacementResult, Today)
 		expect(listening.instructions.length).toBeGreaterThan(20);
 		expect(listening.reflectionPrompt.endsWith('?')).toBe(true);
 		expect(listening.title.length).toBeGreaterThan(5);
-		const weekly = today.tasks.find((task) => task.skill === 'writing')!;
-		expect(weekly).toMatchObject({
-			id: `${WEEK0}:weekly-writing`,
-			minutes: 35,
-			examLabel: 'Writing · Part 1',
-			done: false
-		});
-		expect(weekly.instructions.length).toBeGreaterThan(20);
-		expect(weekly.reflectionPrompt.length).toBeGreaterThan(5);
+		// Tanda 3: el slot `weekly_writing` sigue en el plan, pero Today no lo
+		// pinta como tarea guiada con reflexión; su tarjeta es H-503/H-317.
+		expect(today.tasks.some((task) => task.skill === 'writing')).toBe(false);
+		expect(today.tasks.every((task) => task.id !== `${WEEK0}:weekly-writing`)).toBe(true);
 		// No se cuelan slots `in_app` (UoE) en las tareas de Today.
 		expect(today.tasks.some((task) => task.skill === 'use_of_english')).toBe(false);
 		// Sin "pass"/"fail" en los textos de Today.
@@ -349,9 +343,12 @@ describe('H-108 · planning (bloque 1, plan provisional, PlacementResult, Today)
 			reflection: 'I wrote an essay about work and travel.'
 		});
 		expect(weekly.done).toBe(true);
-		expect(
-			(await service.getTodayView(actor))!.tasks.filter((task) => task.done)
-		).toHaveLength(2);
+		// Tanda 3: `completeGuidedTask` conserva compatibilidad para el slot
+		// semanal, pero Today ya no pinta `weekly_writing` ni cuenta su Done;
+		// el Done de Writing sale de H-503 (`drafts.submitted_at`).
+		const afterWeekly = await service.getTodayView(actor);
+		expect(afterWeekly!.tasks.some((task) => task.id === `${WEEK0}:weekly-writing`)).toBe(false);
+		expect(afterWeekly!.tasks.filter((task) => task.done)).toHaveLength(1);
 
 		// No cambia estimaciones, snapshots ni llama a assessment al marcar Done.
 		expect(state.estimateReads).toBe(estimateReadsBefore);
