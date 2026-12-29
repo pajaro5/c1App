@@ -24,6 +24,8 @@
 </svelte:head>
 
 <AppShell variant="learner" wide="form">
-  <LearnerSidebar />
+  {#snippet sidebar()}
+    <LearnerSidebar />
+  {/snippet}
   <WritingSubmit {writing} {errorCode} />
 </AppShell>

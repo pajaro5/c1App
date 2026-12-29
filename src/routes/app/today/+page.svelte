@@ -72,7 +72,10 @@
   const SKILL_ORDER = ['reading', 'use_of_english', 'writing', 'listening', 'speaking'] as const;
   const SKILL_LABELS = copy.placement.result.skills as Record<string, string>;
   const weekSkills = $derived.by(() => {
-    const groups: Record<string, { skill: string; label: string; tone: string; done: number; total: number }> = {};
+    const groups: Record<
+      string,
+      { skill: string; label: string; tone: string; done: number; total: number; percent: number }
+    > = {};
     for (const task of tasks) {
       const skill = task.skill || 'other';
       const current =
@@ -82,10 +85,12 @@
           label: SKILL_LABELS[skill] ?? skill,
           tone: skillToneClass(skill),
           done: 0,
-          total: 0
+          total: 0,
+          percent: 0
         };
       current.total += 1;
       if (task.done) current.done += 1;
+      current.percent = current.total > 0 ? Math.round((current.done / current.total) * 100) : 0;
       groups[skill] = current;
     }
     const order = (skill: string): number => {
@@ -193,29 +198,67 @@
           {/if}
         </header>
         {#if sessionState === 'done'}
-          <Alert tone="success">{copy.today.session.done}</Alert>
+          <div class="today__session-body">
+            <Alert tone="success">{copy.today.session.done}</Alert>
+          </div>
         {:else}
-          <ul class="today__session-parts">
-            <li>{reviewText}</li>
-            {#if newChunksText}
-              <li>{newChunksText}</li>
-            {/if}
-            <li>{formatMessage(copy.today.session.block, { label: blockLabel })}</li>
-            <li>{copy.today.session.close}</li>
-          </ul>
-          <LinkButton href={resolve('/app/practice')} fullWidth>
-            {sessionState === 'in_progress'
-              ? copy.today.session.continue
-              : copy.today.session.start}
-          </LinkButton>
+          <div class="today__session-body">
+            <ul class="today__session-parts">
+              <li class="today__session-part tone-uoe">
+                <span class="today__session-part-bar" aria-hidden="true"></span>
+                <span class="today__session-part-copy">
+                  <span class="today__session-part-text">{reviewText}</span>
+                  <span class="today__session-part-skill">
+                    {SKILL_LABELS.use_of_english ?? 'Use of English'}
+                  </span>
+                </span>
+              </li>
+              {#if newChunksText}
+                <li class="today__session-part tone-writing">
+                  <span class="today__session-part-bar" aria-hidden="true"></span>
+                  <span class="today__session-part-copy">
+                    <span class="today__session-part-text">{newChunksText}</span>
+                    <span class="today__session-part-skill">
+                      {copy.today.session.vocabularyLabel}
+                    </span>
+                  </span>
+                </li>
+              {/if}
+              <li class="today__session-part tone-listening">
+                <span class="today__session-part-bar" aria-hidden="true"></span>
+                <span class="today__session-part-copy">
+                  <span class="today__session-part-text">
+                    {formatMessage(copy.today.session.block, { label: blockLabel })}
+                  </span>
+                  <span class="today__session-part-skill">{blockLabel}</span>
+                </span>
+              </li>
+              <li class="today__session-part today__session-part--plain">
+                <span class="today__session-part-bar" aria-hidden="true"></span>
+                <span class="today__session-part-copy">
+                  <span class="today__session-part-text">{copy.today.session.close}</span>
+                </span>
+              </li>
+            </ul>
+            <LinkButton
+              href={resolve('/app/practice')}
+              class="today__session-cta"
+              fullWidth
+            >
+              {sessionState === 'in_progress'
+                ? copy.today.session.continue
+                : copy.today.session.start}
+            </LinkButton>
+          </div>
         {/if}
       </section>
     {/if}
 
     {#if writing}
       <section
-        class="today__writing"
+        class="today__writing tone-writing"
         id="today-writing"
+        data-skill="writing"
         data-step={writing.step}
         data-status={writing.status ?? 'none'}
         data-slow={writing.slow ? 'true' : 'false'}
@@ -230,7 +273,12 @@
             {writingStatusLabel}
           </p>
         {/if}
-        <LinkButton id="today-writing-link" href={resolve(writing.href)} fullWidth>
+        <LinkButton
+          id="today-writing-link"
+          class="today__writing-cta"
+          href={resolve(writing.href)}
+          fullWidth
+        >
           {writingCta}
         </LinkButton>
       </section>
@@ -295,13 +343,17 @@
             <ul class="week-plan" id="today-week-plan">
               {#each weekSkills as group (group.skill)}
                 <li class={`week-plan__item ${group.tone}`} data-skill={group.skill}>
-                  <span class="week-plan__dot" aria-hidden="true"></span>
-                  <span class="week-plan__name">{group.label}</span>
-                  <span class="week-plan__count">
-                    {formatMessage(copy.today.rail.weekProgress, {
-                      done: group.done,
-                      total: group.total
-                    })}
+                  <span class="week-plan__head">
+                    <span class="week-plan__name">{group.label}</span>
+                    <span class="week-plan__count">
+                      {formatMessage(copy.today.rail.weekProgress, {
+                        done: group.done,
+                        total: group.total
+                      })}
+                    </span>
+                  </span>
+                  <span class="week-plan__bar" aria-hidden="true">
+                    <span class="week-plan__fill" style={`width:${group.percent}%`}></span>
                   </span>
                 </li>
               {/each}
@@ -352,81 +404,149 @@
 
   .today__date {
     color: var(--color-text-muted);
-    font-size: var(--text-sm);
+    font-size: var(--text-md);
     line-height: var(--leading-snug);
   }
 
   .today__heading {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
+    gap: var(--space-3);
+  }
+
+  .today__heading h1 {
+    font-size: var(--text-2xl);
+    line-height: var(--leading-tight);
   }
 
   .today__goal {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-round);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
     line-height: var(--leading-snug);
     text-align: end;
+    box-shadow: var(--shadow-card);
   }
 
   .today__session {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-4);
-    border: var(--border-width) solid var(--color-primary);
-    border-radius: var(--radius-lg);
+    gap: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xl);
     background: var(--color-bg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
   }
 
   .today__session-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
+    padding: var(--space-5) var(--space-6);
+    background: var(--color-primary);
+    color: var(--color-bg);
   }
 
   .today__session-title {
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-bold);
     line-height: var(--leading-tight);
+    overflow-wrap: anywhere;
+  }
+
+  .today__session-title:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-bg);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: var(--radius-sm);
   }
 
   .today__session-meta {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
+    color: var(--color-bg);
+    font-size: var(--text-md);
     line-height: var(--leading-snug);
+  }
+
+  .today__session-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6) var(--space-6);
+    min-inline-size: 0;
   }
 
   .today__session-parts {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
     color: var(--color-text);
-    font-size: var(--text-sm);
     line-height: var(--leading-snug);
   }
 
-  .today__session-parts li {
-    position: relative;
-    padding-inline-start: var(--space-3);
+  .today__session-part {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--skill-soft, var(--color-surface-alt));
   }
 
-  .today__session-parts li::before {
-    content: '';
-    position: absolute;
-    inset-inline-start: 0;
-    inset-block-start: calc((var(--leading-snug) * var(--text-sm) - var(--space-1)) / 2);
-    inline-size: var(--space-1);
-    block-size: var(--space-1);
-    border-radius: var(--radius-round);
-    background: var(--color-primary);
+  .today__session-part-bar {
+    flex: 0 0 var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--skill-accent, var(--color-border-control));
+  }
+
+  .today__session-part-copy {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-0);
+    min-inline-size: 0;
+  }
+
+  .today__session-part-text {
+    color: var(--color-text);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .today__session-part-skill {
+    color: var(--skill-accent-strong, var(--color-text-muted));
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .today__session-part--plain {
+    background: var(--color-surface-alt);
+  }
+
+  .today__session-part--plain .today__session-part-text {
+    font-weight: var(--font-weight-medium);
+    font-size: var(--text-md);
+  }
+
+  :global(.today__session-cta) {
+    min-block-size: var(--target-large);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-bold);
   }
 
   .today__writing {
@@ -434,9 +554,11 @@
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-4);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-bg);
+    border: 0;
+    border-inline-start: var(--border-width-accent) solid var(--skill-accent, var(--color-primary));
+    border-radius: var(--radius-xl);
+    background: var(--skill-soft, var(--color-bg));
+    box-shadow: var(--shadow-card);
   }
 
   .today__writing-head {
@@ -463,6 +585,12 @@
     color: var(--color-text-muted);
     font-size: var(--text-sm);
     line-height: var(--leading-snug);
+  }
+
+  :global(.today__writing-cta) {
+    min-block-size: var(--target-large);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-bold);
   }
 
   .today__tasks {
@@ -516,16 +644,17 @@
   .rail-card {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-4);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-lg);
+    gap: var(--space-3);
+    padding: var(--space-5) var(--space-6);
+    border: 0;
+    border-radius: var(--radius-xl);
     background: var(--color-bg);
+    box-shadow: var(--shadow-card);
     min-inline-size: 0;
   }
 
   .rail-card__title {
-    font-size: var(--text-md);
+    font-size: var(--text-xl);
     font-weight: var(--font-weight-semibold);
     line-height: var(--leading-snug);
   }
@@ -540,7 +669,7 @@
   .week-plan {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -548,33 +677,49 @@
 
   .week-plan__item {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    min-block-size: var(--target-min);
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
     color: var(--color-text);
-    font-size: var(--text-sm);
     line-height: var(--leading-snug);
   }
 
-  .week-plan__dot {
-    flex: 0 0 auto;
-    inline-size: 0.75rem;
-    block-size: 0.75rem;
-    border-radius: var(--radius-round);
-    background: var(--skill-accent);
+  .week-plan__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+    min-inline-size: 0;
   }
 
   .week-plan__name {
+    font-size: var(--text-md);
     font-weight: var(--font-weight-semibold);
     overflow-wrap: anywhere;
   }
 
   .week-plan__count {
-    margin-inline-start: auto;
     color: var(--color-text-muted);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     line-height: var(--leading-snug);
+    white-space: nowrap;
+  }
+
+  .week-plan__bar {
+    display: block;
+    block-size: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-border);
+    overflow: hidden;
+  }
+
+  .week-plan__fill {
+    display: block;
+    block-size: 100%;
+    min-inline-size: 4%;
+    border-radius: inherit;
+    background: var(--skill-accent, var(--color-primary));
   }
 
   .today__links {
@@ -584,12 +729,13 @@
     gap: var(--space-1);
   }
 
-  /* ≥80rem: main 40rem + rail 20rem + gap 32 = 62rem (shell de 80rem). */
+  /* H-318 · ≥80rem: sesión (flexible) + rail de 20rem; juntos llenan el main
+     de hasta 1100 px. En anchos menores se apilan en una columna. */
   @media (min-width: 80rem) {
     .today__layout {
       display: grid;
-      grid-template-columns: minmax(0, var(--content-max)) minmax(0, var(--rail-width));
-      gap: var(--space-8);
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--rail-width));
+      gap: var(--space-5);
       align-items: start;
     }
 
@@ -601,6 +747,12 @@
     .today__rail {
       position: sticky;
       top: var(--space-8);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .today__heading h1 {
+      font-size: var(--text-3xl);
     }
   }
 </style>

@@ -28,6 +28,8 @@
 </svelte:head>
 
 <AppShell variant="learner" wide="wide">
-  <LearnerSidebar />
+  {#snippet sidebar()}
+    <LearnerSidebar />
+  {/snippet}
   <WritingResult {result} {errorCode} {challenges} />
 </AppShell>

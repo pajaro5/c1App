@@ -7,6 +7,7 @@
   import TextField from '$lib/components/ui/TextField.svelte';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage, todayErrorText } from '$lib/i18n';
+  import { skillToneClass } from '$lib/skill-tone';
   import type { GuidedTask } from './types';
 
   interface Props {
@@ -23,6 +24,9 @@
 
   const skillLabels = copy.placement.result.skills as Record<string, string>;
   const tagLabel = $derived(task.examLabel ?? skillLabels[task.skill] ?? task.skill);
+  // H-318 · cada tarea tiene el color y el nombre escrito de su destreza.
+  const skillName = $derived(skillLabels[task.skill] ?? task.skill);
+  const tone = $derived(skillToneClass(task.skill));
   // Ids DOM seguros aunque el slotKey traiga caracteres raros; el valor que se
   // envía en `taskId` es siempre el id original.
   const safeId = $derived(task.id.replace(/[^a-zA-Z0-9_-]/g, '-'));
@@ -89,9 +93,18 @@
 </script>
 
 {#if task.done}
-  <article class="guided-task guided-task--done" aria-labelledby={titleId}>
+  <article
+    class={`guided-task ${tone} guided-task--done`}
+    data-skill={task.skill}
+    aria-labelledby={titleId}
+  >
     <header class="guided-task__head">
-      <ExamTag label={tagLabel} />
+      <div class="guided-task__tags">
+        {#if tagLabel !== skillName}
+          <ExamTag label={tagLabel} />
+        {/if}
+        <span class="guided-task__skill">{skillName}</span>
+      </div>
       <span class="guided-task__done">{copy.today.doneBadge}</span>
     </header>
     <h2 class="guided-task__title" id={titleId}>{task.title}</h2>
@@ -104,9 +117,14 @@
     {/if}
   </article>
 {:else}
-  <article class="guided-task" aria-labelledby={titleId}>
+  <article class={`guided-task ${tone}`} data-skill={task.skill} aria-labelledby={titleId}>
     <header class="guided-task__head">
-      <ExamTag label={tagLabel} />
+      <div class="guided-task__tags">
+        {#if tagLabel !== skillName}
+          <ExamTag label={tagLabel} />
+        {/if}
+        <span class="guided-task__skill">{skillName}</span>
+      </div>
       {#if task.minutes !== null && task.minutes !== undefined}
         <span class="guided-task__minutes">
           {formatMessage(copy.app.minutes, { minutes: task.minutes })}
@@ -154,13 +172,15 @@
     gap: var(--space-3);
     padding: var(--space-4);
     border: var(--border-width) solid var(--color-border);
+    border-inline-start: var(--border-width-accent) solid var(--skill-accent, var(--color-border-control));
     border-radius: var(--radius-lg);
-    background: var(--color-bg);
+    background: var(--skill-soft, var(--color-bg));
     min-inline-size: 0;
   }
 
   .guided-task--done {
-    border-color: var(--color-primary);
+    border-color: var(--color-border);
+    border-inline-start-color: var(--skill-accent, var(--color-primary));
   }
 
   .guided-task__head {
@@ -169,6 +189,22 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
+  }
+
+  .guided-task__tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .guided-task__skill {
+    color: var(--skill-accent-strong, var(--color-text));
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
   }
 
   .guided-task__minutes {
