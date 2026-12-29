@@ -47,6 +47,30 @@ export const NL11_BODY = 'See what changed this week and why.';
 export const NL11_ACTION_LABEL = 'Open review';
 export const ADJUSTMENT_WEEKS = 3;
 
+/**
+ * H-612 · respuesta del estudiante en la revisión semanal (pantalla
+ * `WeeklyReview`). La nota tiene el máximo de la spec (280 caracteres,
+ * `notificaciones.md` §4 y `tutor-ia.md` §3); la meta es una línea corta
+ * (el mockup usa un input de texto, no una lista) con un máximo de
+ * implementación de 120 caracteres para que quepa en una línea.
+ */
+export const WEEKLY_GOAL_MAX_LENGTH = 120;
+export const WEEKLY_NOTE_MAX_LENGTH = 280;
+
+/** Meta de una línea: espacios colapsados y sin extremos; vacío → null. */
+export function normalizeWeeklyGoal(raw: unknown): string | null {
+	if (typeof raw !== 'string') return null;
+	const value = raw.replace(/\s+/g, ' ').trim();
+	return value.length > 0 ? value : null;
+}
+
+/** Nota: se conservan los saltos de línea; sin extremos; vacío → null. */
+export function normalizeWeeklyNote(raw: unknown): string | null {
+	if (typeof raw !== 'string') return null;
+	const value = raw.replace(/\r\n?/g, '\n').trim();
+	return value.length > 0 ? value : null;
+}
+
 export interface TrajectorySkillSignal {
 	skill: Skill;
 	estimate: number | null;

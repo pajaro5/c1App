@@ -32,6 +32,8 @@ export const weeklyReviews = coachingSchema.table(
 		message: text('message').notNull(),
 		messageSource: text('message_source').notNull(),
 		studentNote: text('student_note'),
+		/** H-612 · una meta para la semana siguiente (input de texto; 0038). */
+		studentGoal: text('student_goal'),
 		status: text('status').notNull(),
 		noProduction: boolean('no_production').notNull().default(false),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
