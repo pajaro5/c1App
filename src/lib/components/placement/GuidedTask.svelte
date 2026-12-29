@@ -126,6 +126,13 @@
         </LinkButton>
       </div>
     {/if}
+    {#if task.task}
+      <p class="guided-task__task-meta" data-task-id={task.task.id}>
+        <span>{formatMessage(copy.today.taskDue, { date: task.task.dueDate })}</span>
+        <span>·</span>
+        <span>{formatMessage(copy.today.taskReason, { reason: task.task.reason })}</span>
+      </p>
+    {/if}
     {#if task.reflection}
       <div class="guided-task__saved">
         <p class="guided-task__saved-label">{copy.today.reflectionLabel}</p>
@@ -150,6 +157,13 @@
     </header>
     <h2 class="guided-task__title" id={titleId}>{task.title}</h2>
     <p class="guided-task__instructions">{task.instructions}</p>
+    {#if task.task}
+      <p class="guided-task__task-meta" data-task-id={task.task.id}>
+        <span>{formatMessage(copy.today.taskDue, { date: task.task.dueDate })}</span>
+        <span>·</span>
+        <span>{formatMessage(copy.today.taskReason, { reason: task.task.reason })}</span>
+      </p>
+    {/if}
 
     {#if listeningHref}
       <div class="guided-task__practice">
@@ -293,6 +307,18 @@
     color: var(--color-text);
     font-size: var(--text-md);
     line-height: var(--leading-snug);
+  }
+
+  /* H-701: motivo y entrega de la tarea del tutor, visibles en Today. */
+  .guided-task__task-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
   }
 
   .guided-task__form {

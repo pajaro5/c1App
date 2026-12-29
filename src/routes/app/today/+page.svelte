@@ -26,6 +26,9 @@
   let { data, form }: { data: TodayData; form: TodayActionData | null } = $props();
 
   const tasks = $derived(data.tasks ?? []);
+  const adjustments = $derived(data.adjustments ?? []);
+  const adjustmentKinds = copy.today.adjustmentKinds as Record<string, string>;
+  const todaySkillLabels = copy.placement.result.skills as Record<string, string>;
   const failedTaskId = $derived(form?.taskId ?? form?.values?.taskId ?? null);
   const dateLabel = $derived(formatLocalDate(data.localDate ?? null));
   // H-320: el aviso nombra solo los bloques que faltan según el mismo avance
@@ -336,6 +339,38 @@
       </section>
     {/if}
 
+    {#if adjustments.length > 0}
+      <section
+        class="today__adjustments"
+        id="today-adjustments"
+        aria-labelledby="today-adjustments-title"
+      >
+        <h2 class="today__adjustments-title" id="today-adjustments-title">
+          {copy.today.adjustmentsTitle}
+        </h2>
+        <ul class="today__adjustment-list">
+          {#each adjustments as adjustment (adjustment.id)}
+            <li
+              class="today__adjustment"
+              data-adjustment-id={adjustment.id}
+              data-kind={adjustment.kind}
+            >
+              <p class="today__adjustment-head">
+                {adjustmentKinds[adjustment.kind] ?? adjustment.kind}{#if adjustment.skill}
+                  · {todaySkillLabels[adjustment.skill] ?? adjustment.skill}{/if}
+              </p>
+              <p class="today__adjustment-reason">{adjustment.reason}</p>
+              <p class="today__adjustment-until">
+                {adjustment.validTo
+                  ? formatMessage(copy.today.adjustmentsUntil, { date: adjustment.validTo })
+                  : copy.today.adjustmentsOpen}
+              </p>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
     {#if tasks.length > 0}
       <div class="today__tasks">
         {#each tasks as task (task.id)}
@@ -619,6 +654,71 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
+  }
+
+  /* H-701: motivo y vigencia de los ajustes vigentes del tutor. */
+  .today__adjustments {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-inline-start: var(--border-width-accent) solid var(--color-primary);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+    min-inline-size: 0;
+  }
+
+  .today__adjustments-title {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .today__adjustment-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .today__adjustment {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-block-start: var(--space-2);
+    border-block-start: var(--border-width) solid var(--color-border);
+    min-inline-size: 0;
+  }
+
+  .today__adjustment:first-child {
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+
+  .today__adjustment-head {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .today__adjustment-reason,
+  .today__adjustment-until {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .today__adjustment-until {
+    color: var(--color-text-muted);
   }
 
   .today__empty {

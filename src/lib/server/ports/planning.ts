@@ -472,17 +472,17 @@ export interface PlanAdjustmentRecord {
 	status: 'active' | 'expired' | 'superseded' | 'revoked';
 }
 
-/** H-611 · ajuste del tutor IA que se aplica (capa 2); `id` ya generado. */
+/** H-611/H-701 · ajuste del tutor IA que se aplica (capa 2); `id` ya generado. */
 export interface PlanAdjustmentWrite {
 	id: string;
 	learnerId: string;
 	authorKind: 'ai_tutor' | 'learner';
-	kind: 'weight';
-	skill: Skill;
+	kind: 'weight' | 'focus' | 'pace' | 'exam_date' | 'task' | 'pin' | 'core' | 'pause';
+	skill: Skill | null;
 	params: Record<string, unknown>;
 	reason: string;
 	validFrom: string;
-	validTo: string;
+	validTo: string | null;
 }
 
 /** Fila de `planning.slot_completions` (Done + reflexión de Today). */
@@ -522,9 +522,16 @@ export interface PlanningRepository {
 	/** H-205 pull: snapshots con `server_seq > cursor`, orden ascendente por `server_seq`. */
 	listSnapshotsSince(learnerId: string, cursor: number, limit: number): Promise<PlanSnapshotRecord[]>;
 	insertSnapshotIfAbsent(record: PlanSnapshotRecord): Promise<boolean>;
+	/**
+	 * H-611/H-701: ajustes activos que solapan la semana que empieza en
+	 * `onDate` (un ajuste que empieza o vence a mitad de semana cuenta para
+	 * esa semana; plan-v1 es semanal).
+	 */
 	listActiveAdjustments(learnerId: string, onDate: string): Promise<PlanAdjustmentRecord[]>;
 	/** H-611: todos los ajustes del aprendiz (para H-612/H-701). */
 	listAdjustments(learnerId: string): Promise<PlanAdjustmentRecord[]>;
+	/** H-701: marca `expired` los activos con `validTo < onDate` (RN-32). */
+	expireAdjustments(learnerId: string, onDate: string): Promise<PlanAdjustmentRecord[]>;
 	/**
 	 * H-611: reemplaza el ajuste activo del mismo `(kind, skill)` por uno nuevo
 	 * (capa 2; `superseded_by`) en una transacción. Un ajuste por tipo/destreza.

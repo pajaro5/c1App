@@ -226,6 +226,14 @@ export interface GuidedTask {
   guidedTaskId?: string | null;
   done?: boolean;
   reflection?: string | null;
+  /** H-701: tarea del tutor que ocupa el slot (motivo, entrega y ExamTarget). */
+  task?: {
+    id: string;
+    examPart: number;
+    subskills: string[];
+    dueDate: string;
+    reason: string;
+  } | null;
 }
 
 /** Resumen de la sesión diaria (H-204) que el load de Today expone. */
@@ -269,6 +277,18 @@ export interface TodayData {
   writing?: TodayWriting | null;
   /** H-321: tareas guiadas de Listening con práctica dentro de la app. */
   listeningPracticeTaskIds?: string[] | null;
+  /** H-701: ajustes del tutor vigentes esta semana (motivo y vigencia). */
+  adjustments?: TodayAdjustment[] | null;
+}
+
+/** H-701: ajuste visible del tutor en Today (RN-30). */
+export interface TodayAdjustment {
+  id: string;
+  kind: string;
+  skill: string | null;
+  reason: string;
+  validFrom: string;
+  validTo: string | null;
 }
 
 export interface TodayWriting {

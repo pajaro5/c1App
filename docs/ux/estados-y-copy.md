@@ -187,6 +187,11 @@ Estados: **Vacío**, **Carga**, **Error**, **Sin conexión**, **Permiso** (sin a
 - Evidencia (`#knowledge-map-evidence`, `aria-labelledby`): **Evidence**, **Based on your last 20 attempts**, fecha (UTC, `12 Dec 2026`), actividad, **Score: {score}** (`1`/`0.5`/`0` o `4/5`); en H-501, **Question** y **Your answer** (nunca el pasaje); **Open bank item** solo si hay `exam_item_id`; **Close** y Escape devuelven el foco a la celda.
 - Sin evidencia: celdas **Not enough evidence (0)** y nota **No evidence yet. Your map will fill in as you practise.**; estado honesto, sin rangos ni niveles inventados.
 
+**Copy de H-701 · ajustes del tutor en Today (`/app/today`, `#today-adjustments`):**
+- Tarjeta **Plan changes this week** (`#today-adjustments`) con una entrada por ajuste vigente (`data-adjustment-id`, `data-kind`): tipo (**Time balance**, **Focus**, **Tutor task**, **Pause**), destreza si la hay, **motivo** visible y vigencia **Until {fecha}** (o **Until your next review**). Solo se pinta si hay ajustes activos.
+- Tarea del tutor en la tarjeta guiada: **Due {fecha}** y **Why: {motivo}** bajo las instrucciones (`data-task-id`); la tarjeta conserva su **Done** + reflexión (H-204) y no añade tiempo al plan.
+- H-612 sigue mostrando el ajuste semanal (no se duplica su copy); no hay admin de ajustes.
+
 **Copy de H-310 · varios significados del mismo verbo (FirstEncounter/actividad, docs-v0.8.70):**
 - **Ficha:** `#encounter-meaning` *"{form} · meaning {N} of {M}"* (M = acepciones del verbo en PHaVE); la definición corta actual sigue en `#encounter-definition`.
 - **Acepción nueva de un verbo conocido:** `#encounter-new-meaning` con título `#encounter-new-meaning-title` **New meaning of a verb you know** y `#encounter-previous-meaning` *"You already know: {definición de la acepción anterior}"* (una línea). Solo si hay otra acepción reconocida del mismo verbo.

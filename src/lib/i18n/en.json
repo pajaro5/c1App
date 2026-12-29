@@ -1239,6 +1239,17 @@
     "reflectionHint": "One line is enough.",
     "saved": "Done. Your reflection is saved.",
     "empty": "Nothing due today. Read a chapter or practise a part.",
+    "taskDue": "Due {date}",
+    "taskReason": "Why: {reason}",
+    "adjustmentsTitle": "Plan changes this week",
+    "adjustmentsUntil": "Until {date}",
+    "adjustmentsOpen": "Until your next review",
+    "adjustmentKinds": {
+      "weight": "Time balance",
+      "focus": "Focus",
+      "task": "Tutor task",
+      "pause": "Pause"
+    },
     "planNotice": {
       "title": "Provisional plan",
       "text": "Blocks 2 and 3 are still to come. Until then, today's session is based on your provisional plan.",
