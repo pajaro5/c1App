@@ -59,8 +59,62 @@ async function missingSessionCode(
 	}
 }
 
+/**
+ * H-608 · Rutas permitidas a una cuenta con borrado en gracia: solo MyData
+ * (cancelar, ver estado y descargar una exportación existente), la descarga,
+ * el flujo de Auth.js/sign-in y los recursos estáticos necesarios. El resto de
+ * la app queda bloqueado; las APIs distintas de la descarga responden 403.
+ */
+function isDeletionGraceExemptPath(pathname: string): boolean {
+	return (
+		pathname === '/my-data' ||
+		pathname.startsWith('/my-data/') ||
+		pathname.startsWith('/api/my-data/') ||
+		pathname === '/api/health' ||
+		pathname === '/auth' ||
+		pathname.startsWith('/auth/') ||
+		pathname === '/sign-in' ||
+		pathname.startsWith('/sign-in/') ||
+		pathname === '/legal' ||
+		pathname.startsWith('/legal/') ||
+		pathname === '/offline-shell' ||
+		pathname.startsWith('/_app/') ||
+		pathname.startsWith('/icons/') ||
+		pathname.startsWith('/content/') ||
+		pathname.startsWith('/media/') ||
+		pathname === '/favicon.svg' ||
+		pathname === '/manifest.webmanifest' ||
+		pathname === '/robots.txt'
+	);
+}
+
 export const authorizationHandle: Handle = async ({ event, resolve }) => {
 	const access = policyForRequest(event.request.method, event.url.pathname);
+	// H-608 · Cuenta en gracia (o procesándose): solo MyData; se comprueba
+	// antes de la política porque algunas rutas (p. ej. `/`) no tienen access.
+	if (!isDeletionGraceExemptPath(event.url.pathname)) {
+		const graceActor = await getActor(event);
+		if (graceActor) {
+			const pending = await getIdentity().getActiveDeletion(graceActor.userId);
+			if (pending) {
+				if (event.url.pathname.startsWith('/api/')) {
+					return new Response(
+						JSON.stringify({
+							type: 'about:blank',
+							title: 'Account deletion pending',
+							status: 403,
+							detail: 'Your account is scheduled for deletion. Cancel it in MyData.'
+						}),
+						{
+							status: 403,
+							headers: { 'content-type': 'application/problem+json' }
+						}
+					);
+				}
+				throw redirect(303, '/my-data');
+			}
+		}
+	}
 	if (!access) return resolve(event);
 
 	const actor = await getActor(event);

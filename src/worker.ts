@@ -66,6 +66,13 @@ import {
 	createWeeklyReviewJobFor,
 	runWeeklyReviewsOnce
 } from './lib/server/weekly-review-job';
+import {
+	PRIVACY_EXPORT_CRON,
+	PRIVACY_EXPORT_QUEUE,
+	PRIVACY_RETENTION_CRON,
+	PRIVACY_RETENTION_QUEUE,
+	createPrivacyFor
+} from './lib/server/privacy';
 
 export const DEFAULT_VAPID_SUBJECT = 'mailto:admin@c1app.test';
 
@@ -75,6 +82,7 @@ export const USAGE = `Uso:
   pnpm worker -- --capture-cards --once     scan + generación de fichas de captura y sale (QA/operación)
   pnpm worker -- --writing-evaluations --once  procesa evaluaciones Writing en cola y sale (QA/operación)
   pnpm worker -- --weekly-reviews --once [--now <ISO>]  revision semanal H-611 (genera 00:30 y avisa 08:00 locales) y sale
+  pnpm worker -- --privacy --once [--now <ISO>] exportaciones pendientes + borrados vencidos/inactividad y sale
   pnpm worker -- --help
 
 Opciones:
@@ -84,6 +92,9 @@ Opciones:
   --writing-evaluations con --once: evalúa producciones Writing en cola (2 corridas, 3.ª si dispersión;
                   JSON inválido/proveedor caído → pending); imprime {processed,completed,partial,pending,notAuthorized,failed}
   --weekly-reviews con --once: tick H-611; el lunes local >=00:30 genera la revision de la semana revisada y desde 08:00 manda N-L11; idempotente; recuentos sin PII
+  --privacy       con --once: genera exportaciones pendientes (ZIP privado, caduca 24 h),
+                  procesa borrados con gracia vencida y learners inactivos (3 meses),
+                  limpia payloads caducados; imprime {exports,retention} (recuentos, sin PII)
   --now <ISO>     hora a usar con --once de recordatorios (p. ej. 2026-12-23T23:00:00Z); requiere --once
   --help, -h      esta ayuda
 
@@ -108,6 +119,7 @@ export type WorkerArgs =
 	| { mode: 'challenges' }
 	| { mode: 'speakingEvaluations' }
 	| { mode: 'weeklyReviews'; now?: Date }
+	| { mode: 'privacy'; now?: Date }
 	| { mode: 'help' }
 	| { mode: 'error'; message: string };
 
@@ -121,6 +133,7 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 	let challenges = false;
 	let speakingEvaluations = false;
 	let weeklyReviews = false;
+	let privacy = false;
 	let help = false;
 	let nowRaw: string | undefined;
 	const extra: string[] = [];
@@ -138,6 +151,7 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 		else if (arg === '--challenges') challenges = true;
 		else if (arg === '--speaking-evaluations') speakingEvaluations = true;
 		else if (arg === '--weekly-reviews') weeklyReviews = true;
+		else if (arg === '--privacy') privacy = true;
 		else if (arg === '--now') {
 			const value = argv[i + 1];
 			if (value === undefined || value.startsWith('-')) {
@@ -161,6 +175,7 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 					'--speech-assess/--speech-retention/--challenges/--speaking-evaluations/--weekly-reviews se usan con --once'
 			};
 		}
+		if (privacy) return { mode: 'error', message: '--privacy se usa con --once' };
 		if (nowRaw !== undefined) return { mode: 'error', message: '--now solo se usa con --once' };
 		return captureCards ? { mode: 'run', captureCards: true } : { mode: 'run' };
 	}
@@ -183,6 +198,16 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 			return { mode: 'weeklyReviews', now: parsed };
 		}
 		return { mode: 'weeklyReviews' };
+	}
+	if (privacy) {
+		if (nowRaw !== undefined) {
+			const parsed = new Date(nowRaw);
+			if (Number.isNaN(parsed.getTime())) {
+				return { mode: 'error', message: '--now no es una fecha ISO 8601 válida' };
+			}
+			return { mode: 'privacy', now: parsed };
+		}
+		return { mode: 'privacy' };
 	}
 	if (nowRaw !== undefined) {
 		const parsed = new Date(nowRaw);
@@ -308,6 +333,34 @@ export async function runWeeklyReviewsOnceCli(now?: Date): Promise<number> {
 	}
 }
 
+/**
+ * `--privacy --once [--now ISO]`: exportaciones pendientes + retención
+ * (borrados con gracia vencida, inactividad y limpieza). Sin pg-boss; solo
+ * recuentos por stdout (sin PII).
+ */
+async function runPrivacyOnceCli(now?: Date): Promise<{
+	exports: { expired: number; ready: number; failed: number };
+	retention: {
+		exportsExpired: number;
+		inactivityClaims: number;
+		deletions: number;
+		deletionFailures: number;
+		intentsCleaned: number;
+	};
+}> {
+	const databaseUrl = process.env.DATABASE_URL?.trim();
+	if (!databaseUrl) throw new Error('falta DATABASE_URL en el entorno');
+	const pool = new pg.Pool({ connectionString: databaseUrl });
+	try {
+		const privacy = createPrivacyFor(pool);
+		const exports = await privacy.runExports(now);
+		const retention = await privacy.runRetention(now);
+		return { exports, retention };
+	} finally {
+		await pool.end().catch(() => undefined);
+	}
+}
+
 /** Bucle del worker: pg-boss + cola/cron/handler + parada limpia. */
 async function runWorker(): Promise<number> {
 	const databaseUrl = process.env.DATABASE_URL?.trim();
@@ -319,6 +372,7 @@ async function runWorker(): Promise<number> {
 	const pool = new pg.Pool({ connectionString: databaseUrl });
 	const reminderJob = createReminderJobFor(pool, { vapid });
 	const weeklyReviewJob = createWeeklyReviewJobFor(pool);
+	const privacy = createPrivacyFor(pool);
 	// pg-boss usa su propio esquema (`pgboss`), separado de los de la app.
 	// El deploy aplica las migraciones de Drizzle antes de arrancar el worker;
 	// pg-boss crea/actualiza su esquema al hacer `start()`.
@@ -512,6 +566,48 @@ async function runWorker(): Promise<number> {
 				}
 			}
 		});
+		// H-608 · privacidad: exportaciones (cada 5 min, ZIP privado; caduca 24 h)
+		// y retención (diaria: gracia vencida, inactividad de 3 meses y limpieza).
+		await boss.createQueue(PRIVACY_EXPORT_QUEUE, {
+			retryLimit: 1,
+			retryDelay: 60,
+			expireInSeconds: 300
+		});
+		await boss.schedule(PRIVACY_EXPORT_QUEUE, PRIVACY_EXPORT_CRON);
+		await boss.work(PRIVACY_EXPORT_QUEUE, async (jobs: Job<Record<string, never>>[]) => {
+			for (const bossJob of jobs) {
+				try {
+					const summary = await privacy.runExports();
+					log('info', 'privacy-exports', { jobId: bossJob.id, ...summary });
+				} catch (error) {
+					log('error', 'privacy-exports falló', {
+						jobId: bossJob.id,
+						error: errorMessage(error)
+					});
+					throw error;
+				}
+			}
+		});
+		await boss.createQueue(PRIVACY_RETENTION_QUEUE, {
+			retryLimit: 1,
+			retryDelay: 60,
+			expireInSeconds: 900
+		});
+		await boss.schedule(PRIVACY_RETENTION_QUEUE, PRIVACY_RETENTION_CRON);
+		await boss.work(PRIVACY_RETENTION_QUEUE, async (jobs: Job<Record<string, never>>[]) => {
+			for (const bossJob of jobs) {
+				try {
+					const summary = await privacy.runRetention();
+					log('info', 'privacy-retention', { jobId: bossJob.id, ...summary });
+				} catch (error) {
+					log('error', 'privacy-retention falló', {
+						jobId: bossJob.id,
+						error: errorMessage(error)
+					});
+					throw error;
+				}
+			}
+		});
 		log('info', 'worker arrancado', {
 			queues: [
 				REMINDER_QUEUE,
@@ -520,11 +616,15 @@ async function runWorker(): Promise<number> {
 				WRITING_EVALUATION_QUEUE,
 				SPEECH_ASSESS_QUEUE,
 				SPEECH_RETENTION_QUEUE,
-				WEEKLY_REVIEW_QUEUE
+				WEEKLY_REVIEW_QUEUE,
+				PRIVACY_EXPORT_QUEUE,
+				PRIVACY_RETENTION_QUEUE
 			],
 			cron: REMINDER_CRON,
 			captureCardCron: CAPTURE_CARD_SCAN_CRON,
 			weeklyReviewCron: WEEKLY_REVIEW_CRON,
+			privacyExportCron: PRIVACY_EXPORT_CRON,
+			privacyRetentionCron: PRIVACY_RETENTION_CRON,
 			push: vapid ? 'on' : 'off',
 			schema: 'pgboss'
 		});
@@ -578,6 +678,17 @@ async function main(): Promise<void> {
 	}
 	if (parsed.mode === 'weeklyReviews') {
 		process.exitCode = await runWeeklyReviewsOnceCli(parsed.now);
+		return;
+	}
+	if (parsed.mode === 'privacy') {
+		try {
+			const summary = await runPrivacyOnceCli(parsed.now);
+			process.stdout.write(`${JSON.stringify(summary)}\n`);
+			process.exitCode = 0;
+		} catch (error) {
+			process.stderr.write(`worker: privacy falló (${errorMessage(error)}).\n`);
+			process.exitCode = 1;
+		}
 		return;
 	}
 	if (parsed.mode === 'speakingEvaluations') {

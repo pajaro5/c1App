@@ -2,8 +2,9 @@
  * Implementación Drizzle del puerto `IdentityRepository`.
  * Acceso a las tablas de `identity` y a `public.audit_log` (dueño: identity).
  */
-import { and, asc, desc, eq, gt, gte, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, sql } from 'drizzle-orm';
 import type {
+	ActiveDeletionRecord,
 	ConsentRecord,
 	GrantConsentInput,
 	GrantConsentResult,
@@ -31,6 +32,7 @@ import {
 	adminCapabilities,
 	auditLog,
 	consents,
+	dataRequests,
 	invitations,
 	sessions,
 	userRoles,
@@ -635,6 +637,59 @@ async function revokeConsent(db: IdentityDb, input: RevokeConsentInput): Promise
 	});
 }
 
+/**
+ * H-608 · ¿La cuenta tiene una solicitud de borrado en gracia vigente?
+ * Solo esas cuentas desactivadas pueden pedir enlace mágico (para entrar a
+ * MyData y cancelar); una baja administrativa sigue sin poder iniciar sesión.
+ */
+async function hasGraceDeletion(db: IdentityDb, userId: string, now: Date): Promise<boolean> {
+	const rows = await db
+		.select({ id: dataRequests.id })
+		.from(dataRequests)
+		.where(
+			and(
+				eq(dataRequests.userId, userId),
+				eq(dataRequests.kind, 'deletion'),
+				eq(dataRequests.status, 'grace'),
+				gt(dataRequests.dueAt, now)
+			)
+		)
+		.limit(1);
+	return rows.length > 0;
+}
+
+/** H-608 · Solicitud de borrado en gracia o procesándose (bloquea el resto de la app). */
+async function getActiveDeletion(
+	db: IdentityDb,
+	userId: string
+): Promise<ActiveDeletionRecord | null> {
+	const rows = await db
+		.select({
+			id: dataRequests.id,
+			status: dataRequests.status,
+			requestedAt: dataRequests.requestedAt,
+			dueAt: dataRequests.dueAt
+		})
+		.from(dataRequests)
+		.where(
+			and(
+				eq(dataRequests.userId, userId),
+				eq(dataRequests.kind, 'deletion'),
+				inArray(dataRequests.status, ['grace', 'processing'])
+			)
+		)
+		.orderBy(desc(dataRequests.requestedAt))
+		.limit(1);
+	const row = rows[0];
+	if (!row) return null;
+	return {
+		id: row.id,
+		status: row.status === 'processing' ? 'processing' : 'grace',
+		requestedAt: row.requestedAt,
+		dueAt: row.dueAt
+	};
+}
+
 async function ping(db: IdentityDb): Promise<void> {
 	await db.execute(sql`select 1`);
 }
@@ -649,6 +704,8 @@ export function createDrizzleIdentityRepository(db: IdentityDb): IdentityReposit
 		countLinkRequests: (emailHash, since) => countLinkRequests(db, emailHash, since),
 		listInvitations: () => listInvitations(db),
 		listUsers: () => listUsers(db),
+		hasGraceDeletion: (userId, now) => hasGraceDeletion(db, userId, now),
+		getActiveDeletion: (userId) => getActiveDeletion(db, userId),
 		isSessionRevoked: (tokenHash, since) => isSessionRevoked(db, tokenHash, since),
 		insertAudit: (entry) => insertAudit(db, entry),
 		createInvitation: (input) => createInvitation(db, input),

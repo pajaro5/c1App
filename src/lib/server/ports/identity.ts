@@ -132,6 +132,14 @@ export interface RevokeConsentResult {
 	consent: ConsentRecord | null;
 }
 
+/** H-608 · Borrado de cuenta en gracia o en proceso (cuenta desactivada). */
+export interface ActiveDeletionRecord {
+	id: string;
+	status: 'grace' | 'processing';
+	requestedAt: Date;
+	dueAt: Date | null;
+}
+
 export interface IdentityRepository {
 	/** Sonda operativa: comprueba que la conexión a la base responde. */
 	ping(): Promise<void>;
@@ -145,6 +153,10 @@ export interface IdentityRepository {
 	countLinkRequests(emailHash: string, since: Date): Promise<number>;
 	listInvitations(): Promise<InvitationRecord[]>;
 	listUsers(): Promise<UserRecord[]>;
+	/** H-608 · ¿La cuenta tiene una solicitud de borrado en gracia vigente? (permite re-entrar solo a MyData). */
+	hasGraceDeletion(userId: string, now: Date): Promise<boolean>;
+	/** H-608 · Solicitud de borrado en gracia o procesándose (para bloquear el resto de la app). */
+	getActiveDeletion(userId: string): Promise<ActiveDeletionRecord | null>;
 	/** ¿Se revocó en servidor una sesión con ese hash desde `since`? (401 session_revoked). */
 	isSessionRevoked(tokenHash: string, since: Date): Promise<boolean>;
 

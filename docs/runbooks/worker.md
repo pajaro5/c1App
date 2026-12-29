@@ -35,6 +35,24 @@ entrada (`src/worker.ts`); no expone HTTP.
   pushFailed, subscriptionsRemoved`) y errores técnicos. Nunca correos, nombres
   ni endpoints de suscripción.
 
+### Privacidad (H-608)
+
+El mismo worker atiende dos colas adicionales (detalle en
+[`privacidad.md`](./privacidad.md)):
+
+- **`privacy.data-export`** (`*/5 * * * *`): genera los ZIP privados de las
+  exportaciones `requested` (caducan a las 24 h) y borra payloads caducados.
+- **`privacy.retention`** (`0 4 * * *`, 04:00 UTC): reclama learners inactivos
+  (3 meses sin `identity.sign_in`, sin aviso ni gracia), procesa borrados con
+  gracia vencida/`failed`/`processing`, caduca exportaciones y limpia
+  intenciones. Cada módulo se borra con su helper; identidad al final escribe
+  `identity.erasure_log`.
+- A mano: `pnpm worker -- --privacy --once [--now <ISO>]` o
+  `pnpm privacy:scan -- --once [--now <ISO>]` (mismo orquestador; resumen JSON
+  `{exports,retention}` sin PII). No arrancan pg-boss.
+- El worker **no migra**: el deploy aplica `0036_h608_privacy` antes de
+  arrancarlo. `0009_notifications` ya no es la última migración.
+
 ## 2. Entorno
 
 | Variable | Uso |
@@ -84,6 +102,10 @@ pnpm worker -- --once --now 2026-12-23T23:00:00Z
 # Equivalente cómodo para scripts/QA (mismo job, sin pg-boss)
 pnpm reminder:scan --once
 pnpm reminder:scan --once --now 2026-12-23T23:00:00Z
+
+# H-608 · un ciclo de privacidad (exportaciones + retención) sin pg-boss
+pnpm privacy:scan -- --once
+pnpm worker -- --privacy --once --now 2027-01-15T04:00:00Z
 ```
 
 - `--now <ISO>` fija la hora del escaneo (útil para probar la ventana de 15 min,

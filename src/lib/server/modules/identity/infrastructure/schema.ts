@@ -172,9 +172,10 @@ export const verificationTokens = identitySchema.table(
  * - Índice único parcial `consents_one_active`: como máximo una fila activa
  *   (`revoked_at is null`) por (user, kind, subject); el `coalesce` trata
  *   `subject_id null` como el mismo sujeto.
- * - `user_id` referencia `identity.users(id)` **sin cascade**: los
- *   consentimientos son prueba y se conservan; el borrado de cuenta (R3)
- *   decidirá su retención y, si aplica, deberá borrarlos antes que el usuario.
+ * - `user_id` **no tiene FK** a `identity.users` (H-608, privacidad.md §5.3):
+ *   los consentimientos son prueba y se conservan sin correo ni nombre cuando
+ *   se borra la cuenta; el `user_id` queda como identificador pseudónimo. La
+ *   migración `0035_h608_privacy` elimina la FK que existía desde `0012`.
  * - La inmutabilidad de las columnas de la concesión y el paso único
  *   null→fecha de `revoked_at` se refuerzan con un trigger en la migración
  *   `0012_consents` (no editable desde el servicio).
@@ -183,9 +184,7 @@ export const consents = identitySchema.table(
 	'consents',
 	{
 		id: uuid('id').primaryKey(),
-		userId: uuid('user_id')
-			.notNull()
-			.references(() => users.id),
+		userId: uuid('user_id').notNull(),
 		kind: text('kind').notNull(),
 		subjectId: uuid('subject_id'),
 		documentVersion: text('document_version').notNull(),
@@ -229,9 +228,74 @@ export const auditLog = pgTable(
 	(t) => [index('audit_log_actor').on(t.actorId, t.at), index('audit_log_action').on(t.action, t.at)]
 );
 
+/**
+ * H-608 · Solicitudes de datos (exportación y borrado de cuenta; privacidad.md
+ * §4–§5/§10). El ZIP privado (`payload`) y `file_key` se guardan en la misma
+ * fila vía el SQL de `identity/infrastructure/privacy.ts`; aquí se declaran las
+ * columnas que consulta la capa de identidad (estado de gracia y acceso).
+ */
+export const dataRequests = identitySchema.table(
+	'data_requests',
+	{
+		id: uuid('id').primaryKey(),
+		userId: uuid('user_id').notNull(),
+		kind: text('kind').notNull(),
+		status: text('status').notNull(),
+		origin: text('origin').notNull().default('user'),
+		requestedAt: timestamp('requested_at', { withTimezone: true }).notNull(),
+		dueAt: timestamp('due_at', { withTimezone: true }),
+		expiresAt: timestamp('expires_at', { withTimezone: true }),
+		modulesConfirmed: text('modules_confirmed')
+			.array()
+			.notNull()
+			.default(sql`'{}'::text[]`),
+		failureCode: text('failure_code'),
+		completedAt: timestamp('completed_at', { withTimezone: true })
+	},
+	(t) => [
+		check('data_requests_kind_check', sql`${t.kind} in ('export','deletion')`),
+		check('data_requests_origin_check', sql`${t.origin} in ('user','inactivity')`),
+		check(
+			'data_requests_status_check',
+			sql`${t.status} in ('requested','grace','processing','ready','completed','cancelled','failed')`
+		),
+		index('data_requests_user_kind_status').on(t.userId, t.kind, t.status),
+		index('data_requests_due').on(t.kind, t.status, t.dueAt)
+	]
+);
+
+/** H-608 · RN-81: marcas de borrado para reaplicarlo tras restaurar una copia. */
+export const erasureLog = identitySchema.table('erasure_log', {
+	userId: uuid('user_id').primaryKey(),
+	erasedAt: timestamp('erased_at', { withTimezone: true }).notNull()
+});
+
+/** H-608 · Intenciones de borrado tras re-autenticarse con enlace mágico. */
+export const deletionIntents = identitySchema.table(
+	'deletion_intents',
+	{
+		id: uuid('id').primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		tokenHash: text('token_hash').notNull(),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+		usedAt: timestamp('used_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		uniqueIndex('deletion_intents_token_hash_unique').on(t.tokenHash),
+		index('deletion_intents_user').on(t.userId),
+		index('deletion_intents_expires').on(t.expiresAt)
+	]
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type ConsentRow = typeof consents.$inferSelect;
 export type InvitationRow = typeof invitations.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type VerificationTokenRow = typeof verificationTokens.$inferSelect;
 export type AuditLogRow = typeof auditLog.$inferSelect;
+export type DataRequestRow = typeof dataRequests.$inferSelect;
+export type ErasureLogRow = typeof erasureLog.$inferSelect;
+export type DeletionIntentRow = typeof deletionIntents.$inferSelect;

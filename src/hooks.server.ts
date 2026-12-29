@@ -36,6 +36,7 @@ const NO_STORE_PREFIXES = [
 	'/sign-in',
 	'/app',
 	'/account',
+	'/my-data',
 	'/admin',
 	'/tutor',
 	'/api',

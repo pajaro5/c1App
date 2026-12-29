@@ -30,6 +30,11 @@ export function policyForRequest(_method: string, rawPathname: string): RouteAcc
 	if (path === '/account' || path.startsWith('/account/')) {
 		return { action: 'account.read', kind: 'page' };
 	}
+	// H-608 · MyData (exportar/borrar mis datos): la página exige sesión y,
+	// además, rol learner en su load/acciones.
+	if (path === '/my-data' || path.startsWith('/my-data/')) {
+		return { action: 'account.read', kind: 'page' };
+	}
 	if (path === '/admin/content' || path.startsWith('/admin/content/')) {
 		return { action: 'admin.content.manage', kind: 'page' };
 	}

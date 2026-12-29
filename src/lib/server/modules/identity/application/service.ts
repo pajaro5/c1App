@@ -275,9 +275,20 @@ export function createIdentityService(deps: IdentityServiceDeps) {
 	 */
 	async function canReceiveSignInLink(email: string, at: Date): Promise<boolean> {
 		const user = await repository.findUserByEmail(email);
-		if (user) return user.status === 'active';
+		if (user) {
+			if (user.status === 'active') return true;
+			// H-608 · cuenta desactivada por una solicitud de borrado en gracia:
+			// solo puede volver a entrar (enlace mágico) para cancelar en MyData.
+			// Una baja administrativa (sin solicitud) sigue sin poder entrar.
+			return repository.hasGraceDeletion(user.id, at);
+		}
 		const invitation = await repository.findPendingInvitation(email, at);
 		return invitation !== null && isInvitationUsable(invitation, at);
+	}
+
+	/** H-608 · Solicitud de borrado en gracia/proceso; null si la cuenta está activa. */
+	async function getActiveDeletion(userId: string) {
+		return repository.getActiveDeletion(userId);
 	}
 
 	/**
@@ -943,6 +954,7 @@ export function createIdentityService(deps: IdentityServiceDeps) {
 		recordLearnerProgressReset,
 		recordEncounterReported,
 		recordCalibrationDecision,
+		getActiveDeletion,
 		consents
 	};
 }

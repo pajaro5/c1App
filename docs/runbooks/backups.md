@@ -206,25 +206,23 @@ esta máquina: ver §7. Requiere haber construido antes la imagen
    (10 = 10); falta repetir el drill contra el esquema real de R2, pero el
    `pg_dump`/`pg_restore` de toda la base ya incluye esas tablas sin cambios en
    los scripts.
-2. **`identity.erasure_log` aún no existe** (R3). `restore-db.sh` ejecuta
-   `reapply-erasure.sql`: si la tabla no está, informa "nada que reaplicar" y
-   sigue. Si existe y hay borrados, borra los usuarios de `identity` y **falla
-   cerrado** si quedan filas de esos usuarios en otras tablas, para que no se
-   abra la app con datos de alguien que pidió borrarse. Las tablas con
-   `learner_id` de R1/R1.2/R2 (`learner.learner_items`, `learner.profiles`,
-   `learner.attempts`, `learner.review_logs`,
-   `assessment.placement_sessions`, `assessment.estimates`,
-   `assessment.score_observations`, `planning.plan_snapshots`,
-   `planning.plan_adjustments`, `planning.slot_completions`,
-   `planning.practice_sessions`) se limpian por la cascada de `identity.users`;
-   cualquier tabla futura sin cascada hará fallar el restore hasta que se
-   amplíe ese SQL módulo a módulo (CU-24a).
+2. **`identity.erasure_log` y reaplicación de borrados (H-608, R3).** Desde
+   `0036_h608_privacy` la tabla existe y `reapply-erasure.sql` ya no se limita a
+   `identity.users`: borra todas las tablas de estudiante (learner, assessment,
+   planning, content, H-501 `comprehension_sets/answers`, coaching, sync,
+   notifications), invitaciones/tokens/solicitudes/intenciones, anonimiza
+   `ai.usage_ledger.learner_id=null` y conserva `identity.consents` (sin FK) y
+   `public.audit_log`. El fail-closed revisa ahora `user_id`, `learner_id`,
+   `recipient_id` y `accepted_user_id`; si queda una fila de un usuario marcado
+   en una tabla no exenta, el restore **falla** y no se abre la app. En copias
+   R0/R1/R2 sin `erasure_log` sigue informando "nada que reaplicar".
    **Riesgo abierto:** la lista de borrados solo viaja dentro de cada copia. Si
    se restaura una copia anterior a un borrado, esa copia no contiene la fila de
-   `erasure_log` y el borrado no se puede reaplicar solo. Cuando R3 implemente
-   borrado, conviene mantener además un registro append-only externo de
-   `user_id` borrados (sin datos personales, p. ej. en Spaces) que el runbook
-   aplique tras restaurar copias antiguas. Lo dejo señalado para el lead.
+   `erasure_log` y el borrado no se puede reaplicar solo. Sigue recomendado
+   mantener un registro append-only externo de `user_id` borrados (sin datos
+   personales, p. ej. en Spaces) que el runbook aplique tras restaurar copias
+   antiguas. Detalle operativo en [`privacidad.md`](./privacidad.md) y
+   [`restauracion.md`](./restauracion.md) §3.
 3. **Sin alerta externa de fallo de backup** todavía (R0/R1/R2; ver §3).
 4. **No se ha probado contra Spaces real** ni contra un Droplet real (faltan
    credenciales). `rclone` usa variables de entorno, sin archivo de

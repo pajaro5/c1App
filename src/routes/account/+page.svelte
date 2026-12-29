@@ -289,6 +289,12 @@
           {/if}
         </dl>
 
+        {#if isLearner}
+          <p class="account__mydata">
+            <Link href={resolve('/my-data')} standalone>{copy.account.myDataLink}</Link>
+          </p>
+        {/if}
+
         {#if goals}
           <section class="account__goals" aria-labelledby="goals-title">
             <header class="account__goals-head">
@@ -524,6 +530,12 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+  }
+
+  /* H-608 · acceso a MyData (exportar/borrar) para el aprendiz. */
+  .account__mydata {
+    margin: 0;
+    font-size: var(--text-sm);
   }
 
   .account__reminder-slot {

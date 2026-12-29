@@ -140,7 +140,7 @@ Escenario: Exportar exige sesión
   Entonces recibe 401 y no descarga nada
 
 Escenario: Periodo de gracia
-  Dado un estudiante que pidió borrar su cuenta hace 3 días
+  Dado un estudiante que pidió borrar su cuenta hace 7 días
   Cuando entra con un enlace mágico y elige "Cancel deletion"
   Entonces la cuenta vuelve a estar activa con todos sus datos
 

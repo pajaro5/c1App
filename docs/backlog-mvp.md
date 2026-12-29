@@ -1409,6 +1409,7 @@ Escenario: El admin la cambia
 - **Notas H-614 (task-181; ver `tutor-ia.md` §6, `reparto-papeles.md` §6, `srs.md` §4.2 y `docs/runbooks/learnability.md`):** regla sobre evidencia agregada de `learner.review_logs` productivos (20+ intentos; primer acierto `good`/`easy`; repasos productivos hasta el primer `produced_cued`, media solo de ítems que llegan): <45 % y >4 → `idiomatic`; >70 % → `directional`; umbrales exactos no asignan; `aspectual` solo curador. Asigna **`system`** (fecha/motivo) y no pisa etiquetas `admin`; idempotente. **Migración aditiva `0035_h614_learnability`**: `content.lexical_senses.learnability_author_kind` (`system`/`admin`) + check de autor que permite `system` con `set_by NULL` (etiquetas existentes → `admin`). Cron/CLI documentado **`pnpm learnability:recalc`** (+ botón "Apply rule now" en `/admin/content`); sin worker/outbox nuevo. Admin **`/admin/content`** (CuratorLearnability; guard `curator`, route-access `admin.content.manage`): evidencia agregada sin PII, etiqueta vigente con autor/fecha/motivo, cambio con motivo obligatorio (autor `admin`) y media de banda. **Solo afecta a siembras futuras**: no reescribe `learner.learner_items`; al crear tarjeta inicial se aplica la dificultad FSRS (directional 0, aspectual +0,5, idiomatic +1,0; tope 10) mediante lectura de content en `getLearner()` (fail-open; sin efecto en `createLearnerFor` de tests/scripts) en first encounter (incluido sync/offline), promoción pending, placement, reconocimiento y productiva nueva; tarjetas existentes intactas. No se tocan prompts, C-08/YAML, C-07, rúbricas ni anclas; sin tests nuevos (QA vigente); `pnpm check` y migración probada en `c1_test`.
 
 **H-608 · Exportar y borrar mis datos** · M
+**Estado:** Hecha en la rama `feat/h608-export-delete` (pendiente de integración/CI; hito R3).
 Como estudiante, quiero descargar todos mis datos y poder borrar mi cuenta, para tener control sobre ellos.
 - CU: CU-24, CU-24a · Spec: `docs/specs/privacidad.md` (v0.8.28) · Pantalla: `MyData` · Dependencias: H-005
 ```gherkin
@@ -1422,7 +1423,7 @@ Escenario: Borrar
   Y la auditoría conserva solo identificadores anónimos
 
 Escenario: Periodo de gracia (RN-80)
-  Dado que pidió el borrado hace 3 días
+  Dado que pidió el borrado hace 7 días
   Cuando entra y elige "Cancel deletion"
   Entonces la cuenta vuelve con todos sus datos
 
@@ -1436,6 +1437,14 @@ Escenario: Cuenta inactiva (privacidad.md §7, v0.8.43)
   Cuando corre el trabajo diario
   Entonces se borra sin aviso ni periodo de gracia, como dice el aviso de privacidad
 ```
+
+- **Notas H-608 (rama `feat/h608-export-delete`):**
+  - **Gracia = 7 días** (RN-80 y `privacidad.md` §5.1/§11; se corrige el "3 días" que quedaba en este escenario y en §11). La cuenta se desactiva sin sesiones; solo puede volver a entrar con enlace mágico para ver MyData, cancelar o descargar una exportación ya lista. La re-autenticación para borrar es escribir `DELETE` + enlace mágico (spec §5.1); la cancelación es el botón `Cancel deletion`.
+  - **Exportación CU-24:** ZIP real (README + JSON por módulo/dominio + `audio/` con las grabaciones que existan) generado por el worker (`privacy.data-export`, cada 5 min, <1 h), guardado privado en `identity.data_requests.payload`; descarga solo con sesión y dueño; caduca 24 h; máximo 1/día local; aviso/estado en MyData. Incluye H-501 (`comprehension_sets`/`comprehension_answers`).
+  - **Borrado CU-24a:** cada módulo borra sus tablas con su helper (`modules/*/infrastructure/privacy.ts`; H-501 en `comprehension-privacy.ts`); el orquestador `src/lib/server/privacy.ts` no consulta tablas de otros módulos. Se conservan `identity.consents` (sin FK, `user_id` pseudónimo) y `public.audit_log`; `ai.usage_ledger.learner_id` pasa a null conservando totales; se borran invitaciones, tokens y solicitudes; `identity.erasure_log` marca el borrado.
+  - **Inactividad (§7):** learner sin `identity.sign_in` en 3 meses (fallback `created_at`) se reclama sin aviso ni gracia en el trabajo diario (`privacy.retention`, 04:00 UTC) o con `pnpm privacy:scan -- --once`; nunca admins/tutores. Si un módulo falla, la solicitud queda `failed` y se reintenta.
+  - **Restauración (RN-81):** `scripts/restore/reapply-erasure.sql` borra todas las tablas de estudiante (incluidas H-501, content, speech, challenges, drafts, upgrades, coaching, sync, notifications), anonimiza el ledger y falla cerrado si queda cualquier `user_id`/`learner_id`/`recipient_id`/`accepted_user_id` no exento.
+  - Migración `0036_h608_privacy` (tras `0035_h614_learnability`; `when=1798460000000` > 1798450000000). `pnpm check` y `pnpm db:migrate` en `c1_test`; sin tests/e2e (decisión de Pablo).
 
 > **Fin de R3.** Puede entrar el primer estudiante externo. Antes de abrir a terceros: revisión legal de la ley de protección de datos aplicable (propuesta §9D.7).
 
