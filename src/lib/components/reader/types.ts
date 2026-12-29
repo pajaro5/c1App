@@ -37,9 +37,18 @@ export interface ReaderData {
   spotIt?: SpotItFrame[];
 }
 
+export interface ReaderGlossMeaning {
+  gloss: string;
+  source?: string | null;
+  /** Acepción PHaVE de la que sale la definición (solo PHaVE). */
+  senseId?: string | null;
+}
+
 export interface ReaderGlossView {
   lemma?: string | null;
   zipf?: number | null;
   gloss?: string | null;
   source?: string | null;
+  /** Encargo tanda 2 · 2–3 significados candidatos; PHaVE primero. */
+  meanings?: ReaderGlossMeaning[] | null;
 }

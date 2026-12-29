@@ -937,6 +937,10 @@ export interface CaptureCreatedInput {
 	selection: string;
 	sentence: string | null;
 	channel: CaptureChannel;
+	/** Encargo tanda 2 · glosa elegida (null/ausente si no se eligió; retrocompatible). */
+	gloss?: string | null;
+	/** Encargo tanda 2 · acepción PHaVE elegida (null/ausente si no). */
+	senseId?: string | null;
 	occurredAt: Date;
 	receivedAt: Date;
 	clockSkew: boolean;
@@ -1070,6 +1074,10 @@ export interface CaptureCreateInput {
 	selection: string;
 	sentence?: string | null;
 	channel: CaptureChannel;
+	/** Encargo tanda 2 · glosa/significado elegido (presentación); se guarda si es un candidato real. */
+	gloss?: string | null;
+	/** Encargo tanda 2 · acepción PHaVE elegida; null si el significado no es PHaVE. */
+	senseId?: string | null;
 }
 
 export type CaptureCreateResult =
@@ -2011,6 +2019,8 @@ export interface ContentRepository {
 		lemma: string | null;
 		zipf: number | null;
 		gloss: string | null;
+		/** Encargo tanda 2 · acepción PHaVE elegida en la glosa (si la hay). */
+		senseId?: string | null;
 		createdAt: Date;
 		fieldVersions: FieldVersions;
 		/** H-303: triage y propuesta calculados al crear (defaults: null/new). */

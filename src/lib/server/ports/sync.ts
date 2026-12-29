@@ -137,6 +137,10 @@ export interface SyncCaptureCreateInput {
 	selection: string;
 	sentence: string | null;
 	channel: 'manual' | 'ocr' | 'kindle';
+	/** Encargo tanda 2 · glosa/significado elegido (opcional; retrocompatible). */
+	gloss?: string | null;
+	/** Encargo tanda 2 · acepción PHaVE elegida (opcional). */
+	senseId?: string | null;
 	/** Hora de captura (clampada por clock skew §6); content la usa como `created_at`. */
 	occurredAt: Date;
 	receivedAt: Date;
