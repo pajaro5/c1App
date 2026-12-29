@@ -16,6 +16,7 @@ import type { PageServerLoad } from './$types';
 import { getActor } from '$lib/server/auth/actor';
 import { getLearner } from '$lib/server/learner';
 import { getPlanning, type PlacementResultView } from '$lib/server/planning';
+import { getKnowledgeMap } from '$lib/server/knowledge-map';
 
 export const load: PageServerLoad = async (event) => {
 	const actor = await getActor(event);
@@ -32,5 +33,9 @@ export const load: PageServerLoad = async (event) => {
 	} catch {
 		// Sin plan/estimaciones: Progress muestra el estado vacío de H-206.
 	}
-	return { counts, estimates };
+	// H-703 · MyMap: dominio mastery-v1 por subdestreza (solo el aprendiz dueño;
+	// se calcula bajo demanda, sin worker). Si el mapa no se puede calcular, la
+	// pantalla conserva el estado honesto de "sin evidencia" sin romper Progress.
+	const knowledgeMap = await getKnowledgeMap(actor.userId).catch(() => null);
+	return { counts, estimates, knowledgeMap };
 };
