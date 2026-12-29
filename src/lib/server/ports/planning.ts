@@ -311,6 +311,8 @@ export interface PlanningEncounterCard {
 	ipa: string | null;
 	definition: string;
 	definitionList: string | null;
+	/** H-319: pauta explícita de la ficha C-08 si el contenido la aporta (opcional). */
+	pattern?: string | null;
 	usagePct: number | null;
 	exampleContext: string | null;
 	exampleOtherRegister: string | null;

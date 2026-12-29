@@ -228,8 +228,13 @@ export interface FirstEncounterItem {
   /** H-310: número de acepción PHaVE (1–M) y total M del verbo. */
   sense?: number | null;
   senseCount?: number | null;
-  /** H-310: otra acepción reconocida del mismo verbo («New meaning…»). */
-  previousSense?: { sense: number; definition: string } | null;
+  /**
+   * H-310/H-319: otra acepción reconocida del mismo verbo («New meaning…» y
+   * comparación). `example` es el ejemplo de su ficha C-08; vacío si no hay.
+   */
+  previousSense?: { sense: number; definition: string; example?: string } | null;
+  /** H-319: pauta del significado nuevo (p. ej. `go on to do`); null si no hay. */
+  pattern?: string | null;
   ipa?: string | null;
   definition?: string | null;
   /** PHaVE: porcentaje de uso (10–100 → "41% of uses"). */

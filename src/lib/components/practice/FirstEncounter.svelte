@@ -187,6 +187,22 @@
       : ''
   );
   const previousMeaning = $derived((encounter.previousSense?.definition ?? '').trim());
+  // H-319 · SenseCompare: dos tarjetas («You already know» / «New today») cuando
+  // hay un significado antiguo reconocido; el ejemplo antiguo viene de su C-08
+  // (vacío → la tarjeta no pinta ejemplo). `pattern` es opcional.
+  const previousExample = $derived((encounter.previousSense?.example ?? '').trim());
+  const compareMode = $derived(previousMeaning.length > 0);
+  const previousSenseNumber = $derived(encounter.previousSense?.sense ?? null);
+  const senseCount = $derived(encounter.senseCount ?? null);
+  const newPattern = $derived((encounter.pattern ?? '').trim());
+  const previousMeta = $derived(
+    compareMode &&
+      previousSenseNumber !== null &&
+      senseCount !== null &&
+      senseCount !== undefined
+      ? formatMessage(fe.compareMeaning, { current: previousSenseNumber, total: senseCount })
+      : ''
+  );
   const ipa = $derived((encounter.ipa ?? '').trim());
   const contextSentence = $derived(
     (isCapture ? (encounter.bookSentence ?? encounter.exampleContext) : encounter.exampleContext)?.trim() ?? ''
@@ -251,6 +267,15 @@
   );
   const usageText = $derived(
     usagePercent === null ? '' : formatMessage(fe.usage, { percent: usagePercent })
+  );
+  const newMeta = $derived(
+    compareMode &&
+      encounter.sense !== null &&
+      encounter.sense !== undefined &&
+      senseCount !== null &&
+      senseCount !== undefined
+      ? formatMessage(fe.compareMeaning, { current: encounter.sense, total: senseCount })
+      : ''
   );
   const sentenceParts = $derived(splitSentence(sentence));
 
@@ -974,25 +999,85 @@
       {meaningLabel}
     </p>
   {/if}
-  {#if previousMeaning}
+  {#if compareMode}
     <section
-      class="first-encounter__new-meaning"
+      class="first-encounter__new-meaning first-encounter__new-meaning--compare"
       id="encounter-new-meaning"
       aria-labelledby="encounter-new-meaning-title"
     >
       <h2 class="first-encounter__new-meaning-title" id="encounter-new-meaning-title">
         {fe.newMeaningTitle}
       </h2>
-      <p class="first-encounter__previous-meaning" id="encounter-previous-meaning">
-        {formatMessage(fe.previousMeaning, { definition: previousMeaning })}
+      <p class="first-encounter__compare-intro" id="encounter-compare-intro">
+        {fe.compareIntro}
       </p>
+      <div class="first-encounter__compare" id="encounter-sense-compare">
+        <article
+          class="first-encounter__sense-card first-encounter__sense-card--previous"
+          data-sense-card="previous"
+          aria-labelledby="encounter-previous-meaning"
+        >
+          <span class="first-encounter__sense-badge">{fe.alreadyKnowBadge}</span>
+          <p
+            class="first-encounter__definition first-encounter__definition--card"
+            id="encounter-previous-meaning"
+          >
+            {previousMeaning}
+          </p>
+          {#if previousExample}
+            <p
+              class="first-encounter__example first-encounter__example--card"
+              id="encounter-compare-old-example"
+            >
+              {previousExample}
+            </p>
+          {/if}
+          {#if previousMeta}
+            <p class="first-encounter__sense-meta" id="encounter-compare-old-meta">
+              {previousMeta}
+            </p>
+          {/if}
+        </article>
+        <article
+          class="first-encounter__sense-card first-encounter__sense-card--new tone-writing"
+          data-sense-card="new"
+          aria-labelledby="encounter-definition"
+        >
+          <span class="first-encounter__sense-badge">{fe.newTodayBadge}</span>
+          <p
+            class="first-encounter__definition first-encounter__definition--card"
+            id="encounter-definition"
+          >
+            {#if ipa}<span class="first-encounter__ipa" id="encounter-ipa">{ipa}</span> ·{/if} {definition}
+          </p>
+          {#if newPattern}
+            <p class="first-encounter__pattern" id="encounter-compare-pattern">
+              {formatMessage(fe.pattern, { pattern: newPattern })}
+            </p>
+          {/if}
+          {#if contextSentence}
+            <p
+              class="first-encounter__example first-encounter__example--card"
+              id="encounter-compare-new-example"
+            >
+              {contextSentence}
+            </p>
+          {/if}
+          {#if newMeta || usageText}
+            <p class="first-encounter__sense-meta" id="encounter-usage">
+              {newMeta}{#if newMeta && usageText} · {/if}{#if usageText}{usageText}{/if}
+            </p>
+          {/if}
+        </article>
+      </div>
     </section>
-  {/if}
-  <p class="first-encounter__definition" id="encounter-definition">
-    {#if ipa}<span class="first-encounter__ipa" id="encounter-ipa">{ipa}</span> ·{/if} {definition}
-  </p>
-  {#if showRichCard && usagePercent !== null}
-    <p class="first-encounter__usage" id="encounter-usage">{usageText}</p>
+  {:else}
+    <p class="first-encounter__definition" id="encounter-definition">
+      {#if ipa}<span class="first-encounter__ipa" id="encounter-ipa">{ipa}</span> ·{/if} {definition}
+    </p>
+    {#if showRichCard && usagePercent !== null}
+      <p class="first-encounter__usage" id="encounter-usage">{usageText}</p>
+    {/if}
   {/if}
 
   {#if showRichCard && imageUrl}
@@ -1001,7 +1086,7 @@
     </figure>
   {/if}
 
-  {#if contextSentence}
+  {#if !compareMode && contextSentence}
     <section
       class="first-encounter__section first-encounter__section--context"
       id="encounter-context"
@@ -1361,7 +1446,9 @@
     </section>
   {:else}
   <section class="first-encounter__now" id="now-you" aria-labelledby="now-you-title">
-    <h2 class="first-encounter__h2" id="now-you-title">{fe.nowYouTitle}</h2>
+    <h2 class="first-encounter__h2" id="now-you-title">
+      {compareMode ? fe.compareNowYouTitle : fe.nowYouTitle}
+    </h2>
     <p class="first-encounter__sentence" id="now-you-sentence">
       {#each sentenceParts as part, index (index)}{#if part.blank}<span
             class="first-encounter__gap"
@@ -1540,6 +1627,95 @@
     font-size: var(--text-md);
     line-height: var(--leading-relaxed);
     overflow-wrap: anywhere;
+  }
+
+  /* H-319 · SenseCompare: dos tarjetas de significado. El color (neutro vs
+     lila de Writing) acompaña a las etiquetas de texto; nunca es la única
+     señal. En móvil se apilan; desde 48rem, dos columnas. */
+  .first-encounter__compare-intro {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__compare {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .first-encounter__sense-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-block-start: var(--border-width-accent) solid var(--color-border-control);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+  }
+
+  .first-encounter__sense-card--new {
+    border-block-start-color: var(--skill-accent);
+  }
+
+  .first-encounter__sense-badge {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-large, 2.75rem);
+    padding-inline: var(--space-3);
+    border-radius: 999px;
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__sense-card--new .first-encounter__sense-badge {
+    background: var(--skill-soft);
+    color: var(--skill-accent-strong);
+  }
+
+  .first-encounter__definition--card {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .first-encounter__example--card {
+    margin: 0;
+  }
+
+  .first-encounter__pattern {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .first-encounter__sense-meta {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 48rem) {
+    .first-encounter__compare {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .first-encounter__definition {
