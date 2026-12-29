@@ -14,6 +14,7 @@ import type { WeeklyPlanningApi, WeeklyReviewTickSummary } from './coaching-core
 
 export {
 	getLatestWeeklyReviewView,
+	getLatestTrajectoryReview,
 	getWeeklyReviewView,
 	closeCoaching,
 	WEEKLY_REVIEW_QUEUE,
@@ -33,6 +34,7 @@ export {
 	skillLabel
 } from './coaching-core';
 export type {
+	LatestTrajectoryReview,
 	TrajectorySkillSignal,
 	WeeklyDecision,
 	WeeklyPlanSnapshot,
