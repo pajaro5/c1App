@@ -35,8 +35,12 @@ import {
 	type ListeningTranscriptTurn,
 	type ListeningVoice
 } from './modules/assessment/domain/listening-transcript';
-import { listeningSelectionAt } from '$lib/shared/listening-words';
 import { getContent } from './content';
+import {
+	saveTranscriptWord,
+	updateTranscriptWord,
+	TranscriptCaptureError
+} from './transcript-capture';
 import type { CaptureView } from './ports/content';
 
 export const STAGE2_MAX_PLAYS = 2;
@@ -860,45 +864,20 @@ export async function saveListeningWord(
 	const extract = content.extracts.find((entry) => entry.id === extractId);
 	const line = extract?.script[turnIndex];
 	if (!extract || !line) throw new Placement2Error(400, 'invalid_selection');
-	const selection = listeningSelectionAt(line.text, input?.start, input?.end);
-	if (!selection) throw new Placement2Error(400, 'invalid_selection');
-	const sentence = line.text;
-	const gateway = getContent().captures;
-	const existing = (await gateway.listCaptures(learnerId, { origin: 'listening' })).find(
-		(entry) => entry.selection === selection && entry.sentence === sentence
-	);
-	// Idempotente por (selección, frase): volver a guardar la misma palabra no
-	// duplica la captura.
-	if (existing) return { captureId: existing.id, created: false };
-	const created = await gateway.createCapture(learnerId, {
-		origin: 'listening',
-		chapterId: null,
-		selection,
-		sentence,
-		channel: 'manual'
-	});
-	if (!created.ok) throw new Placement2Error(502, 'capture_failed');
-	const capture = created.capture;
-	let current = capture;
-	if (capture.triageSuggested) {
-		// Mismo triage del lector: se aplica la sugerencia para que la palabra
-		// guardada siga el camino a primer encuentro; high_value con varias
-		// acepciones queda pendiente de elegir sentido (como en el Reader).
-		const now = new Date();
-		await gateway.applyCaptureUpdated(learnerId, {
-			captureId: capture.id,
-			fields: {
-				triageFinal: capture.triageSuggested,
-				...(capture.triageSuggested === 'high_value' ? { senseId: null } : {})
-			},
-			updatedAt: now,
-			deviceId: 'listening-review',
-			receivedAt: now,
-			clockSkew: false
+	// H-314/H-801: la captura y el triage viven en `transcript-capture.ts`; aquí
+	// solo se añade el guard de review de la evaluación inicial.
+	try {
+		return await saveTranscriptWord(learnerId, {
+			sentence: line.text,
+			start: input?.start,
+			end: input?.end
 		});
-		current = (await gateway.getCapture(learnerId, capture.id)) ?? capture;
+	} catch (caught) {
+		if (caught instanceof TranscriptCaptureError) {
+			throw new Placement2Error(caught.status, caught.code);
+		}
+		throw caught;
 	}
-	return { captureId: current.id, created: true };
 }
 
 /**
@@ -913,50 +892,13 @@ export async function updateListeningWord(
 	round: PlacementRound = 'initial'
 ): Promise<void> {
 	await requireListeningReview(learnerId, round);
-	const captureId = typeof input?.captureId === 'string' ? input.captureId.trim() : '';
-	if (!captureId) throw new Placement2Error(400, 'invalid_capture');
-	const gateway = getContent().captures;
-	const capture = await gateway.getCapture(learnerId, captureId);
-	if (!capture || capture.origin !== 'listening') throw new Placement2Error(404, 'invalid_capture');
-	const triageFinal = input.triageFinal;
-	if (
-		triageFinal !== undefined &&
-		triageFinal !== 'high_value' &&
-		triageFinal !== 'low_frequency' &&
-		triageFinal !== 'book_only'
-	) {
-		throw new Placement2Error(400, 'invalid_triage');
-	}
-	const fields: {
-		triageFinal?: 'high_value' | 'low_frequency' | 'book_only';
-		senseId?: string | null;
-		chunkAccepted?: boolean;
-	} = {};
-	if (triageFinal !== undefined) fields.triageFinal = triageFinal;
-	if (input.senseId !== undefined) {
-		if (input.senseId !== null && typeof input.senseId !== 'string') {
-			throw new Placement2Error(400, 'invalid_triage');
+	try {
+		await updateTranscriptWord(learnerId, input);
+	} catch (caught) {
+		if (caught instanceof TranscriptCaptureError) {
+			throw new Placement2Error(caught.status, caught.code);
 		}
-		fields.senseId = input.senseId;
-	}
-	if (input.chunkAccepted !== undefined) {
-		if (typeof input.chunkAccepted !== 'boolean') throw new Placement2Error(400, 'invalid_triage');
-		fields.chunkAccepted = input.chunkAccepted;
-	}
-	if (Object.keys(fields).length === 0) throw new Placement2Error(400, 'invalid_triage');
-	const now = new Date();
-	const outcome = await gateway.applyCaptureUpdated(learnerId, {
-		captureId,
-		fields,
-		updatedAt: now,
-		deviceId: 'listening-review',
-		receivedAt: now,
-		clockSkew: false
-	});
-	if (outcome.status === 'rejected') {
-		if (outcome.reason === 'capture_not_found') throw new Placement2Error(404, 'invalid_capture');
-		if (outcome.reason === 'invalid_payload') throw new Placement2Error(400, 'invalid_triage');
-		throw new Placement2Error(409, 'triage_failed');
+		throw caught;
 	}
 }
 

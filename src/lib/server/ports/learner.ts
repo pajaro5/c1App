@@ -202,6 +202,25 @@ export interface LearnerAttemptResult {
 			score: number;
 		}>;
 	};
+	/**
+	 * H-801: intento de Listening auténtico (sin FSRS/ReviewLog). `countsForEstimate`
+	 * queda false: H-704 aún no consume estos intentos y no se afirma lo contrario.
+	 */
+	listeningPractice?: {
+		extractId: string;
+		part: number;
+		score: number;
+		rawScore: number;
+		maxRawScore: number;
+		countsForEstimate: boolean;
+		items: Array<{
+			itemId: string;
+			subskill: string;
+			correct: boolean;
+			selectedIndex: number;
+			correctIndex: number;
+		}>;
+	};
 }
 
 export interface AttemptRecord {

@@ -41,6 +41,13 @@
     /** Cambia para reintentar la carga del audio tras un error. */
     retryToken?: number;
     labels: Labels;
+    /**
+     * H-801: máximo de reproducciones nuevas (pausar/reanudar no consume).
+     * Sin valor, el reproductor no limita (H-321/H-401 review).
+     */
+    maxPlays?: number;
+    /** H-801: avisa de reproducciones usadas/restantes para pintar el contador. */
+    onPlaysChange?: (used: number, remaining: number) => void;
     onActivate?: (extractId: string) => void;
     onStateChange?: (
       extractId: string,
@@ -61,6 +68,8 @@
     storageKey = 'c1.listening.reviewSpeeds',
     retryToken = 0,
     labels,
+    maxPlays,
+    onPlaysChange,
     onActivate,
     onStateChange,
     onError
@@ -82,6 +91,7 @@
   let currentMs = $state(0);
   let durationMs = $state(0);
   let speed = $state(1);
+  let playsUsed = $state(0);
   // El blob NO es estado reactivo: si el efecto de carga lo leyera como
   // dependencia, `releaseBlob()` al reejecutarse revocaría el blob vivo y
   // dejaría el <audio> sin fuente (bucle de blobs/NO_SOURCE).
@@ -163,6 +173,10 @@
     playerState = 'paused';
     currentMs = 0;
     durationMs = 0;
+    playsUsed = 0;
+    if (maxPlays !== undefined) {
+      untrack(() => onPlaysChange?.(0, maxPlays));
+    }
     const player = audioEl;
     if (!player) {
       emitSafe();
@@ -193,6 +207,42 @@
     }
   });
 
+  function canStartNewPlay(): boolean {
+    return maxPlays === undefined || playsUsed < maxPlays;
+  }
+
+  function isAtEnd(): boolean {
+    const player = audioEl;
+    return (
+      playerState === 'ended' ||
+      (durationMs > 0 && currentMs >= durationMs - 20) ||
+      Boolean(player?.ended)
+    );
+  }
+
+  function isResuming(): boolean {
+    return playerState === 'paused' && currentMs > 50 && !isAtEnd();
+  }
+
+  function playDisabled(): boolean {
+    if (!src) return true;
+    if (playerState === 'playing') return false;
+    return !isResuming() && !canStartNewPlay();
+  }
+
+  function startAgainDisabled(): boolean {
+    return !src || durationMs <= 0 || !canStartNewPlay();
+  }
+
+  /** Cuenta una reproducción nueva (no pausa/reanudación); false si agotó el tope. */
+  function countNewPlay(): boolean {
+    if (maxPlays === undefined) return true;
+    if (playsUsed >= maxPlays) return false;
+    playsUsed += 1;
+    onPlaysChange?.(playsUsed, Math.max(0, maxPlays - playsUsed));
+    return true;
+  }
+
   function togglePlay(): void {
     const player = audioEl;
     if (!player) return;
@@ -200,13 +250,13 @@
       player.pause();
       return;
     }
-    if (
-      playerState === 'ended' ||
-      (durationMs > 0 && currentMs >= durationMs - 20) ||
-      player.ended
-    ) {
-      player.currentTime = 0;
-      currentMs = 0;
+    const resuming = isResuming();
+    if (!resuming) {
+      if (isAtEnd()) {
+        player.currentTime = 0;
+        currentMs = 0;
+      }
+      if (!countNewPlay()) return;
     }
     onActivate?.(extractId);
     player.playbackRate = speed;
@@ -220,6 +270,7 @@
   function startAgain(): void {
     const player = audioEl;
     if (!player) return;
+    if (!countNewPlay()) return;
     onActivate?.(extractId);
     player.currentTime = 0;
     currentMs = 0;
@@ -361,7 +412,6 @@
   const seekValueText = $derived(
     `${formatAudioTime(currentMs)} of ${formatAudioTime(durationMs)}`
   );
-  const metadataReady = $derived(durationMs > 0);
 </script>
 
 <div
@@ -373,6 +423,8 @@
   data-extract={extractId}
   data-current-ms={currentMs}
   data-duration-ms={durationMs}
+  data-plays-used={maxPlays === undefined ? undefined : playsUsed}
+  data-plays-left={maxPlays === undefined ? undefined : Math.max(0, maxPlays - playsUsed)}
   role="group"
   aria-label={groupAria}
 >
@@ -399,7 +451,7 @@
       aria-label={playAria}
       data-player-state={playerState}
       data-extract={extractId}
-      disabled={!src}
+      disabled={playDisabled()}
       onclick={togglePlay}
     >
       <span class="review-player__icon" aria-hidden="true">
@@ -422,7 +474,7 @@
       variant="ghost"
       aria-label={startAgainAria}
       data-extract={extractId}
-      disabled={!src || !metadataReady}
+      disabled={startAgainDisabled()}
       onclick={startAgain}
     >
       <span class="review-player__icon" aria-hidden="true">

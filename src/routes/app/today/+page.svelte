@@ -274,6 +274,12 @@
       </Link>
     </p>
 
+    <p class="today__exam-link" id="today-listening-bank-link">
+      <Link href={resolve('/app/practice/listening')} standalone>
+        Practise authentic Listening Parts 1, 3 and 4
+      </Link>
+    </p>
+
     {#if writing}
       <section
         class="today__writing tone-writing"
