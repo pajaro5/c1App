@@ -505,7 +505,9 @@ describe('H-207 · sesión FirstEncounter (fase, ficha, report, finish/close)', 
 		await service.closePractice(actor, { chunkId: null }, { now: afterT });
 		const today = await service.getTodayView(actor, { now: afterT });
 		expect(today!.session).toMatchObject({ state: 'done', firstEncounterCount: 4 });
-		expect(today!.tasks).toHaveLength(5);
+		// Encargo tanda 3: Writing sale de las tareas guiadas (tarjeta semanal única).
+		expect(today!.tasks).toHaveLength(4);
+		expect(today!.tasks.map((task) => task.skill)).not.toContain('writing');
 	});
 
 	it('al llegar al tope (1,2×T) en fase first_encounter se pasa a cierre con capReached', async () => {

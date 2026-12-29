@@ -183,6 +183,7 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
 
     const minutes = page.locator('#minutes');
     const alert = page.getByRole('alert');
+    const continueButton = page.getByRole('button', { name: 'Continue', exact: true });
 
     // Minutos fuera de rango: 3 y 90 → "Choose between 5 and 60 minutes a day".
     await tabUntilFocused(page, '#minutes');
@@ -196,6 +197,9 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
     await page.keyboard.press('Control+A');
     await page.keyboard.type('90');
     await tabUntilFocused(page, 'text:Continue', 40);
+    // H-320: el botón de envío queda bloqueado 1 s tras el clic/Enter anterior
+    // (el fallo de cliente no lanza fetch); esperar a que se libere.
+    await expect(continueButton).not.toHaveAttribute('aria-disabled', 'true');
     await page.keyboard.press('Enter');
     await expect(alert).toContainText('Choose between 5 and 60 minutes a day');
     await expect(minutes).toBeFocused();
@@ -208,6 +212,7 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
     await page.keyboard.press('Space');
     await expect(page.locator('input[name="interests"]').first()).toBeChecked();
     await tabUntilFocused(page, 'text:Continue', 40);
+    await expect(continueButton).not.toHaveAttribute('aria-disabled', 'true');
     await page.keyboard.press('Enter');
     await expect(alert).toContainText('Answer all 10 statements before you continue.');
     // El foco va al primer grupo sin responder (SA-01): se comprueba el nombre
@@ -237,6 +242,7 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
       ).toBeChecked();
     }
     await tabUntilFocused(page, 'text:Continue', 4);
+    await expect(continueButton).not.toHaveAttribute('aria-disabled', 'true');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/app\/placement\/vocab$/);
     await expect(

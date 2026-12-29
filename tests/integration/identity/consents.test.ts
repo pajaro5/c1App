@@ -217,10 +217,17 @@ describe('H-306 · consentimientos', () => {
 			)
 		).toBe('23514');
 
-		// FK users(id) sin cascade: borrar al usuario con consentimientos falla.
-		expect(
-			await sqlErrorCode(pool.query('delete from identity.users where id = $1', [actor.userId]))
-		).toBe('23503');
+		// H-608: la FK consents.user_id -> users se elimina para conservar los
+		// consentimientos pseudónimos; borrar la cuenta ya no falla por consents y
+		// la fila de consentimiento se conserva.
+		const fk = await pool.query(
+			`select 1 from pg_constraint where conname = 'consents_user_id_users_id_fk'`
+		);
+		expect(fk.rowCount, 'FK user_id → users eliminada (H-608)').toBe(0);
+		await expect(
+			pool.query('delete from identity.users where id = $1', [actor.userId])
+		).resolves.toBeDefined();
+		expect((await consentRows(actor.userId)).map((item) => item.id)).toContain(row.id);
 	});
 
 	it('servicio: grant idempotente, versión nueva (supersede), revoke, regrant, list propio, A/B y errores', async () => {
