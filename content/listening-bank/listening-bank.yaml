@@ -1,0 +1,630 @@
+# C-12 · Listening auténtico (H-801). Guiones originales de Claude; Pablo no los ve.
+version: 0.1.0
+status: validated
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28
+source: ai
+plays: 2
+extracts:
+  - id: LA01
+    part: 1
+    variety: british
+    context: You hear two neighbours discussing a new cycle lane.
+    voices:
+      - speaker: I
+      - speaker: H
+    audio: audio/la01.mp3
+    script:
+      - speaker: I
+        text: Have you tried the new cycle lane yet? I was sure you'd be out there on day one.
+      - speaker: H
+        text: I was, actually. And the surface is lovely, I can't complain about that. But it stops dead at the roundabout, which is precisely where you want some protection.
+      - speaker: I
+        text: So you've gone back to the car?
+      - speaker: H
+        text: No, I push the bike across and carry on. It just feels like someone lost interest halfway through.
+    items:
+      - id: LA01-1
+        subskill: L1.OPINION
+        difficulty: 2
+        prompt: What is the man's main criticism of the cycle lane?
+        options:
+          - It ends where cyclists most need it.
+          - It encourages people to drive.
+          - Its surface is uncomfortable.
+          - It was opened too late.
+        answer: 0
+        explanation: It stops at the roundabout.
+        status: validated
+      - id: LA01-2
+        subskill: L1.DETAIL
+        difficulty: 2
+        prompt: What does he do now?
+        options:
+          - Takes a longer route.
+          - Walks his bike across the difficult point.
+          - Avoids cycling in that area.
+          - Drives to work instead.
+        answer: 1
+        explanation: He pushes the bike across.
+        status: validated
+  - id: LA02
+    part: 1
+    variety: american
+    context: You hear two students talking about a lecture.
+    voices:
+      - speaker: F
+      - speaker: M
+    audio: audio/la02.mp3
+    script:
+      - speaker: F
+        text: You looked pretty absorbed in there.
+      - speaker: M
+        text: I was taking notes like crazy, but only because I couldn't follow the slides. He'd put a whole paragraph on each one and then talk about something else.
+      - speaker: F
+        text: I stopped reading them after ten minutes and just listened. The examples were great.
+      - speaker: M
+        text: Maybe that's what I should've done. I've got four pages and no idea what the point was.
+    items:
+      - id: LA02-1
+        subskill: L1.FEELING
+        difficulty: 2
+        prompt: How did the man feel during the lecture?
+        options:
+          - Unable to keep track of what mattered.
+          - Annoyed by other students.
+          - Bored by the examples.
+          - Impressed by the slides.
+        answer: 0
+        explanation: He could not follow and has no idea of the point.
+        status: validated
+      - id: LA02-2
+        subskill: L1.DETAIL
+        difficulty: 2
+        prompt: What did the woman do?
+        options:
+          - Copied the slides carefully.
+          - Concentrated on what the lecturer said.
+          - Left after ten minutes.
+          - Asked for more examples.
+        answer: 1
+        explanation: She stopped reading and listened.
+        status: validated
+  - id: LA03
+    part: 1
+    variety: british
+    context: You hear a woman telling a friend about a cooking experiment.
+    voices:
+      - speaker: I
+      - speaker: H
+    audio: audio/la03.mp3
+    script:
+      - speaker: I
+        text: Did the sourdough work in the end?
+      - speaker: H
+        text: It depends what you mean by work. It rose, which after three failures felt like a miracle. You could have built a wall with the crust, though.
+      - speaker: I
+        text: Will you try again?
+      - speaker: H
+        text: Saturday. I know what went wrong this time, and that's the first time I've been able to say that.
+    items:
+      - id: LA03-1
+        subskill: L1.FEELING
+        difficulty: 2
+        prompt: How does the speaker feel about the latest loaf?
+        options:
+          - Completely satisfied.
+          - Embarrassed to serve it.
+          - Ready to give up.
+          - Encouraged, although it was far from perfect.
+        answer: 3
+        explanation: It rose and the cause of the fault is now known.
+        status: validated
+      - id: LA03-2
+        subskill: L1.PURPOSE
+        difficulty: 2
+        prompt: Why does the speaker mention building a wall?
+        options:
+          - To describe the size of the loaf.
+          - To stress how hard the crust was.
+          - To explain where the bread was baked.
+          - To suggest it took a long time.
+        answer: 1
+        explanation: A joke about hardness.
+        status: validated
+  - id: LA04
+    part: 1
+    variety: american
+    context: You hear a man and a woman discussing a volunteer scheme.
+    voices:
+      - speaker: M
+      - speaker: F
+    audio: audio/la04.mp3
+    script:
+      - speaker: M
+        text: So you signed up to read with kids on Fridays?
+      - speaker: F
+        text: I did. I assumed I'd be helping them with hard words. Mostly they want to tell me what they think is going to happen next, and they're usually wrong, and thrilled about it.
+      - speaker: M
+        text: Sounds noisy.
+      - speaker: F
+        text: It is. I go in tired and come out wide awake.
+    items:
+      - id: LA04-1
+        subskill: L1.DETAIL
+        difficulty: 2
+        prompt: What surprised the woman about the sessions?
+        options:
+          - The books are too difficult.
+          - There are very few children.
+          - The children mainly want to talk about the story.
+          - The children dislike guessing.
+        answer: 2
+        explanation: She expected to help with words.
+        status: validated
+      - id: LA04-2
+        subskill: L1.FEELING
+        difficulty: 2
+        prompt: What effect do the sessions have on her?
+        options:
+          - They make her nervous.
+          - They make her doubt her ability.
+          - They give her energy.
+          - They leave her exhausted.
+        answer: 2
+        explanation: She comes out wide awake.
+        status: validated
+  - id: LA05
+    part: 1
+    variety: british
+    context: You hear two colleagues talking about a meeting.
+    voices:
+      - speaker: I
+      - speaker: H
+    audio: audio/la05.mp3
+    script:
+      - speaker: I
+        text: Well, that was quicker than usual.
+      - speaker: H
+        text: Standing up does it. Nobody wants to deliver a speech on their feet.
+      - speaker: I
+        text: I did think Priya got cut off, though.
+      - speaker: H
+        text: She did, and that's my worry. Quick is fine for updates. It's no way to decide anything, and we nearly did.
+    items:
+      - id: LA05-1
+        subskill: L1.OPINION
+        difficulty: 2
+        prompt: What is the man's view of standing meetings?
+        options:
+          - They should replace all other meetings.
+          - They make people speak for longer.
+          - They suit information better than decisions.
+          - They are unfair on new staff.
+        answer: 2
+        explanation: Fine for updates, not for deciding.
+        status: validated
+      - id: LA05-2
+        subskill: L1.GIST
+        difficulty: 2
+        prompt: What do the two speakers agree about?
+        options:
+          - The meeting was too long.
+          - Priya spoke too much.
+          - A good decision was made.
+          - Someone did not get to finish.
+        answer: 3
+        explanation: "'She did'."
+        status: validated
+  - id: LA06
+    part: 1
+    variety: american
+    context: You hear a woman talking to a friend about moving to a smaller flat.
+    voices:
+      - speaker: M
+      - speaker: F
+    audio: audio/la06.mp3
+    script:
+      - speaker: M
+        text: Do you miss the space?
+      - speaker: F
+        text: I thought I would. I got rid of half my books and I honestly couldn't tell you which half.
+      - speaker: M
+        text: That's brutal.
+      - speaker: F
+        text: What I do miss is having a door between where I work and where I sleep. That I didn't see coming.
+    items:
+      - id: LA06-1
+        subskill: L1.PURPOSE
+        difficulty: 2
+        prompt: Why does the woman mention her books?
+        options:
+          - To explain why she moved.
+          - To ask for some of them back.
+          - To complain about having no shelves.
+          - To show that losing things mattered less than expected.
+        answer: 3
+        explanation: She cannot even say which went.
+        status: validated
+      - id: LA06-2
+        subskill: L1.DETAIL
+        difficulty: 2
+        prompt: What does she miss?
+        options:
+          - A place for visitors.
+          - A larger kitchen.
+          - Her old neighbours.
+          - A separation between work and rest.
+        answer: 3
+        explanation: A door between work and sleep.
+        status: validated
+  - id: LA07
+    part: 3
+    variety: british
+    context: You hear an interview with a woman who restores public gardens.
+    voices:
+      - speaker: I
+      - speaker: H
+    audio: audio/la07.mp3
+    script:
+      - speaker: I
+        text: Nadia, you take neglected gardens and bring them back. Where do you begin?
+      - speaker: H
+        text: By doing nothing for a year, if I can get away with it. You've no idea what's under the ground until you've seen every season. Councils hate hearing that.
+      - speaker: I
+        text: I imagine they want to see progress.
+      - speaker: H
+        text: They want a photograph. I understand, they've got voters. But the most expensive mistakes I've made were all made in my first month somewhere.
+      - speaker: I
+        text: Do local people get involved?
+      - speaker: H
+        text: Increasingly. I used to see that as something to manage politely. Now I think it's the only reason any garden survives. Money runs out; someone who planted a tree with their daughter doesn't.
+      - speaker: I
+        text: Is there a garden you couldn't save?
+      - speaker: H
+        text: One. Beautiful plan, excellent soil, and nobody within a mile who wanted it.
+    items:
+      - id: LA07-1
+        subskill: L3.DETAIL
+        difficulty: 3
+        prompt: Why does Nadia prefer to wait a year?
+        options:
+          - To find out what is really there.
+          - To let the soil recover.
+          - To consult voters.
+          - To raise more money.
+        answer: 0
+        explanation: You need to see every season.
+        status: validated
+      - id: LA07-2
+        subskill: L3.ATTITUDE
+        difficulty: 3
+        prompt: How has her view of local involvement changed?
+        options:
+          - She thinks it costs too much.
+          - She now sees it as essential.
+          - She has become more cautious about it.
+          - She now finds it harder to manage.
+        answer: 1
+        explanation: The only reason a garden survives.
+        status: validated
+      - id: LA07-3
+        subskill: L3.OPINION
+        difficulty: 3
+        prompt: What does the garden she lost suggest?
+        options:
+          - Small gardens are easier.
+          - Good design is not enough on its own.
+          - Councils should spend more.
+          - Poor soil ruins good plans.
+        answer: 1
+        explanation: Nobody wanted it.
+        status: validated
+  - id: LA08
+    part: 3
+    variety: american
+    context: You hear an interview with a man who writes instruction manuals.
+    voices:
+      - speaker: I
+      - speaker: M
+    audio: audio/la08.mp3
+    script:
+      - speaker: I
+        text: Marcus, most people say they never read manuals.
+      - speaker: M
+        text: They read them. They read them at the worst moment of their week, with a part in one hand. That's who I write for, not someone relaxing on a sofa.
+      - speaker: I
+        text: What's the hardest part?
+      - speaker: M
+        text: Leaving things out. Engineers give me everything they know, and they're right that it's all true. My job is to be disloyal to most of it.
+      - speaker: I
+        text: Do you test your drafts?
+      - speaker: M
+        text: I watch a stranger use them and I'm not allowed to speak. It's humbling. A sentence I was proud of will send someone the wrong way, and nothing I meant matters.
+      - speaker: I
+        text: Would software do your job?
+      - speaker: M
+        text: It'll draft. I doubt it'll sit on the floor and notice that someone's holding the thing upside down.
+    items:
+      - id: LA08-1
+        subskill: L3.OPINION
+        difficulty: 3
+        prompt: Who does Marcus have in mind when he writes?
+        options:
+          - A person under stress trying to solve a problem.
+          - A reader with plenty of time.
+          - The engineers who built the product.
+          - Someone buying the product.
+        answer: 0
+        explanation: The worst moment of their week.
+        status: validated
+      - id: LA08-2
+        subskill: L3.DETAIL
+        difficulty: 3
+        prompt: What does he find most difficult?
+        options:
+          - Deciding what to omit.
+          - Checking that details are true.
+          - Getting facts from engineers.
+          - Writing long explanations.
+        answer: 0
+        explanation: Leaving things out.
+        status: validated
+      - id: LA08-3
+        subskill: L3.ATTITUDE
+        difficulty: 3
+        prompt: How does he feel about testing?
+        options:
+          - It usually confirms he was right.
+          - He would like to help the testers.
+          - It wastes a lot of time.
+          - It reminds him that his intentions do not count.
+        answer: 3
+        explanation: Humbling.
+        status: validated
+  - id: LA09
+    part: 3
+    variety: british
+    context: You hear an interview with a woman who returned to study at fifty.
+    voices:
+      - speaker: I
+      - speaker: H
+    audio: audio/la09.mp3
+    script:
+      - speaker: I
+        text: Ruth, you went back to university at fifty. Were you nervous?
+      - speaker: H
+        text: About the wrong things. I was sure I'd be the slow one. What I hadn't allowed for was that I'd be the only one who'd done the reading.
+      - speaker: I
+        text: Was that awkward?
+      - speaker: H
+        text: For a term. I answered everything, and I could feel the room giving up and leaving it to me. I had to learn to sit on my hands.
+      - speaker: I
+        text: What did the younger students give you?
+      - speaker: H
+        text: Permission to be unsure out loud. At work I'd spent twenty years sounding certain. They'd say 'I don't get this' as if it were nothing.
+      - speaker: I
+        text: Would you advise others to do it?
+      - speaker: H
+        text: Yes, but not for a better job. If that's all you want, there are quicker routes.
+    items:
+      - id: LA09-1
+        subskill: L3.DETAIL
+        difficulty: 3
+        prompt: What was Ruth not prepared for?
+        options:
+          - Being better prepared than the others.
+          - Feeling older than the staff.
+          - Being ignored by lecturers.
+          - Finding the reading impossible.
+        answer: 0
+        explanation: Only one who had done the reading.
+        status: validated
+      - id: LA09-2
+        subskill: L3.ATTITUDE
+        difficulty: 3
+        prompt: Why did she begin to hold back?
+        options:
+          - Others were relying on her to answer.
+          - She had lost interest.
+          - She was often wrong.
+          - A lecturer asked her to.
+        answer: 0
+        explanation: The room was leaving it to her.
+        status: validated
+      - id: LA09-3
+        subskill: L3.OPINION
+        difficulty: 3
+        prompt: What did she gain from younger students?
+        options:
+          - Useful work contacts.
+          - Better study technology.
+          - Freedom to admit she did not understand.
+          - Confidence in sounding certain.
+        answer: 2
+        explanation: Permission to be unsure.
+        status: validated
+  - id: LA10
+    part: 3
+    variety: american
+    context: You hear an interview with a man who runs a repair café.
+    voices:
+      - speaker: I
+      - speaker: M
+    audio: audio/la10.mp3
+    script:
+      - speaker: I
+        text: Leo, people bring broken things, volunteers fix them for free. Is that it?
+      - speaker: M
+        text: That's the poster. The rule is you stay and watch. If you drop off your toaster and go shopping, we're just a cheap workshop.
+      - speaker: I
+        text: Does everyone accept that?
+      - speaker: M
+        text: Some grumble. Then they see the inside of something they've owned for ten years and they go quiet.
+      - speaker: I
+        text: How much do you actually save from the bin?
+      - speaker: M
+        text: About half of what comes in. I used to apologize for that number. I don't now, because the other half leave knowing why it can't be fixed, and they buy differently.
+      - speaker: I
+        text: What's your biggest problem?
+      - speaker: M
+        text: Not volunteers. Products glued shut. You can't teach someone to open a thing that was built never to be opened.
+    items:
+      - id: LA10-1
+        subskill: L3.PURPOSE
+        difficulty: 3
+        prompt: Why must visitors stay?
+        options:
+          - So that they learn something from the repair.
+          - So that nothing gets lost.
+          - So that volunteers feel safe.
+          - So that they can pay afterwards.
+        answer: 0
+        explanation: Otherwise it is just a cheap workshop.
+        status: validated
+      - id: LA10-2
+        subskill: L3.ATTITUDE
+        difficulty: 3
+        prompt: How does he now regard the repair rate?
+        options:
+          - He is disappointed by it.
+          - He no longer sees it as a failure.
+          - He wants to hide it.
+          - He thinks it is exaggerated.
+        answer: 1
+        explanation: He used to apologise.
+        status: validated
+      - id: LA10-3
+        subskill: L3.OPINION
+        difficulty: 3
+        prompt: What does he identify as the main obstacle?
+        options:
+          - The cost of parts.
+          - Impatient visitors.
+          - A lack of volunteers.
+          - The way products are made.
+        answer: 3
+        explanation: Glued shut.
+        status: validated
+  - id: LA11
+    part: 4
+    variety: british
+    context: Five people talk about taking up running.
+    voices:
+      - speaker: S1
+      - speaker: S2
+      - speaker: S3
+      - speaker: S4
+      - speaker: S5
+    audio: audio/la11.mp3
+    script:
+      - speaker: S1
+        text: I'd been told by a nurse that my blood pressure needed watching, and I don't like being told things twice. I expected to hate every step. What caught me out was how early I started waking up, without any alarm.
+      - speaker: S2
+        text: A friend had entered us both for a charity race without asking me. I could hardly back out. She gave up after a fortnight, and I'm still going. The odd thing is that I now know all my neighbours' dogs by name.
+      - speaker: S3
+        text: My job moved online and I realised some days I hadn't left the house. Running was an excuse to get outside. I didn't bargain for how patient it's made me with my children.
+      - speaker: S4
+        text: I watched my brother finish a marathon and thought, if he can, I certainly can. Not a noble motive. These days I don't care about his times, which astonishes me more than the fitness.
+      - speaker: S5
+        text: I wanted to save money after cancelling an expensive gym. It seemed the obvious free option. I never imagined I'd sleep right through the night for the first time in years.
+    tasks:
+      - id: LA11-T1
+        subskill: L4.GIST
+        prompt: Why did each speaker start running?
+        options:
+          - needing to get out of the house
+          - preparing for a holiday
+          - wanting to lose weight
+          - competing with a relative
+          - being signed up by someone else
+          - joining a new club
+          - cutting costs
+          - medical advice
+        answers:
+          - 7
+          - 4
+          - 0
+          - 3
+          - 6
+        status: validated
+      - id: LA11-T2
+        subskill: L4.FEELING
+        prompt: What has surprised each speaker?
+        options:
+          - making new friends at work
+          - becoming more patient at home
+          - eating less
+          - getting to know local animals
+          - waking early naturally
+          - sleeping without interruption
+          - suffering injuries
+          - no longer caring about rivalry
+        answers:
+          - 4
+          - 3
+          - 1
+          - 7
+          - 5
+        status: validated
+  - id: LA12
+    part: 4
+    variety: american
+    context: Five people talk about leaving a job.
+    voices:
+      - speaker: S1
+      - speaker: S2
+      - speaker: S3
+      - speaker: S4
+      - speaker: S5
+    audio: audio/la12.mp3
+    script:
+      - speaker: S1
+        text: The pay was fine. It was the two hours each way that finished me. When I told my manager, she said she was surprised I'd lasted so long, and that stung a little, because she could have said something.
+      - speaker: S2
+        text: I'd stopped learning anything. I could have done it in my sleep, and some afternoons I nearly did. My team threw a party, which was lovely and also made me wonder whether I was making a mistake.
+      - speaker: S3
+        text: My mother needed someone nearby. There wasn't really a decision to make. What I hadn't expected was my boss offering to hold the position open for a year. I didn't know what to say.
+      - speaker: S4
+        text: They reorganised and suddenly I was reporting to someone who rewrote everything I sent. I gave notice on a Friday. Nobody mentioned it. Not one word until my last afternoon.
+      - speaker: S5
+        text: A tiny company asked me to join them as a partner. Risky, yes. My old director tried to talk me out of it with a raise, which only convinced me they could have paid it all along.
+    tasks:
+      - id: LA12-T1
+        subskill: L4.GIST
+        prompt: Why did each speaker leave?
+        options:
+          - wanting to study
+          - poor health
+          - nothing left to learn
+          - low pay
+          - family responsibilities
+          - a difficult new supervisor
+          - a long journey
+          - an opportunity to be a partner
+        answers:
+          - 6
+          - 2
+          - 4
+          - 5
+          - 7
+        status: validated
+      - id: LA12-T2
+        subskill: L4.FEELING
+        prompt: What reaction did each speaker get?
+        options:
+          - a remark that hurt slightly
+          - complete silence
+          - open anger
+          - an attempt to keep them with money
+          - a request to train a replacement
+          - a celebration that caused doubts
+          - an unexpected offer to wait
+          - a written complaint
+        answers:
+          - 0
+          - 5
+          - 6
+          - 1
+          - 3
+        status: validated

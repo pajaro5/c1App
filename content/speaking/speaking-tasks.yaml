@@ -1,0 +1,121 @@
+# C-14 · Speaking Parts 3 y 4 (H-803, H-804).
+version: 0.1.0
+status: validated
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28
+source: ai
+tasks:
+  - id: SP01
+    part3:
+      question: Why might people choose to live in a city centre?
+      prompts:
+        - public transport
+        - cultural life
+        - job opportunities
+        - green spaces
+        - cost of housing
+      decision: Decide which of these matters most to young adults.
+      discussion_seconds: 120
+      decision_seconds: 60
+    part4:
+      questions:
+        - Is city life becoming too expensive for young people?
+        - Should governments decide where new homes are built?
+        - Do people know their neighbours less than before?
+        - What makes a place feel like home?
+    status: validated
+  - id: SP02
+    part3:
+      question: How can a company help its staff to feel motivated?
+      prompts:
+        - flexible hours
+        - training courses
+        - praise from managers
+        - social events
+        - a pleasant office
+      decision: Decide which would make the biggest difference.
+      discussion_seconds: 120
+      decision_seconds: 60
+    part4:
+      questions:
+        - Is a high salary the best reward for good work?
+        - Should people be able to choose where they work from?
+        - Why do some people change career several times?
+        - Can a manager also be a friend?
+    status: validated
+  - id: SP03
+    part3:
+      question: What might encourage people to protect the environment?
+      prompts:
+        - school projects
+        - fines
+        - famous people
+        - local campaigns
+        - cheaper alternatives
+      decision: Decide which would have the longest-lasting effect.
+      discussion_seconds: 120
+      decision_seconds: 60
+    part4:
+      questions:
+        - Are individuals or governments more responsible for the environment?
+        - Do campaigns really change behaviour?
+        - Should flying be made more expensive?
+        - Are you optimistic about the future of the planet?
+    status: validated
+  - id: SP04
+    part3:
+      question: Why is it valuable to learn from older people?
+      prompts:
+        - practical skills
+        - family history
+        - dealing with problems
+        - traditions
+        - patience
+      decision: Decide which is most likely to be lost.
+      discussion_seconds: 120
+      decision_seconds: 60
+    part4:
+      questions:
+        - Do societies respect older people enough?
+        - What can older people learn from the young?
+        - Are traditions worth keeping if few people follow them?
+        - Is experience more useful than qualifications?
+    status: validated
+  - id: SP05
+    part3:
+      question: What affects how much people enjoy their free time?
+      prompts:
+        - money
+        - company
+        - planning
+        - technology
+        - health
+      decision: Decide which of these factors is most often underestimated.
+      discussion_seconds: 120
+      decision_seconds: 60
+    part4:
+      questions:
+        - Do people have less free time than in the past?
+        - Should hobbies ever become jobs?
+        - Is it important to be bored sometimes?
+        - Why do some people find it hard to relax?
+    status: validated
+  - id: SP06
+    part3:
+      question: How might technology change the way people study?
+      prompts:
+        - online classes
+        - instant translation
+        - AI assistants
+        - digital libraries
+        - study apps
+      decision: Decide which brings the greatest risk.
+      discussion_seconds: 120
+      decision_seconds: 60
+    part4:
+      questions:
+        - Will teachers still be needed in the future?
+        - Does technology make students less patient?
+        - Should every course be available online?
+        - What can only be learned face to face?
+    status: validated
