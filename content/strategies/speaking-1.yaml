@@ -3,7 +3,7 @@ id: STR-SPEAKING-1
 part: Speaking · Part 1
 task: Interview
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Answer with two or three sentences, not one word.
@@ -11,5 +11,5 @@ steps:
 - Speak naturally; this part warms you up.
 - 'If you don''t understand, ask: ''Sorry, could you repeat that?'''
 words: 33
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

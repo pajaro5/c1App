@@ -3,7 +3,7 @@ id: STR-RUE-2
 part: Reading and Use of English · Part 2
 task: Open cloze
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Read the text for the general meaning first.
@@ -12,5 +12,5 @@ steps:
 - Write only one word. Contractions count as two words.
 - 'Check spelling: a misspelt word scores zero.'
 words: 63
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

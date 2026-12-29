@@ -1,0 +1,131 @@
+# C-10 · Reevaluación (H-405): forma B de routing-stage1. Ítems nuevos; Pablo no los ve.
+version: 0.1.0
+status: validated
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28
+source: ai
+form: B
+routing_threshold: 8
+part4_instructions: "Complete the second sentence so that it means the same as the first. Use between three and six words, including the word given. Do not change the word given."
+items:
+  - id: R1B-01
+    part: 1
+    subskill: RUE1.COLLOC
+    difficulty: 2
+    prompt: "The committee will ___ a decision on the funding next week."
+    options:
+      - "arrive"
+      - "conclude"
+      - "achieve"
+      - "reach"
+    answer: 3
+    explanation: "'Reach a decision' is the fixed collocation; 'arrive' needs 'at'."
+    status: validated
+  - id: R1B-02
+    part: 1
+    subskill: RUE1.COLLOC
+    difficulty: 2
+    prompt: "His latest novel has ___ widespread praise from critics."
+    options:
+      - "lifted"
+      - "pulled"
+      - "attracted"
+      - "raised"
+    answer: 2
+    explanation: "Work 'attracts praise'; the other verbs do not collocate with 'praise'."
+    status: validated
+  - id: R1B-03
+    part: 1
+    subskill: RUE1.PRECIS
+    difficulty: 2
+    prompt: "The hotel is within easy ___ of the railway station."
+    options:
+      - "arrival"
+      - "reach"
+      - "stretching"
+      - "approach"
+    answer: 1
+    explanation: "'Within easy reach of' is the fixed expression."
+    status: validated
+  - id: R1B-04
+    part: 2
+    subskill: RUE2.LINK
+    difficulty: 1
+    prompt: "___ though it was raining heavily, they carried on walking."
+    answer_text: ["even"]
+    explanation: "'Even though' introduces a contrast with a clause."
+    status: validated
+  - id: R1B-05
+    part: 2
+    subskill: RUE2.LINK
+    difficulty: 3
+    prompt: "No sooner had the meeting started ___ the lights went out."
+    answer_text: ["than"]
+    explanation: "'No sooner ... than' links two events that happen one right after the other."
+    status: validated
+  - id: R1B-06
+    part: 3
+    subskill: RUE3.PREFIX
+    difficulty: 2
+    prompt: "The instructions were so ______ that nobody could follow them. (LOGIC)"
+    answer_text: ["illogical"]
+    explanation: "An adjective with the negative prefix il- is needed."
+    status: validated
+  - id: R1B-07
+    part: 3
+    subskill: RUE3.SUFFIX
+    difficulty: 3
+    prompt: "We were impressed by the ______ of her argument. (STRONG)"
+    answer_text: ["strength"]
+    explanation: "After 'the' and before 'of' we need the noun 'strength'."
+    status: validated
+  - id: R1B-08
+    part: 4
+    subskill: RUE4.GRAM
+    difficulty: 2
+    prompt: "It's a pity I didn't bring my camera. (WISH) I ______ my camera."
+    answer_text: ["wish i had brought", "wish that i had brought", "wish i'd brought", "wish i had taken", "wish i'd taken"]
+    explanation: "'Wish' + past perfect expresses regret about the past."
+    status: validated
+  - id: R1B-09
+    part: 4
+    subskill: RUE4.GRAM
+    difficulty: 2
+    prompt: "They are repairing our roof this week. (HAVING) We ______ this week."
+    answer_text: ["are having our roof repaired", "are having the roof repaired", "'re having our roof repaired", "'re having the roof repaired"]
+    explanation: "'Have something done' describes work someone else does for you."
+    status: validated
+  - id: R1B-10
+    part: 4
+    subskill: RUE4.LEX
+    difficulty: 2
+    prompt: "I didn't expect the exam to be so long. (TAKEN) I ______ the length of the exam."
+    answer_text: ["was taken by surprise by", "was taken aback by", "was taken aback at", "was taken by surprise at", "was taken off guard by"]
+    explanation: "Both expressions mean being surprised by something."
+    status: validated
+  - id: R1B-11
+    part: 1
+    subskill: RUE1.PHRV
+    difficulty: 2
+    prompt: "The company had to ___ off the launch until the software was ready."
+    options:
+      - "call"
+      - "break"
+      - "set"
+      - "put"
+    answer: 3
+    explanation: "'Put off' means postpone; 'call off' means cancel and does not fit 'until'."
+    status: validated
+  - id: R1B-12
+    part: 1
+    subskill: RUE1.PRECIS
+    difficulty: 3
+    prompt: "The witness was unable to ___ the events of that evening in any detail."
+    options:
+      - "recall"
+      - "remind"
+      - "memorise"
+      - "recollect of"
+    answer: 0
+    explanation: "'Recall' takes a direct object and means remember; 'remind' needs a person."
+    status: validated

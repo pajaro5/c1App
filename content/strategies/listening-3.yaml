@@ -3,7 +3,7 @@ id: STR-LISTENING-3
 part: Listening · Part 3
 task: Interview
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Read the questions and options before you listen.
@@ -11,5 +11,5 @@ steps:
 - Listen for the speaker's attitude and the reason behind what they say.
 - Options may repeat words you hear; choose the one that matches the meaning.
 words: 41
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

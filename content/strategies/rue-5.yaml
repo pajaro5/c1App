@@ -3,7 +3,7 @@ id: STR-RUE-5
 part: Reading and Use of English · Part 5
 task: Multiple choice
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Skim the text for the writer's main point and tone.
@@ -12,5 +12,5 @@ steps:
 - Reject options that are true but do not answer the question, or that use words from the text with a different meaning.
 - Questions about attitude or purpose need the whole paragraph, not one sentence.
 words: 72
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

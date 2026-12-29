@@ -1,0 +1,113 @@
+# C-10 · Reevaluación (H-405): forma B de listening. Guiones originales; Pablo no los ve. Audio por generar (voces del README de placement/audio).
+version: 0.1.0
+status: validated
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28
+source: ai
+form: B
+plays: 2
+extracts:
+  - id: LX5
+    part: 1
+    variety: american
+    voices: [{speaker: M, name: "Ryan Cole", description: "man, 20s, hesitant"}, {speaker: F, name: "Olivia Hart", description: "woman, 20s, direct"}]
+    context: "You hear two colleagues talking about working from a shared office."
+    audio: audio/lx5.mp3
+    script:
+      - {speaker: M, text: "You've been renting a desk at that shared office for a while now, haven't you? Is it worth it?"}
+      - {speaker: F, text: "Since January. I signed up mostly for the fast internet, if I'm honest, and that turned out to be nothing special."}
+      - {speaker: M, text: "So you're thinking of giving it up?"}
+      - {speaker: F, text: "No, the opposite. At home I'd got into the habit of working until ten at night. There, when people start packing up, I pack up too."}
+      - {speaker: M, text: "I'd worry about the noise. I can't concentrate with people on the phone."}
+      - {speaker: F, text: "It can be irritating, I won't deny it. But there are little booths for calls, and most people do use them. I'd say try it for a week before you pay for a month."}
+    items:
+      - id: LX5-1
+        subskill: L1.DETAIL
+        difficulty: 2
+        prompt: "What does the woman value most about the shared office?"
+        options:
+          - "It helps her stop working at a reasonable time."
+          - "It is completely quiet."
+          - "It costs less than working at home."
+          - "Its internet connection is very fast."
+        answer: 0
+        explanation: "She now packs up when the others do."
+        status: validated
+      - id: LX5-2
+        subskill: L1.PURPOSE
+        difficulty: 2
+        prompt: "What is the woman doing when she mentions trying it for a week?"
+        options:
+          - "Admitting that she regrets paying for a month."
+          - "Advising him to test it before committing money."
+          - "Warning him that the booths are often full."
+          - "Suggesting that they share a desk."
+        answer: 1
+        explanation: "'Try it for a week before you pay for a month'."
+        status: validated
+  - id: LX7
+    part: 3
+    variety: british
+    voices: [{speaker: I, name: "Claire Dawson", description: "radio interviewer, woman, 40s"}, {speaker: H, name: "Samuel Reid", description: "man, 60s, calm, British"}]
+    context: "You hear an interview with Samuel Reid, who records the sounds of places that are changing."
+    audio: audio/lx7.mp3
+    script:
+      - {speaker: I, text: "Samuel Reid has spent thirty years recording everyday sounds. Samuel, what got you started?"}
+      - {speaker: H, text: "My father's shop, oddly enough. When it closed, I found I could picture it perfectly, but I couldn't hear it any more. The bell over the door, the till. That bothered me far more than I'd expected."}
+      - {speaker: I, text: "So you started collecting sounds that might disappear."}
+      - {speaker: H, text: "That was the grand idea. In practice you never know which ones will go. I spent a whole summer on steam trains, which plenty of people had already recorded, and completely ignored the noise of a telephone box."}
+      - {speaker: I, text: "Do people understand what you do?"}
+      - {speaker: H, text: "Some think it's eccentric, and I don't argue. What I didn't foresee was the letters from people with failing eyesight, who tell me a recording of a market takes them back more than any photograph could."}
+      - {speaker: I, text: "Has modern equipment made it easier?"}
+      - {speaker: H, text: "Lighter, certainly. My back is grateful. But it's so easy to record for hours now that you stop listening. When tape was expensive, you sat and waited until you were sure."}
+      - {speaker: I, text: "What advice would you give a beginner?"}
+      - {speaker: H, text: "Don't go looking for spectacular things. Record your own kitchen. In twenty years that'll be the one you play."}
+    items:
+      - id: LX7-1
+        subskill: L3.DETAIL
+        difficulty: 2
+        prompt: "What first led Samuel to record sounds?"
+        options:
+          - "Being asked to document his father's business."
+          - "Realising he could no longer recall how a familiar place sounded."
+          - "Buying a recorder for his shop."
+          - "Hearing other people's recordings of trains."
+        answer: 1
+        explanation: "He could picture the shop but not hear it."
+        status: validated
+      - id: LX7-2
+        subskill: L3.ATTITUDE
+        difficulty: 3
+        prompt: "How does Samuel now view his summer recording steam trains?"
+        options:
+          - "As proof that trains are disappearing fastest."
+          - "As something he was forced to do."
+          - "As an example of choosing the wrong priorities."
+          - "As the most successful period of his career."
+        answer: 2
+        explanation: "Many had recorded trains, while he ignored the telephone box."
+        status: validated
+      - id: LX7-3
+        subskill: L3.DETAIL
+        difficulty: 2
+        prompt: "What did Samuel not expect?"
+        options:
+          - "That his recordings would matter to people who see poorly."
+          - "That people would call him eccentric."
+          - "That markets would be hard to record."
+          - "That photographers would copy him."
+        answer: 0
+        explanation: "'What I didn't foresee was the letters'."
+        status: validated
+      - id: LX7-4
+        subskill: L3.OPINION
+        difficulty: 3
+        prompt: "What does Samuel think about modern equipment?"
+        options:
+          - "It produces poorer sound than tape."
+          - "It is too heavy to carry far."
+          - "It has made recording too expensive."
+          - "It can make people less attentive."
+        answer: 3
+        explanation: "Because recording is easy, 'you stop listening'."
+        status: validated

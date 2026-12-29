@@ -3,7 +3,7 @@ id: STR-SPEAKING-2
 part: Speaking · Part 2
 task: Long turn
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Choose two pictures quickly.
@@ -12,5 +12,5 @@ steps:
 - Keep talking for the whole minute; organise with linkers.
 - 'When your partner speaks, listen: you answer a short question about their pictures.'
 words: 44
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

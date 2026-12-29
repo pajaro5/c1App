@@ -3,7 +3,7 @@ id: STR-RUE-7
 part: Reading and Use of English · Part 7
 task: Gapped text
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Read the main text first to follow the story or argument.
@@ -11,5 +11,5 @@ steps:
 - 'Use clues on both sides of each gap: pronouns, linkers, time words and repeated ideas.'
 - One paragraph does not fit. Check the final order by reading the text again from the start.
 words: 53
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

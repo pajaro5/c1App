@@ -1,0 +1,35 @@
+# C-10 · Reevaluación (H-405): forma B de vocab-yes-no. Ítems nuevos; Pablo no los ve.
+# Bandas asignadas por criterio y contrastadas por frecuencia Zipf (content/reference), no con las listas BNC/COCA.
+version: 0.1.0
+status: validated
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28
+source: ai
+form: B
+instructions: "Tick the words you know. Some of these words are not real English words, so don't guess."
+bands:
+  - id: K1-2
+    size: 2000
+    words: [arrive, bridge, choose, dangerous, enjoy, famous, forget, guess, improve, quiet]
+  - id: K3
+    size: 1000
+    words: [abandon, anxious, bargain, cautious, dense, genuine, harsh, mature, reveal, sensible]
+  - id: K4
+    size: 1000
+    words: [bleak, clumsy, dread, flourish, glimpse, mingle, plunge, scarce, stern, yearn]
+  - id: K5
+    size: 1000
+    words: [astute, candid, dwindle, falter, gloat, lavish, placid, rigorous, succinct, timid]
+  - id: K6-7
+    size: 2000
+    words: [aloof, brazen, deft, exacerbate, frugal, lucid, morose, pristine, tacit, wistful]
+  - id: K8-10
+    size: 3000
+    words: [obfuscate, perfunctory, recalcitrant, sanguine, truculent, garrulous, inveterate, assuage, ebullient, laconic]
+pseudowords: [flurrant, dambit, prostle, ventorious, mabbling, grundish, sollify, trebbage, quindle, obscrate, hamberous, brimmock, druckle, fenacious, morpid, yolvern, vintrous, corbify, lapsome, trindicate]
+scoring:
+  false_alarm_rate: "f = pseudopalabras marcadas / 20"
+  per_band: "p = (h - f) / (1 - f), con h = reales marcadas / 10; se recorta a [0, 1]"
+  size: "tamaño estimado = suma de p x size de cada banda (máximo 10 000)"
+  range: "se muestra como rango +/- 15 % (RN-43: siempre rango, nunca un número exacto)"
+  unreliable: "si f > 0.25, se marca 'resultado poco fiable', el rango se amplía a +/- 30 % y el tutor lo ve"

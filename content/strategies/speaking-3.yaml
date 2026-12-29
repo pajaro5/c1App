@@ -3,7 +3,7 @@ id: STR-SPEAKING-3
 part: Speaking · Part 3
 task: Collaborative task
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Discuss the options one by one with your partner; don't rush to the decision.
@@ -11,5 +11,5 @@ steps:
 - Agree, disagree politely and give reasons.
 - In the last minute, work towards a decision together.
 words: 40
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

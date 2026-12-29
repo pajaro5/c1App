@@ -3,13 +3,13 @@ id: STR-LISTENING-4
 part: Listening · Part 4
 task: Multiple matching
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - There are two tasks. Read both before you listen.
 - The first time, focus on Task 1; the second time, on Task 2. Or answer both as you hear them, if you can.
-- Each speaker is short. Listen for the main idea, not single words.
+- Each extract is short. Listen for the main idea, not single words.
 - Each option is used once at most, and three options are not used.
 words: 57
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

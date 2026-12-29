@@ -3,7 +3,7 @@ id: STR-LISTENING-2
 part: Listening · Part 2
 task: Sentence completion
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Read the sentences before you listen and predict the kind of word you need (number, noun, place).
@@ -11,5 +11,5 @@ steps:
 - The answers come in order.
 - 'Check spelling and grammar: the sentence must still make sense.'
 words: 43
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

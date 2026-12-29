@@ -3,7 +3,7 @@ id: STR-RUE-8
 part: Reading and Use of English · Part 8
 task: Multiple matching
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Read the questions first and underline the key idea in each.
@@ -11,5 +11,5 @@ steps:
 - Some questions match more than one section on the surface; check the exact meaning.
 - Do the easy questions first and come back to the hard ones.
 words: 52
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

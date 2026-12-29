@@ -3,7 +3,7 @@ id: STR-SPEAKING-4
 part: Speaking · Part 4
 task: Discussion
 version: 0.1.0
-status: draft
+status: validated
 source: ai
 steps:
 - Give a full answer with your opinion, a reason and an example.
@@ -11,5 +11,5 @@ steps:
 - 'Add to your partner''s answers: ''I''d go along with that, but…''.'
 - It's fine to say you're not sure, and then explain why.
 words: 43
-validated_by: null
-validated_at: null
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28

@@ -1,0 +1,88 @@
+# H-321 · Práctica de Listening de las tareas guiadas. Guiones originales de Claude; no es el banco de la evaluación.
+version: 0.1.0
+status: validated
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28
+source: ai
+plays: 2
+extracts:
+  - id: LP1
+    guided_task: listen-02
+    part: 1
+    variety: american
+    voices: [{speaker: F, name: "Megan Ross", description: "woman, 30s"}, {speaker: M, name: "Daniel Price", description: "man, 30s"}]
+    context: "You hear two friends talking about a gardening project."
+    audio: audio/lp1.mp3
+    script:
+      - {speaker: F, text: "How's the vegetable patch? You were so excited about it in spring."}
+      - {speaker: M, text: "I still am, though not for the reason I expected. We've had about six tomatoes. Six!"}
+      - {speaker: F, text: "Oh no. All that work."}
+      - {speaker: M, text: "Honestly, I don't mind. It's the half hour before breakfast that I'd miss. Nobody asks me for anything out there."}
+      - {speaker: F, text: "I'd have given up. I like to see results."}
+      - {speaker: M, text: "Well, next year I might actually read the instructions."}
+    items:
+      - id: LP1-1
+        subskill: L1.FEELING
+        difficulty: 2
+        prompt: "How does the man feel about the project now?"
+        options:
+          - "Contented, despite the poor harvest."
+          - "Disappointed that he wasted his time."
+          - "Worried about the amount of work."
+          - "Proud of how much he has grown."
+        answer: 0
+        explanation: "He says he does not mind and would miss the quiet time."
+        status: validated
+      - id: LP1-2
+        subskill: L1.DETAIL
+        difficulty: 2
+        prompt: "What does he value most about it?"
+        options:
+          - "Learning new skills quickly."
+          - "Sharing the results with friends."
+          - "Saving money on food."
+          - "Having time to himself in the morning."
+        answer: 3
+        explanation: "'Nobody asks me for anything out there'."
+        status: validated
+  - id: LP2
+    guided_task: listen-01
+    part: 3
+    variety: british
+    voices: [{speaker: I, name: "Laura Finch", description: "interviewer, woman, 40s"}, {speaker: H, name: "Peter Ashby", description: "man, 50s"}]
+    context: "You hear part of an interview with a man who repairs old clocks."
+    audio: audio/lp2.mp3
+    script:
+      - {speaker: I, text: "Peter, people can buy a new clock very cheaply. Why do they still bring you old ones?"}
+      - {speaker: H, text: "It's seldom about the money. Someone will pay more to mend a kitchen clock than it was ever worth, because it sat on their grandmother's shelf."}
+      - {speaker: I, text: "Do you find that pressure difficult?"}
+      - {speaker: H, text: "A little. I can make it go again, but I can't always make it sound as they remember, and memory is a very generous thing."}
+      - {speaker: I, text: "Would you recommend the trade to a young person?"}
+      - {speaker: H, text: "I would, with a warning. The skills are rewarding and there's no shortage of work. What there is, is a shortage of people willing to be bad at something for three years."}
+      - {speaker: I, text: "Three years?"}
+      - {speaker: H, text: "At least. And these days we're not encouraged to be patient with ourselves, which I think is a great pity."}
+    items:
+      - id: LP2-1
+        subskill: L3.DETAIL
+        difficulty: 2
+        prompt: "Why do customers usually have old clocks repaired?"
+        options:
+          - "Because the clocks are worth a lot of money."
+          - "Because new clocks break easily."
+          - "Because repairs are very cheap."
+          - "Because the clocks have personal meaning for them."
+        answer: 3
+        explanation: "He mentions the grandmother's shelf."
+        status: validated
+      - id: LP2-2
+        subskill: L3.OPINION
+        difficulty: 3
+        prompt: "What does Peter suggest about young people entering the trade?"
+        options:
+          - "They are better at it than older people."
+          - "They need to accept a long period of being unskilled."
+          - "They will struggle to find customers."
+          - "They should learn to sell new clocks too."
+        answer: 1
+        explanation: "He speaks of being bad at something for three years."
+        status: validated

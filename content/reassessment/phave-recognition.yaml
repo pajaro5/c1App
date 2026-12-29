@@ -1,0 +1,273 @@
+# C-10 · Reevaluación (H-405): forma B de phave-recognition. Ítems nuevos; Pablo no los ve.
+version: 0.1.0
+status: validated
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28
+source: ai
+form: B
+source_list: phave-list-2014
+citation: "Garnier, M., & Schmitt, N. (2014). The PHaVE List. Language Teaching Research, 19(6), 645-666."
+subskill: RUE1.PHRV
+exam_target: "UoE Part 1"
+instructions: "Choose the meaning of the phrasal verb in this sentence."
+items:
+  - id: PVB-01
+    verb: "pick up"
+    sense: 1
+    rank: 2
+    band: 1
+    context: "On her way home she stopped to pick up the children from their swimming class."
+    options:
+      - "Gradually advance in age and maturity"
+      - "Discover STH; obtain knowledge of STH"
+      - "Establish or create STH; arrange for STH to happen or exist"
+      - "Get or take SB/STH from a place"
+    answer: 3
+    status: validated
+  - id: PVB-02
+    verb: "come back"
+    sense: 1
+    rank: 3
+    band: 1
+    context: "After years of working abroad, he finally decided to come back to his home town."
+    options:
+      - "Enter a place or area (room, building)"
+      - "Leave a room, building, car, or one’s home to go to a social event"
+      - "Leave a container (vehicle, room, building) or make SB/STH leave a container"
+      - "Return to a place or a conversation topic"
+    answer: 3
+    status: validated
+  - id: PVB-03
+    verb: "go back"
+    sense: 1
+    rank: 5
+    band: 1
+    context: "We enjoyed the island so much that we promised to go back the following summer."
+    options:
+      - "Raise one’s eyes"
+      - "Return to a place, time, situation, activity, conversation topic"
+      - "Move from a standing position to a sitting position"
+      - "Discover STH; obtain knowledge of STH"
+    answer: 1
+    status: validated
+  - id: PVB-04
+    verb: "find out"
+    sense: 1
+    rank: 6
+    band: 1
+    context: "I only managed to find out the price after phoning the office twice."
+    options:
+      - "Get or take SB/STH from a place"
+      - "Establish or create STH; arrange for STH to happen or exist"
+      - "Remove STH/SB from somewhere (container or abstract whole)"
+      - "Discover STH; obtain knowledge of STH"
+    answer: 3
+    status: validated
+  - id: PVB-05
+    verb: "go out"
+    sense: 1
+    rank: 8
+    band: 1
+    context: "They rarely go out during the week because they both start work so early."
+    options:
+      - "Return to a place or a conversation topic"
+      - "Enter a place or area (room, building)"
+      - "Leave a room, building, car, or one’s home to go to a social event"
+      - "Rise or cause to rise after lying in bed or sitting/kneeling"
+    answer: 2
+    status: validated
+  - id: PVB-06
+    verb: "grow up"
+    sense: 1
+    rank: 10
+    band: 1
+    context: "Children who grow up near the sea often learn to swim very young."
+    options:
+      - "Leave a container (vehicle, room, building) or make SB/STH leave a container"
+      - "Return to a place, time, situation, activity, conversation topic"
+      - "Gradually advance in age and maturity"
+      - "Move from a standing position to a sitting position"
+    answer: 2
+    status: validated
+  - id: PVB-07
+    verb: "set up"
+    sense: 1
+    rank: 11
+    band: 1
+    context: "Two former classmates raised enough money to set up a small publishing company."
+    options:
+      - "Establish or create STH; arrange for STH to happen or exist"
+      - "Get or take SB/STH from a place"
+      - "Remove STH/SB from somewhere (container or abstract whole)"
+      - "Discover STH; obtain knowledge of STH"
+    answer: 0
+    status: validated
+  - id: PVB-08
+    verb: "get back"
+    sense: 1
+    rank: 19
+    band: 1
+    context: "By the time we get back from the airport, the shops will be closed."
+    options:
+      - "Return to a place, position, state, activity, conversation topic"
+      - "Rise or cause to rise after lying in bed or sitting/kneeling"
+      - "Leave a room, building, car, or one’s home to go to a social event"
+      - "Move from a standing position to a sitting position"
+    answer: 0
+    status: validated
+  - id: PVB-09
+    verb: "take out"
+    sense: 1
+    rank: 24
+    band: 1
+    context: "The librarian put on gloves before she began to take out the old maps from the drawer."
+    options:
+      - "Enter a place or area (room, building)"
+      - "Remove STH/SB from somewhere (container or abstract whole)"
+      - "Establish or create STH; arrange for STH to happen or exist"
+      - "Raise one’s eyes"
+    answer: 1
+    status: validated
+  - id: PVB-10
+    verb: "get up"
+    sense: 1
+    rank: 23
+    band: 1
+    context: "Because the ferry leaves at six, we'll have to get up while it is still dark."
+    options:
+      - "Rise or cause to rise after lying in bed or sitting/kneeling"
+      - "Leave a room, building, car, or one’s home to go to a social event"
+      - "Return to a place or a conversation topic"
+      - "Gradually advance in age and maturity"
+    answer: 0
+    status: validated
+  - id: PVB-11
+    verb: "go down"
+    sense: 1
+    rank: 26
+    band: 2
+    context: "We sat on the beach and watched the sun slowly go down behind the hills."
+    options:
+      - "Rise to a standing position after sitting or lying down"
+      - "Move down to a lower level or position"
+      - "Become (or make SB become) conscious again after being asleep"
+      - "Become higher in value; increase"
+    answer: 1
+    status: validated
+  - id: PVB-12
+    verb: "take off"
+    sense: 1
+    rank: 28
+    band: 2
+    context: "You'd better take off those muddy boots before you walk on the carpet."
+    options:
+      - "Remove STH (esp. piece of clothing or jewellery from one’s body)"
+      - "Make STH/SB return to a place, state, situation, or conversation topic"
+      - "Bring STH to a place or situation"
+      - "Make STH become available or possible, less limited"
+    answer: 0
+    status: validated
+  - id: PVB-13
+    verb: "stand up"
+    sense: 1
+    rank: 30
+    band: 2
+    context: "Everyone was asked to stand up as the judge entered the room."
+    options:
+      - "Become (or make SB become) conscious again after being asleep"
+      - "Move down to a lower level or position"
+      - "Think of STH again; reconsider STH past"
+      - "Rise to a standing position after sitting or lying down"
+    answer: 3
+    status: validated
+  - id: PVB-14
+    verb: "go ahead"
+    sense: 1
+    rank: 32
+    band: 2
+    context: "Despite the forecast, the organisers decided to go ahead with the outdoor concert."
+    options:
+      - "Move down to a lower level or position"
+      - "Think of STH again; reconsider STH past"
+      - "Proceed with a course of action without further hesitation"
+      - "Move so as to face in the opposite direction"
+    answer: 2
+    status: validated
+  - id: PVB-15
+    verb: "go up"
+    sense: 1
+    rank: 33
+    band: 2
+    context: "Rents in the city centre continue to go up faster than salaries."
+    options:
+      - "Become higher in value; increase"
+      - "Proceed with a course of action without further hesitation"
+      - "Take STH/SB out of a container, thing or place"
+      - "Rise to a standing position after sitting or lying down"
+    answer: 0
+    status: validated
+  - id: PVB-16
+    verb: "look back"
+    sense: 1
+    rank: 34
+    band: 2
+    context: "When I look back on my first year of teaching, I wonder how I survived."
+    options:
+      - "Think of STH again; reconsider STH past"
+      - "Lower one’s eyes to see what is below"
+      - "Proceed with a course of action without further hesitation"
+      - "Look outside, or at the horizon"
+    answer: 0
+    status: validated
+  - id: PVB-17
+    verb: "wake up"
+    sense: 1
+    rank: 35
+    band: 2
+    context: "The baby tends to wake up as soon as anyone closes a door."
+    options:
+      - "Move so as to face in the opposite direction"
+      - "Become (or make SB become) conscious again after being asleep"
+      - "Rise to a standing position after sitting or lying down"
+      - "Move down to a lower level or position"
+    answer: 1
+    status: validated
+  - id: PVB-18
+    verb: "turn around"
+    sense: 1
+    rank: 40
+    band: 2
+    context: "Hearing his name, the cyclist slowed to turn around and see who had called."
+    options:
+      - "Think of STH again; reconsider STH past"
+      - "Move so as to face in the opposite direction"
+      - "Take STH/SB out of a container, thing or place"
+      - "Proceed with a course of action without further hesitation"
+    answer: 1
+    status: validated
+  - id: PVB-19
+    verb: "bring back"
+    sense: 1
+    rank: 44
+    band: 2
+    context: "The exhibition is sure to bring back memories for anyone who lived here in the sixties."
+    options:
+      - "Take STH/SB out of a container, thing or place"
+      - "Make STH/SB return to a place, state, situation, or conversation topic"
+      - "Make STH become available or possible, less limited"
+      - "Remove STH (esp. piece of clothing or jewellery from one’s body)"
+    answer: 1
+    status: validated
+  - id: PVB-20
+    verb: "open up"
+    sense: 1
+    rank: 48
+    band: 2
+    context: "Learning a second language can open up all sorts of careers."
+    options:
+      - "Remove STH (esp. piece of clothing or jewellery from one’s body)"
+      - "Make STH/SB return to a place, state, situation, or conversation topic"
+      - "Become higher in value; increase"
+      - "Make STH become available or possible, less limited"
+    answer: 3
+    status: validated
