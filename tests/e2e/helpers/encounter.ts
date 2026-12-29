@@ -111,13 +111,20 @@ export async function expectFirstEncounterCard(
       'usage_pct de PHaVE visible en la ficha',
     ).toBe(true);
   }
-  const context = article.locator('#encounter-context');
-  await expect(context).toBeVisible();
-  if (card.example_context) {
-    expect(
-      normalize(await context.innerText()).includes(normalize(card.example_context)),
-      'el ejemplo/contexto de C-08 aparece en la ficha',
-    ).toBe(true);
+  // H-310: en una acepción nueva de un verbo conocido (compare mode) la ficha
+  // muestra «New meaning of a verb you know» y no el contexto del libro.
+  const compareMode = (await article.locator('#encounter-new-meaning').count()) > 0;
+  if (compareMode) {
+    await expect(article.locator('#encounter-new-meaning')).toBeVisible();
+  } else {
+    const context = article.locator('#encounter-context');
+    await expect(context).toBeVisible();
+    if (card.example_context) {
+      expect(
+        normalize(await context.innerText()).includes(normalize(card.example_context)),
+        'el ejemplo/contexto de C-08 aparece en la ficha',
+      ).toBe(true);
+    }
   }
   await expect(article.locator('#encounter-partners')).toBeVisible();
   await expect(article.locator('#encounter-other-register')).toBeVisible();
