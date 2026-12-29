@@ -259,3 +259,12 @@ Estados: **Vacío**, **Carga**, **Error**, **Sin conexión**, **Permiso** (sin a
 - El estudiante de los mockups es *Pablo R.*, el primer estudiante real; no hay tutor humano (ADR-041: el tutor es la IA). La otra estudiante es *María J.* Lee *The Salt Road*, capítulo 3, tiene 14 repasos para hoy y su meta es 193.
 - La semilla de desarrollo usa nombres inventados (ADR-037). Las cifras se repiten entre pantallas: si `Main` dice 14 repasos, `Review` cuenta "of 14".
 - **Corregido en v0.8.32:** los botones *Photo of page* y *From Kindle* de `Reader` salen del MVP y en su lugar va *Paste a passage* (politica-contenido.md §5).
+
+## 5. Admin · `CuratorLearnability` (H-614, `/admin/content`)
+
+- **Cabecera:** *"Learnability"*; intro *"The rule sets a label from learners’ aggregate evidence. You can change it with a reason; changes affect future seeds only."*; aviso *"Changes initial FSRS difficulty for new items only."*
+- **Lista:** *"Senses"*; *"Choose a sense to review its evidence."*; cada acepción: verbo, *"band {band} · sense {sense}"*, etiqueta vigente o *"Not set"*. Vacío: *"No PHaVE senses imported yet."*
+- **Detalle:** *"Current learnability"*; *"Set by system"* / *"Set by curator"*; *"on {date}"*; *"Reason"* / *"No reason stored."*; *"Suggested by the rule: {label}"*; *"Evidence from all students"* con *"Students"*, *"Attempts"*, *"First-try success"*, *"Avg. reviews to \"With cue\""*; *"Band average: {firstTry} first-try success and {reviews} reviews."*; *"Only aggregated numbers are shown. Students’ texts are never shown here."*; sin evidencia: *"Not enough productive reviews yet."*
+- **Formulario:** *"Learnability"*; etiquetas *"Directional"* (*"Literal meaning"*), *"Aspectual"* (*"Aspect or progress"*), *"Idiomatic"* (*"Meaning not predictable from the parts"*); *"Reason (required)"* (máx. 500); *"Save"*; *"Automatic rule"* con *"Runs the automatic rule; curator labels are never overwritten."* y *"Apply rule now"*.
+- **Avisos:** *"Learnability saved."*, *"Rule recalculated. Curator labels were not overwritten."*, *"Choose a label and write a reason."*, *"That sense is not available."*
+- **Acceso:** solo admin con capacidad `curator`; el enlace *"Content"* de la sidebar aparece solo con esa capacidad. Sin PII: solo cifras agregadas; no se muestran textos ni ids de alumnos.

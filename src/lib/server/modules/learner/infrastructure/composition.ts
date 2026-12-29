@@ -1,4 +1,5 @@
 import type { LearnerService } from '../application/service';
+import type { LearnabilityLookup } from '../../../ports/learner';
 import { createLearnerService } from '../application/service';
 import type { LearnerDb } from './db';
 import { uuidv7 } from './ids';
@@ -8,6 +9,8 @@ import { createSelfAssessmentSource } from './self-assessment-source';
 export interface CreateLearnerOptions {
 	/** Fuzz de FSRS: verdadero en la app, falso en tests (srs.md §4.1). */
 	enableFuzz?: boolean;
+	/** H-614: aprendibilidad vigente al sembrar tarjetas iniciales (app root); ausente → sin efecto. */
+	learnability?: LearnabilityLookup;
 }
 
 /**
@@ -20,6 +23,7 @@ export function createLearnerFor(db: LearnerDb, options: CreateLearnerOptions = 
 		selfAssessmentSource: createSelfAssessmentSource(),
 		clock: { now: () => new Date() },
 		ids: { v7: (now?: Date) => uuidv7(now ?? new Date()) },
-		fsrs: { enableFuzz: options.enableFuzz ?? true }
+		fsrs: { enableFuzz: options.enableFuzz ?? true },
+		...(options.learnability ? { learnability: options.learnability } : {})
 	});
 }

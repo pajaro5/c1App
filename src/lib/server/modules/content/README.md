@@ -1582,3 +1582,14 @@ H-410/H-411/FSRS/dominio/bandas/plan intactos).
 - **RN-17**: también en `why`, `follow_up` y `counterpoint` (el prompt solo menciona question/option; no se modifica el prompt).
 - **Tests**: `tests/unit/content/comprehension.test.ts` (17) y `tests/integration/content/h501-comprehension.test.ts` (7); sin BD; textos/preguntas sintéticas propias; sin libro/ítems/claves/PII. Counts 87→89 en tests de content/r1/r2 y README actuales.
 
+## H-614 · Aprendibilidad automática (`tutor-ia.md` §6, `reparto-papeles.md` §6, `srs.md` §4.2, RN-55)
+
+**Regla determinista + admin `/admin/content` (CuratorLearnability); sin tocar C-08/YAML, prompts, rúbricas ni anclas.**
+
+- **Migración `0035`:** `content.lexical_senses.learnability_author_kind` (`system`/`admin`) + check de autor que permite `system` con `set_by NULL`; etiquetas existentes con `set_by` → `admin`; legado sin kind se trata como admin. Aditiva.
+- **Dominio `domain/learnability.ts`:** evidencia (solo cifras), regla (`evaluateLearnabilityRule`), `canRuleAssign` (no pisa admin), formato de cifras. 20+ intentos productivos; `good`/`easy` = primer acierto; repasos hasta primer `produced_cued`, media solo de ítems que llegan; <45 % y >4 → `idiomatic`; >70 % → `directional`; umbrales exactos no asignan; `aspectual` solo curador.
+- **Content:** `getContent().learnability` con `listSenses()`, `forSense()`, `setManual()` (admin, motivo obligatorio ≤500), `applyRule()` (system; guarda en SQL contra etiquetas admin; idempotente). `applyRule` no limpia etiquetas si la evidencia baja. Repositorio en `releases.ts`: `listPhaveLearnability`, `getSenseLearnability`, `setPhaveLearnability`.
+- **Evidencia:** `getLearner().learnabilityEvidence()` (repositorio de learner; solo tablas propias; `ReviewLogs` productivos; SQL en `repository.ts`); `src/lib/server/learnability.ts` une content+learner para la vista admin y la regla (CLI/botón), sin PII.
+- **Admin:** `/admin/content` + `CuratorLearnability.svelte`; guard `admin.content.manage` (curator); `AdminSidebar` muestra Content solo con curator. Cambio manual conserva autor/fecha/motivo; solo content.
+- **Siembras futuras:** `applyLearnabilityDifficulty` (`src/lib/shared/fsrs/scheduling.ts`) aplica delta 0/+0,5/+1,0 (tope 10) al crear tarjetas iniciales; `getLearner()` inyecta lectura de content; `createLearnerFor` sin lookup no cambia; nunca reescribe tarjetas existentes. Sin efecto en `FirstEncounter`/H-207/H-310 cuando la etiqueta es nula (C-08 sigue sin learnability).
+- **CLI:** `pnpm learnability:recalc [--now ISO]`; idempotente; salida JSON con recuentos; no imprime PII; usa repositorio de learner para evidencia y content para escribir (evita el grafo con YAML `?raw` de la app). Ver `docs/runbooks/learnability.md`.

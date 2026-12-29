@@ -301,6 +301,21 @@ export interface ReviewLogFilter {
 	itemId?: string;
 }
 
+/** H-614 · evidencia agregada por acepción (solo cifras; sin PII). */
+export interface LearnabilityEvidenceRow {
+	senseId: string;
+	students: number;
+	productiveAttempts: number;
+	firstTrySuccesses: number;
+	itemsReachedWithCue: number;
+	reviewsToWithCueTotal: number;
+}
+
+/** H-614 · lectura de la aprendibilidad vigente para las siembras futuras. */
+export interface LearnabilityLookup {
+	forSense(senseId: string): Promise<'directional' | 'aspectual' | 'idiomatic' | null>;
+}
+
 export interface LearnerRepository {
 	findProfile(learnerId: string): Promise<LearnerProfileRecord | null>;
 	upsertProfile(record: LearnerProfileRecord): Promise<LearnerProfileRecord>;
@@ -367,6 +382,8 @@ export interface LearnerRepository {
 	): Promise<{ attempt: AttemptRecord; reviewLog: ReviewLogRecord | null } | null>;
 	listAttempts(learnerId: string, filter?: AttemptListFilter): Promise<AttemptRecord[]>;
 	listReviewLogs(learnerId: string, filter?: ReviewLogFilter): Promise<ReviewLogRecord[]>;
+	/** H-614 · agregado productivo por acepción (ReviewLogs productivos; sin PII). */
+	learnabilityEvidence(): Promise<LearnabilityEvidenceRow[]>;
 	/** H-202: ids de LearnerItem con algún intento `pending_evaluation` (se excluyen de la cola). */
 	listPendingEvaluationItemIds(learnerId: string): Promise<string[]>;
 

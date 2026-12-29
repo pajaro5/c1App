@@ -23,6 +23,8 @@
     email?: string;
     role?: string;
     displayName?: string;
+    /** H-614: plataforma vs curador (sidebar). */
+    capabilities?: string[];
   }
 
   interface ReportedCard {
@@ -105,7 +107,7 @@
 
 <AppShell variant="admin">
   {#snippet sidebar()}
-    <AdminSidebar />
+    <AdminSidebar capabilities={data.user?.capabilities ?? []} />
   {/snippet}
   <div class="admin">
     <h1>{copy.admin.title}</h1>

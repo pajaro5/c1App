@@ -23,7 +23,19 @@ export function getLearnerDb(): LearnerDb {
 }
 
 export function getLearner(): LearnerService {
-	if (!service) service = createLearnerFor(getLearnerDb());
+	if (!service) {
+		service = createLearnerFor(getLearnerDb(), {
+			// H-614: la aprendibilidad se lee al sembrar tarjetas iniciales; import
+			// diferido para no cerrar el ciclo learner↔content (content ya importa
+			// learner de forma diferida para el triage de capturas).
+			learnability: {
+				forSense: async (senseId) => {
+					const { getContent } = await import('./content');
+					return getContent().learnability.forSense(senseId);
+				}
+			}
+		});
+	}
 	return service;
 }
 

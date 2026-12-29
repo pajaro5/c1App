@@ -25,7 +25,7 @@ import { getActivities } from './activities';
 import { getContent } from './content';
 import { getLearner } from './learner';
 import { getPlanning } from './planning';
-import { newFsrsCard, reviewFsrsCard } from '../shared/fsrs/scheduling';
+import { applyLearnabilityDifficulty, newFsrsCard, reviewFsrsCard } from '../shared/fsrs/scheduling';
 import type { ActivitiesService } from './modules/activities/application/service';
 import type {
 	ActivityKind,
@@ -256,7 +256,16 @@ export function createOfflineSessionFor(deps: OfflineSessionDeps) {
 					cardId: `${item.id}:receptive`,
 					enableFuzz: false
 				});
-				const receptiveFsrs = await reviewFsrsCard(fresh, 'good', now, { enableFuzz: false });
+				const encounterLearnability =
+					encounter.learnability === 'directional' ||
+					encounter.learnability === 'aspectual' ||
+					encounter.learnability === 'idiomatic'
+						? encounter.learnability
+						: null;
+				const receptiveFsrs = applyLearnabilityDifficulty(
+					await reviewFsrsCard(fresh, 'good', now, { enableFuzz: false }),
+					encounterLearnability
+				);
 				firstEncounters += 1;
 				turns.push({
 					kind: 'first_encounter',

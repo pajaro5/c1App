@@ -53,6 +53,10 @@ import type {
 } from '../modules/content/domain/upgrade';
 import type { WritingPlanGenre } from '../modules/content/domain/writing-plan';
 import type {
+	Learnability,
+	LearnabilityAuthorKind
+} from '../modules/content/domain/learnability';
+import type {
 	ComprehensionCheckMode,
 	ComprehensionCheckPromptInput,
 	ComprehensionCheckRenderedPrompt,
@@ -103,6 +107,7 @@ import type {
 	MinimalCardReason
 } from '../modules/content/domain/capture-card';
 
+export type { Learnability, LearnabilityAuthorKind } from '../modules/content/domain/learnability';
 export type {
 	WritingPlanDirectory,
 	WritingPlanGenre,
@@ -1578,6 +1583,64 @@ export interface CreativeDirectory {
 	validateChunkUseOutput(input: { output: unknown; learnerText: string; chunks: readonly ChunkUseChunk[] }): ChunkUseValidationResult;
 }
 
+/** H-614 · acepción con su aprendibilidad y autoría (solo lectura/admin; sin PII de alumnos). */
+export interface LearnabilitySenseRecord {
+	senseId: string;
+	rank: number;
+	sense: number;
+	band: number;
+	verb: string;
+	definition: string;
+	learnability: Learnability | null;
+	authorKind: LearnabilityAuthorKind | null;
+	authorId: string | null;
+	setAt: Date | null;
+	reason: string | null;
+}
+
+/** H-614 · resultado de aplicar la regla a una acepción. */
+export interface LearnabilityApplyResult {
+	changed: boolean;
+	outcome: 'applied' | 'unchanged' | 'admin_locked' | 'not_found';
+}
+
+/** H-614 · API de aprendibilidad (regla automática + cambio manual del curador). */
+export interface LearnabilityDirectory {
+	/** Acepciones PHaVE con etiqueta, autor, fecha y motivo (sin datos de alumnos). */
+	listSenses(): Promise<LearnabilitySenseRecord[]>;
+	/** Etiqueta vigente de una acepción (para siembras futuras); null si no hay. */
+	forSense(senseId: string): Promise<Learnability | null>;
+	/** Cambio manual del curador: guarda autor admin, fecha y motivo; nunca toca LearnerItems. */
+	setManual(input: {
+		senseId: string;
+		learnability: Learnability;
+		reason: string;
+		actorId: string;
+		now?: Date;
+	}): Promise<LearnabilitySenseRecord | null>;
+	/** Asignación de la regla (autor system): no pisa una etiqueta de admin; idempotente. */
+	applyRule(input: {
+		senseId: string;
+		learnability: Learnability;
+		reason: string;
+		now?: Date;
+	}): Promise<LearnabilityApplyResult>;
+}
+
+/** H-614 · fila de aprendibilidad PHaVE leída de BD (la usa el servicio). */
+export interface PhaveLearnabilityRecord {
+	senseId: string;
+	rank: number;
+	sense: number;
+	lemma: string;
+	definition: string;
+	learnability: Learnability | null;
+	authorKind: LearnabilityAuthorKind | null;
+	authorId: string | null;
+	setAt: Date | null;
+	reason: string | null;
+}
+
 /** H-501: fuente de los prompts `comprehension-v1` y `comprehension-check-v1`. */
 export interface ComprehensionContentSource {
 	generatePrompt(): Promise<ComprehensionPromptContent>;
@@ -1836,6 +1899,23 @@ export interface ContentRepository {
 	/** Conteos reales de las tablas de content para `summary` de la release. */
 	countContentSummary(): Promise<ContentSummary>;
 	listPhaveSenses(): Promise<PhaveSenseRecord[]>;
+	/** H-614 · acepciones PHaVE con learnability, autor, fecha y motivo. */
+	listPhaveLearnability(): Promise<PhaveLearnabilityRecord[]>;
+	/** H-614 · etiqueta de una acepción (siembras futuras); null si no hay. */
+	getSenseLearnability(senseId: string): Promise<Learnability | null>;
+	/**
+	 * H-614 · escribe learnability/author_kind/set_by/set_at/reason en content.
+	 * `onlyIfSystemOrUnset` protege una etiqueta del curador (`admin`).
+	 */
+	setPhaveLearnability(input: {
+		senseId: string;
+		learnability: Learnability;
+		authorKind: LearnabilityAuthorKind;
+		authorId: string | null;
+		reason: string;
+		now: Date;
+		onlyIfSystemOrUnset: boolean;
+	}): Promise<{ updated: boolean }>;
 	listEncounterCards(): Promise<EncounterCardRow[]>;
 	/**
 	 * H-304 · acepción runtime `origin='capture'` (no PHaVE, sin `source_list_id`)

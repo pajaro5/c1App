@@ -22,6 +22,7 @@ import type {
 	LearnerProfileRecord,
 	LearnerRepository,
 	NewLearnerItemInput,
+	LearnabilityEvidenceRow,
 	PendingFirstEncounterRecord,
 	RecordAttemptTransactionInput,
 	RecordAttemptTransactionResult,
@@ -1395,6 +1396,65 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 				.limit(1);
 			if (!existing[0]) throw new Error('No se pudo guardar first_encounter_pending');
 			return mapPending(existing[0]);
+		},
+
+		/**
+		 * H-614 · evidencia agregada de aprendibilidad por acepción (solo tablas
+		 * de learner). `productive` = ReviewLogs productivos; first-try success =
+		 * good/easy; repasos hasta With cue = repasos productivos hasta el primer
+		 * `state_after='produced_cued'` (incluido), promediado entre ítems que
+		 * llegaron. Solo cifras; sin textos ni PII.
+		 */
+		async learnabilityEvidence(): Promise<LearnabilityEvidenceRow[]> {
+			const result = await db.execute(sql`
+				WITH productive AS (
+					SELECT li.sense_id AS sense_id,
+						li.learner_id AS learner_id,
+						rl.learner_item_id AS learner_item_id,
+						rl.grade AS grade,
+						rl.state_after AS state_after,
+						row_number() OVER (
+							PARTITION BY rl.learner_item_id ORDER BY rl.reviewed_at, rl.id
+						) AS rn
+					FROM learner.review_logs rl
+					JOIN learner.learner_items li ON li.id = rl.learner_item_id
+					WHERE rl.track = 'productive' AND li.sense_id IS NOT NULL
+				),
+				cue AS (
+					SELECT learner_item_id, MIN(rn) AS cue_rn
+					FROM productive WHERE state_after = 'produced_cued'
+					GROUP BY learner_item_id
+				),
+				base AS (
+					SELECT sense_id,
+						COUNT(DISTINCT learner_id)::int AS students,
+						COUNT(*)::int AS productive_attempts,
+						COUNT(*) FILTER (WHERE grade IN ('good','easy'))::int AS first_try_successes
+					FROM productive GROUP BY sense_id
+				),
+				cue_agg AS (
+					SELECT p.sense_id AS sense_id,
+						COUNT(*)::int AS items_reached_with_cue,
+						COALESCE(SUM(c.cue_rn), 0)::int AS reviews_to_with_cue_total
+					FROM cue c
+					JOIN productive p ON p.learner_item_id = c.learner_item_id AND p.rn = c.cue_rn
+					GROUP BY p.sense_id
+				)
+				SELECT b.sense_id, b.students, b.productive_attempts, b.first_try_successes,
+					COALESCE(c.items_reached_with_cue, 0)::int AS items_reached_with_cue,
+					COALESCE(c.reviews_to_with_cue_total, 0)::int AS reviews_to_with_cue_total
+				FROM base b LEFT JOIN cue_agg c ON c.sense_id = b.sense_id
+				ORDER BY b.sense_id
+			`);
+			const rows = (result as unknown as { rows?: Array<Record<string, unknown>> }).rows ?? [];
+			return rows.map((row) => ({
+				senseId: String(row.sense_id),
+				students: Number(row.students ?? 0),
+				productiveAttempts: Number(row.productive_attempts ?? 0),
+				firstTrySuccesses: Number(row.first_try_successes ?? 0),
+				itemsReachedWithCue: Number(row.items_reached_with_cue ?? 0),
+				reviewsToWithCueTotal: Number(row.reviews_to_with_cue_total ?? 0)
+			}));
 		},
 
 		async deletePendingFirstEncounter(learnerId, learnerItemId) {

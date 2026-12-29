@@ -75,8 +75,9 @@ export const lexicalItems = contentSchema.table(
 
 /**
  * Acepción: lo que programa el SRS. `learnability` entra nula al importar y la
- * infiere el tutor (RN-55); `learnability_set_by` es nulo si y solo si
- * `learnability` es nulo. La FK de `learnability_set_by` a `identity.users`
+ * asigna la regla (RN-55, H-614): autor `system` (sin usuario; `set_by` null,
+ * `learnability_author_kind='system'`) o el admin (`set_by` UUID,
+ * `learnability_author_kind='admin'`). La FK de `learnability_set_by` a `identity.users`
  * está en la migración (ver nota de cabecera).
  */
 export const lexicalSenses = contentSchema.table(
@@ -91,6 +92,8 @@ export const lexicalSenses = contentSchema.table(
 		usagePct: numeric('usage_pct', { precision: 5, scale: 2 }),
 		learnability: text('learnability'),
 		learnabilitySetBy: uuid('learnability_set_by'),
+		// H-614: 'system' (regla) o 'admin' (curador); null = legado/sin learnability.
+		learnabilityAuthorKind: text('learnability_author_kind'),
 		learnabilitySetAt: timestamp('learnability_set_at', { withTimezone: true }),
 		learnabilityReason: text('learnability_reason'),
 		formalEquivalent: text('formal_equivalent'),
@@ -109,8 +112,14 @@ export const lexicalSenses = contentSchema.table(
 			sql`${t.learnability} in ('directional','aspectual','idiomatic')`
 		),
 		check(
+			'lexical_senses_learnability_author_kind_check',
+			sql`${t.learnabilityAuthorKind} is null or ${t.learnabilityAuthorKind} in ('system','admin')`
+		),
+		// H-614: admin/así autor con set_by; system con set_by null; legado sin kind
+		// con set_by se acepta (se trata como admin) y la migración lo backfillea.
+		check(
 			'lexical_senses_learnability_author_check',
-			sql`(${t.learnability} is null) = (${t.learnabilitySetBy} is null)`
+			sql`(${t.learnability} is null and ${t.learnabilitySetBy} is null and ${t.learnabilityAuthorKind} is null) or (${t.learnability} is not null and (((${t.learnabilitySetBy} is not null) and (${t.learnabilityAuthorKind} is null or ${t.learnabilityAuthorKind} = 'admin')) or ((${t.learnabilitySetBy} is null) and ${t.learnabilityAuthorKind} = 'system')))`
 		),
 		check(
 			'lexical_senses_source_sense_no_check',

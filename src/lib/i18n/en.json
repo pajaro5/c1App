@@ -462,6 +462,52 @@
       "empty": "No reported cards.",
       "band": "Band {band}",
       "status": "Reported"
+    },
+    "learnability": {
+      "title": "Learnability",
+      "intro": "The rule sets a label from learners’ aggregate evidence. You can change it with a reason; changes affect future seeds only.",
+      "listTitle": "Senses",
+      "listLabel": "PHaVE senses",
+      "chooseHint": "Choose a sense to review its evidence.",
+      "empty": "No PHaVE senses imported yet.",
+      "evidenceTitle": "Evidence from all students",
+      "students": "Students",
+      "attempts": "Attempts",
+      "firstTry": "First-try success",
+      "reviews": "Avg. reviews to \"With cue\"",
+      "bandAverage": "Band average: {firstTry} first-try success and {reviews} reviews.",
+      "aggregated": "Only aggregated numbers are shown. Students’ texts are never shown here.",
+      "noEvidence": "Not enough productive reviews yet.",
+      "currentTitle": "Current learnability",
+      "unset": "Not set",
+      "setBySystem": "Set by system",
+      "setByCurator": "Set by curator",
+      "setAt": "on {date}",
+      "storedReason": "Reason",
+      "noReason": "No reason stored.",
+      "suggested": "Suggested by the rule: {label}",
+      "labels": {
+        "directional": "Directional",
+        "aspectual": "Aspectual",
+        "idiomatic": "Idiomatic"
+      },
+      "hints": {
+        "directional": "Literal meaning",
+        "aspectual": "Aspect or progress",
+        "idiomatic": "Meaning not predictable from the parts"
+      },
+      "formTitle": "Learnability",
+      "reasonLabel": "Reason (required)",
+      "reasonHint": "Explain the change for the audit trail (max. 500 characters).",
+      "save": "Save",
+      "onlyFuture": "Changes initial FSRS difficulty for new items only.",
+      "ruleButton": "Apply rule now",
+      "ruleHelp": "Runs the automatic rule; curator labels are never overwritten.",
+      "saved": "Learnability saved.",
+      "ruleRun": "Rule recalculated. Curator labels were not overwritten.",
+      "invalid": "Choose a label and write a reason.",
+      "notFound": "That sense is not available.",
+      "ruleLabel": "Automatic rule"
     }
   },
   "challenge": {
@@ -1021,7 +1067,8 @@
     "write": "Write",
     "progress": "Progress",
     "account": "Account",
-    "adminOverview": "Overview"
+    "adminOverview": "Overview",
+    "content": "Content"
   },
   "activityPanel": {
     "title": "Activity details",

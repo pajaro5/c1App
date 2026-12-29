@@ -120,7 +120,13 @@ export const load: PageServerLoad = async (event) => {
 		listPendingSpeechAssessments().catch(() => [])
 	]);
 	return {
-		user: { email: actor.email, role: actor.role, displayName: actor.displayName },
+		user: {
+			email: actor.email,
+			role: actor.role,
+			displayName: actor.displayName,
+			// H-614: la sidebar muestra Content solo con capacidad curator.
+			capabilities: [...actor.capabilities]
+		},
 		// H-410 · sección Calibration de /admin (task-96).
 		calibration,
 		// H-410 · aviso 80 %/100 % del presupuesto LLM por aprendiz (conteos).

@@ -69,6 +69,8 @@
 
 - Una regla sugiere la etiqueta cuando una acepción acumula 20 intentos productivos o más: primer acierto < 45 % y más de 4 repasos hasta *With cue* → sugerencia *idiomatic*; primer acierto > 70 % → *directional*.
 - La regla **asigna** la etiqueta (autor `system`), sin esperar confirmación (ADR-042). El admin puede cambiarla en `/admin/content` (mockup `CuratorLearnability`, antes `TutorLearnability`). Se conservan el autor, la fecha y el motivo, y solo afecta a las siembras futuras, como antes.
+- **Evidencia (H-614):** agregado de todos los aprendices por acepción PHaVE; intentos productivos = ReviewLogs productivos; primer acierto = `good`/`easy`; repasos hasta With cue = repasos productivos hasta el primer `produced_cued` (incluido), media solo de ítems que llegan (si ninguno llega, no hay `idiomatic`). Umbrales estrictos: 45 % y 70 % exactos no asignan; `aspectual` solo lo asigna el curador. La regla no pisa una etiqueta del curador y es idempotente.
+- **Ejecución (H-614):** `pnpm learnability:recalc` o "Apply rule now" en `/admin/content`; no hay worker/outbox ni cálculo por intento. Ver `docs/runbooks/learnability.md`.
 
 ## 7. Roles, datos y privacidad
 
