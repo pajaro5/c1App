@@ -379,6 +379,13 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 				await tx
 					.delete(firstEncounterPending)
 					.where(eq(firstEncounterPending.learnerId, learnerId));
+				// H-501: las preguntas del capítulo y sus respuestas también son
+				// progreso del aprendiz. `comprehension_answers` cae por FK con el set
+				// y con el Attempt; se borran los sets antes que los Attempts para no
+				// dejar preguntas huérfanas en el reset.
+				await tx.execute(
+					sql`delete from learner.comprehension_sets where learner_id = ${learnerId}`
+				);
 				const attemptRows = await tx
 					.delete(attempts)
 					.where(eq(attempts.learnerId, learnerId))
