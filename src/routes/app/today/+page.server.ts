@@ -22,6 +22,9 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getActor } from '$lib/server/auth/actor';
+import { getAssessment } from '$lib/server/auth/assessment';
+import { getPlacement2HubStateOrNull } from '$lib/server/placement2';
+import { getPlacementSpeakingHubState } from '$lib/server/placement-speaking';
 import { auditDenial } from '$lib/server/auth/guards';
 import { AuthorizationError, type Actor, type DenialDecision } from '$lib/server/auth/identity';
 import {
@@ -87,11 +90,33 @@ export const load: PageServerLoad = async (event) => {
 	} catch {
 		// La tarjeta es aditiva: si Writing falla, Today sigue disponible.
 	}
-	// H-204: `session`/`blocksPending` vienen de planning (getTodayView) y se
-	// exponen explícitamente; el resto de campos de H-108 queda intacto.
+	// H-320: los bloques pendientes se derivan del mismo avance que `/app`
+	// (placement + hub de bloque 2 + speaking). Antes se devolvía siempre
+	// ['block2','block3'] y `/app/today` podía decir "Blocks 2 and 3 are still
+	// to come" cuando `/app` ya mostraba el 2 hecho. Así ambas pantallas dicen
+	// lo mismo sobre lo que falta.
+	const placement = await getAssessment().getPlacementState(actor.userId);
+	const hub =
+		placement.completedBlocks >= 1 ? await getPlacement2HubStateOrNull(actor.userId) : null;
+	const speakingHub =
+		placement.completedBlocks >= 1
+			? await getPlacementSpeakingHubState(actor.userId).catch(() => null)
+			: null;
+	const completedBlocks = speakingHub?.completed
+		? 3
+		: hub
+			? hub.completedBlocks
+			: placement.completedBlocks;
+	const block2Done = hub?.state === 'review' || completedBlocks >= 2;
+	const block3Done = completedBlocks >= 3;
+	const blocksPending: Array<'block2' | 'block3'> = [];
+	if (!block2Done) blocksPending.push('block2');
+	if (!block3Done) blocksPending.push('block3');
+	// H-204: `session` viene de planning (getTodayView) y se expone
+	// explícitamente; el resto de campos de H-108 queda intacto.
 	return {
 		...view,
-		blocksPending: view.blocksPending,
+		blocksPending,
 		session: view.session,
 		reminderNotice,
 		writing,

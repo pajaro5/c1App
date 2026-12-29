@@ -408,3 +408,16 @@ samp {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   H-320 · Botón bloqueado tras el clic (doble clic y envío de datos).
+   El atributo lo pone `click-lock.ts`; el botón conserva el foco y el estado
+   se anuncia con aria-disabled. No se usa `disabled` nativo para no pisar el
+   estado propio de los componentes Svelte.
+   ========================================================================== */
+
+[data-click-locked='true'] {
+  pointer-events: none;
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}

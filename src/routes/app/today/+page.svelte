@@ -28,7 +28,16 @@
   const tasks = $derived(data.tasks ?? []);
   const failedTaskId = $derived(form?.taskId ?? form?.values?.taskId ?? null);
   const dateLabel = $derived(formatLocalDate(data.localDate ?? null));
-  const blocksPending = $derived((data.blocksPending ?? []).length > 0);
+  // H-320: el aviso nombra solo los bloques que faltan según el mismo avance
+  // que /app (no siempre "Blocks 2 and 3").
+  const pendingBlocks = $derived(data.blocksPending ?? []);
+  const blocksPending = $derived(pendingBlocks.length > 0);
+  const planNoticeText = $derived.by(() => {
+    if (pendingBlocks.length >= 2) return copy.today.planNotice.text;
+    if (pendingBlocks[0] === 'block2') return copy.today.planNotice.textBlock2;
+    if (pendingBlocks[0] === 'block3') return copy.today.planNotice.textBlock3;
+    return '';
+  });
   const session = $derived(data.session ?? null);
   const sessionState = $derived(session?.state ?? 'ready');
   const sessionMeta = $derived(
@@ -180,7 +189,7 @@
     {/if}
 
     {#if blocksPending}
-      <Alert tone="info" title={copy.today.planNotice.title}>{copy.today.planNotice.text}</Alert>
+      <Alert tone="info" title={copy.today.planNotice.title}>{planNoticeText}</Alert>
     {/if}
 
     {#if session}

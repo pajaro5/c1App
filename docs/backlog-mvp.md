@@ -1326,6 +1326,8 @@ Escenario: Estado coherente
   Entonces /app y /app/today dicen lo mismo sobre qué bloques faltan
 ```
 
+- **Notas H-320 (bloque 1):** bloqueo global de clic en cualquier `<button>` (`src/lib/client/click-lock.ts`, instalado en el layout raíz): `aria-disabled` + `[data-click-locked]` (sin puntero ni activación por teclado; no se usa `disabled` nativo para no pisar el estado de los componentes Svelte) durante ≥1 s; si el clic lanza un `fetch` (formularios `use:enhance`/envío de datos, audio o glosa que cargan recurso) se mantiene hasta que la petición termina; los botones de envío esperan a su fetch (con tope de seguridad de 30 s si el envío es nativo/navega). **Bloques coherentes:** `/app/today` ya no devuelve siempre `['block2','block3']`; deriva los pendientes de placement + hub de bloque 2 + speaking igual que `/app` (bloque 2 hecho en `review` o `completedBlocks>=2`; bloque 3 con `completedBlocks>=3`), y el aviso nombra solo los que faltan (`planNotice.text`/`textBlock2`/`textBlock3`). La instancia concreta de `blocksPending` en `getTodayView` de planning sigue siendo la estática de H-204 para otros consumidores; Today la sustituye. Sin migración.
+
 **H-321 · Listening dentro de la app en la tarea guiada** · M
 Como estudiante, quiero escuchar y responder en la app, sin buscar un audio fuera.
 - Pantalla: tarea guiada de Listening; reutiliza el reproductor de `PlacementListening` · Dependencias: H-313 · **Bloqueada por contenido:** Claude entrega guiones, preguntas y audio; no usar el banco de la evaluación
