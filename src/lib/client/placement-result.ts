@@ -25,6 +25,8 @@ export type InitialSkillStatus =
   | 'self_assessment_only';
 
 export interface InitialSkillEstimate {
+  /** Media (solo presentación; prioridades H-404). Opcional por compatibilidad de fixtures. */
+  mean?: number | null;
   lo: number;
   hi: number;
   provisional: boolean;
@@ -145,6 +147,7 @@ function normalizeSkill(raw: unknown): InitialSkill | null {
     const hi = num(estimateRaw.hi ?? estimateRaw.high);
     if (lo !== null && hi !== null) {
       estimate = {
+        mean: num(estimateRaw.mean),
         lo,
         hi,
         provisional: bool(estimateRaw.provisional) ?? true,

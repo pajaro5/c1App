@@ -30,8 +30,8 @@ import { STAGE1_PLANS, answerStage1 } from './helpers/stage1';
  *    Profile/Account; Today con
  *    `#today-rail` 320 (main col 640; sticky ≥1280; a 1024 debajo; enlaces
  *    “View your repertoire”/“View your starting point” en el rail, no en la
- *    columna main), Progress (5 `li.skill-card[data-skill]` readonly en fila +
- *    `#knowledge-map[data-state=insufficient]`/`#map-empty` + Repertoire) y
+ *    columna main), Progress (5 `li.skill-row[data-skill]` readonly, una fila por destreza +
+ *    `#knowledge-map[data-state=insufficient]`/`#map-no-evidence` + Repertoire) y
  *    Result (`ul.skills > li.skill` 5, plan 640 + tiles 320 + actions) con
  *    sidebar; Account con sidebar (main 1024, contenido ≤960; topbar oculta
  *    ≥64, marca en móvil); Profile (main 896, Back H-108); móvil 320/390 sin
@@ -260,6 +260,7 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     await expect(page).toHaveURL(/\/app\/today$/);
     await ready(page);
     await expect(page.locator('#sidebar-today')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#sidebar-progress')).not.toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#sidebar-read')).not.toHaveAttribute('aria-current', 'page');
 
     // --- Today: rail 320 sticky, main col 640, enlaces en el rail (no en main) ---
@@ -334,7 +335,7 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     await maybeShot(page, 'h233-today-1920');
     await setViewport(page, 1280);
 
-    // --- Progress: sidebar + 5 tarjetas en fila + mapa/repertorio en 2 columnas ---
+    // --- Progress: sidebar + 5 filas (una por destreza) + mapa/repertorio en 2 columnas ---
     await page.locator('#sidebar-progress').click();
     await expect(page).toHaveURL(/\/app\/progress$/);
     await ready(page);
@@ -342,21 +343,26 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     await expect(page.locator('#sidebar-today')).not.toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#learner-sidebar')).toBeVisible();
     await expectWidth(page, 'main#main-content', 1056, 'Progress main');
-    const cards = page.locator('#progress-estimates li.skill-card');
+    const cards = page.locator('#progress-estimates li.skill-row');
     await expect(cards).toHaveCount(5);
     const cardBoxes = [
-      await boxOf(page.locator('#progress-estimates li.skill-card[data-skill="reading"]'), 'card reading'),
-      await boxOf(page.locator('#progress-estimates li.skill-card[data-skill="use_of_english"]'), 'card uoe'),
-      await boxOf(page.locator('#progress-estimates li.skill-card[data-skill="writing"]'), 'card writing'),
-      await boxOf(page.locator('#progress-estimates li.skill-card[data-skill="listening"]'), 'card listening'),
-      await boxOf(page.locator('#progress-estimates li.skill-card[data-skill="speaking"]'), 'card speaking'),
+      await boxOf(page.locator('#progress-estimates li.skill-row[data-skill="reading"]'), 'row reading'),
+      await boxOf(page.locator('#progress-estimates li.skill-row[data-skill="use_of_english"]'), 'row uoe'),
+      await boxOf(page.locator('#progress-estimates li.skill-row[data-skill="writing"]'), 'row writing'),
+      await boxOf(page.locator('#progress-estimates li.skill-row[data-skill="listening"]'), 'row listening'),
+      await boxOf(page.locator('#progress-estimates li.skill-row[data-skill="speaking"]'), 'row speaking'),
     ];
+    // Tanda 3 · una fila por destreza, apiladas (no 5 tarjetas en fila).
     for (let index = 1; index < cardBoxes.length; index += 1) {
-      expectSideBySide(cardBoxes[index - 1]!, cardBoxes[index]!, `Progress tarjetas ${index - 1}→${index}`, {
-        rowTolerance: 8,
-        minGap: 8,
-      });
+      expect(
+        cardBoxes[index]!.y,
+        `Progress filas ${index - 1}→${index} apiladas`,
+      ).toBeGreaterThan(cardBoxes[index - 1]!.y + cardBoxes[index - 1]!.height - 2);
+      expect(Math.abs(cardBoxes[index]!.x - cardBoxes[0]!.x), 'filas alineadas').toBeLessThanOrEqual(2);
     }
+    await expect(page.locator('#progress-grade')).toBeVisible();
+    await expect(page.locator('#progress-not-official')).toHaveCount(1);
+    await expect(page.locator('#progress-skills-title')).toHaveText('Your five skills');
     const mapBox = await boxOf(page.locator('#knowledge-map'), 'Progress Knowledge map');
     const repertoireBox = await boxOf(page.locator('.progress__repertoire'), 'Progress Repertoire');
     expectSideBySide(mapBox, repertoireBox, 'Progress mapa + repertorio @1280', {
@@ -365,7 +371,9 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     });
     await expect(page.locator('#progress-estimates')).toHaveAttribute('data-readonly', 'true');
     await expect(page.locator('#knowledge-map')).toHaveAttribute('data-state', 'insufficient');
-    await expect(page.locator('#map-empty')).toHaveText('Not enough evidence yet');
+    await expect(page.locator('#map-no-evidence')).toHaveText(
+      'No evidence yet. Your map will fill in as you practise.',
+    );
     await maybeShot(page, 'h233-progress-1280');
     await expectNoAxeViolations(page, 'Progress @1280');
     for (const width of [320, 390, 768, 1024, 1280, 1920]) {
@@ -377,12 +385,13 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     await expectNoAxeViolations(page, 'Progress @390');
     await setViewport(page, 1280);
 
-    // --- Result: sidebar + Today activo (placement*) + skills + plan/tiles/actions ---
+    // --- Result H-108: sidebar + Progress activo (Result cuelga de Progress) + skills + plan/tiles/actions ---
     await page.goto('/app/placement/result');
     await ready(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Your starting point', exact: true })).toBeVisible();
     await expect(page.locator('#learner-sidebar')).toBeVisible();
-    await expect(page.locator('#sidebar-today')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#sidebar-progress')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#sidebar-today')).not.toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#sidebar-read')).not.toHaveAttribute('aria-current', 'page');
     await expectWidth(page, 'main#main-content', 1056, 'Result main');
     await expect(page.locator('ul.skills > li.skill')).toHaveCount(5);
@@ -654,14 +663,15 @@ test.describe('#233 · color y escritorio (sidebar, rail, panel y anchos)', () =
     await expectNoAxeViolations(page, 'Stage 1 @390');
     await setViewport(page, 1280);
 
-    // --- Resultado H-108 (/app/placement/result): sidebar + Today activo,
+    // --- Resultado H-108 (/app/placement/result): sidebar + Progress activo,
     // skills, plan 640 + tiles 320 + actions, Back H-108; luego a Today ---
     await answerStage1(page, STAGE1_PLANS.hard);
     await expect(page).toHaveURL(/\/app\/placement\/result$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Your starting point', exact: true })).toBeVisible();
     await ready(page);
     await expect(page.locator('#learner-sidebar')).toBeVisible();
-    await expect(page.locator('#sidebar-today')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#sidebar-progress')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#sidebar-today')).not.toHaveAttribute('aria-current', 'page');
     await expect(page.locator('ul.skills > li.skill')).toHaveCount(5);
     await expect(page.locator('header.shell__topbar a[href="/app"]')).toContainText('Back');
     main = await mainBox(page, 1280, 'Result H-108');

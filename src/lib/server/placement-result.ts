@@ -24,6 +24,8 @@ export interface InitialSkillView {
 	label: string;
 	status: SkillStatus;
 	estimate: {
+		/** Media de la estimación (solo presentación: prioridades del resumen H-404). */
+		mean: number;
 		lo: number;
 		hi: number;
 		provisional: true;
@@ -64,6 +66,7 @@ export interface InitialPlacementResultView {
 
 interface EstimateRow {
 	skill: string;
+	mean: string;
 	lo: string;
 	hi: string;
 	sd: string;
@@ -81,7 +84,7 @@ interface EvaluationLite {
 
 async function latestEstimates(learnerId: string): Promise<Map<string, EstimateRow>> {
 	const rows = await pool.query<EstimateRow>(
-		`select distinct on (skill) skill, lo::text lo, hi::text hi, sd::text sd, source, provisional, computed_at
+		`select distinct on (skill) skill, mean::text mean, lo::text lo, hi::text hi, sd::text sd, source, provisional, computed_at
 		   from assessment.estimates where learner_id=$1
 		  order by skill, computed_at desc, id desc`,
 		[learnerId]
@@ -416,6 +419,7 @@ export async function getInitialPlacementResult(actor: Actor): Promise<InitialPl
 		const row = priorEstimate(skill);
 		if (!row) return null;
 		return {
+			mean: Number(row.mean),
 			lo: Number(row.lo),
 			hi: Number(row.hi),
 			provisional: true,
@@ -427,6 +431,7 @@ export async function getInitialPlacementResult(actor: Actor): Promise<InitialPl
 		const row = estimates.get(skill);
 		if (!row || !hasObs) return priorView(skill);
 		return {
+			mean: Number(row.mean),
 			lo: Number(row.lo),
 			hi: Number(row.hi),
 			provisional: true,
@@ -450,6 +455,7 @@ export async function getInitialPlacementResult(actor: Actor): Promise<InitialPl
 				status: row ? ('ready' as const) : ('pending' as const),
 				estimate: row
 					? {
+							mean: Number(row.mean),
 							lo: Number(row.lo),
 							hi: Number(row.hi),
 							provisional: true as const,
