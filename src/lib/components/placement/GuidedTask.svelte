@@ -1,9 +1,11 @@
 <script lang="ts">
+  import type { ResolvedPathname } from '$app/types';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick } from 'svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import ExamTag from '$lib/components/ui/ExamTag.svelte';
+  import LinkButton from '$lib/components/ui/LinkButton.svelte';
   import TextField from '$lib/components/ui/TextField.svelte';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage, todayErrorText } from '$lib/i18n';
@@ -16,9 +18,11 @@
     errorCode?: string | null;
     /** Valores devueltos por el servidor en `fail` para no perder la reflexión. */
     formValues?: { reflection?: string | null } | null;
+    /** H-321: si hay práctica de Listening en la app, abre `/app/listening/[taskId]`. */
+    listeningHref?: ResolvedPathname | null;
   }
 
-  let { task, errorCode = null, formValues = null }: Props = $props();
+  let { task, errorCode = null, formValues = null, listeningHref = null }: Props = $props();
 
   const MAX_LENGTH = 280;
 
@@ -109,6 +113,19 @@
     </header>
     <h2 class="guided-task__title" id={titleId}>{task.title}</h2>
     <p class="guided-task__instructions">{task.instructions}</p>
+    {#if listeningHref}
+      <div class="guided-task__practice">
+        <p class="guided-task__practice-note">{copy.today.listeningPractice.note}</p>
+        <LinkButton
+          id={`listening-practice-${safeId}`}
+          href={listeningHref}
+          variant="secondary"
+          fullWidth
+        >
+          {copy.today.listeningPractice.openAgain}
+        </LinkButton>
+      </div>
+    {/if}
     {#if task.reflection}
       <div class="guided-task__saved">
         <p class="guided-task__saved-label">{copy.today.reflectionLabel}</p>
@@ -133,6 +150,20 @@
     </header>
     <h2 class="guided-task__title" id={titleId}>{task.title}</h2>
     <p class="guided-task__instructions">{task.instructions}</p>
+
+    {#if listeningHref}
+      <div class="guided-task__practice">
+        <p class="guided-task__practice-note">{copy.today.listeningPractice.note}</p>
+        <LinkButton
+          id={`listening-practice-${safeId}`}
+          href={listeningHref}
+          variant="secondary"
+          fullWidth
+        >
+          {copy.today.listeningPractice.open}
+        </LinkButton>
+      </div>
+    {/if}
 
     <form
       class="guided-task__form"
@@ -211,6 +242,25 @@
     color: var(--color-text-muted);
     font-size: var(--text-xs);
     line-height: var(--leading-snug);
+  }
+
+  .guided-task__practice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+  }
+
+  .guided-task__practice-note {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
   }
 
   .guided-task__done {

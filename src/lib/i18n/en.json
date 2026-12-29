@@ -615,6 +615,59 @@
       "contentLemmaDiversity": "Content word variety"
     }
   },
+  "listeningPractice": {
+    "pageTitle": "Guided Listening task · C1 Advanced",
+    "back": "Back to Today",
+    "eyebrow": "Guided Listening task",
+    "examLabel": "Listening · Part {part}",
+    "contextLabel": "Context",
+    "listenTitle": "Listen to the extract",
+    "listenHint": "Play and pause as often as you need. The questions appear when the audio ends.",
+    "questionsPending": "Listen to the audio first. The two questions will appear when it ends.",
+    "questionsTitle": "Questions",
+    "questionLabel": "Question {n} of {total}",
+    "answerLabel": "Choose A, B, C or D",
+    "check": "Check answer",
+    "checking": "Checking…",
+    "correct": "Correct.",
+    "incorrect": "Not quite.",
+    "correctAnswer": "The correct answer is {letter}: {text}",
+    "explanation": "Why?",
+    "allAnswered": "You answered both questions. The transcript is below.",
+    "transcriptTitle": "Transcript",
+    "transcriptPending": "The transcript will appear here when you finish both questions.",
+    "reflectionTitle": "Finish this guided task",
+    "reflectionLead": "Write one line about what you noticed, then mark the guided task done.",
+    "reflectionPromptLabel": "Reflection question",
+    "reflectionLabel": "Your reflection",
+    "reflectionHint": "One line is enough.",
+    "done": "Mark task done",
+    "doneAgain": "Update reflection",
+    "saved": "Task marked done. Your reflection is saved.",
+    "doneBadge": "Guided task done",
+    "tryAgain": "Try again",
+    "errors": {
+      "choose": "Choose an answer before you check.",
+      "check": "We couldn't check that answer. Try again.",
+      "finish": "We couldn't finish the practice. Try again.",
+      "reflectionRequired": "Write one line for your reflection before you mark it done.",
+      "reflectionTooLong": "Keep your reflection to one line (280 characters or fewer).",
+      "invalidTask": "This task is no longer available. Go back to Today.",
+      "generic": "We couldn't save your reflection. Please try again.",
+      "audio": "The audio couldn't play. Try again."
+    },
+    "player": {
+      "play": "Play",
+      "pause": "Pause",
+      "startAgain": "Start again",
+      "playbackSpeed": "Playback speed",
+      "speed075": "0.75×",
+      "speed1": "1×",
+      "speed125": "1.25×",
+      "seekThrough": "Position in",
+      "reviewPlayer": "Listening player"
+    }
+  },
   "placement": {
     "start": {
       "welcome": "Welcome",
@@ -1082,6 +1135,11 @@
   },
   "today": {
     "title": "Today",
+    "listeningPractice": {
+      "note": "Listen to the extract in the app, answer two questions, and see the transcript at the end.",
+      "open": "Open listening practice",
+      "openAgain": "Practise again"
+    },
     "accountLink": "Account",
     "progressLink": "View your repertoire",
     "startingPointLink": "View your starting point",

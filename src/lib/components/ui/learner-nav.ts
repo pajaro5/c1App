@@ -24,7 +24,12 @@ export const learnerNavItems: LearnerNavItem[] = [
     key: 'today',
     label: copy.nav.today,
     href: resolve('/app/today'),
-    match: (path: string) => path === '/app/today' || path.startsWith('/app/placement')
+    match: (path: string) =>
+      path === '/app/today' ||
+      path.startsWith('/app/today/') ||
+      path.startsWith('/app/placement') ||
+      // H-321: práctica de Listening de una tarea guiada de Today.
+      path.startsWith('/app/listening')
   },
   {
     key: 'read',

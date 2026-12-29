@@ -66,6 +66,8 @@
   const writing = $derived(data.writing ?? null);
   const writingStepLabel = $derived(writing ? copy.today.writing.steps[writing.step] : '');
   const writingCta = $derived(writing ? copy.today.writing.cta[writing.step] : '');
+  // H-321: tareas guiadas de Listening con práctica dentro de la app.
+  const listeningPracticeTaskIds = $derived(new Set(data.listeningPracticeTaskIds ?? []));
   const writingStatusLabel = $derived.by(() => {
     if (!writing || writing.step !== 'feedback') return '';
     if (writing.slow) return copy.today.writing.takingLong;
@@ -335,6 +337,11 @@
             task={task}
             errorCode={failedTaskId === task.id ? (form?.error ?? null) : null}
             formValues={failedTaskId === task.id ? (form?.values ?? null) : null}
+            listeningHref={task.skill === 'listening' &&
+            task.guidedTaskId &&
+            listeningPracticeTaskIds.has(task.guidedTaskId)
+              ? resolve('/app/listening/[taskId]', { taskId: task.guidedTaskId })
+              : null}
           />
         {/each}
       </div>

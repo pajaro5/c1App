@@ -86,6 +86,7 @@ import { validateWritingPlanContent } from './writing-plan-content';
 import { validateCreativeContent } from './creative-content';
 import { validateChallengeContent } from './challenge-content';
 import { validateComprehensionContent } from './comprehension-content';
+import { validateListeningPracticeContent } from './listening-practice-content';
 import { validateSentenceFeedbackContent } from './sentence-feedback-content';
 import { validateUpgradeContent } from './upgrade-content';
 export interface ContentValidationError {
@@ -3399,6 +3400,14 @@ export function validateContentDir(
 	});
 	filesChecked.push(...comprehension.filesChecked);
 	errors.push(...comprehension.errors);
+	// H-321 · práctica de Listening de las tareas guiadas (C-10; grupo opcional
+	// en fixtures parciales): YAML nuevo + sus audios locales.
+	const listeningPractice = validateListeningPracticeContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...listeningPractice.filesChecked);
+	errors.push(...listeningPractice.errors);
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);
 		if (!file) continue;
