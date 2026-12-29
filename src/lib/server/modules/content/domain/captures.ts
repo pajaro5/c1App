@@ -32,6 +32,8 @@ export const CAPTURE_LIMITS = {
 	sentenceMaxWords: 40,
 	sentenceMaxChars: 500,
 	glossMaxWords: 15,
+	/** H-614/encargo: tope de la glosa elegida que viaja en `capture.created` (presentación). */
+	glossMaxChars: 500,
 	proposedChunkMaxChars: 200,
 	proposedChunkMaxWords: 8
 } as const;
@@ -52,11 +54,22 @@ export function isCaptureOrigin(value: unknown): value is CaptureOrigin {
 
 export type GlossSource = 'wordnet' | 'phave' | 'none';
 
+export interface GlossMeaning {
+	/** Definición candidata (PHaVE o WordNet; deduplicada). */
+	gloss: string;
+	source: Exclude<GlossSource, 'none'>;
+	/** H-614: acepción PHaVE de la que sale la definición (solo PHaVE). */
+	senseId?: string;
+}
+
 export interface GlossResult {
 	lemma: string | null;
 	zipf: number | null;
+	/** Primera acepción (PHaVE primero si la expresión está en la lista; si no, primera de WordNet). */
 	gloss: string | null;
 	source: GlossSource;
+	/** H-614: 2–3 significados candidatos (o 1/0 si no hay más); la UI hace elegir si hay varios. */
+	meanings: GlossMeaning[];
 }
 
 export interface ReferenceGlossEntry {
@@ -75,6 +88,8 @@ export interface PhaveGlossEntry {
 	/** Forma PHaVE (lema del verbo, p. ej. `go on`). */
 	verb: string;
 	definition: string;
+	/** H-614: `content.lexical_senses.id` de esa acepción PHaVE (no se pierde). */
+	senseId?: string;
 }
 
 export interface ReferenceFrameDetector {
@@ -114,6 +129,10 @@ export interface CaptureCreateValues {
 	selection: string;
 	sentence: string | null;
 	channel: CaptureChannel;
+	/** Encargo tanda 2 · glosa/significado elegido por el estudiante (null = sin elección). */
+	gloss: string | null;
+	/** Acepción PHaVE elegida (solo si el significado es PHaVE); null si no. */
+	senseId: string | null;
 }
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; error: 'invalid_payload' };
@@ -166,6 +185,8 @@ export function validateCaptureCreate(input: {
 	selection?: unknown;
 	sentence?: unknown;
 	channel?: unknown;
+	gloss?: unknown;
+	senseId?: unknown;
 }): ValidationResult<CaptureCreateValues> {
 	if (!isUuid(input.captureId) || !isUuid(input.chapterId)) {
 		return { ok: false, error: 'invalid_payload' };
@@ -175,6 +196,18 @@ export function validateCaptureCreate(input: {
 	if (!selection.ok) return { ok: false, error: 'invalid_payload' };
 	const sentence = normalizeSentence(input.sentence);
 	if (!sentence.ok) return { ok: false, error: 'invalid_payload' };
+	let gloss: string | null = null;
+	if (input.gloss !== undefined && input.gloss !== null) {
+		if (typeof input.gloss !== 'string') return { ok: false, error: 'invalid_payload' };
+		const trimmed = input.gloss.trim();
+		if (trimmed.length > CAPTURE_LIMITS.glossMaxChars) return { ok: false, error: 'invalid_payload' };
+		gloss = trimmed.length > 0 ? trimmed : null;
+	}
+	let senseId: string | null = null;
+	if (input.senseId !== undefined && input.senseId !== null) {
+		if (!isUuid(input.senseId)) return { ok: false, error: 'invalid_payload' };
+		senseId = input.senseId;
+	}
 	return {
 		ok: true,
 		value: {
@@ -182,7 +215,9 @@ export function validateCaptureCreate(input: {
 			chapterId: input.chapterId,
 			selection: selection.value,
 			sentence: sentence.value,
-			channel: input.channel
+			channel: input.channel,
+			gloss,
+			senseId
 		}
 	};
 }
@@ -606,12 +641,11 @@ function trimGloss(text: string): string {
 	return words.slice(0, CAPTURE_LIMITS.glossMaxWords).join(' ');
 }
 
-function pickCategory(
-	entry: ReferenceGlossEntry,
+function orderedCategories(
 	selectionLemma: string,
 	multiword: boolean,
 	phaveVerbs: Set<string>
-): string | null {
+): Array<keyof ReferenceGlossEntry> {
 	// Categorías preferidas según la forma (sin POS tagger; heurística estable).
 	let order: Array<keyof ReferenceGlossEntry> = ['n', 'v', 'a', 'r'];
 	if (multiword || phaveVerbs.has(selectionLemma)) {
@@ -621,19 +655,20 @@ function pickCategory(
 	} else if (/(?:ed|ing)$/.test(selectionLemma) && selectionLemma.length > 4) {
 		order = ['v', 'n', 'a', 'r'];
 	}
-	for (const category of order) {
-		const value = entry[category];
-		if (typeof value === 'string' && value.trim()) return value.trim();
-	}
-	return null;
+	return order;
 }
 
 /**
- * Glosa C-11 de una selección. `phave` (opcional) aporta las formas PHaVE y su
- * definición para el fallback cuando WordNet no tiene glosa; `zipf` se busca
- * **solo en el lema** (salvo fallback a la superficie cuando el lema no tiene
- * ningún dato y la superficie sí es una clave de C-11; p. ej. pluralia tantum
- * no listadas o extranjerismos que ya son lema).
+ * Glosa C-11 de una selección. Devuelve hasta 3 significados:
+ * 1) primero las acepciones PHaVE de la expresión (si el lema resuelto está en
+ *    la lista; p. ej. "going over" → "go over"), conservando su `senseId`;
+ * 2) después acepciones WordNet por POS (n→v→a→r; v primero en multiword/PHaVE;
+ *    -ly y -ed/-ing ajustan), sin duplicar definiciones.
+ * `gloss`/`source` son el primer candidato (compatibles con consumidores
+ * existentes); `meanings` es la lista para que el estudiante elija. El pasaje
+ * no se toca y no se inventan definiciones: si no hay datos, `meanings: []`.
+ * `zipf` se busca solo en el lema (salvo fallback a la superficie cuando el
+ * lema no tiene ningún dato y la superficie sí es clave de C-11).
  */
 export function computeGloss(
 	selection: string,
@@ -642,12 +677,17 @@ export function computeGloss(
 ): GlossResult {
 	const normalized = selection.replace(/\s+/g, ' ').trim();
 	const lower = normalized.toLowerCase();
-	const phaveByVerb = new Map<string, string>();
+	const phaveByVerb = new Map<string, Array<{ definition: string; senseId?: string }>>();
 	for (const entry of phave) {
 		const verb = entry.verb.toLowerCase().trim();
-		if (verb && entry.definition.trim() && !phaveByVerb.has(verb)) {
-			phaveByVerb.set(verb, entry.definition.trim());
+		const definition = entry.definition.trim();
+		if (!verb || !definition) continue;
+		const list = phaveByVerb.get(verb) ?? [];
+		const senseId = typeof entry.senseId === 'string' && entry.senseId.trim() ? entry.senseId.trim() : undefined;
+		if (!list.some((candidate) => candidate.definition === definition && candidate.senseId === senseId)) {
+			list.push({ definition, ...(senseId ? { senseId } : {}) });
 		}
+		phaveByVerb.set(verb, list);
 	}
 	const phaveVerbs = new Set(phaveByVerb.keys());
 	const tokens = lower.split(' ').filter(Boolean);
@@ -693,25 +733,54 @@ export function computeGloss(
 		}
 	}
 
-	// 1) WordNet (primera acepción por categoría, ≤15 palabras).
+	// 1) PHaVE primero: todas las acepciones del verbo PHaVE resuelto (hasta 3).
+	const phaveMeanings: GlossMeaning[] = [];
+	const phaveCandidates = [...new Set([lemma, lower, ...candidates])];
+	for (const candidate of phaveCandidates) {
+		const list = phaveByVerb.get(candidate);
+		if (!list) continue;
+		for (const entry of list) {
+			if (phaveMeanings.length >= 3) break;
+			if (phaveMeanings.some((meaning) => meaning.gloss === entry.definition)) continue;
+			phaveMeanings.push({
+				gloss: entry.definition,
+				source: 'phave',
+				...(entry.senseId ? { senseId: entry.senseId } : {})
+			});
+		}
+		break;
+	}
+
+	// 2) WordNet por POS (hasta 3); se completa con ellas si PHaVE no llega a 3.
+	const wordnetMeanings: GlossMeaning[] = [];
 	const glossHit = firstHit(reference.glosses);
 	if (glossHit !== null) {
 		const entry = reference.glosses[glossHit];
-		const picked = pickCategory(entry, lemma, multiword, phaveVerbs);
-		if (picked) {
-			return { lemma, zipf, gloss: trimGloss(picked), source: 'wordnet' };
+		const order = orderedCategories(lemma, multiword, phaveVerbs);
+		for (const category of order) {
+			if (wordnetMeanings.length >= 3) break;
+			const value = entry[category];
+			if (typeof value !== 'string' || !value.trim()) continue;
+			const trimmed = trimGloss(value);
+			if (!trimmed || wordnetMeanings.some((meaning) => meaning.gloss === trimmed)) continue;
+			wordnetMeanings.push({ gloss: trimmed, source: 'wordnet' });
 		}
 	}
 
-	// 2) Fallback PHaVE si la expresión es un verbo PHaVE (definición ya ≤15 palabras).
-	const phaveCandidates = [lemma, lower, ...candidates];
-	for (const candidate of phaveCandidates) {
-		const definition = phaveByVerb.get(candidate);
-		if (definition) {
-			return { lemma, zipf, gloss: trimGloss(definition), source: 'phave' };
-		}
+	const meanings: GlossMeaning[] = [];
+	for (const meaning of [...phaveMeanings, ...wordnetMeanings]) {
+		if (meanings.length >= 3) break;
+		if (meanings.some((candidate) => candidate.gloss === meaning.gloss)) continue;
+		meanings.push(meaning);
 	}
-	return { lemma, zipf, gloss: null, source: 'none' };
+	const first = meanings[0];
+	return {
+		lemma,
+		zipf,
+		gloss: first?.gloss ?? null,
+		source: first?.source ?? 'none',
+		meanings
+	};
 }
 
 // ---------------------------------------------------------------------------

@@ -29,7 +29,13 @@
   import { copy, formatMessage } from '$lib/i18n';
   import ReaderCaptureTriage from './ReaderCaptureTriage.svelte';
   import ReaderSpotIt from './ReaderSpotIt.svelte';
-  import type { ReaderChapterView, ReaderChunkView, ReaderGlossView } from './types';
+  import { formatPhaveDefinition } from '$lib/shared/phave-definition';
+  import type {
+    ReaderChapterView,
+    ReaderChunkView,
+    ReaderGlossMeaning,
+    ReaderGlossView
+  } from './types';
 
   // H-302 · Reader: pasaje privado del capítulo, chunks PHaVE/C-07 resaltados
   // (server-side, sin LLM) con toggle, tocar palabra/chunk → glosa C-11 y
@@ -81,6 +87,8 @@
   let gloss = $state<ReaderGlossView | null>(null);
   let glossState = $state<'idle' | 'loading' | 'ready' | 'offline' | 'error'>('idle');
   let glossSeq = 0;
+  // Encargo tanda 2 · significado elegido en la glosa; null = aún no elegido.
+  let chosenMeaning = $state<number | null>(null);
   let lastFocusOffset: number | null = null;
 
   let saving = $state(false);
@@ -112,6 +120,27 @@
   let finishStatus = $state(
     untrack(() => (chapterFinished ? readerCopy.finish.finishedStatus : ''))
   );
+
+  function meaningsFor(view: ReaderGlossView | null): ReaderGlossMeaning[] {
+    if (!view) return [];
+    const list = Array.isArray(view.meanings)
+      ? view.meanings
+          .filter((meaning) => meaning && typeof meaning.gloss === 'string' && meaning.gloss.trim().length > 0)
+          .map((meaning) => ({
+            gloss: meaning.gloss,
+            source: meaning.source ?? null,
+            senseId: meaning.senseId ?? null
+          }))
+      : [];
+    if (list.length === 0 && typeof view.gloss === 'string' && view.gloss.trim().length > 0) {
+      return [{ gloss: view.gloss, source: view.source ?? null, senseId: null }];
+    }
+    return list;
+  }
+
+  const glossMeanings = $derived(meaningsFor(gloss));
+  // Con varios significados el estudiante debe elegir antes de guardar.
+  const needsMeaningChoice = $derived(glossMeanings.length > 1 && chosenMeaning === null);
 
   const captureCountLabel = $derived(
     captures.length === 1
@@ -291,6 +320,7 @@
       const data = (await response.json()) as ReaderGlossView;
       if (seq !== glossSeq) return;
       gloss = data;
+      chosenMeaning = meaningsFor(data).length === 1 ? 0 : null;
       glossState = 'ready';
     } catch {
       if (seq === glossSeq) glossState = 'offline';
@@ -309,6 +339,7 @@
     selected = { text, kind, start, end };
     selectedSentence = sentenceForSelection(passage, start, end);
     gloss = null;
+    chosenMeaning = null;
     glossState = 'loading';
     saving = false;
     captureError = null;
@@ -322,6 +353,7 @@
     selected = null;
     selectedSentence = null;
     gloss = null;
+    chosenMeaning = null;
     glossState = 'idle';
     saving = false;
     captureError = null;
@@ -335,6 +367,13 @@
 
   async function saveSelection(): Promise<void> {
     if (!selected || saving) return;
+    if (needsMeaningChoice) return;
+    const chosen =
+      chosenMeaning !== null
+        ? glossMeanings[chosenMeaning]
+        : glossMeanings.length === 1
+          ? glossMeanings[0]
+          : null;
     const wasOnline = online && (typeof navigator === 'undefined' || navigator.onLine !== false);
     saving = true;
     captureError = null;
@@ -343,7 +382,9 @@
         chapterId: chapter.id,
         selection: selected.text,
         sentence: selectedSentence,
-        channel: 'manual'
+        channel: 'manual',
+        gloss: chosen?.gloss ?? null,
+        senseId: chosen?.senseId ?? null
       });
       if (wasOnline) void requestSync();
       await loadCaptures();
@@ -352,6 +393,7 @@
       selected = null;
       selectedSentence = null;
       gloss = null;
+      chosenMeaning = null;
       glossState = 'idle';
       await focusId('reader-capture-status');
     } catch {
@@ -487,7 +529,7 @@
                   </span>
                 </div>
                 {#if capture.gloss}
-                  <p class="reader-capture__gloss">{capture.gloss}</p>
+                  <p class="reader-capture__gloss">{formatPhaveDefinition(capture.gloss)}</p>
                 {:else}
                   <p class="reader-capture__pending">{readerCopy.pendingGloss}</p>
                 {/if}
@@ -606,8 +648,33 @@
                 {formatMessage(readerCopy.lemmaLabel, { lemma: gloss.lemma })}
               </p>
             {/if}
+            {#if glossMeanings.length > 1}
+              <fieldset class="reader__meanings" id="reader-gloss-meanings">
+                <legend class="reader__meanings-legend" id="reader-gloss-choose">
+                  {readerCopy.glossChoose}
+                </legend>
+                {#each glossMeanings as meaning, index (index)}
+                  <label class="reader__meaning" for={`reader-gloss-meaning-${index}`}>
+                    <input
+                      type="radio"
+                      id={`reader-gloss-meaning-${index}`}
+                      name="reader-gloss-meaning"
+                      value={index}
+                      bind:group={chosenMeaning}
+                      data-gloss-source={meaning.source ?? ''}
+                      data-sense-id={meaning.senseId ?? ''}
+                    />
+                    <span class="reader__meaning-text">{meaning.gloss}</span>
+                  </label>
+                {/each}
+              </fieldset>
+            {/if}
             <p class="reader__gloss-text" id="reader-gloss">
-              {gloss?.gloss ?? readerCopy.noGloss}
+              {#if glossMeanings.length > 1}
+                {chosenMeaning !== null ? (glossMeanings[chosenMeaning]?.gloss ?? '') : readerCopy.glossChoose}
+              {:else}
+                {glossMeanings[0]?.gloss ?? gloss?.gloss ?? readerCopy.noGloss}
+              {/if}
             </p>
             {#if typeof gloss?.zipf === 'number'}
               <p class="reader__zipf" id="reader-zipf">
@@ -630,7 +697,8 @@
             id="reader-save"
             type="button"
             loading={saving}
-            disabled={saving}
+            disabled={saving || needsMeaningChoice}
+            aria-describedby={needsMeaningChoice ? 'reader-gloss-choose' : undefined}
             onclick={() => void saveSelection()}
           >
             {selected.kind === 'chunk' ? readerCopy.saveChunk : readerCopy.saveWord}
@@ -1022,6 +1090,48 @@
     color: var(--color-text);
     font-size: var(--text-md);
     line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .reader__meanings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+
+  .reader__meanings-legend {
+    padding: 0;
+    margin-block-end: var(--space-1);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .reader__meaning {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-block-size: var(--target-min);
+    padding-block: var(--space-2);
+    cursor: pointer;
+  }
+
+  .reader__meaning input {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin-block-start: 0.15rem;
+    flex: 0 0 auto;
+    accent-color: var(--color-primary-strong);
+  }
+
+  .reader__meaning-text {
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
     overflow-wrap: anywhere;
   }
 

@@ -1589,6 +1589,7 @@
     "selectedChunk": "chunk",
     "glossLoading": "Looking up the gloss…",
     "glossLabel": "Gloss",
+    "glossChoose": "Choose the meaning that fits this sentence.",
     "lemmaLabel": "Lemma: {lemma}",
     "zipfLabel": "Zipf {zipf}",
     "noGloss": "No gloss available for this selection.",

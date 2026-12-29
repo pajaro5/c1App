@@ -149,7 +149,7 @@ export function createCapturesRepository(db: ContentDb): CapturesRepository {
 				triageReason: row.triageReason ?? null,
 				proposedChunk: row.proposedChunk ?? null,
 				chunkAccepted: null,
-				senseId: null,
+				senseId: row.senseId ?? null,
 				learnerItemId: null,
 				gloss: row.gloss,
 				status: row.status ?? 'new',

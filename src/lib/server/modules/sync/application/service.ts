@@ -125,6 +125,7 @@ const CAPTURE_SELECTION_MAX = 200;
 const CAPTURE_SENTENCE_MAX_CHARS = 500;
 const CAPTURE_SENTENCE_MAX_WORDS = 40;
 const CAPTURE_PROPOSED_CHUNK_MAX = 200;
+const CAPTURE_GLOSS_MAX = 500;
 const CAPTURE_TRIAGE = ['high_value', 'low_frequency', 'book_only'] as const;
 
 const captureCreatedSchema = z.object({
@@ -134,7 +135,10 @@ const captureCreatedSchema = z.object({
 			chapter_id: uuidSchema,
 			selection: z.string(),
 			sentence: z.string().nullable().optional(),
-			channel: z.enum(['manual', 'ocr', 'kindle'])
+			channel: z.enum(['manual', 'ocr', 'kindle']),
+			// Encargo tanda 2 · glosa y acepción PHaVE elegidas (opcionales; retrocompatible).
+			gloss: z.string().max(CAPTURE_GLOSS_MAX).nullable().optional(),
+			sense_id: uuidSchema.nullable().optional()
 		})
 		.strict()
 });
@@ -424,6 +428,13 @@ export function createSyncService(deps: SyncServiceDeps) {
 			if (!selection) return rejected(mutationId, 'invalid_payload');
 			const sentence = normalizeCaptureSentence(capture.sentence);
 			if (sentence === undefined) return rejected(mutationId, 'invalid_payload');
+			let gloss: string | null = null;
+			if (capture.gloss !== undefined && capture.gloss !== null) {
+				const trimmed = capture.gloss.trim();
+				if (trimmed.length > CAPTURE_GLOSS_MAX) return rejected(mutationId, 'invalid_payload');
+				gloss = trimmed.length > 0 ? trimmed : null;
+			}
+			const senseId = capture.sense_id ?? null;
 			// Clock skew Â§6: `occurred_at` > received_at + 5 min se clampÐ° a
 			// received_at; content usa `occurredAt` como `created_at`.
 			const effective = effectiveOccurredAt(outerOccurredAt, receivedAt);
@@ -433,6 +444,8 @@ export function createSyncService(deps: SyncServiceDeps) {
 				selection,
 				sentence,
 				channel: capture.channel,
+				gloss,
+				senseId,
 				occurredAt: effective.occurredAt,
 				receivedAt,
 				clockSkew: effective.clockSkew

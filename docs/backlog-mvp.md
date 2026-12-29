@@ -643,6 +643,8 @@ Escenario: Chunks resaltados en el pasaje (CU-06, v0.8.43, decisión de Pablo)
   Y puede ocultar el resaltado
 ```
 
+- **Notas H-302/H-303 (encargo tanda 2, hallazgos 29 y 36):** la glosa devuelve `meanings` (2–3; PHaVE primero con `senseId`; después WordNet por POS; dedupe); `gloss`/`source` = primer candidato. Reader muestra radios reales si hay varios, sin preselección, y bloquea guardar hasta elegir; con uno solo lo usa. La elección viaja en `capture.created` (`gloss`, `sense_id` PHaVE opcional; sync ampliado solo para eso, sin migración), se valida contra los `meanings` reales en content (fallback al primer candidato si no viene/no coincide) y `applyCaptureUpdated` no pisa la glosa elegida si la selección no cambia; si el elegido es WordNet no se atribuye `senseId` PHaVE (el triage posterior puede pedir acepción y conserva la glosa elegida: se documenta como límite). `STH`/`SB`/`STH/SB`/`SB/STH` se expanden a something/someone **solo al presentar** (helper shared `formatPhaveDefinition`; salidas PHaVE de content: glosa, FirstEncounter, práctica, candidatos de triage, placement/PHaVE (`/app/placement/vocab`), Reader/rail y triage); YAML/DB de content intactos. Sin tests aún (QA vigente); `pnpm check`.
+
 **H-303 · Triage y propuesta de chunk** · M
 Como estudiante, quiero que la app sugiera si la palabra vale la pena y me proponga el chunk completo, para no llenar el repaso de palabras que no necesito.
 - CU: CU-30, CU-30a, CU-30b · ADR-009 · Spec: `docs/specs/primer-encuentro.md` §4 (docs-v0.8.47) · Pantalla: `Reader` · `ExamTarget`: UoE 1, 4 · Dependencias: H-302, H-410 (solo la conexión, adelantada a la iteración 3), C-11
