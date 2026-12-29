@@ -33,6 +33,7 @@ import {
 	type WritingBands
 } from './modules/assessment/domain/evaluations';
 import { computePlacementEstimates } from './modules/assessment/domain/estimates';
+import type { PlacementRound } from './modules/assessment/domain/placement';
 
 export class PlacementSpeakingError extends Error {
 	readonly code: string;
@@ -53,12 +54,13 @@ interface SpeakingClip {
 	key: 'long_turn' | 'part4_1' | 'part4_2';
 	attemptId: string;
 	examPart: 'S2' | 'S4';
-	taskRef: 'PS-2' | 'PS-4';
+	taskRef: string;
 	questionIndex?: number;
 }
 
 interface BlockRow {
 	id: string;
+	round: PlacementRound;
 	status: string;
 	result: Record<string, unknown> | null;
 	content_release_id: string;
@@ -76,28 +78,38 @@ interface SpeakingResult {
 }
 
 interface SpeakingConfig {
+	longTurnId: string;
+	part4Id: string;
 	longTurn: { instructions: string; timeSeconds: number; pictures: Array<{ id: string; description: string; url: string }> };
 	part4: { questions: string[]; timeSeconds: number };
 }
 
-async function loadSpeakingContent(): Promise<SpeakingConfig> {
-	const dir = path.resolve(process.cwd(), 'content', 'placement');
+async function loadSpeakingContent(round: PlacementRound = 'initial'): Promise<SpeakingConfig> {
+	const folder = round === 'reassessment' ? 'reassessment' : 'placement';
+	const dir = path.resolve(process.cwd(), 'content', folder);
 	const raw = parseYaml(await readFile(path.join(dir, 'production-prompts.yaml'), 'utf8')) as {
 		speaking?: {
-			long_turn?: { instructions?: string; time_seconds?: number; pictures?: Array<{ id?: string; description?: string; image?: string }> };
-			discussion?: { questions?: string[]; time_seconds_per_question?: number };
+			long_turn?: {
+				id?: string;
+				instructions?: string;
+				time_seconds?: number;
+				pictures?: Array<{ id?: string; description?: string; image?: string | null }>;
+			};
+			discussion?: { id?: string; questions?: string[]; time_seconds_per_question?: number };
 		};
 	};
 	const lt = raw.speaking?.long_turn;
 	const disc = raw.speaking?.discussion;
 	return {
+		longTurnId: lt?.id ?? 'PS-2',
+		part4Id: disc?.id ?? 'PS-4',
 		longTurn: {
 			instructions: lt?.instructions ?? '',
 			timeSeconds: lt?.time_seconds ?? 60,
 			pictures: (lt?.pictures ?? []).map((picture) => ({
 				id: String(picture.id ?? ''),
 				description: picture.description ?? '',
-				url: picture.image ? `/media/placement/${picture.image}` : ''
+				url: picture.image ? `/media/${folder}/${picture.image}` : ''
 			}))
 		},
 		part4: {
@@ -107,11 +119,28 @@ async function loadSpeakingContent(): Promise<SpeakingConfig> {
 	};
 }
 
-async function block3(learnerId: string): Promise<BlockRow | null> {
+/**
+ * H-405: en la reevaluación puede haber dos filas bloque 3 (inicial y
+ * reevaluación). El worker localiza la fila por el `evaluationId` que guarda,
+ * no por "la primera"; así evalúa la ronda correcta sin una carrera entre
+ * rondas.
+ */
+async function block3ForEvaluation(learnerId: string, evaluationId: string): Promise<BlockRow | null> {
 	const rows = await pool.query<BlockRow>(
-		`select id, status, result, content_release_id from assessment.placement_sessions
-		  where learner_id=$1 and block=3 limit 1`,
-		[learnerId]
+		`select id, round, status, result, content_release_id from assessment.placement_sessions
+		  where learner_id=$1 and block=3
+		    and result->'speaking'->>'evaluationId' = $2
+		  limit 1`,
+		[learnerId, evaluationId]
+	);
+	return rows.rows[0] ?? null;
+}
+
+async function block3(learnerId: string, round: PlacementRound = 'initial'): Promise<BlockRow | null> {
+	const rows = await pool.query<BlockRow>(
+		`select id, round, status, result, content_release_id from assessment.placement_sessions
+		  where learner_id=$1 and round=$2 and block=3 limit 1`,
+		[learnerId, round]
 	);
 	return rows.rows[0] ?? null;
 }
@@ -125,8 +154,11 @@ function writingSubmitted(row: BlockRow | null): boolean {
 	return Boolean(writing?.submittedAt);
 }
 
-async function requireSession(learnerId: string): Promise<BlockRow> {
-	const row = await block3(learnerId);
+async function requireSession(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<BlockRow> {
+	const row = await block3(learnerId, round);
 	if (!row || !writingSubmitted(row)) throw new PlacementSpeakingError('session_not_ready', 409);
 	return row;
 }
@@ -160,8 +192,11 @@ export async function grantSpeakingConsent(learnerId: string): Promise<void> {
 }
 
 /** `?/skip-speaking` (5a): sin audio; prior C-01 y Speaking σ=25; cierra bloque 3. */
-export async function skipSpeaking(learnerId: string): Promise<void> {
-	const row = await requireSession(learnerId);
+export async function skipSpeaking(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<void> {
+	const row = await requireSession(learnerId, round);
 	const current = speakingOf(row);
 	if (current.noMic && row.status === 'completed') return;
 	if (current.evaluationId || current.speechAssessmentIds?.length) {
@@ -177,15 +212,19 @@ export async function skipSpeaking(learnerId: string): Promise<void> {
 	};
 	await pool.query(
 		`update assessment.placement_sessions
-		    set status='completed', completed_at=coalesce(completed_at, $3),
+		    set status='completed', completed_at=coalesce(completed_at, $4),
 		        result=$2::jsonb
-		  where learner_id=$1 and block=3`,
+		  where learner_id=$1 and round=$3 and block=3`,
 		[
 			learnerId,
 			JSON.stringify({ ...(row.result ?? {}), speaking: nextSpeaking, reviewSignal: 'speaking_self_assessment_only' }),
+			round,
 			now
 		]
 	);
+	// H-405: la reevaluación sin micrófono no fija una estimación aquí; su
+	// cierre recalcula las 5 destrezas (Speaking queda con el prior y σ=25).
+	if (round === 'reassessment') return;
 	// Speaking = solo prior C-01, σ=25, provisional; sin score_observations.
 	const { getLearner } = await import('./learner');
 	const profile = await getLearner().getProfileForLearner(learnerId);
@@ -213,9 +252,10 @@ export async function submitSpeaking(
 		audios: Array<{ key: SpeakingClip['key']; attemptId: string; bytes: Buffer; mimeType: string }>;
 		attemptIds: { longTurn: string; part4q1: string; part4q2: string };
 		durations?: Partial<Record<SpeakingClip['key'], number>>;
-	}
+	},
+	round: PlacementRound = 'initial'
 ): Promise<void> {
-	const row = await requireSession(learnerId);
+	const row = await requireSession(learnerId, round);
 	const current = speakingOf(row);
 	const sameIds =
 		current.attemptIds &&
@@ -231,10 +271,11 @@ export async function submitSpeaking(
 	}
 	if (input.audios.length !== 3) throw new PlacementSpeakingError('audio_missing', 400);
 	const byKey = new Map(input.audios.map((clip) => [clip.key, clip]));
+	const speakingContent = await loadSpeakingContent(round);
 	const clipDefs: SpeakingClip[] = [
-		{ key: 'long_turn', attemptId: input.attemptIds.longTurn, examPart: 'S2', taskRef: 'PS-2' },
-		{ key: 'part4_1', attemptId: input.attemptIds.part4q1, examPart: 'S4', taskRef: 'PS-4', questionIndex: 0 },
-		{ key: 'part4_2', attemptId: input.attemptIds.part4q2, examPart: 'S4', taskRef: 'PS-4', questionIndex: 1 }
+		{ key: 'long_turn', attemptId: input.attemptIds.longTurn, examPart: 'S2', taskRef: speakingContent.longTurnId },
+		{ key: 'part4_1', attemptId: input.attemptIds.part4q1, examPart: 'S4', taskRef: speakingContent.part4Id, questionIndex: 0 },
+		{ key: 'part4_2', attemptId: input.attemptIds.part4q2, examPart: 'S4', taskRef: speakingContent.part4Id, questionIndex: 1 }
 	];
 	const clips: Array<SpeakingClip & { bytes: Buffer; mimeType: string }> = clipDefs.map((clip) => {
 		const audio = byKey.get(clip.key);
@@ -305,7 +346,7 @@ export async function submitSpeaking(
 		 (id, learner_id, attempt_id, kind, genre, task_ref, status, output, runs, low_confidence,
 		  low_confidence_source, sigma, bands, self_assessment, self_assessment_at,
 		  rubric_version, prompt_version, anchor_set_version, provider, model, calibrated, created_at)
-		 values ($1,$2,$3,'speaking','long_turn','PS-2','queued',null,null,false,null,null,null,null,null,
+		 values ($1,$2,$3,'speaking','long_turn',$10,'queued',null,null,false,null,null,null,null,null,
 		         $4,$5,$6,$7,$8,false,$9)
 		 on conflict (attempt_id) where parent_evaluation_id is null do nothing`,
 		[
@@ -317,7 +358,8 @@ export async function submitSpeaking(
 			speakingPack.anchorSetVersion,
 			config.provider,
 			config.model,
-			now
+			now,
+			speakingContent.longTurnId
 		]
 	);
 	const evaluationRow = await pool.query<{ id: string }>(
@@ -335,9 +377,9 @@ export async function submitSpeaking(
 	};
 	await pool.query(
 		`update assessment.placement_sessions
-		    set status='completed', completed_at=coalesce(completed_at, $3), result=$2::jsonb
-		  where learner_id=$1 and block=3`,
-		[learnerId, JSON.stringify({ ...(row.result ?? {}), speaking: nextSpeaking }), now]
+		    set status='completed', completed_at=coalesce(completed_at, $4), result=$2::jsonb
+		  where learner_id=$1 and round=$3 and block=3`,
+		[learnerId, JSON.stringify({ ...(row.result ?? {}), speaking: nextSpeaking }), round, now]
 	);
 }
 
@@ -454,7 +496,7 @@ export async function getSpeakingEvaluationView(
 ): Promise<SpeakingEvaluationView | null> {
 	const row = await evaluationRow(learnerId, evaluationId);
 	if (!row) return null;
-	const block = await block3(learnerId);
+	const block = await block3ForEvaluation(learnerId, evaluationId);
 	const speechIds = speakingOf(block).speechAssessmentIds ?? [];
 	const speech = await speechRows(learnerId, speechIds);
 	const consentLlm = await hasLlmConsent(learnerId);
@@ -480,9 +522,12 @@ export async function getSpeakingEvaluationView(
 	};
 }
 
-export async function getPlacementSpeakingView(learnerId: string): Promise<PlacementSpeakingView> {
-	const row = await requireSession(learnerId);
-	const content = await loadSpeakingContent();
+export async function getPlacementSpeakingView(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<PlacementSpeakingView> {
+	const row = await requireSession(learnerId, round);
+	const content = await loadSpeakingContent(round);
 	const active = await hasVoiceConsent(learnerId);
 	const speaking = speakingOf(row);
 	const block3Saved = row.status === 'completed';
@@ -529,7 +574,8 @@ export async function getPlacementSpeakingView(learnerId: string): Promise<Place
 			tasks,
 			evaluation: null,
 			block3Saved: true,
-			continueHref: '/app/placement/result'
+			continueHref:
+				round === 'reassessment' ? '/app/reassessment/result' : '/app/placement/result'
 		};
 	}
 	let evaluation: SpeakingEvaluationView | null = null;
@@ -553,13 +599,20 @@ export async function getPlacementSpeakingView(learnerId: string): Promise<Place
 		tasks,
 		evaluation,
 		block3Saved,
-		continueHref: block3Saved ? '/app/placement/result' : null
+		continueHref: block3Saved
+			? round === 'reassessment'
+				? '/app/reassessment/result'
+				: '/app/placement/result'
+			: null
 	};
 }
 
 /** `?/retry-evaluation`: reintenta speech pendientes vía H-412 y re-encola. */
-export async function retrySpeakingEvaluation(learnerId: string): Promise<void> {
-	const row = await requireSession(learnerId);
+export async function retrySpeakingEvaluation(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<void> {
+	const row = await requireSession(learnerId, round);
 	const speaking = speakingOf(row);
 	if (!speaking.evaluationId) throw new PlacementSpeakingError('invalid_state', 409);
 	const evaluation = await evaluationRow(learnerId, speaking.evaluationId);
@@ -663,7 +716,8 @@ function aggregateSpeaking(runs: Array<Record<string, number>>): {
 
 async function runSpeakingLlm(
 	combinedTranscript: string,
-	timing: { durationSeconds: number; longPauses: number; wordsPerMinute: number }
+	timing: { durationSeconds: number; longPauses: number; wordsPerMinute: number },
+	options: { taskRef?: string; taskText?: string } = {}
 ): Promise<
 	| { ok: true; run: { output: unknown; bands: Record<string, number>; promptVersion: string; rubricVersion: string; anchorSetVersion: string; model: string } }
 	| { ok: false; notAuthorized?: boolean }
@@ -674,10 +728,13 @@ async function runSpeakingLlm(
 	const rendered = await content.evaluation.renderPrompt({
 		kind: 'speaking',
 		genre: 'long_turn',
-		taskRef: 'PS-2',
+		taskRef: options.taskRef ?? 'PS-2',
 		learnerText: combinedTranscript,
 		mode: 'monologue',
-		timing
+		timing,
+		...(options.taskText
+			? { purpose: 'reassessment_speaking' as const, taskText: options.taskText }
+			: {})
 	});
 	if (!rendered) return { ok: false };
 	const validate = (data: unknown) => {
@@ -795,13 +852,17 @@ async function writeSpeakingScore(
 	if (values.length < 3) return;
 	const raw75 = (15 * values.reduce((sum, value) => sum + value, 0)) / values.length;
 	const { scaleScore, belowScale } = convertSpeaking(raw75);
+	const observationSource = block.round === 'reassessment' ? 'reassessment' : 'placement';
 	await pool.query(
 		`insert into assessment.score_observations
 		 (id, learner_id, skill, source, ref_id, raw, raw_max, scale_score, below_scale, sd,
 		  conversion_version, superseded_by, occurred_at, recorded_at)
-		 values ($1,$2,'speaking','placement',$3,$4,75,$5,$6,10,'conversion-v1',null,$7,$7)`,
-		[randomUUID(), learnerId, block.id, Math.round(raw75 * 10) / 10, scaleScore, belowScale, now]
+		 values ($1,$2,'speaking',$8,$3,$4,75,$5,$6,10,'conversion-v1',null,$7,$7)`,
+		[randomUUID(), learnerId, block.id, Math.round(raw75 * 10) / 10, scaleScore, belowScale, now, observationSource]
 	);
+	// H-405: la reevaluación cierra las estimaciones al final (reassessment.ts);
+	// aquí solo se registra la observación, igual que en el bloque 2.
+	if (block.round === 'reassessment') return;
 	// Worker tsx: NO importar `./learner` (su fuente C-01 usa `?raw` YAML que
 	// tsx no resuelve). Priors C-01 leídos directamente de la BD (JSONB).
 	const profileRows = await pool.query<{
@@ -853,7 +914,7 @@ async function writeSpeakingScore(
 export async function processSpeakingEvaluation(learnerId: string, evaluationId: string): Promise<string> {
 	const evalRow = await evaluationRow(learnerId, evaluationId);
 	if (!evalRow || evalRow.status !== 'queued') return 'skipped';
-	const block = await block3(learnerId);
+	const block = await block3ForEvaluation(learnerId, evaluationId);
 	const speaking = speakingOf(block);
 	if (!block || !speaking.speechAssessmentIds?.length) {
 		await pool.query(`update assessment.evaluations set status='pending', completed_at=null where id=$1`, [evaluationId]);
@@ -891,10 +952,10 @@ export async function processSpeakingEvaluation(learnerId: string, evaluationId:
 	const pronScore = !pronMissing && weight > 0 ? weighted / weight : null;
 	const pron = pronBand(pronScore);
 	const content = getContent();
-	const prompts = await loadSpeakingContent();
+	const prompts = await loadSpeakingContent(block.round);
 	const q = prompts.part4.questions;
 	const combined = [
-		`[Long turn – PS-2]`,
+		`[Long turn – ${prompts.longTurnId}]`,
 		ordered[0].transcript ?? '',
 		``,
 		`[Part 4 – question 1]`,
@@ -915,12 +976,31 @@ export async function processSpeakingEvaluation(learnerId: string, evaluationId:
 		longPauses: 0,
 		wordsPerMinute: Math.round((wordsCount / durationSeconds) * 60)
 	};
-	const first = await runSpeakingLlm(combined, timing);
+	// H-405: la forma B usa su propia consigna (PS-6/PS-8) como `{{task}}` del
+	// prompt de Speaking; el resto del prompt/rúbrica es el mismo. Sin fotos,
+	// las descripciones son el contexto de la tarea.
+	const reassessmentTaskText =
+		block.round === 'reassessment'
+			? [
+					prompts.longTurn.instructions,
+					...prompts.longTurn.pictures
+						.map((picture) => (picture.description ? `- ${picture.description}` : ''))
+						.filter(Boolean),
+					...q.map((question, index) => `Part 4 question ${index + 1}: ${question}`)
+				]
+					.filter(Boolean)
+					.join('\n')
+			: '';
+	const llmOptions =
+		block.round === 'reassessment'
+			? { taskRef: prompts.longTurnId, taskText: reassessmentTaskText }
+			: {};
+	const first = await runSpeakingLlm(combined, timing, llmOptions);
 	if (!first.ok || !first.run) {
 		await pool.query(`update assessment.evaluations set status='pending', completed_at=null where id=$1`, [evaluationId]);
 		return 'pending';
 	}
-	const second = await runSpeakingLlm(combined, timing);
+	const second = await runSpeakingLlm(combined, timing, llmOptions);
 	if (!second.ok || !second.run) {
 		await pool.query(`update assessment.evaluations set status='pending', completed_at=null where id=$1`, [evaluationId]);
 		return 'pending';
@@ -933,7 +1013,7 @@ export async function processSpeakingEvaluation(learnerId: string, evaluationId:
 	});
 	const runs = [first.run, second.run];
 	if (speakingBandDiff(toWritingBands(first.run.bands), toWritingBands(second.run.bands))) {
-		const third = await runSpeakingLlm(combined, timing);
+		const third = await runSpeakingLlm(combined, timing, llmOptions);
 		if (!third.ok || !third.run) {
 			await pool.query(`update assessment.evaluations set status='pending', completed_at=null where id=$1`, [evaluationId]);
 			return 'pending';
@@ -971,8 +1051,8 @@ export async function processSpeakingEvaluation(learnerId: string, evaluationId:
 	await pool.query(
 		`update assessment.placement_sessions
 		    set result = jsonb_set(result, '{speaking,status}', to_jsonb($2::text))
-		  where learner_id=$1 and block=3`,
-		[learnerId, status]
+		  where learner_id=$1 and round=$3 and block=3`,
+		[learnerId, status, block.round]
 	);
 	return status;
 }

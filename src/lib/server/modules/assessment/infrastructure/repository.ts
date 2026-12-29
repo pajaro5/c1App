@@ -31,6 +31,7 @@ function toRecord(row: PlacementSessionRow): PlacementSessionRecord {
 	return {
 		id: row.id,
 		learnerId: row.learnerId,
+		round: row.round as PlacementSessionRecord['round'],
 		block: row.block as PlacementBlockNumber,
 		status: row.status as PlacementSessionRecord['status'],
 		stage2Route: (row.stage2Route as PlacementSessionRecord['stage2Route']) ?? null,
@@ -108,7 +109,13 @@ export function createDrizzlePlacementRepository(db: AssessmentDb): PlacementSes
 			const rows = await db
 				.select()
 				.from(placementSessions)
-				.where(and(eq(placementSessions.learnerId, learnerId), eq(placementSessions.block, block)))
+				.where(
+					and(
+						eq(placementSessions.learnerId, learnerId),
+						eq(placementSessions.round, 'initial'),
+						eq(placementSessions.block, block)
+					)
+				)
 				.limit(1);
 			return rows[0] ? toRecord(rows[0]) : null;
 		},
@@ -117,7 +124,12 @@ export function createDrizzlePlacementRepository(db: AssessmentDb): PlacementSes
 			const rows = await db
 				.select()
 				.from(placementSessions)
-				.where(eq(placementSessions.learnerId, learnerId))
+				.where(
+					and(
+						eq(placementSessions.learnerId, learnerId),
+						eq(placementSessions.round, 'initial')
+					)
+				)
 				.orderBy(asc(placementSessions.block));
 			return rows.map(toRecord);
 		},
@@ -150,6 +162,7 @@ export function createDrizzlePlacementRepository(db: AssessmentDb): PlacementSes
 				.where(
 					and(
 						eq(placementSessions.learnerId, input.learnerId),
+						eq(placementSessions.round, 'initial'),
 						eq(placementSessions.block, input.block),
 						expectedResultCondition(input.expected)
 					)
@@ -171,6 +184,7 @@ export function createDrizzlePlacementRepository(db: AssessmentDb): PlacementSes
 					.where(
 						and(
 							eq(placementSessions.learnerId, input.learnerId),
+							eq(placementSessions.round, 'initial'),
 							eq(placementSessions.block, input.block),
 							expectedResultCondition(input.expected)
 						)

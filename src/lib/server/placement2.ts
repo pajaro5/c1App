@@ -29,6 +29,7 @@ import {
 	type EstimateSkill
 } from './modules/assessment/domain/estimates';
 import { normalizeStage1Answer } from './modules/assessment/domain/stage1';
+import type { PlacementRound } from './modules/assessment/domain/placement';
 import {
 	transcriptTurnsOf,
 	type ListeningTranscriptTurn,
@@ -96,26 +97,37 @@ interface ListeningContent {
 	extracts: ListeningExtractRaw[];
 }
 
-const CONTENT_DIR = path.resolve(process.cwd(), 'content', 'placement');
-
-async function readYaml<T>(file: string): Promise<T> {
-	return parseYaml(await readFile(path.join(CONTENT_DIR, file), 'utf8')) as T;
+/** H-405: la ronda `reassessment` (C-10) vive en `content/reassessment`. */
+function contentDirOf(round: PlacementRound): string {
+	return path.resolve(process.cwd(), 'content', round === 'reassessment' ? 'reassessment' : 'placement');
 }
 
-export async function loadStage2Content(route: Stage2Route): Promise<Stage2Content> {
-	return readYaml<Stage2Content>(`stage2-${route}.yaml`);
+async function readYaml<T>(file: string, round: PlacementRound = 'initial'): Promise<T> {
+	return parseYaml(await readFile(path.join(contentDirOf(round), file), 'utf8')) as T;
 }
 
-export async function loadListeningContent(): Promise<ListeningContent> {
-	return readYaml<ListeningContent>('listening.yaml');
+export async function loadStage2Content(
+	route: Stage2Route,
+	round: PlacementRound = 'initial'
+): Promise<Stage2Content> {
+	return readYaml<Stage2Content>(`stage2-${route}.yaml`, round);
+}
+
+export async function loadListeningContent(
+	round: PlacementRound = 'initial'
+): Promise<ListeningContent> {
+	return readYaml<ListeningContent>('listening.yaml', round);
 }
 
 function transcriptOf(extract: ListeningExtractRaw): string {
 	return extract.script.map((line) => `${line.speaker}: ${line.text}`).join('\n');
 }
 
-async function audioDataUrl(extract: ListeningExtractRaw): Promise<string> {
-	const filePath = path.resolve(CONTENT_DIR, extract.audio);
+async function audioDataUrl(
+	extract: ListeningExtractRaw,
+	round: PlacementRound = 'initial'
+): Promise<string> {
+	const filePath = path.resolve(contentDirOf(round), extract.audio);
 	const bytes = await readFile(filePath);
 	return `data:audio/mpeg;base64,${bytes.toString('base64')}`;
 }
@@ -173,20 +185,28 @@ function shuffleOptions(learnerId: string, itemId: string, options: string[]): s
 		.map((entry) => entry.option);
 }
 
-async function blockRow(learnerId: string, block: 1 | 2): Promise<BlockRow | null> {
+async function blockRow(
+	learnerId: string,
+	block: 1 | 2,
+	round: PlacementRound = 'initial'
+): Promise<BlockRow | null> {
 	const rows = await pool.query<BlockRow>(
 		`select id, status, result, content_release_id, stage2_route
-		   from assessment.placement_sessions where learner_id=$1 and block=$2 limit 1`,
-		[learnerId, block]
+		   from assessment.placement_sessions
+		  where learner_id=$1 and round=$2 and block=$3 limit 1`,
+		[learnerId, round, block]
 	);
 	return rows.rows[0] ?? null;
 }
 
-async function requireBlock1(learnerId: string): Promise<{
+async function requireBlock1(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<{
 	row: BlockRow;
 	route: Stage2Route;
 }> {
-	const row = await blockRow(learnerId, 1);
+	const row = await blockRow(learnerId, 1, round);
 	const stage1 = row?.result?.stage1 as { route?: string; completedAt?: string } | undefined;
 	const route = stage1?.route === 'hard' ? 'hard' : stage1?.route === 'easy' ? 'easy' : null;
 	if (!row || row.status !== 'completed' || !stage1?.completedAt || !route) {
@@ -195,24 +215,34 @@ async function requireBlock1(learnerId: string): Promise<{
 	return { row, route };
 }
 
-async function requireBlock2(learnerId: string): Promise<{
+async function requireBlock2(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<{
 	row: BlockRow;
 	route: Stage2Route;
 	result: Block2Result;
 }> {
-	const { row: block1, route } = await requireBlock1(learnerId);
-	let row = await blockRow(learnerId, 2);
+	const { row: block1, route } = await requireBlock1(learnerId, round);
+	let row = await blockRow(learnerId, 2, round);
 	if (!row) {
 		const result = emptyBlock2Result(route);
 		const inserted = await pool.query(
 			`insert into assessment.placement_sessions
-			 (id, learner_id, block, status, stage2_route, content_release_id, started_at, result)
-			 values ($1,$2,2,'in_progress',$3,$4,now(),$5::jsonb)
-			 on conflict (learner_id, block) do nothing`,
-			[randomUUID(), learnerId, route, block1.content_release_id, JSON.stringify(result)]
+			 (id, learner_id, round, block, status, stage2_route, content_release_id, started_at, result)
+			 values ($1,$2,$3,2,'in_progress',$4,$5,now(),$6::jsonb)
+			 on conflict (learner_id, round, block) do nothing`,
+			[
+				randomUUID(),
+				learnerId,
+				round,
+				route,
+				block1.content_release_id,
+				JSON.stringify(result)
+			]
 		);
-		if ((inserted.rowCount ?? 0) === 0) row = await blockRow(learnerId, 2);
-		else row = await blockRow(learnerId, 2);
+		if ((inserted.rowCount ?? 0) === 0) row = await blockRow(learnerId, 2, round);
+		else row = await blockRow(learnerId, 2, round);
 	}
 	if (!row) throw new Placement2Error(500, 'block2_unavailable');
 	const raw = (row.result ?? {}) as Partial<Block2Result>;
@@ -230,30 +260,32 @@ async function saveBlock2(
 	learnerId: string,
 	expected: Block2Result,
 	next: Block2Result,
-	status?: 'in_progress' | 'completed'
+	status?: 'in_progress' | 'completed',
+	round: PlacementRound = 'initial'
 ): Promise<boolean> {
 	const updated = await pool.query(
 		`update assessment.placement_sessions
 		    set result=$3::jsonb
 		        ${status ? ', status=$4' : ''}
 		        ${status === 'completed' ? ', completed_at=now()' : ''}
-		  where learner_id=$1 and block=2 and result=$2::jsonb`,
+		  where learner_id=$1 and round=$5 and block=2 and result=$2::jsonb`,
 		status
-			? [learnerId, JSON.stringify(expected), JSON.stringify(next), status]
-			: [learnerId, JSON.stringify(expected), JSON.stringify(next)]
+			? [learnerId, JSON.stringify(expected), JSON.stringify(next), status, round]
+			: [learnerId, JSON.stringify(expected), JSON.stringify(next), round]
 	);
 	return (updated.rowCount ?? 0) > 0;
 }
 
 async function mutateBlock2<T>(
 	learnerId: string,
-	mutator: (result: Block2Result, route: Stage2Route) => Promise<{ result: Block2Result; value: T; status?: 'in_progress' | 'completed' } | { error: Placement2Error }>
+	mutator: (result: Block2Result, route: Stage2Route) => Promise<{ result: Block2Result; value: T; status?: 'in_progress' | 'completed' } | { error: Placement2Error }>,
+	round: PlacementRound = 'initial'
 ): Promise<T> {
 	for (let attempt = 0; attempt < 3; attempt += 1) {
-		const { result, route } = await requireBlock2(learnerId);
+		const { result, route } = await requireBlock2(learnerId, round);
 		const outcome = await mutator(result, route);
 		if ('error' in outcome) throw outcome.error;
-		const ok = await saveBlock2(learnerId, result, outcome.result, outcome.status);
+		const ok = await saveBlock2(learnerId, result, outcome.result, outcome.status, round);
 		if (ok) return outcome.value;
 	}
 	throw new Placement2Error(409, 'stale');
@@ -339,12 +371,15 @@ export type Stage2LoadOutcome =
 	| { status: 'stage2_completed' }
 	| { status: 'listening_started' };
 
-export async function getStage2View(learnerId: string): Promise<Stage2LoadOutcome> {
+export async function getStage2View(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<Stage2LoadOutcome> {
 	let route: Stage2Route;
 	let result: Block2Result;
 	try {
-		({ route } = await requireBlock1(learnerId));
-		({ result } = await requireBlock2(learnerId));
+		({ route } = await requireBlock1(learnerId, round));
+		({ result } = await requireBlock2(learnerId, round));
 	} catch (caught) {
 		if (caught instanceof Placement2Error && caught.code === 'block1_incomplete') {
 			return { status: 'block1_incomplete' };
@@ -353,7 +388,7 @@ export async function getStage2View(learnerId: string): Promise<Stage2LoadOutcom
 	}
 	const stage2 = result.stage2!;
 	if (stage2.submittedAt || result.listening?.submittedAt) return { status: 'stage2_completed' };
-	const content = await loadStage2Content(route);
+	const content = await loadStage2Content(route, round);
 	const answers = stage2.answers ?? {};
 	const parts = STAGE2_PARTS.map((part) => {
 		const items = content.items.filter((item) => item.part === part);
@@ -404,7 +439,8 @@ function parseAnswersJson(raw: string): Record<string, string> {
 /** `?/save`: guarda una parte completa y avanza; la última → listening. */
 export async function saveStage2Part(
 	learnerId: string,
-	input: { part: number; answers: string }
+	input: { part: number; answers: string },
+	round: PlacementRound = 'initial'
 ): Promise<{ completed: boolean; nextPart: Stage2Part }> {
 	if (!STAGE2_PARTS.includes(input.part as Stage2Part)) {
 		throw new Placement2Error(400, 'invalid_part');
@@ -412,7 +448,7 @@ export async function saveStage2Part(
 	const part = input.part as Stage2Part;
 	const incoming = parseAnswersJson(input.answers);
 	return mutateBlock2(learnerId, async (result, route) => {
-		const content = await loadStage2Content(route);
+		const content = await loadStage2Content(route, round);
 		const stage2 = result.stage2!;
 		if (stage2.submittedAt) throw new Placement2Error(409, 'stage2_completed');
 		const partItems = content.items.filter((item) => item.part === part);
@@ -444,18 +480,22 @@ export async function saveStage2Part(
 			}
 		};
 		return { result: next, value: { completed: isLast, nextPart: next.stage2!.currentPart } };
-	});
+	}, round);
 }
 
 /** `?/pause`: guarda lo respondido de la parte y vuelve al hub `/app`. */
-export async function pauseStage2(learnerId: string, input: { part: number; answers: string }): Promise<void> {
+export async function pauseStage2(
+	learnerId: string,
+	input: { part: number; answers: string },
+	round: PlacementRound = 'initial'
+): Promise<void> {
 	if (!STAGE2_PARTS.includes(input.part as Stage2Part)) {
 		throw new Placement2Error(400, 'invalid_part');
 	}
 	const part = input.part as Stage2Part;
 	const incoming = parseAnswersJson(input.answers);
 	await mutateBlock2(learnerId, async (result, route) => {
-		const content = await loadStage2Content(route);
+		const content = await loadStage2Content(route, round);
 		const stage2 = result.stage2!;
 		if (stage2.submittedAt) throw new Placement2Error(409, 'stage2_completed');
 		const partItems = content.items.filter((item) => item.part === part);
@@ -477,23 +517,28 @@ export async function pauseStage2(learnerId: string, input: { part: number; answ
 			result: { ...result, stage2: { ...stage2, answers: nextAnswers, currentPart: part } },
 			value: undefined
 		};
-	});
+	}, round);
 }
 
 /**
  * H-401 · corrección + observaciones/estimates/CU-59 al entregar LX3
  * (idempotente; sin UI de score). σ: etapa 2 = 9, Listening = 12.
+ *
+ * H-405: en la ronda `reassessment` solo se registran las observaciones
+ * (`source='reassessment'`); las estimaciones y el plan se recalculan al
+ * terminar los tres bloques (ver `reassessment.ts`), no a mitad de la ronda.
  */
-async function finalizeBlock2(learnerId: string): Promise<void> {
-	const { row, route, result } = await requireBlock2(learnerId);
+async function finalizeBlock2(learnerId: string, round: PlacementRound = 'initial'): Promise<void> {
+	const { row, route, result } = await requireBlock2(learnerId, round);
 	if (!result.listening?.submittedAt) return;
+	const source = round === 'reassessment' ? 'reassessment' : 'placement';
 	const existing = await pool.query(
 		`select 1 from assessment.score_observations
-		  where learner_id=$1 and ref_id=$2 and source='placement' limit 1`,
-		[learnerId, row.id]
+		  where learner_id=$1 and ref_id=$2 and source=$3 limit 1`,
+		[learnerId, row.id, source]
 	);
 	if (existing.rows[0]) return;
-	const block1 = await requireBlock1(learnerId);
+	const block1 = await requireBlock1(learnerId, round);
 	const stage1 = block1.row.result?.stage1 as
 		| {
 				sections: {
@@ -504,8 +549,8 @@ async function finalizeBlock2(learnerId: string): Promise<void> {
 		  }
 		| undefined;
 	if (!stage1?.sections || !stage1.completedAt) return;
-	const stage2Content = await loadStage2Content(route);
-	const listeningContent = await loadListeningContent();
+	const stage2Content = await loadStage2Content(route, round);
+	const listeningContent = await loadListeningContent(round);
 	const answers = result.stage2?.answers ?? {};
 	const listeningAnswers = result.listening.answers ?? {};
 	// Marcas C-03: P1 reading 1; P2 UoE 1; P3 UoE 1; P4 UoE 2; P5 reading 2.
@@ -590,11 +635,11 @@ async function finalizeBlock2(learnerId: string): Promise<void> {
 	}
 	listeningScale = Math.round(listeningScale * 10) / 10;
 	const extraObservations: Partial<Record<EstimateSkill, EstimateObservation[]>> = {
-		reading: [{ scaleScore: stage2Score(sectionMarks.reading), sd: 9, occurredAt, source: 'placement' }],
+		reading: [{ scaleScore: stage2Score(sectionMarks.reading), sd: 9, occurredAt, source }],
 		use_of_english: [
-			{ scaleScore: stage2Score(sectionMarks.use_of_english), sd: 9, occurredAt, source: 'placement' }
+			{ scaleScore: stage2Score(sectionMarks.use_of_english), sd: 9, occurredAt, source }
 		],
-		listening: [{ scaleScore: listeningScale, sd: 12, occurredAt, source: 'placement' }]
+		listening: [{ scaleScore: listeningScale, sd: 12, occurredAt, source }]
 	};
 	const { getLearner } = await import('./learner');
 	const profile = await getLearner().getProfileForLearner(learnerId);
@@ -624,10 +669,14 @@ async function finalizeBlock2(learnerId: string): Promise<void> {
 			`insert into assessment.score_observations
 			 (id, learner_id, skill, source, ref_id, raw, raw_max, scale_score, below_scale, sd,
 			  conversion_version, superseded_by, occurred_at, recorded_at)
-			 values ($1,$2,$3,'placement',$4,$5,$6,$7,$8,$9,$10,null,$11,$12)`,
-			[randomUUID(), learnerId, observation.skill, row.id, observation.raw, observation.rawMax, observation.scaleScore, observation.belowScale, observation.sd, ESTIMATE_CONVERSION_VERSION, occurredAt, now]
+			 values ($1,$2,$3,$13,$4,$5,$6,$7,$8,$9,$10,null,$11,$12)`,
+			[randomUUID(), learnerId, observation.skill, row.id, observation.raw, observation.rawMax, observation.scaleScore, observation.belowScale, observation.sd, ESTIMATE_CONVERSION_VERSION, occurredAt, now, source]
 		);
 	}
+	// H-405: la reevaluación espera al cierre de los tres bloques para
+	// recalcular estimaciones (no provisionales) y plan; aquí solo quedan las
+	// observaciones (idempotentes por ref_id + source).
+	if (round === 'reassessment') return;
 	for (const skill of Object.keys(estimates) as EstimateSkill[]) {
 		const estimate = estimates[skill];
 		await pool.query(
@@ -682,11 +731,14 @@ export type ListeningLoadOutcome =
 	| { status: 'block1_incomplete' }
 	| { status: 'stage2_incomplete' };
 
-export async function getListeningView(learnerId: string): Promise<ListeningLoadOutcome> {
+export async function getListeningView(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<ListeningLoadOutcome> {
 	let result: Block2Result;
 	try {
-		await requireBlock1(learnerId);
-		({ result } = await requireBlock2(learnerId));
+		await requireBlock1(learnerId, round);
+		({ result } = await requireBlock2(learnerId, round));
 	} catch (caught) {
 		if (caught instanceof Placement2Error && caught.code === 'block1_incomplete') {
 			return { status: 'block1_incomplete' };
@@ -695,10 +747,10 @@ export async function getListeningView(learnerId: string): Promise<ListeningLoad
 	}
 	const stage2 = result.stage2!;
 	if (!stage2.submittedAt) return { status: 'stage2_incomplete' };
-	const content = await loadListeningContent();
+	const content = await loadListeningContent(round);
 	const listening = result.listening!;
 	const review = Boolean(listening.submittedAt);
-	if (review) await finalizeBlock2(learnerId).catch(() => undefined);
+	if (review) await finalizeBlock2(learnerId, round).catch(() => undefined);
 	const current = review
 		? null
 		: content.extracts.find((extract) => !listening.submittedExtracts.includes(extract.id))?.id ?? null;
@@ -725,7 +777,7 @@ export async function getListeningView(learnerId: string): Promise<ListeningLoad
 			),
 			transcript: review ? transcriptOf(extract) : null,
 			turns: review ? transcriptTurnsOf(extract.script, extract.voices) : null,
-			audioUrl: review ? await audioDataUrl(extract) : null
+			audioUrl: review ? await audioDataUrl(extract, round) : null
 		});
 	}
 	const submittedCount = listening.submittedExtracts.length;
@@ -740,7 +792,11 @@ export async function getListeningView(learnerId: string): Promise<ListeningLoad
 			extracts,
 			currentExtract: current,
 			progress: { current: review ? content.extracts.length : submittedCount + 1, total: content.extracts.length },
-			continueHref: review ? '/app/placement/writing' : null,
+			continueHref: review
+				? round === 'reassessment'
+					? '/app/reassessment/writing'
+					: '/app/placement/writing'
+				: null,
 			savedWords
 		}
 	};
@@ -750,10 +806,13 @@ export async function getListeningView(learnerId: string): Promise<ListeningLoad
  * H-314 · exige Listening en review (bloque 2 entregado). Nunca durante la
  * prueba: guardar/triagear antes de entregar LX3 es `invalid_state` 409.
  */
-async function requireListeningReview(learnerId: string): Promise<void> {
+async function requireListeningReview(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<void> {
 	try {
-		await requireBlock1(learnerId);
-		const { result } = await requireBlock2(learnerId);
+		await requireBlock1(learnerId, round);
+		const { result } = await requireBlock2(learnerId, round);
 		if (!result.listening?.submittedAt) throw new Placement2Error(409, 'invalid_state');
 	} catch (caught) {
 		if (caught instanceof Placement2Error && caught.code !== 'invalid_state') {
@@ -788,15 +847,16 @@ export interface ListeningWordTriageInput {
  */
 export async function saveListeningWord(
 	learnerId: string,
-	input: ListeningWordInput
+	input: ListeningWordInput,
+	round: PlacementRound = 'initial'
 ): Promise<{ captureId: string; created: boolean }> {
-	await requireListeningReview(learnerId);
+	await requireListeningReview(learnerId, round);
 	const extractId = typeof input?.extractId === 'string' ? input.extractId.trim() : '';
 	const turnIndex = input?.turnIndex;
 	if (!extractId || typeof turnIndex !== 'number' || !Number.isInteger(turnIndex) || turnIndex < 0) {
 		throw new Placement2Error(400, 'invalid_selection');
 	}
-	const content = await loadListeningContent();
+	const content = await loadListeningContent(round);
 	const extract = content.extracts.find((entry) => entry.id === extractId);
 	const line = extract?.script[turnIndex];
 	if (!extract || !line) throw new Placement2Error(400, 'invalid_selection');
@@ -849,9 +909,10 @@ export async function saveListeningWord(
  */
 export async function updateListeningWord(
 	learnerId: string,
-	input: ListeningWordTriageInput
+	input: ListeningWordTriageInput,
+	round: PlacementRound = 'initial'
 ): Promise<void> {
-	await requireListeningReview(learnerId);
+	await requireListeningReview(learnerId, round);
 	const captureId = typeof input?.captureId === 'string' ? input.captureId.trim() : '';
 	if (!captureId) throw new Placement2Error(400, 'invalid_capture');
 	const gateway = getContent().captures;
@@ -902,11 +963,12 @@ export async function updateListeningWord(
 /** `?/play`: incremento ATÓMICO del contador (máx 2) antes de servir el audio. */
 export async function playListening(
 	learnerId: string,
-	extractId: string
+	extractId: string,
+	round: PlacementRound = 'initial'
 ): Promise<{ audioUrl: string; playsUsed: number; playsLeft: number }> {
-	const { result } = await requireBlock2(learnerId);
+	const { result } = await requireBlock2(learnerId, round);
 	if (result.listening?.submittedAt) throw new Placement2Error(409, 'invalid_state');
-	const content = await loadListeningContent();
+	const content = await loadListeningContent(round);
 	const extract = content.extracts.find((candidate) => candidate.id === extractId);
 	if (!extract) throw new Placement2Error(400, 'invalid_extract');
 	const rows = await pool.query<{ result: Block2Result }>(
@@ -917,21 +979,21 @@ export async function playListening(
 		          coalesce(result->'listening'->'plays', '{}'::jsonb)
 		            || jsonb_build_object($3::text, coalesce((result->'listening'->'plays'->>$3::text)::int, 0) + 1)
 		        )
-		  where learner_id=$1 and block=2
+		  where learner_id=$1 and round=$4 and block=2
 		    and result->'listening'->>'submittedAt' is null
 		    and coalesce((result->'listening'->'plays'->>$3::text)::int, 0) < $2
 		  returning result`,
-		[learnerId, STAGE2_MAX_PLAYS, extractId]
+		[learnerId, STAGE2_MAX_PLAYS, extractId, round]
 	);
 	if (rows.rows[0]) {
 		const used = rows.rows[0].result.listening?.plays?.[extractId] ?? STAGE2_MAX_PLAYS;
 		return {
-			audioUrl: await audioDataUrl(extract),
+			audioUrl: await audioDataUrl(extract, round),
 			playsUsed: used,
 			playsLeft: Math.max(0, STAGE2_MAX_PLAYS - used)
 		};
 	}
-	const latest = await requireBlock2(learnerId);
+	const latest = await requireBlock2(learnerId, round);
 	if (latest.result.listening?.submittedAt) throw new Placement2Error(409, 'invalid_state');
 	const used = latest.result.listening?.plays?.[extractId] ?? 0;
 	if (used >= STAGE2_MAX_PLAYS) {
@@ -945,9 +1007,10 @@ export async function playListening(
 /** `?/answer` (autosave): solo en block y para el extracto actual o no enviado. */
 export async function saveListeningAnswer(
 	learnerId: string,
-	input: { extractId: string; itemId: string; answer: string }
+	input: { extractId: string; itemId: string; answer: string },
+	round: PlacementRound = 'initial'
 ): Promise<{ saved: true; answer: string }> {
-	const content = await loadListeningContent();
+	const content = await loadListeningContent(round);
 	const extract = content.extracts.find((candidate) => candidate.id === input.extractId);
 	if (!extract) throw new Placement2Error(400, 'invalid_extract');
 	const item = extract.items.find((candidate) => candidate.id === input.itemId);
@@ -972,16 +1035,17 @@ export async function saveListeningAnswer(
 			},
 			value: undefined
 		};
-	});
+	}, round);
 	return { saved: true, answer: String(index) };
 }
 
 /** `?/submit` por extracto; al segundo → review y bloque 2 completed. */
 export async function submitListeningExtract(
 	learnerId: string,
-	extractId: string
+	extractId: string,
+	round: PlacementRound = 'initial'
 ): Promise<{ review: boolean }> {
-	const content = await loadListeningContent();
+	const content = await loadListeningContent(round);
 	const extract = content.extracts.find((candidate) => candidate.id === extractId);
 	if (!extract) throw new Placement2Error(400, 'invalid_extract');
 	const outcome = await mutateBlock2(learnerId, async (result) => {
@@ -1006,17 +1070,20 @@ export async function submitListeningExtract(
 			}
 		};
 		return { result: next, value: { review }, ...(review ? { status: 'completed' as const } : {}) };
-	});
-	if (outcome.review) await finalizeBlock2(learnerId).catch(() => undefined);
+	}, round);
+	if (outcome.review) await finalizeBlock2(learnerId, round).catch(() => undefined);
 	return outcome;
 }
 
 /** `?/continue`: tras review → bloque 3 (`/app/placement/writing`, H-402). */
-export async function continueToBlock3(learnerId: string): Promise<void> {
-	const { result } = await requireBlock2(learnerId);
+export async function continueToBlock3(
+	learnerId: string,
+	round: PlacementRound = 'initial'
+): Promise<void> {
+	const { result } = await requireBlock2(learnerId, round);
 	if (!result.listening?.submittedAt) throw new Placement2Error(409, 'review_required');
 	// Bloque 2 ya quedó completed al entregar el segundo extracto; idempotente.
-	await finalizeBlock2(learnerId).catch(() => undefined);
+	await finalizeBlock2(learnerId, round).catch(() => undefined);
 }
 
 /** Estado mínimo para `/app` (nextStep/completedBlocks) si bloque 1 está completo. */

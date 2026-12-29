@@ -9,7 +9,8 @@
  */
 import type {
 	StoredPlacementResult,
-	PlacementBlockNumber
+	PlacementBlockNumber,
+	PlacementRound
 } from '../modules/assessment/domain/placement';
 import type {
 	PhaveBandScore,
@@ -23,6 +24,8 @@ import type { Stage1Part, Stage1ScoreSection } from '../modules/assessment/domai
 export interface PlacementSessionRecord {
 	id: string;
 	learnerId: string;
+	/** H-405: la evaluación inicial o la reevaluación de la semana 3. */
+	round?: PlacementRound;
 	block: PlacementBlockNumber;
 	status: 'in_progress' | 'completed' | 'skipped';
 	stage2Route: 'easy' | 'hard' | null;
@@ -107,7 +110,7 @@ export interface NewEstimate {
 	hi: number;
 	sd: number;
 	provisional: boolean;
-	source: 'self_assessment' | 'placement' | 'practice' | 'mock';
+	source: 'self_assessment' | 'placement' | 'reassessment' | 'practice' | 'mock';
 	modelVersion: string;
 	evidenceCount: number;
 	computedAt: Date;
@@ -123,6 +126,7 @@ export interface NewScoreObservation {
 	source:
 		| 'self_assessment'
 		| 'placement'
+		| 'reassessment'
 		| 'part_practice'
 		| 'production_llm'
 		| 'section_mock'

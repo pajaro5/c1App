@@ -12,10 +12,17 @@
   // solo el bloque 1 está completo. Sin media/score global, sin bandas por
   // criterio y sin `trajectory`; intervalos lo–hi, meta y plan de 2 semanas.
   // La primera revisión semanal la crea el load y no se pinta aquí (H-612).
-  let { result }: { result: PlacementResultInitialView } = $props();
+  let {
+    result,
+    variant = 'initial'
+  }: { result: PlacementResultInitialView; variant?: 'initial' | 'reassessment' } = $props();
 
-  const c = copy.placement.resultInitial;
-  const skillLabels = c.skills as Record<string, string>;
+  const c = $derived(
+    variant === 'reassessment' ? copy.placement.resultReassessment : copy.placement.resultInitial
+  );
+  const skillLabels = $derived(c.skills as Record<string, string>);
+  const backHref = $derived(variant === 'reassessment' ? '/app/reassessment' : '/app');
+  const rootId = $derived(variant === 'reassessment' ? 'reassessment-result' : 'placement-result');
 
   const goalTarget = $derived(result.goal.target);
   const goalExamDate = $derived(result.goal.examDate);
@@ -151,7 +158,7 @@
 </script>
 
 <svelte:head>
-  <title>Your starting point · C1 Advanced</title>
+  <title>{c.title} · C1 Advanced</title>
 </svelte:head>
 
 <AppShell variant="learner" wide="dashboard">
@@ -159,13 +166,13 @@
     <LearnerSidebar />
   {/snippet}
   {#snippet topbar()}
-    <Link href={resolve('/app')} standalone id="placement-result-back">{c.back}</Link>
+    <Link href={resolve(backHref as '/app')} standalone id="placement-result-back">{c.back}</Link>
   {/snippet}
 
   <div
     class="result-initial"
-    id="placement-result"
-    data-mode="initial"
+    id={rootId}
+    data-mode={variant}
     data-completed-blocks="3"
   >
     <header class="result-initial__intro">
@@ -230,6 +237,15 @@
               {#if row.note}
                 <p class="result-initial__note" id={`placement-result-note-${row.skill.key}`}>
                   {row.note}
+                </p>
+              {/if}
+              {#if variant === 'reassessment' && row.skill.estimate?.provisional}
+                <p
+                  class="result-initial__low"
+                  id={`placement-result-provisional-${row.skill.key}`}
+                  data-provisional="true"
+                >
+                  {c.provisionalTag}
                 </p>
               {/if}
             </li>

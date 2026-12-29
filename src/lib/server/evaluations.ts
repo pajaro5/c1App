@@ -14,6 +14,9 @@
  */
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { parse as parseYaml } from 'yaml';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { pool } from './db/client';
 import * as assessmentSchema from './modules/assessment/infrastructure/schema';
@@ -318,12 +321,16 @@ export interface PlacementEvaluationView {
  */
 export async function submitPlacementWriting(
 	actor: Actor,
-	input: { attemptId: string; text: string }
+	input: { attemptId: string; text: string },
+	options?: { taskRef: string; genre: 'essay'; minWords: number }
 ): Promise<{ evaluationId: string; status: EvaluationStatus }> {
 	const attemptId = typeof input.attemptId === 'string' ? input.attemptId.trim() : '';
 	if (!UUID_RE.test(attemptId)) throw new EvaluationActionError('invalid_attempt');
 	const text = typeof input.text === 'string' ? input.text.trim() : '';
-	if (text.length === 0 || countWords(text) < WRITING_TASK.minWords) {
+	const taskRef = options?.taskRef ?? WRITING_TASK.taskRef;
+	const genre = options?.genre ?? WRITING_TASK.genre;
+	const minWords = options?.minWords ?? WRITING_TASK.minWords;
+	if (text.length === 0 || countWords(text) < minWords) {
 		throw new EvaluationActionError('invalid_text');
 	}
 	const learnerId = actor.userId;
@@ -334,8 +341,8 @@ export async function submitPlacementWriting(
 		await learner.recordWritingAttempt(learnerId, {
 			attemptId,
 			text,
-			taskRef: WRITING_TASK.taskRef,
-			genre: WRITING_TASK.genre,
+			taskRef,
+			genre,
 			wordCount: countWords(text)
 		});
 	} catch {
@@ -357,8 +364,8 @@ export async function submitPlacementWriting(
 		id,
 		learnerId,
 		attemptId,
-		taskRef: WRITING_TASK.taskRef,
-		genre: WRITING_TASK.genre,
+		taskRef,
+		genre,
 		status: consent ? 'queued' : 'not_authorized',
 		createdAt: new Date()
 	});
@@ -610,9 +617,52 @@ async function weeklyTaskText(row: EvaluationRow): Promise<string | null> {
 	return typeof taskText === 'string' && taskText.trim().length > 0 ? taskText : null;
 }
 
+/**
+ * H-405 · consigna de Writing de la reevaluación (C-10, PW-2). Se evalúa con
+ * el mismo motor H-411 y el mismo prompt/rúbrica que PW-1, pero con la
+ * consigna real de la forma B; el texto del YAML no sale al cliente.
+ */
+async function reassessmentWritingTaskText(): Promise<string | null> {
+	try {
+		const raw = parseYaml(
+			await readFile(
+				path.resolve(process.cwd(), 'content', 'reassessment', 'production-prompts.yaml'),
+				'utf8'
+			)
+		) as { writing?: { instructions?: unknown; notes?: unknown } };
+		const instructions =
+			typeof raw.writing?.instructions === 'string' ? raw.writing.instructions.trim() : '';
+		if (!instructions) return null;
+		const lines = [`Instructions: ${instructions}`];
+		const notes = raw.writing?.notes;
+		if (notes && typeof notes === 'object' && !Array.isArray(notes)) {
+			const entries = Object.entries(notes as Record<string, unknown>);
+			if (entries.length > 0) lines.push('Notes:');
+			for (const [key, value] of entries) {
+				if (Array.isArray(value)) {
+					lines.push(`${key}:`);
+					for (const entry of value) {
+						lines.push(`- ${typeof entry === 'string' ? entry : JSON.stringify(entry)}`);
+					}
+				} else if (typeof value === 'string') {
+					lines.push(`${key}: ${value}`);
+				}
+			}
+		}
+		return lines.join('\n');
+	} catch {
+		return null;
+	}
+}
+
 async function runOnce(row: EvaluationRow, text: string): Promise<RunResult> {
 	const content = getContent().evaluation;
-	const taskText = row.taskRef === 'WEEKLY' ? await weeklyTaskText(row) : null;
+	const taskText =
+		row.taskRef === 'WEEKLY'
+			? await weeklyTaskText(row)
+			: row.taskRef === 'PW-2'
+				? await reassessmentWritingTaskText()
+				: null;
 	const result = await evaluateWriting({
 		text,
 		genre: (row.genre === 'email_letter' ? 'email_letter' : 'essay'),

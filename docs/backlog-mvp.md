@@ -1041,7 +1041,7 @@ Escenario: Sin inventar (H-404)
 
 ---
 
-**H-405 · Reevaluación de la semana 3** · M *(v0.8.43)*
+**H-405 · Reevaluación de la semana 3** · M *(v0.8.43)* · **Hecha**
 Como estudiante, quiero repetir la evaluación con preguntas que no he visto, para que mi punto de partida deje de ser provisional.
 - CU: CU-02a (versión de la semana 3) · Spec: `docs/specs/reparto-papeles.md` §7 · `puntuacion.md` §4 · `tutor-ia.md` §4 · Dependencias: H-404, C-10
 ```gherkin
@@ -1054,6 +1054,7 @@ Escenario: Deja de ser provisional
   Cuando la termina
   Entonces las estimaciones con evidencia suficiente dejan de ser provisionales y el plan se recalcula
 ```
+- **Notas H-405 (C-10, docs-v0.8.73):** ruta `/app/reassessment` (hub + stage1/stage2/listening/writing/speaking/result), segunda ronda `placement_sessions.round='reassessment'` con ítems nuevos `content/reassessment/` (forma B); no repite vocabulario/PHaVE (H-106); elegibilidad: bloque 3 inicial completado y **21 días** desde `block3.completed_at`; una sola reevaluación completada; observaciones `source='reassessment'`; al cerrar los 3 bloques se recalcula estimate (deja de provisional si `sd<=8` y hay evidencia posterior a la inicial) y plan (semana en curso conserva slots hechos; siguiente semana nueva); la evaluación inicial queda histórica. Sin migración de datos: columna `round` y CHECKs de `source` (migración `0037`); Speaking sin las 3 fotos usa marcador honesto; no se tocó H-401/H-402/H-403/H-404/H-108. Límites en `docs/trazabilidad.md` (H-405).
 
 ### Iteración 5 · Comprensión y escritura semanal (R2 · Ciclo del capítulo)
 

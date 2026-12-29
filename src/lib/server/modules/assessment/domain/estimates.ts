@@ -56,7 +56,7 @@ export interface EstimatePrior {
 	sd: number;
 }
 
-export type EstimateObservationSource = 'self_assessment' | 'placement' | 'practice' | 'mock';
+export type EstimateObservationSource = 'self_assessment' | 'placement' | 'reassessment' | 'practice' | 'mock';
 
 export interface EstimateObservation {
 	scaleScore: number;
@@ -83,7 +83,7 @@ export interface PlacementEstimateResult {
 	hi: number;
 	sd: number;
 	provisional: boolean;
-	source: 'self_assessment' | 'placement' | 'practice' | 'mock';
+	source: 'self_assessment' | 'placement' | 'reassessment' | 'practice' | 'mock';
 	modelVersion: string;
 	conversionVersion: string;
 	evidenceCount: number;

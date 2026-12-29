@@ -76,6 +76,39 @@
     resolve((block2?.href ?? '/app/placement/stage2') as '/app')
   );
 
+  // H-405: entrada a la reevaluación de la semana 3. Solo aparece cuando la
+  // evaluación inicial está completa; el hub `/app/reassessment` explica la
+  // elegibilidad (21 días) y muestra el siguiente paso.
+  const reassessment = $derived(data.reassessment ?? null);
+  const reassessmentTarget = $derived.by(() => {
+    if (!reassessment) return '/app/reassessment';
+    if (reassessment.status === 'completed') return '/app/reassessment/result';
+    if (
+      reassessment.status === 'in_progress' &&
+      reassessment.nextStep
+    ) {
+      return `/app/reassessment/${reassessment.nextStep}`;
+    }
+    if (reassessment.status === 'eligible') return '/app/reassessment/stage1';
+    return '/app/reassessment';
+  });
+  const reassessmentLabel = $derived.by(() => {
+    const r = copy.placement.reassessment;
+    if (!reassessment) return r.title;
+    if (reassessment.status === 'completed') return r.viewResult;
+    if (reassessment.status === 'in_progress') return r.continue;
+    if (reassessment.status === 'eligible') return r.start;
+    return r.title;
+  });
+  const reassessmentStatus = $derived.by(() => {
+    const r = copy.placement.reassessment;
+    if (!reassessment) return '';
+    if (reassessment.status === 'completed') return r.completed;
+    if (reassessment.status === 'in_progress') return r.inProgress;
+    if (reassessment.status === 'eligible') return r.eligible;
+    return '';
+  });
+
   const blocks = $derived<
     Array<{
       number: number;
@@ -232,6 +265,30 @@
 
     {#if hasPlacementCta}
       <p class="start__note">{copy.placement.start.pauseNote}</p>
+    {/if}
+
+    {#if reassessment && completedBlocks >= 3}
+      <section
+        class="reassessment-card"
+        id="reassessment-card"
+        data-status={reassessment.status}
+        aria-labelledby="reassessment-card-title"
+      >
+        <p class="reassessment-card__eyebrow">{copy.placement.reassessment.eyebrow}</p>
+        <h2 class="reassessment-card__title" id="reassessment-card-title">
+          {copy.placement.reassessment.title}
+        </h2>
+        {#if reassessmentStatus}
+          <p class="reassessment-card__status">{reassessmentStatus}</p>
+        {/if}
+        <LinkButton
+          id="reassessment-cta"
+          href={resolve(reassessmentTarget as '/app')}
+          variant={reassessment.status === 'eligible' || reassessment.status === 'in_progress' ? 'primary' : 'secondary'}
+        >
+          {reassessmentLabel}
+        </LinkButton>
+      </section>
     {/if}
 
     <!-- H-301 · Reading now: solo con bloque 1 completo (reading del load). -->
@@ -405,5 +462,35 @@
       align-self: flex-start;
       min-inline-size: var(--auth-max);
     }
+  }
+  .reassessment-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-alt);
+  }
+
+  .reassessment-card__eyebrow {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .reassessment-card__title {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+
+  .reassessment-card__status {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
 </style>

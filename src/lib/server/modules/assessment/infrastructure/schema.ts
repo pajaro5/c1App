@@ -49,6 +49,8 @@ export const placementSessions = assessmentSchema.table(
 	{
 		id: uuid('id').primaryKey(),
 		learnerId: uuid('learner_id').notNull(),
+		/** H-405: `initial` (C-01/C-02) o `reassessment` (C-10, semana 3). */
+		round: text('round').notNull().default('initial'),
 		block: integer('block').notNull(),
 		status: text('status').notNull(),
 		stage2Route: text('stage2_route'),
@@ -59,8 +61,9 @@ export const placementSessions = assessmentSchema.table(
 		result: jsonb('result').$type<StoredPlacementResult>()
 	},
 	(t) => [
-		unique('placement_sessions_learner_block').on(t.learnerId, t.block),
+		unique('placement_sessions_learner_round_block').on(t.learnerId, t.round, t.block),
 		index('placement_sessions_learner').on(t.learnerId),
+		check('placement_sessions_round_check', sql`${t.round} in ('initial', 'reassessment')`),
 		check('placement_sessions_block_check', sql`${t.block} in (1, 2, 3)`),
 		check(
 			'placement_sessions_status_check',
@@ -105,7 +108,7 @@ export const estimates = assessmentSchema.table(
 		),
 		check(
 			'estimates_source_check',
-			sql`${t.source} in ('self_assessment', 'placement', 'practice', 'mock')`
+			sql`${t.source} in ('self_assessment', 'placement', 'reassessment', 'practice', 'mock')`
 		),
 		check('estimates_interval_check', sql`${t.lo} <= ${t.mean} and ${t.mean} <= ${t.hi}`),
 		check('estimates_sd_check', sql`${t.sd} >= 0`)
@@ -145,7 +148,7 @@ export const scoreObservations = assessmentSchema.table(
 		),
 		check(
 			'score_observations_source_check',
-			sql`${t.source} in ('self_assessment', 'placement', 'part_practice', 'production_llm', 'section_mock', 'full_mock')`
+			sql`${t.source} in ('self_assessment', 'placement', 'reassessment', 'part_practice', 'production_llm', 'section_mock', 'full_mock')`
 		)
 	]
 );

@@ -90,6 +90,29 @@ async function latestEstimates(learnerId: string): Promise<Map<string, EstimateR
 }
 
 async function latestEvaluation(learnerId: string, kind: 'writing' | 'speaking'): Promise<EvaluationLite | null> {
+	// H-405: la evaluación inicial se conserva histórica. Si su bloque 3 guarda
+	// el evaluationId de esta destreza, se usa ESE; así la reevaluación de la
+	// semana 3 (otra fila de bloque 3, misma tabla) no cambia el resultado
+	// inicial. El fallback mantiene el comportamiento previo con datos viejos.
+	const initial = await pool.query<{ result: Record<string, unknown> | null }>(
+		`select result from assessment.placement_sessions
+		  where learner_id=$1 and round='initial' and block=3 limit 1`,
+		[learnerId]
+	);
+	const stored = initial.rows[0]?.result ?? {};
+	const rawId =
+		kind === 'writing'
+			? (stored.writing as { evaluationId?: unknown } | undefined)?.evaluationId
+			: (stored.speaking as { evaluationId?: unknown } | undefined)?.evaluationId;
+	if (typeof rawId === 'string' && rawId.length > 0) {
+		const byId = await pool.query<EvaluationLite>(
+			`select e.id, e.status, e.bands, e.low_confidence, e.created_at
+			   from assessment.evaluations e
+			  where e.learner_id=$1 and e.kind=$2 and e.id=$3 limit 1`,
+			[learnerId, kind, rawId]
+		);
+		if (byId.rows[0]) return byId.rows[0];
+	}
 	// H-316: la evaluación inicial (Writing) no se contamina con la tarea
 	// semanal (H-503, task_ref WEEKLY) ni con las versiones 2 de Rewrite
 	// (`assessment.writing_rewrites.v2_evaluation_id`): el resultado y el plan
@@ -317,7 +340,8 @@ async function ensureInitialWeeklyReview(
 export async function getInitialPlacementResult(actor: Actor): Promise<InitialPlacementResultView | null> {
 	const learnerId = actor.userId;
 	const blockRows = await pool.query<{ id: string; status: string; result: Record<string, unknown> | null }>(
-		`select id, status, result from assessment.placement_sessions where learner_id=$1 and block=3 limit 1`,
+		`select id, status, result from assessment.placement_sessions
+		  where learner_id=$1 and round='initial' and block=3 limit 1`,
 		[learnerId]
 	);
 	const block = blockRows.rows[0];

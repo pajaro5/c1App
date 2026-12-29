@@ -70,6 +70,12 @@
   let filePart4Q2 = $state<HTMLInputElement | null>(null);
 
   const currentTask = $derived<SpeakingTask | null>(view.tasks[currentIndex] ?? null);
+  // H-405: C-10 aún no tiene las 3 fotos de Speaking. Si la tarea solo trae
+  // descripciones, se muestra un aviso honesto y no se inventa ninguna URL.
+  const picturesWithoutImages = $derived(
+    Boolean(currentTask && currentTask.pictures.length > 0) &&
+      Boolean(currentTask?.pictures.every((picture) => !picture.imageUrl))
+  );
   const currentKey = $derived<SpeakingTaskKey | null>(currentTask?.key ?? null);
   const currentClip = $derived<Clip | null>(currentKey ? (clips[currentKey] ?? null) : null);
   const allRecorded = $derived(
@@ -847,6 +853,11 @@
           </div>
 
           {#if currentTask.pictures.length > 0}
+            {#if picturesWithoutImages}
+              <p class="speaking__text" id="placement-speaking-picture-note" role="status">
+                {c.pictureUnavailable}
+              </p>
+            {/if}
             <div class="speaking__pictures" id="placement-speaking-pictures">
               {#each currentTask.pictures as picture, index (picture.id)}
                 <figure class="speaking__picture" data-picture-id={picture.id}>
