@@ -1090,6 +1090,7 @@
       "newChunks": "New chunks · {count}",
       "block": "Today's block · {label}",
       "defaultBlock": "Guided tasks",
+      "vocabularyLabel": "Vocabulary",
       "close": "Close · what moved up and one chunk for tomorrow",
       "start": "Start today's session",
       "continue": "Continue today's session",

@@ -41,6 +41,13 @@ Se implementan como variables CSS en `src/app.css` (`--color-…`, `--space-…`
 | `--color-border-control` | `#767E89` | **Borde de campos y controles** | 4,1:1 |
 | `--color-danger` | `#B3261E` | Errores | 6,5:1 |
 | `--color-success` | `#1E6B3A` | Confirmaciones | 6,5:1 |
+| `--color-sidebar` | `#1F2340` | Fondo de la sidebar del aprendiz (H-318) | — |
+| `--color-sidebar-text` | `#DFE3F5` | Texto e iconos de la sidebar | 12,0:1 sobre sidebar |
+| `--color-sidebar-text-strong` | `#FFFFFF` | Marca, hover y activo de la sidebar | 15,3:1 sobre sidebar |
+| `--color-sidebar-hover` | `#2B3055` | Hover de un destino de la sidebar | 9,9:1 con sidebar-text |
+| `--color-sidebar-focus` | `#9CC4FF` | Anillo de foco sobre la sidebar | 8,6:1 sobre sidebar |
+
+`--color-sidebar-active` es `var(--color-primary)` (6,1:1 con texto blanco). La sidebar oscura solo se usa en el shell del aprendiz; Auth, tutor y admin conservan su paleta.
 
 **Color por destreza.** Cada destreza tiene siempre el mismo color en tarjetas, barras, gráficos y plan. El nombre va siempre escrito (principio 4).
 
@@ -61,23 +68,24 @@ Todas las combinaciones de texto de esta tabla cumplen 4,5:1.
 ### 2.2 Tipografía
 
 - **Inter** para la interfaz y **Source Serif 4** para el texto de lectura (Reader, pasajes). Las dos tienen licencia OFL y se sirven **desde la propia app** (paquetes `@fontsource`), sin Google Fonts ni otro CDN: es privacidad y funciona sin conexión.
-- Tamaños en `rem` (base 16 px) para que respeten el tamaño de texto del sistema.
+- Tamaños en `rem` (base 16 px) para que respeten el tamaño de texto del sistema. **H-318:** el texto base de las pantallas del aprendiz es **18 px** (`--text-lg`); Auth, tutor y admin conservan 16 px.
 
 | Token | Tamaño | Uso |
 |---|---|---|
 | `--text-xs` | 0,75 rem (12 px) | Metadatos y etiquetas. **Mínimo absoluto**: nada por debajo de 12 px |
 | `--text-sm` | 0,875 rem (14 px) | Texto secundario |
 | `--text-md` | 1 rem (16 px) | Cuerpo y campos de formulario (16 px evita el zoom automático de iOS) |
-| `--text-lg` | 1,125 rem (18 px) | Texto de lectura y títulos de tarjeta |
+| `--text-lg` | 1,125 rem (18 px) | Texto de lectura y títulos de tarjeta; **texto base del aprendiz (H-318)** |
 | `--text-xl` | 1,5 rem (24 px) | Título de pantalla |
 | `--text-2xl` | 1,75 rem (28 px) | Cifras destacadas |
+| `--text-3xl` | 2,25 rem (36 px) | H-318 · título de Today en escritorio |
 
 **Corrección a los mockups:** 21 textos de los mockups usan 11 px. En la app pasan a 12 px.
 
 ### 2.3 Espaciado, radios y elevación
 
 - Espaciado en escala de 4: `--space-1` = 4 px … `--space-8` = 32 px. Margen lateral en móvil: 16 px.
-- Radios: `--radius-sm` 6 px (chips, etiquetas), `--radius-md` 10 px (botones, campos), `--radius-lg` 14 px (tarjetas, hojas).
+- Radios: `--radius-sm` 6 px (chips, etiquetas), `--radius-md` 10 px (botones, campos), `--radius-lg` 14 px (tarjetas, hojas), `--radius-xl` 16 px (H-318 · tarjetas de Today).
 - Una sola sombra (`--shadow-card`) para tarjetas elevadas. La jerarquía se marca con espacio y tipo, no con sombras.
 
 ### 2.4 Movimiento
@@ -111,7 +119,7 @@ Viven en `src/lib/components/ui/`. Cada uno con su historia de Playwright para t
 
 - **Móvil: barra inferior con 5 destinos**, en este orden: **Today · Read · Practice · Write · Progress**. Solo se muestran los que ya están construidos.
 - **Cuenta y ajustes:** no van en la barra inferior. Se abren desde **Account**, arriba a la derecha de **Today** y de **Progress**: en R1.1 es un enlace de texto *Account* (como en `Today`/`Progress`); si se usa un icono de perfil, lleva `aria-label="Account"`. Allí están: *My data* (evaluación con IA, exportar, borrar; mockup 20), *Privacy & consents*, preferencias (tamaño de texto, recordatorios) y *Sign out*.
-- **Escritorio (≥64 rem):** la barra inferior se convierte en **menú lateral** (`--sidebar-learner`, 14 rem) con los mismos destinos y *Account* abajo. Las páginas usan paneles en varias columnas (§4.4).
+- **Escritorio (≥64 rem):** la barra inferior se convierte en **menú lateral oscuro** pegado al borde izquierdo (`--sidebar-learner-width`, 13,75 rem = 220 px; H-318), con marca, iconos SVG y los mismos destinos; *Account* abajo. El shell ocupa todo el ancho, el fondo del aprendiz es `--color-surface-alt` en todas las pantallas y el `main` mide como máximo 1100 px (`--learner-main-max`). Las páginas usan paneles en varias columnas (§4.4). El antiguo `--sidebar-learner` (14 rem) se conserva por compatibilidad con el test h233.
 - **Dentro de una actividad o sesión** (práctica, evaluación, escritura): la barra inferior se oculta para dar foco. La barra superior tiene **Back** a la izquierda, que vuelve al destino de origen, y **Pause** cuando hay progreso que guardar. Pause guarda y vuelve a Today, sin preguntas; salir nunca pierde trabajo (CU-02 \*a).
 - Primera vez: tras CU-01, el aprendiz entra a la evaluación inicial (CU-02) y no ve la barra inferior hasta terminar el bloque 1.
 
@@ -148,8 +156,10 @@ Viven en `src/lib/components/ui/`. Cada uno con su historia de Playwright para t
 | `--auth-max` | 26 rem | SignIn, check-email, offline-shell (decisión única; justificado abajo) |
 | `--content-max` | 40 rem | Columna de lectura y actividades; **nunca** se estira el texto por encima |
 | `--form-max` | 56 rem | Perfil, resultado de placement, formularios anchos |
-| `--dashboard-max` | 80 rem | Contenido de las páginas del aprendiz y del admin junto al menú lateral |
-| `--sidebar-learner` | 14 rem | Menú lateral del aprendiz (≥64 rem) |
+| `--dashboard-max` | 80 rem | Legado v0.3 (se conserva el token); H-318 usa `--learner-main-max` |
+| `--sidebar-learner` | 14 rem | Legado v0.3 (test h233); H-318 usa `--sidebar-learner-width` |
+| `--sidebar-learner-width` *(H-318)* | 13,75 rem | Sidebar oscura del aprendiz (≥64 rem; 220 px) |
+| `--learner-main-max` *(H-318)* | 68,75 rem | `main` máximo del aprendiz en escritorio (1100 px) |
 | `--account-max` | 64 rem | Account (rejilla de 2 columnas; se conserva) |
 | `--wide-max` | 72 rem | Hub `/app`, consentimiento de privacidad (H-306) |
 | `--sidebar-width` | 16 rem | Sidebar de admin (≥64 rem) |
@@ -159,11 +169,11 @@ Viven en `src/lib/components/ui/`. Cada uno con su historia de Playwright para t
 
 `AppShell`: se añade `wide="dashboard"` (64 rem) a la unión de `wide` y `.shell--learner.shell--wide-dashboard`; `focus`+`wide="wide"` y `focus`+`wide="reading"` ya existen. No hace falta una variante nueva de `AppShell`: consentimiento usa `focus`+`wide="wide"`; legal no usa `AppShell`; admin usa la variante `admin` existente con `sidebar`.
 
-**Matriz por ruta (v0.3).** En ≥64 rem, todas las páginas del aprendiz con sesión llevan el menú lateral, salvo las marcadas. Mockup: `DesktopLearner`.
+**Matriz por ruta (v0.3 + H-318).** En ≥64 rem, todas las páginas del aprendiz con sesión llevan el menú lateral oscuro a borde izquierdo, salvo las marcadas; fondo `--color-surface-alt`. Mockup: `TodayColor` (H-318). **Today** tiene cabecera de sesión en azul principal, filas de tarea con fondo/barra por destreza y nombre escrito, y rail "This week" con barras por destreza. El texto base del aprendiz es 18 px (H-318).
 
 | Pantalla | ≥64 rem | <64 rem |
 |---|---|---|
-| Today | Principal (sesión y tareas) + panel de 20 rem (plan de la semana por color, recordatorio, enlaces) | Una columna |
+| Today | Sesión (flexible) + panel de 20 rem (plan de la semana con barras por destreza, recordatorio, enlaces); main ≤1100 px | Una columna |
 | Progress | Cinco tarjetas de destreza en una fila + mapa y repertorio en 2 columnas | Tarjetas apiladas |
 | Resultado de evaluación | Cinco tarjetas de destreza en una fila; debajo, plan (2/3) + vocabulario y phrasal verbs (1/3) | Una columna |
 | Perfil, Account | Rejilla de 2 columnas a todo el ancho | Una columna |

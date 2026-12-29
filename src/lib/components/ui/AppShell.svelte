@@ -171,8 +171,16 @@
     color: var(--color-text);
   }
 
+  /* H-318 · base 18 px para el aprendiz; auth, tutor y admin conservan 16 px. */
   .shell--auth,
-  .shell--focus {
+  .shell--tutor,
+  .shell--admin {
+    font-size: var(--text-md);
+  }
+
+  .shell--auth,
+  .shell--focus,
+  .shell--learner {
     background: var(--color-surface-alt);
   }
 
@@ -264,6 +272,13 @@
       --shell-max: var(--content-max);
     }
 
+    /* H-318 · Shell del aprendiz a ancho completo: sidebar oscura pegada al
+       borde izquierdo (220 px) y main de hasta 1100 px. La excepción son las
+       páginas que piden un ancho de columna propio (Account, formularios). */
+    .shell--learner {
+      --shell-max: var(--learner-main-max);
+    }
+
     .shell--learner.shell--wide-account {
       --shell-max: var(--account-max);
     }
@@ -272,22 +287,13 @@
       --shell-max: var(--form-max);
     }
 
-    /* #233 · Shell del aprendiz con menú lateral: 80rem = 14 sidebar + 4
-       padding + 62 contenido (40 + 20 + 32). Las páginas colocan sus columnas
-       dentro; el texto corrido nunca supera 40rem. */
-    .shell--learner.shell--wide-dashboard {
-      --shell-max: var(--dashboard-max);
-    }
-
     .shell--learner.shell--has-sidebar {
-      max-inline-size: var(--dashboard-max);
-      margin-inline: auto;
       background: var(--color-surface-alt);
     }
 
     .shell--learner.shell--has-sidebar .shell__sidebar {
       display: flex;
-      flex: 0 0 var(--sidebar-learner);
+      flex: 0 0 var(--sidebar-learner-width);
       flex-direction: column;
       position: sticky;
       top: 0;
@@ -295,9 +301,10 @@
       block-size: 100dvh;
       max-block-size: 100dvh;
       overflow: auto;
-      padding: var(--space-5) var(--space-3);
-      border-inline-end: var(--border-width) solid var(--color-border);
-      background: var(--color-bg);
+      padding: var(--space-6) var(--space-4);
+      border-inline-end: 0;
+      background: var(--color-sidebar);
+      color: var(--color-sidebar-text);
     }
 
     .shell--learner.shell--has-sidebar .shell__main {
