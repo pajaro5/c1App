@@ -8,10 +8,15 @@
   import '@fontsource/inter/700.css';
   import '@fontsource/source-serif-4/400.css';
   import type { Snippet } from 'svelte';
+  import { onMount } from 'svelte';
   import PwaStatus from '$lib/components/pwa/PwaStatus.svelte';
   import SyncBoot from '$lib/components/sync/SyncBoot.svelte';
+  import { installClickLock } from '$lib/client/click-lock';
 
   let { children }: { children: Snippet } = $props();
+
+  // H-320 · bloqueo global de doble clic (incluye audio y envíos de datos).
+  onMount(() => installClickLock());
 </script>
 
 <svelte:head>

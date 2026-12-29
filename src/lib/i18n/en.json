@@ -1079,7 +1079,9 @@
     "empty": "Nothing due today. Read a chapter or practise a part.",
     "planNotice": {
       "title": "Provisional plan",
-      "text": "Blocks 2 and 3 are still to come. Until then, today's session is based on your provisional plan."
+      "text": "Blocks 2 and 3 are still to come. Until then, today's session is based on your provisional plan.",
+      "textBlock2": "Block 2 is still to come. Until then, today's session is based on your provisional plan.",
+      "textBlock3": "Block 3 is still to come. Until then, today's session is based on your provisional plan."
     },
     "session": {
       "title": "Today's session",
