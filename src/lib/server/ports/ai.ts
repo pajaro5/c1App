@@ -28,7 +28,8 @@ export type LlmPurpose =
 	| 'sentence_feedback'
 	| 'speaking_eval'
 	| 'comprehension'
-	| 'comprehension_check';
+	| 'comprehension_check'
+	| 'weekly_review';
 
 export interface LlmUsageTokens {
 	promptTokens: number;

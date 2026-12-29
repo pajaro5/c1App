@@ -7,6 +7,8 @@
  * (web-push o un doble en tests). Nada de SQL entre esquemas.
  */
 import type {
+	EmailSendInput,
+	EmailSender,
 	NotificationChannel,
 	NotificationPayload,
 	NotificationPreferences,
@@ -19,10 +21,14 @@ import type {
 	PushSubscriptionRecord,
 	ReminderScanSummary,
 	ReminderTemplate,
-	ReminderTemplateGateway
+	ReminderTemplateGateway,
+	WeeklyReviewReadyInput,
+	WeeklyReviewReadySummary
 } from '../modules/notifications/domain/reminder';
 
 export type {
+	EmailSendInput,
+	EmailSender,
 	NotificationChannel,
 	NotificationPayload,
 	NotificationPreferences,
@@ -35,12 +41,16 @@ export type {
 	PushSubscriptionRecord,
 	ReminderScanSummary,
 	ReminderTemplate,
-	ReminderTemplateGateway
+	ReminderTemplateGateway,
+	WeeklyReviewReadyInput,
+	WeeklyReviewReadySummary
 };
 
 /** Directorio de aprendices activos (identidad): solo ids internos. */
 export interface NotificationsRecipientGateway {
 	listActiveLearnerIds(): Promise<string[]>;
+	/** H-611 · N-L11: correo del aprendiz para el canal email (opcional). */
+	getEmail?(learnerId: string): Promise<string | null>;
 }
 
 /** Zona horaria del aprendiz (learner.profiles.timezone; sin perfil → America/Bogota). */

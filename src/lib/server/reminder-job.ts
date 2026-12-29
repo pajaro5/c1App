@@ -36,6 +36,8 @@ import {
 import { createDrizzlePlanningRepository } from './modules/planning/infrastructure/repository';
 import * as planningSchema from './modules/planning/infrastructure/schema';
 import type { NotificationsClock, NotificationsIdGenerator } from './ports/notifications';
+import type { EmailSender } from './modules/notifications/domain/reminder';
+import { createSmtpEmailSender } from './modules/notifications/infrastructure/smtp-email-sender';
 
 /** Cola/job de pg-boss y cron del recordatorio N-L1 (cada 15 min). */
 export const REMINDER_QUEUE = 'notifications.reminder';
@@ -48,6 +50,8 @@ export interface ReminderJobOptions {
 	templates?: ReminderTemplateGateway;
 	/** Doble de envío push para tests; por defecto `web-push` si hay VAPID. */
 	pushSender?: PushSender;
+	/** H-611: envío de email para N-L11; por defecto SMTP de EMAIL_SERVER_* (null = sin email). */
+	emailSender?: EmailSender | null;
 	/**
 	 * Config VAPID. `undefined` = leer `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/
 	 * `VAPID_SUBJECT` del entorno; `null` = push desactivado (in-app sí).
@@ -97,6 +101,7 @@ export function createNotificationsForPool(
 
 	const vapid = resolveVapid(options);
 	const pushSender = vapid ? (options.pushSender ?? createWebPushSender(vapid)) : null;
+	const emailSender = options.emailSender === undefined ? createSmtpEmailSender() : options.emailSender;
 
 	let templates = options.templates;
 	if (!templates) {
@@ -117,6 +122,10 @@ export function createNotificationsForPool(
 				return users
 					.filter((user) => user.role === 'learner' && user.status === 'active')
 					.map((user) => user.id);
+			},
+			async getEmail(learnerId) {
+				const users = await identityRepository.listUsers();
+				return users.find((user) => user.id === learnerId)?.email ?? null;
 			}
 		},
 		learner: {
@@ -134,6 +143,7 @@ export function createNotificationsForPool(
 		},
 		templates,
 		pushSender,
+		emailSender,
 		vapidPublicKey: vapid?.publicKey ?? null,
 		clock: options.clock,
 		ids: options.ids ?? { next: () => randomUUID() }

@@ -28,7 +28,9 @@ import {
 	SKILLS,
 	SKILL_LABELS,
 	buildPlanWindow,
+	daysBetween,
 	isoDateAddDays,
+	validatePlanAdjustment,
 	weekStartOf,
 	type GuardApplication,
 	type PlanInputsSnapshot,
@@ -51,6 +53,8 @@ import {
 } from '../domain/queue';
 import { cardRetrievability, type StoredFsrsCard } from '../../../../shared/fsrs/scheduling';
 import type {
+	PlanAdjustmentRecord,
+	PlanAdjustmentWrite,
 	PlanSnapshotRecord,
 	PlanningAssessmentGateway,
 	PlanningAuditGateway,
@@ -428,6 +432,44 @@ export interface PlanStatusForApp {
 	status: 'provisional' | 'validated' | null;
 }
 
+export interface PlanAdjustmentValidationView {
+	ok: boolean;
+	automaticWeight: number;
+	targetWeightPercent: number;
+	deltaPoints: number;
+	suggestedWeightPercent: number | null;
+	suggestedDeltaPoints: number;
+	suggestedOk: boolean;
+	message: string | null;
+}
+
+export interface PlanWeightProposalView {
+	ok: boolean;
+	targetWeightPercent: number | null;
+	automaticWeight: number;
+	/** Incremento real que se aplicará (puede ser menor que el pedido si la guarda lo recorta). */
+	deltaPoints: number;
+	requestedDeltaPoints: number;
+	clamped: boolean;
+	suggestedWeightPercent: number | null;
+	message: string | null;
+}
+
+export interface ApplyPlanAdjustmentInput {
+	kind: 'weight';
+	skill: Skill;
+	weightPercent: number;
+	reason: string;
+	validFrom: string;
+	validTo: string;
+}
+
+export interface AppliedPlanAdjustmentView {
+	adjustment: PlanAdjustmentRecord;
+	/** Snapshots nuevos (versión incrementada) de las semanas recalculadas. */
+	snapshots: PlanSnapshotRecord[];
+}
+
 export interface PlanningService {
 	getPlacementResultView(actor: Actor): Promise<PlacementResultView | null>;
 	getTodayView(actor: Actor, options?: { now?: Date }): Promise<TodayView | null>;
@@ -442,6 +484,28 @@ export interface PlanningService {
 	): Promise<SyncPlansDelta>;
 	/** H-205 pull: estimaciones actuales por destreza (o null) para sync, sin actor. */
 	getEstimatesForSync(learnerId: string): Promise<Record<Skill, PlanningEstimateRecord> | null>;
+	/** H-611/H-701: valida un ajuste de peso con las guardas del plan (sin aplicarlo). */
+	validatePlanAdjustment(
+		learnerId: string,
+		input: { kind: 'weight'; skill: Skill; weightPercent?: number | null; deltaPoints?: number }
+	): Promise<PlanAdjustmentValidationView>;
+	/**
+	 * H-611/H-701: propone el peso máximo permitido para `+deltaPoints` (por
+	 * defecto +10, consola §5). Si no cabe, devuelve el máximo de la guarda.
+	 */
+	proposeWeightAdjustment(
+		learnerId: string,
+		skill: Skill,
+		deltaPoints?: number
+	): Promise<PlanWeightProposalView>;
+	/** H-611/H-701: aplica un ajuste de peso del tutor IA y recalcula el plan. */
+	applyPlanAdjustment(
+		learnerId: string,
+		input: ApplyPlanAdjustmentInput
+	): Promise<AppliedPlanAdjustmentView>;
+	/** H-611/H-701: ajustes del aprendiz (activos, vencidos, reemplazados, revocados). */
+	listPlanAdjustments(learnerId: string): Promise<PlanAdjustmentRecord[]>;
+
 	/**
 	 * H-205 PR3: base del bundle de sesión offline (día local, sesión, repasos
 	 * de la cola y fichas FE). No sirve turnos si la sesión ya está en cierre o
@@ -721,6 +785,104 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 		const week1 = latest.get(nextWeekStart);
 		if (!week0 || !week1) throw new PlanningRuleError('plan_not_ready');
 		return { week0, week1 };
+	}
+
+	/**
+	 * H-611 · recalcula el plan de las semanas indicadas tras aplicar un ajuste
+	 * de capa 2: crea una versión nueva por semana (nunca sobrescribe la
+	 * anterior) con los ajustes activos de esa semana. No emite
+	 * `PlanAdjustmentApplied` porque el repo no tiene outbox/eventos (ver
+	 * docs/backlog-mvp.md H-611); los snapshots nuevos son el efecto observable.
+	 */
+	async function recalculateAdjustedWeeks(
+		learnerId: string,
+		weekStarts: string[]
+	): Promise<PlanSnapshotRecord[]> {
+		const estimates = await assessment.getEstimates(learnerId);
+		if (!estimates) throw new PlanningRuleError('estimates_missing');
+		const placement = await assessment.getPlacementInfo(learnerId);
+		if (!placement || placement.phaveBand === null) throw new PlanningRuleError('placement_missing');
+		const profile = await learner.getProfile(learnerId);
+		const [scoreBands, guidedTasks] = await Promise.all([
+			content.loadScoreBands(),
+			content.loadGuidedTasks()
+		]);
+		const domainEstimates = Object.fromEntries(
+			SKILLS.map((skill) => {
+				const estimate = estimates[skill];
+				return [
+					skill,
+					{
+						mean: estimate.mean,
+						lo: estimate.lo,
+						hi: estimate.hi,
+						provisional: estimate.provisional,
+						source: estimate.source
+					} satisfies SkillEstimate
+				];
+			})
+		) as Record<Skill, SkillEstimate>;
+		const createdAt = clock.now().toISOString();
+		const out: PlanSnapshotRecord[] = [];
+		for (const weekStart of weekStarts) {
+			const adjustments = await repository.listActiveAdjustments(learnerId, weekStart);
+			let built;
+			try {
+				const window = buildPlanWindow({
+					learnerId,
+					weekStart,
+					estimates: domainEstimates,
+					profile: {
+						sessionTargetMinutes: profile.sessionTargetMinutes,
+						sessionsPerWeek: profile.sessionsPerWeek,
+						sessionDays: profile.sessionDays
+					},
+					phaveBand: placement.phaveBand,
+					scoreBands,
+					guidedTasks,
+					adjustments: adjustments.map((adjustment) => ({
+						kind: adjustment.kind,
+						skill: adjustment.skill,
+						params: adjustment.params
+					})),
+					history: [],
+					goal,
+					maxNewItems: 15
+				});
+				built = window.weeks[0];
+			} catch (error) {
+				if (error instanceof Error && error.name === 'PlanValidationError') {
+					const validationError = error as PlanValidationError;
+					throw new PlanningRuleError('plan_build_failed', validationError.message);
+				}
+				throw new PlanningRuleError('plan_build_failed');
+			}
+			const latest = await repository.findLatestSnapshot(learnerId, weekStart);
+			const record: PlanSnapshotRecord = {
+				id: ids.next(),
+				learnerId,
+				weekStart: built.weekStart,
+				version: (latest?.version ?? 0) + 1,
+				status: built.status,
+				algorithmVersion: built.algorithmVersion,
+				inputs: built.inputs,
+				allocation: built.allocation,
+				slots: built.slots,
+				writingGenre: built.writingGenre,
+				guardsApplied: built.guardsApplied,
+				explanations: built.explanations,
+				createdAt,
+				serverSeq: 0
+			};
+			const inserted = await repository.insertSnapshotIfAbsent(record);
+			if (inserted) {
+				out.push(record);
+			} else {
+				const refetched = await repository.findLatestSnapshot(learnerId, weekStart);
+				if (refetched) out.push(refetched);
+			}
+		}
+		return out;
 	}
 
 	async function loadPhaveCatalog(): Promise<QueueCatalogSense[]> {
@@ -1673,6 +1835,157 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 				})),
 				hasMore: rows.length > limit
 			};
+		},
+
+		async validatePlanAdjustment(learnerId, input) {
+			const estimates = await assessment.getEstimates(learnerId);
+			if (!estimates) throw new PlanningRuleError('estimates_missing');
+			const domainEstimates = Object.fromEntries(
+				SKILLS.map((skill) => {
+					const estimate = estimates[skill];
+					return [
+						skill,
+						{
+							mean: estimate.mean,
+							lo: estimate.lo,
+							hi: estimate.hi,
+							provisional: estimate.provisional,
+							source: estimate.source
+						} satisfies SkillEstimate
+					];
+				})
+			) as Record<Skill, SkillEstimate>;
+			const validation = validatePlanAdjustment(
+				domainEstimates,
+				{
+					kind: input.kind,
+					skill: input.skill,
+					weightPercent: input.weightPercent,
+					deltaPoints: input.deltaPoints
+				},
+				goal
+			);
+			return {
+				ok: validation.ok,
+				automaticWeight: validation.automaticWeight,
+				targetWeightPercent: validation.targetWeightPercent,
+				deltaPoints: validation.deltaPoints,
+				suggestedWeightPercent: validation.suggestedWeightPercent,
+				suggestedDeltaPoints: validation.suggestedDeltaPoints,
+				suggestedOk: validation.suggestedOk,
+				message: validation.message
+			};
+		},
+
+		async proposeWeightAdjustment(learnerId, skill, deltaPoints = 10) {
+			const validation = await this.validatePlanAdjustment(learnerId, {
+				kind: 'weight',
+				skill,
+				deltaPoints
+			});
+			if (validation.ok) {
+				return {
+					ok: true,
+					targetWeightPercent: validation.targetWeightPercent,
+					automaticWeight: validation.automaticWeight,
+					deltaPoints: validation.deltaPoints,
+					requestedDeltaPoints: deltaPoints,
+					clamped: validation.deltaPoints !== deltaPoints,
+					suggestedWeightPercent: null,
+					message: null
+				};
+			}
+			if (
+				validation.suggestedOk &&
+				validation.suggestedWeightPercent !== null &&
+				validation.suggestedDeltaPoints > 0
+			) {
+				return {
+					ok: true,
+					targetWeightPercent: validation.suggestedWeightPercent,
+					automaticWeight: validation.automaticWeight,
+					deltaPoints: validation.suggestedDeltaPoints,
+					requestedDeltaPoints: deltaPoints,
+					clamped: validation.suggestedDeltaPoints !== deltaPoints,
+					suggestedWeightPercent: validation.suggestedWeightPercent,
+					message: validation.message
+				};
+			}
+			return {
+				ok: false,
+				targetWeightPercent: null,
+				automaticWeight: validation.automaticWeight,
+				deltaPoints: 0,
+				requestedDeltaPoints: deltaPoints,
+				clamped: false,
+				suggestedWeightPercent: validation.suggestedWeightPercent,
+				message: validation.message
+			};
+		},
+
+		async applyPlanAdjustment(learnerId, input) {
+			if (input.kind !== 'weight') throw new PlanningRuleError('adjustment_invalid', 'Solo weight');
+			if (!SKILLS.includes(input.skill)) throw new PlanningRuleError('adjustment_invalid', 'Skill');
+			if (!Number.isFinite(input.weightPercent)) {
+				throw new PlanningRuleError('adjustment_invalid', 'weightPercent');
+			}
+			const reason = input.reason.trim();
+			if (reason.length < 5 || reason.length > 280) {
+				throw new PlanningRuleError('adjustment_invalid', 'reason');
+			}
+			const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+			if (!dateRe.test(input.validFrom) || !dateRe.test(input.validTo)) {
+				throw new PlanningRuleError('adjustment_invalid', 'dates');
+			}
+			if (input.validTo < input.validFrom) throw new PlanningRuleError('adjustment_invalid', 'range');
+			if (input.validTo > isoDateAddDays(input.validFrom, 56)) {
+				throw new PlanningRuleError('adjustment_invalid', 'max_weeks');
+			}
+			// Garantiza que existe plan (bloque 1 + estimaciones + PHaVE) antes de tocar.
+			const windowBefore = await ensureWindow(learnerId);
+			if (!windowBefore) throw new PlanningRuleError('plan_not_ready');
+			const validation = await this.validatePlanAdjustment(learnerId, {
+				kind: 'weight',
+				skill: input.skill,
+				weightPercent: input.weightPercent
+			});
+			if (!validation.ok) {
+				throw new PlanningRuleError(
+					'adjustment_invalid',
+					validation.message ?? 'El peso no cabe en las guardas del plan.'
+				);
+			}
+			const adjustmentId = ids.next();
+			const weeks = Math.max(1, Math.round((daysBetween(input.validFrom, input.validTo) + 1) / 7));
+			const write: PlanAdjustmentWrite = {
+				id: adjustmentId,
+				learnerId,
+				authorKind: 'ai_tutor',
+				kind: 'weight',
+				skill: input.skill,
+				params: {
+					weightPercent: validation.targetWeightPercent,
+					deltaPoints: validation.deltaPoints,
+					weeks
+				},
+				reason,
+				validFrom: input.validFrom,
+				validTo: input.validTo
+			};
+			const adjustment = await repository.replaceActiveAdjustment(write);
+			try {
+				const start = weekStartOf(input.validFrom);
+				const snapshots = await recalculateAdjustedWeeks(learnerId, [start, isoDateAddDays(start, 7)]);
+				return { adjustment, snapshots };
+			} catch (error) {
+				// No dejar un ajuste activo sin plan recalculado.
+				await repository.revokeAdjustment(adjustmentId).catch(() => undefined);
+				throw error;
+			}
+		},
+
+		async listPlanAdjustments(learnerId) {
+			return repository.listAdjustments(learnerId);
 		},
 
 		async getEstimatesForSync(learnerId) {

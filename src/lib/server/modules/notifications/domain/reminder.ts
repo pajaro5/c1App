@@ -11,6 +11,44 @@
  * Nada aquí toca BD ni red.
  */
 
+/** H-611 · N-L11 "Your weekly review is ready" (lunes 08:00 local). */
+export const NL11_TEMPLATE = 'N-L11';
+export const NL11_TITLE = 'Your weekly review is ready';
+export const NL11_BODY = 'See what changed this week and why.';
+export const NL11_ACTION_LABEL = 'Open review';
+/** Ruta de la pantalla WeeklyReview (H-612); una sola constante para el aviso. */
+export const NL11_ACTION_HREF = '/app/weekly-review';
+
+export interface WeeklyReviewReadyInput {
+	learnerId: string;
+	/** Lunes local de la semana revisada; forma la clave de dedupe. */
+	weekStart: string;
+	now?: Date;
+}
+
+export interface WeeklyReviewReadySummary {
+	created: boolean;
+	deduped: boolean;
+	channels: NotificationChannel[];
+	pushSent: number;
+	pushFailed: number;
+	emailSent: boolean;
+	emailFailed: boolean;
+	pushSuppressedQuiet: boolean;
+}
+
+export interface EmailSendInput {
+	to: string;
+	subject: string;
+	text: string;
+	html: string;
+}
+
+/** Envío de correo de aviso (N-L11); inyectable; sin él, no se manda email. */
+export interface EmailSender {
+	send(input: EmailSendInput): Promise<{ ok: boolean }>;
+}
+
 export const NL1_TEMPLATE = 'N-L1';
 export const REMINDER_WINDOW_MINUTES = 15;
 /** 3 reintentos tras el primer fallo → 4 intentos máximos para errores reintentables. */

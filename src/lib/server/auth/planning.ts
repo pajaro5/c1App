@@ -528,6 +528,8 @@ export {
 	validateWeightAdjustment
 } from '$lib/server/modules/planning/domain/plan';
 export type {
+	AppliedPlanAdjustmentView,
+	ApplyPlanAdjustmentInput,
 	ClosePracticeResult,
 	CompleteGuidedTaskInput,
 	CompleteGuidedTaskResult,
@@ -538,8 +540,10 @@ export type {
 	PlacementResultEstimate,
 	PlacementResultPlan,
 	PlacementResultView,
+	PlanAdjustmentValidationView,
 	PlanSnapshotView,
 	PlanStatusForApp,
+	PlanWeightProposalView,
 	PlanningService,
 	PracticeCapView,
 	PracticeCloseView,

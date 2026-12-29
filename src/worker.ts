@@ -59,6 +59,13 @@ import {
 } from './lib/server/speech';
 import { runChallengesOnce } from './lib/server/challenges';
 import { runSpeakingEvaluationsOnce } from './lib/server/placement-speaking';
+import {
+	WEEKLY_REVIEW_CRON,
+	WEEKLY_REVIEW_QUEUE,
+	closeCoaching,
+	createWeeklyReviewJobFor,
+	runWeeklyReviewsOnce
+} from './lib/server/weekly-review-job';
 
 export const DEFAULT_VAPID_SUBJECT = 'mailto:admin@c1app.test';
 
@@ -67,6 +74,7 @@ export const USAGE = `Uso:
   pnpm worker -- --once [--now <ISO>]       ejecuta un escaneo N-L1 y sale (QA/operación)
   pnpm worker -- --capture-cards --once     scan + generación de fichas de captura y sale (QA/operación)
   pnpm worker -- --writing-evaluations --once  procesa evaluaciones Writing en cola y sale (QA/operación)
+  pnpm worker -- --weekly-reviews --once [--now <ISO>]  revision semanal H-611 (genera 00:30 y avisa 08:00 locales) y sale
   pnpm worker -- --help
 
 Opciones:
@@ -75,6 +83,7 @@ Opciones:
                   solo sentidos con algún learner con llm_transfer; sin LLM en la carga
   --writing-evaluations con --once: evalúa producciones Writing en cola (2 corridas, 3.ª si dispersión;
                   JSON inválido/proveedor caído → pending); imprime {processed,completed,partial,pending,notAuthorized,failed}
+  --weekly-reviews con --once: tick H-611; el lunes local >=00:30 genera la revision de la semana revisada y desde 08:00 manda N-L11; idempotente; recuentos sin PII
   --now <ISO>     hora a usar con --once de recordatorios (p. ej. 2026-12-23T23:00:00Z); requiere --once
   --help, -h      esta ayuda
 
@@ -98,6 +107,7 @@ export type WorkerArgs =
 	| { mode: 'speechRetention' }
 	| { mode: 'challenges' }
 	| { mode: 'speakingEvaluations' }
+	| { mode: 'weeklyReviews'; now?: Date }
 	| { mode: 'help' }
 	| { mode: 'error'; message: string };
 
@@ -110,6 +120,7 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 	let speechRetention = false;
 	let challenges = false;
 	let speakingEvaluations = false;
+	let weeklyReviews = false;
 	let help = false;
 	let nowRaw: string | undefined;
 	const extra: string[] = [];
@@ -126,6 +137,7 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 		else if (arg === '--speech-retention') speechRetention = true;
 		else if (arg === '--challenges') challenges = true;
 		else if (arg === '--speaking-evaluations') speakingEvaluations = true;
+		else if (arg === '--weekly-reviews') weeklyReviews = true;
 		else if (arg === '--now') {
 			const value = argv[i + 1];
 			if (value === undefined || value.startsWith('-')) {
@@ -142,11 +154,11 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 		if (writing) {
 			return { mode: 'error', message: '--writing-evaluations se usa con --once' };
 		}
-		if (speechAssess || speechRetention || challenges || speakingEvaluations) {
+		if (speechAssess || speechRetention || challenges || speakingEvaluations || weeklyReviews) {
 			return {
 				mode: 'error',
 				message:
-					'--speech-assess/--speech-retention/--challenges/--speaking-evaluations se usan con --once'
+					'--speech-assess/--speech-retention/--challenges/--speaking-evaluations/--weekly-reviews se usan con --once'
 			};
 		}
 		if (nowRaw !== undefined) return { mode: 'error', message: '--now solo se usa con --once' };
@@ -162,6 +174,16 @@ export function parseWorkerArgs(argv: string[]): WorkerArgs {
 	if (speechRetention) return { mode: 'speechRetention' };
 	if (challenges) return { mode: 'challenges' };
 	if (speakingEvaluations) return { mode: 'speakingEvaluations' };
+	if (weeklyReviews) {
+		if (nowRaw !== undefined) {
+			const parsed = new Date(nowRaw);
+			if (Number.isNaN(parsed.getTime())) {
+				return { mode: 'error', message: '--now no es una fecha ISO 8601 vÃ¡lida' };
+			}
+			return { mode: 'weeklyReviews', now: parsed };
+		}
+		return { mode: 'weeklyReviews' };
+	}
 	if (nowRaw !== undefined) {
 		const parsed = new Date(nowRaw);
 		if (Number.isNaN(parsed.getTime())) {
@@ -265,6 +287,27 @@ export async function runWritingOnce(): Promise<number> {
 	}
 }
 
+/**
+ * `--weekly-reviews --once`: un tick H-611 (genera revisiÃ³n 00:30 y avisa
+ * 08:00 locales) y sale. Imprime solo el resumen JSON (recuentos; sin PII).
+ */
+export async function runWeeklyReviewsOnceCli(now?: Date): Promise<number> {
+	if (!process.env.DATABASE_URL?.trim()) {
+		process.stderr.write('worker: falta DATABASE_URL en el entorno.\n');
+		return 2;
+	}
+	try {
+		const summary = await runWeeklyReviewsOnce(now ? { now } : {});
+		process.stdout.write(`${JSON.stringify(summary)}\n`);
+		return 0;
+	} catch (error) {
+		process.stderr.write(`worker: no se pudo ejecutar weekly-reviews (${errorMessage(error)}).\n`);
+		return 1;
+	} finally {
+		await Promise.allSettled([closeCoaching(), closeAi()]);
+	}
+}
+
 /** Bucle del worker: pg-boss + cola/cron/handler + parada limpia. */
 async function runWorker(): Promise<number> {
 	const databaseUrl = process.env.DATABASE_URL?.trim();
@@ -275,6 +318,7 @@ async function runWorker(): Promise<number> {
 	const vapid = vapidFromEnv();
 	const pool = new pg.Pool({ connectionString: databaseUrl });
 	const reminderJob = createReminderJobFor(pool, { vapid });
+	const weeklyReviewJob = createWeeklyReviewJobFor(pool);
 	// pg-boss usa su propio esquema (`pgboss`), separado de los de la app.
 	// El deploy aplica las migraciones de Drizzle antes de arrancar el worker;
 	// pg-boss crea/actualiza su esquema al hacer `start()`.
@@ -290,7 +334,13 @@ async function runWorker(): Promise<number> {
 		} catch (error) {
 			log('error', 'al parar pg-boss', { error: errorMessage(error) });
 		}
-		await Promise.allSettled([closeContent(), closeIdentity(), closeAi(), closeEvaluations()]);
+		await Promise.allSettled([
+			closeContent(),
+			closeIdentity(),
+			closeAi(),
+			closeEvaluations(),
+			closeCoaching()
+		]);
 		await pool.end().catch(() => undefined);
 		log('info', 'worker parado');
 		process.exit(0);
@@ -399,6 +449,31 @@ async function runWorker(): Promise<number> {
 				}
 			}
 		);
+		// H-611 Â· revisiÃ³n semanal del tutor IA: cola/cron cada 15 min; la hora
+		// local del aprendiz decide si toca generar (lunes >=00:30) o avisar N-L11
+		// (lunes >=08:00). Idempotente por learner/semana y dedupe de aviso.
+		await boss.createQueue(WEEKLY_REVIEW_QUEUE, {
+			retryLimit: 1,
+			retryDelay: 60,
+			expireInSeconds: 300
+		});
+		await boss.schedule(WEEKLY_REVIEW_QUEUE, WEEKLY_REVIEW_CRON);
+		await boss.work<{ at?: string }>(WEEKLY_REVIEW_QUEUE, async (jobs: Job<{ at?: string }>[]) => {
+			for (const bossJob of jobs) {
+				const at = typeof bossJob.data?.at === 'string' ? new Date(bossJob.data.at) : undefined;
+				const now = at && !Number.isNaN(at.getTime()) ? at : undefined;
+				try {
+					const summary = await weeklyReviewJob.run(now);
+					log('info', 'weekly-reviews', { jobId: bossJob.id, ...summary });
+				} catch (error) {
+					log('error', 'weekly-reviews fallÃ³', {
+						jobId: bossJob.id,
+						error: errorMessage(error)
+					});
+					throw error;
+				}
+			}
+		});
 		// H-412 · voz: cola `speech.assess` (assess sin fallback; on-demand o
 		// barrido cada 2 min) y `speech.retention` (cada hora; 90 d/revocación).
 		await boss.createQueue(SPEECH_ASSESS_QUEUE, { retryLimit: 0, expireInSeconds: 120 });
@@ -444,10 +519,12 @@ async function runWorker(): Promise<number> {
 				CAPTURE_CARD_SCAN_QUEUE,
 				WRITING_EVALUATION_QUEUE,
 				SPEECH_ASSESS_QUEUE,
-				SPEECH_RETENTION_QUEUE
+				SPEECH_RETENTION_QUEUE,
+				WEEKLY_REVIEW_QUEUE
 			],
 			cron: REMINDER_CRON,
 			captureCardCron: CAPTURE_CARD_SCAN_CRON,
+			weeklyReviewCron: WEEKLY_REVIEW_CRON,
 			push: vapid ? 'on' : 'off',
 			schema: 'pgboss'
 		});
@@ -497,6 +574,10 @@ async function main(): Promise<void> {
 			process.stderr.write(`worker: challenges falló (${errorMessage(error)}).\n`);
 			process.exitCode = 1;
 		}
+		return;
+	}
+	if (parsed.mode === 'weeklyReviews') {
+		process.exitCode = await runWeeklyReviewsOnceCli(parsed.now);
 		return;
 	}
 	if (parsed.mode === 'speakingEvaluations') {

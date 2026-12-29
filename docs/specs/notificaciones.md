@@ -43,6 +43,7 @@
 | N-L8 | Exportación lista | `DataExportReady` | App + correo | No |
 | N-L9 | Borrado programado o cancelado; cuenta inactiva | privacidad.md §5 y §7 | Correo | No (seguridad) |
 | N-L10 | Plan inicial validado | CU-60 paso 5 | App + correo | El correo |
+| N-L11 | Your weekly review is ready (H-611) | Lunes 08:00 local: `WeeklyReview` semanal `ready` | App + push (si lo activó) + correo (si `weekly_review_email`) | Push y correo |
 
 - Tono de N-L7: *"Listening is a little behind your path. This week your plan gives it more time."* Siempre con lo que la app hará al respecto.
 - **Tope:** como máximo **2 push al día** por estudiante; los demás avisos quedan en la bandeja.
