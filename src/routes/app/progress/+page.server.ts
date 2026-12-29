@@ -17,6 +17,7 @@ import { getActor } from '$lib/server/auth/actor';
 import { getLearner } from '$lib/server/learner';
 import { getPlanning, type PlacementResultView } from '$lib/server/planning';
 import { getKnowledgeMap } from '$lib/server/knowledge-map';
+import { getProgressTrajectory } from '$lib/server/progress';
 
 export const load: PageServerLoad = async (event) => {
 	const actor = await getActor(event);
@@ -36,6 +37,12 @@ export const load: PageServerLoad = async (event) => {
 	// H-703 · MyMap: dominio mastery-v1 por subdestreza (solo el aprendiz dueño;
 	// se calcula bajo demanda, sin worker). Si el mapa no se puede calcular, la
 	// pantalla conserva el estado honesto de "sin evidencia" sin romper Progress.
-	const knowledgeMap = await getKnowledgeMap(actor.userId).catch(() => null);
-	return { counts, estimates, knowledgeMap };
+	// H-704 · trayectoria/intervalo/meta: lectura de estimates + revisión
+	// semanal de H-611 (misma fórmula/umbral; sin recalcular ni inventar una
+	// revisión). Si falla, H-704 mantiene un estado honesto sin romper H-703/H-233.
+	const [knowledgeMap, trajectory] = await Promise.all([
+		getKnowledgeMap(actor.userId).catch(() => null),
+		getProgressTrajectory(actor.userId).catch(() => null)
+	]);
+	return { counts, estimates, knowledgeMap, trajectory };
 };

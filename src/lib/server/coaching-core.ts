@@ -74,6 +74,7 @@ import {
 	type TrajectorySkillSignal,
 	type WeeklySignals
 } from './modules/coaching/domain/weekly-review';
+import { computeTrajectoryStep } from '../shared/trajectory';
 
 export {
 	NL11_ACTION_HREF,
@@ -127,8 +128,6 @@ export const WEEKLY_REVIEW_QUEUE = 'coaching.weekly-reviews';
 export const WEEKLY_REVIEW_CRON = '*/15 * * * *';
 export const WEEKLY_REVIEW_LLM_PURPOSE = 'weekly_review' as const;
 export const WEEKLY_REVIEW_PROMPT_VERSION = 'weekly-review-v1';
-const GOAL = 193;
-const MAX_SKILL_GAP = -3;
 const ADHERENCE_MIN_DAYS = 3;
 
 const SKILLS: readonly Skill[] = ['reading', 'use_of_english', 'writing', 'listening', 'speaking'];
@@ -182,19 +181,6 @@ function parseJson(value: unknown): Record<string, unknown> {
 		}
 	}
 	return {};
-}
-
-function expectedAt(
-	baseMean: number,
-	baseDay: string,
-	targetDay: string,
-	today: string
-): number {
-	if (baseMean >= GOAL) return GOAL;
-	const total = daysBetween(baseDay, targetDay);
-	if (total <= 0 || today >= targetDay) return GOAL;
-	const elapsed = Math.max(0, daysBetween(baseDay, today));
-	return baseMean + ((GOAL - baseMean) * elapsed) / total;
 }
 
 function previousTrajectory(previous: PreviousReviewRow | null): {
@@ -318,27 +304,26 @@ async function loadSignals(params: {
 		const baseEstimate = base.get(skill) ?? null;
 		const estimate = nowEstimate ? round1(Number(nowEstimate.mean)) : null;
 		const provisional = nowEstimate?.provisional ?? true;
-		let path: number | null = null;
-		let gap: number | null = null;
-		if (nowEstimate && baseEstimate) {
-			const baseDay = localClock(baseEstimate.computed_at, timezone).localDay;
-			const targetDay = examDate ?? addDays(baseDay, 52 * 7);
-			path = round1(expectedAt(Number(baseEstimate.mean), baseDay, targetDay, localDay));
-			gap = round1(Number(nowEstimate.mean) - path);
-		}
 		const prevEntry = prev.gaps.get(skill) ?? null;
-		const currentBelow = gap !== null && gap < MAX_SKILL_GAP;
-		const prevBelow = prevEntry?.gap !== null && prevEntry?.gap !== undefined && prevEntry.gap < MAX_SKILL_GAP;
-		const consecutiveBelow = currentBelow ? (prevBelow ? (prevEntry?.consecutive ?? 0) + 1 : 1) : 0;
-		const offTrack = currentBelow && prevBelow && !provisional;
-		const trend: TrajectorySkillSignal['trend'] =
-			prevEntry?.gap !== null && prevEntry?.gap !== undefined && gap !== null
-				? gap > prevEntry.gap + 0.5
-					? 'up'
-					: gap < prevEntry.gap - 0.5
-						? 'down'
-						: 'stable'
-				: 'stable';
+		const baseDay = baseEstimate ? localClock(baseEstimate.computed_at, timezone).localDay : null;
+		const targetDay = baseDay ? (examDate ?? addDays(baseDay, 52 * 7)) : null;
+		// H-704: fórmula/umbral compartidos con Progreso (src/lib/shared/trajectory.ts).
+		const step = computeTrajectoryStep({
+			mean: nowEstimate ? Number(nowEstimate.mean) : null,
+			baseMean: baseEstimate ? Number(baseEstimate.mean) : null,
+			baseDay,
+			targetDay,
+			today: localDay,
+			provisional,
+			previous: prevEntry
+				? { gap: prevEntry.gap, consecutiveBelow: prevEntry.consecutive }
+				: null
+		});
+		const path = step.path;
+		const gap = step.gap;
+		const consecutiveBelow = step.consecutiveBelow;
+		const offTrack = step.offTrack;
+		const trend: TrajectorySkillSignal['trend'] = step.trend;
 		return {
 			skill,
 			estimate,
@@ -746,6 +731,38 @@ async function loadAdjustment(pool: Pool, id: string | null): Promise<Adjustment
  * y motivo, cambio de plan, señales y estado; el alumno no puede rechazar el
  * ajuste (se aplica siempre). La nota y la autoevaluación las escribe H-612.
  */
+export interface LatestTrajectoryReview {
+	weekStart: string;
+	signals: WeeklySignals;
+}
+
+/**
+ * H-704 · última revisión SEMANAL con `signals.trajectory` de H-611. Progreso
+ * lee de aquí la alerta Off trajectory (mismo cálculo/umbral que la revisión
+ * semanal; no recalcula una revisión extra). Devuelve null si aún no hay una
+ * revisión semanal con trayectoria (p. ej. solo la inicial de H-404).
+ */
+export async function getLatestTrajectoryReview(
+	learnerId: string,
+	pool: Pool = appPool
+): Promise<LatestTrajectoryReview | null> {
+	const rows = await pool.query<{ week_start: string; signals: unknown }>(
+		`select week_start::text as week_start, signals
+		   from coaching.weekly_reviews
+		  where learner_id = $1
+		    and mode = 'weekly'
+		    and jsonb_typeof(signals->'trajectory') = 'array'
+		  order by week_start desc, created_at desc
+		  limit 1`,
+		[learnerId]
+	);
+	const row = rows.rows[0];
+	if (!row) return null;
+	const signals = parseJson(row.signals) as unknown as WeeklySignals;
+	if (!Array.isArray(signals.trajectory)) return null;
+	return { weekStart: row.week_start, signals };
+}
+
 export async function getLatestWeeklyReviewView(
 	learnerId: string,
 	pool: Pool = appPool
