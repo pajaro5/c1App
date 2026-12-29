@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { resolve } from '$app/paths';
+  import { deserialize } from '$app/forms';
   import ReviewPlayer from '$lib/components/audio/ReviewPlayer.svelte';
   import ReaderCaptureTriage from '$lib/components/reader/ReaderCaptureTriage.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
@@ -147,13 +148,13 @@
         body,
         headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
       });
-      const payload = (await response.json().catch(() => null)) as
-        | { type?: string; data?: Record<string, unknown> }
-        | null;
-      if (payload?.type === 'success') return { ok: true, data: payload.data ?? {}, error: null };
-      const errorCode =
-        typeof payload?.data?.error === 'string' ? payload.data.error : 'error';
-      return { ok: false, data: payload?.data ?? {}, error: errorCode };
+      const result = deserialize(await response.text());
+      if (result.type === 'success') {
+        return { ok: true, data: result.data ?? {}, error: null };
+      }
+      const data = result.type === 'failure' ? result.data ?? {} : {};
+      const errorCode = typeof data.error === 'string' ? data.error : 'error';
+      return { ok: false, data, error: errorCode };
     } catch {
       return { ok: false, data: {}, error: 'network' };
     }

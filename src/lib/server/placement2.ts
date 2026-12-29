@@ -272,7 +272,7 @@ async function saveBlock2(
 		    set result=$3::jsonb
 		        ${status ? ', status=$4' : ''}
 		        ${status === 'completed' ? ', completed_at=now()' : ''}
-		  where learner_id=$1 and round=$5 and block=2 and result=$2::jsonb`,
+		  where learner_id=$1 and round=$${status ? 5 : 4} and block=2 and result=$2::jsonb`,
 		status
 			? [learnerId, JSON.stringify(expected), JSON.stringify(next), status, round]
 			: [learnerId, JSON.stringify(expected), JSON.stringify(next), round]
