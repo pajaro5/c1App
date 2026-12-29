@@ -27,7 +27,7 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\
 const backlog = read('docs/backlog-mvp.md');
 const casos = read('docs/casos-de-uso.md');
 
-const RELEASE_BY_ITER = { 0: 'R0', 1: 'R1', 2: 'R1', 3: 'R2', 4: 'R2', 5: 'R2', 6: 'R3', 7: 'R4' };
+const RELEASE_BY_ITER = { 0: 'R0', 1: 'R1', 2: 'R1', 3: 'R2', 4: 'R2', 5: 'R2', 6: 'R3', 7: 'R4', 8: 'R5' };
 
 const errors = [];
 const err = (msg) => errors.push(msg);
