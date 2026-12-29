@@ -2,7 +2,11 @@
  * H-302 · `POST /api/v1/reading/gloss`: glosa C-11 sin LLM para el Reader.
  *
  * Body JSON `{ selection }` (palabra o expresión; 1..200 chars). Devuelve
- * `{ lemma, zipf, gloss, source }` (`source`: `wordnet` | `phave` | `none`).
+ * `{ lemma, zipf, gloss, source, meanings }` (`source`: `wordnet` | `phave` |
+ * `none`). `meanings` (encargo tanda 2): 2–3 candidatos; primero las acepciones
+ * PHaVE de la expresión (con `senseId`) y después WordNet por POS;
+ * `gloss`/`source` son el primer candidato. La UI hace elegir si hay varios.
+ * `STH`/`SB` se expanden en la respuesta (presentación), no en los datos.
  * No recibe ni devuelve `sentence`; no guarda nada; sin datos del learner.
  * Solo learner autenticado (401 anónimo; 403 otro rol). La atribución
  * (wordfreq 3.1.1 CC BY-SA 4.0; Open English WordNet 2026 CC BY 4.0) se pinta

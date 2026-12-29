@@ -5,7 +5,12 @@
  * `POST ?/generate` y `POST ?/answer`; la UI no inventa preguntas, respuestas
  * ni evidencia. `questions`/`answers` solo existen en el load del dueño.
  */
-export type ComprehensionState = 'needs_connection' | 'needs_generation' | 'ready' | 'failed';
+/**
+ * Estado del servidor (H-501 + encargo tanda 2): sin `llm_transfer` es
+ * `needs_consent` (la UI ofrece activar AI feedback); la conexión se detecta
+ * solo en cliente (`navigator.onLine`), nunca se infiere del estado del load.
+ */
+export type ComprehensionState = 'needs_consent' | 'needs_generation' | 'ready' | 'failed';
 
 export type ComprehensionQuestionType = 'literal' | 'inference' | 'critical' | 'reorder';
 

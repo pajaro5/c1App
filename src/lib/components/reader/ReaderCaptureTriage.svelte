@@ -20,6 +20,7 @@
     type TriageUpdateFields,
     type TriageValue
   } from '$lib/client/triage';
+  import { formatPhaveDefinition } from '$lib/shared/phave-definition';
   import { copy, formatMessage } from '$lib/i18n';
 
   // H-303 · Controles de triage de una captura en el rail del Reader.
@@ -190,7 +191,7 @@
           disabled={saving}
           onclick={() => chooseSense(candidate.senseId)}
         >
-          {candidate.definition}
+          {formatPhaveDefinition(candidate.definition)}
         </button>
       {/each}
     </div>

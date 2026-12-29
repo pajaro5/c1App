@@ -113,7 +113,7 @@ export interface ComprehensionAnswerView {
 
 export interface ComprehensionData {
 	chapter: { id: string; bookId: string; number: number; title: string | null };
-	state: 'needs_connection' | 'needs_generation' | 'ready' | 'failed';
+	state: 'needs_consent' | 'needs_generation' | 'ready' | 'failed';
 	questions: ComprehensionQuestionView[];
 	answers: ComprehensionAnswerView[];
 	bankHref: string;
@@ -261,7 +261,9 @@ export async function getComprehensionPage(
 		bankHref: BANK_HREF
 	};
 	if (!(await hasLlmTransfer(learnerId))) {
-		return { kind: 'ok', data: { ...base, state: 'needs_connection' } };
+		// Encargo tanda 2: sin `llm_transfer` no es un problema de conexión; la
+		// UI pide activar AI feedback (enlace a `/consent/llm?returnTo=…`).
+		return { kind: 'ok', data: { ...base, state: 'needs_consent' } };
 	}
 	const hash = sha256(context.passage);
 	const set = await getSet(learnerId, chapterId);

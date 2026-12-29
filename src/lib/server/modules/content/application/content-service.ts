@@ -84,6 +84,7 @@ import type {
 	ReadingChapterSummaryRow,
 	ReadingDirectory
 } from '../../../ports/content';
+import { formatPhaveDefinition } from '../../../../shared/phave-definition';
 import {
 	LEGAL_PAGE_DOCUMENTS,
 	PRIVACY_NOTICE_DOCUMENT_VERSION,
@@ -128,6 +129,7 @@ import {
 	validateCaptureCreate,
 	validateCaptureFields,
 	type FieldVersions,
+	type GlossMeaning,
 	type GlossResult
 } from '../domain/captures';
 import { normalizeContentReleaseInput } from '../domain/content-release';
@@ -517,7 +519,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					sense: row.sense,
 					rank: row.rank,
 					band: phaveBand(row.rank),
-					definition: row.definition,
+					definition: formatPhaveDefinition(row.definition),
 					example: row.example,
 					usagePct: row.usagePct,
 					learnability: row.learnability
@@ -539,7 +541,14 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 				.flatMap((card) => {
 					const sense = byKey.get(`${card.rank}:${card.sense}`);
 					if (!sense || sense.lemma !== card.form) return [];
-					return [{ senseId: sense.senseId, ...card }];
+					return [
+						{
+							senseId: sense.senseId,
+							...card,
+							definition: formatPhaveDefinition(card.definition),
+							definitionList: formatPhaveDefinition(card.definitionList)
+						}
+					];
 				})
 				.sort((a, b) => a.rank - b.rank || a.sense - b.sense);
 		},
@@ -557,7 +566,14 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					candidate.sense === sense.sense &&
 					candidate.form === sense.lemma
 			);
-			return card ? { senseId: sense.senseId, ...card } : null;
+			return card
+				? {
+						...card,
+						senseId: sense.senseId,
+						definition: formatPhaveDefinition(card.definition),
+						definitionList: formatPhaveDefinition(card.definitionList)
+					}
+				: null;
 		}
 	};
 
@@ -579,8 +595,8 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			band: phaveBand(sense.rank),
 			form: row.form,
 			ipa: row.ipa,
-			definition: row.definition,
-			definitionList: sense.definition,
+			definition: formatPhaveDefinition(row.definition),
+			definitionList: formatPhaveDefinition(sense.definition),
 			usagePct: sense.usagePct,
 			exampleContext: sense.example,
 			exampleOtherRegister: row.exampleOtherRegister,
@@ -992,11 +1008,16 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		chunkAccepted: row.chunkAccepted,
 		senseId: row.senseId,
 		learnerItemId: row.learnerItemId,
-		senseCandidates: extras.candidates,
+		senseCandidates: extras.candidates.map((candidate) => ({
+			...candidate,
+			definition: formatPhaveDefinition(candidate.definition)
+		})),
 		overloadWarning:
 			row.triageFinal === 'high_value' && extras.count > OVERLOAD_HIGH_VALUE_PER_CHAPTER,
 		chapterHighValueCount: extras.count,
-		gloss: row.gloss,
+		// La glosa guardada es de presentación; expandir de nuevo es idempotente
+		// y cubre capturas antiguas con STH/SB crudo.
+		gloss: row.gloss === null ? null : formatPhaveDefinition(row.gloss),
 		status: row.status as CaptureStatus,
 		createdAt: row.createdAt.toISOString(),
 		serverSeq: row.serverSeq
@@ -1051,8 +1072,70 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		return computeGloss(
 			selection,
 			loaded.reference,
-			senses.map((sense) => ({ verb: sense.lemma, definition: sense.definition }))
+			senses
+				.slice()
+				.sort((a, b) => a.rank - b.rank || a.sense - b.sense)
+				.map((sense) => ({
+					verb: sense.lemma,
+					definition: sense.definition,
+					senseId: sense.senseId
+				}))
 		);
+	};
+
+	/** Encargo tanda 2 · STH/SB solo se expande al mostrar; el dato crudo no cambia. */
+	const formatGlossResult = (result: GlossResult): GlossResult => {
+		const meanings: GlossMeaning[] = result.meanings.map((meaning) =>
+			meaning.source === 'phave'
+				? { ...meaning, gloss: formatPhaveDefinition(meaning.gloss) }
+				: meaning
+		);
+		const first = meanings[0];
+		return {
+			...result,
+			meanings,
+			gloss: first?.gloss ?? null,
+			source: first?.source ?? 'none'
+		};
+	};
+
+	/**
+	 * Encargo tanda 2 · traduce la elección del estudiante a una glosa/senseId
+	 * reales de `meanings` (no inventa): por `senseId` PHaVE o por texto de la
+	 * glosa (cruda o ya formateada). Si no hay elección válida, usa el primer
+	 * candidato como hasta ahora y no atribuye senseId. La glosa que se guarda
+	 * es la de presentación (STH/SB expandido); las fuentes PHaVE no se tocan.
+	 */
+	const selectCaptureGloss = (
+		result: GlossResult,
+		input: { gloss?: string | null; senseId?: string | null }
+	): { gloss: string | null; senseId: string | null } => {
+		const wantedSenseId =
+			typeof input.senseId === 'string' && input.senseId.trim().length > 0
+				? input.senseId.trim()
+				: null;
+		const wantedGloss =
+			typeof input.gloss === 'string' && input.gloss.trim().length > 0
+				? input.gloss.trim()
+				: null;
+		let chosen: GlossMeaning | undefined;
+		if (wantedSenseId) {
+			chosen = result.meanings.find((meaning) => meaning.senseId === wantedSenseId);
+		}
+		if (!chosen && wantedGloss) {
+			chosen = result.meanings.find(
+				(meaning) =>
+					meaning.gloss === wantedGloss ||
+					formatPhaveDefinition(meaning.gloss) === wantedGloss
+			);
+		}
+		const fallback = result.meanings[0];
+		const picked = chosen ?? fallback;
+		if (!picked) return { gloss: null, senseId: null };
+		return {
+			gloss: picked.source === 'phave' ? formatPhaveDefinition(picked.gloss) : picked.gloss,
+			senseId: chosen?.senseId ?? null
+		};
 	};
 	const loadTriageContext = async (learnerId: string): Promise<TriageContext> => {
 		const [loaded, senses, coreEntries, c1Plus] = await Promise.all([
@@ -1156,8 +1239,10 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 	const captures: CaptureDirectory = {
 		async gloss(selection) {
 			const normalized = normalizeSelection(selection);
-			if (!normalized.ok) return { lemma: null, zipf: null, gloss: null, source: 'none' };
-			return computeGlossFor(normalized.value);
+			if (!normalized.ok) {
+				return { lemma: null, zipf: null, gloss: null, source: 'none', meanings: [] };
+			}
+			return formatGlossResult(await computeGlossFor(normalized.value));
 		},
 
 		async readerChapter(learnerId, bookId, chapterId) {
@@ -1212,6 +1297,10 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 				selection.value,
 				sentence.value
 			);
+			const chosen = selectCaptureGloss(prepared.c11, {
+				gloss: input.gloss,
+				senseId: input.senseId
+			});
 			const createdAt = clock.now();
 			try {
 				const row = await repository.insertCapture({
@@ -1224,7 +1313,8 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					channel: input.channel,
 					lemma: prepared.c11.lemma,
 					zipf: prepared.c11.zipf,
-					gloss: prepared.c11.gloss,
+					gloss: chosen.gloss,
+					senseId: chosen.senseId,
 					createdAt,
 					fieldVersions: initialFieldVersions(createdAt),
 					triageSuggested: prepared.triage.triageSuggested,
@@ -1266,6 +1356,10 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			const chapter = await repository.getReadingChapter(learnerId, value.chapterId);
 			if (!chapter) return { status: 'rejected', reason: 'chapter_not_found' };
 			const prepared = await prepareCaptureCreate(learnerId, value.selection, value.sentence);
+			const chosen = selectCaptureGloss(prepared.c11, {
+				gloss: value.gloss,
+				senseId: value.senseId
+			});
 			try {
 				await repository.insertCapture({
 					id: value.captureId,
@@ -1277,7 +1371,8 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					channel: value.channel,
 					lemma: prepared.c11.lemma,
 					zipf: prepared.c11.zipf,
-					gloss: prepared.c11.gloss,
+					gloss: chosen.gloss,
+					senseId: chosen.senseId,
 					createdAt: input.occurredAt,
 					fieldVersions: initialFieldVersions(input.occurredAt),
 					triageSuggested: prepared.triage.triageSuggested,
@@ -1344,6 +1439,15 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 
 			// C-11 + triage + candidatas con la selección/frase/propuesta efectivas.
 			const c11 = await computeGlossFor(targetSelection);
+			const defaultGloss = formatGlossResult(c11);
+			const selectionChanged = targetSelection !== existing.selection;
+			// El triage no pisa el significado elegido en el Reader si la selección
+			// no cambia; si cambia (p. ej. chunk aceptado), se recalcula la glosa.
+			const targetGloss = selectionChanged
+				? defaultGloss.gloss
+				: existing.gloss === null
+					? defaultGloss.gloss
+					: formatPhaveDefinition(existing.gloss);
 			const triageContext = await loadTriageContext(learnerId);
 			const triage = computeTriage(
 				{
@@ -1410,7 +1514,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					targetSense = null;
 					gatewayNeeded = true;
 					gatewaySenseInput = null;
-				} else if (isCoreLemma || c11.gloss === null) {
+				} else if (isCoreLemma || targetGloss === null) {
 					// Núcleo sin candidatas (p. ej. todas reportadas) o sin glosa: no se crea runtime.
 					targetSense = null;
 					gatewayNeeded = true;
@@ -1426,7 +1530,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 							kind === 'word'
 								? glossCategoryFor(targetSelection, triageContext.reference)
 								: null,
-						definition: c11.gloss
+						definition: targetGloss ?? c11.gloss
 					});
 					targetSense = created.senseId;
 					gatewayNeeded = true;
@@ -1477,7 +1581,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 						triageFinal: effectiveFinal,
 						selection: targetSelection,
 						sentence: targetSentence,
-						gloss: c11.gloss,
+						gloss: targetGloss,
 						itemReferencedByOtherCapture: referenced,
 						learnerItemId: existing.learnerItemId
 					});
@@ -1523,7 +1627,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 				c11.zipf,
 				existing.zipf === null ? null : Number(existing.zipf)
 			);
-			setIfChanged('gloss', c11.gloss, existing.gloss);
+			setIfChanged('gloss', targetGloss, existing.gloss);
 			setIfChanged('triageSuggested', triage.triageSuggested, existing.triageSuggested);
 			setIfChanged('triageFinal', effectiveFinal, existing.triageFinal);
 			setIfChanged('triageRulesVersion', triage.rulesVersion, existing.triageRulesVersion);

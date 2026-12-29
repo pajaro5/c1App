@@ -13,6 +13,7 @@
   import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage, vocabErrorText } from '$lib/i18n';
+  import { formatPhaveDefinition } from '$lib/shared/phave-definition';
   import type {
     VocabPageData,
     VocabPhrasalItem,
@@ -277,7 +278,7 @@
               loading={loading(String(index))}
               disabled={otherDisabled(String(index))}
             >
-              {option}
+              {formatPhaveDefinition(option)}
             </Button>
           {/each}
         </div>
@@ -327,8 +328,8 @@
       </Card>
 
       <div class="vocab-result__actions">
-        <LinkButton href={resolve('/account')} fullWidth>
-          {copy.placement.vocab.result.accountCta}
+        <LinkButton href={resolve('/app/placement/stage1')} fullWidth>
+          {copy.placement.vocab.result.continueCta}
         </LinkButton>
         <div class="vocab-result__back">
           <Link href={resolve('/app')} standalone>{copy.placement.vocab.result.backCta}</Link>

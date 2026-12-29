@@ -112,9 +112,12 @@
       <span class="guided-task__done">{copy.today.doneBadge}</span>
     </header>
     <h2 class="guided-task__title" id={titleId}>{task.title}</h2>
-    <p class="guided-task__instructions">{task.instructions}</p>
+    {#if !listeningHref}
+      <p class="guided-task__instructions">{task.instructions}</p>
+    {/if}
     {#if listeningHref}
       <div class="guided-task__practice">
+        <p class="guided-task__practice-title">{copy.today.listeningPractice.hereTitle}</p>
         <p class="guided-task__practice-note">{copy.today.listeningPractice.note}</p>
         <LinkButton
           id={`listening-practice-${safeId}`}
@@ -124,6 +127,10 @@
         >
           {copy.today.listeningPractice.openAgain}
         </LinkButton>
+      </div>
+      <div class="guided-task__optional">
+        <p class="guided-task__optional-title">{copy.today.listeningPractice.outsideTitle}</p>
+        <p class="guided-task__optional-text">{task.instructions}</p>
       </div>
     {/if}
     {#if task.task}
@@ -156,7 +163,9 @@
       {/if}
     </header>
     <h2 class="guided-task__title" id={titleId}>{task.title}</h2>
-    <p class="guided-task__instructions">{task.instructions}</p>
+    {#if !listeningHref}
+      <p class="guided-task__instructions">{task.instructions}</p>
+    {/if}
     {#if task.task}
       <p class="guided-task__task-meta" data-task-id={task.task.id}>
         <span>{formatMessage(copy.today.taskDue, { date: task.task.dueDate })}</span>
@@ -167,6 +176,7 @@
 
     {#if listeningHref}
       <div class="guided-task__practice">
+        <p class="guided-task__practice-title">{copy.today.listeningPractice.hereTitle}</p>
         <p class="guided-task__practice-note">{copy.today.listeningPractice.note}</p>
         <LinkButton
           id={`listening-practice-${safeId}`}
@@ -176,6 +186,10 @@
         >
           {copy.today.listeningPractice.open}
         </LinkButton>
+      </div>
+      <div class="guided-task__optional">
+        <p class="guided-task__optional-title">{copy.today.listeningPractice.outsideTitle}</p>
+        <p class="guided-task__optional-text">{task.instructions}</p>
       </div>
     {/if}
 
@@ -269,11 +283,50 @@
     background: var(--color-bg);
   }
 
+  .guided-task__practice-title {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
   .guided-task__practice-note {
     margin: 0;
     color: var(--color-text);
     font-size: var(--text-sm);
     line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  /* Encargo tanda 2 · Listening: la práctica in-app (un extracto) y la
+     ampliación opcional fuera (tres extractos, instrucción C-19 existente). */
+  .guided-task__optional {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-alt);
+  }
+
+  .guided-task__optional-title {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .guided-task__optional-text {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
     overflow-wrap: anywhere;
   }
 

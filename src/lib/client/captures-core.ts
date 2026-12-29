@@ -26,6 +26,7 @@ export const CAPTURE_LIMITS = {
 	selectionMax: 200,
 	sentenceMaxWords: 40,
 	sentenceMaxChars: 500,
+	glossMaxChars: 500,
 	proposedChunkMax: 200
 } as const;
 
@@ -68,6 +69,10 @@ export interface CaptureDraft {
 	selection: string;
 	sentence?: string | null;
 	channel: CaptureChannel;
+	/** Encargo tanda 2 · significado elegido en la glosa (presentación); opcional. */
+	gloss?: string | null;
+	/** Encargo tanda 2 · acepción PHaVE elegida; opcional. */
+	senseId?: string | null;
 }
 
 export interface NormalizedCaptureDraft {
@@ -75,6 +80,8 @@ export interface NormalizedCaptureDraft {
 	selection: string;
 	sentence: string | null;
 	channel: CaptureChannel;
+	gloss?: string | null;
+	senseId?: string | null;
 }
 
 export type CaptureValidationError =
@@ -83,6 +90,7 @@ export type CaptureValidationError =
 	| 'capture_selection_too_long'
 	| 'capture_sentence_too_long'
 	| 'capture_channel_invalid'
+	| 'capture_gloss_invalid'
 	| 'capture_update_empty'
 	| 'capture_triage_invalid'
 	| 'capture_chunk_invalid'
@@ -153,7 +161,26 @@ export function validateCaptureDraft(input: CaptureDraft): CaptureValidationResu
 	if (!isCaptureChannel(input.channel)) return { ok: false, error: 'capture_channel_invalid' };
 	const sentence = normalizeCaptureSentence(input.sentence);
 	if (sentence === undefined) return { ok: false, error: 'capture_sentence_too_long' };
-	return { ok: true, value: { chapterId, selection, sentence, channel: input.channel } };
+	let gloss: string | null = null;
+	if (input.gloss !== undefined && input.gloss !== null) {
+		if (typeof input.gloss !== 'string') return { ok: false, error: 'capture_gloss_invalid' };
+		const trimmed = input.gloss.trim();
+		if (trimmed.length > CAPTURE_LIMITS.glossMaxChars) {
+			return { ok: false, error: 'capture_gloss_invalid' };
+		}
+		gloss = trimmed.length > 0 ? trimmed : null;
+	}
+	let senseId: string | null = null;
+	if (input.senseId !== undefined && input.senseId !== null) {
+		if (typeof input.senseId !== 'string' || !UUID_RE.test(input.senseId.trim())) {
+			return { ok: false, error: 'capture_sense_invalid' };
+		}
+		senseId = input.senseId.trim();
+	}
+	return {
+		ok: true,
+		value: { chapterId, selection, sentence, channel: input.channel, gloss, senseId }
+	};
 }
 
 /** `capture.created` payload (snake_case). */
@@ -163,14 +190,28 @@ export function buildCaptureCreatedPayload(input: {
 	selection: string;
 	sentence: string | null;
 	channel: CaptureChannel;
-}): { capture: { id: string; chapter_id: string; selection: string; sentence: string | null; channel: CaptureChannel } } {
+	gloss?: string | null;
+	senseId?: string | null;
+}): {
+	capture: {
+		id: string;
+		chapter_id: string;
+		selection: string;
+		sentence: string | null;
+		channel: CaptureChannel;
+		gloss?: string;
+		sense_id?: string;
+	};
+} {
 	return {
 		capture: {
 			id: input.id,
 			chapter_id: input.chapterId,
 			selection: input.selection,
 			sentence: input.sentence,
-			channel: input.channel
+			channel: input.channel,
+			...(input.gloss ? { gloss: input.gloss } : {}),
+			...(input.senseId ? { sense_id: input.senseId } : {})
 		}
 	};
 }
@@ -389,9 +430,9 @@ export function localCaptureFromDraft(input: {
 		triageRulesVersion: null,
 		proposedChunk: null,
 		chunkAccepted: null,
-		senseId: null,
+		senseId: input.draft.senseId ?? null,
 		learnerItemId: null,
-		gloss: null,
+		gloss: input.draft.gloss ?? null,
 		status: 'new',
 		createdAt: input.createdAt,
 		serverSeq: null

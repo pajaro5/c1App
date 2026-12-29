@@ -563,6 +563,10 @@ export interface CreateOfflineCaptureInput {
   /** Frase privada opcional (≤40 palabras). */
   sentence?: string | null;
   channel: CaptureChannel;
+  /** Encargo tanda 2 · glosa/significado elegido (rail + capture.created). */
+  gloss?: string | null;
+  /** Encargo tanda 2 · acepción PHaVE elegida (si el significado es PHaVE). */
+  senseId?: string | null;
   now?: number;
 }
 
@@ -592,7 +596,9 @@ export async function createOfflineCapture(
     chapterId: input.chapterId,
     selection: input.selection,
     sentence: input.sentence,
-    channel: input.channel
+    channel: input.channel,
+    gloss: input.gloss ?? null,
+    senseId: input.senseId ?? null
   });
   if (!validation.ok) throw new Error(validation.error);
   const db = getUserDb(id);
@@ -614,7 +620,9 @@ export async function createOfflineCapture(
         chapterId: validation.value.chapterId,
         selection: validation.value.selection,
         sentence: validation.value.sentence,
-        channel: validation.value.channel
+        channel: validation.value.channel,
+        gloss: validation.value.gloss,
+        senseId: validation.value.senseId
       })
     ),
     occurred_at: nowIso,

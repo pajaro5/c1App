@@ -98,7 +98,7 @@ Se ignoran las palabras de función (determinantes, preposiciones, pronombres, c
 
 ### 4.4 Glosa en contexto
 
-- **Sin conexión o sin LLM:** primera acepción de **Open English WordNet** (licencia CC BY 4.0), filtrada por categoría gramatical, con un máximo de 15 palabras.
+- **Sin conexión o sin LLM:** glosa C-11 determinista. La respuesta (`POST /api/v1/reading/gloss`) devuelve `meanings`: **2–3 candidatos**, primero las acepciones **PHaVE** de la expresión si está en la lista (con su `senseId`; p. ej. "going over" se resuelve a "go over") y después acepciones de **Open English WordNet** (licencia CC BY 4.0) filtradas por POS, con un máximo de 15 palabras cada una; `gloss`/`source` son el primer candidato. **Con varios, el estudiante elige**; con uno solo se usa. La elección se guarda con la captura (`capture.created`: `gloss` y `sense_id` PHaVE opcional) y `applyCaptureUpdated` no la pisa si la selección no cambia. La presentación expande `STH`/`SB` a "something"/"someone"; ni `content/phave/encounters/*.yaml` ni la BD de contenido se modifican.
 - **Con LLM:** definición en inglés sencillo para esa frase, de **12 palabras como máximo** y con vocabulario más frecuente que la palabra glosada (Zipf mayor). Nunca en español (D4).
 
 ## 5. La ficha del primer encuentro

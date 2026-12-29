@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { planExplanationForDisplay } from '$lib/shared/plan-copy';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Card from '$lib/components/ui/Card.svelte';
@@ -326,7 +327,7 @@
             {/if}
 
             {#each plan.explanations ?? [] as explanation, index (index)}
-              <p class="plan-card__text">{explanation}</p>
+              <p class="plan-card__text">{planExplanationForDisplay(explanation)}</p>
             {/each}
 
             <ul class="plan-card__facts">

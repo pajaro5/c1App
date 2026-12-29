@@ -78,6 +78,26 @@
   );
   const currentKey = $derived<SpeakingTaskKey | null>(currentTask?.key ?? null);
   const currentClip = $derived<Clip | null>(currentKey ? (clips[currentKey] ?? null) : null);
+  // H-403 · el <audio> de la pregunta se enlaza para poder pausarlo al cambiar.
+  let playbackEl = $state<HTMLAudioElement | null>(null);
+  let lastQuestionKey: SpeakingTaskKey | null = null;
+  // Cualquier cambio de pregunta empieza limpio: sin audio sonando, sin
+  // grabación/errores heredados y con el reloj del límite de la NUEVA tarea.
+  // El efecto corre después de que `currentTask`/`currentKey` se actualicen;
+  // por eso `currentLimit()` ya lee la pregunta nueva.
+  $effect(() => {
+    const key = currentKey;
+    if (key === lastQuestionKey) return;
+    lastQuestionKey = key;
+    stopPlayback();
+    if (recording) stopRecording();
+    recording = false;
+    recordingKey = null;
+    micError = null;
+    localError = null;
+    actionError = null;
+    remainingMs = currentLimit();
+  });
   const allRecorded = $derived(
     view.tasks.length > 0 && view.tasks.every((task) => Boolean(clips[task.key]))
   );
@@ -154,6 +174,19 @@
     return Math.max(1, Math.trunc((currentTask?.seconds ?? 60) * 1000));
   }
 
+  /** Pausa y reinicia el reproductor de la pregunta; el DOM puede ser reutilizado. */
+  function stopPlayback(): void {
+    const player = playbackEl;
+    if (!player) return;
+    try {
+      player.pause();
+      player.currentTime = 0;
+    } catch {
+      // El elemento ya se desmontó; no hay nada que pausar.
+    }
+    playbackEl = null;
+  }
+
   function clipAudioId(key: SpeakingTaskKey): string {
     return `placement-speaking-playback-${key}`;
   }
@@ -204,6 +237,7 @@
   }
 
   function cleanupClips(): void {
+    stopPlayback();
     cleanupRecorder();
     for (const clip of Object.values(clips)) releaseClip(clip);
     clips = {};
@@ -276,6 +310,7 @@
 
   async function startRecording(): Promise<void> {
     if (recording || currentClip || !currentTask || !currentKey) return;
+    stopPlayback();
     localError = null;
     actionError = null;
     micError = null;
@@ -394,7 +429,8 @@
   }
 
   function reRecord(): void {
-    if (!currentClip || !currentKey || currentClip.rerecorded) return;
+    if (recording || !currentClip || !currentKey || currentClip.rerecorded) return;
+    stopPlayback();
     rerecordedKeys = { ...rerecordedKeys, [currentKey]: true };
     releaseClip(currentClip);
     const next = { ...clips };
@@ -406,20 +442,32 @@
     actionError = null;
   }
 
-  function continueClip(): void {
-    if (!currentClip) return;
+  async function continueClip(): Promise<void> {
+    // Solo se avanza con el clip de ESTA pregunta y sin grabación en curso; así
+    // no se puede saltar una pregunta vacía ni arrastrar el clip anterior.
+    if (
+      recording ||
+      recordingKey !== null ||
+      !currentClip ||
+      !currentKey ||
+      currentClip.key !== currentKey
+    ) {
+      return;
+    }
+    stopPlayback();
     if (currentIndex < view.tasks.length - 1) {
       currentIndex += 1;
+      await tick();
+      // Después del tick `currentTask` ya es la siguiente pregunta.
       remainingMs = currentLimit();
       micError = null;
-      void tick().then(() => {
-        document.getElementById('placement-speaking-record-button')?.focus();
-      });
+      localError = null;
+      actionError = null;
+      document.getElementById('placement-speaking-record-button')?.focus();
     } else if (allRecorded) {
       finalReview = true;
-      void tick().then(() => {
-        document.getElementById('placement-speaking-review')?.focus();
-      });
+      await tick();
+      document.getElementById('placement-speaking-review')?.focus();
     }
   }
 
@@ -823,6 +871,7 @@
           {/if}
         </section>
       {:else if currentTask}
+        {#key currentKey}
         <section
           class="speaking__card"
           id="placement-speaking-task"
@@ -913,30 +962,40 @@
             </div>
 
             {#if currentClip}
-              <audio
-                id="placement-speaking-playback"
-                class="speaking__audio"
-                controls
-                preload="metadata"
-                src={currentClip.url}
-                data-task={currentClip.key}
-              ></audio>
-              <div class="speaking__clip-actions">
-                {#if !currentClip.rerecorded}
-                  <Button
-                    id="placement-speaking-rerecord"
-                    type="button"
-                    variant="secondary"
-                    onclick={reRecord}
-                  >
-                    {c.rerecord}
-                  </Button>
-                {/if}
-                <Button id="placement-speaking-continue" type="button" variant="secondary" onclick={continueClip}>
-                  {c.continue}
-                </Button>
-              </div>
+              {#key currentClip.attemptId}
+                <audio
+                  id="placement-speaking-playback"
+                  class="speaking__audio"
+                  controls
+                  preload="metadata"
+                  src={currentClip.url}
+                  data-task={currentClip.key}
+                  bind:this={playbackEl}
+                ></audio>
+              {/key}
             {/if}
+            <div class="speaking__clip-actions">
+              {#if currentClip && !currentClip.rerecorded}
+                <Button
+                  id="placement-speaking-rerecord"
+                  type="button"
+                  variant="secondary"
+                  disabled={recording}
+                  onclick={reRecord}
+                >
+                  {c.rerecord}
+                </Button>
+              {/if}
+              <Button
+                id="placement-speaking-continue"
+                type="button"
+                variant="secondary"
+                disabled={!currentClip || recording || recordingKey !== null || currentClip.key !== currentKey}
+                onclick={() => void continueClip()}
+              >
+                {c.continue}
+              </Button>
+            </div>
           </div>
 
           {#if rootState !== 'submitting' && !skipConfirmOpen}
@@ -947,6 +1006,7 @@
             </div>
           {/if}
         </section>
+        {/key}
       {/if}
 
       {#if skipConfirmOpen}

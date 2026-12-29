@@ -2,6 +2,7 @@
   import { onMount, tick } from 'svelte';
   import { invalidateAll } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import type { SubmitFunction } from '@sveltejs/kit';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
@@ -34,7 +35,17 @@
     'reorder'
   ];
 
-  const viewState = $derived(data.state);
+  // Encargo tanda 2: la conexión es un hecho del cliente, no del load. Sin
+  // conexión se muestra el aviso de conexión; con conexión manda el estado del
+  // servidor (`needs_consent` si falta `llm_transfer`, etc.).
+  let online = $state(true);
+  const offline = $derived(!online);
+  const viewState = $derived(offline ? 'offline' : data.state);
+  const stateAttr = $derived(offline ? 'needs_connection' : data.state);
+  // Volver a esta misma pantalla tras conceder `llm_transfer` (H-306).
+  const consentHref = $derived(
+    `${resolve('/consent/llm')}?returnTo=${encodeURIComponent(page.url.pathname + page.url.search)}`
+  );
   const questions = $derived(data.questions ?? []);
   const answers = $derived(data.answers ?? []);
   const presentTypes = $derived(typeOrder.filter((type) => questions.some((q) => q.type === type)));
@@ -225,7 +236,23 @@
   }
 
   onMount(() => {
-    if (data.state === 'needs_generation') void runGenerate();
+    online = navigator.onLine;
+    const goOnline = () => {
+      online = true;
+      // Si el load llegó en `needs_generation` y estábamos sin conexión, se
+      // pide la generación al recuperar red; nunca antes.
+      if (data.state === 'needs_generation' && !generating) void runGenerate();
+    };
+    const goOffline = () => {
+      online = false;
+    };
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    if (online && data.state === 'needs_generation') void runGenerate();
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
   });
 
   function currentAnswer(): string {
@@ -309,7 +336,7 @@
     </a>
   {/snippet}
 
-  <div class="comprehension" id="comprehension" data-state={viewState}>
+  <div class="comprehension" id="comprehension" data-state={stateAttr}>
     <header class="comprehension__header">
       <div class="comprehension__title-row">
         <h1 class="comprehension__title" id="comprehension-title" tabindex="-1">
@@ -328,7 +355,7 @@
       {/if}
     </header>
 
-    {#if viewState === 'needs_connection'}
+    {#if offline}
       <section
         class="comprehension__state"
         id="comprehension-connection"
@@ -339,6 +366,20 @@
         </h2>
         <p class="comprehension__text">{c.connection}</p>
         <p class="comprehension__actions">
+          <Link id="comprehension-bank-link" href={bankHref} standalone>{c.bankLink}</Link>
+        </p>
+      </section>
+    {:else if viewState === 'needs_consent'}
+      <section
+        class="comprehension__state"
+        id="comprehension-consent"
+        aria-labelledby="comprehension-consent-title"
+      >
+        <h2 class="comprehension__h2" id="comprehension-consent-title">{c.consentTitle}</h2>
+        <p class="comprehension__text">{c.consent}</p>
+        <p class="comprehension__actions">
+          <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+          <a id="comprehension-consent-link" class="comprehension__consent-link" href={consentHref}>{c.consentCta}</a>
           <Link id="comprehension-bank-link" href={bankHref} standalone>{c.bankLink}</Link>
         </p>
       </section>
@@ -856,7 +897,24 @@
   }
 
   .comprehension__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
     margin: 0;
+  }
+
+  /* Encargo tanda 2: enlace para activar AI feedback (mismo destino H-306). */
+  .comprehension__consent-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+    color: var(--color-primary-strong);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    text-decoration: underline;
+    text-underline-offset: var(--underline-offset);
   }
 
   .comprehension__retry-actions {
