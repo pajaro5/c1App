@@ -2,8 +2,9 @@
  * H-501 · `/app/read/[bookId]/[chapterId]/questions` (`Comprehension`;
  * lectura-escritura.md §3; CU-32/CU-42).
  *
- * Load: capítulo propio y terminado; sin `llm_transfer` → `needs_connection`
- * (ofrece banco, 0 LLM); si no hay set vigente → `needs_generation` (la UI
+ * Load: capítulo propio y terminado; sin `llm_transfer` → `needs_consent`
+ * (ofrece activar AI feedback y el banco; 0 LLM); si no hay set vigente →
+ * `needs_generation` (la UI
  * pide `?/generate`); si hay set → `ready`/`failed`. Las preguntas de la
  * vista nunca llevan clave, evidencia ni explicación antes de responder.
  * Acciones: `?/generate` y `?/answer`; ambos devuelven `{ok:true}` o `fail`.

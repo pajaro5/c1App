@@ -265,6 +265,12 @@ Estados: **Vacío**, **Carga**, **Error**, **Sin conexión**, **Permiso** (sin a
 - La semilla de desarrollo usa nombres inventados (ADR-037). Las cifras se repiten entre pantallas: si `Main` dice 14 repasos, `Review` cuenta "of 14".
 - **Corregido en v0.8.32:** los botones *Photo of page* y *From Kindle* de `Reader` salen del MVP y en su lugar va *Paste a passage* (politica-contenido.md §5).
 
+**Copy de encargo tanda 2 · auth/textos (H-501/H-106/H-321, 2026-12-29):**
+- **Comprehension sin `llm_transfer` (`#comprehension-consent`):** título **Turn on AI feedback for chapter questions.**; texto **Chapter questions use AI to prepare and check your answers. Turn on AI feedback to continue; you can read the privacy notice first.**; enlace `#comprehension-consent-link` **Turn on AI feedback** → `/consent/llm?returnTo=<ruta actual>` (H-306; el aviso de privacidad se exige allí); se conserva `#comprehension-bank-link` (**Go to practice**). **Sin conexión** (solo cliente, `navigator.onLine` y eventos `online`/`offline`): `#comprehension-connection`, **Questions need a connection.** / **Connect to the internet to load the questions for this chapter. Your chapter is safe.**; el estado del load nunca es `needs_connection` (es `needs_consent`/`needs_generation`/`ready`/`failed`). Al volver con consentimiento, el load da `needs_generation` y la UI pide `?/generate`; sin LLM ni escrituras al cargar.
+- **Vocab · resultado:** CTA principal **Continue Block 1** → `/app/placement/stage1` (`placement.vocab.result.continueCta`); sin enlace a cuenta; se conserva **Back to your starting point** (`/app`).
+- **Admin (`/admin`):** intro **This console brings together the tools for reviewing reported cards and sentence feedback, checking AI calibration, and monitoring monthly voice usage. Content tools are under Content; what you can open depends on your admin capabilities.**
+- **Listening card (con práctica in-app):** **Practise here with one extract** + nota de transcripción + **Open listening practice** / **Practise again**; **Expand outside with three extracts (optional)** con la instrucción C-19 existente como ampliación opcional. Activo y Done; se conserva el orden del card y `task.task` (motivo/entrega) de H-701.
+
 ## 5. Admin · `CuratorLearnability` (H-614, `/admin/content`)
 
 - **Cabecera:** *"Learnability"*; intro *"The rule sets a label from learners’ aggregate evidence. You can change it with a reason; changes affect future seeds only."*; aviso *"Changes initial FSRS difficulty for new items only."*

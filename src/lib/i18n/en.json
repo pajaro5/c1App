@@ -449,7 +449,7 @@
       "note": "Only an admin can approve or reject this gate. No keys, emails, anchor texts or exam items are shown here."
     },
     "signedInAs": "Signed in as {email}",
-    "intro": "You're signed in as an admin. Admin tools will appear here in a later update.",
+    "intro": "This console brings together the tools for reviewing reported cards and sentence feedback, checking AI calibration, and monitoring monthly voice usage. Content tools are under Content; what you can open depends on your admin capabilities.",
     "accountLink": "Go to your account",
     "sentenceFeedback": {
       "title": "Reported sentence feedback",
@@ -941,7 +941,7 @@
         "phrasalBand": "Band {band}",
         "phrasalNote": "We'll start your phrasal verbs at band {band}.",
         "phrasalFallback": "We'll start your phrasal verbs with the most common ones.",
-        "accountCta": "Go to your account",
+        "continueCta": "Continue Block 1",
         "backCta": "Back to your starting point"
       }
     },
@@ -1323,9 +1323,11 @@
   "today": {
     "title": "Today",
     "listeningPractice": {
+      "hereTitle": "Practise here with one extract",
       "note": "Listen to the extract in the app, answer two questions, and see the transcript at the end.",
       "open": "Open listening practice",
-      "openAgain": "Practise again"
+      "openAgain": "Practise again",
+      "outsideTitle": "Expand outside with three extracts (optional)"
     },
     "accountLink": "Account",
     "progressLink": "View your repertoire",
@@ -2134,6 +2136,9 @@
     "preparingHint": "This page updates by itself. You can also reload it.",
     "connectionTitle": "Questions need a connection.",
     "connection": "Connect to the internet to load the questions for this chapter. Your chapter is safe.",
+    "consentTitle": "Turn on AI feedback for chapter questions.",
+    "consent": "Chapter questions use AI to prepare and check your answers. Turn on AI feedback to continue; you can read the privacy notice first.",
+    "consentCta": "Turn on AI feedback",
     "failedTitle": "We couldn't prepare questions for this chapter.",
     "failed": "Your chapter is safe. You can try a practice task from the bank while you wait.",
     "bankLink": "Go to practice",

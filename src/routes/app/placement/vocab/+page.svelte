@@ -327,8 +327,8 @@
       </Card>
 
       <div class="vocab-result__actions">
-        <LinkButton href={resolve('/account')} fullWidth>
-          {copy.placement.vocab.result.accountCta}
+        <LinkButton href={resolve('/app/placement/stage1')} fullWidth>
+          {copy.placement.vocab.result.continueCta}
         </LinkButton>
         <div class="vocab-result__back">
           <Link href={resolve('/app')} standalone>{copy.placement.vocab.result.backCta}</Link>
