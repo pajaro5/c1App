@@ -10,15 +10,16 @@
     form
   }: {
     data: unknown;
-    form: { error?: string } | null;
+    form: { error?: string; missingItemIds?: string[] } | null;
   } = $props();
 
   const view = $derived(normalizeListening(data));
   const errorCode = $derived(form?.error ?? null);
+  const formMissingItemIds = $derived(form?.missingItemIds ?? []);
 </script>
 
 <svelte:head>
   <title>Listening · C1 Advanced</title>
 </svelte:head>
 
-<PlacementListening {view} {errorCode} />
+<PlacementListening {view} {errorCode} {formMissingItemIds} />
