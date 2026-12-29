@@ -3067,6 +3067,95 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		return { id: attemptId, duplicate: recorded.status === 'duplicate' };
 	}
 
+	/**
+	 * H-801 · Listening auténtico (CU-43): Attempt `listening_practice` sin
+	 * LearnerItem, sin FSRS ni ReviewLog. Idempotente por `attemptId`. Guarda
+	 * respuestas, aciertos y `countsForEstimate:false` (H-704 no consume estos
+	 * intentos; no se afirma que muevan la estimación).
+	 */
+	async function recordListeningPracticeAttempt(
+		learnerId: string,
+		input: {
+			attemptId: string;
+			extractId: string;
+			part: number;
+			answers: Record<string, number>;
+			score: number;
+			rawScore: number;
+			maxRawScore: number;
+			subskillCodes: string[];
+			items: Array<{
+				itemId: string;
+				subskill: string;
+				correct: boolean;
+				selectedIndex: number;
+				correctIndex: number;
+			}>;
+		}
+	): Promise<{ id: string; duplicate: boolean }> {
+		const learner = assertLearnerId(learnerId);
+		const attemptId = typeof input?.attemptId === 'string' ? input.attemptId.trim() : '';
+		if (!UUID_PATTERN.test(attemptId)) throw new LearnerRuleError('invalid_attempt');
+		if (![1, 3, 4].includes(input.part)) throw new LearnerRuleError('invalid_attempt');
+		const extractId = typeof input.extractId === 'string' ? input.extractId.trim() : '';
+		if (!extractId) throw new LearnerRuleError('invalid_attempt');
+		const subskillCodes = Array.isArray(input.subskillCodes)
+			? [...new Set(input.subskillCodes.filter((code): code is string => typeof code === 'string' && code.length > 0))]
+			: [];
+		if (subskillCodes.length === 0) throw new LearnerRuleError('invalid_attempt');
+		const existing = await repository.findAttemptById(learner, attemptId);
+		if (existing) {
+			if (existing.attempt.activityType !== 'listening_practice') {
+				throw new LearnerRuleError('attempt_conflict');
+			}
+			const response = existing.attempt.response as { extractId?: unknown } | null;
+			if (!response || response.extractId !== extractId) {
+				throw new LearnerRuleError('attempt_conflict');
+			}
+			return { id: attemptId, duplicate: true };
+		}
+		const at = now();
+		const score = Number.isFinite(input.score) ? Math.min(1, Math.max(0, input.score)) : 0;
+		const attempt: NewLearnerAttempt = {
+			id: attemptId,
+			learnerId: learner,
+			learnerItemId: null,
+			taskId: null,
+			activityType: 'listening_practice',
+			track: null,
+			examPart: `L${input.part}`,
+			subskillCodes,
+			verb: 'completed',
+			response: { extractId, part: input.part, answers: input.answers },
+			result: {
+				correct: score >= 1,
+				listeningPractice: {
+					extractId,
+					part: input.part,
+					score,
+					rawScore: Number.isFinite(input.rawScore) ? input.rawScore : 0,
+					maxRawScore: Number.isFinite(input.maxRawScore) ? input.maxRawScore : 0,
+					countsForEstimate: false,
+					items: Array.isArray(input.items) ? input.items : []
+				}
+			},
+			occurredAt: at,
+			receivedAt: at,
+			examItemId: null,
+			family: 'recognition',
+			clockSkew: false
+		};
+		const recorded = await repository.recordAttempt({
+			attempt,
+			reviewLog: null,
+			itemUpdate: null
+		});
+		if (recorded.status === 'conflict' || recorded.status === 'stale') {
+			throw new LearnerRuleError('attempt_conflict');
+		}
+		return { id: attemptId, duplicate: recorded.status === 'duplicate' };
+	}
+
 	async function deleteLearnerData(learnerId: string): Promise<LearnerLearningDeletion> {
 		const learner = assertLearnerId(learnerId);
 		return repository.deleteAllForLearner(learner);
@@ -3105,6 +3194,8 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		recordQuickRoundAttempt,
 		// H-702 · práctica de examen UoE (Attempt sin FSRS/ReviewLog)
 		recordUoePracticeAttempt,
+		// H-801 · Listening auténtico (Attempt sin FSRS/ReviewLog)
+		recordListeningPracticeAttempt,
 		getAttempt,
 		listAttempts,
 		getLastActivityByItem,

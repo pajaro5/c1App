@@ -1,0 +1,82 @@
+# H-801 · fixture MÍNIMO de desarrollo/QA (no es contenido C-12 real).
+# Sirve para cargar la pantalla con `R5_CONTENT_DIR=tests/fixtures/r5` sin
+# tocar `content/listening-bank` (PR #130). Textos y opciones son sintéticos.
+version: 0.1.0
+status: draft
+source: fixture
+plays: 2
+extracts:
+  - id: FX01
+    part: 1
+    variety: british
+    voices:
+      - speaker: A
+    context: Fixture extract: a short development clip; not exam content.
+    audio: audio/fx01.wav
+    script:
+      - speaker: A
+        text: "This is a fixture clip for development. It is not real exam material, and its transcript is only for checking the player."
+    items:
+      - id: FX01-1
+        subskill: L1.GIST
+        difficulty: 1
+        prompt: "Fixture question 1: what is this clip for?"
+        options:
+          - "Testing the player"
+          - "A real exam task"
+          - "A writing lesson"
+          - "A grammar table"
+        answer: 0
+        explanation: "Fixture explanation: the clip says it is for development."
+        status: draft
+      - id: FX01-2
+        subskill: L1.OPINION
+        difficulty: 1
+        prompt: "Fixture question 2: what does the speaker say about the transcript?"
+        options:
+          - "It is for checking the player"
+          - "It is real exam material"
+          - "It is a writing model"
+          - "It is hidden from the learner"
+        answer: 0
+        explanation: "Fixture explanation: the transcript is only for checking the player."
+        status: draft
+  - id: FX02
+    part: 4
+    variety: british
+    voices:
+      - speaker: S1
+    context: Fixture matching extract: five synthetic speakers for development only.
+    audio: audio/fx02.wav
+    script:
+      - speaker: S1
+        text: "This fixture clip is for the matching layout. It is not exam content."
+    tasks:
+      - id: FX02-T1
+        subskill: L4.GIST
+        prompt: "Fixture matching task: choose an option for each speaker."
+        options:
+          - "Option A"
+          - "Option B"
+          - "Option C"
+          - "Option D"
+          - "Option E"
+          - "Option F"
+          - "Option G"
+          - "Option H"
+        answers: [0, 1, 2, 3, 4]
+        status: draft
+      - id: FX02-T2
+        subskill: L4.FEELING
+        prompt: "Fixture matching task two: choose an option for each speaker."
+        options:
+          - "Option A"
+          - "Option B"
+          - "Option C"
+          - "Option D"
+          - "Option E"
+          - "Option F"
+          - "Option G"
+          - "Option H"
+        answers: [7, 6, 5, 4, 3]
+        status: draft

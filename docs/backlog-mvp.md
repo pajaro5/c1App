@@ -1551,7 +1551,7 @@ Escenario: Aviso de no oficial
 
 Orden de construcción. Sin tests (`CLAUDE.md`). Voz con los puertos de H-412 (`docs/specs/voz.md`): consentimiento de voz (H-403), presupuesto y, si no hay voz, aviso sin inventar resultados. **Supuesto:** las conversaciones son **por turnos grabados** (pulsar para hablar), no voz en tiempo real: cuesta menos y se construye antes.
 
-**H-801 · Listening auténtico con preguntas de actitud** · L
+**H-801 · Listening auténtico con preguntas de actitud** · L · **Hecha** *(con datos de prueba; C-12 en PR #130)*
 Como estudiante, quiero escuchar entrevistas y monólogos con preguntas de actitud, opinión y propósito, para preparar Listening Parts 1, 3 y 4.
 - CU: CU-43 · Pantalla: `Practice` (reproductor de H-321) · `ExamTarget`: Listening 1, 3, 4 · Dependencias: H-321, C-12
 ```gherkin
@@ -1566,6 +1566,14 @@ Escenario: Guardar palabras
   Cuando selecciona una palabra
   Entonces puede capturarla igual que en el lector
 ```
+- **Notas H-801 (implementación, docs-v0.8.74; C-12 sigue en el PR #130):**
+  - **Ruta y entrada.** `/app/practice/listening` (índice) y `/app/practice/listening/[extractId]`; entrada desde Today (`#today-listening-bank-link`). No toca `/app/listening/[taskId]` (H-321), `/app/practice` (H-204) ni `/app/practice/uoe` (H-702). El índice ordena por contenido, marca `done` si hay algún Attempt `listening_practice` del extracto y propone `nextId` = primer extracto no hecho; se puede repetir cualquiera.
+  - **Contenido y loader.** `listening-bank-content.ts` valida C-12 (grupo opcional de `content:validate`; si el archivo falta no da error). Por defecto lee `content/listening-bank/` cuando existe; para dev/QA acepta `R5_CONTENT_DIR` (content root o carpeta `listening-bank`). El PR #130 **no se ha mergeado ni copiado**: el fixture versionado mínimo está en `tests/fixtures/r5/listening-bank/` (2 extractos sintéticos + 2 WAV; `status: draft`) y se carga con `R5_CONTENT_DIR=tests/fixtures/r5`. En `validated` exige 12 extractos y los ítems/tareas `validated`; el fixture parcial en `draft` no.
+  - **Dos formas.** Parts 1/3: `items` con `prompt/options(4)/answer/explanation/subskill/difficulty`. Part 4: `tasks` con `options(8)` + `answers` array de 5 (un hablante por slot); **no hay `explanation` ni `difficulty`** y no se inventan: la UI muestra solo corrección y la respuesta correcta; la explicación sale cuando el ítem la trae (P1/P3). La Gherkin de “explicación” se cumple donde el contenido la aporta; límite anotado.
+  - **Reproducciones.** El `ReviewPlayer` de H-321/H-401 admite `maxPlays` opcional: H-801 pasa `plays` de C-12 (2). Pausar/reanudar no consume; `Start again`/empezar de nuevo sí. El contador es **cliente y por carga de página**: recargar reinicia el límite; no hay enforcement en servidor ni estado de sesión (decisión H-801; no se inventa tabla). H-321 y la review de H-401 no pasan `maxPlays` y mantienen su comportamiento.
+  - **Entrega e intento.** `?/finish` exige todas las respuestas, corrige en servidor con las respuestas que nunca salen en el load, registra un `Attempt` `listening_practice` (`examPart` `L1`/`L3`/`L4`, `subskill_codes` de los ítems/tareas, `response.answers`, `result.listeningPractice`, `countsForEstimate:false`, sin LearnerItem/FSRS/ReviewLog; idempotente por `attemptId` UUID del cliente) y devuelve corrección + explicación (si existe) + transcripción + palabras guardadas + `nextId`. **No se conecta a H-704/estimación**: no se afirma que mueva la estimación. Sin migración (tabla `learner.attempts` ya existente).
+  - **Captura de palabras.** Solo tras entregar; reutiliza la misma pieza que H-314/H-303 extraída a `src/lib/server/transcript-capture.ts` (placement y H-801 comparten captura/triage; placement conserva su guard de review). El servidor comprueba que existe el Attempt antes de guardar; `origin='listening'`, dedupe por (selección, frase), triage sugerido y `ReaderCaptureTriage` para cambiar triage. La lista de palabras guardadas se filtra a las frases del extracto actual.
+  - **Límites y verificación.** Sin tests/e2e (regla QA vigente): solo `pnpm check`; no se probó en navegador 390/1366 ni el audio en runtime. El fixture no pasa por `content:validate --content-dir` (ese CLI exige el content root completo); su validador es el mismo y se ejecuta al cargar con `R5_CONTENT_DIR`. Al mergear #130, `content:validate` suma YAML + 12 audios y el loader usa `content/listening-bank` sin cambios.
 
 **H-802 · Dictogloss** · M
 Como estudiante, quiero reconstruir un texto que escuché, para descubrir qué no sé producir todavía.

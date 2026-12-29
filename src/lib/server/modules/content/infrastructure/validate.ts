@@ -87,6 +87,7 @@ import { validateCreativeContent } from './creative-content';
 import { validateChallengeContent } from './challenge-content';
 import { validateComprehensionContent } from './comprehension-content';
 import { validateListeningPracticeContent } from './listening-practice-content';
+import { validateListeningBankContent } from './listening-bank-content';
 import { validateSentenceFeedbackContent } from './sentence-feedback-content';
 import { validateUpgradeContent } from './upgrade-content';
 export interface ContentValidationError {
@@ -3408,6 +3409,14 @@ export function validateContentDir(
 	});
 	filesChecked.push(...listeningPractice.filesChecked);
 	errors.push(...listeningPractice.errors);
+	// H-801 · Listening auténtico (C-12; grupo opcional: en main el contenido de
+	// R5 vive en el PR #130 y el loader de desarrollo usa R5_CONTENT_DIR).
+	const listeningBank = validateListeningBankContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...listeningBank.filesChecked);
+	errors.push(...listeningBank.errors);
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);
 		if (!file) continue;
