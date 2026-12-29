@@ -63,10 +63,14 @@ import {
 	daysBetween,
 	isWeeklyMessageToneSafe,
 	localClock,
+	normalizeWeeklyGoal,
+	normalizeWeeklyNote,
 	proposeWeeklyDecision,
 	renderWeeklyTemplateMessage,
 	reviewedWeekStart,
 	skillLabel,
+	WEEKLY_GOAL_MAX_LENGTH,
+	WEEKLY_NOTE_MAX_LENGTH,
 	type Skill,
 	type WeeklyMessageAdjustment,
 	type WeeklyMessageTemplate,
@@ -81,9 +85,13 @@ export {
 	NL11_BODY,
 	NL11_TEMPLATE,
 	NL11_TITLE,
+	WEEKLY_GOAL_MAX_LENGTH,
+	WEEKLY_NOTE_MAX_LENGTH,
 	adjustmentValidTo,
 	buildWeeklyPromptData,
 	buildWeeklyTemplateVars,
+	normalizeWeeklyGoal,
+	normalizeWeeklyNote,
 	proposeWeeklyDecision,
 	reviewedWeekStart,
 	skillLabel
@@ -630,6 +638,7 @@ interface ReviewRow {
 	message: string;
 	message_source: string;
 	student_note: string | null;
+	student_goal: string | null;
 	status: string;
 	no_production: boolean;
 	created_at: Date;
@@ -640,7 +649,7 @@ interface ReviewRow {
 }
 
 const REVIEW_COLUMNS = `id, week_start::text as week_start, decision, decision_reason, plan_adjustment_id,
-	message, message_source, student_note, status, no_production, created_at, opened_at, completed_at, mode, signals`;
+	message, message_source, student_note, student_goal, status, no_production, created_at, opened_at, completed_at, mode, signals`;
 
 async function findReview(
 	pool: Pool,
@@ -688,6 +697,8 @@ export interface WeeklyReviewView {
 	noProduction: boolean;
 	signals: WeeklySignals | Record<string, unknown>;
 	studentNote: string | null;
+	/** H-612 · meta elegida por el estudiante para la semana siguiente (0038). */
+	studentGoal: string | null;
 	createdAt: string;
 	openedAt: string | null;
 	completedAt: string | null;
@@ -709,6 +720,7 @@ function toReviewView(row: ReviewRow, adjustment: AdjustmentRow | null): WeeklyR
 		noProduction: row.no_production,
 		signals: parseJson(row.signals),
 		studentNote: row.student_note,
+		studentGoal: row.student_goal,
 		createdAt: row.created_at.toISOString(),
 		openedAt: row.opened_at ? row.opened_at.toISOString() : null,
 		completedAt: row.completed_at ? row.completed_at.toISOString() : null,
@@ -763,6 +775,201 @@ export async function getWeeklyReviewView(
 	const row = await findReview(pool, learnerId, weekStart);
 	if (!row) return null;
 	return toReviewView(row, await loadAdjustment(pool, row.plan_adjustment_id));
+}
+
+/* ------------------------------------------------------------------ */
+/* H-612 · Acciones del estudiante (abrir, meta/nota, terminar)       */
+/* ------------------------------------------------------------------ */
+
+export type WeeklyReviewActionErrorCode =
+	| 'review_not_found'
+	| 'review_stale'
+	| 'review_closed'
+	| 'goal_too_long'
+	| 'note_too_long';
+
+/** Error de validación/estado de las acciones del estudiante sobre la revisión. */
+export class WeeklyReviewActionError extends Error {
+	readonly code: WeeklyReviewActionErrorCode;
+	readonly status: number;
+
+	constructor(code: WeeklyReviewActionErrorCode, status = 400) {
+		super(code);
+		this.name = 'WeeklyReviewActionError';
+		this.code = code;
+		this.status = status;
+	}
+}
+
+export interface WeeklyReviewActionOptions {
+	now?: Date;
+	pool?: Pool;
+}
+
+export interface WeeklyReviewResponseInput {
+	reviewId: string;
+	studentGoal?: string | null;
+	studentNote?: string | null;
+}
+
+const REVIEW_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function findReviewById(
+	pool: Pool,
+	learnerId: string,
+	reviewId: string
+): Promise<ReviewRow | null> {
+	if (!REVIEW_UUID_PATTERN.test(reviewId)) return null;
+	const rows = await pool.query<ReviewRow>(
+		`select ${REVIEW_COLUMNS} from coaching.weekly_reviews where learner_id = $1 and id = $2`,
+		[learnerId, reviewId]
+	);
+	return rows.rows[0] ?? null;
+}
+
+/**
+ * Si el UPDATE con guarda de "última revisión" no tocó filas, explica por qué:
+ * no existe / no es del alumno, ya no es la última (otra semana la sustituyó) o
+ * está cerrada (`skipped`). Nunca actualiza una revisión de otra semana.
+ */
+async function throwWeeklyReviewActionError(
+	pool: Pool,
+	learnerId: string,
+	reviewId: string
+): Promise<never> {
+	const row = await findReviewById(pool, learnerId, reviewId);
+	if (!row) throw new WeeklyReviewActionError('review_not_found', 404);
+	const latest = await findLatestReview(pool, learnerId);
+	if (!latest || latest.id !== row.id) throw new WeeklyReviewActionError('review_stale', 409);
+	throw new WeeklyReviewActionError('review_closed', 409);
+}
+
+function normalizeResponse(input: WeeklyReviewResponseInput): {
+	reviewId: string;
+	studentGoal: string | null;
+	studentNote: string | null;
+} {
+	const reviewId = typeof input.reviewId === 'string' ? input.reviewId.trim() : '';
+	if (!REVIEW_UUID_PATTERN.test(reviewId)) {
+		throw new WeeklyReviewActionError('review_not_found', 404);
+	}
+	const studentGoal = normalizeWeeklyGoal(input.studentGoal);
+	if (studentGoal && studentGoal.length > WEEKLY_GOAL_MAX_LENGTH) {
+		throw new WeeklyReviewActionError('goal_too_long', 400);
+	}
+	const studentNote = normalizeWeeklyNote(input.studentNote);
+	if (studentNote && studentNote.length > WEEKLY_NOTE_MAX_LENGTH) {
+		throw new WeeklyReviewActionError('note_too_long', 400);
+	}
+	return { reviewId, studentGoal, studentNote };
+}
+
+async function viewAfterAction(
+	pool: Pool,
+	learnerId: string,
+	weekStart: string
+): Promise<WeeklyReviewView> {
+	const row = await findReview(pool, learnerId, weekStart);
+	if (!row) throw new WeeklyReviewActionError('review_not_found', 404);
+	return toReviewView(row, await loadAdjustment(pool, row.plan_adjustment_id));
+}
+
+/**
+ * H-612 · abre la última revisión (incluida la `initial_assessment` de H-404):
+ * marca `opened_at` la primera vez si está `ready`/`done`; `skipped` no se
+ * reabre. Devuelve la vista actualizada o `null` si aún no hay revisión.
+ */
+export async function openLatestWeeklyReview(
+	learnerId: string,
+	options: WeeklyReviewActionOptions = {}
+): Promise<WeeklyReviewView | null> {
+	const pool = options.pool ?? appPool;
+	const now = options.now ?? new Date();
+	const row = await findLatestReview(pool, learnerId);
+	if (!row) return null;
+	if (row.status === 'ready' || row.status === 'done') {
+		await pool.query(
+			`update coaching.weekly_reviews
+			    set opened_at = coalesce(opened_at, $3)
+			  where id = $1 and learner_id = $2 and status in ('ready', 'done')`,
+			[row.id, learnerId, now]
+		);
+	}
+	return getLatestWeeklyReviewView(learnerId, pool);
+}
+
+/**
+ * H-612 · guarda meta/nota sin cerrar la revisión (`ready` sigue `ready`;
+ * `done` sigue `done` y conserva `completed_at`). Solo actualiza la última
+ * revisión del alumno: si otra semana la sustituyó → `review_stale` (409);
+ * `skipped` → `review_closed` (409). Idempotente.
+ */
+export async function saveWeeklyReviewResponse(
+	learnerId: string,
+	input: WeeklyReviewResponseInput,
+	options: WeeklyReviewActionOptions = {}
+): Promise<WeeklyReviewView> {
+	const pool = options.pool ?? appPool;
+	const now = options.now ?? new Date();
+	const { reviewId, studentGoal, studentNote } = normalizeResponse(input);
+	const result = await pool.query<{ week_start: string }>(
+		`update coaching.weekly_reviews
+		    set student_goal = $3,
+		        student_note = $4,
+		        opened_at = coalesce(opened_at, $5)
+		  where id = $1
+		    and learner_id = $2
+		    and status in ('ready', 'done')
+		    and id = (
+		      select id from coaching.weekly_reviews
+		       where learner_id = $2
+		       order by week_start desc, created_at desc
+		       limit 1
+		    )
+		  returning week_start::text as week_start`,
+		[reviewId, learnerId, studentGoal, studentNote, now]
+	);
+	const updated = result.rows[0];
+	if (!updated) await throwWeeklyReviewActionError(pool, learnerId, reviewId);
+	return viewAfterAction(pool, learnerId, updated.week_start);
+}
+
+/**
+ * H-612 · termina la revisión: guarda meta/nota, pasa `ready` → `done` y fija
+ * `completed_at` (y `opened_at` si faltaba). Si ya estaba `done`, actualiza
+ * meta/nota y conserva el `completed_at` original. Idempotente; misma guarda
+ * de "última revisión" y mismo rechazo de `skipped` que el guardado.
+ */
+export async function completeWeeklyReview(
+	learnerId: string,
+	input: WeeklyReviewResponseInput,
+	options: WeeklyReviewActionOptions = {}
+): Promise<WeeklyReviewView> {
+	const pool = options.pool ?? appPool;
+	const now = options.now ?? new Date();
+	const { reviewId, studentGoal, studentNote } = normalizeResponse(input);
+	const result = await pool.query<{ week_start: string }>(
+		`update coaching.weekly_reviews
+		    set student_goal = $3,
+		        student_note = $4,
+		        opened_at = coalesce(opened_at, $5),
+		        status = 'done',
+		        completed_at = coalesce(completed_at, $5)
+		  where id = $1
+		    and learner_id = $2
+		    and status in ('ready', 'done')
+		    and id = (
+		      select id from coaching.weekly_reviews
+		       where learner_id = $2
+		       order by week_start desc, created_at desc
+		       limit 1
+		    )
+		  returning week_start::text as week_start`,
+		[reviewId, learnerId, studentGoal, studentNote, now]
+	);
+	const updated = result.rows[0];
+	if (!updated) await throwWeeklyReviewActionError(pool, learnerId, reviewId);
+	return viewAfterAction(pool, learnerId, updated.week_start);
 }
 
 /* ------------------------------------------------------------------ */

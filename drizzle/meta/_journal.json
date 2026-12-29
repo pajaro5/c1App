@@ -260,6 +260,13 @@
       "when": 1798460000000,
       "tag": "0036_h608_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798470000000,
+      "tag": "0038_h612_weekly_review_goal",
+      "breakpoints": true
     }
   ]
 }

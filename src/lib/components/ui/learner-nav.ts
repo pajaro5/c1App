@@ -53,6 +53,9 @@ export const learnerNavItems: LearnerNavItem[] = [
     key: 'progress',
     label: copy.nav.progress,
     href: resolve('/app/progress'),
-    match: (path: string) => path.startsWith('/app/progress')
+    match: (path: string) =>
+      path.startsWith('/app/progress') ||
+      // H-612 · la revisión semanal cuelga de Progress (mockup WeeklyReview).
+      path.startsWith('/app/weekly-review')
   }
 ];
