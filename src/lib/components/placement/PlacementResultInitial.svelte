@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { planExplanationForDisplay } from '$lib/shared/plan-copy';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import Link from '$lib/components/ui/Link.svelte';
@@ -272,7 +273,7 @@
         >
           <h2 class="result-initial__h2" id="placement-result-plan-title">{c.planTitle}</h2>
           {#each result.plan.explanations as explanation, index (index)}
-            <p class="result-initial__plan-text">{explanation}</p>
+            <p class="result-initial__plan-text">{planExplanationForDisplay(explanation)}</p>
           {/each}
 
           <div class="result-initial__weeks">

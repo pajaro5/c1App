@@ -1115,9 +1115,15 @@ function buildWeek(input: {
 		);
 	}
 	const selfReportedWithSlots = R1_SELF_REPORTED_SKILLS.filter((skill) => input.counts[skill] > 0);
-	if (selfReportedWithSlots.length > 0) {
+	if (selfReportedWithSlots.includes('listening')) {
 		explanations.push(
-			`${formatList(selfReportedWithSlots.map((skill) => SKILL_LABELS[skill]))}: guided tasks outside the app. Mark them Done in Today and add a one-line reflection.`
+			'Listening: practise here with one extract, and optionally expand outside with three short extracts. Mark the task Done in Today and add a one-line reflection.'
+		);
+	}
+	const outsideGuidedSlots = selfReportedWithSlots.filter((skill) => skill !== 'listening');
+	if (outsideGuidedSlots.length > 0) {
+		explanations.push(
+			`${formatList(outsideGuidedSlots.map((skill) => SKILL_LABELS[skill]))}: guided tasks outside the app. Mark them Done in Today and add a one-line reflection.`
 		);
 	}
 	if (input.alternationMessage) explanations.push(input.alternationMessage);
