@@ -802,6 +802,9 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 			if (filter.itemIds && filter.itemIds.length > 0) {
 				conditions.push(inArray(attempts.learnerItemId, filter.itemIds));
 			}
+			if (filter.activityTypes && filter.activityTypes.length > 0) {
+				conditions.push(inArray(attempts.activityType, filter.activityTypes));
+			}
 			const rows = await db
 				.select()
 				.from(attempts)

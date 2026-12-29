@@ -22,3 +22,7 @@ Part 1 puntúa en Reading y tendrá su propio banco junto al de Reading (`docs/s
 3. El informe para Pablo es solo agregado: cuántos pasaron, por parte y por subdestreza.
 
 Formato de cada archivo: `tasks[]` con `text` y `items[]`. Parts 2 y 3 llevan `answer_text` (lista de respuestas aceptadas) y Part 3 además `stem`. Part 4 lleva `first`, `key`, `second` y `answer_halves` (dos listas, 1 punto cada mitad).
+
+## Consumo en la app (H-702, task-183)
+
+`src/lib/server/modules/exam-practice/infrastructure/content-loader.ts` lee en runtime `part2.yaml`, `part3.yaml`, `part4.yaml`, las estrategias `rue-2/3/4.yaml` y `exam-parts.yaml`; solo ofrece tareas/ítems `validated` (RN-21). **Part 1 no está en esta carpeta y no se ofrece** (`/app/practice/uoe/1` → 404; el índice lo indica). `pnpm content:validate` no cambia (no se añade validación nueva ni se tocan los YAML); los ítems y claves no se muestran antes de responder ni se registran en logs.
