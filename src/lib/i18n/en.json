@@ -1336,25 +1336,13 @@
     "progressLink": "View your repertoire",
     "startingPointLink": "View your starting point",
     "writing": {
-      "title": "Writing",
+      "title": "Weekly writing",
       "region": "Weekly writing",
-      "steps": {
-        "plan": "Plan your writing",
-        "write": "Write this week's text",
-        "feedback": "Check your feedback",
-        "improve": "Improve your writing"
-      },
-      "status": {
-        "inProgress": "Feedback in progress.",
-        "failed": "Feedback failed. Try again.",
-        "ready": "Feedback is ready."
-      },
-      "takingLong": "This is taking longer than usual. You can come back later.",
+      "genre": "Genre: {genre}",
+      "done": "Done",
       "cta": {
-        "plan": "Plan writing",
-        "write": "Go to writing",
-        "feedback": "See feedback",
-        "improve": "Improve writing"
+        "write": "Write",
+        "open": "Open writing"
       }
     },
     "rail": {
@@ -2033,7 +2021,8 @@
     "chunksTitle": "Chunks to use",
     "planSource": "Plan",
     "dueSource": "Due",
-    "planMismatch": "Your plan is for a different genre; this week uses your due chunks.",
+    "newSource": "New",
+    "planMismatch": "Your plan is for a different genre; this week uses your due chunks and new frames.",
     "draftLabel": "Your writing",
     "wordCount": "Words: {n} of 180–220",
     "hintUnder": "Write at least 180 words.",

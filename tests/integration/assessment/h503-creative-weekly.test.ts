@@ -60,7 +60,11 @@ async function seedChapter(learnerId: string): Promise<void> {
 	);
 }
 
-async function seedChunk(learnerId: string, index: number): Promise<{ id: string; lemma: string }> {
+async function seedChunk(
+	learnerId: string,
+	index: number,
+	withLearner = true
+): Promise<{ id: string; lemma: string }> {
 	const lexId = randomUUID();
 	const senseId = randomUUID();
 	const itemId = randomUUID();
@@ -87,14 +91,16 @@ async function seedChunk(learnerId: string, index: number): Promise<{ id: string
 		 values ($1,$2,'addition',1,$3::text[],1,$4::text[],$5,'x',$6)`,
 		[senseId, frameId, ['essay', 'email_letter', 'review', 'report_proposal'], ['formal', 'neutral'], index, `Example ${index}`]
 	);
-	// El plan H-502 puede traer marcos `recognized`; el SRS debe usar cued_recall.
-	const mastery = index === 1 ? 'recognized' : 'produced_cued';
-	await pool.query(
-		`insert into learner.learner_items
-		 (id, learner_id, sense_id, mastery_state, receptive_fsrs, productive_fsrs, origin)
-		 values ($1,$2,$3,$4,$5::jsonb,$5::jsonb,'core')`,
-		[itemId, learnerId, senseId, mastery, fsrs]
-	);
+	if (withLearner) {
+		// El plan H-502 puede traer marcos `recognized`; el SRS debe usar cued_recall.
+		const mastery = index === 1 ? 'recognized' : 'produced_cued';
+		await pool.query(
+			`insert into learner.learner_items
+			 (id, learner_id, sense_id, mastery_state, receptive_fsrs, productive_fsrs, origin)
+			 values ($1,$2,$3,$4,$5::jsonb,$5::jsonb,'core')`,
+			[itemId, learnerId, senseId, mastery, fsrs]
+		);
+	}
 	return { id: itemId, lemma };
 }
 
@@ -110,7 +116,7 @@ function fillerWith(lemmas: string[]): string {
 	return text;
 }
 
-async function seedReady(): Promise<{
+async function seedReady(count = 3): Promise<{
 	learnerId: string;
 	actor: Awaited<ReturnType<typeof createLearnerUser>>['actor'];
 	chunks: Array<{ id: string; lemma: string }>;
@@ -128,7 +134,7 @@ async function seedReady(): Promise<{
 	);
 	await seedChapter(learnerId);
 	const chunks: Array<{ id: string; lemma: string }> = [];
-	for (let i = 1; i <= 3; i += 1) chunks.push(await seedChunk(learnerId, i));
+	for (let i = 1; i <= count; i += 1) chunks.push(await seedChunk(learnerId, i));
 	return { learnerId, actor, chunks };
 }
 
@@ -237,6 +243,68 @@ describe('H-503 · producción creativa semanal', () => {
 			expect(feedback.evaluation?.evaluationId).toBe(submitted.evaluationId);
 			expect(feedback.evaluation?.bands?.content).toBeGreaterThanOrEqual(0);
 			expect(feedback.evaluation?.canRetry).toBe(false);
+		} finally {
+			await cleanup(learnerId);
+		}
+	});
+
+	it('menos de 3 due: completa con marcos C-07 nuevos (New + ejemplo) sin Attempt/ReviewLog para los nuevos', async () => {
+		const { learnerId, actor, chunks } = await seedReady(1);
+		try {
+			// Catálogo C-07: dos marcos más que no están en el repertorio (no
+			// tienen LearnerItem); son los candidatos `new` deterministas.
+			await seedChunk(learnerId, 2, false);
+			await seedChunk(learnerId, 3, false);
+			const view = await getCreativeView(actor);
+			expect(view.state).toBe('writing');
+			expect(view.requiredChunks).toHaveLength(3);
+			expect(view.requiredChunks.filter((chunk) => chunk.source === 'due')).toHaveLength(1);
+			const newChunks = view.requiredChunks.filter((chunk) => chunk.source === 'new');
+			expect(newChunks).toHaveLength(2);
+			for (const chunk of newChunks) {
+				expect(chunk.id).toBe(chunk.frameId);
+				expect(chunk.example.trim().length).toBeGreaterThan(0);
+				expect(chunk.lemma.trim().length).toBeGreaterThan(0);
+			}
+			expect(new Set(view.requiredChunks.map((chunk) => chunk.id)).size).toBe(3);
+			await generateCreativeTask(actor);
+			const generated = await getCreativeView(actor);
+			expect(generated.task!.chunkIds).toEqual(view.requiredChunks.map((chunk) => chunk.id));
+			expect(generated.task!.newChunks?.map((chunk) => chunk.id).sort()).toEqual(
+				newChunks.map((chunk) => chunk.id).sort()
+			);
+			const text = fillerWith(view.requiredChunks.map((chunk) => chunk.lemma));
+			const submitted = await submitCreative(actor, { attemptId: randomUUID(), text });
+			expect(submitted.evaluationId).toBeTruthy();
+			const after = await getCreativeView(actor);
+			expect(after.state).toBe('evaluating');
+			expect(after.chunkFeedback.state).toBe('ready');
+			const dueId = chunks[0]!.id;
+			const dueFeedback = after.chunkFeedback.chunks.find((chunk) => chunk.chunkId === dueId);
+			expect(dueFeedback, 'el due sí tiene feedback').toBeDefined();
+			expect(dueFeedback!.attemptId, 'el due sí crea Attempt SRS').toBeTruthy();
+			for (const chunk of newChunks) {
+				const feedback = after.chunkFeedback.chunks.find((entry) => entry.chunkId === chunk.id);
+				expect(feedback, 'el nuevo se evalúa en chunk_usage').toBeDefined();
+				expect(feedback!.attemptId, 'el nuevo no crea Attempt').toBeUndefined();
+				expect(feedback!.reviewLogId, 'el nuevo no crea ReviewLog').toBeUndefined();
+			}
+			const srsCounts = await pool.query<{ chunk_attempts: number; review_logs: number }>(
+				`select (select count(*)::int from learner.attempts where learner_id=$1 and activity_type='chunk_use') chunk_attempts,
+				        (select count(*)::int from learner.review_logs r join learner.attempts a on a.id=r.attempt_id
+				          where a.learner_id=$1 and a.activity_type='chunk_use') review_logs`,
+				[learnerId]
+			);
+			expect(srsCounts.rows[0]).toEqual({ chunk_attempts: 1, review_logs: 1 });
+			const usage = await pool.query<{ chunk_usage: { chunks: Array<{ chunkId: string; attemptId?: string }> } }>(
+				`select chunk_usage from learner.drafts where learner_id=$1`,
+				[learnerId]
+			);
+			const usageNew = usage.rows[0]!.chunk_usage.chunks.filter((entry) =>
+				newChunks.some((chunk) => chunk.id === entry.chunkId)
+			);
+			expect(usageNew).toHaveLength(2);
+			expect(usageNew.every((entry) => entry.attemptId === undefined)).toBe(true);
 		} finally {
 			await cleanup(learnerId);
 		}

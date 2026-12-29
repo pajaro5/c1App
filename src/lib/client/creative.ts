@@ -43,8 +43,9 @@ export interface CreativeRequiredChunk {
   function: string;
   use: string[];
   register: string[];
-  source: 'plan' | 'due';
+  source: 'plan' | 'due' | 'new';
   state: string;
+  example: string;
 }
 
 export interface CreativeTask {
@@ -212,7 +213,8 @@ function normalizeRequiredChunk(raw: unknown): CreativeRequiredChunk | null {
   if (!obj) return null;
   const id = str(obj.id);
   if (!id) return null;
-  const source = str(obj.source) === 'plan' ? 'plan' : 'due';
+  const sourceRaw = str(obj.source);
+  const source = sourceRaw === 'new' ? 'new' : sourceRaw === 'plan' ? 'plan' : 'due';
   return {
     id,
     frameId: str(obj.frameId ?? obj.frame_id),
@@ -222,7 +224,8 @@ function normalizeRequiredChunk(raw: unknown): CreativeRequiredChunk | null {
     use: stringList(obj.use),
     register: stringList(obj.register),
     source,
-    state: str(obj.state)
+    state: str(obj.state),
+    example: str(obj.example)
   };
 }
 

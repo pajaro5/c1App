@@ -135,8 +135,11 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
     const plan = await fetchPlanOutcome(email);
     const week0 = plan.snapshots[0];
     if (!week0) throw new Error('Sin snapshot de plan para la semana actual');
+    // Tanda 3: Writing no es tarea guiada en Today (tarjeta única H-503).
     const expectedGuided = week0.slots.filter(
-      (slot) => slot.kind === 'self_reported' || slot.kind === 'weekly_writing',
+      (slot) =>
+        (slot.kind === 'self_reported' || slot.kind === 'weekly_writing') &&
+        slot.skill !== 'writing',
     ).length;
     expect(expectedGuided, 'tareas guiadas H-108 de la semana').toBeGreaterThan(0);
     const guided = page.locator('article.guided-task');

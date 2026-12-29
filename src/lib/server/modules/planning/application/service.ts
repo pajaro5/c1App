@@ -2722,8 +2722,15 @@ export function createPlanningService(deps: PlanningServiceDeps): PlanningServic
 					queue.review.length + firstEncounterCount > 0,
 				capReached: active && elapsedSeconds >= capSeconds
 			};
+			// Encargo tanda 3: Writing no es tarea guiada en Today; su única
+			// tarjeta es `Weekly writing` (H-503/H-317) y su Done sale de la
+			// entrega. El slot `weekly_writing` sigue en el plan (35 min/G5).
 			const tasks: TodayTaskView[] = week0.slots
-				.filter((slot) => slot.kind === 'self_reported' || slot.kind === 'weekly_writing')
+				.filter(
+					(slot) =>
+						(slot.kind === 'self_reported' || slot.kind === 'weekly_writing') &&
+						slot.skill !== 'writing'
+				)
 				.map((slot) => {
 					const completion = bySlot.get(slot.slotKey);
 					return {
