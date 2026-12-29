@@ -39,7 +39,7 @@ import { settleUi } from './helpers/signin';
  * - Today: tarea guiada con "Done" + reflexión obligatoria; guarda en
  *   `planning.slot_completions` y **no** cambia las estimaciones;
  * - responsive 320/390/768/1280/1920 (#233: result y Today con sidebar;
- *   dashboard 1056 a 1280/1920, plan 640 + tiles 320 + acciones; Today rail)
+ *   dashboard 1056 a 1280 / 1100 a 1920 (H-318), plan 640 + tiles 320 + acciones; Today rail)
  *   y axe a 1280/1920.
  *
  * Sin ítems ni claves: todo se lee de content/ en runtime y de la BD local.
@@ -441,8 +441,8 @@ test.describe('H-108 · PlacementResult provisional y Today', () => {
       /"(options|answer|correctIndex|acceptedAnswers|answer_text|words|pseudowords)"/i,
     );
 
-    // #233 · Responsive del resultado con sidebar (Today activo): dashboard
-    // `main` 1056 a 1280/1920 (800 a 1024), 640 a 768 y ancho de móvil; skills
+    // #233 · Responsive del resultado H-108 con sidebar (Progress activo): dashboard
+    // `main` 1056 a 1280 / 1100 a 1920 (H-318; 800 a 1024), 640 a 768 y ancho de móvil; skills
     // en fila completa encima; a ≥1280 plan 640 + tiles 320 + actions a la
     // derecha; en <1280 se apila (skills → plan → tiles → actions).
     for (const width of [320, 390, 768, 1280, 1920]) {
@@ -450,8 +450,13 @@ test.describe('H-108 · PlacementResult provisional y Today', () => {
       await expectNoHorizontalOverflow(page, width, '/app/placement/result');
       const main = await boxOf(page.locator('main#main-content'), 'result main');
       if (width >= 1280) {
-        expect(main.width, `result @${width}: dashboard 1056`).toBeGreaterThanOrEqual(1042);
-        expect(main.width, `result @${width}: dashboard 1056`).toBeLessThanOrEqual(1070);
+        if (width >= 1920) {
+          expect(main.width, `result @${width}: dashboard 1100`).toBeGreaterThanOrEqual(1086);
+          expect(main.width, `result @${width}: dashboard 1100`).toBeLessThanOrEqual(1114);
+        } else {
+          expect(main.width, `result @${width}: dashboard 1056`).toBeGreaterThanOrEqual(1042);
+          expect(main.width, `result @${width}: dashboard 1056`).toBeLessThanOrEqual(1070);
+        }
       } else if (width === 1024) {
         expect(main.width, `result @1024: main 800`).toBeGreaterThanOrEqual(786);
         expect(main.width, `result @1024: main 800`).toBeLessThanOrEqual(820);
@@ -467,7 +472,8 @@ test.describe('H-108 · PlacementResult provisional y Today', () => {
       const actions = await boxOf(page.locator('.result__actions'), 'result actions');
       if (width >= 1024) {
         await expect(page.locator('#learner-sidebar')).toBeVisible();
-        await expect(page.locator('#sidebar-today')).toHaveAttribute('aria-current', 'page');
+        await expect(page.locator('#sidebar-progress')).toHaveAttribute('aria-current', 'page');
+        await expect(page.locator('#sidebar-today')).not.toHaveAttribute('aria-current', 'page');
         await expect(page.locator('ul.skills > li.skill')).toHaveCount(5);
         expect(skills.y, `result @${width}: skills encima del plan`).toBeLessThan(plan.y);
         if (width >= 1280) {
@@ -579,15 +585,20 @@ test.describe('H-108 · PlacementResult provisional y Today', () => {
     expect(todayText, 'las tareas muestran minutos').toMatch(/\b\d+\s*min\b/);
 
     // #233 · Responsive y axe de Today: dashboard con sidebar y rail; `main`
-    // 1056 a 1280/1920, columna ~640 a 768 y ancho de móvil.
+    // 1056 a 1280 / 1100 a 1920 (H-318), columna ~640 a 768 y ancho de móvil.
     for (const width of [320, 390, 768, 1280, 1920]) {
       await setViewport(page, width);
       await expectNoHorizontalOverflow(page, width, '/app/today');
       const main = await boxOf(page.locator('main#main-content'), 'today main');
       await expect(page.locator('#today-rail')).toBeVisible();
       if (width >= 1280) {
-        expect(main.width, `today @${width}: dashboard 1056`).toBeGreaterThanOrEqual(1042);
-        expect(main.width, `today @${width}: dashboard 1056`).toBeLessThanOrEqual(1070);
+        if (width >= 1920) {
+          expect(main.width, `today @${width}: dashboard 1100`).toBeGreaterThanOrEqual(1086);
+          expect(main.width, `today @${width}: dashboard 1100`).toBeLessThanOrEqual(1114);
+        } else {
+          expect(main.width, `today @${width}: dashboard 1056`).toBeGreaterThanOrEqual(1042);
+          expect(main.width, `today @${width}: dashboard 1056`).toBeLessThanOrEqual(1070);
+        }
         await expect(page.locator('#learner-sidebar')).toBeVisible();
         await expect(page.locator('#sidebar-today')).toHaveAttribute('aria-current', 'page');
       } else if (width === 768) {

@@ -193,9 +193,17 @@ describe('H-404 · punto de partida inicial', () => {
 			]);
 			for (const skill of first!.skills) {
 				expect(skill.estimate).not.toBeNull();
+				// Tanda 3 · el resumen H-404 ordena las 2 prioridades por la media;
+				// el builder expone mean (de assessment.estimates) sin datos nuevos.
+				expect(typeof skill.estimate!.mean, `${skill.key}: mean numérico`).toBe('number');
+				expect(Number.isFinite(skill.estimate!.mean), `${skill.key}: mean finito`).toBe(true);
 				expect(skill.estimate!.lo).toBeLessThanOrEqual(skill.estimate!.hi);
 				expect(skill.estimate!.provisional).toBe(true);
 			}
+			expect(
+				first!.skills.slice(0, 3).map((skill) => skill.estimate!.mean),
+				'medias placement UoE/Reading/Listening = 180',
+			).toEqual([180, 180, 180]);
 			const uoe = first!.skills[0]!;
 			expect(uoe.status).toBe('ready');
 			expect(uoe.estimate!.basis).toBe('placement');

@@ -15,7 +15,7 @@ import { settleUi } from './helpers/signin';
 /**
  * H-206 · Repertorio (`/app/progress`, CU-19, pantalla `Progress`, sección
  * Repertoire). Gherkin:
- * - 3 ítems en `noticed` + 2 en `recognized` → "3 Noticed" y "2 Recognized";
+ * - 3 ítems en `noticed` + 2 en `recognized` → filas Noticed 3 y Recognized 2;
  * - estado vacío (también para un aprendiz sin perfil/plan);
  * - enlace desde Today ("View your repertoire", H-204/H-108 intactos);
  * - autorización: anónimo → `/sign-in`; tutor/admin → 403;
@@ -126,29 +126,31 @@ test.describe('H-206 · Repertorio', () => {
     ).toBeVisible();
     expectNoVerdictText(await page.locator('main#main-content').innerText(), 'Progress');
 
-    // #233 · Progress: 5 tarjetas de estimación (solo lectura) + Knowledge map
-    // (R4: "Not enough evidence yet", sin datos falsos) + Repertoire (6 filas).
-    await expect(page.locator('#progress-skills-title')).toHaveText('Your C1 progress');
+    // Tanda 3 · Progress: 5 filas (una por destreza, solo lectura) + Knowledge map
+    // (R4: "No evidence yet…", sin datos falsos) + Repertoire (6 filas).
+    await expect(page.locator('#progress-skills-title')).toHaveText('Your five skills');
     await expect(page.locator('main#main-content')).toContainText(
       'Estimates, not official scores.',
     );
     const estimates = page.locator('#progress-estimates');
     await expect(estimates).toHaveAttribute('data-readonly', 'true');
-    const skillCards = estimates.locator('li.skill-card');
-    await expect(skillCards, '5 tarjetas de destreza').toHaveCount(5);
+    const skillCards = estimates.locator('li.skill-row');
+    await expect(skillCards, '5 filas de destreza').toHaveCount(5);
     for (const skill of ['reading', 'use_of_english', 'writing', 'listening', 'speaking']) {
-      const card = estimates.locator(`li.skill-card[data-skill="${skill}"]`);
-      await expect(card, `tarjeta ${skill}`).toHaveCount(1);
-      await expect(card.locator('.skill-card__name')).not.toHaveText('');
-      // Con bloque 1 completo hay estimación (rango) por destreza; nunca se
+      const card = estimates.locator(`li.skill-row[data-skill="${skill}"]`);
+      await expect(card, `fila ${skill}`).toHaveCount(1);
+      await expect(card.locator('.skill-row__name')).not.toHaveText('');
+      // Con bloque 1 completo hay estimación por destreza; nunca se
       // edita desde Progress (solo lectura, sin inputs).
-      await expect(card.locator('.skill-card__range')).toHaveCount(1);
+      await expect(card.locator('.skill-row__estimate-value')).toHaveCount(1);
+      await expect(card.locator('.skill-row__goal-value')).toHaveText('193');
       expect(await card.locator('input, select, textarea, button').count(), `${skill}: solo lectura`).toBe(0);
     }
     await expect(page.locator('#knowledge-map')).toHaveAttribute('data-state', 'insufficient');
-    await expect(page.locator('#map-title')).toHaveText('Knowledge map');
-    await expect(page.locator('#map-empty')).toHaveText('Not enough evidence yet');
-    await expect(page.locator('#map-empty')).toHaveAttribute('data-empty', 'true');
+    await expect(page.locator('#map-title')).toHaveText('My knowledge map');
+    await expect(page.locator('#map-no-evidence')).toHaveText(
+      'No evidence yet. Your map will fill in as you practise.',
+    );
     // El mapa no pinta datos inventados: sin nodos, sin porcentajes, sin barras.
     expect(await page.locator('#knowledge-map svg, #knowledge-map canvas, #knowledge-map [data-node]').count(), 'Knowledge map sin datos falsos').toBe(0);
     // Sidebar del aprendiz en Progress a ≥64rem (Today, Read, Practice, Write,
@@ -164,16 +166,27 @@ test.describe('H-206 · Repertorio', () => {
     await expect(page.locator('#learner-sidebar')).toBeHidden();
     await setViewport(page, 1280);
 
-    // Gherkin literal: "3 Noticed" y "2 Recognized"; seis estados con su conteo.
-    await expect(page.getByText('3 Noticed', { exact: true })).toBeVisible();
-    await expect(page.getByText('2 Recognized', { exact: true })).toBeVisible();
+    // Gherkin: 3 ítems noticed + 2 recognized; seis estados con su conteo.
+    await expect(page.locator('li.progress__row[data-state="noticed"] .progress__row-label')).toHaveText(
+      'Noticed',
+    );
+    await expect(page.locator('li.progress__row[data-state="noticed"] .progress__row-count')).toHaveText(
+      '3',
+    );
+    await expect(
+      page.locator('li.progress__row[data-state="recognized"] .progress__row-label'),
+    ).toHaveText('Recognized');
+    await expect(
+      page.locator('li.progress__row[data-state="recognized"] .progress__row-count'),
+    ).toHaveText('2');
     const rows = page.locator('ul.progress__list > li.progress__row');
     await expect(rows, 'una fila por estado').toHaveCount(6);
     for (const [state, label] of STATE_LABELS) {
       const expected = state === 'noticed' ? 3 : state === 'recognized' ? 2 : 0;
       const row = page.locator(`li.progress__row[data-state="${state}"]`);
       await expect(row, `fila ${state}`).toHaveAttribute('data-count', String(expected));
-      await expect(row, `texto ${state}`).toHaveText(`${expected} ${label}`);
+      await expect(row.locator('.progress__row-label'), `texto ${state}`).toHaveText(label);
+      await expect(row.locator('.progress__row-count'), `cuenta ${state}`).toHaveText(String(expected));
     }
     await expectNoItemsShown(page, seeded.lemmas, 'Progress');
 
@@ -184,9 +197,9 @@ test.describe('H-206 · Repertorio', () => {
     await deleteLearnerItems(email);
     await page.reload();
     await settleUi(page);
-    // #233: `#map-empty` también es `.progress__empty[data-empty]`; el vacío del
-    // repertorio se acota a su sección (el mapa sigue en "Not enough evidence").
-    await expect(page.locator('#map-empty')).toBeVisible();
+    // #233: el mapa sigue sin evidencia; el vacío del repertorio se acota a su
+    // sección (`.progress__empty[data-empty]`).
+    await expect(page.locator('#map-no-evidence')).toBeVisible();
     const empty = page.locator('.progress__repertoire .progress__empty[data-empty="true"]');
     await expect(empty).toBeVisible();
     await expect(
@@ -240,13 +253,15 @@ test.describe('H-206 · Repertorio', () => {
     await expect(
       freshPage.getByRole('heading', { level: 1, name: 'Progress', exact: true }),
     ).toBeVisible();
-    // #233: sin perfil/plan → 5 tarjetas "Not enough evidence yet", Knowledge
+    // Tanda 3: sin perfil/plan → 5 filas "Not enough evidence yet", Knowledge
     // map en insufficient y repertorio vacío; el sidebar del aprendiz sigue
     // presente en Progress (≥64rem).
-    await expect(freshPage.locator('#progress-estimates li.skill-card')).toHaveCount(5);
-    await expect(freshPage.locator('#progress-estimates .skill-card__empty')).toHaveCount(5);
+    await expect(freshPage.locator('#progress-estimates li.skill-row')).toHaveCount(5);
+    await expect(freshPage.locator('#progress-estimates .skill-row__empty')).toHaveCount(5);
     await expect(freshPage.locator('#knowledge-map')).toHaveAttribute('data-state', 'insufficient');
-    await expect(freshPage.locator('#map-empty')).toHaveText('Not enough evidence yet');
+    await expect(freshPage.locator('#map-no-evidence')).toHaveText(
+      'No evidence yet. Your map will fill in as you practise.',
+    );
     await expect(freshPage.locator('#learner-sidebar')).toBeVisible();
     await expect(
       freshPage.locator('.progress__repertoire .progress__empty[data-empty="true"]'),
@@ -272,7 +287,7 @@ test.describe('H-206 · Repertorio', () => {
       const forbidden = await rolePage.goto('/app/progress');
       expect(forbidden?.status(), `${role}: 403 en /app/progress`).toBe(403);
       await expect(rolePage.getByText('Repertoire', { exact: true })).toHaveCount(0);
-      await expect(rolePage.getByText('3 Noticed', { exact: true })).toHaveCount(0);
+      await expect(rolePage.locator('li.progress__row[data-state="noticed"]')).toHaveCount(0);
       await roleContext.close();
     }
   });
