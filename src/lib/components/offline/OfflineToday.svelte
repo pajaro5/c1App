@@ -153,7 +153,7 @@
           <a
             id="offline-start-session"
             class="offline-cta"
-            href={resolve('/app/practice')}
+            href={resolve('/app/practice/session')}
             data-sveltekit-reload
           >
             {started ? copy.today.session.continue : copy.today.session.start}

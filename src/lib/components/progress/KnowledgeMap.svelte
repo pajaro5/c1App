@@ -333,7 +333,7 @@
               {/if}
               {#if item.examItemId}
                 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-                <a href={`${resolve('/app/practice')}?item=${encodeURIComponent(item.examItemId)}`} class="map-evidence__link" data-bank-item={item.examItemId}>
+                <a href={`${resolve('/app/practice/session')}?item=${encodeURIComponent(item.examItemId)}`} class="map-evidence__link" data-bank-item={item.examItemId}>
                   {p.mapBankItem}
                 </a>
               {/if}

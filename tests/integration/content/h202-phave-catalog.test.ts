@@ -26,6 +26,7 @@ import YAML from 'yaml';
 import { importPhaveFromFile } from '../../../src/lib/server/modules/content/infrastructure/phave';
 import { createContentFor } from '../../../src/lib/server/modules/content/infrastructure/composition';
 import { phaveBand } from '../../../src/lib/server/modules/content/domain/phave';
+import { formatPhaveDefinition } from '../../../src/lib/shared/phave-definition';
 import { closeContent, getContent } from '../../../src/lib/server/content';
 import {
 	PHAVE_JSON,
@@ -170,7 +171,7 @@ describe('H-202/H-203 · catálogo PHaVE (`phave.list`)', () => {
 			expect(sense.verb).toBe(reference!.verb);
 			expect(sense.lemma).toBe(reference!.verb);
 			expect(sense.band).toBe(reference!.band);
-			expect(sense.definition).toBe(reference!.definition);
+			expect(sense.definition).toBe(formatPhaveDefinition(reference!.definition));
 			expect(sense.example).toBe(reference!.example);
 			expect(sense.usagePct).toBe(reference!.usagePct);
 			expect(sense.learnability).toBeNull();

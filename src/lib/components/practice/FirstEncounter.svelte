@@ -1435,7 +1435,7 @@
                feedback no se re-sirve al recargar. -->
           <Link
             id="encounter-sentence-feedback-continue"
-            href={resolve('/app/practice')}
+            href={resolve('/app/practice/session')}
             standalone
             data-sveltekit-reload
           >

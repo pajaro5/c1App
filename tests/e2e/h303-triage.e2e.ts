@@ -177,7 +177,7 @@ async function maybeShot(page: Page, name: string): Promise<void> {
 
 /** Copia mínima de los helpers H-301/H-302 (libro/capítulo sintéticos). */
 async function waitReadingList(page: Page): Promise<void> {
-  await expect(page.locator('#reading-now')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#reading-library')).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
   await settleUi(page);
   await page.waitForTimeout(150);
@@ -222,7 +222,7 @@ async function seedReader(
   passage: string,
 ): Promise<SeededReader> {
   await completeBlock1ToToday(page, email);
-  await page.goto('/app');
+  await page.goto('/app/read');
   await waitReadingList(page);
   const bookTitle = `QA H303 qah303t${stamp}`;
   await openBookForm(page);
@@ -351,6 +351,19 @@ async function submitManual(page: Page, word: string, sentence?: string): Promis
   return id;
 }
 
+/**
+ * Encargo tanda 2: con varios significados el Reader exige elegir uno antes de
+ * guardar (Save deshabilitado hasta elegir). Los tests de H-303 no dependen del
+ * significado concreto; si hay radios, se elige el primero.
+ */
+async function chooseMeaningIfNeeded(page: Page): Promise<void> {
+  const radios = page.locator('[id^="reader-gloss-meaning-"]');
+  if ((await radios.count()) === 0) return;
+  if ((await page.locator('[id^="reader-gloss-meaning-"]:checked').count()) > 0) return;
+  await radios.first().check();
+  await expect(page.locator('#reader-save')).toBeEnabled();
+}
+
 async function captureWord(page: Page, word: string): Promise<string> {
   const before = await captureIds(page);
   await wordButton(page, word).click();
@@ -358,6 +371,7 @@ async function captureWord(page: Page, word: string): Promise<string> {
   await expect(panel).toBeVisible();
   await expect(page.locator('#reader-selected-text')).toHaveText(word);
   await expect(page.locator('#reader-gloss')).toBeVisible({ timeout: 15_000 });
+  await chooseMeaningIfNeeded(page);
   await page.locator('#reader-save').click();
   await expect(page.locator('#reader-capture-status')).toHaveText('Saved.');
   const id = await waitNewCapture(page, before);
@@ -380,7 +394,14 @@ async function confirmHighPendingFramework(page: Page, id: string): Promise<void
   await expect(card).toHaveAttribute('data-capture-status', 'triaged', { timeout: 30_000 });
 }
 
-/** High con selector de acepción (PHaVE multi-acepción): ninguna marcada → elegir. */
+/**
+ * High de una captura PHaVE con varias acepciones.
+ *
+ * Encargo tanda 2: el Reader ya exige elegir el significado antes de guardar
+ * (y guarda su `senseId`), así que el triage no vuelve a preguntar. Si la
+ * captura llegara sin `senseId` (flujo antiguo/sin elección), sigue apareciendo
+ * el selector y se elige igual que antes.
+ */
 async function confirmHighWithSelector(
   page: Page,
   id: string,
@@ -389,7 +410,20 @@ async function confirmHighWithSelector(
   const card = cardById(page, id);
   await card.locator('.reader-triage-option[data-triage="high_value"]').click();
   const selector = card.locator('.reader-sense-selector');
-  await expect(selector).toBeVisible({ timeout: 15_000 });
+  const selectorShown = await selector
+    .waitFor({ state: 'visible', timeout: 5_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!selectorShown) {
+    await expect(card).toHaveAttribute('data-triage-final', 'high_value', { timeout: 30_000 });
+    await expect(card).toHaveAttribute('data-capture-status', 'resolved', { timeout: 30_000 });
+    const existing = (await card.getAttribute('data-sense-id')) ?? '';
+    expect(existing, 'senseId elegido en el Reader y conservado al confirmar high').not.toBe('');
+    if (preferredSenseId) {
+      expect(existing, 'misma acepción que la captura anterior').toBe(preferredSenseId);
+    }
+    return existing;
+  }
   await expect(selector).toHaveAttribute('role', 'group');
   const options = selector.locator('.reader-sense-option');
   expect(await options.count(), 'acepciones ofrecidas').toBeGreaterThanOrEqual(2);
@@ -654,6 +688,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       const frameBefore = await captureIds(page);
       await expect(page.locator('#reader-capture-panel')).toBeVisible();
       await expect(page.locator('#reader-selected-kind')).toHaveText('chunk');
+      await chooseMeaningIfNeeded(page);
       await page.locator('#reader-save').click();
       await expect(page.locator('#reader-capture-status')).toHaveText('Saved.');
       id = await waitNewCapture(page, frameBefore);
@@ -796,6 +831,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       await phaveChunks.first().click();
       const phaveBefore = await captureIds(page);
       await expect(page.locator('#reader-capture-panel')).toBeVisible();
+      await chooseMeaningIfNeeded(page);
       await page.locator('#reader-save').click();
       await expect(page.locator('#reader-capture-status')).toHaveText('Saved.');
       const phaveCaptureC = await waitNewCapture(page, phaveBefore);
@@ -1229,7 +1265,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       expect(readerData, 'Reader sin sentence').not.toContain('"sentence":');
       expect(readerData, 'Reader sin captures').not.toContain('"captures"');
       expect(readerData, 'Reader sin contexts').not.toContain('"contexts":');
-      const appData = await (await pageC.request.get('/app/__data.json')).text();
+      const appData = await (await pageC.request.get('/app/read/__data.json')).text();
       expect(appData, '/app sin pasaje').not.toContain(`qah303p${stamp}`);
       expect(appData, '/app sin frases/contextos').not.toContain('qah303s');
       const listText = await pageC.locator('#reader-captures').innerText();
@@ -1239,11 +1275,11 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
 
       // --- B: no ve nada de C; Reader ajeno 404; su pull sin contexts/sentence de C ---
       await completeBlock1ToToday(pageB, emailB);
-      await pageB.goto('/app');
+      await pageB.goto('/app/read');
       await ready(pageB);
-      const appB = await (await pageB.request.get('/app')).text();
+      const appB = await (await pageB.request.get('/app/read')).text();
       expect(appB, 'HTML de B sin marcadores de C').not.toContain('qah303');
-      const appDataB = await (await pageB.request.get('/app/__data.json')).text();
+      const appDataB = await (await pageB.request.get('/app/read/__data.json')).text();
       expect(appDataB, 'data de B sin marcadores de C').not.toContain('qah303');
       const foreign = await pageB.goto(seeded.readerPath);
       expect(foreign?.status(), 'Reader ajeno → 404').toBe(404);

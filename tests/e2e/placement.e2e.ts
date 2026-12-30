@@ -183,6 +183,7 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
 
     const minutes = page.locator('#minutes');
     const alert = page.getByRole('alert');
+    const continueButton = page.getByRole('button', { name: 'Continue', exact: true });
 
     // Minutos fuera de rango: 3 y 90 → "Choose between 5 and 60 minutes a day".
     await tabUntilFocused(page, '#minutes');
@@ -196,6 +197,9 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
     await page.keyboard.press('Control+A');
     await page.keyboard.type('90');
     await tabUntilFocused(page, 'text:Continue', 40);
+    // H-320: el botón de envío queda bloqueado 1 s tras el clic/Enter anterior
+    // (el fallo de cliente no lanza fetch); esperar a que se libere.
+    await expect(continueButton).not.toHaveAttribute('aria-disabled', 'true');
     await page.keyboard.press('Enter');
     await expect(alert).toContainText('Choose between 5 and 60 minutes a day');
     await expect(minutes).toBeFocused();
@@ -208,6 +212,7 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
     await page.keyboard.press('Space');
     await expect(page.locator('input[name="interests"]').first()).toBeChecked();
     await tabUntilFocused(page, 'text:Continue', 40);
+    await expect(continueButton).not.toHaveAttribute('aria-disabled', 'true');
     await page.keyboard.press('Enter');
     await expect(alert).toContainText('Answer all 10 statements before you continue.');
     // El foco va al primer grupo sin responder (SA-01): se comprueba el nombre
@@ -237,6 +242,7 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
       ).toBeChecked();
     }
     await tabUntilFocused(page, 'text:Continue', 4);
+    await expect(continueButton).not.toHaveAttribute('aria-disabled', 'true');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/app\/placement\/vocab$/);
     await expect(
@@ -467,9 +473,13 @@ test.describe('R1 · evaluación inicial (H-104, H-105, H-106)', () => {
     expect(outcome.result?.vocabulary?.unreliable).toBe(true);
     expect(outcome.result?.vocabulary?.range).toEqual(expected.range);
 
-    const accountCta = page.getByRole('link', { name: 'Go to your account', exact: true });
+    // Encargo tanda 2 · hallazgo 33: el CTA principal tras vocabulario/PHaVE es
+    // "Continue Block 1" hacia la etapa 1 (Use of English y Reading); ya no
+    // "Go to your account" (Account sigue en el topbar).
+    const continueCta = page.getByRole('link', { name: 'Continue Block 1', exact: true });
     const backCta = page.getByRole('link', { name: 'Back to your starting point', exact: true });
-    await expect(accountCta).toHaveAttribute('href', '/account');
+    await expect(continueCta).toHaveAttribute('href', '/app/placement/stage1');
+    await expect(page.getByRole('link', { name: 'Go to your account', exact: true })).toHaveCount(0);
     await expect(backCta).toHaveAttribute('href', '/app');
 
     // H-104/H-107 tras H-106: hub con el bloque 1 en curso y CTA para seguir

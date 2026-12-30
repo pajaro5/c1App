@@ -25,7 +25,7 @@ import { completeBlock1ToToday } from './helpers/session';
 import { settleUi } from './helpers/signin';
 
 /**
- * H-207 · FirstEncounter real en `/app/practice`.
+ * H-207 · FirstEncounter real en `/app/practice/session`.
  *
  * Escenario controlado: learner con bloque 1 completo (13 repasos) al que se le
  * dejan los repasos no vencidos y se le siembran 5 `captured` de fichas C-08
@@ -129,7 +129,7 @@ test.describe('H-207 · FirstEncounter', () => {
     });
     expect(seeded, '5 captured sembrados').toHaveLength(5);
 
-    await page.goto('/app/practice');
+    await page.goto('/app/practice/session');
     await settleUi(page);
 
     // RN-01: con 5 captured pendientes solo entran 4 (los de menor rank/sense); el 5.º queda fuera.
@@ -159,7 +159,7 @@ test.describe('H-207 · FirstEncounter', () => {
     );
 
     // Responsive 320–1920 y axe 390/1280/1920 en la ficha.
-    await expectFirstEncounterLayout(page, '/app/practice first encounter');
+    await expectFirstEncounterLayout(page, '/app/practice/session first encounter');
 
     // --- Turno 1 (A): vacío no consume; 2 fallos → reveal → copia; frase propia ---
     await submitEncounter(page);
@@ -239,7 +239,7 @@ test.describe('H-207 · FirstEncounter', () => {
     await expect(close.locator('input[name="chunkId"]'), 'sin one chunk si no hubo movedUp').toHaveCount(
       0,
     );
-    await expectNoAxeViolations(page, '/app/practice cierre FirstEncounter @1280');
+    await expectNoAxeViolations(page, '/app/practice/session cierre FirstEncounter @1280');
     await close.getByRole('button', { name: 'Finish', exact: true }).click();
     await expect(page).toHaveURL(/\/app\/today$/);
     await settleUi(page);

@@ -737,6 +737,8 @@ export interface ReassessmentSkillView {
 	label: string;
 	status: 'ready' | 'pending' | 'partial' | 'not_authorized' | 'self_assessment_only';
 	estimate: {
+		/** Media de la estimación (solo presentación: prioridades del resumen H-404). */
+		mean: number;
 		lo: number;
 		hi: number;
 		provisional: boolean;
@@ -796,6 +798,7 @@ export async function getReassessmentResult(actor: Actor): Promise<ReassessmentR
 		const row = estimates.get(skill);
 		if (!row) return null;
 		return {
+			mean: Number(row.mean),
 			lo: Number(row.lo),
 			hi: Number(row.hi),
 			provisional: row.provisional,

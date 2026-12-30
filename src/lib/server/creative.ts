@@ -44,7 +44,7 @@ const GENRE_LABELS: Record<WritingGenre, string> = {
 const WEEKLY_TASK_REF = 'WEEKLY';
 const MODEL_TASK_VERSION = 'creative-task-v1';
 
-type ChunkSource = 'plan' | 'due';
+type ChunkSource = 'plan' | 'due' | 'new';
 interface RequiredChunk {
 	id: string;
 	frameId: string;
@@ -81,6 +81,12 @@ interface CreativeTask {
 	points: string[];
 	wordCount: { min: 180; max: 220 };
 	chunkIds: string[];
+	/**
+	 * Encargo tanda 3 · H-503: marcos C-07 nuevos que completan la tarea cuando
+	 * plan+due no llegan a 3. Se guardan como snapshot (id = frameId, sin
+	 * LearnerItem); no crean Attempt/ReviewLog ni entran al repertorio.
+	 */
+	newChunks?: RequiredChunk[];
 	/** H-311: hasta 2 phrasal verbs ya practicados (snapshot al generar). */
 	phrasalVerbs?: RequiredPhrasalVerb[];
 	generatedAt: string;
@@ -280,6 +286,70 @@ async function genreRegister(genre: WritingGenre): Promise<string[]> {
 	return entry?.register?.length ? entry.register : ['formal', 'neutral'];
 }
 
+/**
+ * Encargo tanda 3 · H-503: sentidos C-07 que el aprendiz ya tiene en su
+ * repertorio (`learner.learner_items`); un marco con sentido en el repertorio
+ * no se ofrece como nuevo.
+ */
+async function repertoireSenseIds(learnerId: string): Promise<Set<string>> {
+	const rows = await pool.query<{ sense_id: string }>(
+		`select li.sense_id::text as sense_id
+		   from learner.learner_items li
+		  where li.learner_id=$1 and li.sense_id is not null`,
+		[learnerId]
+	);
+	return new Set(rows.rows.map((row) => row.sense_id));
+}
+
+/**
+ * H-503 · marcos C-07 nuevos para completar la tarea (mínimo 3): mismo
+ * `frame.use` efectivo del género, registro compatible, fuera del repertorio
+ * y de la lista actual, en orden determinista de catálogo (`seedOrder`).
+ * Cada uno lleva `example` de otro tema del catálogo; nunca texto del alumno.
+ */
+async function newFrameChunks(
+	learnerId: string,
+	genre: WritingGenre,
+	excludeFrameIds: Set<string>,
+	limit: number
+): Promise<RequiredChunk[]> {
+	if (limit <= 0) return [];
+	const use = useForGenre(genre);
+	const [catalog, repertoire] = await Promise.all([
+		getContent().c07.catalog(),
+		repertoireSenseIds(learnerId)
+	]);
+	const register = await genreRegister(genre);
+	const candidates = catalog.frames
+		.filter(
+			(entry) =>
+				entry.use.includes(use) &&
+				entry.register.some((item) => register.includes(item)) &&
+				!repertoire.has(entry.senseId) &&
+				!excludeFrameIds.has(entry.frameId) &&
+				entry.example.trim().length > 0
+		)
+		.sort((a, b) => a.seedOrder - b.seedOrder || a.frameId.localeCompare(b.frameId));
+	const picked: RequiredChunk[] = [];
+	for (const entry of candidates) {
+		if (picked.length >= limit) break;
+		excludeFrameIds.add(entry.frameId);
+		picked.push({
+			id: entry.frameId,
+			frameId: entry.frameId,
+			frame: entry.frame,
+			lemma: entry.lemma,
+			function: entry.functionLabel || entry.functionId,
+			use: [...entry.use],
+			register: [...entry.register],
+			source: 'new',
+			state: 'new',
+			example: entry.example
+		});
+	}
+	return picked;
+}
+
 async function computeChunks(
 	learnerId: string,
 	genre: WritingGenre,
@@ -301,27 +371,7 @@ async function computeChunks(
 		if (chunks.length >= 5) break;
 		chunks.push(row);
 	}
-	return {
-		planGenreMismatch: Boolean(plan && !planMatches && plan.genre),
-		chunks: chunks.map((row) => ({
-			id: row.learner_item_id,
-			frameId: row.frame_id,
-			frame: row.frame,
-			lemma: row.lemma,
-			function: row.function,
-			use: row.use,
-			register: row.register,
-			source: planIds.includes(row.learner_item_id) ? 'plan' : 'due',
-			state: row.state,
-			example: row.example
-		}))
-	};
-}
-
-async function taskChunks(learnerId: string, task: CreativeTask, planIds: string[] = []): Promise<RequiredChunk[]> {
-	const rows = await chunksByIds(learnerId, task.chunkIds);
-	const planSet = new Set(planIds);
-	return rows.map((row) => ({
+	const result: RequiredChunk[] = chunks.map((row) => ({
 		id: row.learner_item_id,
 		frameId: row.frame_id,
 		frame: row.frame,
@@ -329,10 +379,52 @@ async function taskChunks(learnerId: string, task: CreativeTask, planIds: string
 		function: row.function,
 		use: row.use,
 		register: row.register,
-		source: planSet.has(row.learner_item_id) ? ('plan' as const) : ('due' as const),
+		source: planIds.includes(row.learner_item_id) ? 'plan' : 'due',
 		state: row.state,
 		example: row.example
 	}));
+	if (result.length < 3) {
+		const exclude = new Set(result.map((chunk) => chunk.frameId));
+		result.push(...(await newFrameChunks(learnerId, genre, exclude, 3 - result.length)));
+	}
+	return {
+		planGenreMismatch: Boolean(plan && !planMatches && plan.genre),
+		chunks: result
+	};
+}
+
+async function taskChunks(learnerId: string, task: CreativeTask, planIds: string[] = []): Promise<RequiredChunk[]> {
+	const newChunks = task.newChunks ?? [];
+	const newIds = new Set(newChunks.map((chunk) => chunk.id));
+	const learnerIds = task.chunkIds.filter((id) => !newIds.has(id));
+	const rows = await chunksByIds(learnerId, learnerIds);
+	const planSet = new Set(planIds);
+	const byId = new Map<string, RequiredChunk>();
+	for (const row of rows) {
+		byId.set(row.learner_item_id, {
+			id: row.learner_item_id,
+			frameId: row.frame_id,
+			frame: row.frame,
+			lemma: row.lemma,
+			function: row.function,
+			use: row.use,
+			register: row.register,
+			source: planSet.has(row.learner_item_id) ? 'plan' : 'due',
+			state: row.state,
+			example: row.example
+		});
+	}
+	for (const chunk of newChunks) {
+		byId.set(chunk.id, {
+			...chunk,
+			source: 'new',
+			state: 'new'
+		});
+	}
+	// Respeta el orden congelado en `task.chunkIds` (plan, due, new).
+	return task.chunkIds
+		.map((id) => byId.get(id))
+		.filter((chunk): chunk is RequiredChunk => Boolean(chunk));
 }
 
 interface EvaluationView {
@@ -377,6 +469,8 @@ export interface CreativeView {
 		register: string[];
 		source: ChunkSource;
 		state: string;
+		/** Ejemplo de otro tema (C-07) para marcos nuevos; también en plan/due. */
+		example: string;
 	}>;
 	task: CreativeTask | null;
 	taskPending: boolean;
@@ -470,7 +564,8 @@ export async function getCreativeView(actor: Actor): Promise<CreativeView> {
 		use: chunk.use,
 		register: chunk.register,
 		source: chunk.source,
-		state: chunk.state
+		state: chunk.state,
+		example: chunk.example
 	}));
 	const task = draft?.task ?? null;
 	const text = draft?.text ?? '';
@@ -671,12 +766,9 @@ export async function generateCreativeTask(actor: Actor): Promise<void> {
 	const passage = await latestChapterPassage(actor.userId);
 	if (!passage) throw new CreativeError('no_chapter', 409);
 	const phrasalVerbs = await requiredPhrasalVerbs(actor.userId);
-	const run = await generateTaskOutput(
-		passage,
-		view.genre,
-		view.requiredChunks as RequiredChunk[],
-		phrasalVerbs
-	);
+	const requiredChunks = view.requiredChunks as RequiredChunk[];
+	const newChunks = requiredChunks.filter((chunk) => chunk.source === 'new');
+	const run = await generateTaskOutput(passage, view.genre, requiredChunks, phrasalVerbs);
 	const now = new Date();
 	const promptVersion = run.promptVersion;
 	const task: CreativeTask = {
@@ -688,7 +780,8 @@ export async function generateCreativeTask(actor: Actor): Promise<void> {
 		purpose: run.output.purpose,
 		points: run.output.points,
 		wordCount: { min: 180, max: 220 },
-		chunkIds: view.requiredChunks.map((chunk) => chunk.id),
+		chunkIds: requiredChunks.map((chunk) => chunk.id),
+		...(newChunks.length > 0 ? { newChunks } : {}),
 		phrasalVerbs,
 		generatedAt: now.toISOString()
 	};
@@ -966,6 +1059,10 @@ async function confirmChunkUsage(actor: Actor, draft: DraftRow, task: CreativeTa
 		}
 		const chunk = chunks.find((entry) => entry.id === result.chunkId);
 		if (!chunk) continue;
+		// Encargo tanda 3: los marcos nuevos no tienen LearnerItem; se evalúan
+		// y quedan en `chunk_usage`, pero no crean Attempt/ReviewLog ni entran
+		// al repertorio SRS.
+		if (chunk.source === 'new') continue;
 		const srs = await recordChunkAttempt(actor.userId, chunk, result.rating, now);
 		result.attemptId = srs.attemptId;
 		result.reviewLogId = srs.reviewLogId;

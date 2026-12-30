@@ -34,8 +34,10 @@
     ReadingFormValues
   } from './types';
 
-  // H-301 · "Reading now" en `/app` (solo con bloque 1 completo; el load de
-  // content-dev devuelve `reading` solo entonces).
+  // H-301 · biblioteca de lectura en `/app/read` (encargo tanda 3 §13; el load
+  // devuelve `reading` solo con el bloque 1 completo). «Reading now» y la
+  // cabecera de Read viven en la página; este componente pinta la biblioteca,
+  // el estado vacío, los formularios H-301/H-308 y el panel de añadir.
   //
   // Una decisión por pantalla: primero se elige añadir libro o capítulo; solo
   // hay un formulario abierto. Los errores de cliente se muestran sin enviar;
@@ -52,6 +54,18 @@
 
   const bookList = $derived(books ?? []);
   const hasBooks = $derived(bookList.length > 0);
+  const chapterCount = $derived(bookList.reduce((total, book) => total + book.chapters.length, 0));
+  const libraryCount = $derived.by(() => {
+    const bookLabel =
+      bookList.length === 1
+        ? copy.read.bookOne
+        : formatMessage(copy.read.booksMany, { count: bookList.length });
+    const chapterLabel =
+      chapterCount === 1
+        ? copy.reading.chaptersOne
+        : formatMessage(copy.reading.chaptersMany, { count: chapterCount });
+    return formatMessage(copy.read.libraryCount, { books: bookLabel, chapters: chapterLabel });
+  });
 
   type Mode = 'none' | 'book' | 'chapter' | 'pdf';
   let mode = $state<Mode>('none');
@@ -907,10 +921,12 @@
   const chapterForm = enhancedForm(chapterSubmit);
 </script>
 
-<section class="reading" id="reading-now" aria-labelledby="reading-now-title">
-  <header class="reading__intro">
-    <h2 id="reading-now-title">{copy.reading.title}</h2>
-    <p class="reading__lead">{copy.reading.intro}</p>
+<section class="reading" id="reading-library" aria-labelledby="reading-library-title">
+  <header class="reading__library-head">
+    <h2 id="reading-library-title">{copy.read.libraryTitle}</h2>
+    {#if hasBooks}
+      <p class="reading__library-count" id="reading-library-count">{libraryCount}</p>
+    {/if}
   </header>
 
   {#if notice}
@@ -982,26 +998,42 @@
     </div>
   {/if}
 
-  {#if mode === 'none'}
-    <div class="reading__actions">
-      <Button id="reading-add-book" type="button" variant="secondary" onclick={openBookForm}>
-        {copy.reading.addBook}
-      </Button>
-      {#if hasBooks}
+  <section class="reading__add" id="reading-add" aria-labelledby="reading-add-title">
+    <h2 class="reading__add-title" id="reading-add-title">{copy.read.addTitle}</h2>
+    <p class="reading__lead">{copy.reading.intro}</p>
+    {#if mode === 'none'}
+      <div class="reading__actions reading__actions--menu">
         <Button
-          id="reading-add-chapter"
+          id="reading-add-book"
           type="button"
-          variant="secondary"
-          onclick={openChapterForm}
+          variant="primary"
+          fullWidth
+          onclick={openBookForm}
         >
-          {copy.reading.addChapter}
+          {copy.reading.addBook}
         </Button>
-      {/if}
-      <Button id="reading-upload-pdf" type="button" variant="secondary" onclick={openPdfForm}>
-        {copy.reading.pdf.button}
-      </Button>
-    </div>
-  {:else if mode === 'book'}
+        {#if hasBooks}
+          <Button
+            id="reading-add-chapter"
+            type="button"
+            variant="secondary"
+            fullWidth
+            onclick={openChapterForm}
+          >
+            {copy.reading.addChapter}
+          </Button>
+        {/if}
+        <Button
+          id="reading-upload-pdf"
+          type="button"
+          variant="ghost"
+          fullWidth
+          onclick={openPdfForm}
+        >
+          {copy.reading.pdf.button}
+        </Button>
+      </div>
+    {:else if mode === 'book'}
     <form
       class="reading__form"
       id="reading-book-form"
@@ -1546,7 +1578,9 @@
         </Button>
       </div>
     </section>
-  {/if}
+    {/if}
+    <p class="reading__privacy" id="reading-privacy">{copy.read.privacy}</p>
+  </section>
 </section>
 
 <style>
@@ -1555,21 +1589,73 @@
     flex-direction: column;
     gap: var(--space-4);
     min-inline-size: 0;
-    padding-block-start: var(--space-5);
-    border-block-start: var(--border-width) solid var(--color-border);
   }
 
-  .reading__intro {
+  .reading__library-head {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
     min-inline-size: 0;
   }
 
-  .reading__lead {
+  .reading__library-head h2 {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .reading__library-count {
+    margin: 0;
     color: var(--color-text-muted);
     font-size: var(--text-sm);
     line-height: var(--leading-snug);
+  }
+
+  .reading__lead {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .reading__add {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-bg);
+  }
+
+  .reading__add-title {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .reading__actions--menu {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .reading__privacy {
+    margin: 0;
+    padding-block-start: var(--space-2);
+    border-block-start: var(--border-width) solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
   }
 
   .reading__notice {

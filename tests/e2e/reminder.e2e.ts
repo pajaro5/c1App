@@ -293,12 +293,16 @@ async function expectReminderLayout(page: Page, screen: string, readingWidth: bo
     await expectNoHorizontalOverflow(page, width, screen);
     const main = await boxOf(page.locator('main#main-content'), `${screen} main`);
     if (readingWidth && width >= 1280) {
-      expect(main.width, `${screen} @${width}: dashboard 1056 (sidebar + rail)`).toBeGreaterThanOrEqual(
-        1042,
-      );
-      expect(main.width, `${screen} @${width}: dashboard 1056 (sidebar + rail)`).toBeLessThanOrEqual(
-        1070,
-      );
+      // H-318: main 1056 a 1280 y tope de 1100 a 1920 (sidebar + rail).
+      const expectedMain = width >= 1920 ? 1100 : 1056;
+      expect(
+        main.width,
+        `${screen} @${width}: dashboard ${expectedMain} (sidebar + rail)`,
+      ).toBeGreaterThanOrEqual(expectedMain - 14);
+      expect(
+        main.width,
+        `${screen} @${width}: dashboard ${expectedMain} (sidebar + rail)`,
+      ).toBeLessThanOrEqual(expectedMain + 14);
       await expect(page.locator('#learner-sidebar')).toBeVisible();
       await expect(page.locator('#today-rail')).toBeVisible();
     } else if (width >= 768 && readingWidth) {
@@ -705,9 +709,9 @@ test.describe('H-208 · Recordatorio diario', () => {
     // suprime el aviso aunque la fila siga sin leer.
     await reopenNotification(email, createdNoticeId);
     const startSession = page.getByRole('link', { name: "Start today's session", exact: true });
-    await expect(startSession).toHaveAttribute('href', '/app/practice');
+    await expect(startSession).toHaveAttribute('href', '/app/practice/session');
     await startSession.click();
-    await expect(page).toHaveURL(/\/app\/practice$/);
+    await expect(page).toHaveURL(/\/app\/practice\/session$/);
     await settleUi(page);
     await rewindPracticeSession(email, 21 * 60);
     await page.reload();

@@ -49,7 +49,7 @@ function parseCounter(text: string): number {
 }
 
 async function openReadingNow(page: import('@playwright/test').Page): Promise<void> {
-  await expect(page.locator('#reading-now')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#reading-library')).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
   await settleUi(page);
 }
@@ -126,7 +126,7 @@ test.describe('H-308 · cargar el pasaje desde un PDF (Reading now)', () => {
     const stamp = Date.now().toString(36);
     const email = await createInvitedAccount('learner', 'h308-pdf');
     await completeBlock1ToToday(page, email);
-    await page.goto('/app');
+    await page.goto('/app/read');
     await openReadingNow(page);
     await openPdfPanel(page);
 
@@ -214,8 +214,8 @@ test.describe('H-308 · cargar el pasaje desde un PDF (Reading now)', () => {
 
     // Solo se enviaron las acciones H-301 con el fragmento confirmado.
     expect(posts, 'addBook + addChapter').toHaveLength(2);
-    expect(posts[0]!.url).toContain('/app?/addBook');
-    expect(posts[1]!.url).toContain('/app?/addChapter');
+    expect(posts[0]!.url).toContain('/app/read?/addBook');
+    expect(posts[1]!.url).toContain('/app/read?/addChapter');
     for (const post of posts) {
       expect(post.body, 'el PDF no viaja en ninguna petición').not.toContain('%PDF');
       expect(post.body, 'el cuerpo del PDF no viaja').not.toContain('Synthetic Reader');
@@ -268,7 +268,7 @@ test.describe('H-308 · cargar el pasaje desde un PDF (Reading now)', () => {
     expect(chapterThree.passage).not.toContain('c1p1w1');
     expect(chapterThree.passage).not.toContain('c2p3w1');
     expect(posts.length, 'solo addChapter al reutilizar el libro').toBe(beforeChapter + 1);
-    expect(posts[posts.length - 1]!.url).toContain('/app?/addChapter');
+    expect(posts[posts.length - 1]!.url).toContain('/app/read?/addChapter');
     expect(posts[posts.length - 1]!.body).not.toContain('%PDF');
     expect(posts[posts.length - 1]!.body).not.toContain('c1p1w1');
 
@@ -329,7 +329,7 @@ test.describe('H-308 · cargar el pasaje desde un PDF (Reading now)', () => {
     const stamp = Date.now().toString(36);
     const email = await createInvitedAccount('learner', 'h308-pdf-errors');
     await completeBlock1ToToday(page, email);
-    await page.goto('/app');
+    await page.goto('/app/read');
     await openReadingNow(page);
 
     // --- Archivo que no es un PDF válido ---

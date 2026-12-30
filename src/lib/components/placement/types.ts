@@ -298,15 +298,15 @@ export interface TodayAdjustment {
   validTo: string | null;
 }
 
+/** Encargo tanda 3 · H-503: una sola tarjeta Weekly writing en Today. */
 export interface TodayWriting {
   kind: 'writing';
-  step: 'plan' | 'write' | 'feedback' | 'improve';
-  href: '/app/writing/plan' | '/app/writing/creative' | '/app/writing/upgrade';
-  status: 'in_progress' | 'ready' | 'failed' | null;
-  /** H-317: la corrección lleva más de 2 minutos en curso. */
-  slow: boolean;
+  state: 'to_write' | 'done';
+  href: '/app/writing/creative';
   genre: string | null;
+  genreLabel: string | null;
   weekStart: string | null;
+  submittedAt: string | null;
 }
 
 export interface TodayActionData {

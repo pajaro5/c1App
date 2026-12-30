@@ -194,6 +194,25 @@ describe('H-401 · bloque 2', () => {
 			const listenContent = await loadListeningContent();
 			const lx1 = listenContent.extracts.find((extract) => extract.id === 'LX1')!;
 			const lx3 = listenContent.extracts.find((extract) => extract.id === 'LX3')!;
+			// Encargo tanda 2 · hallazgo 35: sin respuestas, submit devuelve
+			// missing_answers con los ids que faltan (en orden de pregunta) y no
+			// inventa respuestas ni envía el extracto.
+			await expect(submitListeningExtract(learnerId, 'LX1')).rejects.toMatchObject({
+				code: 'missing_answers',
+				status: 400,
+				missingItemIds: lx1.items.map((item) => item.id)
+			});
+			// Parcial: con la primera respondida, solo faltan las demás.
+			await saveListeningAnswer(learnerId, {
+				extractId: 'LX1',
+				itemId: lx1.items[0]!.id,
+				answer: '0'
+			});
+			await expect(submitListeningExtract(learnerId, 'LX1')).rejects.toMatchObject({
+				code: 'missing_answers',
+				status: 400,
+				missingItemIds: lx1.items.slice(1).map((item) => item.id)
+			});
 			for (const item of lx1.items) {
 				await saveListeningAnswer(learnerId, {
 					extractId: 'LX1',
@@ -409,6 +428,47 @@ describe('H-401 · bloque 2', () => {
 			expect(await getPlacement2HubStateOrNullForTest(other.learnerId)).toBeNull();
 		} finally {
 			await cleanup(learnerId);
+		}
+	});
+
+	it('H-405 · reassessment: stage2 guarda con round reassessment (sin status) y no toca initial', async () => {
+		const { learnerId } = await seedLearner();
+		try {
+			// Copia la fila de bloque 1 a la ronda reassessment (mismo result/route).
+			await pool.query(
+				`insert into assessment.placement_sessions
+				 (id, learner_id, round, block, status, stage2_route, content_release_id, started_at, completed_at, result)
+				 select $1, learner_id, 'reassessment', block, status, stage2_route, content_release_id,
+				        started_at, completed_at, result
+				   from assessment.placement_sessions
+				  where learner_id = $2 and round = 'initial' and block = 1`,
+				[randomUUID(), learnerId]
+			);
+			const view = await getStage2View(learnerId, 'reassessment');
+			expect(view.status).toBe('ok');
+			const saved = await saveStage2Part(learnerId, { part: 1, answers: '{}' }, 'reassessment');
+			expect(saved).toMatchObject({ completed: false, nextPart: 2 });
+			const rows = await pool.query<{ round: string; status: string; result: { stage2?: { currentPart?: number } } }>(
+				`select round, status, result from assessment.placement_sessions
+				  where learner_id = $1 and block = 2 order by round`,
+				[learnerId]
+			);
+			expect(rows.rows).toHaveLength(1);
+			expect(rows.rows[0]).toMatchObject({ round: 'reassessment', status: 'in_progress' });
+			expect(rows.rows[0]?.result.stage2?.currentPart).toBe(2);
+			// El hub inicial no se contamina con la ronda de reevaluación.
+			expect(
+				(await pool.query(
+					`select 1 from assessment.placement_sessions
+					  where learner_id = $1 and round = 'initial' and block = 2`,
+					[learnerId]
+				)).rows
+			).toHaveLength(0);
+		} finally {
+			await pool.query('delete from assessment.placement_sessions where learner_id = $1', [learnerId]);
+			await pool.query('delete from learner.profiles where learner_id = $1', [learnerId]);
+			await pool.query('delete from assessment.score_observations where learner_id = $1', [learnerId]);
+			await pool.query('delete from assessment.estimates where learner_id = $1', [learnerId]);
 		}
 	});
 });

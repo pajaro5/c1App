@@ -54,7 +54,7 @@
     {copy.app.name}
   </a>
   <nav class="learner-nav__nav" aria-label={copy.nav.primary}>
-    <!-- Los href ya salen de resolve(); el de Read añade el ancla #reading-now. -->
+    <!-- Los href ya salen de resolve(); Read apunta a su pantalla propia /app/read. -->
     <!-- eslint-disable svelte/no-navigation-without-resolve -->
     <ul class="learner-nav__list">
       {#each learnerNavItems as item (item.key)}

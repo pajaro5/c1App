@@ -22,11 +22,25 @@ describe('H-302 · captures-core (cliente)', () => {
 	it('valida la captura: selección 1..200, frase ≤40 palabras/≤500 chars (null si vacía), canal manual|ocr|kindle, capítulo', () => {
 		expect(validateCaptureDraft({ chapterId: 'ch1', selection: '  reluctant  ', sentence: '  She was reluctant.  ', channel: 'manual' })).toEqual({
 			ok: true,
-			value: { chapterId: 'ch1', selection: 'reluctant', sentence: 'She was reluctant.', channel: 'manual' }
+			value: {
+				chapterId: 'ch1',
+				selection: 'reluctant',
+				sentence: 'She was reluctant.',
+				channel: 'manual',
+				gloss: null,
+				senseId: null
+			}
 		});
 		expect(validateCaptureDraft({ chapterId: 'ch1', selection: 'word', channel: 'kindle' })).toEqual({
 			ok: true,
-			value: { chapterId: 'ch1', selection: 'word', sentence: null, channel: 'kindle' }
+			value: {
+				chapterId: 'ch1',
+				selection: 'word',
+				sentence: null,
+				channel: 'kindle',
+				gloss: null,
+				senseId: null
+			}
 		});
 		expect(validateCaptureDraft({ chapterId: '', selection: 'word', channel: 'manual' })).toEqual({
 			ok: false,
@@ -57,7 +71,7 @@ describe('H-302 · captures-core (cliente)', () => {
 		).toEqual({ ok: false, error: 'capture_sentence_too_long' });
 		expect(validateCaptureDraft({ chapterId: 'ch1', selection: 'word', sentence: '   ', channel: 'manual' })).toEqual({
 			ok: true,
-			value: { chapterId: 'ch1', selection: 'word', sentence: null, channel: 'manual' }
+			value: { chapterId: 'ch1', selection: 'word', sentence: null, channel: 'manual', gloss: null, senseId: null }
 		});
 		expect(normalizeCaptureSelection('  a  ')).toBe('a');
 		expect(normalizeCaptureSentence('')).toBeNull();
@@ -89,6 +103,79 @@ describe('H-302 · captures-core (cliente)', () => {
 			'selection',
 			'sentence'
 		]);
+	});
+
+	it('H-302/H-303: la captura del Reader guarda gloss y senseId (PHaVE) en capture.created y los valida', () => {
+		const senseId = '01900000-0000-7000-8000-000000000302';
+		expect(
+			validateCaptureDraft({
+				chapterId: 'ch1',
+				selection: 'going over',
+				sentence: 'She kept going over the same point.',
+				channel: 'manual',
+				gloss: '  examine or review something again  ',
+				senseId
+			})
+		).toEqual({
+			ok: true,
+			value: {
+				chapterId: 'ch1',
+				selection: 'going over',
+				sentence: 'She kept going over the same point.',
+				channel: 'manual',
+				gloss: 'examine or review something again',
+				senseId
+			}
+		});
+		// Sin elección: null explícito (la UI no preselecciona radios; Save se deshabilita hasta elegir).
+		expect(
+			validateCaptureDraft({ chapterId: 'ch1', selection: 'going over', channel: 'manual', gloss: '   ', senseId: null })
+		).toEqual({
+			ok: true,
+			value: {
+				chapterId: 'ch1',
+				selection: 'going over',
+				sentence: null,
+				channel: 'manual',
+				gloss: null,
+				senseId: null
+			}
+		});
+		expect(
+			validateCaptureDraft({ chapterId: 'ch1', selection: 'going over', channel: 'manual', senseId: 'nope' }).ok
+		).toBe(false);
+		expect(
+			validateCaptureDraft({ chapterId: 'ch1', selection: 'going over', channel: 'manual', gloss: 42 as never }).ok
+		).toBe(false);
+
+		const payload = buildCaptureCreatedPayload({
+			id: 'cap-2',
+			chapterId: 'ch-1',
+			selection: 'going over',
+			sentence: 'She kept going over the same point.',
+			channel: 'manual',
+			gloss: 'examine or review something again',
+			senseId
+		});
+		expect(payload.capture).toMatchObject({
+			gloss: 'examine or review something again',
+			sense_id: senseId
+		});
+		// Sin glosa/senseId el payload retrocompatible sigue igual (sin claves).
+		const plain = buildCaptureCreatedPayload({
+			id: 'cap-3',
+			chapterId: 'ch-1',
+			selection: 'reluctant',
+			sentence: null,
+			channel: 'kindle'
+		});
+		expect(plain.capture).toEqual({
+			id: 'cap-3',
+			chapter_id: 'ch-1',
+			selection: 'reluctant',
+			sentence: null,
+			channel: 'kindle'
+		});
 	});
 
 	it('parches capture.updated: valida/normaliza solo campos editables y mapea a snake_case con updated_at/device_id', () => {

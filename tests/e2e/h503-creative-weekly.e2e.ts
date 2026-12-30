@@ -17,7 +17,11 @@ import {
 } from './helpers/h503-flow';
 import { startFakeWritingLlm } from './helpers/h411-eval';
 import { fakeWritingWorkerEnv, realWritingWorkerEnv, runWritingEvaluationsOnce } from './helpers/h411-db';
-import { cleanupH503ForEmail, fetchH503 } from './helpers/h503-db';
+import {
+  cleanupH503ForEmail,
+  fetchH503,
+  seedCreativeCatalogFrames,
+} from './helpers/h503-db';
 import { H503_FAKE_PORT, startH503FakeLlm, type H503FakeLlm } from './helpers/h503-eval';
 
 /**
@@ -825,21 +829,28 @@ test('D: estados no_chapter / not_authorized / chunks_unavailable, empate RN-18 
     await expect(notAuthPage.locator('#creative-generate')).toHaveCount(0);
     await expect(notAuthPage.locator('#creative-task')).toHaveCount(0);
 
-    // ---------- chunks_unavailable (<3 chunks) ----------
+    // ---------- menos de 3 due: marcos nuevos de C-07 completan la tarea ----------
+    await seedCreativeCatalogFrames('essay', 2);
     const chunksPage = await chunksCtx.newPage();
     await openCreative(chunksPage, emailChunks, 'essay', {
       history: [],
       due: { genre: 'essay', count: 1 },
     });
-    await expect(root(chunksPage)).toHaveAttribute('data-state', 'chunks_unavailable');
-    await expect(chunksPage.locator('#creative-chunks-unavailable')).toContainText(
-      'Not enough chunks for this week yet.',
-    );
-    await expect(chunksPage.locator('#creative-chunks-unavailable a[href="/app/writing/plan"]')).toBeVisible();
-    await expect(chunksPage.locator('#creative-generate')).toHaveCount(0);
+    await expect(root(chunksPage)).toHaveAttribute('data-state', 'writing');
+    await expect(chunksPage.locator('#creative-chunks-unavailable')).toHaveCount(0);
+    await expect(chunksPage.locator('#creative-chunks [data-chunk-id]')).toHaveCount(3);
+    const chunksSources = await chunksPage
+      .locator('#creative-chunks [data-chunk-id]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-chunk-source')));
+    expect(chunksSources.filter((source) => source === 'due')).toHaveLength(1);
+    expect(chunksSources.filter((source) => source === 'new')).toHaveLength(2);
+    await expect(chunksPage.locator('#creative-chunks')).toContainText('New');
+    await expect(chunksPage.locator('#creative-chunks')).toContainText('Example:');
+    await expect(chunksPage.locator('#creative-generate')).toHaveCount(1);
     await expect(chunksPage.locator('#creative-task')).toHaveCount(0);
 
     // ---------- empate RN-18: [essay,email_letter] → proposal ----------
+    await seedCreativeCatalogFrames('proposal', 2);
     const tiePage = await tieCtx.newPage();
     await openCreative(tiePage, emailTie, 'proposal', {
       history: ['essay', 'email_letter'],
@@ -847,11 +858,10 @@ test('D: estados no_chapter / not_authorized / chunks_unavailable, empate RN-18 
     });
     await expect(root(tiePage)).toHaveAttribute('data-genre', 'proposal');
     await expect(tiePage.locator('#creative-genre')).toContainText(/proposal/i);
-    await expect(root(tiePage)).toHaveAttribute('data-state', 'chunks_unavailable');
-    await expect(tiePage.locator('#creative-chunks-unavailable')).toContainText(
-      'Not enough chunks for this week yet.',
-    );
-    await expect(tiePage.locator('#creative-generate')).toHaveCount(0);
+    await expect(root(tiePage)).toHaveAttribute('data-state', 'writing');
+    await expect(tiePage.locator('#creative-chunks-unavailable')).toHaveCount(0);
+    await expect(tiePage.locator('#creative-chunks [data-chunk-id]')).toHaveCount(3);
+    await expect(tiePage.locator('#creative-generate')).toHaveCount(1);
 
     // ---------- A/B/roles/404 ----------
     const otherPage = await otherCtx.newPage();
@@ -891,9 +901,9 @@ test('D: estados no_chapter / not_authorized / chunks_unavailable, empate RN-18 
     expect(backBox).toBeTruthy();
     expect(backBox!.height, 'Back ≥44').toBeGreaterThanOrEqual(44);
     await setViewport(tiePage, 390);
-    await expectNoAxeViolations(tiePage, 'H-503 chunks_unavailable @390');
+    await expectNoAxeViolations(tiePage, 'H-503 new frames @390');
     for (const width of [320, 390, 1280, 1920]) {
-      await expectNoHorizontalOverflow(tiePage, width, `H-503 chunks_unavailable @${width}`);
+      await expectNoHorizontalOverflow(tiePage, width, `H-503 new frames @${width}`);
     }
     await setViewport(notAuthPage, 390);
     await expectNoAxeViolations(notAuthPage, 'H-503 not_authorized @390');

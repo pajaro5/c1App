@@ -30,7 +30,7 @@ import { settleUi } from './helpers/signin';
  *    copy y valores conservados; 3001/4500 → elegir fragmento (precargado con
  *    las primeras 3000, editable; >3000/<150 lo bloquean; Back conserva el
  *    original y solo se guarda el fragmento); 150/3000/2999 válidos; **ningún**
- *    pasaje en la lista, HTML ni `/app/__data.json`; axe 320–1920 y teclado.
+ *    pasaje en la lista, HTML ni `/app/read/__data.json`; axe 320–1920 y teclado.
  * 2. **Privacidad ADR-010 (A/B/admin/tutor) + servidor**: A registra libro,
  *    capítulo y pasaje con marcador único; B (bloque 1) no ve nada de A (su
  *    `#reading-empty` y su lista), A no ve lo de B; admin y tutor no ven
@@ -99,7 +99,7 @@ async function postAction(
   form: Record<string, string>,
 ): Promise<{ status: number; text: string; json: ActionBody | null }> {
   const origin = new URL(page.url()).origin;
-  const response = await page.request.post(`/app?/${action}`, {
+  const response = await page.request.post(`/app/read?/${action}`, {
     form,
     headers: {
       origin,
@@ -118,13 +118,13 @@ async function postAction(
 }
 
 async function appDataText(page: Page): Promise<string> {
-  const response = await page.request.get('/app/__data.json');
-  expect(response.status(), '/app/__data.json').toBe(200);
+  const response = await page.request.get('/app/read/__data.json');
+  expect(response.status(), '/app/read/__data.json').toBe(200);
   return await response.text();
 }
 
 async function waitReadingList(page: Page): Promise<void> {
-  await expect(page.locator('#reading-now')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#reading-library')).toBeVisible({ timeout: 30_000 });
   // En frío, el HTML SSR tiene la sección antes de que Svelte hidrate los
   // botones; se espera a la hidratación (networkidle) para que el click/Enter
   // no se pierda.
@@ -224,11 +224,12 @@ test.describe('H-301 · registrar libro y capítulo (Reading now)', () => {
     const email = await createInvitedAccount('learner', 'h301-reading');
     await completeBlock1ToToday(page, email);
     // `completeBlock1ToToday` termina en `/app/today`; Main ("Reading now") es `/app`.
-    await page.goto('/app');
+    await page.goto('/app/read');
     await waitReadingList(page);
 
     // Sección vacía: solo "Add a book" (sin "Add a chapter").
-    await expect(page.locator('#reading-now-title')).toHaveText('Reading now');
+    await expect(page.locator('#read-title')).toHaveText('Read');
+    await expect(page.locator('#reading-library-title')).toHaveText('Your library');
     await expect(page.locator('#reading-empty')).toBeVisible();
     await expect(page.locator('#reading-books')).toHaveCount(0);
     await expect(page.locator('#reading-add-book')).toBeVisible();
@@ -576,7 +577,7 @@ test.describe('H-301 · registrar libro y capítulo (Reading now)', () => {
       // --- A registra un libro + capítulo con marcador único ---
       const pageA = await newPage();
       await completeBlock1ToToday(pageA, emailA);
-      await pageA.goto('/app');
+      await pageA.goto('/app/read');
       await waitReadingList(pageA);
       const titleA = `QA Private A ${stamp}`;
       const authorA = `QA Author A ${stamp}`;
@@ -612,7 +613,7 @@ test.describe('H-301 · registrar libro y capítulo (Reading now)', () => {
       // --- B (bloque 1) no ve nada de A; A no ve lo de B ---
       const pageB = await newPage();
       await completeBlock1ToToday(pageB, emailB);
-      await pageB.goto('/app');
+      await pageB.goto('/app/read');
       await waitReadingList(pageB);
       await expect(pageB.locator('#reading-empty')).toBeVisible();
       await expect(pageB.locator('#reading-books')).toHaveCount(0);

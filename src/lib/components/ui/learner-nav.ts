@@ -19,6 +19,15 @@ export interface LearnerNavItem {
   match: (path: string) => boolean;
 }
 
+function isResultPath(path: string): boolean {
+  return (
+    path === '/app/placement/result' ||
+    path.startsWith('/app/placement/result/') ||
+    path === '/app/reassessment/result' ||
+    path.startsWith('/app/reassessment/result/')
+  );
+}
+
 export const learnerNavItems: LearnerNavItem[] = [
   {
     key: 'today',
@@ -27,20 +36,23 @@ export const learnerNavItems: LearnerNavItem[] = [
     match: (path: string) =>
       path === '/app/today' ||
       path.startsWith('/app/today/') ||
-      path.startsWith('/app/placement') ||
+      (path.startsWith('/app/placement') && !isResultPath(path)) ||
       // H-321: práctica de Listening de una tarea guiada de Today.
       path.startsWith('/app/listening')
   },
   {
     key: 'read',
     label: copy.nav.read,
-    href: `${resolve('/app')}#reading-now`,
-    match: (path: string) => path === '/app' || path.startsWith('/app/read')
+    href: resolve('/app/read'),
+    // Encargo tanda 3 §13: Read tiene pantalla propia y queda activo en todo
+    // `/app/read/**` (índice, Reader y Questions); ya no cuelga de `/app`.
+    match: (path: string) => path.startsWith('/app/read')
   },
   {
     key: 'practice',
     label: copy.nav.practice,
     href: resolve('/app/practice'),
+    // Hub, sesión diaria (`/app/practice/session`) y los índices UoE/Listening.
     match: (path: string) => path.startsWith('/app/practice')
   },
   {
@@ -56,6 +68,9 @@ export const learnerNavItems: LearnerNavItem[] = [
     match: (path: string) =>
       path.startsWith('/app/progress') ||
       // H-612 · la revisión semanal cuelga de Progress (mockup WeeklyReview).
-      path.startsWith('/app/weekly-review')
+      path.startsWith('/app/weekly-review') ||
+      // Tanda 3 · punto 16: el Result (H-404/H-405 y también H-108, misma ruta)
+      // cuelga de Progress; H-108 conserva su contenido y su "Back to placement".
+      isResultPath(path)
   }
 ];

@@ -34,7 +34,7 @@
     // Practice con red; sin red la función sale sin hacer nada.
     if (
       window.location.pathname === '/app/today' ||
-      window.location.pathname === '/app/practice'
+      window.location.pathname === '/app/practice/session'
     ) {
       void refreshOfflineBundle();
     }

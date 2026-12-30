@@ -21,8 +21,9 @@
   // capMinutes, estimatedMinutes, reviewCount, blockLabel, ... }).
   // Acción ?/done con taskId + reflection; éxito 303 a /app/today?saved=1;
   // fallo fail(400, { error, values: { taskId, reflection } }).
-  // La sesión diaria (repaso + cierre) vive en /app/practice; el "bloque del
-  // día" en R1 son estas tareas guiadas de Today.
+  // La sesión diaria (repaso + cierre) vive en /app/practice/session; el
+  // "bloque del día" en R1 son estas tareas guiadas de Today. Encargo tanda 3
+  // §13: Today ya no enlaza sueltos UoE/Listening ni «Reading now».
   let { data, form }: { data: TodayData; form: TodayActionData | null } = $props();
 
   const tasks = $derived(data.tasks ?? []);
@@ -64,21 +65,25 @@
       : formatMessage(copy.today.session.newChunks, { count });
   });
   const blockLabel = $derived(session?.blockLabel || copy.today.session.defaultBlock);
-  // H-317: tarjeta de Writing con el siguiente paso (planificar → escribir →
-  // ver feedback → mejorar), derivado de H-502/H-503/H-504 en el load.
+  // Encargo tanda 3 · H-503/H-317: una sola tarjeta `Weekly writing`; CTA
+  // `Write` y, si el texto está entregado, `Done` + `Open writing`. El estado
+  // viene de `writing-today.ts` (getCreativeView → drafts.submitted_at).
   const writing = $derived(data.writing ?? null);
-  const writingStepLabel = $derived(writing ? copy.today.writing.steps[writing.step] : '');
-  const writingCta = $derived(writing ? copy.today.writing.cta[writing.step] : '');
+  const writingCta = $derived(
+    writing
+      ? writing.state === 'done'
+        ? copy.today.writing.cta.open
+        : copy.today.writing.cta.write
+      : ''
+  );
+  const writingGenre = $derived(
+    writing?.genreLabel
+      ? formatMessage(copy.today.writing.genre, { genre: writing.genreLabel })
+      : ''
+  );
+  const writingDone = $derived(writing?.state === 'done');
   // H-321: tareas guiadas de Listening con práctica dentro de la app.
   const listeningPracticeTaskIds = $derived(new Set(data.listeningPracticeTaskIds ?? []));
-  const writingStatusLabel = $derived.by(() => {
-    if (!writing || writing.step !== 'feedback') return '';
-    if (writing.slow) return copy.today.writing.takingLong;
-    if (writing.status === 'failed') return copy.today.writing.status.failed;
-    if (writing.status === 'in_progress') return copy.today.writing.status.inProgress;
-    if (writing.status === 'ready') return copy.today.writing.status.ready;
-    return '';
-  });
 
   // #233 · Plan de la semana por destreza (rail de 20rem en ≥80rem): agrupa
   // las tareas guiadas de la semana por destreza, con su color fijo y el
@@ -106,6 +111,18 @@
       if (task.done) current.done += 1;
       current.percent = current.total > 0 ? Math.round((current.done / current.total) * 100) : 0;
       groups[skill] = current;
+    }
+    // Encargo tanda 3: Writing no está en `tasks` (no es tarea guiada); si la
+    // tarjeta semanal existe, el rail cuenta su entrega, no una tarea extra.
+    if (writing) {
+      groups.writing = {
+        skill: 'writing',
+        label: SKILL_LABELS.writing,
+        tone: skillToneClass('writing'),
+        done: writing.state === 'done' ? 1 : 0,
+        total: 1,
+        percent: writing.state === 'done' ? 100 : 0
+      };
     }
     const order = (skill: string): number => {
       const index = (SKILL_ORDER as readonly string[]).indexOf(skill);
@@ -255,7 +272,7 @@
               </li>
             </ul>
             <LinkButton
-              href={resolve('/app/practice')}
+              href={resolve('/app/practice/session')}
               class="today__session-cta"
               fullWidth
             >
@@ -268,35 +285,24 @@
       </section>
     {/if}
 
-    <p class="today__exam-link" id="today-uoe-link">
-      <Link href={resolve('/app/practice/uoe')} standalone>
-        Practise Use of English Parts 2–4
-      </Link>
-    </p>
-
-    <p class="today__exam-link" id="today-listening-bank-link">
-      <Link href={resolve('/app/practice/listening')} standalone>
-        Practise authentic Listening Parts 1, 3 and 4
-      </Link>
-    </p>
-
     {#if writing}
       <section
         class="today__writing tone-writing"
         id="today-writing"
         data-skill="writing"
-        data-step={writing.step}
-        data-status={writing.status ?? 'none'}
-        data-slow={writing.slow ? 'true' : 'false'}
+        data-state={writing.state}
+        data-week-start={writing.weekStart ?? undefined}
         aria-labelledby="today-writing-title"
       >
         <header class="today__writing-head">
           <h2 class="today__writing-title" id="today-writing-title">{copy.today.writing.title}</h2>
-          <p class="today__writing-step" id="today-writing-step">{writingStepLabel}</p>
+          {#if writingGenre}
+            <p class="today__writing-step" id="today-writing-genre">{writingGenre}</p>
+          {/if}
         </header>
-        {#if writingStatusLabel}
+        {#if writingDone}
           <p class="today__writing-status" id="today-writing-status" role="status">
-            {writingStatusLabel}
+            {copy.today.writing.done}
           </p>
         {/if}
         <LinkButton
@@ -857,12 +863,14 @@
     gap: var(--space-1);
   }
 
-  /* H-318 · ≥80rem: sesión (flexible) + rail de 20rem; juntos llenan el main
-     de hasta 1100 px. En anchos menores se apilan en una columna. */
+  /* H-318 · ≥80rem: sesión (40rem = 640) + rail de 20rem (320); el espacio
+     sobrante se reparte entre ambas. En anchos menores se apilan en una
+     columna. */
   @media (min-width: 80rem) {
     .today__layout {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, var(--rail-width));
+      grid-template-columns: minmax(0, 40rem) minmax(0, var(--rail-width));
+      justify-content: space-between;
       gap: var(--space-5);
       align-items: start;
     }
@@ -882,10 +890,5 @@
     .today__heading h1 {
       font-size: var(--text-3xl);
     }
-  }
-
-  .today__exam-link {
-    margin: var(--space-3) 0 0;
-    font-size: var(--text-sm);
   }
 </style>

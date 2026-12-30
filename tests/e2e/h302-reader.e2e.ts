@@ -120,7 +120,7 @@ async function newPage(browser: Browser, contexts: BrowserContext[]): Promise<Ne
 }
 
 async function waitReadingList(page: Page): Promise<void> {
-  await expect(page.locator('#reading-now')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#reading-library')).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
   await settleUi(page);
   await page.waitForTimeout(150);
@@ -167,7 +167,7 @@ async function seedReader(
   titlePrefix = 'QA Reader',
 ): Promise<SeededReader> {
   await completeBlock1ToToday(page, email);
-  await page.goto('/app');
+  await page.goto('/app/read');
   await waitReadingList(page);
 
   const bookTitle = `${titlePrefix} qah302t${stamp}`;
@@ -238,6 +238,33 @@ async function openManual(page: Page): Promise<void> {
   await expect(page.locator('#reader-manual-word')).toBeFocused();
 }
 
+/**
+ * Encargo tanda 2: si la glosa trae 2–3 significados, los radios no vienen
+ * preseleccionados y Save está deshabilitado hasta elegir. Elige el primero y
+ * devuelve la glosa/senseId elegidos (para comprobar que se guardan en la captura).
+ */
+async function chooseFirstMeaning(page: Page): Promise<{ gloss: string; senseId: string | null }> {
+  // Espera a que la glosa esté lista: durante "loading" Save aún no refleja
+  // `needsMeaningChoice` y un clic podría quedar esperando a que se habilite.
+  await expect(page.locator('#reader-gloss')).toBeVisible({ timeout: 15_000 });
+  const radios = page.locator('input[name="reader-gloss-meaning"]');
+  const count = await radios.count();
+  const save = page.locator('#reader-save');
+  if (count === 0) {
+    await expect(save).toBeEnabled();
+    return { gloss: '', senseId: null };
+  }
+  if (count > 1) {
+    for (let i = 0; i < count; i += 1) await expect(radios.nth(i)).not.toBeChecked();
+    await expect(save).toBeDisabled();
+    await radios.first().check();
+  }
+  await expect(save).toBeEnabled();
+  const gloss = ((await radios.first().locator('..').locator('.reader__meaning-text').innerText()) ?? '').trim();
+  const senseId = (await radios.first().getAttribute('data-sense-id'))?.trim() || null;
+  return { gloss, senseId };
+}
+
 async function waitSyncedCapture(page: Page, selection: string): Promise<void> {
   const item = page
     .locator('li.reader-capture[data-status="synced"]')
@@ -276,8 +303,8 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
       const email = await createInvitedAccount('learner', 'h302-reader-a');
       const seeded = await seedReader(page, email, stamp, passage);
 
-      // --- H-301: capítulo es enlace al Reader; #reading-now intacto ---
-      await expect(page.locator('#reading-now')).toBeVisible();
+      // --- H-301: capítulo es enlace al Reader; #reading-library intacta ---
+      await expect(page.locator('#reading-library')).toBeVisible();
       const chapterLink = page.locator(
         `li.reading-chapter[data-chapter-id="${seeded.chapterId}"] a.reading-chapter__link`,
       );
@@ -294,7 +321,7 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
       await expect(page.locator('#reader-title')).toContainText('Chapter 1');
       await expect(page.locator('#reader-chapter-title')).toContainText(`QA Chapter qah302t${stamp}`);
       await expect(page.locator('#reader-book')).toContainText(`QA Reader qah302t${stamp}`);
-      await expect(page.locator('#reader-back')).toHaveAttribute('href', '/app');
+      await expect(page.locator('#reader-back')).toHaveAttribute('href', '/app/read');
       await expect(page.locator('#reader-back')).toContainText('Reading now');
       await expect(page.locator('#reader-capture-count')).toHaveText('0 captures');
       await expect(page.locator('#reader-captures-empty')).toBeVisible();
@@ -415,6 +442,21 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
         'Zipf: wordfreq 3.1.1 · CC BY-SA 4.0',
       );
       await expect(page.locator('#reader-save')).toHaveText('Save word');
+      // Encargo tanda 2 · hasta 3 significados; si hay varios, los radios no
+      // vienen preseleccionados y Save está deshabilitado hasta elegir
+      // (hallazgo 29). “hesitated” puede tener un único significado: entonces no
+      // hay radios y Save ya está habilitado. El caso multi-significado se
+      // comprueba en chooseFirstMeaning (glanced/chunk) y en integración.
+      const hesRadios = page.locator('input[name="reader-gloss-meaning"]');
+      const hesCount = await hesRadios.count();
+      expect(hesCount, 'significados de hesitated').toBeLessThanOrEqual(3);
+      if (hesCount > 1) {
+        await expect(page.locator('#reader-gloss-meanings')).toBeVisible();
+        for (let i = 0; i < hesCount; i += 1) await expect(hesRadios.nth(i)).not.toBeChecked();
+        await expect(page.locator('#reader-save')).toBeDisabled();
+      } else {
+        await expect(page.locator('#reader-save')).toBeEnabled();
+      }
       // Escape cierra y devuelve el foco a la palabra pulsada.
       await page.keyboard.press('Escape');
       await expect(panel).toHaveCount(0);
@@ -428,6 +470,7 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
       await expect(page.locator('#reader-lemma')).toHaveText('Lemma: glance');
       // Dato C-11 de `glance` (lema): zipf 3.91 (no el de la forma flexionada).
       await expect(page.locator('#reader-zipf')).toContainText('3.91');
+      const chosenGlanced = await chooseFirstMeaning(page);
       await page.locator('#reader-save').click();
       await expect(page.locator('#reader-capture-status')).toHaveText('Saved.');
       await expect(page.locator('#reader-capture-status')).toBeFocused();
@@ -455,7 +498,8 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
         proposedChunk: null,
         chunkAccepted: null,
       });
-      expect(glanced.gloss, 'glosa completada al sincronizar').toBeTruthy();
+      expect(glanced.gloss, 'glosa elegida y guardada en capture.created').toBe(chosenGlanced.gloss);
+      if (chosenGlanced.senseId) expect(glanced.senseId, 'senseId PHaVE elegido').toBe(chosenGlanced.senseId);
       expect(glanced.zipf, 'zipf de glance (lema)').toBeCloseTo(3.91, 1);
       expect(glanced.serverSeq, 'server_seq asignado').toBeGreaterThan(0);
       expect(glanced.sentence, 'frase privada guardada').toContain(`qah302p${stamp}`);
@@ -474,6 +518,7 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
       await expect(page.locator('#reader-selected-kind')).toHaveText('chunk');
       await expect(page.locator('#reader-selected-text')).toHaveText(chunkText);
       await expect(page.locator('#reader-save')).toHaveText('Save chunk');
+      await chooseFirstMeaning(page);
       await page.locator('#reader-save').click();
       await expect(page.locator('#reader-capture-status')).toHaveText('Saved.');
       await waitSyncedCapture(page, chunkText);
@@ -562,7 +607,7 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
 
       // --- Privacidad: sentence/pasaje fuera de URL, __data.json, listas y auditoría ---
       expect(page.url()).not.toContain('qah302s');
-      const appData = await page.request.get('/app/__data.json');
+      const appData = await page.request.get('/app/read/__data.json');
       const appDataText = await appData.text();
       expect(appDataText, 'lista de libros sin pasaje').not.toContain(`qah302p${stamp}`);
       expect(appDataText, 'lista de libros sin frases').not.toContain('qah302s');
@@ -596,10 +641,10 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
       ).toHaveAttribute('data-capture-status', 'triaged');
       await expect(page.locator('#reader-rejected-notice')).toHaveCount(0);
 
-      // --- Vuelta a Reading now ---
+      // --- Vuelta a Reading now (encargo tanda 3: Read tiene pantalla propia) ---
       await page.locator('#reader-back').click();
-      await expect(page).toHaveURL(/\/app$/);
-      await expect(page.locator('#reading-now')).toBeVisible();
+      await expect(page).toHaveURL(/\/app\/read$/);
+      await expect(page.locator('#reading-library')).toBeVisible();
     } finally {
       for (const ctx of contexts) await ctx.close().catch(() => undefined);
     }
@@ -741,8 +786,8 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
       const emailB = await createInvitedAccount('learner', 'h302-reader-priv-b');
       const seeded = await seedReader(pageA, emailA, stamp, passage);
 
-      // H-301: capítulo enlazado al Reader; #reading-now/lista intactos.
-      await expect(pageA.locator('#reading-now')).toBeVisible();
+      // H-301: capítulo enlazado al Reader; #reading-library/lista intactas.
+      await expect(pageA.locator('#reading-library')).toBeVisible();
       await expect(pageA.locator('#reading-books li.reading-book')).toHaveCount(1);
       const link = pageA.locator(
         `li.reading-chapter[data-chapter-id="${seeded.chapterId}"] a.reading-chapter__link`,
@@ -789,10 +834,10 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
       expect(readerDataText, 'Reader data sin clave sentence').not.toContain('"sentence":');
       expect(readerDataText, 'Reader data sin capturas').not.toContain('"captures"');
       expect(readerDataText, 'Reader data sin selection').not.toContain('"selection":');
-      const appDataA = await (await pageA.request.get('/app/__data.json')).text();
+      const appDataA = await (await pageA.request.get('/app/read/__data.json')).text();
       expect(appDataA, '/app de A sin pasaje').not.toContain(`qah302p${stamp}`);
       expect(appDataA, '/app de A sin frase').not.toContain('qah302s');
-      const appHtmlA = await (await pageA.request.get('/app')).text();
+      const appHtmlA = await (await pageA.request.get('/app/read')).text();
       expect(appHtmlA, '/app HTML de A sin pasaje').not.toContain(`qah302p${stamp}`);
       expect(appHtmlA, '/app HTML de A sin frase').not.toContain('qah302s');
 
@@ -806,13 +851,13 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
 
       // B: su propio /app no ve el libro/pasaje/frase de A; Reader ajeno → 404.
       await completeBlock1ToToday(pageB, emailB);
-      await pageB.goto('/app');
+      await pageB.goto('/app/read');
       await waitReadingList(pageB);
       await expect(pageB.locator('#reading-empty')).toBeVisible();
       await expect(pageB.locator('#reading-books')).toHaveCount(0);
-      const appHtmlB = await (await pageB.request.get('/app')).text();
+      const appHtmlB = await (await pageB.request.get('/app/read')).text();
       expect(appHtmlB, '/app de B sin marcadores de A').not.toContain('qah302');
-      const appDataB = await (await pageB.request.get('/app/__data.json')).text();
+      const appDataB = await (await pageB.request.get('/app/read/__data.json')).text();
       expect(appDataB, '/app data de B sin marcadores de A').not.toContain('qah302');
 
       const foreignReader = await pageB.goto(seeded.readerPath);

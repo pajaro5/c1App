@@ -257,7 +257,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       await expect(page.locator('#sentence-feedback-report')).toBeVisible();
       await expect(page.locator('#encounter-sentence-feedback-continue')).toHaveAttribute(
         'href',
-        '/app/practice',
+        '/app/practice/session',
       );
       await expect(page.locator('#encounter-sentence-feedback-continue')).toHaveText('Continue');
       // Nunca frase reescrita: solo la frase del alumno; explicación/ejemplo no
@@ -298,7 +298,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       expect(fake.requests[0]!.authorization, 'key test (no real)').toBe('Bearer test');
       expect(fake.requests[0]!.model, 'modelo deepseek-flash').toBe('deepseek-flash');
 
-      // Continue → /app/practice; recargar no re-sirve el feedback ni llama otra vez.
+      // Continue → /app/practice/session; recargar no re-sirve el feedback ni llama otra vez.
       await expectTarget44(page, '#encounter-sentence-feedback-continue');
       await expectTarget44(page, '#sentence-feedback-report');
       await setViewport(page, 1280);
@@ -316,7 +316,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       await page.reload();
       await ready(page);
       await expect(page.locator('#encounter-sentence-feedback')).toHaveCount(0);
-      await page.goto('/app/practice');
+      await page.goto('/app/practice/session');
       await ready(page);
       await expect(page.locator('#encounter-sentence-feedback')).toHaveCount(0);
       expect(fake.requests, 'recargar/continuar no repite la llamada').toHaveLength(1);
@@ -351,7 +351,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
 
       // >300 por POST directo: 400 `too_long` antes de guardar Attempt/feedback.
       const fields = await encounterFormFields(page);
-      const tooLong = await postAction(page, '/app/practice?/first-encounter', {
+      const tooLong = await postAction(page, '/app/practice/session?/first-encounter', {
         ...fields,
         nowYou: 'not the missing words',
         nowYouAttempts: '1',
@@ -397,7 +397,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       expect(JSON.stringify(ledger), 'ledger sin marcador').not.toContain(stamp);
 
       // Idempotencia: reenviar el mismo attempt devuelve el mismo feedback y 0 llamada.
-      const again = await postAction(page, '/app/practice?/first-encounter', {
+      const again = await postAction(page, '/app/practice/session?/first-encounter', {
         ...fields2,
         personalSentence: sentence300,
       });
@@ -454,7 +454,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       await expect(page.locator('#sentence-feedback-fallback')).toHaveCount(0);
       await expect(page.locator('#encounter-sentence-feedback-continue')).toHaveAttribute(
         'href',
-        '/app/practice',
+        '/app/practice/session',
       );
 
       // 0 LLM, 0 ledger; Attempt/noticed/FSRS/ReviewLogs igual que con veredicto.
@@ -476,7 +476,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       await expectTarget44(page, '#encounter-sentence-feedback-continue');
 
       // Report de una fila not_authorized → 409 not_reportable.
-      const report = await postAction(page, '/app/practice?/report-sentence-feedback', {
+      const report = await postAction(page, '/app/practice/session?/report-sentence-feedback', {
         attemptId: handle.attemptId,
       });
       expect(report.actionStatus, 'report en consent → 409').toBe(409);
@@ -551,7 +551,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       await expect(page.locator('#sentence-feedback-report')).toHaveCount(0);
       await expect(page.locator('#sentence-feedback-consent')).toHaveCount(0);
       await expect(page.locator('#sentence-feedback-loading')).toHaveCount(0);
-      await expect(page.locator('#encounter-sentence-feedback-continue')).toHaveAttribute('href', '/app/practice');
+      await expect(page.locator('#encounter-sentence-feedback-continue')).toHaveAttribute('href', '/app/practice/session');
       await expect(page.getByRole('button', { name: /try again|retry/i })).toHaveCount(0);
       expect(fake.requests, '500 + reintento = 2 llamadas').toHaveLength(2);
       await expectFirstEncounterSaved(email, h1, sentences[0]!, beforeReview);
@@ -576,7 +576,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       expect(JSON.stringify(ledger), 'ledger sin frase').not.toContain(sentences[0]!);
 
       // Reenviar mismo attempt → devuelve fallback SIN llamar; report → 409.
-      const resend = await postAction(page, '/app/practice?/first-encounter', {
+      const resend = await postAction(page, '/app/practice/session?/first-encounter', {
         ...f1,
         personalSentence: sentences[0]!,
       });
@@ -584,7 +584,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       expect(resend.text, 'misma data fallback').toContain('sentenceFeedback');
       expect(resend.text, 'fallback persistido').toContain('fallback');
       expect(fake.requests, 'sin reintento posterior').toHaveLength(2);
-      const report = await postAction(page, '/app/practice?/report-sentence-feedback', {
+      const report = await postAction(page, '/app/practice/session?/report-sentence-feedback', {
         attemptId: h1.attemptId,
       });
       expect(report.actionStatus, 'report en fallback → 409').toBe(409);
@@ -743,7 +743,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       expect(fake.requests, 'report no llama al LLM').toHaveLength(1);
 
       // Idempotencia: segundo report directo → 200, sin segunda auditoría.
-      const again = await postAction(page, '/app/practice?/report-sentence-feedback', {
+      const again = await postAction(page, '/app/practice/session?/report-sentence-feedback', {
         attemptId,
       });
       expect(again.actionStatus, 'report idempotente 200').toBe(200);
@@ -793,18 +793,18 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       await expectNoAxeViolations(pageAdmin, 'H-307 admin sentence feedback @1280');
 
       // A/B y roles: otro learner no ve la frase; no puede reportar; admin/tutor
-      // no entran en /app/practice; learner/tutor no entran en /admin; anónimo → sign-in.
+      // no entran en /app/practice/session; learner/tutor no entran en /admin; anónimo → sign-in.
       await signInWithMagicLink(pageOther, emailOther);
       await ready(pageOther);
-      await pageOther.goto('/app/practice');
+      await pageOther.goto('/app/practice/session');
       await ready(pageOther);
       const otherHtml = await pageOther.content();
       expect(otherHtml, 'B no ve la frase de A').not.toContain(sentence);
       expect(otherHtml, 'B no ve el feedback de A').not.toContain(explanation);
-      const otherData = await (await pageOther.request.get('/app/practice/__data.json')).text();
+      const otherData = await (await pageOther.request.get('/app/practice/session/__data.json')).text();
       expect(otherData, 'B data sin frase de A').not.toContain(sentence);
       expect(otherData, 'B data sin feedback de A').not.toContain(explanation);
-      const otherReport = await postAction(pageOther, '/app/practice?/report-sentence-feedback', {
+      const otherReport = await postAction(pageOther, '/app/practice/session?/report-sentence-feedback', {
         attemptId,
       });
       expect(otherReport.actionStatus, 'report ajeno → 409').toBe(409);
@@ -816,31 +816,31 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
 
       await signInWithMagicLink(pageTutor, emailTutor);
       await ready(pageTutor);
-      const tutorPractice = await pageTutor.goto('/app/practice');
+      const tutorPractice = await pageTutor.goto('/app/practice/session');
       await ready(pageTutor);
-      expect(tutorPractice?.status(), 'tutor /app/practice → 403').toBe(403);
+      expect(tutorPractice?.status(), 'tutor /app/practice/session → 403').toBe(403);
       const tutorAdmin = await pageTutor.goto('/admin');
       await ready(pageTutor);
       expect(tutorAdmin?.status(), 'tutor /admin → 403').toBe(403);
 
-      const adminPractice = await pageAdmin.goto('/app/practice');
+      const adminPractice = await pageAdmin.goto('/app/practice/session');
       await ready(pageAdmin);
-      expect(adminPractice?.status(), 'admin /app/practice → 403').toBe(403);
+      expect(adminPractice?.status(), 'admin /app/practice/session → 403').toBe(403);
 
       const learnerAdmin = await page.goto('/admin');
       await ready(page);
       expect(learnerAdmin?.status(), 'learner /admin → 403').toBe(403);
 
-      await pageAnon.goto('/app/practice');
+      await pageAnon.goto('/app/practice/session');
       await ready(pageAnon);
-      await expect(pageAnon, 'anónimo /app/practice → sign-in').toHaveURL(/\/sign-in/);
+      await expect(pageAnon, 'anónimo /app/practice/session → sign-in').toHaveURL(/\/sign-in/);
       await pageAnon.goto('/admin');
       await ready(pageAnon);
       await expect(pageAnon, 'anónimo /admin → sign-in').toHaveURL(/\/sign-in/);
 
       // La tarjeta no desaparece para A: Continue sigue y el feedback no se re-sirve
       // tras continuar/recargar; 1 sola llamada total.
-      await page.goto('/app/practice');
+      await page.goto('/app/practice/session');
       await ready(page);
       await expect(page.locator('#encounter-sentence-feedback')).toHaveCount(0);
       expect(fake.requests, 'solo 1 llamada en toda la prueba').toHaveLength(1);
@@ -903,7 +903,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       await expectFirstEncounterSaved(email, prepared, sentence, beforeReview);
 
       // Reenvío del mismo attempt → misma data, 0 llamada; no re-sirve.
-      const again = await postAction(page, '/app/practice?/first-encounter', {
+      const again = await postAction(page, '/app/practice/session?/first-encounter', {
         ...fields,
         personalSentence: sentence,
       });
@@ -986,7 +986,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       // Los 3 primeros avanzan a otra ficha PHaVE; el 4.º avanza a la captura
       // (sin `data-card-id`), que no entiende `waitForEncounterAdvance` de H-207.
       for (let index = 0; index < 3; index += 1) {
-        await page.goto('/app/practice');
+        await page.goto('/app/practice/session');
         await ready(page);
         await expect(
           page.locator('article.first-encounter[data-encounter-source="phave"]'),
@@ -994,7 +994,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
         ).toBeVisible({ timeout: 30_000 });
         await failTwiceRevealAndCopy(page);
       }
-      await page.goto('/app/practice');
+      await page.goto('/app/practice/session');
       await ready(page);
       await expect(
         page.locator('article.first-encounter[data-encounter-source="phave"]'),
@@ -1035,14 +1035,14 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       expect(items, '1 ítem').toHaveLength(1);
       expect(items[0]).toMatchObject({ masteryState: 'captured' });
       expect(items[0]!.receptiveFsrs, 'sin receptiva aún').toBeNull();
-      const report = await postAction(page, '/app/practice?/report-sentence-feedback', {
+      const report = await postAction(page, '/app/practice/session?/report-sentence-feedback', {
         attemptId: handle.attemptId,
       });
       expect(report.actionStatus, 'no reportable en pending').toBe(409);
       expect(report.text).toContain('not_reportable');
 
       await page.locator('#encounter-continue').click();
-      await expect(page).toHaveURL(/\/app\/practice$/);
+      await expect(page).toHaveURL(/\/app\/practice\/session$/);
       await ready(page);
       await expect(page.locator('#encounter-sentence-feedback')).toHaveCount(0);
       expect(fake.requests, 'seguir/recargar no llama').toHaveLength(0);

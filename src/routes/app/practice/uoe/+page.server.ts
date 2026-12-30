@@ -2,7 +2,7 @@
  * H-702 · Índice de práctica de Use of English Parts 2–4.
  *
  * Rutas: `/app/practice/uoe` (este índice) y `/app/practice/uoe/[part]`.
- * Part 1 no está en C-05 y no se ofrece. No toca `/app/practice` (H-204).
+ * Part 1 no está en C-05 y no se ofrece. No toca la sesión H-204 (`/app/practice/session`).
  */
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';

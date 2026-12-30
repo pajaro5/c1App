@@ -316,7 +316,7 @@
       chapterId: data.chapter.id
     })
   );
-  const bankHref = $derived(resolve(data.bankHref as '/app/practice'));
+  const bankHref = $derived(resolve(data.bankHref as '/app/practice/session'));
   const submitLabel = $derived(
     isCritical ? c.submitCritical : isReorder ? c.submitReorder : c.submit
   );

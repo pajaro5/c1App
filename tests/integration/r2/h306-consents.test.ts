@@ -172,9 +172,12 @@ describe('H-306 · identity.consents (schema, servicio, auditoría) y guard de L
       expect(byName.get('consents_revoked_check'), 'CHECK revoked_at >= granted_at').toMatch(
         /revoked_at IS NULL.*revoked_at >= granted_at/,
       );
-      const fk = byName.get('consents_user_id_users_id_fk');
-      expect(fk, 'FK user_id → identity.users').toContain('REFERENCES identity.users(id)');
-      expect(fk, 'FK sin cascade (los consentimientos se conservan)').not.toMatch(/CASCADE/i);
+      // H-608: la FK consents.user_id -> identity.users se elimina para poder
+      // borrar la cuenta conservando los consentimientos pseudónimos.
+      expect(
+        byName.get('consents_user_id_users_id_fk'),
+        'FK user_id → identity.users eliminada (H-608)',
+      ).toBeUndefined();
 
       const indexes = await pool.query<{ indexname: string; indexdef: string }>(
         `select indexname, indexdef from pg_indexes
@@ -270,11 +273,17 @@ describe('H-306 · identity.consents (schema, servicio, auditoría) y guard de L
         'revoked_at < granted_at',
       ).rejects.toMatchObject({ code: '23514' });
 
-      // FK NO ACTION: no se puede borrar un usuario con consentimientos.
+      // H-608: sin FK, borrar la cuenta funciona y los consentimientos
+      // pseudónimos se conservan (privacidad.md §5.3).
       await expect(
         pool.query('delete from identity.users where id = $1', [a.userId]),
-        'FK sin cascade impide borrar users con consents',
-      ).rejects.toMatchObject({ code: '23503' });
+        'H-608: borrar la cuenta conservando los consentimientos',
+      ).resolves.toBeDefined();
+      const kept = await pool.query<{ n: number }>(
+        'select count(*)::int as n from identity.consents where user_id = $1',
+        [a.userId],
+      );
+      expect(kept.rows[0]!.n).toBeGreaterThan(0);
     });
 
     test('inmutabilidad: solo se permite pasar revoked_at de NULL a una fecha; no se edita ni se re-revoca', async () => {

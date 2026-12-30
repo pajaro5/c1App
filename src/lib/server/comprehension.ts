@@ -30,7 +30,7 @@ import { createExamTarget } from './modules/activities/domain/exam-target';
 import type { LlmPurpose } from './ports/ai';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const BANK_HREF = '/app/practice';
+const BANK_HREF = '/app/practice/session';
 const FAILURE_CODE = 'comprehension_generation_failed';
 const TARGET_COUNTS = { literal: 2, inference: 2, critical: 1 } as const;
 const LONG_PASSAGE_WORDS = 1200;

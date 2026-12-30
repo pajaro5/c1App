@@ -91,8 +91,10 @@ describe('H-204 · sesión diaria de práctica (planning + BD)', () => {
 		});
 		const today = await service.getTodayView(actor, { now: NOW });
 		expect(today).not.toBeNull();
-		// H-108: las 5 tareas guiadas siguen igual (Done + reflexión).
-		expect(today!.tasks).toHaveLength(5);
+		// Encargo tanda 3: Writing vive en la tarjeta semanal única; las 4 tareas
+		// guiadas restantes (Done + reflexión) siguen igual.
+		expect(today!.tasks).toHaveLength(4);
+		expect(today!.tasks.map((task) => task.skill)).not.toContain('writing');
 		const firstTask = today!.tasks[0]!;
 		expect(typeof firstTask.id).toBe('string');
 		expect(typeof firstTask.skill).toBe('string');
@@ -253,7 +255,9 @@ describe('H-204 · sesión diaria de práctica (planning + BD)', () => {
 		expect(closedState).toMatchObject({ phase: 'close', sessionClosed: true });
 		const today = await service.getTodayView(actor, { now: afterT });
 		expect(today!.session).toMatchObject({ state: 'done', startedAt: NOW.toISOString() });
-		expect(today!.tasks).toHaveLength(5);
+		// Encargo tanda 3: Writing sale de las tareas guiadas (tarjeta semanal única).
+		expect(today!.tasks).toHaveLength(4);
+		expect(today!.tasks.map((task) => task.skill)).not.toContain('writing');
 	});
 
 	it('RN-03: al llegar al tope (1,2×T) la sesión pasa a cierre con capReached aunque no se haya pulsado Finish', async () => {

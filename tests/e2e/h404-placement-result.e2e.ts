@@ -61,6 +61,12 @@ function maybeShot(page: Page, name: string): Promise<void> {
 }
 
 async function expectFiveSkills(page: Page): Promise<void> {
+  // Tanda 3 · las 5 destrezas viven en el <details> cerrado por defecto.
+  const details = page.locator('#placement-result-details');
+  if ((await details.getAttribute('open')) === null) {
+    await page.locator('#placement-result-details summary').click();
+    await expect(details).toHaveAttribute('open', '');
+  }
   const rows = page.locator('#placement-result-skills > li[data-skill]');
   await expect(rows).toHaveCount(5);
   expect(
@@ -112,6 +118,27 @@ test('A: punto de partida completo (Writing+Speaking evaluados): 5 destrezas con
     await expect(page.locator('#placement-result-provisional')).toHaveText(
       'Provisional · we will check your level again in week 3',
     );
+    // Tanda 3 · resumen: nivel C1 Advanced, 2 prioridades y See details cerrado.
+    const details = page.locator('#placement-result-details');
+    await expect(details).not.toHaveAttribute('open', '');
+    await expect(details.locator('summary')).toContainText('See details');
+    await expect(page.locator('#sidebar-progress')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.result-summary__level-value')).toContainText('C1');
+    await expect(page.locator('.result-summary__level-value')).toContainText('Advanced');
+    await expect(page.locator('#placement-result-goal')).toContainText('Goal');
+    await expect(page.locator('#placement-result-goal')).toContainText('193 in each skill');
+    const priorityRows = page.locator('#placement-result-priorities li[data-skill]');
+    await expect(priorityRows, '2 prioridades').toHaveCount(2);
+    await expect(priorityRows.nth(0)).toHaveAttribute('data-priority', '1');
+    await expect(priorityRows.nth(1)).toHaveAttribute('data-priority', '2');
+    for (const row of [priorityRows.nth(0), priorityRows.nth(1)]) {
+      await expect(row).toContainText('Starting estimate · Goal 193');
+      await expect(row).toContainText('Provisional');
+    }
+    await expect(page.locator('#placement-result-week')).toContainText('This week');
+    await expect(page.locator('#placement-result-week-activities li').first()).toBeVisible();
+    await expect(page.locator('#placement-result-back')).toHaveText('Back to Progress');
+    await expect(page.locator('#placement-result-back')).toHaveAttribute('href', '/app/progress');
     await expectFiveSkills(page);
     for (const skill of ['use_of_english', 'reading', 'listening', 'writing', 'speaking']) {
       await expect(
@@ -137,7 +164,7 @@ test('A: punto de partida completo (Writing+Speaking evaluados): 5 destrezas con
     }
     await expect(page.locator('#placement-result-pending-note')).toHaveCount(0);
     await expect(page.locator('#placement-result-goal')).toBeVisible();
-    await expect(page.locator('#placement-result-goal')).toContainText('Your goal');
+    await expect(page.locator('#placement-result-goal')).toContainText('Goal');
     await expect(page.locator('#placement-result-goal')).toContainText(/\d{2,3}/);
     const plan = page.locator('#placement-result-plan');
     await expect(plan).toBeVisible();
@@ -150,8 +177,6 @@ test('A: punto de partida completo (Writing+Speaking evaluados): 5 destrezas con
     ).toEqual(['1', '2']);
     await expect(page.locator('#placement-result-continue')).toHaveText('Go to Today');
     await expect(page.locator('#placement-result-continue')).toHaveAttribute('href', '/app/today');
-    await expect(page.locator('#placement-result-back')).toHaveText('Back to placement');
-    await expect(page.locator('#placement-result-back')).toHaveAttribute('href', '/app');
     await expectNoPassFail(page);
     await expect(page.locator('#placement-result-weekly-review')).toHaveCount(0);
 
@@ -291,7 +316,7 @@ test('B: no-mic 5a (Writing not_authorized + Speaking self_assessment_only σ=25
     await expect(page.locator('#placement-result-pending-note')).toHaveCount(0);
     await expect(page.locator('#placement-result-continue')).toHaveText('Go to Today');
     await expect(page.locator('#placement-result-continue')).toHaveAttribute('href', '/app/today');
-    await expect(page.locator('#placement-result-back')).toHaveAttribute('href', '/app');
+    await expect(page.locator('#placement-result-back')).toHaveAttribute('href', '/app/progress');
     await expectNoPassFail(page);
 
     // DB: weekly signals no-mic; Speaking estimate σ=25 prior; sin observaciones de Speaking/Writing nuevas.
@@ -368,6 +393,7 @@ test('B: no-mic 5a (Writing not_authorized + Speaking self_assessment_only σ=25
     const otherSnapshot = await fetchH404Snapshot(other);
     expect(otherSnapshot.weeklyReviews, 'H-108 no crea revisión inicial').toHaveLength(0);
     await expect(otherPage.locator('#placement-result-continue')).toHaveCount(0);
+    await expect(otherPage.locator('#sidebar-progress')).toHaveAttribute('aria-current', 'page');
 
     const adminPage = await adminCtx.newPage();
     await signInWithMagicLink(adminPage, admin);
