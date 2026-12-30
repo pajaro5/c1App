@@ -351,6 +351,19 @@ async function submitManual(page: Page, word: string, sentence?: string): Promis
   return id;
 }
 
+/**
+ * Encargo tanda 2: con varios significados el Reader exige elegir uno antes de
+ * guardar (Save deshabilitado hasta elegir). Los tests de H-303 no dependen del
+ * significado concreto; si hay radios, se elige el primero.
+ */
+async function chooseMeaningIfNeeded(page: Page): Promise<void> {
+  const radios = page.locator('[id^="reader-gloss-meaning-"]');
+  if ((await radios.count()) === 0) return;
+  if ((await page.locator('[id^="reader-gloss-meaning-"]:checked').count()) > 0) return;
+  await radios.first().check();
+  await expect(page.locator('#reader-save')).toBeEnabled();
+}
+
 async function captureWord(page: Page, word: string): Promise<string> {
   const before = await captureIds(page);
   await wordButton(page, word).click();
@@ -358,6 +371,7 @@ async function captureWord(page: Page, word: string): Promise<string> {
   await expect(panel).toBeVisible();
   await expect(page.locator('#reader-selected-text')).toHaveText(word);
   await expect(page.locator('#reader-gloss')).toBeVisible({ timeout: 15_000 });
+  await chooseMeaningIfNeeded(page);
   await page.locator('#reader-save').click();
   await expect(page.locator('#reader-capture-status')).toHaveText('Saved.');
   const id = await waitNewCapture(page, before);
@@ -654,6 +668,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       const frameBefore = await captureIds(page);
       await expect(page.locator('#reader-capture-panel')).toBeVisible();
       await expect(page.locator('#reader-selected-kind')).toHaveText('chunk');
+      await chooseMeaningIfNeeded(page);
       await page.locator('#reader-save').click();
       await expect(page.locator('#reader-capture-status')).toHaveText('Saved.');
       id = await waitNewCapture(page, frameBefore);
@@ -796,6 +811,7 @@ test.describe('H-303 · triage, propuesta de chunk, acepción y contextos', () =
       await phaveChunks.first().click();
       const phaveBefore = await captureIds(page);
       await expect(page.locator('#reader-capture-panel')).toBeVisible();
+      await chooseMeaningIfNeeded(page);
       await page.locator('#reader-save').click();
       await expect(page.locator('#reader-capture-status')).toHaveText('Saved.');
       const phaveCaptureC = await waitNewCapture(page, phaveBefore);
