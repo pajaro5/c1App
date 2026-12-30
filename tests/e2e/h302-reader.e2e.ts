@@ -641,9 +641,9 @@ test.describe('H-302 · Reader, glosa C-11, chunks, captura y offline', () => {
       ).toHaveAttribute('data-capture-status', 'triaged');
       await expect(page.locator('#reader-rejected-notice')).toHaveCount(0);
 
-      // --- Vuelta a Reading now ---
+      // --- Vuelta a Reading now (encargo tanda 3: Read tiene pantalla propia) ---
       await page.locator('#reader-back').click();
-      await expect(page).toHaveURL(/\/app$/);
+      await expect(page).toHaveURL(/\/app\/read$/);
       await expect(page.locator('#reading-library')).toBeVisible();
     } finally {
       for (const ctx of contexts) await ctx.close().catch(() => undefined);
