@@ -863,12 +863,14 @@
     gap: var(--space-1);
   }
 
-  /* H-318 · ≥80rem: sesión (flexible) + rail de 20rem; juntos llenan el main
-     de hasta 1100 px. En anchos menores se apilan en una columna. */
+  /* H-318 · ≥80rem: sesión (40rem = 640) + rail de 20rem (320); el espacio
+     sobrante se reparte entre ambas. En anchos menores se apilan en una
+     columna. */
   @media (min-width: 80rem) {
     .today__layout {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, var(--rail-width));
+      grid-template-columns: minmax(0, 40rem) minmax(0, var(--rail-width));
+      justify-content: space-between;
       gap: var(--space-5);
       align-items: start;
     }
