@@ -394,7 +394,14 @@ async function confirmHighPendingFramework(page: Page, id: string): Promise<void
   await expect(card).toHaveAttribute('data-capture-status', 'triaged', { timeout: 30_000 });
 }
 
-/** High con selector de acepción (PHaVE multi-acepción): ninguna marcada → elegir. */
+/**
+ * High de una captura PHaVE con varias acepciones.
+ *
+ * Encargo tanda 2: el Reader ya exige elegir el significado antes de guardar
+ * (y guarda su `senseId`), así que el triage no vuelve a preguntar. Si la
+ * captura llegara sin `senseId` (flujo antiguo/sin elección), sigue apareciendo
+ * el selector y se elige igual que antes.
+ */
 async function confirmHighWithSelector(
   page: Page,
   id: string,
@@ -403,7 +410,20 @@ async function confirmHighWithSelector(
   const card = cardById(page, id);
   await card.locator('.reader-triage-option[data-triage="high_value"]').click();
   const selector = card.locator('.reader-sense-selector');
-  await expect(selector).toBeVisible({ timeout: 15_000 });
+  const selectorShown = await selector
+    .waitFor({ state: 'visible', timeout: 5_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!selectorShown) {
+    await expect(card).toHaveAttribute('data-triage-final', 'high_value', { timeout: 30_000 });
+    await expect(card).toHaveAttribute('data-capture-status', 'resolved', { timeout: 30_000 });
+    const existing = (await card.getAttribute('data-sense-id')) ?? '';
+    expect(existing, 'senseId elegido en el Reader y conservado al confirmar high').not.toBe('');
+    if (preferredSenseId) {
+      expect(existing, 'misma acepción que la captura anterior').toBe(preferredSenseId);
+    }
+    return existing;
+  }
   await expect(selector).toHaveAttribute('role', 'group');
   const options = selector.locator('.reader-sense-option');
   expect(await options.count(), 'acepciones ofrecidas').toBeGreaterThanOrEqual(2);

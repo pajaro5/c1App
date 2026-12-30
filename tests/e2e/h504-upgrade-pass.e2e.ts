@@ -901,7 +901,9 @@ test('C: verificación patrón vs LLM (GS.COH.SUBST), reciente fuera de las 3, v
     await expect(page.locator('#upgrade-draft')).toHaveValue(v2);
     await expect(page.locator('#upgrade-retry-save')).toBeVisible();
     snap = await fetchH504(email);
-    expect(snap.pass?.v2Text ?? null, 'offline no guarda v2 en servidor').toBeNull();
+    // El autosave puede haber guardado antes el texto corto de la validación
+    // local; lo que se comprueba aquí es que el v2 offline NO llega al servidor.
+    expect(snap.pass?.v2Text ?? null, 'offline no guarda v2 en servidor').not.toBe(v2);
     await ctx.setOffline(false);
     await waitSaved(page);
     snap = await fetchH504(email);
