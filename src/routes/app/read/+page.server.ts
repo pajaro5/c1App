@@ -152,5 +152,74 @@ export const actions: Actions = {
 		} catch {
 			return fail(400, { success: false as const, errorCode: 'unknown', values });
 		}
+	},
+
+	/**
+	 * Nota DEV 50 · `?/save-parts`: guarda el libro entero leído del PDF local y
+	 * TODAS sus partes (capítulos) en una transacción. El body solo lleva los
+	 * pasajes ya extraídos/limpiados en el navegador; el PDF no se sube.
+	 * Idempotencia por fingerprint canónico (mismo libro → created:false; mismo
+	 * título con otro contenido → libro nuevo), con advisory lock en la
+	 * transacción. No devuelve pasajes; éxito `{success, bookId,
+	 * firstChapterId, chapterCount, created}`.
+	 */
+	'save-parts': async (event) => {
+		const actor = await requireLearner(event);
+		const form = await event.request.formData();
+		const title = formText(form, 'title');
+		const author = formText(form, 'author');
+		const partsRaw = formText(form, 'parts');
+		let parsed: unknown;
+		try {
+			parsed = JSON.parse(partsRaw);
+		} catch {
+			return fail(400, { success: false as const, errorCode: 'invalid_parts' });
+		}
+		if (!Array.isArray(parsed) || parsed.length === 0) {
+			return fail(400, { success: false as const, errorCode: 'invalid_parts' });
+		}
+		const parts: Array<{ title?: string | null; passage: string }> = [];
+		for (const raw of parsed) {
+			if (!raw || typeof raw !== 'object') {
+				return fail(400, { success: false as const, errorCode: 'invalid_parts' });
+			}
+			const entry = raw as { title?: unknown; passage?: unknown };
+			parts.push({
+				title: typeof entry.title === 'string' ? entry.title : null,
+				passage: typeof entry.passage === 'string' ? entry.passage : ''
+			});
+		}
+		try {
+			const result = await getContent().reading.createBookWithParts(actor.userId, {
+				title,
+				author,
+				parts
+			});
+			if (!result.ok) {
+				const failure: {
+					success: false;
+					errorCode: string;
+					words?: number;
+					min?: number;
+					max?: number;
+				} = { success: false, errorCode: result.error.code };
+				if (result.error.words !== undefined) failure.words = result.error.words;
+				if (result.error.min !== undefined) failure.min = result.error.min;
+				if (result.error.max !== undefined) failure.max = result.error.max;
+				return fail(400, failure);
+			}
+			const first = result.book.chapters[0] ?? null;
+			return {
+				success: true as const,
+				bookId: result.book.id,
+				firstChapterId: first?.id ?? null,
+				chapterCount: result.book.chapters.length,
+				created: result.created
+			};
+		} catch {
+			// Fallo de BD/transacción: 500 reintentable (no se guardó nada; la
+			// transacción es atómica). El cliente ofrece reintentar.
+			return fail(500, { success: false as const, errorCode: 'save_failed' });
+		}
 	}
 };

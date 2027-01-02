@@ -327,6 +327,9 @@ export async function buildExportArchive(
 	});
 	addJson('consents.json', { consents });
 	addJson('reading.json', content);
+	addJson('reading_positions.json', {
+		readingPositions: learner.readingPositions ?? []
+	});
 	addJson('comprehension.json', comprehension);
 	files.push(...audio);
 

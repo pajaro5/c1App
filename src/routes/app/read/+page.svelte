@@ -4,6 +4,7 @@
   import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import LinkButton from '$lib/components/ui/LinkButton.svelte';
   import ReadingNow from '$lib/components/reading/ReadingNow.svelte';
+  import ReadingPdfImport from '$lib/components/reading/ReadingPdfImport.svelte';
   import { copy, formatMessage } from '$lib/i18n';
   import type { ReadingActionResult, ReadingData } from '$lib/components/reading/types';
   import type { PageData } from './$types';
@@ -107,7 +108,8 @@
         </section>
       {/if}
 
-      <ReadingNow books={books} result={form} />
+      <ReadingNow books={books} result={form} hidePdf />
+      <ReadingPdfImport />
     {/if}
   </div>
 </AppShell>

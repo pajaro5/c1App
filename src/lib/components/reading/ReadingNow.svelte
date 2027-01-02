@@ -46,10 +46,13 @@
   // 3000 palabras se conserva en memoria y se pide un fragmento ≤3000.
   let {
     books,
-    result = null
+    result = null,
+    hidePdf = false
   }: {
     books: ReadingBook[] | null;
     result?: ReadingActionResult | null;
+    /** Nota DEV 50: el import del PDF entero vive en `ReadingPdfImport` (página Read). */
+    hidePdf?: boolean;
   } = $props();
 
   const bookList = $derived(books ?? []);
@@ -1023,15 +1026,17 @@
             {copy.reading.addChapter}
           </Button>
         {/if}
-        <Button
-          id="reading-upload-pdf"
-          type="button"
-          variant="ghost"
-          fullWidth
-          onclick={openPdfForm}
-        >
-          {copy.reading.pdf.button}
-        </Button>
+        {#if !hidePdf}
+          <Button
+            id="reading-upload-pdf"
+            type="button"
+            variant="ghost"
+            fullWidth
+            onclick={openPdfForm}
+          >
+            {copy.reading.pdf.button}
+          </Button>
+        {/if}
       </div>
     {:else if mode === 'book'}
     <form

@@ -14,9 +14,12 @@ import { countWords } from './reading';
 import {
   cleanPdfPages,
   normalizePdfChapters,
+  partitionPdfBook,
+  type PdfBookPartitionResult,
   type PdfChapter,
   type PdfOutlineEntry,
-  type PdfTextLine
+  type PdfTextLine,
+  type PdfTextPage
 } from './pdf-text';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -28,6 +31,11 @@ export interface LoadedPdf {
   chapters: PdfChapter[];
   /** Extrae y limpia solo las páginas indicadas (1-based, inclusivas). */
   readPages(from: number, to: number): Promise<{ text: string; words: number }>;
+  /**
+   * Nota DEV 50 · extrae todas las páginas (en memoria) y las reparte en
+   * partes por índice (si lo hay) o por tamaño; nunca sube ni guarda el PDF.
+   */
+  readBook(): Promise<PdfBookPartitionResult>;
   destroy(): Promise<void>;
 }
 
@@ -135,6 +143,19 @@ export async function openPdf(file: Blob): Promise<LoadedPdf> {
   }
 
   const pageCount = doc.numPages;
+  async function readRawPages(): Promise<PdfTextPage[]> {
+    const pages: PdfTextPage[] = [];
+    for (let number = 1; number <= pageCount; number += 1) {
+      const pdfPage = await doc.getPage(number);
+      try {
+        const content = await pdfPage.getTextContent();
+        pages.push({ lines: linesFromTextItems(content.items) });
+      } finally {
+        pdfPage.cleanup();
+      }
+    }
+    return pages;
+  }
   return {
     title,
     author,
@@ -151,8 +172,12 @@ export async function openPdf(file: Blob): Promise<LoadedPdf> {
           pdfPage.cleanup();
         }
       }
-      const text = cleanPdfPages(pages);
+      const text = cleanPdfPages(pages, { title, author });
       return { text, words: countWords(text) };
+    },
+    async readBook() {
+      const pages = await readRawPages();
+      return partitionPdfBook({ pages, chapters, title, author });
     },
     async destroy() {
       await loadingTask.destroy().catch(() => undefined);

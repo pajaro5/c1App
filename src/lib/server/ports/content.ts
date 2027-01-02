@@ -739,6 +739,25 @@ export type ReadingChapterResult =
 	| { ok: true; chapter: ReadingChapterDetail }
 	| { ok: false; error: ReadingError };
 
+/** Nota DEV 50 · parte de un libro para el panel `Parts` (sin pasaje). */
+export interface ReadingPartSummary {
+	id: string;
+	number: number;
+	title: string | null;
+	wordCount: number;
+}
+
+/** Nota DEV 50 · import de un PDF entero: libro + todas las partes (capítulos). */
+export interface ReadingBookWithPartsInput {
+	title: string;
+	author?: string | null;
+	parts: Array<{ title?: string | null; passage: string }>;
+}
+
+export type ReadingBookWithPartsResult =
+	| { ok: true; book: ReadingBook; created: boolean }
+	| { ok: false; error: ReadingError };
+
 /**
  * H-301 · API de aplicación de la lectura privada. TODAS las operaciones se
  * filtran por `learnerId` (el dueño autenticado): un libro/capítulo ajeno o
@@ -754,6 +773,18 @@ export interface ReadingDirectory {
 	getBook(learnerId: string, bookId: string): Promise<ReadingBook | null>;
 	/** Crea un libro del learner (title obligatorio, author opcional). */
 	createBook(learnerId: string, input: ReadingBookInput): Promise<ReadingBookResult>;
+	/**
+	 * Nota DEV 50: crea libro + todas las partes (capítulos) en una transacción.
+	 * Idempotente por fingerprint canónico (mismo libro ya guardado → created:false);
+	 * mismo título con otro contenido → libro nuevo. Valida 150–3000/parte,
+	 * 1–200 partes, ≤300.000 palabras totales y títulos sin controles.
+	 */
+	createBookWithParts(
+		learnerId: string,
+		input: ReadingBookWithPartsInput
+	): Promise<ReadingBookWithPartsResult>;
+	/** Partes del libro (id, número, título, palabras), sin pasaje; null si no es del learner. */
+	getBookParts(learnerId: string, bookId: string): Promise<ReadingPartSummary[] | null>;
 	/** Actualiza title/author de un libro propio; `book_not_found` si es ajeno/inexistente. */
 	updateBook(
 		learnerId: string,
@@ -2006,6 +2037,36 @@ export interface ContentRepository {
 		learnerId: string,
 		bookId: string
 	): Promise<ReadingChapterSummaryRow[]>;
+	/** Nota DEV 50 · una sola consulta con pasajes para `getBookParts` (sin N+1). */
+	listReadingChapterDetailsForBook(
+		learnerId: string,
+		bookId: string
+	): Promise<ReadingChapterDetailRow[]>;
+	/**
+	 * Nota DEV 50 · transacción atómica libro + todas las partes. Dentro de la
+	 * transacción toma `pg_advisory_xact_lock` por aprendiz+fingerprint; si ya
+	 * existe un libro del aprendiz con el mismo fingerprint canónico devuelve
+	 * `{kind:'existing'}` sin insertar; si no, inserta libro y capítulos.
+	 */
+	createReadingBookWithParts(input: {
+		id: string;
+		learnerId: string;
+		title: string;
+		author: string | null;
+		createdAt: Date;
+		fingerprint: string;
+		chapters: Array<{
+			id: string;
+			number: number;
+			title: string | null;
+			passage: string;
+			createdAt: Date;
+		}>;
+	}): Promise<{
+		kind: 'created' | 'existing';
+		book: ReadingBookRow;
+		chapters: ReadingChapterSummaryRow[];
+	}>;
 	createReadingBook(row: {
 		id: string;
 		learnerId: string;

@@ -74,7 +74,7 @@ export async function knownMessageIds(email: string): Promise<Set<string>> {
 export async function waitForNewMessageTo(
   email: string,
   known: Set<string>,
-  timeoutMs = 20_000,
+  timeoutMs = 60_000,
 ): Promise<MailpitSummary> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {

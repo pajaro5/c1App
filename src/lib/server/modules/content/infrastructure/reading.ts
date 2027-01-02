@@ -20,7 +20,8 @@
  * `chapters_set_server_seq` (migración `0011_reading_books`) lo asignan en
  * cada INSERT/UPDATE con la secuencia global `sync.server_seq` (H-205/H-301).
  */
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { readingImportFingerprint } from '../domain/reading';
 import type {
 	ContentRepository,
 	ReadingBookRow,
@@ -36,6 +37,8 @@ export type ReadingRepository = Pick<
 	| 'listReadingChapters'
 	| 'getReadingBook'
 	| 'listReadingChaptersForBook'
+	| 'listReadingChapterDetailsForBook'
+	| 'createReadingBookWithParts'
 	| 'createReadingBook'
 	| 'updateReadingBook'
 	| 'createReadingChapter'
@@ -149,6 +152,85 @@ export function createReadingRepository(db: ContentDb): ReadingRepository {
 				.where(and(eq(chapters.bookId, bookId), eq(chapters.learnerId, learnerId)))
 				.orderBy(asc(chapters.number), asc(chapters.id));
 			return rows.map(mapChapterSummary);
+		},
+
+		async listReadingChapterDetailsForBook(learnerId, bookId) {
+			const rows = await db
+				.select(chapterDetailColumns)
+				.from(chapters)
+				.where(and(eq(chapters.bookId, bookId), eq(chapters.learnerId, learnerId)))
+				.orderBy(asc(chapters.number), asc(chapters.id));
+			return rows.map(mapChapterDetail);
+		},
+
+		async createReadingBookWithParts(input) {
+			return await db.transaction(async (tx) => {
+				// Nota DEV 50 · idempotencia sin migración: lock por aprendiz y
+				// fingerprint canónico; dentro de la transacción se compara con
+				// los libros existentes del aprendiz (título+autor+partes).
+				const lockKey = `reading-import:${input.learnerId}:${input.fingerprint}`;
+				await tx.execute(sql`select pg_advisory_xact_lock(hashtext(md5(${lockKey})))`);
+				const existingBooks = await tx
+					.select()
+					.from(books)
+					.where(eq(books.learnerId, input.learnerId))
+					.orderBy(desc(books.createdAt), asc(books.id));
+				for (const existing of existingBooks) {
+					const detailRows = await tx
+						.select(chapterDetailColumns)
+						.from(chapters)
+						.where(and(eq(chapters.bookId, existing.id), eq(chapters.learnerId, input.learnerId)))
+						.orderBy(asc(chapters.number), asc(chapters.id));
+					const fingerprint = readingImportFingerprint({
+						title: existing.title,
+						author: existing.author,
+						chapters: detailRows.map((row) => ({
+							number: row.number,
+							title: row.title,
+							passage: row.passage ?? ''
+						}))
+					});
+					if (fingerprint === input.fingerprint) {
+						return {
+							kind: 'existing' as const,
+							book: mapBook(existing),
+							chapters: detailRows.map(mapChapterSummary)
+						};
+					}
+				}
+				const bookValues = {
+					id: input.id,
+					learnerId: input.learnerId,
+					title: input.title,
+					author: input.author,
+					createdAt: input.createdAt
+				} as unknown as typeof books.$inferInsert;
+				const insertedBook = (await tx.insert(books).values(bookValues).returning())[0];
+				if (!insertedBook) throw new Error('content · no se pudo crear el libro');
+				const chapterValues = input.chapters.map(
+					(chapter) =>
+						({
+							id: chapter.id,
+							bookId: input.id,
+							learnerId: input.learnerId,
+							number: chapter.number,
+							title: chapter.title,
+							passage: chapter.passage,
+							createdAt: chapter.createdAt
+						}) as unknown as typeof chapters.$inferInsert
+				);
+				const insertedChapters = await tx
+					.insert(chapters)
+					.values(chapterValues)
+					.returning(chapterSummaryColumns);
+				return {
+					kind: 'created' as const,
+					book: mapBook(insertedBook),
+					chapters: insertedChapters
+						.map(mapChapterSummary)
+						.sort((a, b) => a.number - b.number || a.id.localeCompare(b.id))
+				};
+			});
 		},
 
 		async createReadingBook(row) {
