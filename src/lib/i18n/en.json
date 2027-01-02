@@ -1791,6 +1791,8 @@
     "reviewRare": "Not in your review · this word is very rare",
     "reviewUserReview": "In your review · you chose to review it",
     "reviewUserSkip": "Not in your review · you chose not to review it",
+    "reviewManualReview": "In your review · you typed this word",
+    "reviewManualSkip": "Not in your review · you typed this word",
     "review": "Review",
     "dontReview": "Don't review",
     "reviewGroup": "Include {word} in review?",
