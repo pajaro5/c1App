@@ -29,6 +29,7 @@ export type LlmPurpose =
 	| 'listening_reflection'
 	| 'speaking_eval'
 	| 'speaking_practice'
+	| 'dictogloss'
 	| 'comprehension'
 	| 'comprehension_check'
 	| 'weekly_review'

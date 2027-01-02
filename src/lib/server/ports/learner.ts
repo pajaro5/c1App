@@ -89,6 +89,8 @@ export interface LearnerItemUpdate {
 	consecutiveAgain: ConsecutiveAgain;
 	version: number;
 	updatedAt: Date;
+	/** H-802 · H-201/H-304: marca de promoción captured→noticed (RN-01 del día). */
+	promotedAt?: Date | null;
 }
 
 export interface SelfAssessmentInstrument {

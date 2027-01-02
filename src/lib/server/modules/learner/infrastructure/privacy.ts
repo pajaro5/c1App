@@ -24,11 +24,15 @@ const EXPORT_TABLES = [
 	['upgrade_dismissals', 'upgradeDismissals'],
 	['reading_positions', 'readingPositions'],
 	['speaking_practice_attempts', 'speakingPracticeAttempts'],
-	['error_reviews', 'errorReviews']
+	['error_reviews', 'errorReviews'],
+	['dictogloss_attempts', 'dictoglossAttempts'],
+	['dictogloss_attempt_targets', 'dictoglossAttemptTargets']
 ] as const;
 
 /** Hijas antes que padres dentro del propio módulo. */
 const ERASE_ORDER = [
+	'dictogloss_attempt_targets',
+	'dictogloss_attempts',
 	'speaking_practice_attempts',
 	'reading_positions',
 	'review_logs',

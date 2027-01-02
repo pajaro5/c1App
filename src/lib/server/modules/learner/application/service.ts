@@ -1793,6 +1793,9 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 				await repository.deletePendingFirstEncounter(learner, row.learnerItemId);
 				continue;
 			}
+			// H-802: H-304 no promueve ni borra filas pending de dictogloss (las
+			// promueve H-802 con su cupo global/5).
+			if (item.origin === 'dictogloss') continue;
 			const fresh = await newFsrsCard(at, {
 				cardId: cardIdFor(item.id, 'receptive'),
 				...fsrsOptions
@@ -1808,7 +1811,8 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 				advanceDays: [],
 				consecutiveAgain: { ...ZERO_CONSECUTIVE_AGAIN },
 				version: item.version + 1,
-				updatedAt: at
+				updatedAt: at,
+				promotedAt: at
 			});
 			if (!updated) continue;
 			await repository.deletePendingFirstEncounter(learner, row.learnerItemId);

@@ -12,6 +12,7 @@ import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { getActor } from '$lib/server/auth/actor';
 import { getErrorsSummary } from '$lib/server/error-review';
+import { hasValidatedDictogloss, promoteDictoglossNewItems } from '$lib/server/dictogloss';
 import { AuthorizationError, type Actor } from '$lib/server/auth/identity';
 import { getPlanning, PlanningRuleError, type TodayView } from '$lib/server/planning';
 
@@ -36,9 +37,14 @@ export const load: PageServerLoad = async (event) => {
 		throw caught;
 	}
 	if (!view) throw redirect(303, '/app');
+	// H-802: promueve New confirmados capturados (tope diario/pending) al entrar
+	// en Practice; idempotente.
+	await promoteDictoglossNewItems(actor.userId);
 	const errors = await getErrorsSummary(actor.userId);
 	return {
 		session: view.session ?? null,
-		errors: { due: errors.due, pending: errors.pending, new: errors.new, total: errors.items.length }
+		errors: { due: errors.due, pending: errors.pending, new: errors.new, total: errors.items.length },
+		// H-802: la tarjeta solo se pinta si hay al menos un texto C-13 validado.
+		dictoglossAvailable: hasValidatedDictogloss()
 	};
 };
