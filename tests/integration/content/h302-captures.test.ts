@@ -164,12 +164,12 @@ afterAll(async () => {
 });
 
 describe('H-302 · 0013_captures: schema, trigger server_seq y restricciones', () => {
-	it('22 columnas (0013 + triage_reason de 0014 + origin de H-314), field_versions default {}, trigger INSERT/UPDATE, índices y FK sin cascade', async () => {
+	it('28 columnas (0013 + triage_reason de 0014 + origin de H-314 + 0039 + article_id de H-808), field_versions default {}, trigger INSERT/UPDATE, índices y FK sin cascade', async () => {
 		const cols = await pool.query<{ column_name: string; column_default: string | null }>(
 			`select column_name, column_default from information_schema.columns
 			  where table_schema = 'content' and table_name = 'captures' order by ordinal_position`
 		);
-		expect(cols.rows).toHaveLength(22); // 0013 (20) + 0014 triage_reason + H-314 0032 origin
+		expect(cols.rows).toHaveLength(28); // 0013 (20) + 0014 triage_reason + H-314 0032 origin + 0039 (5) + H-808 article_id
 	expect(cols.rows.some((row) => row.column_name === 'origin')).toBe(true);
 		const defaults = Object.fromEntries(cols.rows.map((row) => [row.column_name, row.column_default]));
 		expect(defaults.field_versions).toContain("'{}'::jsonb");
