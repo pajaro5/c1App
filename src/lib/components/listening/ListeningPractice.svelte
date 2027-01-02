@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { deserialize } from '$app/forms';
   import type { SubmitFunction } from '@sveltejs/kit';
   import ReviewPlayer from '$lib/components/audio/ReviewPlayer.svelte';
@@ -13,7 +14,13 @@
   import TextField from '$lib/components/ui/TextField.svelte';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage } from '$lib/i18n';
-  import type { ListeningPracticeData, ListeningPracticeTurnView } from './types';
+  import type {
+    ListeningPracticeData,
+    ListeningPracticeTurnView,
+    ListeningReflectionFeedback,
+    ListeningReflectionRound,
+    ListeningReflectionState
+  } from './types';
 
   // H-321 · práctica de Listening de una tarea guiada (H-108) en
   // `/app/listening/[taskId]`: audio local (reutiliza ReviewPlayer de H-401/
@@ -50,6 +57,31 @@
   let reflectionError = $state<string | null>(null);
   let reflectionPending = $state(false);
   let transcript = $state<ListeningPracticeTurnView[] | null>(untrack(() => data.transcript ?? null));
+
+  // Nota DEV 42 · feedback con IA de la reflexión (H-321/CU-61). El feedback
+  // vive solo en esta pantalla; la reflexión guardada sigue siendo la de Done.
+  let reflectionState = $state<ListeningReflectionState>(
+    untrack(() => (data.reflectionAiAvailable ? 'idle' : 'consent'))
+  );
+  let reflectionFeedback = $state<ListeningReflectionFeedback | null>(null);
+  let reflectionAiError = $state<string | null>(null);
+  let rewrite = $state('');
+  let rewriteError = $state<string | null>(null);
+  let round = $state<ListeningReflectionRound>(1);
+  let pendingRound = $state<ListeningReflectionRound>(1);
+  let failedRound = $state<ListeningReflectionRound>(1);
+  let firstReflection = $state('');
+  const reflectionChecking = $derived(reflectionState === 'checking');
+  const reflectionVerdictLabels = c.reflectionVerdicts as Record<string, string>;
+  const reflectionVerdictLabel = $derived(
+    reflectionFeedback
+      ? (reflectionVerdictLabels[reflectionFeedback.verdict] ?? reflectionFeedback.verdict)
+      : ''
+  );
+  // Volver a esta misma pantalla tras conceder `llm_transfer` (H-306/H-501).
+  const consentHref = $derived(
+    `${resolve('/consent/llm')}?returnTo=${encodeURIComponent(page.url.pathname + page.url.search)}`
+  );
 
   const transcriptUnlocked = $derived(transcript !== null);
   const reflectionVisible = $derived(transcript !== null || task.done);
@@ -199,11 +231,228 @@
     }
   }
 
-  function validateReflection(): string | null {
-    const value = singleLine(reflection).trim();
+  function doneAnswer(): string {
+    return round === 2 ? singleLine(rewrite).trim() : singleLine(reflection).trim();
+  }
+
+  function answerProblem(value: string): string | null {
     if (value === '') return c.errors.reflectionRequired;
     if (value.length > MAX_LENGTH) return c.errors.reflectionTooLong;
     return null;
+  }
+
+  function reflectionInputTarget(): string {
+    return round === 2 ? 'listening-practice-reflection-rewrite' : 'listening-practice-reflection';
+  }
+
+  function handleReflectionInput(): void {
+    if (reflectionError) reflectionError = null;
+    if (reflectionState === 'checking') return;
+    // Editar la respuesta invalida el comentario anterior; el siguiente Check
+    // vuelve a empezar por la ronda 1.
+    if (
+      reflectionState === 'feedback' ||
+      reflectionState === 'rewriting' ||
+      reflectionState === 'failed'
+    ) {
+      reflectionState = data.reflectionAiAvailable ? 'idle' : 'consent';
+      reflectionFeedback = null;
+      reflectionAiError = null;
+      rewrite = '';
+      rewriteError = null;
+      firstReflection = '';
+      round = 1;
+      failedRound = 1;
+    }
+  }
+
+  function handleRewriteInput(): void {
+    if (rewriteError) rewriteError = null;
+  }
+
+  async function postReflectionAction(fields: Record<string, string>): Promise<{
+    ok: boolean;
+    data: Record<string, unknown>;
+  }> {
+    const body = new FormData();
+    for (const [key, value] of Object.entries(fields)) body.set(key, value);
+    // Si la tarea aún no está Done, el servidor exige las dos respuestas para
+    // validar la transcripción (no se confía en el texto que llegue de vuelta).
+    if (!task.done) body.set('answers', JSON.stringify(selected));
+    try {
+      const response = await fetch('?/reflection-feedback', {
+        method: 'POST',
+        body,
+        headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
+      });
+      const result = deserialize(await response.text());
+      if (result.type === 'success') return { ok: true, data: result.data ?? {} };
+      const failure = result.type === 'failure' ? result.data : undefined;
+      return { ok: false, data: failure ?? {} };
+    } catch {
+      return { ok: false, data: {} };
+    }
+  }
+
+  function feedbackFailureMessage(errorCode: string | null): string {
+    switch (errorCode) {
+      case 'invalid_task':
+        return c.reflectionErrors.invalidTask;
+      case 'reflection_required':
+        return c.reflectionErrors.required;
+      case 'reflection_too_long':
+        return c.reflectionErrors.tooLong;
+      case 'previous_required':
+      case 'previous_too_long':
+        return c.reflectionErrors.previousRequired;
+      case 'invalid_answers':
+        return c.reflectionErrors.invalidAnswers;
+      default:
+        return c.reflectionFailed;
+    }
+  }
+
+  function applyReflectionOutcome(
+    outcome: { ok: boolean; data: Record<string, unknown> },
+    sentRound: ListeningReflectionRound,
+    sentAnswer: string
+  ): void {
+    const raw = outcome.data;
+    if (!outcome.ok) {
+      failedRound = sentRound;
+      reflectionAiError = feedbackFailureMessage(
+        typeof raw.error === 'string' ? raw.error : null
+      );
+      reflectionState = 'failed';
+      focusById('listening-practice-reflection-error');
+      return;
+    }
+    if (raw.state === 'consent') {
+      reflectionState = 'consent';
+      reflectionAiError = null;
+      focusById('listening-practice-reflection-consent');
+      return;
+    }
+    const verdict =
+      raw.verdict === 'supported' || raw.verdict === 'partly' || raw.verdict === 'not_supported'
+        ? raw.verdict
+        : null;
+    if (
+      raw.state !== 'feedback' ||
+      verdict === null ||
+      typeof raw.strengths !== 'string' ||
+      typeof raw.gaps !== 'string' ||
+      typeof raw.where !== 'string'
+    ) {
+      failedRound = sentRound;
+      reflectionAiError = c.reflectionFailed;
+      reflectionState = 'failed';
+      focusById('listening-practice-reflection-error');
+      return;
+    }
+    reflectionFeedback = {
+      verdict,
+      strengths: raw.strengths,
+      gaps: raw.gaps,
+      where: raw.where,
+      round: sentRound
+    };
+    reflectionAiError = null;
+    if (sentRound === 1) {
+      firstReflection = sentAnswer;
+      round = 1;
+      if (verdict === 'supported') {
+        reflectionState = 'feedback';
+      } else {
+        // La reescritura siempre parte de la respuesta del aprendiz, nunca del
+        // texto de la IA; es la única que se ofrece.
+        rewrite = sentAnswer;
+        rewriteError = null;
+        reflectionState = 'rewriting';
+        round = 2;
+      }
+    } else {
+      round = 2;
+      reflectionState = 'feedback';
+    }
+    focusById('listening-practice-feedback');
+  }
+
+  async function checkReflection(): Promise<void> {
+    if (reflectionChecking) return;
+    const answer = singleLine(reflection).trim();
+    const problem = answerProblem(answer);
+    if (problem) {
+      reflectionError = problem;
+      focusById('listening-practice-reflection');
+      return;
+    }
+    reflectionError = null;
+    reflectionAiError = null;
+    pendingRound = 1;
+    round = 1;
+    if (!data.reflectionAiAvailable) {
+      reflectionState = 'consent';
+      return;
+    }
+    reflectionState = 'checking';
+    reflectionFeedback = null;
+    const outcome = await postReflectionAction({ reflection: answer, round: '1' });
+    if (singleLine(reflection).trim() !== answer) {
+      reflectionState = data.reflectionAiAvailable ? 'idle' : 'consent';
+      return;
+    }
+    applyReflectionOutcome(outcome, 1, answer);
+  }
+
+  async function checkRewrite(): Promise<void> {
+    if (reflectionChecking) return;
+    const answer = singleLine(rewrite).trim();
+    const problem = answerProblem(answer);
+    if (problem) {
+      rewriteError = problem;
+      focusById('listening-practice-reflection-rewrite');
+      return;
+    }
+    const previous = firstReflection || singleLine(reflection).trim();
+    if (previous === '') {
+      rewriteError = c.reflectionErrors.previousRequired;
+      focusById('listening-practice-reflection-rewrite');
+      return;
+    }
+    rewriteError = null;
+    reflectionAiError = null;
+    pendingRound = 2;
+    round = 2;
+    if (!data.reflectionAiAvailable) {
+      reflectionState = 'consent';
+      return;
+    }
+    reflectionState = 'checking';
+    const outcome = await postReflectionAction({
+      reflection: answer,
+      round: '2',
+      previous_reflection: previous
+    });
+    if (singleLine(rewrite).trim() !== answer) {
+      reflectionState = 'rewriting';
+      return;
+    }
+    applyReflectionOutcome(outcome, 2, answer);
+  }
+
+  async function retryReflection(): Promise<void> {
+    if (reflectionChecking) return;
+    if (failedRound === 2) await checkRewrite();
+    else await checkReflection();
+  }
+
+  function skipRewrite(): void {
+    rewrite = '';
+    rewriteError = null;
+    round = 1;
+    reflectionState = 'feedback';
+    focusById('listening-practice-feedback');
   }
 
   const submitReflection: SubmitFunction = ({ cancel, formData }) => {
@@ -211,28 +460,35 @@
       cancel();
       return;
     }
-    const problem = validateReflection();
+    const answer = doneAnswer();
+    const problem = answerProblem(answer);
     if (problem) {
-      reflectionError = problem;
+      if (round === 2) rewriteError = problem;
+      else reflectionError = problem;
       cancel();
-      focusById('listening-practice-reflection');
+      focusById(reflectionInputTarget());
       return;
     }
     reflectionError = null;
+    rewriteError = null;
     reflectionPending = true;
-    formData.set('reflection', singleLine(reflection).trim());
+    formData.set('reflection', answer);
+    const targetId = reflectionInputTarget();
     return async ({ result, update }) => {
       try {
         if (result.type === 'failure') {
           const failure = result.data as { error?: unknown } | null | undefined;
-          reflectionError = reflectionErrorText(
+          const message = reflectionErrorText(
             typeof failure?.error === 'string' ? failure.error : null
           );
+          if (round === 2) rewriteError = message;
+          else reflectionError = message;
           await update({ reset: false });
-          focusById('listening-practice-reflection');
+          focusById(targetId);
         } else if (result.type === 'error') {
-          reflectionError = c.errors.generic;
-          focusById('listening-practice-reflection');
+          if (round === 2) rewriteError = c.errors.generic;
+          else reflectionError = c.errors.generic;
+          focusById(targetId);
         } else {
           await update();
         }
@@ -267,6 +523,7 @@
     data-extract={extract.id}
     data-done={task.done ? 'true' : 'false'}
     data-state={task.done ? 'done' : transcriptUnlocked ? 'finished' : 'practising'}
+    data-reflection-state={reflectionState}
   >
     <header class="listening-practice__header">
       <div class="listening-practice__eyebrow-row">
@@ -533,6 +790,21 @@
         <p class="listening-practice__reflection-prompt">
           <strong>{c.reflectionPromptLabel}:</strong> {task.reflectionPrompt}
         </p>
+
+        {#if reflectionState === 'consent'}
+          <div
+            class="listening-practice__reflection-consent"
+            id="listening-practice-reflection-consent"
+            tabindex="-1"
+          >
+            <Alert tone="info">
+              {c.reflectionConsent}
+              <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+              <a id="listening-practice-reflection-consent-link" class="listening-practice__consent-link" href={consentHref}>{c.reflectionConsentLink}</a>
+            </Alert>
+          </div>
+        {/if}
+
         <form
           class="listening-practice__reflection-form"
           method="POST"
@@ -550,11 +822,23 @@
             sanitize={singleLine}
             bind:value={reflection}
             error={reflectionError ?? undefined}
-            oninput={() => {
-              if (reflectionError) reflectionError = null;
-            }}
+            oninput={handleReflectionInput}
             required
           />
+          {#if reflectionState === 'idle' || (reflectionState === 'checking' && pendingRound === 1)}
+            <Button
+              id="listening-practice-reflection-check"
+              type="button"
+              variant="secondary"
+              fullWidth
+              loading={reflectionState === 'checking' && pendingRound === 1}
+              onclick={() => void checkReflection()}
+            >
+              {reflectionState === 'checking' && pendingRound === 1
+                ? c.reflectionChecking
+                : c.reflectionCheck}
+            </Button>
+          {/if}
           <Button
             id="listening-practice-done"
             type="submit"
@@ -564,6 +848,145 @@
             {task.done ? c.doneAgain : c.done}
           </Button>
         </form>
+
+        {#if reflectionState === 'checking'}
+          <p
+            class="listening-practice__reflection-checking"
+            id="listening-practice-reflection-checking"
+            role="status"
+          >
+            {c.reflectionChecking}
+          </p>
+        {/if}
+
+        {#if reflectionState === 'failed'}
+          <div
+            class="listening-practice__reflection-error"
+            id="listening-practice-reflection-error"
+            role="alert"
+            tabindex="-1"
+          >
+            <Alert tone="error">{reflectionAiError ?? c.reflectionFailed}</Alert>
+            <div class="listening-practice__reflection-actions">
+              <Button
+                id="listening-practice-reflection-retry"
+                type="button"
+                variant="secondary"
+                fullWidth
+                loading={reflectionChecking}
+                onclick={() => void retryReflection()}
+              >
+                {c.reflectionRetry}
+              </Button>
+            </div>
+          </div>
+        {/if}
+
+        {#if reflectionFeedback}
+          <section
+            class="listening-practice__feedback"
+            id="listening-practice-feedback"
+            role="status"
+            tabindex="-1"
+            aria-labelledby="listening-practice-feedback-verdict"
+          >
+            <p
+              class="listening-practice__feedback-verdict"
+              id="listening-practice-feedback-verdict"
+              data-verdict={reflectionFeedback.verdict}
+            >
+              {reflectionVerdictLabel}
+            </p>
+            {#if reflectionFeedback.round === 1 && reflectionFeedback.verdict === 'supported'}
+              <p class="listening-practice__feedback-note" id="listening-practice-feedback-supported">
+                {c.reflectionSupported}
+              </p>
+            {/if}
+            <div class="listening-practice__feedback-block">
+              <h3 class="listening-practice__feedback-heading" id="listening-practice-feedback-strengths-title">
+                {reflectionFeedback.round === 1
+                  ? c.reflectionStrengthsRound1
+                  : c.reflectionStrengthsRound2}
+              </h3>
+              <p class="listening-practice__feedback-text" id="listening-practice-feedback-strengths">
+                {reflectionFeedback.strengths}
+              </p>
+            </div>
+            <div class="listening-practice__feedback-block">
+              <h3 class="listening-practice__feedback-heading" id="listening-practice-feedback-gaps-title">
+                {reflectionFeedback.round === 1
+                  ? c.reflectionGapsRound1
+                  : c.reflectionGapsRound2}
+              </h3>
+              <p class="listening-practice__feedback-text" id="listening-practice-feedback-gaps">
+                {reflectionFeedback.gaps}
+              </p>
+            </div>
+            <div class="listening-practice__feedback-block">
+              <h3 class="listening-practice__feedback-heading" id="listening-practice-feedback-where-title">
+                {c.reflectionWhere}
+              </h3>
+              <p class="listening-practice__feedback-text" id="listening-practice-feedback-where">
+                {reflectionFeedback.where}
+              </p>
+            </div>
+            {#if reflectionFeedback.round === 2}
+              <p class="listening-practice__feedback-note" id="listening-practice-feedback-round2-note">
+                {c.reflectionRound2Note}
+              </p>
+            {/if}
+          </section>
+        {/if}
+
+        {#if reflectionState === 'rewriting'}
+          <form
+            class="listening-practice__reflection-form listening-practice__reflection-rewrite"
+            id="listening-practice-reflection-rewrite-form"
+            method="POST"
+            action="?/reflection-feedback"
+            novalidate
+            onsubmit={(event) => {
+              event.preventDefault();
+              void checkRewrite();
+            }}
+          >
+            <h3 class="listening-practice__feedback-heading" id="listening-practice-rewrite-title">
+              {c.reflectionRewriteTitle}
+            </h3>
+            <p class="listening-practice__hint">{c.reflectionRewriteLead}</p>
+            <TextField
+              id="listening-practice-reflection-rewrite"
+              name="reflection"
+              label={c.reflectionRewriteLabel}
+              hint={c.reflectionRewriteHint}
+              maxlength={MAX_LENGTH}
+              autocomplete="off"
+              sanitize={singleLine}
+              bind:value={rewrite}
+              error={rewriteError ?? undefined}
+              oninput={handleRewriteInput}
+              required
+            />
+            <div class="listening-practice__reflection-actions">
+              <Button
+                id="listening-practice-reflection-rewrite-submit"
+                type="submit"
+                fullWidth
+              >
+                {c.reflectionRewriteSubmit}
+              </Button>
+              <Button
+                id="listening-practice-reflection-rewrite-skip"
+                type="button"
+                variant="secondary"
+                fullWidth
+                onclick={skipRewrite}
+              >
+                {c.reflectionRewriteSkip}
+              </Button>
+            </div>
+          </form>
+        {/if}
       </section>
     {/if}
   </div>
@@ -911,6 +1334,122 @@
     flex-direction: column;
     gap: var(--space-3);
     min-inline-size: 0;
+  }
+
+  /* Nota DEV 42 · feedback de la reflexión (H-321/CU-61). */
+  .listening-practice__reflection-consent,
+  .listening-practice__reflection-error,
+  .listening-practice__feedback {
+    min-inline-size: 0;
+  }
+
+  .listening-practice__reflection-consent,
+  .listening-practice__reflection-error {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .listening-practice__consent-link {
+    color: var(--color-primary);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .listening-practice__consent-link:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-sm);
+  }
+
+  .listening-practice__reflection-consent:focus-visible,
+  .listening-practice__reflection-error:focus-visible,
+  .listening-practice__feedback:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-sm);
+  }
+
+  .listening-practice__reflection-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .listening-practice__reflection-checking {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .listening-practice__feedback {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-inline-start: var(--border-width-accent) solid var(--color-primary);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-alt);
+  }
+
+  .listening-practice__feedback-verdict {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .listening-practice__feedback-verdict[data-verdict='supported'] {
+    color: var(--color-success);
+  }
+
+  .listening-practice__feedback-verdict[data-verdict='partly'] {
+    color: var(--color-primary-strong);
+  }
+
+  .listening-practice__feedback-verdict[data-verdict='not_supported'] {
+    color: var(--color-danger);
+  }
+
+  .listening-practice__feedback-note {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .listening-practice__feedback-block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  .listening-practice__feedback-heading {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .listening-practice__feedback-text {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
+  }
+
+  .listening-practice__reflection-rewrite {
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-width) solid var(--color-border);
   }
 
   @media (min-width: 64rem) {

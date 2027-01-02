@@ -43,4 +43,26 @@ export interface ListeningPracticeData {
   questions: ListeningPracticeQuestionView[];
   /** Solo viene en el load si la tarea guiada ya está Done (H-108). */
   transcript: ListeningPracticeTurnView[] | null;
+  /** Nota DEV 42: `llm_transfer` vigente; sin él la reflexión no se evalúa. */
+  reflectionAiAvailable: boolean;
 }
+
+export type ListeningReflectionVerdict = 'supported' | 'partly' | 'not_supported';
+export type ListeningReflectionRound = 1 | 2;
+
+export interface ListeningReflectionFeedback {
+  verdict: ListeningReflectionVerdict;
+  strengths: string;
+  gaps: string;
+  where: string;
+  round: ListeningReflectionRound;
+  promptVersion?: string;
+}
+
+export type ListeningReflectionState =
+  | 'idle'
+  | 'checking'
+  | 'feedback'
+  | 'rewriting'
+  | 'failed'
+  | 'consent';

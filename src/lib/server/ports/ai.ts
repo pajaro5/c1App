@@ -26,6 +26,7 @@ export type LlmPurpose =
 	| 'upgrade_verify'
 	| 'challenge_eval'
 	| 'sentence_feedback'
+	| 'listening_reflection'
 	| 'speaking_eval'
 	| 'comprehension'
 	| 'comprehension_check'

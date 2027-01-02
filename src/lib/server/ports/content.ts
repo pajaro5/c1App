@@ -83,6 +83,13 @@ import type {
 	SpeakingOutputValidationResult
 } from '../modules/content/domain/speaking-feedback';
 import type {
+	ListeningReflectionFakeProfile,
+	ListeningReflectionPromptContent,
+	ListeningReflectionRequestInput,
+	ListeningReflectionRequestResult,
+	ListeningReflectionValidationResult
+} from '../modules/content/domain/listening-reflection';
+import type {
 	C1StructureDefinition,
 	C1StructuresResult
 } from '../modules/content/domain/c1-structures';
@@ -157,6 +164,15 @@ export type {
 	SpeakingOutputValidationResult,
 	SpeakingFeedbackCriterion
 } from '../modules/content/domain/speaking-feedback';
+export type {
+	ListeningReflectionFakeProfile,
+	ListeningReflectionOutput,
+	ListeningReflectionPromptContent,
+	ListeningReflectionRequestInput,
+	ListeningReflectionRequestResult,
+	ListeningReflectionValidationReason,
+	ListeningReflectionValidationResult
+} from '../modules/content/domain/listening-reflection';
 export type {
 	SentenceFeedbackFakeProfile,
 	SentenceFeedbackOutput,
@@ -1326,6 +1342,34 @@ export interface SentenceFeedbackDirectory {
 		sentence: string;
 		profile?: SentenceFeedbackFakeProfile;
 	}): unknown;}
+
+/**
+ * Nota DEV 42: feedback de la reflexión del Listening guiado (`listening-reflection-v1`).
+ * Content renderiza el prompt y valida la salida; el permiso `llm_transfer`,
+ * la llamada H-410 y el ledger son de auth.
+ */
+export interface ListeningReflectionSource {
+	prompt(): Promise<ListeningReflectionPromptContent>;
+}
+
+export interface ListeningReflectionDirectory {
+	prompt(): Promise<ListeningReflectionPromptContent>;
+	/** Renderiza system/user con pregunta, transcript y respuesta(s) redactadas. */
+	request(input: ListeningReflectionRequestInput): Promise<ListeningReflectionRequestResult>;
+	/** Valida Zod + límites + no reescritura + no voz + PII. Sync. */
+	validateOutput(input: {
+		output: unknown;
+		reflection: string;
+		previousReflection?: string | null;
+	}): ListeningReflectionValidationResult;
+	/** Salida determinista para `AI_MODE=fake`/tests; no es calidad real. */
+	fakeOutput(input: {
+		reflection: string;
+		previousReflection?: string | null;
+		round: 1 | 2;
+		profile?: ListeningReflectionFakeProfile;
+	}): unknown;
+}
 
 /** API C-07 de content para la app (auth/planning/activities). */
 export interface C07Directory {
