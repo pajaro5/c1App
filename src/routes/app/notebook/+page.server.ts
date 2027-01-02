@@ -10,6 +10,8 @@ import type { Actor } from '$lib/server/auth/identity';
 import {
 	addNotebookEntryToReview,
 	recordNotebookReadingVerified,
+	recordNotebookSpeaking,
+	recordNotebookErrors,
 	deleteNotebookEntry,
 	isNotebookId,
 	listNotebookEntries,
@@ -43,6 +45,11 @@ export const load: PageServerLoad = async (event) => {
 	// Review, online o sync) se proyectan al abrir la Libreta; fail-open y
 	// sin llamadas IA. El backfill queda como red de seguridad.
 	await recordNotebookReadingVerified(actor.userId).catch(() => undefined);
+	// H-811 · proyección fail-open post-merge: Speaking (H-807/44) y errores
+	// (H-809/48) al abrir la Libreta; si fallan, la página sigue y el backfill
+	// los recupera. Add to review de errores usa 48 (nunca confirma solo).
+	await recordNotebookSpeaking(actor.userId).catch(() => undefined);
+	await recordNotebookErrors(actor.userId).catch(() => undefined);
 	const entries = await listNotebookEntries(actor.userId);
 	return { entries };
 };

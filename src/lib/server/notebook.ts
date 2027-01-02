@@ -11,6 +11,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { pool } from './db/client';
 import { getContent } from './content';
+import { confirmErrorReview, listErrorReviews, type ErrorReviewRow } from './error-review';
 
 export const NOTEBOOK_SKILLS = ['writing', 'listening', 'reading', 'speaking', 'use_of_english'] as const;
 export type NotebookSkill = (typeof NOTEBOOK_SKILLS)[number];
@@ -360,7 +361,8 @@ async function captureReviewMap(
 
 function reviewFlags(
 	entry: EntryRow,
-	capture: { reviewChoice: string | null; meaningStatus: string; gloss: string | null } | undefined
+	capture: { reviewChoice: string | null; meaningStatus: string; gloss: string | null } | undefined,
+	errorReview?: ErrorReviewRow
 ): Pick<NotebookEntryView, 'inReview' | 'canAddReview' | 'reviewUnavailableReason'> {
 	if (entry.review_kind === 'meaning') {
 		if (!capture || capture.meaningStatus !== 'verified' || !capture.gloss) {
@@ -375,7 +377,18 @@ function reviewFlags(
 		return { inReview: false, canAddReview: true, reviewUnavailableReason: null };
 	}
 	if (entry.review_kind === 'error') {
-		// H-809/48 no está en main: contrato listo, sin inventar ítem de repaso.
+		// H-809/48 (post-merge): el estado real vive en `learner.error_reviews`.
+		// Confirmado/pending_cap → In review; propuesto → Add to review; el resto
+		// (descartado/reportado/ausente) no se puede añadir.
+		if (!errorReview) {
+			return { inReview: false, canAddReview: false, reviewUnavailableReason: 'error_unavailable' };
+		}
+		if (errorReview.status === 'confirmed' || errorReview.status === 'pending_cap') {
+			return { inReview: true, canAddReview: false, reviewUnavailableReason: null };
+		}
+		if (errorReview.status === 'proposed' && !entry.low_confidence) {
+			return { inReview: false, canAddReview: true, reviewUnavailableReason: null };
+		}
 		return { inReview: false, canAddReview: false, reviewUnavailableReason: 'error_unavailable' };
 	}
 	return { inReview: false, canAddReview: false, reviewUnavailableReason: 'generic' };
@@ -410,8 +423,23 @@ export async function listNotebookEntries(learnerId: string): Promise<NotebookEn
 		byEntry.set(row.entry_id, list);
 	}
 	const captureMap = await captureReviewMap(learnerId, entries.rows);
+	let errorMap = new Map<string, ErrorReviewRow>();
+	if (entries.rows.some((entry) => entry.review_kind === 'error')) {
+		try {
+			const errorRows = await listErrorReviews(learnerId);
+			errorMap = new Map(errorRows.map((row) => [row.id, row]));
+		} catch {
+			// fail-open: si 48 no está disponible, las entradas de error quedan
+			// como no disponibles (no rompen la Libreta).
+			errorMap = new Map();
+		}
+	}
 	return entries.rows.map((entry) => {
-		const flags = reviewFlags(entry, entry.review_ref ? captureMap.get(entry.review_ref) : undefined);
+		const flags = reviewFlags(
+			entry,
+			entry.review_ref ? captureMap.get(entry.review_ref) : undefined,
+			entry.review_ref ? errorMap.get(entry.review_ref) : undefined
+		);
 		const occ = (byEntry.get(entry.id) ?? []).map((row) => ({
 			id: row.id,
 			sourceKind: row.source_kind,
@@ -491,11 +519,23 @@ export async function addNotebookEntryToReview(
 	);
 	const entry = row.rows[0];
 	if (!entry) return { status: 'unavailable', reason: 'not_found' };
+	if (entry.review_kind === 'error') {
+		if (!entry.review_ref || entry.low_confidence || !isNotebookId(entry.review_ref)) {
+			return { status: 'unavailable', reason: 'error_unavailable' };
+		}
+		try {
+			// H-809/48: confirma el candidato existente (crea el LearnerItem
+			// privado y su ítem de repaso con el tope/dedupe de 48); la Libreta
+			// no escribe en 48 ni crea ítems por su cuenta.
+			const confirmed = await confirmErrorReview(learnerId, entry.review_ref);
+			if (!confirmed.ok) return { status: 'unavailable', reason: 'error_unavailable' };
+			return { status: 'in_review' };
+		} catch {
+			return { status: 'unavailable', reason: 'error_unavailable' };
+		}
+	}
 	if (entry.review_kind !== 'meaning' || !entry.review_ref) {
-		return {
-			status: 'unavailable',
-			reason: entry.review_kind === 'error' ? 'error_unavailable' : 'generic'
-		};
+		return { status: 'unavailable', reason: 'generic' };
 	}
 	const cap = await pool.query<{ review_choice: string | null; meaning_status: string; gloss: string | null }>(
 		'select review_choice, meaning_status, gloss from content.captures where id=$1 and learner_id=$2 limit 1',
@@ -537,7 +577,16 @@ export async function deleteNotebookEntry(
 	const entry = entryRows.rows[0];
 	if (!entry) return { status: 'not_found' };
 	const captureMap = await captureReviewMap(learnerId, [entry]);
-	const flags = reviewFlags(entry, entry.review_ref ? captureMap.get(entry.review_ref) : undefined);
+	let errorRow: ErrorReviewRow | undefined;
+	if (entry.review_kind === 'error' && entry.review_ref) {
+		try {
+			const errorRows = await listErrorReviews(learnerId);
+			errorRow = errorRows.find((row) => row.id === entry.review_ref);
+		} catch {
+			errorRow = undefined;
+		}
+	}
+	const flags = reviewFlags(entry, entry.review_ref ? captureMap.get(entry.review_ref) : undefined, errorRow);
 	const client = await pool.connect();
 	try {
 		await client.query('BEGIN');
@@ -741,10 +790,80 @@ export async function recordNotebookReadingVerified(learnerId: string): Promise<
 	return recordNotebookEntries(learnerId, entries);
 }
 
+
+// ---------------------------------------------------------------------------
+// H-809/48 · errores (UoE/Writing) → Libreta
+// ---------------------------------------------------------------------------
+
+const ERROR_PROJECTION_STATUSES: ReadonlyArray<ErrorReviewRow['status']> = [
+	'proposed',
+	'confirmed',
+	'pending_cap'
+];
+
+/**
+ * Proyecta un candidato/error de 48 a una entrada de la Libreta. `group_key` usa
+ * el `dedupeKey` de 48 (`error_review:<dedupe_key>`) para no duplicar; el
+ * `original` breve (nunca ítem/clave) es `You wrote`; la recomendación es
+ * corrección + patrón; `review_kind='error'` + `review_ref` = id de 48.
+ */
+function errorSourceHref(row: ErrorReviewRow): string {
+	// §2: UoE → /app/practice/uoe/{part} (part viene en source_ref de 48);
+	// Writing → /app/practice/errors. Fallback interno si falta/part inválido.
+	if (row.source === 'uoe_practice') {
+		const part = row.sourceRef?.part;
+		const value = typeof part === 'number' ? part : typeof part === 'string' ? Number(part) : NaN;
+		if (value === 2 || value === 3 || value === 4) return `/app/practice/uoe/${value}`;
+	}
+	return '/app/practice/errors';
+}
+
+export function errorNotebookEntries(row: ErrorReviewRow): NotebookIngestEntry[] {
+	if (!ERROR_PROJECTION_STATUSES.includes(row.status)) return [];
+	const skill: NotebookSkill = row.source === 'uoe_practice' ? 'use_of_english' : 'writing';
+	const sourceKind: NotebookSourceKind = row.source === 'uoe_practice' ? 'uoe_error' : 'error_review';
+	const correction = clipText(row.correction, NOTEBOOK_LIMITS.recommendation);
+	const pattern = clipText(row.pattern, NOTEBOOK_LIMITS.example);
+	if (!correction) return [];
+	const recommendation = clipText(
+		pattern ? `Correction: ${correction}. Pattern: ${pattern}` : `Correction: ${correction}`,
+		NOTEBOOK_LIMITS.recommendation
+	);
+	const sourceLabel = row.source === 'uoe_practice' ? 'UoE practice' : 'Writing feedback';
+	const occurredAt = parseDate(row.confirmedAt ?? row.createdAt) ?? new Date(0);
+	return [
+		{
+			skill,
+			sourceKind,
+			sourceRef: row.id,
+			sourceHref: errorSourceHref(row),
+			sourceLabel,
+			youKind: 'wrote',
+			youText: clipText(row.original, NOTEBOOK_LIMITS.youText) || null,
+			occurredAt,
+			recommendation,
+			groupKey: `error_review:${row.dedupeKey}`,
+			lowConfidence: false,
+			reviewKind: 'error',
+			reviewRef: row.id
+		}
+	];
+}
+
+/** Proyección fail-open de errores del aprendiz (propuestos + confirmados). */
+export async function recordNotebookErrors(learnerId: string): Promise<NotebookRecordCounts> {
+	if (!isNotebookId(learnerId)) return { entriesInserted: 0, occurrencesAdded: 0, skipped: 0 };
+	const rows = await listErrorReviews(learnerId, { statuses: [...ERROR_PROJECTION_STATUSES] });
+	const entries = rows.flatMap((row) => errorNotebookEntries(row));
+	return recordNotebookEntries(learnerId, entries);
+}
+
 export interface NotebookBackfillSummary {
 	writing: NotebookRecordCounts & { evaluations: number };
 	reading: NotebookRecordCounts & { captures: number };
 	speaking: NotebookRecordCounts & { attempts: number; available: boolean };
+	errorReviews: NotebookRecordCounts & { reviews: number };
+	/** Fallos de proyección (no conteos de errores). */
 	errors: number;
 }
 
@@ -758,6 +877,7 @@ export async function backfillNotebook(): Promise<NotebookBackfillSummary> {
 		writing: { entriesInserted: 0, occurrencesAdded: 0, skipped: 0, evaluations: 0 },
 		reading: { entriesInserted: 0, occurrencesAdded: 0, skipped: 0, captures: 0 },
 		speaking: { entriesInserted: 0, occurrencesAdded: 0, skipped: 0, attempts: 0, available: false },
+		errorReviews: { entriesInserted: 0, occurrencesAdded: 0, skipped: 0, reviews: 0 },
 		errors: 0
 	};
 	const writing = await fetchWritingRows();
@@ -789,88 +909,148 @@ export async function backfillNotebook(): Promise<NotebookBackfillSummary> {
 		}
 	}
 	summary.speaking = { ...(await backfillSpeakingSafe()) };
+	// H-809/48: errores de UoE/Writing ya persistidos. Backfill = solo
+	// proyección; nunca confirma ni añade al repaso.
+	try {
+		const learners = await pool.query<{ learner_id: string }>(
+			'select distinct learner_id from learner.error_reviews'
+		);
+		for (const { learner_id } of learners.rows) {
+			try {
+				const rows = await listErrorReviews(learner_id, {
+					statuses: [...ERROR_PROJECTION_STATUSES]
+				});
+				summary.errorReviews.reviews += rows.length;
+				const counts = await recordNotebookErrors(learner_id);
+				summary.errorReviews.entriesInserted += counts.entriesInserted;
+				summary.errorReviews.occurrencesAdded += counts.occurrencesAdded;
+				summary.errorReviews.skipped += counts.skipped;
+			} catch {
+				summary.errors += 1;
+			}
+		}
+	} catch {
+		// 48 ausente: no-op contractual; no se inventan errores.
+	}
 	return summary;
 }
 
+export interface SpeakingAttemptRow {
+	id: string;
+	learner_id?: string;
+	feedback: Record<string, unknown> | null;
+	created_at?: Date;
+	transcript?: string | null;
+}
+
 /**
- * H-807/44 no está en main. Si al mergear existe
- * `learner.speaking_practice_attempts.feedback` con nextSteps[], este adaptador
- * lo proyecta (sin strengths, sin transcripción completa; You said ≤200). Si
- * la tabla no existe, no-op contractual.
+ * H-807/44: filas de `learner.speaking_practice_attempts` con feedback. Se lee
+ * por SQL directo (excepción de agregador aceptada: solo lectura); si la tabla
+ * no existe, no-op contractual.
  */
-async function backfillSpeakingSafe(): Promise<
-	NotebookRecordCounts & { attempts: number; available: boolean }
-> {
-	const empty = { entriesInserted: 0, occurrencesAdded: 0, skipped: 0, attempts: 0, available: false };
+async function fetchSpeakingRows(learnerId?: string): Promise<{
+	available: boolean;
+	rows: SpeakingAttemptRow[];
+}> {
 	try {
 		const table = await pool.query<{ exists: boolean }>(
 			"select to_regclass('learner.speaking_practice_attempts') is not null as exists"
 		);
-		if (!table.rows[0]?.exists) return empty;
+		if (!table.rows[0]?.exists) return { available: false, rows: [] };
 		const cols = await pool.query<{ column_name: string }>(
 			`select column_name from information_schema.columns
 			  where table_schema='learner' and table_name='speaking_practice_attempts'`
 		);
 		const names = new Set(cols.rows.map((row) => row.column_name));
-		if (!names.has('feedback') || !names.has('learner_id')) return { ...empty, available: true };
+		if (!names.has('feedback') || !names.has('learner_id')) return { available: true, rows: [] };
 		const createdAt = names.has('created_at') ? 'created_at' : null;
 		const transcript = names.has('transcript') ? 'transcript' : null;
-		const rows = await pool.query<{
-			id: string;
-			learner_id: string;
-			feedback: Record<string, unknown> | null;
-			created_at?: Date;
-			transcript?: string | null;
-		}>(
-			`select id, learner_id, feedback${createdAt ? ', created_at' : ''}${transcript ? ', transcript' : ''}
-			   from learner.speaking_practice_attempts
-			  where feedback is not null`
+		const colsSql = `id, learner_id, feedback${createdAt ? ', created_at' : ''}${transcript ? ', transcript' : ''}`;
+		const params: string[] = [];
+		let where = 'where feedback is not null';
+		if (learnerId) {
+			params.push(learnerId);
+			where += ' and learner_id=$1';
+		}
+		const rows = await pool.query<SpeakingAttemptRow>(
+			`select ${colsSql} from learner.speaking_practice_attempts ${where} order by created_at`,
+			params
 		);
-		const counts: NotebookRecordCounts = { entriesInserted: 0, occurrencesAdded: 0, skipped: 0 };
-		const byLearner = new Map<
-			string,
-			Array<{ id: string; feedback: Record<string, unknown> | null; created_at?: Date; transcript?: string | null }>
-		>();
-		for (const attempt of rows.rows) {
-			const list = byLearner.get(attempt.learner_id) ?? [];
-			list.push(attempt);
-			byLearner.set(attempt.learner_id, list);
-		}
-		for (const [learnerId, attempts] of byLearner) {
-			const entries: NotebookIngestEntry[] = [];
-			for (const attempt of attempts) {
-				const nextSteps = Array.isArray(attempt.feedback?.nextSteps)
-					? (attempt.feedback?.nextSteps as unknown[])
-					: [];
-				for (const [index, step] of nextSteps.entries()) {
-					const recommendation = clipText(step, NOTEBOOK_LIMITS.recommendation);
-					if (!recommendation) continue;
-					const youSaid = clipText(attempt.transcript ?? '', NOTEBOOK_LIMITS.youTextSpeaking);
-					entries.push({
-						skill: 'speaking',
-						sourceKind: 'speaking_practice',
-						sourceRef: `${attempt.id}:${index}`,
-						sourceHref: '/app/practice/speaking',
-						sourceLabel: 'Speaking practice',
-						youKind: 'said',
-						youText: youSaid || null,
-						occurredAt: parseDate(attempt.created_at) ?? new Date(0),
-						recommendation,
-						reviewKind: null,
-						reviewRef: null
-					});
-				}
-			}
-			if (entries.length === 0) continue;
-			const result = await recordNotebookEntries(learnerId, entries);
-			counts.entriesInserted += result.entriesInserted;
-			counts.occurrencesAdded += result.occurrencesAdded;
-			counts.skipped += result.skipped;
-		}
-		return { ...counts, attempts: rows.rows.length, available: true };
+		return { available: true, rows: rows.rows };
 	} catch {
-		return empty;
+		return { available: false, rows: [] };
 	}
+}
+
+/**
+ * Reglas H-807/44 para la Libreta: una entrada por `nextSteps` (recomendación de
+ * contenido); `strengths` NO se guarda; `You said` = transcript ≤200 (nunca
+ * transcripción completa); sin audio; `review_kind=null` (no Add to review).
+ */
+export function speakingNotebookEntries(attempt: SpeakingAttemptRow): NotebookIngestEntry[] {
+	const feedback = attempt.feedback;
+	if (!feedback || typeof feedback !== 'object') return [];
+	const nextSteps = Array.isArray(feedback.nextSteps) ? (feedback.nextSteps as unknown[]) : [];
+	const youSaid = clipText(attempt.transcript ?? '', NOTEBOOK_LIMITS.youTextSpeaking);
+	const occurredAt = parseDate(attempt.created_at) ?? new Date(0);
+	return nextSteps
+		.map((step, index): NotebookIngestEntry | null => {
+			const recommendation = clipText(step, NOTEBOOK_LIMITS.recommendation);
+			if (!recommendation) return null;
+			return {
+				skill: 'speaking',
+				sourceKind: 'speaking_practice',
+				sourceRef: `${attempt.id}:${index}`,
+				sourceHref: '/app/speaking/speak-01',
+				sourceLabel: 'Speaking practice',
+				youKind: 'said',
+				youText: youSaid || null,
+				occurredAt,
+				recommendation,
+				reviewKind: null,
+				reviewRef: null
+			};
+		})
+		.filter((entry): entry is NotebookIngestEntry => entry !== null);
+}
+
+/** Proyección fail-open de Speaking al abrir la Libreta (no solo backfill). */
+export async function recordNotebookSpeaking(learnerId: string): Promise<
+	NotebookRecordCounts & { attempts: number; available: boolean }
+> {
+	const empty = { entriesInserted: 0, occurrencesAdded: 0, skipped: 0, attempts: 0, available: false };
+	if (!isNotebookId(learnerId)) return empty;
+	const { available, rows } = await fetchSpeakingRows(learnerId);
+	if (rows.length === 0) return { ...empty, available };
+	const entries = rows.flatMap((attempt) => speakingNotebookEntries(attempt));
+	const counts = await recordNotebookEntries(learnerId, entries);
+	return { ...counts, attempts: rows.length, available };
+}
+
+async function backfillSpeakingSafe(): Promise<
+	NotebookRecordCounts & { attempts: number; available: boolean }
+> {
+	const empty = { entriesInserted: 0, occurrencesAdded: 0, skipped: 0, attempts: 0, available: false };
+	const { available, rows } = await fetchSpeakingRows();
+	if (rows.length === 0) return { ...empty, available };
+	const counts: NotebookRecordCounts = { entriesInserted: 0, occurrencesAdded: 0, skipped: 0 };
+	const byLearner = new Map<string, SpeakingAttemptRow[]>();
+	for (const attempt of rows) {
+		const key = attempt.learner_id ?? '';
+		if (!isNotebookId(key)) continue;
+		const list = byLearner.get(key) ?? [];
+		list.push(attempt);
+		byLearner.set(key, list);
+	}
+	for (const [learnerId, attempts] of byLearner) {
+		const entries = attempts.flatMap((attempt) => speakingNotebookEntries(attempt));
+		if (entries.length === 0) continue;
+		const result = await recordNotebookEntries(learnerId, entries);
+		counts.entriesInserted += result.entriesInserted;
+		counts.occurrencesAdded += result.occurrencesAdded;
+		counts.skipped += result.skipped;
+	}
+	return { ...counts, attempts: rows.length, available };
 }
 
 // ---------------------------------------------------------------------------

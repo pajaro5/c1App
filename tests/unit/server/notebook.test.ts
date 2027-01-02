@@ -9,8 +9,10 @@ import {
 	clipText,
 	normalizeRecommendation,
 	notebookDedupeKey,
+	errorNotebookEntries,
 	readingNotebookEntries,
 	safeInternalHref,
+	speakingNotebookEntries,
 	writingNotebookEntries
 } from '../../../src/lib/server/notebook';
 
@@ -140,5 +142,80 @@ describe('H-811 · mapeo Reading (captura verificada)', () => {
 		expect(readingNotebookEntries({ ...capture, meaning_status: 'unverified' })).toEqual([]);
 		expect(readingNotebookEntries({ ...capture, gloss: null })).toEqual([]);
 		expect(readingNotebookEntries({ ...capture, gloss: '   ' })).toEqual([]);
+	});
+});
+
+
+describe('H-811 · post-merge · errores (H-809/48) y Speaking (H-807/44)', () => {
+	const baseError = {
+		id: 'err-1',
+		source: 'uoe_practice' as const,
+		sourceRef: { part: 2 },
+		type: 'word_form' as const,
+		original: 'I have went',
+		correction: 'I have gone',
+		pattern: 'Present perfect: have + past participle',
+		alternatives: [],
+		correctionSource: 'practice_key' as const,
+		status: 'proposed' as const,
+		dedupeKey: 'dedupe-abc',
+		context: null,
+		createdAt: '2027-01-02T10:00:00.000Z',
+		confirmedAt: null,
+		reportedAt: null,
+		reviewItemId: null,
+		aiPromptVersion: null,
+		aiModel: null
+	};
+	it('UoE propuesto → review_kind=error, review_ref=id, group_key=error_review:<dedupeKey>, You wrote=original, correction+pattern', () => {
+		const entries = errorNotebookEntries(baseError);
+		expect(entries).toHaveLength(1);
+		expect(entries[0]).toMatchObject({
+			skill: 'use_of_english',
+			sourceKind: 'uoe_error',
+			sourceRef: 'err-1',
+			sourceHref: '/app/practice/uoe/2',
+			youKind: 'wrote',
+			youText: 'I have went',
+			groupKey: 'error_review:dedupe-abc',
+			reviewKind: 'error',
+			reviewRef: 'err-1'
+		});
+		expect(entries[0]!.recommendation).toContain('I have gone');
+		expect(entries[0]!.recommendation).toContain('Present perfect');
+	});
+	it('Writing confirmado usa skill writing/sourceKind error_review; descartado/reportado no se proyectan', () => {
+		const confirmed = { ...baseError, source: 'writing' as const, status: 'confirmed' as const, confirmedAt: '2027-01-02T11:00:00.000Z' };
+		const e = errorNotebookEntries(confirmed)[0]!;
+		expect(e.skill).toBe('writing');
+		expect(e.sourceKind).toBe('error_review');
+		expect(e.sourceHref).toBe('/app/practice/errors');
+		expect(e.occurredAt).toEqual(new Date('2027-01-02T11:00:00.000Z'));
+		expect(errorNotebookEntries({ ...baseError, status: 'discarded' })).toEqual([]);
+		expect(errorNotebookEntries({ ...baseError, status: 'reported' })).toEqual([]);
+	});
+	it('Speaking: una entrada por nextStep; strengths no se guarda; You said ≤200; review_kind=null', () => {
+		const entries = speakingNotebookEntries({
+			id: 'sp-1',
+			learner_id: 'learner-1',
+			transcript: 'word '.repeat(120),
+			created_at: new Date('2027-01-02T12:00:00.000Z'),
+			feedback: { strengths: ['clear structure'], nextSteps: ['Use linking phrases.', 'Slow down at key points.'] }
+		});
+		expect(entries).toHaveLength(2);
+		expect(entries[0]).toMatchObject({
+			skill: 'speaking',
+			sourceKind: 'speaking_practice',
+			sourceRef: 'sp-1:0',
+			sourceHref: '/app/speaking/speak-01',
+			youKind: 'said',
+			reviewKind: null,
+			reviewRef: null
+		});
+		expect(entries[0]!.youText!.length).toBeLessThanOrEqual(200);
+		expect(entries[1]!.recommendation).toBe('Slow down at key points.');
+		expect(JSON.stringify(entries)).not.toContain('clear structure');
+		expect(speakingNotebookEntries({ id: 'sp-2', transcript: 'x', feedback: { strengths: ['x'], nextSteps: [] } })).toEqual([]);
+		expect(speakingNotebookEntries({ id: 'sp-3', transcript: 'x', feedback: null })).toEqual([]);
 	});
 });
