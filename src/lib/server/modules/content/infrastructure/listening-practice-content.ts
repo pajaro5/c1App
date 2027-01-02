@@ -3,14 +3,16 @@
  * (práctica de Listening de las tareas guiadas; C-10/H-321).
  *
  * - Contenido NUEVO, no es el banco de la evaluación (`placement/listening.yaml`
- *   no se toca): 2 extractos con guion original y 2 preguntas de opción múltiple
- *   cada uno; audio local en `content/listening-practice/audio/`.
+ *   no se toca): extractos con guion original; Part 1/3 con 2 preguntas de
+ *   opción múltiple cada uno y Part 2 (nota DEV 43) con exactamente 8 frases de
+ *   hueco (`prompt` con `___`, `accepted` 1–4 variantes); audio local en
+ *   `content/listening-practice/audio/`.
  * - El YAML no se reescribe. `content:validate` lo incluye como grupo opcional
  *   (si falta, los fixtures parciales siguen pasando) y suma el YAML + sus
  *   audios a `filesChecked`; el loader de la app usa el mismo validador.
- * - Las claves (`answer`, `explanation`) y el guion (`script`) no salen de
- *   aquí hacia el cliente: la ruta de H-321 los filtra y solo entrega la
- *   corrección tras responder y la transcripción al terminar.
+ * - Las claves (`answer`, `accepted`, `explanation`) y el guion (`script`) no
+ *   salen de aquí hacia el cliente: la ruta de H-321 los filtra y solo entrega
+ *   la corrección tras responder y la transcripción al terminar.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,16 +41,32 @@ export interface ListeningPracticeScriptLine {
 	text: string;
 }
 
-export interface ListeningPracticeItem {
+interface ListeningPracticeItemBase {
 	id: string;
 	subskill: string;
 	difficulty: number;
 	prompt: string;
-	options: string[];
-	answer: number;
 	explanation: string;
 	status: 'draft' | 'validated' | 'retired';
 }
+
+/** Part 1/3: una pregunta de opción múltiple (4 opciones + índice). */
+export interface ListeningPracticeChoiceItem extends ListeningPracticeItemBase {
+	kind: 'choice';
+	options: string[];
+	answer: number;
+}
+
+/**
+ * Part 2: una frase con un hueco; `accepted` son 1–4 variantes aceptadas
+ * (la primera es la canónica) y nunca salen hacia el cliente.
+ */
+export interface ListeningPracticeGapItem extends ListeningPracticeItemBase {
+	kind: 'gap';
+	accepted: string[];
+}
+
+export type ListeningPracticeItem = ListeningPracticeChoiceItem | ListeningPracticeGapItem;
 
 export interface ListeningPracticeExtract {
 	id: string;
@@ -97,7 +115,7 @@ const scriptLineSchema = z
 		text: z.string().min(1)
 	})
 	.passthrough();
-const itemSchema = z
+const choiceItemSchema = z
 	.object({
 		id: z.string().min(1),
 		subskill: z.string().min(1),
@@ -105,6 +123,17 @@ const itemSchema = z
 		prompt: z.string().min(1),
 		options: z.array(z.string().min(1)).length(4),
 		answer: z.number().int().min(0).max(3),
+		explanation: z.string().min(1),
+		status: statusSchema
+	})
+	.passthrough();
+const gapItemSchema = z
+	.object({
+		id: z.string().min(1),
+		subskill: z.string().min(1),
+		difficulty: z.number().int().min(1).max(3),
+		prompt: z.string().min(1),
+		accepted: z.array(z.string().min(1)).min(1).max(4),
 		explanation: z.string().min(1),
 		status: statusSchema
 	})
@@ -299,11 +328,15 @@ export function validateListeningPracticeContent(
 			}
 		}
 
-		if (extract.items.length !== 2) {
+		const isPart2 = extract.part === 2;
+		const expectedCount = isPart2 ? 8 : 2;
+		if (extract.items.length !== expectedCount) {
 			errors.push({
 				file: yamlDisplay,
 				itemId: extract.id,
-				message: 'items: H-321 practice extracts have exactly 2 questions'
+				message: isPart2
+					? 'items: Part 2 practice extracts must have exactly 8 gap answers'
+					: 'items: H-321 practice extracts have exactly 2 questions'
 			});
 		}
 		for (let itemIndex = 0; itemIndex < extract.items.length; itemIndex += 1) {
@@ -312,7 +345,23 @@ export function validateListeningPracticeContent(
 				isRecord(rawItem) && typeof rawItem.id === 'string' && rawItem.id.trim()
 					? rawItem.id.trim()
 					: `items[${itemIndex}]`;
-			const itemParsed = itemSchema.safeParse(rawItem);
+			if (isRecord(rawItem)) {
+				if (isPart2 && ('options' in rawItem || 'answer' in rawItem)) {
+					errors.push({
+						file: yamlDisplay,
+						itemId,
+						message: 'Part 2 gaps: must not include options or answer'
+					});
+				}
+				if (!isPart2 && 'accepted' in rawItem) {
+					errors.push({
+						file: yamlDisplay,
+						itemId,
+						message: 'Part 1/3 questions: must not include accepted'
+					});
+				}
+			}
+			const itemParsed = (isPart2 ? gapItemSchema : choiceItemSchema).safeParse(rawItem);
 			if (!itemParsed.success) {
 				pushZodIssues(errors, yamlDisplay, itemId, itemParsed.error);
 				continue;
@@ -336,12 +385,37 @@ export function validateListeningPracticeContent(
 					message: `subskill: must be an L${extract.part}.* code`
 				});
 			}
-			if (new Set(item.options).size !== item.options.length) {
-				errors.push({
-					file: yamlDisplay,
-					itemId: item.id,
-					message: 'options: must be unique'
-				});
+			if (isPart2) {
+				const gapItem = item as z.infer<typeof gapItemSchema>;
+				const gaps = gapItem.prompt.match(/_{3,}/g) ?? [];
+				if (gaps.length !== 1) {
+					errors.push({
+						file: yamlDisplay,
+						itemId: gapItem.id,
+						message: 'prompt: must contain exactly one gap of three or more underscores'
+					});
+				}
+				for (const canonical of gapItem.accepted) {
+					const trimmed = canonical.trim();
+					const words = trimmed === '' ? [] : trimmed.split(/\s+/);
+					if (trimmed === '' || words.length < 1 || words.length > 5) {
+						errors.push({
+							file: yamlDisplay,
+							itemId: gapItem.id,
+							message: 'accepted: each answer must have 1 to 5 words'
+						});
+						break;
+					}
+				}
+			} else {
+				const choiceItem = item as z.infer<typeof choiceItemSchema>;
+				if (new Set(choiceItem.options).size !== choiceItem.options.length) {
+					errors.push({
+						file: yamlDisplay,
+						itemId: choiceItem.id,
+						message: 'options: must be unique'
+					});
+				}
 			}
 		}
 	}
@@ -362,7 +436,16 @@ export function validateListeningPracticeContent(
 			plays: parsed.data.plays,
 			extracts: parsed.data.extracts.map((extract) => ({
 				...extract,
-				items: extract.items as ListeningPracticeItem[]
+				items: extract.items.map((rawItem) => {
+					const base =
+						typeof rawItem === 'object' && rawItem !== null
+							? (rawItem as Record<string, unknown>)
+							: {};
+					return {
+						...base,
+						kind: extract.part === 2 ? 'gap' : 'choice'
+					} as unknown as ListeningPracticeItem;
+				})
 			}))
 		},
 		errors,

@@ -132,27 +132,39 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions: Actions = {
-	/** Corrige una pregunta; la clave solo se devuelve tras responder. */
+	/**
+	 * Corrige un ítem; la clave solo se devuelve tras responder. Acepta `itemId`
+	 * + `option` (Part 1/3) o `answer` (Part 2; texto del hueco). Se conserva
+	 * `questionId` como alias del `itemId` anterior.
+	 */
 	check: async (event) => {
 		await requireLearner(event);
 		const form = await event.request.formData();
-		const outcome = checkListeningPracticeAnswer(
-			event.params.taskId,
-			formText(form, 'questionId'),
-			formText(form, 'option')
-		);
+		const itemId = formText(form, 'itemId') || formText(form, 'questionId');
+		const outcome = checkListeningPracticeAnswer(event.params.taskId, itemId, {
+			...(form.has('option') ? { option: formText(form, 'option') } : {}),
+			...(form.has('answer') ? { answer: formText(form, 'answer') } : {})
+		});
 		if (!outcome.ok) return fail(400, { error: outcome.error });
-		return {
+		const base = {
 			ok: true as const,
+			itemId: outcome.questionId,
 			questionId: outcome.questionId,
+			kind: outcome.kind,
 			correct: outcome.correct,
-			correctIndex: outcome.correctIndex,
-			correctLetter: String.fromCharCode(65 + outcome.correctIndex),
 			explanation: outcome.explanation
 		};
+		if (outcome.kind === 'choice') {
+			return {
+				...base,
+				correctIndex: outcome.correctIndex,
+				correctLetter: outcome.correctLetter
+			};
+		}
+		return { ...base, correctAnswer: outcome.correctAnswer };
 	},
 
-	/** Cierra la práctica: exige las dos respuestas y devuelve la transcripción. */
+	/** Cierra la práctica: exige respuesta válida en cada ítem y devuelve la transcripción. */
 	finish: async (event) => {
 		await requireLearner(event);
 		const form = await event.request.formData();
