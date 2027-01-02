@@ -1,0 +1,2546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wide screens and Write · Final mockup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+
+
+:root {
+  --color-text: #323338;
+  --color-text-muted: #555b66;
+  --color-bg: #ffffff;
+  --color-surface-alt: #eceff8;
+  --color-primary: #0060c4;
+  --color-primary-strong: #00478f;
+  --color-primary-soft: #e6f1fd;
+  --color-exam: #8a4500;
+  --color-exam-soft: #fdf0e1;
+  --color-border: #e1e4ee;
+  --color-border-control: #767e89;
+  --color-danger: #b3261e;
+  --color-success: #1e6b3a;
+  --color-sidebar: #1f2340;
+  --color-sidebar-text: #dfe3f5;
+  --color-sidebar-text-strong: #ffffff;
+  --color-sidebar-hover: #2b3055;
+  --color-sidebar-focus: #9cc4ff;
+  --skill-reading: #0060c4;
+  --skill-reading-soft: #e6f1fd;
+  --skill-reading-strong: #0060c4;
+  --skill-uoe: #fdab3d;
+  --skill-uoe-soft: #fff1dd;
+  --skill-uoe-strong: #9a5b00;
+  --skill-writing: #7a3db8;
+  --skill-writing-soft: #f2e9fb;
+  --skill-writing-strong: #7a3db8;
+  --skill-listening: #00c875;
+  --skill-listening-soft: #ddf7eb;
+  --skill-listening-strong: #007a49;
+  --skill-speaking: #c22f47;
+  --skill-speaking-soft: #fce8eb;
+  --skill-speaking-strong: #c22f47;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1rem;
+  --shadow-card: 0 1px 2px rgb(22 24 29 / 0.08), 0 4px 12px rgb(22 24 29 / 0.06);
+  --target-min: 2.75rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: auto; }
+body { margin: 0; background: #cfd4e3; color: var(--color-text); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.5; }
+a { color: var(--color-primary); }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.review { max-width: 1466px; margin: 0 auto; padding: 32px 32px 56px; }
+.review__head { display: flex; flex-direction: column; gap: 10px; margin-bottom: 36px; }
+.review__kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #3f4b63; }
+.review__head h1 { margin: 0; font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; }
+.review__lede { margin: 0; max-width: 78ch; color: #3b4354; font-size: 16px; }
+.review__meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.review__chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; background: #f6f7fb; border: 1px solid #b8bfd2; font-size: 12px; font-weight: 600; color: #333b4e; }
+.board { margin: 0 auto 58px; width: max-content; max-width: 100%; scroll-margin-top: 24px; }
+.board__label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; color: #2d3547; font-size: 13px; font-weight: 700; }
+.board__label span { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border: 1px solid #9ca5ba; border-radius: 999px; background: #eef1f8; color: #414b60; font-size: 11px; font-weight: 600; }
+.artboard { overflow: hidden; background: var(--color-surface-alt); box-shadow: 0 0 0 1px #aeb5c8, 0 18px 50px rgb(20 24 40 / 0.16); }
+.artboard--desktop { width: 1366px; min-height: 900px; }
+.artboard--mobile { width: 390px; min-height: 844px; border-radius: 26px; }
+.app { display: flex; min-height: inherit; background: var(--color-surface-alt); }
+.sidebar { flex: 0 0 220px; width: 220px; min-height: 100%; display: flex; flex-direction: column; gap: 4px; padding: 24px 12px; background: var(--color-sidebar); color: var(--color-sidebar-text); }
+.brand { display: flex; align-items: center; min-height: 48px; padding: 0 14px 18px; color: var(--color-sidebar-text-strong); font-size: 22px; font-weight: 700; line-height: 1.1; }
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav__item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 10px; color: var(--color-sidebar-text); text-decoration: none; font-size: 16px; font-weight: 600; line-height: 1.25; }
+.nav__item:hover { background: var(--color-sidebar-hover); color: var(--color-sidebar-text-strong); }
+.nav__item[aria-current="page"] { background: var(--color-primary); color: var(--color-sidebar-text-strong); }
+.nav__item:focus-visible { outline-color: var(--color-sidebar-focus); }
+.nav__account { margin-top: auto; }
+.icon { width: 22px; height: 22px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.main { flex: 1 1 auto; min-width: 0; padding: 32px clamp(20px, 3vw, 48px); }
+.main__inner { display: flex; flex-direction: column; gap: 20px; max-width: 1100px; margin: 0 auto; min-width: 0; }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; min-width: 0; }
+.page-head__copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.date { margin: 0; color: var(--color-text-muted); font-size: var(--text-md); }
+.eyebrow { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+h1, h2, h3, p { overflow-wrap: anywhere; }
+h1 { margin: 0; font-size: var(--text-3xl); font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; }
+h2 { margin: 0; font-size: var(--text-xl); font-weight: 700; line-height: 1.25; }
+h3 { margin: 0; font-size: var(--text-lg); font-weight: 600; line-height: 1.3; }
+.lede { margin: 0; color: var(--color-text-muted); font-size: var(--text-md); line-height: 1.5; }
+.muted { color: var(--color-text-muted); }
+.small { font-size: var(--text-sm); line-height: 1.45; }
+.hint { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.goal-pill { display: inline-flex; align-items: center; min-height: 40px; margin: 0; padding: 0 18px; border-radius: 999px; background: var(--color-bg); color: var(--color-text); font-size: var(--text-md); font-weight: 600; box-shadow: var(--shadow-card); }
+.card { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); }
+.card--flat { box-shadow: none; }
+.card__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.section-head h2 { font-size: var(--text-xl); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: 10px; background: var(--color-primary); color: #fff; font-size: var(--text-md); font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--color-primary-strong); color: #fff; }
+.btn--secondary { background: var(--color-bg); color: var(--color-primary-strong); border-color: var(--color-border-control); }
+.btn--secondary:hover { background: var(--color-primary-soft); color: var(--color-primary-strong); }
+.btn--ghost { background: transparent; color: var(--color-primary); border-color: transparent; }
+.btn--ghost:hover { background: var(--color-primary-soft); color: var(--color-primary-strong); }
+.btn--block { width: 100%; }
+.btn--small { min-height: 44px; padding: 0 12px; font-size: var(--text-sm); }
+.btn--writing { background: var(--skill-writing); }
+.btn--writing:hover { background: #5f2a94; }
+.link { font-weight: 600; text-decoration: underline; text-underline-offset: 0.18em; }
+.link--quiet { color: var(--color-text-muted); }
+.pill { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 9px; border-radius: 999px; background: var(--color-primary-soft); color: var(--color-primary-strong); font-size: var(--text-xs); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.pill--done { background: #e7f4ec; color: #145a2e; }
+.pill--warn { background: var(--color-exam-soft); color: var(--color-exam); }
+.tag { display: inline-flex; align-items: center; min-height: 24px; padding: 0 7px; border-radius: 6px; background: var(--color-exam-soft); color: var(--color-exam); font-size: var(--text-xs); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.skill-chip { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--skill-color, var(--color-primary)); flex: 0 0 auto; }
+.is-reading { --skill-color: var(--skill-reading); --skill-soft: var(--skill-reading-soft); --skill-strong: var(--skill-reading-strong); }
+.is-uoe { --skill-color: var(--skill-uoe); --skill-soft: var(--skill-uoe-soft); --skill-strong: var(--skill-uoe-strong); }
+.is-writing { --skill-color: var(--skill-writing); --skill-soft: var(--skill-writing-soft); --skill-strong: var(--skill-writing-strong); }
+.is-listening { --skill-color: var(--skill-listening); --skill-soft: var(--skill-listening-soft); --skill-strong: var(--skill-listening-strong); }
+.is-speaking { --skill-color: var(--skill-speaking); --skill-soft: var(--skill-speaking-soft); --skill-strong: var(--skill-speaking-strong); }
+.today-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; min-width: 0; }
+.today-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.today-rail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.session-card { overflow: hidden; padding: 0; gap: 0; }
+.session-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 18px 22px; background: var(--color-primary); color: #fff; }
+.session-head h2 { color: #fff; font-size: var(--text-xl); }
+.session-meta { margin: 0; color: #eaf2ff; font-size: var(--text-md); font-weight: 600; }
+.session-body { display: flex; flex-direction: column; gap: 14px; padding: 18px 22px 22px; }
+.parts { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.part { display: flex; align-items: stretch; gap: 12px; min-width: 0; padding: 10px 12px; border-radius: 10px; background: var(--skill-soft, var(--color-primary-soft)); }
+.part__bar { width: 8px; flex: 0 0 8px; border-radius: 4px; background: var(--skill-color, var(--color-primary)); }
+.part__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.part__title { font-size: var(--text-md); font-weight: 600; line-height: 1.3; }
+.part__skill { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+.session-note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.writing-card { border-top: 4px solid var(--skill-writing); gap: 12px; }
+.writing-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.writing-card__meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.writing-card__genre { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.writing-card__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tasks { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.guided-task { display: flex; flex-direction: column; gap: 12px; padding: var(--space-5); border: 1px solid var(--color-border); border-top: 4px solid var(--skill-color, var(--color-primary)); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.guided-task__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.guided-task__instructions { margin: 0; font-size: var(--text-md); line-height: 1.5; }
+.guided-task__practice { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.reflection { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--color-border); }
+.reflection label, .field label { font-size: var(--text-sm); font-weight: 600; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.input, .textarea, .select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-border-control); border-radius: 10px; background: var(--color-bg); color: var(--color-text); font-size: var(--text-md); line-height: 1.4; }
+.textarea { min-height: 96px; resize: vertical; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.rail-card { display: flex; flex-direction: column; gap: 12px; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.rail-card h2 { font-size: var(--text-lg); }
+.week-plan { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.week-plan__item { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.week-plan__head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: var(--text-sm); }
+.week-plan__name { font-weight: 600; }
+.week-plan__count { color: var(--color-text-muted); }
+.week-plan__track { height: 8px; border-radius: 4px; background: var(--color-border); overflow: hidden; }
+.week-plan__fill { height: 100%; border-radius: 4px; background: var(--skill-color, var(--color-primary)); }
+.adjustment { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-left: 4px solid var(--skill-color, var(--color-primary)); border-radius: 10px; background: var(--skill-soft, var(--color-primary-soft)); }
+.adjustment__label { margin: 0; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-muted); }
+.adjustment__reason { margin: 0; font-size: var(--text-sm); line-height: 1.45; }
+.read-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.9fr); gap: 20px; align-items: start; min-width: 0; }
+.read-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.read-rail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.reading-now { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; gap: 18px; align-items: center; border-top: 4px solid var(--skill-reading); }
+.cover { width: 78px; height: 108px; border-radius: 8px; background: linear-gradient(155deg, #304166 0%, #1f2340 55%, #3c2d60 100%); box-shadow: inset 7px 0 0 rgb(255 255 255 / 0.12), 0 2px 6px rgb(22 24 29 / 0.2); display: flex; align-items: flex-end; padding: 10px; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.2; }
+.reading-now__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.reading-now__copy h2 { font-size: var(--text-xl); }
+.reading-now__chapter { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.books { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.book { display: flex; flex-direction: column; gap: 12px; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.book__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.book__title { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+.book__author { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.chapters { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chapter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); }
+.chapter__link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 14rem; min-height: 48px; padding: 6px 10px; color: var(--color-text); text-decoration: none; border-radius: 10px; }
+.chapter__link:hover { background: var(--color-primary-soft); }
+.chapter__num { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+.chapter__title { font-size: var(--text-md); font-weight: 600; }
+.chapter__read { margin-left: auto; color: var(--color-primary); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 0.16em; white-space: nowrap; }
+.chapter__questions { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--color-primary); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 0.16em; white-space: nowrap; }
+.add-card { display: flex; flex-direction: column; gap: 10px; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.add-card h2 { font-size: var(--text-lg); }
+.add-actions { display: flex; flex-direction: column; gap: 8px; }
+.privacy-note { display: flex; gap: 8px; align-items: flex-start; margin: 2px 0 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.privacy-note::before { content: "●"; color: var(--color-primary); font-size: 10px; line-height: 1.8; }
+.empty-state { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: var(--space-5); border: 1px dashed var(--color-border-control); border-radius: var(--radius-xl); background: var(--color-bg); }
+.empty-state h2 { font-size: var(--text-lg); }
+.form-card { display: flex; flex-direction: column; gap: 14px; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.form-card__head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.form-card h2 { font-size: var(--text-xl); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-grid .field--full { grid-column: 1 / -1; }
+.word-count { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); text-align: right; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.practice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-width: 0; }
+.practice-card { display: flex; flex-direction: column; gap: 12px; padding: var(--space-5); border: 1px solid var(--color-border); border-top: 4px solid var(--skill-color, var(--color-primary)); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.practice-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.practice-card h2 { font-size: var(--text-xl); }
+.practice-card__desc { margin: 0; font-size: var(--text-md); line-height: 1.5; }
+.part-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.part-list li { display: inline-flex; align-items: center; min-height: 28px; padding: 0 9px; border-radius: 999px; background: var(--skill-soft); color: var(--color-text); font-size: var(--text-sm); font-weight: 600; }
+.practice-card__actions { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+.practice-note { margin: 0; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.session-compact { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: var(--space-5); border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.session-compact__copy { display: flex; flex-direction: column; gap: 4px; flex: 1 1 16rem; min-width: 0; }
+.session-compact h2 { font-size: var(--text-xl); }
+.session-compact__meta { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.session-compact__parts { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.session-compact__parts li { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 8px; border-radius: 999px; background: var(--skill-soft); font-size: var(--text-xs); font-weight: 600; }
+.mobile-shell { display: flex; flex-direction: column; min-height: 844px; background: var(--color-surface-alt); }
+.mobile-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 8px; }
+.mobile-top__brand { color: var(--color-text); font-size: var(--text-lg); font-weight: 700; text-decoration: none; }
+.mobile-top__account { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--color-primary); font-size: var(--text-sm); font-weight: 600; }
+.mobile-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: 16px; padding: 4px 16px 22px; min-width: 0; }
+.mobile-head { display: flex; flex-direction: column; gap: 6px; }
+.mobile-head h1 { font-size: var(--text-2xl); line-height: 1.15; }
+.bottom-nav { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px 4px; border-top: 1px solid var(--color-border); background: #fff; }
+.bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border-radius: 10px; color: var(--color-text-muted); font-size: 12px; font-weight: 600; text-decoration: none; }
+.bottom-nav a[aria-current="page"] { color: var(--color-primary); }
+.bottom-nav .icon { width: 21px; height: 21px; }
+.mobile-main .card, .mobile-main .book, .mobile-main .guided-task, .mobile-main .practice-card, .mobile-main .add-card, .mobile-main .form-card, .mobile-main .empty-state { padding: 16px; }
+.mobile-main .reading-now { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: start; }
+.mobile-main .reading-now .cover { width: 64px; height: 88px; grid-row: 1 / span 2; }
+.mobile-main .reading-now .btn { grid-column: 1 / -1; width: 100%; }
+.mobile-main .page-head { align-items: flex-start; }
+.mobile-main .goal-pill { margin-top: 2px; }
+.mobile-main .session-head { padding: 16px; }
+.mobile-main .session-body { padding: 16px; }
+.mobile-main .practice-grid { grid-template-columns: 1fr; }
+.mobile-main .form-grid { grid-template-columns: 1fr; }
+.mobile-main .session-compact { align-items: flex-start; flex-direction: column; }
+.mobile-main .session-compact .btn { width: 100%; }
+.mobile-main .book__title { font-size: var(--text-md); }
+.mobile-main .chapter__link { flex-basis: 100%; }
+.mobile-main .chapter__questions { width: 100%; justify-content: flex-start; border-top: 1px solid var(--color-border); }
+.mobile-main .card, .mobile-main .book, .mobile-main .guided-task, .mobile-main .practice-card, .mobile-main .add-card, .mobile-main .form-card, .mobile-main .empty-state { border-radius: var(--radius-lg); }
+.mobile-main .today-rail { gap: 12px; }
+.mobile-main .rail-card { padding: 16px; border-radius: var(--radius-lg); }
+@media (max-width: 1100px) { .today-layout, .read-layout { grid-template-columns: 1fr; } .today-rail { flex-direction: row; flex-wrap: wrap; } .today-rail > * { flex: 1 1 240px; } }
+.review__foot { margin-top: 16px; padding-top: 18px; border-top: 1px solid #aeb5c8; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn:disabled:hover { background: var(--color-bg); color: var(--color-primary-strong); }
+body.shot-mode { background: #fff; }
+body.shot-mode .review { max-width: none; margin: 0; padding: 0; }
+body.shot-mode .review__head, body.shot-mode .review__foot, body.shot-mode .board__label { display: none; }
+body.shot-mode .board { margin: 0; width: auto; max-width: none; }
+body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
+
+
+/* Result + Progress additions */
+.back-link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 44px; color: var(--color-primary); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 0.16em; }
+.lede { font-size: var(--text-lg); }
+.provisional-banner { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 14px; border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); border-radius: 10px; background: var(--color-primary-soft); color: var(--color-text); font-size: var(--text-sm); font-weight: 500; line-height: 1.45; }
+.result-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr); gap: 16px; align-items: stretch; min-width: 0; }
+.level-card { justify-content: space-between; gap: 12px; min-width: 0; }
+.level-card__level { margin: 0; font-size: 48px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+.level-card__level small { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.level-card__meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 12px; border-top: 1px solid var(--color-border); }
+.level-card__meta p { margin: 2px 0 0; font-size: var(--text-md); font-weight: 600; }
+.priorities-card { gap: 10px; }
+.priority-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.priority { display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid var(--color-border); border-top: 4px solid var(--skill-color, var(--color-primary)); border-radius: var(--radius-lg); background: var(--color-bg); min-width: 0; }
+.priority h3 { font-size: var(--text-lg); }
+.priority__range { display: block; font-size: var(--text-2xl); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+.priority__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.week-card { gap: 12px; }
+.week-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.week-list li { display: flex; align-items: flex-start; gap: 9px; font-size: var(--text-md); line-height: 1.4; }
+.week-list .dot { margin-top: 0.42em; }
+.week-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.details { padding: 0; gap: 0; overflow: hidden; }
+.details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; padding: 16px 20px; cursor: pointer; list-style: none; }
+.details > summary::-webkit-details-marker { display: none; }
+.details > summary:hover { background: var(--color-primary-soft); }
+.details__summary-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.details__summary-title { font-size: var(--text-lg); font-weight: 600; }
+.details__chevron { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: 0 0 28px; color: var(--color-primary); font-size: 16px; transition: transform 0.15s ease; }
+.details[open] .details__chevron { transform: rotate(90deg); }
+.details__body { display: flex; flex-direction: column; gap: 18px; padding: 0 20px 20px; border-top: 1px solid var(--color-border); }
+.detail-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.detail-section h3 { font-size: var(--text-lg); }
+.detail-skills { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.detail-skill { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; padding: 9px 0; border-bottom: 1px solid var(--color-border); }
+.detail-skill:last-child { border-bottom: 0; }
+.detail-skill__name { display: inline-flex; align-items: center; gap: 7px; font-size: var(--text-md); font-weight: 600; }
+.detail-skill__range { font-weight: 700; white-space: nowrap; }
+.detail-skill__note { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.detail-weeks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.detail-week { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-alt); min-width: 0; }
+.detail-week h4 { margin: 0; font-size: var(--text-sm); font-weight: 700; }
+.detail-week p { margin: 0; font-size: var(--text-sm); line-height: 1.45; }
+.detail-week__label { color: var(--color-text-muted); }
+.goal-strip { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14px 28px; align-items: flex-start; justify-content: space-between; }
+.goal-strip__item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.goal-strip__value { margin: 0; font-size: var(--text-xl); font-weight: 700; line-height: 1.2; }
+.goal-strip__note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.skills-card { margin: 0; padding: 0; gap: 0; overflow: hidden; list-style: none; }
+.skill-row { display: grid; grid-template-columns: minmax(132px, 1.05fr) minmax(150px, 1.15fr) 84px minmax(150px, 1.1fr); gap: 10px 16px; align-items: start; padding: 18px 20px; border-top: 1px solid var(--color-border); min-width: 0; }
+.skill-row:first-child { border-top: 0; }
+.skill-row__identity { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
+.skill-row__bar { width: 5px; align-self: stretch; min-height: 44px; border-radius: 4px; background: var(--skill-color, var(--color-primary)); flex: 0 0 5px; }
+.skill-row__name { margin: 0; font-size: var(--text-lg); font-weight: 700; line-height: 1.25; }
+.skill-row__tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.skill-row__estimate { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.estimate-big { font-size: var(--text-2xl); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.skill-row__goal { display: flex; flex-direction: column; gap: 2px; }
+.goal-value { font-size: var(--text-xl); font-weight: 700; line-height: 1.15; }
+.skill-row__path { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.skill-row__barline { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.bar { position: relative; height: 12px; border-radius: 6px; background: #eef1f4; overflow: visible; }
+.bar__band { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--skill-soft, var(--color-primary-soft)); }
+.bar__estimate { position: absolute; top: -3px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--skill-color, var(--color-primary)); }
+.bar__expected { position: absolute; top: -2px; width: 2px; height: 16px; margin-left: -1px; background: var(--color-text-muted); }
+.bar__goal { position: absolute; top: -4px; width: 2px; height: 20px; margin-left: -1px; background: var(--color-exam); }
+.bar-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.35; }
+.bar-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.legend-swatch { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--skill-color, var(--color-primary)); }
+.legend-swatch--band { background: var(--skill-soft, var(--color-primary-soft)); border: 1px solid var(--color-border); }
+.legend-swatch--goal { background: var(--color-exam); width: 2px; height: 10px; }
+.legend-swatch--expected { background: var(--color-text-muted); width: 2px; height: 10px; }
+.skill-row__status { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 11px; border-radius: 10px; background: var(--color-exam-soft); color: var(--color-text); font-size: var(--text-sm); line-height: 1.4; }
+.skill-row__status .pill { flex: 0 0 auto; }
+.skill-row__status--quiet { background: var(--color-surface-alt); color: var(--color-text-muted); }
+.progress-lower { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr); gap: 16px; align-items: start; min-width: 0; }
+.map-card { gap: 10px; }
+.map-legend { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.45; }
+.map-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
+.map-skill { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 10px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-alt); }
+.map-skill h3 { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 700; }
+.map-table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); line-height: 1.4; }
+.map-table th { padding: 4px 4px 4px 0; text-align: left; vertical-align: top; color: var(--color-text-muted); font-weight: 600; }
+.map-table td { padding: 4px 0; vertical-align: top; }
+.map-cells { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.map-cell { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 6px; background: var(--color-bg); border: 1px solid var(--color-border); }
+.map-cell__level { font-weight: 600; }
+.map-cell__trend { color: var(--color-text-muted); }
+.map-cell__count { color: var(--color-text-muted); }
+.repertoire-card { gap: 10px; }
+.repertoire-list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.repertoire-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--color-border); font-size: var(--text-sm); }
+.repertoire-row:last-child { border-bottom: 0; }
+.repertoire-row strong { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.mobile-main .result-grid { grid-template-columns: 1fr; }
+.mobile-main .priority-grid { grid-template-columns: 1fr; }
+.mobile-main .level-card__level { font-size: 40px; }
+.mobile-main .week-card .btn, .mobile-main .week-cta .btn { width: 100%; }
+.mobile-main .details > summary { padding: 14px 16px; min-height: 60px; }
+.mobile-main .details__body { padding: 0 16px 16px; }
+.mobile-main .detail-weeks { grid-template-columns: 1fr; }
+.mobile-main .detail-skill { align-items: flex-start; flex-direction: column; gap: 2px; }
+.mobile-main .skill-row { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.mobile-main .skill-row__bar { width: 100%; height: 5px; min-height: 5px; align-self: stretch; flex: 0 0 5px; }
+.mobile-main .skill-row__identity { align-items: stretch; flex-direction: column; gap: 7px; }
+.mobile-main .skill-row__estimate, .mobile-main .skill-row__goal, .mobile-main .skill-row__path { align-items: flex-start; }
+.mobile-main .skill-row__barline { width: 100%; }
+.mobile-main .progress-lower { grid-template-columns: 1fr; }
+.mobile-main .map-grid { grid-template-columns: 1fr; }
+.mobile-main .goal-strip { flex-direction: column; gap: 14px; }
+.mobile-main .goal-strip__item { width: 100%; }
+.mobile-main .skills-card { padding: 0; }
+.mobile-main .level-card__meta { gap: 8px; }
+.mobile-main .week-list li { font-size: var(--text-sm); }
+
+/* Final wide-screen overrides */
+.review { max-width: 1980px; }
+.artboard--wide { width: 1900px; min-height: 900px; }
+.artboard--wide .main { padding: 32px 40px 48px; }
+.artboard--wide .main__inner { max-width: none; }
+.artboard--wide .today-layout { grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; }
+.artboard--wide .practice-grid { gap: 24px; }
+.artboard--wide .progress-lower { gap: 24px; }
+.artboard--wide .page-head h1 { font-size: var(--text-3xl); }
+.artboard--wide .today-main, .artboard--wide .practice-main { gap: 18px; }
+/* Write (step builder) additions */
+.wr-page { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.wr-steps { display: flex; align-items: stretch; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.wr-step { flex: 1 1 0; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 13px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-bg); color: var(--color-text-muted); }
+.wr-step[aria-current="step"] { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-text); }
+.wr-step--done { color: var(--color-text); }
+.wr-step__num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; background: var(--color-surface-alt); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; }
+.wr-step[aria-current="step"] .wr-step__num { background: var(--color-primary); color: #fff; }
+.wr-step--done .wr-step__num { background: #e7f4ec; color: #145a2e; }
+.wr-step__copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.wr-step__label { font-size: var(--text-sm); font-weight: 700; line-height: 1.3; }
+.wr-step__hint { font-size: var(--text-xs); line-height: 1.35; color: var(--color-text-muted); }
+.wr-before-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.8fr); gap: 24px; align-items: start; min-width: 0; }
+.wr-request { gap: 12px; padding: 28px; }
+.wr-request h2 { font-size: var(--text-2xl); }
+.wr-request__lead { margin: 0; color: var(--color-text); font-size: var(--text-lg); line-height: 1.55; }
+.wr-how { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.wr-how li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--color-border); font-size: var(--text-sm); line-height: 1.45; }
+.wr-how li:first-child { border-top: 0; padding-top: 0; }
+.wr-how__num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; background: var(--color-primary-soft); color: var(--color-primary-strong); font-size: var(--text-xs); font-weight: 700; }
+.wr-task { padding: 18px 20px; gap: 8px; }
+.wr-task__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.wr-task__text { margin: 0; color: var(--color-text); font-size: var(--text-lg); line-height: 1.5; }
+.wr-task__meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.4; }
+.wr-task__meta strong { color: var(--color-text); font-weight: 600; }
+.wr-plan { padding: 20px; gap: 16px; }
+.wr-plan__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.wr-plan__head h2 { margin: 0; font-size: var(--text-xl); }
+.wr-plan__lead { margin: 3px 0 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.wr-plan-cols { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.4fr) minmax(0, 0.95fr); gap: 20px; align-items: start; }
+.wr-plan-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--color-border); }
+.wr-plan-col h3 { margin: 0; font-size: var(--text-md); font-weight: 700; }
+.wr-plan-col__hint { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.wr-choice { display: flex; align-items: flex-start; gap: 9px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--color-border-control); border-radius: 10px; background: var(--color-bg); font-size: var(--text-sm); line-height: 1.4; cursor: pointer; }
+.wr-choice:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-soft); }
+.wr-choice:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.wr-choice input { width: 18px; height: 18px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--color-primary); }
+.wr-choice__copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.wr-choice__copy strong { font-weight: 600; }
+.wr-choice__copy span { color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.35; }
+.wr-structure-list { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.wr-structure-list li { display: flex; gap: 7px; align-items: flex-start; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.4; }
+.wr-structure-list li::before { content: "·"; color: var(--color-primary); font-weight: 700; }
+.wr-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.wr-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 24px; align-items: start; min-width: 0; }
+.wr-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.wr-side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 18px; align-self: start; min-width: 0; }
+.wr-editor { padding: 18px 20px; gap: 14px; }
+.wr-editor__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 14px; }
+.wr-editor__head h2 { margin: 0; font-size: var(--text-xl); }
+.wr-save { display: inline-flex; align-items: center; gap: 5px; color: var(--color-text-muted); font-size: var(--text-sm); }
+.wr-paras { display: flex; flex-direction: column; gap: 16px; }
+.wr-para { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.wr-para__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.wr-para__label { font-size: var(--text-sm); font-weight: 700; }
+.wr-para__meta { color: var(--color-text-muted); font-size: var(--text-xs); }
+.wr-starter { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 8px 10px; border-left: 4px solid var(--color-primary); border-radius: 9px; background: var(--color-primary-soft); font-size: var(--text-sm); line-height: 1.45; }
+.wr-starter__tag { flex: 0 0 auto; color: var(--color-primary-strong); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.wr-starter__text { flex: 1 1 18rem; min-width: 0; color: var(--color-text); }
+.wr-starter .btn { flex: 0 0 auto; }
+.wr-textarea { width: 100%; min-height: 108px; padding: 11px 12px; border: 1px solid var(--color-border-control); border-radius: 10px; background: var(--color-bg); color: var(--color-text); font: 400 18px/1.6 Inter, system-ui, sans-serif; resize: vertical; }
+.wr-textarea:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.wr-textarea::placeholder { color: var(--color-text-muted); }
+.wr-count { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; align-items: baseline; margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.wr-count strong { color: var(--color-text); }
+.wr-guide { padding: 0; gap: 0; overflow: hidden; }
+.wr-guide > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 58px; padding: 12px 16px; list-style: none; cursor: pointer; font-size: var(--text-lg); font-weight: 700; }
+.wr-guide > summary::-webkit-details-marker { display: none; }
+.wr-guide > summary:hover { background: var(--color-primary-soft); }
+.wr-guide__chevron { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: 0 0 28px; color: var(--color-primary); font-size: 15px; transition: transform 0.15s ease; }
+.wr-guide[open] > summary .wr-guide__chevron { transform: rotate(90deg); }
+.wr-guide__body { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; border-top: 1px solid var(--color-border); }
+.wr-guide__what { margin: 10px 0 0; color: var(--color-text); font-size: var(--text-sm); line-height: 1.5; }
+.wr-guide__what strong { display: block; margin-bottom: 2px; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.wr-guide__meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0; }
+.wr-guide__meta div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.wr-guide__meta dt { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.wr-guide__meta dd { margin: 0; color: var(--color-text); font-size: var(--text-sm); line-height: 1.4; }
+.wr-guide__cards { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.wr-guide-card { display: flex; flex-direction: column; gap: 3px; padding: 9px 10px; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-surface-alt); }
+.wr-guide-card h3 { margin: 0; font-size: var(--text-sm); font-weight: 700; }
+.wr-guide-card p { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.wr-guide__example { padding: 0 10px; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-bg); }
+.wr-guide__example > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: var(--text-sm); font-weight: 600; }
+.wr-guide__example p { margin: 0 0 8px; color: var(--color-text); font-size: var(--text-sm); line-height: 1.45; }
+.wr-expressions { padding: 16px; gap: 10px; }
+.wr-expressions h2 { margin: 0; font-size: var(--text-lg); }
+.wr-expressions__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 10px; }
+.wr-expressions__count { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 600; }
+.wr-expressions h3 { margin: 4px 0 0; font-size: var(--text-sm); font-weight: 700; }
+.wr-items { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.wr-item { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-bg); font-size: var(--text-sm); line-height: 1.35; }
+.wr-item--used { border-color: #b7d6f6; background: var(--color-primary-soft); }
+.wr-item__check { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex: 0 0 18px; margin-top: 1px; border: 1px solid var(--color-border-control); border-radius: 50%; color: transparent; font-size: 11px; font-weight: 700; }
+.wr-item--used .wr-item__check { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+.wr-item__body { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.wr-item__body strong { font-weight: 600; }
+.wr-item__body span { color: var(--color-text-muted); font-size: var(--text-xs); }
+.wr-item__status { margin-left: auto; flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
+.wr-item--used .wr-item__status { color: var(--color-primary-strong); }
+.wr-guide--para { margin-top: 2px; }
+.wr-guide--para > summary { min-height: 44px; padding: 9px 11px; font-size: var(--text-sm); }
+.wr-guide--para .wr-guide__body { padding: 0 11px 11px; gap: 8px; }
+.mobile-main .wr-step { flex-direction: column; align-items: flex-start; gap: 5px; padding: 8px; }
+.mobile-main .wr-step__hint { display: none; }
+.mobile-main .wr-steps { gap: 5px; }
+.mobile-main .wr-before-grid { grid-template-columns: 1fr; }
+.mobile-main .wr-workspace { grid-template-columns: 1fr; }
+.mobile-main .wr-side { position: static; }
+.mobile-main .wr-plan-cols { grid-template-columns: 1fr; gap: 14px; }
+.mobile-main .wr-plan { padding: 16px; }
+.mobile-main .wr-request { padding: 20px 16px; }
+.mobile-main .wr-request h2 { font-size: var(--text-xl); }
+.mobile-main .wr-editor { padding: 16px; }
+.mobile-main .wr-textarea { font-size: var(--text-md); }
+.mobile-main .wr-guide__meta { grid-template-columns: 1fr; }
+.mobile-main .wr-actions .btn { width: 100%; }
+.mobile-main .wr-guide > summary { min-height: 50px; padding: 10px 12px; }
+.mobile-main .wr-item { font-size: var(--text-sm); }
+.mobile-main .wr-task { padding: 14px 16px; }
+
+/* Paragraph list controls (genre templates + add/remove) */
+.wr-plist { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.wr-plist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-bg); font-size: var(--text-sm); line-height: 1.35; }
+.wr-plist__name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 7px; min-width: 0; }
+.wr-plist__hint { color: var(--color-text-muted); font-size: var(--text-xs); }
+.wr-plist__added { border-style: dashed; background: var(--color-surface-alt); }
+.wr-mini { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-height: 36px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); color: var(--color-text-muted); font: 600 12px/1.2 Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+.wr-mini:hover { border-color: var(--color-primary); color: var(--color-text); }
+.wr-add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 4px; border: 1px dashed var(--color-border-control); border-radius: 9px; background: var(--color-bg); color: var(--color-primary); font: 600 14px/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+.wr-add:hover { background: var(--color-primary-soft); }
+.wr-para__actions { display: inline-flex; align-items: center; gap: 6px; }
+.wr-guide__flow { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.45; }
+.wr-genres { display: flex; flex-direction: column; gap: 18px; padding: 28px; }
+.wr-genres__head { display: flex; flex-direction: column; gap: 5px; max-width: 920px; }
+.wr-genres__head h2 { margin: 0; font-size: var(--text-2xl); }
+.wr-genres__head p { margin: 0; color: var(--color-text-muted); font-size: var(--text-md); line-height: 1.5; }
+.wr-genres__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.wr-genre { display: flex; flex-direction: column; gap: 9px; padding: 16px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-bg); box-shadow: var(--shadow-card); }
+.wr-genre--current { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-primary-soft); }
+.wr-genre__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.wr-genre__title { margin: 0; font-size: var(--text-lg); }
+.wr-genre__meta { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); }
+.wr-genre__list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.wr-genre__list li { display: flex; gap: 7px; padding: 5px 7px; border-radius: 7px; background: var(--color-surface-alt); font-size: var(--text-sm); line-height: 1.35; }
+.wr-genre__list li span { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; }
+.wr-genre__label { margin: 3px 0 0; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.wr-genre__starters { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.wr-genre__starters li { padding: 6px 8px; border-left: 3px solid var(--color-primary); border-radius: 5px; background: var(--color-primary-soft); font-size: var(--text-xs); line-height: 1.4; }
+.wr-genre__note { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.4; }
+.wr-genres__foot { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+
+/* Recommendations notebook (point 61) */
+.nb-page { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.nb-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
+.nb-head__copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.nb-head h1 { margin: 0; }
+.nb-head p { margin: 0; }
+.nb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.nb-tools .btn { min-height: 44px; }
+.nb-privacy { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-alt); color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.nb-privacy strong { color: var(--color-text); }
+.nb-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-bg); }
+.nb-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 170px; min-width: 0; }
+.nb-field--search { flex: 2 1 280px; }
+.nb-field label { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.nb-field input, .nb-field select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--color-border-control); border-radius: 9px; background: var(--color-bg); color: var(--color-text); font: 400 15px/1.2 Inter, system-ui, sans-serif; }
+.nb-field input::placeholder { color: var(--color-text-muted); }
+.nb-filter-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0; }
+.nb-count { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.nb-list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.nb-entry { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-bg); }
+.nb-entry__head { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; }
+.nb-date { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+.nb-skill { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 999px; background: var(--color-primary-soft); color: var(--color-primary-strong); font-size: var(--text-xs); font-weight: 700; }
+.nb-source { color: var(--color-primary); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 0.15em; }
+.nb-count-badge { display: inline-flex; align-items: center; margin-left: auto; min-height: 24px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface-alt); color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; }
+.nb-body { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 16px; }
+.nb-block { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.nb-label { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.nb-quote { margin: 0; padding: 9px 11px; border-left: 4px solid var(--color-border-control); border-radius: 8px; background: var(--color-surface-alt); color: var(--color-text); font-size: var(--text-md); line-height: 1.45; }
+.nb-rec { margin: 0; color: var(--color-text); font-size: var(--text-md); line-height: 1.5; }
+.nb-example { margin: 0; padding: 8px 10px; border: 1px dashed var(--color-border); border-radius: 9px; background: var(--color-surface-alt); color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.nb-example strong { color: var(--color-text); }
+.nb-again { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); }
+.nb-entry__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 9px; border-top: 1px solid var(--color-border); }
+.nb-ai { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.4; }
+.nb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nb-actions .btn { min-height: 44px; padding: 0 10px; font-size: var(--text-sm); }
+.nb-actions .nb-delete { color: var(--color-danger); }
+.nb-actions .nb-reported { color: var(--color-text-muted); }
+.nb-learned { border-color: #b7d6f6; background: var(--color-primary-soft); }
+.nb-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.nb-cta__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 420px; }
+.nb-cta h2 { margin: 0; font-size: var(--text-lg); }
+.nb-cta p { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.nb-cta__side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mobile-main .nb-body { grid-template-columns: 1fr; }
+.mobile-main .nb-field { flex: 1 1 100%; }
+.mobile-main .nb-entry { padding: 14px; }
+.mobile-main .nb-entry__foot { align-items: flex-start; flex-direction: column; }
+.mobile-main .nb-actions { width: 100%; }
+.mobile-main .nb-actions .btn { flex: 1 1 auto; }
+.mobile-main .nb-cta__side { width: 100%; }
+.mobile-main .nb-cta__side .btn { flex: 1 1 auto; }
+.mobile-main .wr-plist li { font-size: var(--text-sm); }
+.mobile-main .wr-genres__grid { grid-template-columns: 1fr; }
+.mobile-main .wr-genres { padding: 16px; }
+</style>
+</helmet>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="i-today" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-read" viewBox="0 0 24 24"><path d="M2 5a9 9 0 0 1 10 1 9 9 0 0 1 10-1v14a9 9 0 0 0-10 1 9 9 0 0 0-10-1z"/><path d="M12 6v14"/></symbol>
+  <symbol id="i-practice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="i-write" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/></symbol>
+  <symbol id="i-progress" viewBox="0 0 24 24"><path d="M4 20V11M12 20V4M20 20v-6"/></symbol>
+  <symbol id="i-account" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 12 0v2"/></symbol>
+</svg>
+
+<div class="review" id="review">
+  <header class="review__head">
+    <p class="review__kicker">C1 Advanced · Encargo final · design review</p>
+    <h1>Wide screens, Write and Notebook</h1>
+    <p class="review__lede">Puntos 53 (resto), 56 y 61. Today, Practice y Progress a 1900 usan el ancho sin un bloque de 1100 centrado. Write se ordena en pasos y ahora los párrafos salen del género, se pueden añadir o quitar, y la guía y los inicios se adaptan. La Libreta se muestra como pantalla de revisión con entrada desde Progress; es lo único pendiente de aprobación. Datos y textos demo; no hay ítems ni claves reales.</p>
+    <div class="review__meta">
+      <span class="review__chip">390 + 1900</span>
+      <span class="review__chip">Aprobado 2027-01-01 · cambios 1–4</span>
+      <span class="review__chip">Punto 61 · pendiente de aprobación</span>
+      <span class="review__chip">H-318 · H-204 · H-702 · H-801 · H-703 · H-704 · H-503 · H-317</span>
+      <span class="review__chip">Mockup · example data</span>
+    </div>
+  </header>
+
+<section class="board" data-board="today-1900" id="today-1900">
+    <p class="board__label">Today · wide 1900 <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="app">
+        <aside class="sidebar">
+          <a class="brand" href="#today-1900">C1 Advanced</a>
+          <nav class="nav" aria-label="Main">
+            <a class="nav__item" href="#today-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+            <a class="nav__item" href="ReadPractice.dc.html#read-1366"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+            <a class="nav__item" href="#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+            <a class="nav__item" href="#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+            <a class="nav__item" href="#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          </nav>
+          <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
+        </aside>
+        <main class="main">
+          <div class="main__inner">
+            <header class="page-head">
+              <div class="page-head__copy">
+                <p class="date">Tuesday 29 December</p>
+                <h1>Today</h1>
+              </div>
+              <p class="goal-pill">Goal: 193 in each skill</p>
+            </header>
+
+            <div class="today-layout">
+              <div class="today-main">
+                <section class="card session-card" aria-label="Today's session">
+                  <header class="session-head">
+                    <h2>Today's session</h2>
+                    <p class="session-meta">About 18 min</p>
+                  </header>
+                  <div class="session-body">
+                    <ul class="parts">
+                      <li class="part is-uoe">
+                        <span class="part__bar" aria-hidden="true"></span>
+                        <span class="part__copy"><span class="part__title">Review · 12 items</span><span class="part__skill">Use of English</span></span>
+                      </li>
+                      <li class="part is-writing">
+                        <span class="part__bar" aria-hidden="true"></span>
+                        <span class="part__copy"><span class="part__title">New chunks · 4</span><span class="part__skill">Vocabulary</span></span>
+                      </li>
+                      <li class="part is-listening">
+                        <span class="part__bar" aria-hidden="true"></span>
+                        <span class="part__copy"><span class="part__title">Today's block · Guided tasks</span><span class="part__skill">Guided tasks</span></span>
+                      </li>
+                      <li class="part is-reading">
+                        <span class="part__bar" aria-hidden="true"></span>
+                        <span class="part__copy"><span class="part__title">Close · what moved up and one chunk for tomorrow</span><span class="part__skill">Close</span></span>
+                      </li>
+                    </ul>
+                    <a class="btn btn--block" href="#practice-1900">Start today's session</a>
+                    <p class="session-note">A short guided block, then a quick wrap-up. You can pause and come back.</p>
+                  </div>
+                </section>
+
+                <section class="card writing-card" aria-label="Weekly writing">
+                  <div class="writing-card__head">
+                    <p class="eyebrow">Weekly writing</p>
+                    <span class="pill">To write</span>
+                  </div>
+                  <div class="writing-card__meta">
+                    <p class="writing-card__genre">Essay · Week of 28 December</p>
+                    <span class="tag">Writing Part 1</span>
+                  </div>
+                  <p class="muted small">Open Write to write and send this week's text. The card turns Done when you deliver it.</p>
+                  <div class="writing-card__actions">
+                    <a class="btn btn--writing" href="#write-1900">Write</a>
+                  </div>
+                </section>
+
+                <section class="tasks" aria-label="Today's tasks">
+                  <div class="section-head">
+                    <h2>Today's tasks</h2>
+                    <span class="muted small">From your plan</span>
+                  </div>
+                  <article class="guided-task is-listening" aria-label="Guided task: A short talk">
+                    <div class="guided-task__head">
+                      <span class="tag">Guided task</span>
+                      <span class="skill-chip"><span class="dot" aria-hidden="true"></span>Listening</span>
+                      <span class="pill">10 min</span>
+                    </div>
+                    <h3>A short talk</h3>
+                    <p class="guided-task__instructions">Listen to the extract in the app, answer two questions, and see the transcript at the end.</p>
+                    <p class="guided-task__practice">Open the in-app practice for this task, then mark it done with one line about what you noticed.</p>
+                    <div class="actions">
+                      <a class="btn btn--secondary" href="#">Open listening practice</a>
+                    </div>
+                    <div class="reflection">
+                      <label for="today1366-reflection">What did you notice?</label>
+                      <p class="hint" id="today1366-reflection-hint">Your reflection · one line is enough.</p>
+                      <textarea class="textarea" id="today1366-reflection" rows="2" aria-describedby="today1366-reflection-hint" placeholder="One line about the talk"></textarea>
+                      <div class="actions">
+                        <button type="button" class="btn btn--small">Mark done</button>
+                      </div>
+                    </div>
+                  </article>
+                </section>
+              </div>
+
+              <aside class="today-rail" aria-label="This week and reminders">
+                <section class="rail-card" aria-label="This week">
+                  <h2>This week</h2>
+                  <ul class="week-plan">
+                    <li class="week-plan__item is-reading">
+                      <span class="week-plan__head"><span class="week-plan__name"><span class="dot" aria-hidden="true" style="display:inline-block;margin-right:6px"></span>Reading</span><span class="week-plan__count">1 of 1 done</span></span>
+                      <span class="week-plan__track" aria-hidden="true"><span class="week-plan__fill" style="width:100%"></span></span>
+                    </li>
+                    <li class="week-plan__item is-uoe">
+                      <span class="week-plan__head"><span class="week-plan__name"><span class="dot" aria-hidden="true" style="display:inline-block;margin-right:6px"></span>Use of English</span><span class="week-plan__count">2 of 3 done</span></span>
+                      <span class="week-plan__track" aria-hidden="true"><span class="week-plan__fill" style="width:67%"></span></span>
+                    </li>
+                    <li class="week-plan__item is-writing">
+                      <span class="week-plan__head"><span class="week-plan__name"><span class="dot" aria-hidden="true" style="display:inline-block;margin-right:6px"></span>Writing</span><span class="week-plan__count">0 of 1 done</span></span>
+                      <span class="week-plan__track" aria-hidden="true"><span class="week-plan__fill" style="width:0%"></span></span>
+                    </li>
+                    <li class="week-plan__item is-listening">
+                      <span class="week-plan__head"><span class="week-plan__name"><span class="dot" aria-hidden="true" style="display:inline-block;margin-right:6px"></span>Listening</span><span class="week-plan__count">1 of 2 done</span></span>
+                      <span class="week-plan__track" aria-hidden="true"><span class="week-plan__fill" style="width:50%"></span></span>
+                    </li>
+                  </ul>
+                </section>
+
+                <section class="rail-card" aria-label="Plan changes this week">
+                  <h2>Plan changes this week</h2>
+                  <div class="adjustment is-listening">
+                    <p class="adjustment__label">Time balance · Listening</p>
+                    <p class="adjustment__reason">Listening gets more time until your next review.</p>
+                    <span class="muted small">Until your next review</span>
+                  </div>
+                  <a class="link small" href="#progress-1900">See your progress</a>
+                </section>
+
+                <section class="rail-card" aria-label="Reminder">
+                  <h2>Reminder</h2>
+                  <p class="muted small" style="margin:0">No reminder set for today.</p>
+                  <a class="link small" href="#">Manage in Account</a>
+                </section>
+              </aside>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+<section class="board" data-board="practice-1900" id="practice-1900">
+    <p class="board__label">Practice · wide 1900 <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="app">
+        <aside class="sidebar">
+          <a class="brand" href="#today-1900">C1 Advanced</a>
+          <nav class="nav" aria-label="Main">
+            <a class="nav__item" href="#today-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+            <a class="nav__item" href="ReadPractice.dc.html#read-1366"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+            <a class="nav__item" href="#practice-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+            <a class="nav__item" href="#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+            <a class="nav__item" href="#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          </nav>
+          <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
+        </aside>
+        <main class="main">
+          <div class="main__inner">
+            <header class="page-head">
+              <div class="page-head__copy">
+                <p class="eyebrow">Exam practice</p>
+                <h1>Practice</h1>
+                <p class="lede">Your daily session and extra exam practice, in one place.</p>
+              </div>
+            </header>
+
+            <section class="session-compact" aria-label="Today's session">
+              <div class="session-compact__copy">
+                <p class="eyebrow">Today</p>
+                <h2>Today's session</h2>
+                <p class="session-compact__meta">About 18 min · review, new chunks, guided task and close</p>
+                <ul class="session-compact__parts" aria-label="Session parts">
+                  <li class="is-uoe"><span class="dot" aria-hidden="true"></span>Review</li>
+                  <li class="is-writing"><span class="dot" aria-hidden="true"></span>New chunks</li>
+                  <li class="is-listening"><span class="dot" aria-hidden="true"></span>Guided task</li>
+                  <li class="is-reading"><span class="dot" aria-hidden="true"></span>Close</li>
+                </ul>
+              </div>
+              <a class="btn" href="#">Start today's session</a>
+            </section>
+
+            <div class="practice-grid">
+              <article class="practice-card is-uoe" aria-label="Use of English practice">
+                <div class="practice-card__head">
+                  <span class="tag">Exam practice</span>
+                  <span class="skill-chip"><span class="dot" aria-hidden="true"></span>Use of English</span>
+                </div>
+                <h2>Use of English</h2>
+                <p class="practice-card__desc">One complete task in exam format, with feedback. Choose the part you want to practise.</p>
+                <ul class="part-list" aria-label="Available parts">
+                  <li>Part 2 · Open cloze</li>
+                  <li>Part 3 · Word formation</li>
+                  <li>Part 4 · Key word transformation</li>
+                </ul>
+                <div class="practice-card__actions">
+                  <a class="btn" href="#">Practise Use of English</a>
+                  <span class="hint">Parts 2–4. Part 1 isn't available yet.</span>
+                </div>
+              </article>
+
+              <article class="practice-card is-listening" aria-label="Authentic listening practice">
+                <div class="practice-card__head">
+                  <span class="tag">Exam practice</span>
+                  <span class="skill-chip"><span class="dot" aria-hidden="true"></span>Listening</span>
+                </div>
+                <h2>Authentic listening</h2>
+                <p class="practice-card__desc">Interviews and monologues with questions on attitude, opinion and purpose.</p>
+                <ul class="part-list" aria-label="Available parts">
+                  <li>Part 1</li>
+                  <li>Part 3</li>
+                  <li>Part 4</li>
+                </ul>
+                <div class="practice-card__actions">
+                  <a class="btn" href="#">Practise authentic listening</a>
+                  <span class="hint">Questions before you play · up to 2 listens per extract.</span>
+                </div>
+              </article>
+            </div>
+
+            <p class="practice-note">Use of English and Listening practice are saved as practice attempts; they don't update your estimates yet.</p>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+<section class="board" data-board="progress-1900" id="progress-1900">
+    <p class="board__label">Progress · wide 1900 <span>Example data</span><span>Map excerpt</span></p>
+    <div class="artboard artboard--wide">
+      <div class="app">
+        <aside class="sidebar">
+          <a class="brand" href="#today-1900">C1 Advanced</a>
+          <nav class="nav" aria-label="Main">
+            <a class="nav__item" href="#today-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+            <a class="nav__item" href="ReadPractice.dc.html#read-1366"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+            <a class="nav__item" href="#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+            <a class="nav__item" href="#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+            <a class="nav__item" href="#progress-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          </nav>
+          <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
+        </aside>
+        <main class="main">
+          <div class="main__inner">
+            <header class="page-head">
+              <div class="page-head__copy">
+                <p class="eyebrow">Your progress</p>
+                <h1>Progress</h1>
+                <p class="lede">Estimates, not official scores.</p>
+              </div>
+            </header>
+
+            <section class="card" aria-label="Goal and likely grade">
+              <div class="goal-strip">
+                <div class="goal-strip__item">
+                  <p class="eyebrow">Goal</p>
+                  <p class="goal-strip__value">193 in each skill</p>
+                  <p class="goal-strip__note">Aim for 193 or more in every skill before you book.</p>
+                </div>
+                <div class="goal-strip__item">
+                  <p class="eyebrow">Likely grade</p>
+                  <p class="goal-strip__value">B or C</p>
+                  <p class="goal-strip__note">Estimate, not an official score.</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="card nb-cta" aria-label="Recommendations notebook">
+              <div class="nb-cta__copy">
+                <p class="eyebrow">Your recommendations</p>
+                <h2>Recommendations notebook</h2>
+                <p>Advice from your AI feedback, saved automatically. Review it, mark it as learned or add it to your review.</p>
+              </div>
+              <div class="nb-cta__side">
+                <span class="pill">12 saved</span>
+                <a class="btn btn--secondary" href="#notebook-1900">Open notebook →</a>
+              </div>
+            </section>
+
+            <section aria-label="Your five skills">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">Each skill once</p>
+                  <h2>Your five skills</h2>
+                </div>
+                <span class="muted small">Estimate · 80% interval · Goal 193</span>
+              </div>
+              <ul class="card skills-card" style="margin-top:10px">
+                <li class="skill-row is-listening">
+                  <div class="skill-row__identity">
+                    <span class="skill-row__bar" aria-hidden="true"></span>
+                    <div><h3 class="skill-row__name">Listening</h3></div>
+                  </div>
+                  <div class="skill-row__estimate"><span class="estimate-big">176</span><span class="muted small">80% interval 166–186</span></div>
+                  <div class="skill-row__goal"><span class="eyebrow">Goal</span><span class="goal-value">193</span></div>
+                  <div class="skill-row__path"><span class="small">Expected today <strong>181</strong></span><span class="muted small">5 points below expected</span></div>
+                  <div class="skill-row__barline">
+                    <div class="bar" role="img" aria-label="Listening: estimate 176, 80% interval 166 to 186, goal 193, expected today 181">
+                      <span class="bar__band" style="left:35%;width:31%" aria-hidden="true"></span>
+                      <span class="bar__expected" style="left:57%" aria-hidden="true"></span>
+                      <span class="bar__goal" style="left:75%" aria-hidden="true"></span>
+                      <span class="bar__estimate" style="left:50%" aria-hidden="true"></span>
+                    </div>
+                    <p class="bar-legend"><span><i class="legend-swatch legend-swatch--band" aria-hidden="true"></i>80% interval</span><span><i class="legend-swatch" aria-hidden="true"></i>Estimate</span><span><i class="legend-swatch legend-swatch--expected" aria-hidden="true"></i>Expected today</span><span><i class="legend-swatch legend-swatch--goal" aria-hidden="true"></i>Goal</span></p>
+                  </div>
+                  <div class="skill-row__status">
+                    <span class="pill pill--warn">Off trajectory</span>
+                    <span>Suggested focus: attitude and opinion in short extracts</span>
+                    <span class="muted">From your weekly review of 21 December</span>
+                  </div>
+                </li>
+
+                <li class="skill-row is-writing">
+                  <div class="skill-row__identity">
+                    <span class="skill-row__bar" aria-hidden="true"></span>
+                    <div><h3 class="skill-row__name">Writing</h3><div class="skill-row__tags"><span class="pill">Provisional</span></div></div>
+                  </div>
+                  <div class="skill-row__estimate"><span class="estimate-big">180</span><span class="muted small">80% interval 170–190</span></div>
+                  <div class="skill-row__goal"><span class="eyebrow">Goal</span><span class="goal-value">193</span></div>
+                  <div class="skill-row__path"><span class="muted small">Your expected path will appear after a non-provisional estimate.</span></div>
+                  <div class="skill-row__barline">
+                    <div class="bar" role="img" aria-label="Writing: estimate 180, 80% interval 170 to 190, goal 193">
+                      <span class="bar__band" style="left:41%;width:31%" aria-hidden="true"></span>
+                      <span class="bar__goal" style="left:75%" aria-hidden="true"></span>
+                      <span class="bar__estimate" style="left:56%" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="skill-row is-reading">
+                  <div class="skill-row__identity">
+                    <span class="skill-row__bar" aria-hidden="true"></span>
+                    <div><h3 class="skill-row__name">Reading</h3></div>
+                  </div>
+                  <div class="skill-row__estimate"><span class="estimate-big">190</span><span class="muted small">80% interval 184–196</span></div>
+                  <div class="skill-row__goal"><span class="eyebrow">Goal</span><span class="goal-value">193</span></div>
+                  <div class="skill-row__path"><span class="small">Expected today <strong>188</strong></span><span class="muted small">2 points above expected</span></div>
+                  <div class="skill-row__barline">
+                    <div class="bar" role="img" aria-label="Reading: estimate 190, 80% interval 184 to 196, goal 193, expected today 188">
+                      <span class="bar__band" style="left:62%;width:18%" aria-hidden="true"></span>
+                      <span class="bar__expected" style="left:68%" aria-hidden="true"></span>
+                      <span class="bar__goal" style="left:75%" aria-hidden="true"></span>
+                      <span class="bar__estimate" style="left:71%" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="skill-row is-uoe">
+                  <div class="skill-row__identity">
+                    <span class="skill-row__bar" aria-hidden="true"></span>
+                    <div><h3 class="skill-row__name">Use of English</h3></div>
+                  </div>
+                  <div class="skill-row__estimate"><span class="estimate-big">196</span><span class="muted small">80% interval 191–201</span></div>
+                  <div class="skill-row__goal"><span class="eyebrow">Goal</span><span class="goal-value">193</span></div>
+                  <div class="skill-row__path"><span class="small">Expected today <strong>194</strong></span><span class="muted small">2 points above expected</span></div>
+                  <div class="skill-row__barline">
+                    <div class="bar" role="img" aria-label="Use of English: estimate 196, 80% interval 191 to 201, goal 193, expected today 194">
+                      <span class="bar__band" style="left:72%;width:15%" aria-hidden="true"></span>
+                      <span class="bar__expected" style="left:76%" aria-hidden="true"></span>
+                      <span class="bar__goal" style="left:75%" aria-hidden="true"></span>
+                      <span class="bar__estimate" style="left:79%" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="skill-row is-speaking">
+                  <div class="skill-row__identity">
+                    <span class="skill-row__bar" aria-hidden="true"></span>
+                    <div><h3 class="skill-row__name">Speaking</h3><div class="skill-row__tags"><span class="pill">Provisional</span></div></div>
+                  </div>
+                  <div class="skill-row__estimate"><span class="estimate-big">185</span><span class="muted small">80% interval 176–194</span></div>
+                  <div class="skill-row__goal"><span class="eyebrow">Goal</span><span class="goal-value">193</span></div>
+                  <div class="skill-row__path"><span class="muted small">Your expected path will appear after a non-provisional estimate.</span></div>
+                  <div class="skill-row__barline">
+                    <div class="bar" role="img" aria-label="Speaking: estimate 185, 80% interval 176 to 194, goal 193">
+                      <span class="bar__band" style="left:50%;width:26%" aria-hidden="true"></span>
+                      <span class="bar__goal" style="left:75%" aria-hidden="true"></span>
+                      <span class="bar__estimate" style="left:63%" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                </li>
+              </ul>
+              <p class="hint" style="margin-top:8px">Part practice is saved as practice; it doesn't update these estimates yet.</p>
+            </section>
+
+            <div class="progress-lower">
+              <section class="card map-card" aria-label="My knowledge map">
+                <div class="section-head">
+                  <div>
+                    <p class="eyebrow">Based on your last 20 attempts</p>
+                    <h2>My knowledge map</h2>
+                  </div>
+                </div>
+                <p class="map-legend">Levels: Emerging · Developing · Secure. Trend: ▲ up · ■ stable · ▼ down. Not enough evidence shows no level.</p>
+                <div class="map-grid">
+                  <div class="map-skill is-uoe">
+                    <h3><span class="dot" aria-hidden="true"></span>Use of English</h3>
+                    <table class="map-table">
+                      <tbody>
+                        <tr><th scope="row">Part 2 · Open cloze</th><td><ul class="map-cells"><li class="map-cell"><strong>Prepositions</strong> · Developing ▲ (6)</li><li class="map-cell"><strong>Conjunctions and linkers</strong> · Emerging ■ (3)</li></ul></td></tr>
+                        <tr><th scope="row">Part 3 · Word formation</th><td><ul class="map-cells"><li class="map-cell"><strong>Suffixes and word class</strong> · Developing ▲ (5)</li><li class="map-cell"><strong>Prefixes (incl. negative)</strong> · Emerging ▲ (2)</li></ul></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="map-skill is-reading">
+                    <h3><span class="dot" aria-hidden="true"></span>Reading</h3>
+                    <table class="map-table">
+                      <tbody>
+                        <tr><th scope="row">Part 5 · Multiple choice</th><td><ul class="map-cells"><li class="map-cell"><strong>Opinion and attitude</strong> · Developing ■ (4)</li><li class="map-cell"><strong>Implication</strong> · Emerging ▲ (3)</li></ul></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card repertoire-card" aria-label="Repertoire">
+                <div class="section-head">
+                  <h2>Repertoire</h2>
+                  <span class="muted small">Words and chunks by stage</span>
+                </div>
+                <ul class="repertoire-list">
+                  <li class="repertoire-row"><span>Captured</span><strong>18</strong></li>
+                  <li class="repertoire-row"><span>Noticed</span><strong>34</strong></li>
+                  <li class="repertoire-row"><span>Recognized</span><strong>52</strong></li>
+                  <li class="repertoire-row"><span>Produced with a cue</span><strong>41</strong></li>
+                  <li class="repertoire-row"><span>Produced freely</span><strong>27</strong></li>
+                  <li class="repertoire-row"><span>Transferred</span><strong>9</strong></li>
+                </ul>
+              </section>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" data-board="write-before-1900" id="write-before-1900">
+    <p class="board__label">Write · wide 1900 · step 1, before the task (no editor, no guide) <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="app">
+        <aside class="sidebar">
+          <a class="brand" href="#today-1900">C1 Advanced</a>
+          <nav class="nav" aria-label="Main">
+            <a class="nav__item" href="#today-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+            <a class="nav__item" href="ReadPractice.dc.html#read-1366"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+            <a class="nav__item" href="#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+            <a class="nav__item" href="#write-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+            <a class="nav__item" href="#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          </nav>
+          <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
+        </aside>
+        <main class="main">
+          <div class="main__inner">
+            <div class="wr-page">
+              <header class="page-head">
+                <div class="page-head__copy">
+                  <p class="eyebrow">Weekly writing</p>
+                  <h1>Write</h1>
+                  <p class="lede">Three steps: get your task, plan it, then write it with the guide beside you.</p>
+                </div>
+                <span class="pill">Essay · Week of 28 December</span>
+              </header>
+
+              <ol class="wr-steps" aria-label="Writing steps">
+                <li class="wr-step" aria-current="step">
+                  <span class="wr-step__num" aria-hidden="true">1</span>
+                  <span class="wr-step__copy"><span class="wr-step__label">Get your task</span><span class="wr-step__hint">From this week's chapter</span></span>
+                </li>
+                <li class="wr-step">
+                  <span class="wr-step__num" aria-hidden="true">2</span>
+                  <span class="wr-step__copy"><span class="wr-step__label">Plan it</span><span class="wr-step__hint">A structure and expressions</span></span>
+                </li>
+                <li class="wr-step">
+                  <span class="wr-step__num" aria-hidden="true">3</span>
+                  <span class="wr-step__copy"><span class="wr-step__label">Write</span><span class="wr-step__hint">Guide and expressions beside you</span></span>
+                </li>
+              </ol>
+
+              <div class="wr-before-grid">
+                <section class="card wr-request" aria-label="Get this week's task">
+                  <p class="eyebrow">Step 1</p>
+                  <h2>Get this week's task</h2>
+                  <p class="wr-request__lead">Your task is written from the chapter you are reading. You will get a reader, a purpose and the points to cover, in exam format.</p>
+                  <p class="hint">There is nothing to write yet, so the writing box and the guide are not shown. Once you have the task, they appear in step 3.</p>
+                  <div class="wr-actions">
+                    <a class="btn" href="#write-plan-1900">Get this week's task</a>
+                  </div>
+                </section>
+
+                <aside class="card" aria-label="What happens next">
+                  <h2>What happens next</h2>
+                  <ol class="wr-how">
+                    <li><span class="wr-how__num" aria-hidden="true">1</span><span><strong>Get the task.</strong> The app writes one from your chapter and this week's genre. The words you write will still be yours.</span></li>
+                    <li><span class="wr-how__num" aria-hidden="true">2</span><span><strong>Plan it.</strong> The genre sets the paragraphs; add or remove any you need, then choose two or three expressions and one C1 structure. You can skip the plan.</span></li>
+                    <li><span class="wr-how__num" aria-hidden="true">3</span><span><strong>Write it.</strong> The guide sits next to the writing box, paragraph by paragraph. The expressions you chose stay visible and get marked when you use them.</span></li>
+                  </ol>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" data-board="write-plan-1900" id="write-plan-1900">
+    <p class="board__label">Write · wide 1900 · step 2, plan (task already requested) <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="app">
+        <aside class="sidebar">
+          <a class="brand" href="#today-1900">C1 Advanced</a>
+          <nav class="nav" aria-label="Main">
+            <a class="nav__item" href="#today-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+            <a class="nav__item" href="ReadPractice.dc.html#read-1366"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+            <a class="nav__item" href="#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+            <a class="nav__item" href="#write-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+            <a class="nav__item" href="#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          </nav>
+          <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
+        </aside>
+        <main class="main">
+          <div class="main__inner">
+            <div class="wr-page">
+              <header class="page-head">
+                <div class="page-head__copy">
+                  <p class="eyebrow">Weekly writing</p>
+                  <h1>Write</h1>
+                  <p class="lede">Your task is ready. Shape the plan quickly, or skip straight to writing.</p>
+                </div>
+                <span class="pill">Essay · Week of 28 December</span>
+              </header>
+
+              <ol class="wr-steps" aria-label="Writing steps">
+                <li class="wr-step wr-step--done">
+                  <span class="wr-step__num" aria-hidden="true">✓</span>
+                  <span class="wr-step__copy"><span class="wr-step__label">Get your task</span><span class="wr-step__hint">Done</span></span>
+                </li>
+                <li class="wr-step" aria-current="step">
+                  <span class="wr-step__num" aria-hidden="true">2</span>
+                  <span class="wr-step__copy"><span class="wr-step__label">Plan it</span><span class="wr-step__hint">A structure and expressions</span></span>
+                </li>
+                <li class="wr-step">
+                  <span class="wr-step__num" aria-hidden="true">3</span>
+                  <span class="wr-step__copy"><span class="wr-step__label">Write</span><span class="wr-step__hint">Guide and expressions beside you</span></span>
+                </li>
+              </ol>
+
+              <section class="card wr-task" aria-label="Your task">
+                <div class="wr-task__head">
+                  <h2>Your task</h2>
+                  <span class="tag">Essay · Part 1</span>
+                </div>
+                <p class="wr-task__text">Your town has a small budget to help people spend more time outdoors. Points: a community garden, free evening classes, better street lighting. Discuss two of the points and say which would make the biggest difference.</p>
+                <p class="wr-task__meta"><span><strong>Reader:</strong> An educated reader, such as your teacher or a panel</span><span><strong>Purpose:</strong> Discuss two points, choose the more important one and say why</span><span><strong>Length:</strong> 180–220 words</span></p>
+              </section>
+
+              <section class="card wr-plan" aria-label="Plan your writing">
+                <div class="wr-plan__head">
+                  <div>
+                    <p class="eyebrow">Step 2</p>
+                    <h2>Plan it in a couple of minutes</h2>
+                    <p class="wr-plan__lead">The genre sets the paragraphs; add or remove any you need, then choose the expressions and one C1 structure. You can change them later, or skip planning.</p>
+                  </div>
+                </div>
+                <div class="wr-plan-cols">
+                  <div class="wr-plan-col">
+                    <h3>Paragraphs · Essay template</h3>
+                    <p class="wr-plan-col__hint">From this week's genre. Add or remove paragraphs; the guide and starters follow your list.</p>
+                    <ul class="wr-plist" aria-label="Essay paragraphs">
+                      <li><span class="wr-plist__name"><span class="wr-plist__hint">1</span>Introduction</span><button type="button" class="wr-mini" aria-label="Remove Introduction">Remove</button></li>
+                      <li><span class="wr-plist__name"><span class="wr-plist__hint">2</span>Point 1</span><button type="button" class="wr-mini" aria-label="Remove Point 1">Remove</button></li>
+                      <li><span class="wr-plist__name"><span class="wr-plist__hint">3</span>Point 2</span><button type="button" class="wr-mini" aria-label="Remove Point 2">Remove</button></li>
+                      <li class="wr-plist__added"><span class="wr-plist__name"><span class="wr-plist__hint">4</span>Counter-argument <span class="pill">Added</span></span><button type="button" class="wr-mini" aria-label="Remove Counter-argument">Remove</button></li>
+                      <li><span class="wr-plist__name"><span class="wr-plist__hint">5</span>Conclusion</span><button type="button" class="wr-mini" aria-label="Remove Conclusion">Remove</button></li>
+                    </ul>
+                    <button type="button" class="wr-add">+ Add a paragraph</button>
+                    <p class="wr-plan-col__hint"><a href="#write-genres-1900">See templates for other genres →</a></p>
+                  </div>
+                  <div class="wr-plan-col">
+                    <h3>Expressions to use</h3>
+                    <p class="wr-plan-col__hint">Choose 2 or 3 from your repertoire. They stay visible while you write.</p>
+                    <label class="wr-choice"><input type="checkbox" checked><span class="wr-choice__copy"><strong>bear in mind</strong><span>add a point to consider</span></span></label>
+                    <label class="wr-choice"><input type="checkbox" checked><span class="wr-choice__copy"><strong>be reluctant to</strong><span>describe a hesitation</span></span></label>
+                    <label class="wr-choice"><input type="checkbox" checked><span class="wr-choice__copy"><strong>against all odds</strong><span>emphasise a surprising result</span></span></label>
+                    <label class="wr-choice"><input type="checkbox"><span class="wr-choice__copy"><strong>a far cry from</strong><span>emphasise a contrast</span></span></label>
+                    <label class="wr-choice"><input type="checkbox"><span class="wr-choice__copy"><strong>stand out</strong><span>emphasise a difference</span></span></label>
+                    <label class="wr-choice"><input type="checkbox"><span class="wr-choice__copy"><strong>take into account</strong><span>add a consideration</span></span></label>
+                  </div>
+                  <div class="wr-plan-col">
+                    <h3>One C1 structure</h3>
+                    <p class="wr-plan-col__hint">Choose one to try in your essay.</p>
+                    <label class="wr-choice"><input type="radio" name="plan-c1" checked><span class="wr-choice__copy"><strong>Cleft sentence</strong><span>What … is that …</span></span></label>
+                    <label class="wr-choice"><input type="radio" name="plan-c1"><span class="wr-choice__copy"><strong>Participle clause</strong><span>Knowing that …,</span></span></label>
+                    <label class="wr-choice"><input type="radio" name="plan-c1"><span class="wr-choice__copy"><strong>Inversion</strong><span>Not only …</span></span></label>
+                    <p class="wr-plan-col__hint">This C1 structure fits the formal register of the essay.</p>
+                  </div>
+                </div>
+                <div class="wr-actions">
+                  <a class="btn" href="#write-1900">Save plan and start writing</a>
+                  <a class="btn btn--secondary" href="#write-1900">Skip planning</a>
+                </div>
+                <p class="hint">If you skip the plan, the expressions you already had and the guide still appear when you write.</p>
+              </section>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" data-board="write-1900" id="write-1900">
+    <p class="board__label">Write · wide 1900 · step 3: genre paragraphs + 1 added, guide beside the text, expressions marked <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="app">
+        <aside class="sidebar">
+          <a class="brand" href="#today-1900">C1 Advanced</a>
+          <nav class="nav" aria-label="Main">
+            <a class="nav__item" href="#today-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+            <a class="nav__item" href="ReadPractice.dc.html#read-1366"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+            <a class="nav__item" href="#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+            <a class="nav__item" href="#write-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+            <a class="nav__item" href="#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          </nav>
+          <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
+        </aside>
+        <main class="main">
+          <div class="main__inner">
+            <div class="wr-page">
+              <header class="page-head">
+                <div class="page-head__copy">
+                  <p class="eyebrow">Weekly writing</p>
+                  <h1>Write</h1>
+                  <p class="lede">The guide and the expressions stay beside your text, paragraph by paragraph. You write the words.</p>
+                </div>
+                <span class="pill">Essay · Week of 28 December</span>
+              </header>
+
+              <ol class="wr-steps" aria-label="Writing steps">
+                <li class="wr-step wr-step--done">
+                  <span class="wr-step__num" aria-hidden="true">✓</span>
+                  <span class="wr-step__copy"><span class="wr-step__label">Get your task</span><span class="wr-step__hint">Done</span></span>
+                </li>
+                <li class="wr-step wr-step--done">
+                  <span class="wr-step__num" aria-hidden="true">✓</span>
+                  <span class="wr-step__copy"><span class="wr-step__label">Plan it</span><span class="wr-step__hint">Plan saved</span></span>
+                </li>
+                <li class="wr-step" aria-current="step">
+                  <span class="wr-step__num" aria-hidden="true">3</span>
+                  <span class="wr-step__copy"><span class="wr-step__label">Write</span><span class="wr-step__hint">Guide and expressions beside you</span></span>
+                </li>
+              </ol>
+
+              <div class="wr-workspace">
+                <div class="wr-main">
+                  <section class="card wr-task" aria-label="Your task">
+                    <div class="wr-task__head">
+                      <h2>Your task</h2>
+                      <span class="tag">Essay · Part 1</span>
+                    </div>
+                    <p class="wr-task__text">Your town has a small budget to help people spend more time outdoors. Points: a community garden, free evening classes, better street lighting. Discuss two of the points and say which would make the biggest difference.</p>
+                    <p class="wr-task__meta"><span><strong>Reader:</strong> An educated reader, such as your teacher or a panel</span><span><strong>Purpose:</strong> Discuss two points and choose the more important one</span><span><strong>Length:</strong> 180–220 words</span></p>
+                  </section>
+
+                  <section class="card wr-editor" aria-label="Your writing">
+                    <div class="wr-editor__head">
+                      <div>
+                        <h2>Your writing</h2>
+                        <p class="hint">Paragraph by paragraph. The starter and guide follow your paragraph list; add or remove a paragraph and they update.</p>
+                      </div>
+                      <span class="wr-save" role="status">Saved.</span>
+                    </div>
+
+                    <div class="wr-paras">
+                      <div class="wr-para">
+                        <div class="wr-para__head">
+                          <label class="wr-para__label" for="write1900-intro">1 · Introduction</label>
+                          <span class="wr-para__actions"><span class="wr-para__meta">Say which two points you will discuss</span><button type="button" class="wr-mini" aria-label="Remove Introduction">Remove</button></span>
+                        </div>
+                        <div class="wr-starter">
+                          <span class="wr-starter__tag">Starter</span>
+                          <span class="wr-starter__text">In recent years, ... has become a matter of concern, and two ways of addressing it are ... and ...</span>
+                          <button type="button" class="btn btn--secondary btn--small">Insert starter</button>
+                        </div>
+                        <textarea class="wr-textarea" id="write1900-intro" rows="3">In recent years, how towns spend their limited budgets has become a matter of concern, and two ways of addressing it are a community garden and free evening classes. Both are cheap to start, but they ask for different kinds of commitment.</textarea>
+                      </div>
+
+                      <div class="wr-para">
+                        <div class="wr-para__head">
+                          <label class="wr-para__label" for="write1900-point1">2 · Point 1</label>
+                          <span class="wr-para__actions"><span class="wr-para__meta">One idea, a reason and an example</span><button type="button" class="wr-mini" aria-label="Remove Point 1">Remove</button></span>
+                        </div>
+                        <div class="wr-starter">
+                          <span class="wr-starter__tag">Starter</span>
+                          <span class="wr-starter__text">One approach is to ... This would be worthwhile because ...</span>
+                          <button type="button" class="btn btn--secondary btn--small">Insert starter</button>
+                        </div>
+                        <textarea class="wr-textarea" id="write1900-point1" rows="3">One approach is to turn the old car park into a community garden. This would be worthwhile because it gives families a shared project and makes the area greener. Bear in mind that volunteers would need tools and advice, yet the pleasure of growing something is immediate. It would also cost less to run than a full programme of classes.</textarea>
+                      </div>
+
+                      <div class="wr-para">
+                        <div class="wr-para__head">
+                          <label class="wr-para__label" for="write1900-point2">3 · Point 2</label>
+                          <span class="wr-para__actions"><span class="wr-para__meta">Contrast it with the first point</span><button type="button" class="wr-mini" aria-label="Remove Point 2">Remove</button></span>
+                        </div>
+                        <div class="wr-starter">
+                          <span class="wr-starter__tag">Starter</span>
+                          <span class="wr-starter__text">By contrast, ... would ... Admittedly, ...</span>
+                          <button type="button" class="btn btn--secondary btn--small">Insert starter</button>
+                        </div>
+                        <textarea class="wr-textarea" id="write1900-point2" rows="3">By contrast, free evening classes in the library would reach people who are reluctant to spend time outdoors in winter. Admittedly, a garden depends on good weather, while classes can run all year; however, the garden appeals to people who would never sign up for a course.</textarea>
+                      </div>
+
+                      <div class="wr-para">
+                        <div class="wr-para__head">
+                          <label class="wr-para__label" for="write1900-counter">4 · Counter-argument</label>
+                          <span class="wr-para__actions"><span class="pill">Added</span><button type="button" class="wr-mini" aria-label="Remove Counter-argument">Remove</button></span>
+                        </div>
+                        <div class="wr-starter">
+                          <span class="wr-starter__tag">Starter</span>
+                          <span class="wr-starter__text">Some may argue that ... However, ...</span>
+                          <button type="button" class="btn btn--secondary btn--small">Insert starter</button>
+                        </div>
+                        <textarea class="wr-textarea" id="write1900-counter" rows="3">Some residents may object that a garden takes time to grow. Yet that wait is part of its value: a place improves as people return to it.</textarea>
+                      </div>
+
+                      <div class="wr-para">
+                        <div class="wr-para__head">
+                          <label class="wr-para__label" for="write1900-conclusion">5 · Conclusion</label>
+                          <span class="wr-para__actions"><span class="wr-para__meta">Say which point matters more and why</span><button type="button" class="wr-mini" aria-label="Remove Conclusion">Remove</button></span>
+                        </div>
+                        <div class="wr-starter">
+                          <span class="wr-starter__tag">Starter</span>
+                          <span class="wr-starter__text">On balance, I believe that ... is more effective, mainly because ...</span>
+                          <button type="button" class="btn btn--secondary btn--small">Insert starter</button>
+                        </div>
+                        <textarea class="wr-textarea" id="write1900-conclusion" rows="3">On balance, I believe that a community garden is more effective, mainly because it changes the place itself and gives neighbours a reason to talk. A modest budget can make a lasting difference, and I look forward to seeing the project begin.</textarea>
+                      </div>
+                    </div>
+                    <button type="button" class="wr-add">+ Add a paragraph</button>
+
+                    <div class="wr-count">
+                      <span id="write1900-wordcount">Words: <strong>218</strong> of 180–220</span>
+                      <span class="wr-save">Saved.</span>
+                    </div>
+                    <div class="wr-actions">
+                      <button type="button" class="btn">Submit writing</button>
+                    </div>
+                  </section>
+                </div>
+
+                <aside class="wr-side" aria-label="Expressions and writing guide">
+                  <section class="card wr-expressions" aria-label="Expressions and phrasal verbs to use">
+                    <div class="wr-expressions__head">
+                      <h2>Use these while you write</h2>
+                      <span class="wr-expressions__count">3 of 5 used</span>
+                    </div>
+                    <p class="hint">Your three chosen expressions, plus phrasal verbs from your review. They are marked when you use them.</p>
+                    <h3>Expressions</h3>
+                    <ul class="wr-items">
+                      <li class="wr-item wr-item--used"><span class="wr-item__check" aria-hidden="true">✓</span><span class="wr-item__body"><strong>bear in mind</strong><span>add a point to consider</span></span><span class="wr-item__status">Used</span></li>
+                      <li class="wr-item wr-item--used"><span class="wr-item__check" aria-hidden="true">✓</span><span class="wr-item__body"><strong>be reluctant to</strong><span>describe a hesitation</span></span><span class="wr-item__status">Used</span></li>
+                      <li class="wr-item"><span class="wr-item__check" aria-hidden="true">✓</span><span class="wr-item__body"><strong>against all odds</strong><span>emphasise a surprising result</span></span><span class="wr-item__status">To use</span></li>
+                    </ul>
+                    <h3>Phrasal verbs</h3>
+                    <ul class="wr-items">
+                      <li class="wr-item wr-item--used"><span class="wr-item__check" aria-hidden="true">✓</span><span class="wr-item__body"><strong>look forward to</strong><span>wait for something with pleasure</span></span><span class="wr-item__status">Used</span></li>
+                      <li class="wr-item"><span class="wr-item__check" aria-hidden="true">✓</span><span class="wr-item__body"><strong>set up</strong><span>start something</span></span><span class="wr-item__status">To use</span></li>
+                    </ul>
+                    <p class="hint">Phrasal verbs are optional: not using one does not affect your feedback.</p>
+                  </section>
+
+                  <details class="card wr-guide" open>
+                    <summary>
+                      <span>Writing guide</span>
+                      <span class="wr-guide__chevron" aria-hidden="true">▸</span>
+                    </summary>
+                    <div class="wr-guide__body">
+                      <p class="wr-guide__what"><strong>What is this genre?</strong> A short argument for a reader who expects a clear opinion. The task gives you three points: you discuss two of them and say which matters more.</p>
+                      <dl class="wr-guide__meta">
+                        <div><dt>Who reads it?</dt><dd>An educated reader, such as your teacher or a panel</dd></div>
+                        <div><dt>Purpose</dt><dd>Discuss two of the three points, decide which is more important and say why</dd></div>
+                        <div><dt>Structure</dt><dd>Two points, then your choice + 1 added paragraph</dd></div>
+                        <div><dt>Support</dt><dd>Full starters</dd></div>
+                      </dl>
+                      <ol class="wr-guide__cards">
+                        <li class="wr-guide-card"><h3>1 · Introduction</h3><p>Introduce the topic and say which two points you will discuss.</p></li>
+                        <li class="wr-guide-card"><h3>2 · Point 1</h3><p>First point: one clear idea, a reason and an example or consequence.</p></li>
+                        <li class="wr-guide-card"><h3>3 · Point 2</h3><p>Second point: same shape; contrast it with the first where you can.</p></li>
+                        <li class="wr-guide-card"><h3>4 · Counter-argument · added paragraph</h3><p>Added paragraph: answer an objection or add a third point, then lead into your conclusion.</p></li>
+                        <li class="wr-guide-card"><h3>5 · Conclusion</h3><p>Say which point matters more and why. Do not add a new point.</p></li>
+                      </ol>
+                      <p class="hint">Starters are above each paragraph in the editor. The guide follows your paragraph list: add or remove a paragraph and this list and the starters update.</p>
+                    </div>
+                  </details>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="board" data-board="write-genres-1900" id="write-genres-1900">
+    <p class="board__label">Write · paragraph templates by genre (reference for genre-dependent paragraphs, add/remove and adapted guide/starters) <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="wr-genres">
+        <div class="wr-genres__head">
+          <p class="eyebrow">Write · reference</p>
+          <h2>Paragraphs come from the genre</h2>
+          <p>Each week's genre brings its own paragraph list. The guide and starters follow the live list: add or remove a paragraph and its guide and starter appear or disappear with it. The Essay card is this week's; the other cards show how the default list changes with the genre.</p>
+        </div>
+        <div class="wr-genres__grid">
+          <article class="wr-genre wr-genre--current">
+            <div class="wr-genre__head"><h3 class="wr-genre__title">Essay</h3><span class="pill">This week</span></div>
+            <p class="wr-genre__meta">Two points, then your choice · 4 template paragraphs + 1 added in the mock</p>
+            <ul class="wr-genre__list">
+              <li><span>1</span>Introduction</li>
+              <li><span>2</span>Point 1</li>
+              <li><span>3</span>Point 2</li>
+              <li><span>4</span>Counter-argument <span class="pill">Added</span></li>
+              <li><span>5</span>Conclusion</li>
+            </ul>
+            <p class="wr-genre__label">Starters follow the list</p>
+            <ul class="wr-genre__starters">
+              <li>In recent years, ... has become a matter of concern, and two ways of addressing it are ... and ...</li>
+              <li>Some may argue that ... However, ... <span class="muted small">(added paragraph)</span></li>
+            </ul>
+            <p class="wr-genre__note">Removing Point 2 removes its guide card and its starter; the Conclusion keeps its own starter and function.</p>
+          </article>
+
+          <article class="wr-genre">
+            <div class="wr-genre__head"><h3 class="wr-genre__title">Email</h3><span class="pill">Formal</span></div>
+            <p class="wr-genre__meta">Formal letter or email · 5 paragraphs</p>
+            <ul class="wr-genre__list">
+              <li><span>1</span>Reason for writing</li>
+              <li><span>2</span>Main point 1</li>
+              <li><span>3</span>Main point 2</li>
+              <li><span>4</span>Request or action</li>
+              <li><span>5</span>Closing</li>
+            </ul>
+            <p class="wr-genre__label">Starters</p>
+            <ul class="wr-genre__starters">
+              <li>I am writing to ... as ...</li>
+              <li>I would be grateful if you could ...</li>
+            </ul>
+            <p class="wr-genre__note">The same guide is used for the whole letter; the paragraph functions come from this template.</p>
+          </article>
+
+          <article class="wr-genre">
+            <div class="wr-genre__head"><h3 class="wr-genre__title">Email</h3><span class="pill">Informal</span></div>
+            <p class="wr-genre__meta">Informal email to a friend · 4 paragraphs</p>
+            <ul class="wr-genre__list">
+              <li><span>1</span>Opening</li>
+              <li><span>2</span>Main point 1</li>
+              <li><span>3</span>Main point 2</li>
+              <li><span>4</span>Closing</li>
+            </ul>
+            <p class="wr-genre__label">Starters</p>
+            <ul class="wr-genre__starters">
+              <li>It was great to hear from you! ...</li>
+              <li>If I were you, I'd ..., because ...</li>
+            </ul>
+            <p class="wr-genre__note">Add a “PS” paragraph and its starter and guide card appear; remove it and they disappear.</p>
+          </article>
+
+          <article class="wr-genre">
+            <div class="wr-genre__head"><h3 class="wr-genre__title">Proposal</h3><span class="pill">Proposal with headings</span></div>
+            <p class="wr-genre__meta">4 paragraphs</p>
+            <ul class="wr-genre__list">
+              <li><span>1</span>Introduction</li>
+              <li><span>2</span>Current situation</li>
+              <li><span>3</span>Suggestions</li>
+              <li><span>4</span>Conclusion</li>
+            </ul>
+            <p class="wr-genre__label">Starters</p>
+            <ul class="wr-genre__starters">
+              <li>Introduction — The aim of this proposal is to ...</li>
+              <li>Conclusion — I therefore recommend that ...</li>
+            </ul>
+            <p class="wr-genre__note">Headings are part of each paragraph's function in this genre.</p>
+          </article>
+
+          <article class="wr-genre">
+            <div class="wr-genre__head"><h3 class="wr-genre__title">Report</h3><span class="pill">Report with headings</span></div>
+            <p class="wr-genre__meta">4 paragraphs</p>
+            <ul class="wr-genre__list">
+              <li><span>1</span>Introduction</li>
+              <li><span>2</span>Finding 1</li>
+              <li><span>3</span>Finding 2</li>
+              <li><span>4</span>Recommendations</li>
+            </ul>
+            <p class="wr-genre__label">Starters</p>
+            <ul class="wr-genre__starters">
+              <li>Introduction — The purpose of this report is to ... It is based on ...</li>
+              <li>Recommendations — I would recommend ... It would also be advisable to ...</li>
+            </ul>
+            <p class="wr-genre__note">Findings and recommendations are separate paragraph functions; the guide follows them.</p>
+          </article>
+
+          <article class="wr-genre">
+            <div class="wr-genre__head"><h3 class="wr-genre__title">Review</h3><span class="pill">Review</span></div>
+            <p class="wr-genre__meta">4 paragraphs</p>
+            <ul class="wr-genre__list">
+              <li><span>1</span>Hook</li>
+              <li><span>2</span>Description</li>
+              <li><span>3</span>Evaluation</li>
+              <li><span>4</span>Recommendation</li>
+            </ul>
+            <p class="wr-genre__label">Starters</p>
+            <ul class="wr-genre__starters">
+              <li>Have you ever wanted to ...?</li>
+              <li>What impressed me most was ... On the downside, ...</li>
+            </ul>
+            <p class="wr-genre__note">The hook and the recommendation are not interchangeable; the guide keeps them apart.</p>
+          </article>
+        </div>
+        <p class="wr-genres__foot">In Plan and Write, the student adds or removes paragraphs. The guide cards and the starter above each box are generated from the live paragraph list, not from a fixed four-paragraph essay.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" data-board="notebook-1900" id="notebook-1900">
+    <p class="board__label">Notebook (Libreta, point 61) · wide 1900 · entry in Progress <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="app">
+        <aside class="sidebar">
+          <a class="brand" href="#today-1900">C1 Advanced</a>
+          <nav class="nav" aria-label="Main">
+            <a class="nav__item" href="#today-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+            <a class="nav__item" href="ReadPractice.dc.html#read-1366"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+            <a class="nav__item" href="#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+            <a class="nav__item" href="#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+            <a class="nav__item" href="#progress-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          </nav>
+          <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
+        </aside>
+        <main class="main">
+          <div class="main__inner">
+            <div class="nb-page">
+              <header class="nb-head">
+                <div class="nb-head__copy">
+                  <p class="eyebrow">Your recommendations</p>
+                  <h1>Notebook</h1>
+                  <p class="lede">Advice from your AI feedback, in one place. It is added automatically; you decide what to review, mark as learned or delete.</p>
+                </div>
+                <div class="nb-tools">
+                  <a class="btn btn--ghost" href="#progress-1900">← Progress</a>
+                  <button type="button" class="btn btn--secondary">Export for printing</button>
+                </div>
+              </header>
+
+              <p class="nb-privacy"><strong>Private to you.</strong> Only you can see your notebook. It is included in Export my data and Delete my data.</p>
+
+              <div class="nb-filters" role="search" aria-label="Filter recommendations">
+                <div class="nb-field nb-field--search">
+                  <label for="nb-search">Search</label>
+                  <input id="nb-search" type="search" placeholder="Search recommendations">
+                </div>
+                <div class="nb-field">
+                  <label for="nb-skill">Skill</label>
+                  <select id="nb-skill">
+                    <option>All skills</option>
+                    <option>Writing</option>
+                    <option>Listening</option>
+                    <option>Reading</option>
+                    <option>Speaking</option>
+                    <option>Use of English</option>
+                  </select>
+                </div>
+                <div class="nb-field">
+                  <label for="nb-date">Date</label>
+                  <select id="nb-date">
+                    <option>All dates</option>
+                    <option>Last 7 days</option>
+                    <option>Last 30 days</option>
+                  </select>
+                </div>
+                <button type="button" class="btn btn--ghost">Clear filters</button>
+              </div>
+              <div class="nb-filter-note">
+                <p class="nb-count">Showing 5 of 12 entries</p>
+                <p class="hint">Grouped when the same recommendation appeared more than once.</p>
+              </div>
+
+              <ul class="nb-list">
+                <li class="nb-entry">
+                  <div class="nb-entry__head">
+                    <span class="nb-date">Fri 19 Dec</span>
+                    <span class="nb-skill">Writing</span>
+                    <a class="nb-source" href="#write-1900">Weekly essay →</a>
+                    <span class="nb-count-badge">Appeared 3 times</span>
+                  </div>
+                  <div class="nb-body">
+                    <div class="nb-block">
+                      <p class="nb-label">You wrote</p>
+                      <blockquote class="nb-quote">“The garden is more better because it gives people a place to meet.”</blockquote>
+                    </div>
+                    <div class="nb-block">
+                      <p class="nb-label">Recommendation</p>
+                      <p class="nb-rec">Put your main point before the example, then explain the example in one sentence. Use “much better”, not “more better”.</p>
+                      <p class="nb-example"><strong>Example:</strong> “The garden is much better than the old car park because it gives people a place to meet.”</p>
+                    </div>
+                  </div>
+                  <p class="nb-again">Also appeared on 12 Dec and 5 Dec (Weekly essay).</p>
+                  <div class="nb-entry__foot">
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback</p>
+                    <div class="nb-actions">
+                      <button type="button" class="btn btn--secondary btn--small">Add to review</button>
+                      <button type="button" class="btn btn--secondary btn--small" aria-pressed="false">Mark as learned</button>
+                      <button type="button" class="btn btn--ghost btn--small">Report</button>
+                      <button type="button" class="btn btn--ghost btn--small nb-delete">Delete</button>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="nb-entry">
+                  <div class="nb-entry__head">
+                    <span class="nb-date">Thu 18 Dec</span>
+                    <span class="nb-skill">Listening</span>
+                    <a class="nb-source" href="#practice-1900">Listening · A short talk →</a>
+                  </div>
+                  <div class="nb-body">
+                    <div class="nb-block">
+                      <p class="nb-label">You wrote</p>
+                      <blockquote class="nb-quote">“She said she was excited to move to the coast.”</blockquote>
+                    </div>
+                    <div class="nb-block">
+                      <p class="nb-label">Recommendation</p>
+                      <p class="nb-rec">Listen for words that soften a statement. “Reluctant” signals hesitation, not enthusiasm.</p>
+                      <p class="nb-example"><strong>Example:</strong> “She sounded reluctant to leave the harbour.”</p>
+                    </div>
+                  </div>
+                  <div class="nb-entry__foot">
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback</p>
+                    <div class="nb-actions">
+                      <button type="button" class="btn btn--secondary btn--small" disabled>In review</button>
+                      <button type="button" class="btn btn--secondary btn--small" aria-pressed="false">Mark as learned</button>
+                      <button type="button" class="btn btn--ghost btn--small">Report</button>
+                      <button type="button" class="btn btn--ghost btn--small nb-delete">Delete</button>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="nb-entry">
+                  <div class="nb-entry__head">
+                    <span class="nb-date">Wed 17 Dec</span>
+                    <span class="nb-skill">Reading</span>
+                    <a class="nb-source" href="ReaderRebuild.dc.html#reader-select-1900">Meaning check · Part 2, The harbour →</a>
+                    <span class="nb-count-badge">Learned</span>
+                  </div>
+                  <div class="nb-body">
+                    <div class="nb-block">
+                      <p class="nb-label">You chose</p>
+                      <blockquote class="nb-quote">“increased in number” for <em>climbed</em>.</blockquote>
+                    </div>
+                    <div class="nb-block">
+                      <p class="nb-label">Recommendation</p>
+                      <p class="nb-rec">In this sentence, “climbed” means went up. Look at what Mara does with the stone steps, not at a number.</p>
+                      <p class="nb-example"><strong>Example:</strong> “Mara climbed the stone steps slowly.”</p>
+                    </div>
+                  </div>
+                  <div class="nb-entry__foot">
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback</p>
+                    <div class="nb-actions">
+                      <button type="button" class="btn btn--secondary btn--small">Add to review</button>
+                      <button type="button" class="btn btn--secondary btn--small nb-learned" aria-pressed="true">Learned</button>
+                      <button type="button" class="btn btn--ghost btn--small">Report</button>
+                      <button type="button" class="btn btn--ghost btn--small nb-delete">Delete</button>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="nb-entry">
+                  <div class="nb-entry__head">
+                    <span class="nb-date">Tue 16 Dec</span>
+                    <span class="nb-skill">Use of English</span>
+                    <a class="nb-source" href="#practice-1900">Expression practice · make the most of →</a>
+                  </div>
+                  <div class="nb-body">
+                    <div class="nb-block">
+                      <p class="nb-label">You wrote</p>
+                      <blockquote class="nb-quote">“I will make the most of my trip.”</blockquote>
+                    </div>
+                    <div class="nb-block">
+                      <p class="nb-label">Recommendation</p>
+                      <p class="nb-rec">Use the expression in a sentence about a real plan and add a reason. “Make the most of” needs an object: make the most of <em>something</em>.</p>
+                      <p class="nb-example"><strong>Example:</strong> “I will make the most of my week in the city by visiting the harbour early.”</p>
+                    </div>
+                  </div>
+                  <div class="nb-entry__foot">
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback</p>
+                    <div class="nb-actions">
+                      <button type="button" class="btn btn--secondary btn--small">Add to review</button>
+                      <button type="button" class="btn btn--secondary btn--small" aria-pressed="false">Mark as learned</button>
+                      <button type="button" class="btn btn--ghost btn--small">Report</button>
+                      <button type="button" class="btn btn--ghost btn--small nb-delete">Delete</button>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="nb-entry">
+                  <div class="nb-entry__head">
+                    <span class="nb-date">Mon 15 Dec</span>
+                    <span class="nb-skill">Speaking</span>
+                    <a class="nb-source" href="#practice-1900">Speaking · Part 1 →</a>
+                  </div>
+                  <div class="nb-body">
+                    <div class="nb-block">
+                      <p class="nb-label">You said</p>
+                      <blockquote class="nb-quote">“I think it's very interesting because it's a nice place.”</blockquote>
+                    </div>
+                    <div class="nb-block">
+                      <p class="nb-label">Recommendation</p>
+                      <p class="nb-rec">Give a reason, then add an example or a contrast. Aim for two or three connected sentences, not one long sentence.</p>
+                      <p class="nb-example"><strong>Example:</strong> “I think it's a great place to visit because the harbour is quiet in the morning. For example, you can walk along the front before the market opens.”</p>
+                    </div>
+                  </div>
+                  <div class="nb-entry__foot">
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback. Speaking feedback will be saved when oral assessment is available.</p>
+                    <div class="nb-actions">
+                      <button type="button" class="btn btn--secondary btn--small">Add to review</button>
+                      <button type="button" class="btn btn--secondary btn--small" aria-pressed="false">Mark as learned</button>
+                      <button type="button" class="btn btn--ghost btn--small">Report</button>
+                      <button type="button" class="btn btn--ghost btn--small nb-delete">Delete</button>
+                    </div>
+                  </div>
+                </li>
+              </ul>
+
+              <p class="hint">Recommendations are saved from feedback you already received; the notebook does not make new AI calls. They are advice, not official scores. Your notebook is included in Export my data and Delete my data.</p>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+<section class="board" data-board="today-390" id="today-390">
+    <p class="board__label">Today · mobile 390 <span>Example data</span></p>
+    <div class="artboard artboard--mobile">
+      <div class="mobile-shell">
+        <header class="mobile-top">
+          <a class="mobile-top__brand" href="#today-390">C1 Advanced</a>
+          <a class="mobile-top__account" href="#">Account</a>
+        </header>
+        <main class="mobile-main">
+          <header class="mobile-head">
+            <p class="date" style="margin:0">Tuesday 29 December</p>
+            <h1>Today</h1>
+            <p class="goal-pill" style="align-self:flex-start;min-height:36px;margin-top:2px">Goal: 193 in each skill</p>
+          </header>
+
+          <section class="card session-card" aria-label="Today's session">
+            <header class="session-head">
+              <h2>Today's session</h2>
+              <p class="session-meta">About 18 min</p>
+            </header>
+            <div class="session-body">
+              <ul class="parts">
+                <li class="part is-uoe">
+                  <span class="part__bar" aria-hidden="true"></span>
+                  <span class="part__copy"><span class="part__title">Review · 12 items</span><span class="part__skill">Use of English</span></span>
+                </li>
+                <li class="part is-writing">
+                  <span class="part__bar" aria-hidden="true"></span>
+                  <span class="part__copy"><span class="part__title">New chunks · 4</span><span class="part__skill">Vocabulary</span></span>
+                </li>
+                <li class="part is-listening">
+                  <span class="part__bar" aria-hidden="true"></span>
+                  <span class="part__copy"><span class="part__title">Today's block · Guided tasks</span><span class="part__skill">Guided tasks</span></span>
+                </li>
+                <li class="part is-reading">
+                  <span class="part__bar" aria-hidden="true"></span>
+                  <span class="part__copy"><span class="part__title">Close · what moved up and one chunk for tomorrow</span><span class="part__skill">Close</span></span>
+                </li>
+              </ul>
+              <a class="btn btn--block" href="#practice-390">Start today's session</a>
+              <p class="session-note">A short guided block, then a quick wrap-up. You can pause and come back.</p>
+            </div>
+          </section>
+
+          <section class="card writing-card" aria-label="Weekly writing">
+            <div class="writing-card__head">
+              <p class="eyebrow">Weekly writing</p>
+              <span class="pill">To write</span>
+            </div>
+            <div class="writing-card__meta">
+              <p class="writing-card__genre">Essay · Week of 28 December</p>
+              <span class="tag">Writing Part 1</span>
+            </div>
+            <p class="muted small" style="margin:0">Open Write to write and send this week's text. The card turns Done when you deliver it.</p>
+            <div class="writing-card__actions">
+              <a class="btn btn--writing btn--block" href="#write-390">Write</a>
+            </div>
+          </section>
+
+          <section class="tasks" aria-label="Today's tasks">
+            <div class="section-head">
+              <h2>Today's tasks</h2>
+              <span class="muted small">From your plan</span>
+            </div>
+            <article class="guided-task is-listening" aria-label="Guided task: A short talk">
+              <div class="guided-task__head">
+                <span class="tag">Guided task</span>
+                <span class="skill-chip"><span class="dot" aria-hidden="true"></span>Listening</span>
+                <span class="pill">10 min</span>
+              </div>
+              <h3>A short talk</h3>
+              <p class="guided-task__instructions">Listen to the extract in the app, answer two questions, and see the transcript at the end.</p>
+              <p class="guided-task__practice">Open the in-app practice for this task, then mark it done with one line about what you noticed.</p>
+              <div class="actions">
+                <a class="btn btn--secondary" href="#">Open listening practice</a>
+              </div>
+              <div class="reflection">
+                <label for="today390-reflection">What did you notice?</label>
+                <p class="hint" id="today390-reflection-hint">Your reflection · one line is enough.</p>
+                <textarea class="textarea" id="today390-reflection" rows="2" aria-describedby="today390-reflection-hint" placeholder="One line about the talk"></textarea>
+                <div class="actions">
+                  <button type="button" class="btn btn--small">Mark done</button>
+                </div>
+              </div>
+            </article>
+          </section>
+
+          <aside class="today-rail" aria-label="This week and reminders">
+            <section class="rail-card" aria-label="This week">
+              <h2>This week</h2>
+              <ul class="week-plan">
+                <li class="week-plan__item is-reading">
+                  <span class="week-plan__head"><span class="week-plan__name"><span class="dot" aria-hidden="true" style="display:inline-block;margin-right:6px"></span>Reading</span><span class="week-plan__count">1 of 1 done</span></span>
+                  <span class="week-plan__track" aria-hidden="true"><span class="week-plan__fill" style="width:100%"></span></span>
+                </li>
+                <li class="week-plan__item is-uoe">
+                  <span class="week-plan__head"><span class="week-plan__name"><span class="dot" aria-hidden="true" style="display:inline-block;margin-right:6px"></span>Use of English</span><span class="week-plan__count">2 of 3 done</span></span>
+                  <span class="week-plan__track" aria-hidden="true"><span class="week-plan__fill" style="width:67%"></span></span>
+                </li>
+                <li class="week-plan__item is-writing">
+                  <span class="week-plan__head"><span class="week-plan__name"><span class="dot" aria-hidden="true" style="display:inline-block;margin-right:6px"></span>Writing</span><span class="week-plan__count">0 of 1 done</span></span>
+                  <span class="week-plan__track" aria-hidden="true"><span class="week-plan__fill" style="width:0%"></span></span>
+                </li>
+                <li class="week-plan__item is-listening">
+                  <span class="week-plan__head"><span class="week-plan__name"><span class="dot" aria-hidden="true" style="display:inline-block;margin-right:6px"></span>Listening</span><span class="week-plan__count">1 of 2 done</span></span>
+                  <span class="week-plan__track" aria-hidden="true"><span class="week-plan__fill" style="width:50%"></span></span>
+                </li>
+              </ul>
+            </section>
+
+            <section class="rail-card" aria-label="Plan changes this week">
+              <h2>Plan changes this week</h2>
+              <div class="adjustment is-listening">
+                <p class="adjustment__label">Time balance · Listening</p>
+                <p class="adjustment__reason">Listening gets more time until your next review.</p>
+                <span class="muted small">Until your next review</span>
+              </div>
+              <a class="link small" href="#progress-390">See your progress</a>
+            </section>
+
+            <section class="rail-card" aria-label="Reminder">
+              <h2>Reminder</h2>
+              <p class="muted small" style="margin:0">No reminder set for today.</p>
+              <a class="link small" href="#">Manage in Account</a>
+            </section>
+          </aside>
+        </main>
+
+        <nav class="bottom-nav" aria-label="Main">
+          <a href="#today-390" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+          <a href="ReadPractice.dc.html#read-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+          <a href="#practice-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+          <a href="#write-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+          <a href="#progress-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+<section class="board" data-board="practice-390" id="practice-390">
+    <p class="board__label">Practice · mobile 390 <span>Example data</span></p>
+    <div class="artboard artboard--mobile">
+      <div class="mobile-shell">
+        <header class="mobile-top">
+          <a class="mobile-top__brand" href="#today-390">C1 Advanced</a>
+          <a class="mobile-top__account" href="#">Account</a>
+        </header>
+        <main class="mobile-main">
+          <header class="mobile-head">
+            <p class="eyebrow">Exam practice</p>
+            <h1>Practice</h1>
+            <p class="lede">Your daily session and extra exam practice, in one place.</p>
+          </header>
+
+          <section class="session-compact" aria-label="Today's session">
+            <div class="session-compact__copy">
+              <p class="eyebrow">Today</p>
+              <h2>Today's session</h2>
+              <p class="session-compact__meta">About 18 min · review, new chunks, guided task and close</p>
+              <ul class="session-compact__parts" aria-label="Session parts">
+                <li class="is-uoe"><span class="dot" aria-hidden="true"></span>Review</li>
+                <li class="is-writing"><span class="dot" aria-hidden="true"></span>New chunks</li>
+                <li class="is-listening"><span class="dot" aria-hidden="true"></span>Guided task</li>
+                <li class="is-reading"><span class="dot" aria-hidden="true"></span>Close</li>
+              </ul>
+            </div>
+            <a class="btn" href="#">Start today's session</a>
+          </section>
+
+          <div class="practice-grid">
+            <article class="practice-card is-uoe" aria-label="Use of English practice">
+              <div class="practice-card__head">
+                <span class="tag">Exam practice</span>
+                <span class="skill-chip"><span class="dot" aria-hidden="true"></span>Use of English</span>
+              </div>
+              <h2>Use of English</h2>
+              <p class="practice-card__desc">One complete task in exam format, with feedback. Choose the part you want to practise.</p>
+              <ul class="part-list" aria-label="Available parts">
+                <li>Part 2 · Open cloze</li>
+                <li>Part 3 · Word formation</li>
+                <li>Part 4 · Key word transformation</li>
+              </ul>
+              <div class="practice-card__actions">
+                <a class="btn btn--block" href="#">Practise Use of English</a>
+                <span class="hint">Parts 2–4. Part 1 isn't available yet.</span>
+              </div>
+            </article>
+
+            <article class="practice-card is-listening" aria-label="Authentic listening practice">
+              <div class="practice-card__head">
+                <span class="tag">Exam practice</span>
+                <span class="skill-chip"><span class="dot" aria-hidden="true"></span>Listening</span>
+              </div>
+              <h2>Authentic listening</h2>
+              <p class="practice-card__desc">Interviews and monologues with questions on attitude, opinion and purpose.</p>
+              <ul class="part-list" aria-label="Available parts">
+                <li>Part 1</li>
+                <li>Part 3</li>
+                <li>Part 4</li>
+              </ul>
+              <div class="practice-card__actions">
+                <a class="btn btn--block" href="#">Practise authentic listening</a>
+                <span class="hint">Questions before you play · up to 2 listens per extract.</span>
+              </div>
+            </article>
+          </div>
+
+          <p class="practice-note">Use of English and Listening practice are saved as practice attempts; they don't update your estimates yet.</p>
+        </main>
+
+        <nav class="bottom-nav" aria-label="Main">
+          <a href="#today-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+          <a href="ReadPractice.dc.html#read-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+          <a href="#practice-390" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+          <a href="#write-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+          <a href="#progress-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+<section class="board" data-board="progress-390" id="progress-390">
+    <p class="board__label">Progress · mobile 390 <span>Example data</span><span>Map excerpt</span></p>
+    <div class="artboard artboard--mobile">
+      <div class="mobile-shell">
+        <header class="mobile-top">
+          <a class="mobile-top__brand" href="#today-390">C1 Advanced</a>
+          <a class="mobile-top__account" href="#">Account</a>
+        </header>
+        <main class="mobile-main">
+          <header class="mobile-head">
+            <p class="eyebrow">Your progress</p>
+            <h1>Progress</h1>
+            <p class="lede">Estimates, not official scores.</p>
+          </header>
+
+          <section class="card" aria-label="Goal and likely grade">
+            <div class="goal-strip">
+              <div class="goal-strip__item">
+                <p class="eyebrow">Goal</p>
+                <p class="goal-strip__value">193 in each skill</p>
+                <p class="goal-strip__note">Aim for 193 or more in every skill before you book.</p>
+              </div>
+              <div class="goal-strip__item">
+                <p class="eyebrow">Likely grade</p>
+                <p class="goal-strip__value">B or C</p>
+                <p class="goal-strip__note">Estimate, not an official score.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="card nb-cta" aria-label="Recommendations notebook">
+            <div class="nb-cta__copy">
+              <p class="eyebrow">Your recommendations</p>
+              <h2>Recommendations notebook</h2>
+              <p>Advice from your AI feedback, saved automatically. Review it, mark it as learned or add it to your review.</p>
+            </div>
+            <div class="nb-cta__side">
+              <span class="pill">12 saved</span>
+              <a class="btn btn--secondary" href="#notebook-390">Open notebook →</a>
+            </div>
+          </section>
+
+          <section aria-label="Your five skills">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Each skill once</p>
+                <h2>Your five skills</h2>
+              </div>
+              <span class="muted small">Estimate · 80% interval · Goal 193</span>
+            </div>
+            <ul class="card skills-card" style="margin-top:10px">
+              <li class="skill-row is-listening">
+                <div class="skill-row__identity">
+                  <span class="skill-row__bar" aria-hidden="true"></span>
+                  <div><h3 class="skill-row__name">Listening</h3></div>
+                </div>
+                <div class="skill-row__estimate"><span class="estimate-big">176</span><span class="muted small">80% interval 166–186</span></div>
+                <div class="skill-row__goal"><span class="eyebrow">Goal</span><span class="goal-value">193</span></div>
+                <div class="skill-row__path"><span class="small">Expected today <strong>181</strong></span><span class="muted small">5 points below expected</span></div>
+                <div class="skill-row__barline">
+                  <div class="bar" role="img" aria-label="Listening: estimate 176, 80% interval 166 to 186, goal 193, expected today 181">
+                    <span class="bar__band" style="left:35%;width:31%" aria-hidden="true"></span>
+                    <span class="bar__expected" style="left:57%" aria-hidden="true"></span>
+                    <span class="bar__goal" style="left:75%" aria-hidden="true"></span>
+                    <span class="bar__estimate" style="left:50%" aria-hidden="true"></span>
+                  </div>
+                  <p class="bar-legend"><span><i class="legend-swatch legend-swatch--band" aria-hidden="true"></i>80% interval</span><span><i class="legend-swatch" aria-hidden="true"></i>Estimate</span><span><i class="legend-swatch legend-swatch--expected" aria-hidden="true"></i>Expected today</span><span><i class="legend-swatch legend-swatch--goal" aria-hidden="true"></i>Goal</span></p>
+                </div>
+                <div class="skill-row__status">
+                  <span class="pill pill--warn">Off trajectory</span>
+                  <span>Suggested focus: attitude and opinion in short extracts</span>
+                  <span class="muted">From your weekly review of 21 December</span>
+                </div>
+              </li>
+
+              <li class="skill-row is-writing">
+                <div class="skill-row__identity">
+                  <span class="skill-row__bar" aria-hidden="true"></span>
+                  <div><h3 class="skill-row__name">Writing</h3><div class="skill-row__tags"><span class="pill">Provisional</span></div></div>
+                </div>
+                <div class="skill-row__estimate"><span class="estimate-big">180</span><span class="muted small">80% interval 170–190</span></div>
+                <div class="skill-row__goal"><span class="eyebrow">Goal</span><span class="goal-value">193</span></div>
+                <div class="skill-row__path"><span class="muted small">Your expected path will appear after a non-provisional estimate.</span></div>
+                <div class="skill-row__barline">
+                  <div class="bar" role="img" aria-label="Writing: estimate 180, 80% interval 170 to 190, goal 193">
+                    <span class="bar__band" style="left:41%;width:31%" aria-hidden="true"></span>
+                    <span class="bar__goal" style="left:75%" aria-hidden="true"></span>
+                    <span class="bar__estimate" style="left:56%" aria-hidden="true"></span>
+                  </div>
+                </div>
+              </li>
+
+              <li class="skill-row is-reading">
+                <div class="skill-row__identity">
+                  <span class="skill-row__bar" aria-hidden="true"></span>
+                  <div><h3 class="skill-row__name">Reading</h3></div>
+                </div>
+                <div class="skill-row__estimate"><span class="estimate-big">190</span><span class="muted small">80% interval 184–196</span></div>
+                <div class="skill-row__goal"><span class="eyebrow">Goal</span><span class="goal-value">193</span></div>
+                <div class="skill-row__path"><span class="small">Expected today <strong>188</strong></span><span class="muted small">2 points above expected</span></div>
+                <div class="skill-row__barline">
+                  <div class="bar" role="img" aria-label="Reading: estimate 190, 80% interval 184 to 196, goal 193, expected today 188">
+                    <span class="bar__band" style="left:62%;width:18%" aria-hidden="true"></span>
+                    <span class="bar__expected" style="left:68%" aria-hidden="true"></span>
+                    <span class="bar__goal" style="left:75%" aria-hidden="true"></span>
+                    <span class="bar__estimate" style="left:71%" aria-hidden="true"></span>
+                  </div>
+                </div>
+              </li>
+
+              <li class="skill-row is-uoe">
+                <div class="skill-row__identity">
+                  <span class="skill-row__bar" aria-hidden="true"></span>
+                  <div><h3 class="skill-row__name">Use of English</h3></div>
+                </div>
+                <div class="skill-row__estimate"><span class="estimate-big">196</span><span class="muted small">80% interval 191–201</span></div>
+                <div class="skill-row__goal"><span class="eyebrow">Goal</span><span class="goal-value">193</span></div>
+                <div class="skill-row__path"><span class="small">Expected today <strong>194</strong></span><span class="muted small">2 points above expected</span></div>
+                <div class="skill-row__barline">
+                  <div class="bar" role="img" aria-label="Use of English: estimate 196, 80% interval 191 to 201, goal 193, expected today 194">
+                    <span class="bar__band" style="left:72%;width:15%" aria-hidden="true"></span>
+                    <span class="bar__expected" style="left:76%" aria-hidden="true"></span>
+                    <span class="bar__goal" style="left:75%" aria-hidden="true"></span>
+                    <span class="bar__estimate" style="left:79%" aria-hidden="true"></span>
+                  </div>
+                </div>
+              </li>
+
+              <li class="skill-row is-speaking">
+                <div class="skill-row__identity">
+                  <span class="skill-row__bar" aria-hidden="true"></span>
+                  <div><h3 class="skill-row__name">Speaking</h3><div class="skill-row__tags"><span class="pill">Provisional</span></div></div>
+                </div>
+                <div class="skill-row__estimate"><span class="estimate-big">185</span><span class="muted small">80% interval 176–194</span></div>
+                <div class="skill-row__goal"><span class="eyebrow">Goal</span><span class="goal-value">193</span></div>
+                <div class="skill-row__path"><span class="muted small">Your expected path will appear after a non-provisional estimate.</span></div>
+                <div class="skill-row__barline">
+                  <div class="bar" role="img" aria-label="Speaking: estimate 185, 80% interval 176 to 194, goal 193">
+                    <span class="bar__band" style="left:50%;width:26%" aria-hidden="true"></span>
+                    <span class="bar__goal" style="left:75%" aria-hidden="true"></span>
+                    <span class="bar__estimate" style="left:63%" aria-hidden="true"></span>
+                  </div>
+                </div>
+              </li>
+            </ul>
+            <p class="hint" style="margin-top:8px">Part practice is saved as practice; it doesn't update these estimates yet.</p>
+          </section>
+
+          <div class="progress-lower">
+            <section class="card map-card" aria-label="My knowledge map">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">Based on your last 20 attempts</p>
+                  <h2>My knowledge map</h2>
+                </div>
+              </div>
+              <p class="map-legend">Levels: Emerging · Developing · Secure. Trend: ▲ up · ■ stable · ▼ down. Not enough evidence shows no level.</p>
+              <div class="map-grid">
+                <div class="map-skill is-uoe">
+                  <h3><span class="dot" aria-hidden="true"></span>Use of English</h3>
+                  <table class="map-table">
+                    <tbody>
+                      <tr><th scope="row">Part 2 · Open cloze</th><td><ul class="map-cells"><li class="map-cell"><strong>Prepositions</strong> · Developing ▲ (6)</li><li class="map-cell"><strong>Conjunctions and linkers</strong> · Emerging ■ (3)</li></ul></td></tr>
+                      <tr><th scope="row">Part 3 · Word formation</th><td><ul class="map-cells"><li class="map-cell"><strong>Suffixes and word class</strong> · Developing ▲ (5)</li><li class="map-cell"><strong>Prefixes (incl. negative)</strong> · Emerging ▲ (2)</li></ul></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="map-skill is-reading">
+                  <h3><span class="dot" aria-hidden="true"></span>Reading</h3>
+                  <table class="map-table">
+                    <tbody>
+                      <tr><th scope="row">Part 5 · Multiple choice</th><td><ul class="map-cells"><li class="map-cell"><strong>Opinion and attitude</strong> · Developing ■ (4)</li><li class="map-cell"><strong>Implication</strong> · Emerging ▲ (3)</li></ul></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <section class="card repertoire-card" aria-label="Repertoire">
+              <div class="section-head">
+                <h2>Repertoire</h2>
+                <span class="muted small">Words and chunks by stage</span>
+              </div>
+              <ul class="repertoire-list">
+                <li class="repertoire-row"><span>Captured</span><strong>18</strong></li>
+                <li class="repertoire-row"><span>Noticed</span><strong>34</strong></li>
+                <li class="repertoire-row"><span>Recognized</span><strong>52</strong></li>
+                <li class="repertoire-row"><span>Produced with a cue</span><strong>41</strong></li>
+                <li class="repertoire-row"><span>Produced freely</span><strong>27</strong></li>
+                <li class="repertoire-row"><span>Transferred</span><strong>9</strong></li>
+              </ul>
+            </section>
+          </div>
+        </main>
+
+        <nav class="bottom-nav" aria-label="Main">
+          <a href="#today-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+          <a href="ReadPractice.dc.html#read-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+          <a href="#practice-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+          <a href="#write-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+          <a href="#progress-390" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" data-board="write-390" id="write-390">
+    <p class="board__label">Write · mobile 390 · writing state (stepper, guide under each paragraph, expressions above) <span>Example data</span></p>
+    <div class="artboard artboard--mobile">
+      <div class="mobile-shell">
+        <header class="mobile-top">
+          <a class="mobile-top__brand" href="#today-390">C1 Advanced</a>
+          <a class="mobile-top__account" href="#">Account</a>
+        </header>
+        <main class="mobile-main">
+          <header class="mobile-head">
+            <p class="eyebrow">Weekly writing</p>
+            <h1>Write</h1>
+            <p class="lede">Guide and expressions stay with your text, paragraph by paragraph.</p>
+          </header>
+
+          <ol class="wr-steps" aria-label="Writing steps">
+            <li class="wr-step wr-step--done">
+              <span class="wr-step__num" aria-hidden="true">✓</span>
+              <span class="wr-step__copy"><span class="wr-step__label">Task</span></span>
+            </li>
+            <li class="wr-step wr-step--done">
+              <span class="wr-step__num" aria-hidden="true">✓</span>
+              <span class="wr-step__copy"><span class="wr-step__label">Plan</span></span>
+            </li>
+            <li class="wr-step" aria-current="step">
+              <span class="wr-step__num" aria-hidden="true">3</span>
+              <span class="wr-step__copy"><span class="wr-step__label">Write</span></span>
+            </li>
+          </ol>
+
+          <section class="card wr-task" aria-label="Your task">
+            <div class="wr-task__head"><h2>Your task</h2><span class="tag">Essay · Part 1</span></div>
+            <p class="wr-task__text">Your town has a small budget to help people spend more time outdoors. Points: a community garden, free evening classes, better street lighting. Discuss two of the points and say which would make the biggest difference.</p>
+            <p class="wr-task__meta"><span><strong>Length:</strong> 180–220 words</span><span><strong>Purpose:</strong> Discuss two points and choose the more important one</span></p>
+          </section>
+
+          <section class="card wr-expressions" aria-label="Expressions and phrasal verbs to use">
+            <div class="wr-expressions__head"><h2>Use these while you write</h2><span class="wr-expressions__count">3 of 5 used</span></div>
+            <ul class="wr-items">
+              <li class="wr-item wr-item--used"><span class="wr-item__check" aria-hidden="true">✓</span><span class="wr-item__body"><strong>bear in mind</strong></span><span class="wr-item__status">Used</span></li>
+              <li class="wr-item wr-item--used"><span class="wr-item__check" aria-hidden="true">✓</span><span class="wr-item__body"><strong>be reluctant to</strong></span><span class="wr-item__status">Used</span></li>
+              <li class="wr-item"><span class="wr-item__check" aria-hidden="true">✓</span><span class="wr-item__body"><strong>against all odds</strong></span><span class="wr-item__status">To use</span></li>
+              <li class="wr-item wr-item--used"><span class="wr-item__check" aria-hidden="true">✓</span><span class="wr-item__body"><strong>look forward to</strong></span><span class="wr-item__status">Used</span></li>
+              <li class="wr-item"><span class="wr-item__check" aria-hidden="true">✓</span><span class="wr-item__body"><strong>set up</strong></span><span class="wr-item__status">To use</span></li>
+            </ul>
+          </section>
+
+          <section class="card wr-editor" aria-label="Your writing">
+            <div class="wr-editor__head">
+              <h2>Your writing</h2>
+              <span class="wr-save" role="status">Saved.</span>
+            </div>
+            <div class="wr-paras">
+              <div class="wr-para">
+                <div class="wr-para__head"><label class="wr-para__label" for="write390-intro">1 · Introduction</label><span class="wr-para__actions"><span class="wr-para__meta">Two points</span><button type="button" class="wr-mini" aria-label="Remove Introduction">Remove</button></span></div>
+                <div class="wr-starter"><span class="wr-starter__tag">Starter</span><span class="wr-starter__text">In recent years, ... has become a matter of concern, and two ways of addressing it are ... and ...</span><button type="button" class="btn btn--secondary btn--small">Insert</button></div>
+                <textarea class="wr-textarea" id="write390-intro" rows="3">In recent years, how towns spend their limited budgets has become a matter of concern, and two ways of addressing it are a community garden and free evening classes. Both are cheap to start, but they ask for different kinds of commitment.</textarea>
+                <details class="wr-guide wr-guide--para"><summary>Guide for this paragraph <span class="wr-guide__chevron" aria-hidden="true">▸</span></summary><div class="wr-guide__body"><p class="wr-guide-card" style="padding:0;border:0;background:transparent">Introduce the topic and say which two points you will discuss.</p></div></details>
+              </div>
+              <div class="wr-para">
+                <div class="wr-para__head"><label class="wr-para__label" for="write390-point1">2 · Point 1</label><span class="wr-para__actions"><span class="wr-para__meta">One idea + reason</span><button type="button" class="wr-mini" aria-label="Remove Point 1">Remove</button></span></div>
+                <div class="wr-starter"><span class="wr-starter__tag">Starter</span><span class="wr-starter__text">One approach is to ... This would be worthwhile because ...</span><button type="button" class="btn btn--secondary btn--small">Insert</button></div>
+                <textarea class="wr-textarea" id="write390-point1" rows="3">One approach is to turn the old car park into a community garden. This would be worthwhile because it gives families a shared project and makes the area greener. Bear in mind that volunteers would need tools and advice, yet the pleasure of growing something is immediate. It would also cost less to run than a full programme of classes.</textarea>
+                <details class="wr-guide wr-guide--para"><summary>Guide for this paragraph <span class="wr-guide__chevron" aria-hidden="true">▸</span></summary><div class="wr-guide__body"><p class="wr-guide-card" style="padding:0;border:0;background:transparent">First point: one clear idea, a reason and an example or consequence.</p></div></details>
+              </div>
+              <div class="wr-para">
+                <div class="wr-para__head"><label class="wr-para__label" for="write390-point2">3 · Point 2</label><span class="wr-para__actions"><span class="wr-para__meta">Contrast</span><button type="button" class="wr-mini" aria-label="Remove Point 2">Remove</button></span></div>
+                <div class="wr-starter"><span class="wr-starter__tag">Starter</span><span class="wr-starter__text">By contrast, ... would ... Admittedly, ...</span><button type="button" class="btn btn--secondary btn--small">Insert</button></div>
+                <textarea class="wr-textarea" id="write390-point2" rows="3">By contrast, free evening classes in the library would reach people who are reluctant to spend time outdoors in winter. Admittedly, a garden depends on good weather, while classes can run all year; however, the garden appeals to people who would never sign up for a course.</textarea>
+                <details class="wr-guide wr-guide--para"><summary>Guide for this paragraph <span class="wr-guide__chevron" aria-hidden="true">▸</span></summary><div class="wr-guide__body"><p class="wr-guide-card" style="padding:0;border:0;background:transparent">Second point: same shape; contrast it with the first where you can.</p></div></details>
+              </div>
+              <div class="wr-para">
+                <div class="wr-para__head"><label class="wr-para__label" for="write390-counter">4 · Counter-argument</label><span class="wr-para__actions"><span class="pill">Added</span><button type="button" class="wr-mini" aria-label="Remove Counter-argument">Remove</button></span></div>
+                <div class="wr-starter"><span class="wr-starter__tag">Starter</span><span class="wr-starter__text">Some may argue that ... However, ...</span><button type="button" class="btn btn--secondary btn--small">Insert</button></div>
+                <textarea class="wr-textarea" id="write390-counter" rows="3">Some residents may object that a garden takes time to grow. Yet that wait is part of its value: a place improves as people return to it.</textarea>
+                <details class="wr-guide wr-guide--para"><summary>Guide for this paragraph <span class="wr-guide__chevron" aria-hidden="true">▸</span></summary><div class="wr-guide__body"><p class="wr-guide-card" style="padding:0;border:0;background:transparent">Added paragraph: answer an objection or add a third point, then lead into your conclusion.</p></div></details>
+              </div>
+              <div class="wr-para">
+                <div class="wr-para__head"><label class="wr-para__label" for="write390-conclusion">5 · Conclusion</label><span class="wr-para__actions"><span class="wr-para__meta">Choose and justify</span><button type="button" class="wr-mini" aria-label="Remove Conclusion">Remove</button></span></div>
+                <div class="wr-starter"><span class="wr-starter__tag">Starter</span><span class="wr-starter__text">On balance, I believe that ... is more effective, mainly because ...</span><button type="button" class="btn btn--secondary btn--small">Insert</button></div>
+                <textarea class="wr-textarea" id="write390-conclusion" rows="3">On balance, I believe that a community garden is more effective, mainly because it changes the place itself and gives neighbours a reason to talk. A modest budget can make a lasting difference, and I look forward to seeing the project begin.</textarea>
+                <details class="wr-guide wr-guide--para"><summary>Guide for this paragraph <span class="wr-guide__chevron" aria-hidden="true">▸</span></summary><div class="wr-guide__body"><p class="wr-guide-card" style="padding:0;border:0;background:transparent">Say which point matters more and why. Do not add a new point.</p></div></details>
+              </div>
+            </div>
+            <button type="button" class="wr-add">+ Add a paragraph</button>
+            <div class="wr-count"><span>Words: <strong>218</strong> of 180–220</span><span class="wr-save">Saved.</span></div>
+            <div class="wr-actions"><button type="button" class="btn">Submit writing</button></div>
+          </section>
+        </main>
+
+        <nav class="bottom-nav" aria-label="Main">
+          <a href="#today-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+          <a href="ReadPractice.dc.html#read-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+          <a href="#practice-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+          <a href="#write-390" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+          <a href="#progress-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" data-board="notebook-390" id="notebook-390">
+    <p class="board__label">Notebook (Libreta, point 61) · mobile 390 · entry in Progress <span>Example data</span></p>
+    <div class="artboard artboard--mobile">
+      <div class="mobile-shell">
+        <header class="mobile-top">
+          <a class="mobile-top__brand" href="#today-390">C1 Advanced</a>
+          <a class="mobile-top__account" href="#">Account</a>
+        </header>
+        <main class="mobile-main">
+          <div class="nb-page">
+            <header class="nb-head">
+              <div class="nb-head__copy">
+                <p class="eyebrow">Your recommendations</p>
+                <h1>Notebook</h1>
+                <p class="lede">Advice from your AI feedback, in one place. It is added automatically; you decide what to review, mark as learned or delete.</p>
+              </div>
+              <div class="nb-tools">
+                <a class="btn btn--ghost" href="#progress-390">← Progress</a>
+                <button type="button" class="btn btn--secondary">Export for printing</button>
+              </div>
+            </header>
+
+            <p class="nb-privacy"><strong>Private to you.</strong> Only you can see your notebook. It is included in Export my data and Delete my data.</p>
+
+            <div class="nb-filters" role="search" aria-label="Filter recommendations">
+              <div class="nb-field nb-field--search">
+                <label for="nb390-search">Search</label>
+                <input id="nb390-search" type="search" placeholder="Search recommendations">
+              </div>
+              <div class="nb-field">
+                <label for="nb390-skill">Skill</label>
+                <select id="nb390-skill">
+                  <option>All skills</option>
+                  <option>Writing</option>
+                  <option>Listening</option>
+                  <option>Reading</option>
+                  <option>Speaking</option>
+                  <option>Use of English</option>
+                </select>
+              </div>
+              <div class="nb-field">
+                <label for="nb390-date">Date</label>
+                <select id="nb390-date">
+                  <option>All dates</option>
+                  <option>Last 7 days</option>
+                  <option>Last 30 days</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn--ghost">Clear filters</button>
+            </div>
+            <div class="nb-filter-note">
+              <p class="nb-count">Showing 5 of 12 entries</p>
+              <p class="hint">Grouped when the same recommendation appeared more than once.</p>
+            </div>
+
+            <ul class="nb-list">
+                <li class="nb-entry">
+                  <div class="nb-entry__head">
+                    <span class="nb-date">Fri 19 Dec</span>
+                    <span class="nb-skill">Writing</span>
+                    <a class="nb-source" href="#write-390">Weekly essay →</a>
+                    <span class="nb-count-badge">Appeared 3 times</span>
+                  </div>
+                  <div class="nb-body">
+                    <div class="nb-block">
+                      <p class="nb-label">You wrote</p>
+                      <blockquote class="nb-quote">“The garden is more better because it gives people a place to meet.”</blockquote>
+                    </div>
+                    <div class="nb-block">
+                      <p class="nb-label">Recommendation</p>
+                      <p class="nb-rec">Put your main point before the example, then explain the example in one sentence. Use “much better”, not “more better”.</p>
+                      <p class="nb-example"><strong>Example:</strong> “The garden is much better than the old car park because it gives people a place to meet.”</p>
+                    </div>
+                  </div>
+                  <p class="nb-again">Also appeared on 12 Dec and 5 Dec (Weekly essay).</p>
+                  <div class="nb-entry__foot">
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback</p>
+                    <div class="nb-actions">
+                      <button type="button" class="btn btn--secondary btn--small">Add to review</button>
+                      <button type="button" class="btn btn--secondary btn--small" aria-pressed="false">Mark as learned</button>
+                      <button type="button" class="btn btn--ghost btn--small">Report</button>
+                      <button type="button" class="btn btn--ghost btn--small nb-delete">Delete</button>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="nb-entry">
+                  <div class="nb-entry__head">
+                    <span class="nb-date">Thu 18 Dec</span>
+                    <span class="nb-skill">Listening</span>
+                    <a class="nb-source" href="#practice-390">Listening · A short talk →</a>
+                  </div>
+                  <div class="nb-body">
+                    <div class="nb-block">
+                      <p class="nb-label">You wrote</p>
+                      <blockquote class="nb-quote">“She said she was excited to move to the coast.”</blockquote>
+                    </div>
+                    <div class="nb-block">
+                      <p class="nb-label">Recommendation</p>
+                      <p class="nb-rec">Listen for words that soften a statement. “Reluctant” signals hesitation, not enthusiasm.</p>
+                      <p class="nb-example"><strong>Example:</strong> “She sounded reluctant to leave the harbour.”</p>
+                    </div>
+                  </div>
+                  <div class="nb-entry__foot">
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback</p>
+                    <div class="nb-actions">
+                      <button type="button" class="btn btn--secondary btn--small" disabled>In review</button>
+                      <button type="button" class="btn btn--secondary btn--small" aria-pressed="false">Mark as learned</button>
+                      <button type="button" class="btn btn--ghost btn--small">Report</button>
+                      <button type="button" class="btn btn--ghost btn--small nb-delete">Delete</button>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="nb-entry">
+                  <div class="nb-entry__head">
+                    <span class="nb-date">Wed 17 Dec</span>
+                    <span class="nb-skill">Reading</span>
+                    <a class="nb-source" href="ReaderRebuild.dc.html#reader-390">Meaning check · Part 2, The harbour →</a>
+                    <span class="nb-count-badge">Learned</span>
+                  </div>
+                  <div class="nb-body">
+                    <div class="nb-block">
+                      <p class="nb-label">You chose</p>
+                      <blockquote class="nb-quote">“increased in number” for <em>climbed</em>.</blockquote>
+                    </div>
+                    <div class="nb-block">
+                      <p class="nb-label">Recommendation</p>
+                      <p class="nb-rec">In this sentence, “climbed” means went up. Look at what Mara does with the stone steps, not at a number.</p>
+                      <p class="nb-example"><strong>Example:</strong> “Mara climbed the stone steps slowly.”</p>
+                    </div>
+                  </div>
+                  <div class="nb-entry__foot">
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback</p>
+                    <div class="nb-actions">
+                      <button type="button" class="btn btn--secondary btn--small">Add to review</button>
+                      <button type="button" class="btn btn--secondary btn--small nb-learned" aria-pressed="true">Learned</button>
+                      <button type="button" class="btn btn--ghost btn--small">Report</button>
+                      <button type="button" class="btn btn--ghost btn--small nb-delete">Delete</button>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="nb-entry">
+                  <div class="nb-entry__head">
+                    <span class="nb-date">Tue 16 Dec</span>
+                    <span class="nb-skill">Use of English</span>
+                    <a class="nb-source" href="#practice-390">Expression practice · make the most of →</a>
+                  </div>
+                  <div class="nb-body">
+                    <div class="nb-block">
+                      <p class="nb-label">You wrote</p>
+                      <blockquote class="nb-quote">“I will make the most of my trip.”</blockquote>
+                    </div>
+                    <div class="nb-block">
+                      <p class="nb-label">Recommendation</p>
+                      <p class="nb-rec">Use the expression in a sentence about a real plan and add a reason. “Make the most of” needs an object: make the most of <em>something</em>.</p>
+                      <p class="nb-example"><strong>Example:</strong> “I will make the most of my week in the city by visiting the harbour early.”</p>
+                    </div>
+                  </div>
+                  <div class="nb-entry__foot">
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback</p>
+                    <div class="nb-actions">
+                      <button type="button" class="btn btn--secondary btn--small">Add to review</button>
+                      <button type="button" class="btn btn--secondary btn--small" aria-pressed="false">Mark as learned</button>
+                      <button type="button" class="btn btn--ghost btn--small">Report</button>
+                      <button type="button" class="btn btn--ghost btn--small nb-delete">Delete</button>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="nb-entry">
+                  <div class="nb-entry__head">
+                    <span class="nb-date">Mon 15 Dec</span>
+                    <span class="nb-skill">Speaking</span>
+                    <a class="nb-source" href="#practice-390">Speaking · Part 1 →</a>
+                  </div>
+                  <div class="nb-body">
+                    <div class="nb-block">
+                      <p class="nb-label">You said</p>
+                      <blockquote class="nb-quote">“I think it's very interesting because it's a nice place.”</blockquote>
+                    </div>
+                    <div class="nb-block">
+                      <p class="nb-label">Recommendation</p>
+                      <p class="nb-rec">Give a reason, then add an example or a contrast. Aim for two or three connected sentences, not one long sentence.</p>
+                      <p class="nb-example"><strong>Example:</strong> “I think it's a great place to visit because the harbour is quiet in the morning. For example, you can walk along the front before the market opens.”</p>
+                    </div>
+                  </div>
+                  <div class="nb-entry__foot">
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback. Speaking feedback will be saved when oral assessment is available.</p>
+                    <div class="nb-actions">
+                      <button type="button" class="btn btn--secondary btn--small">Add to review</button>
+                      <button type="button" class="btn btn--secondary btn--small" aria-pressed="false">Mark as learned</button>
+                      <button type="button" class="btn btn--ghost btn--small">Report</button>
+                      <button type="button" class="btn btn--ghost btn--small nb-delete">Delete</button>
+                    </div>
+                  </div>
+                </li>
+              </ul>
+
+            <p class="hint">Recommendations are saved from feedback you already received; the notebook does not make new AI calls. They are advice, not official scores. Your notebook is included in Export my data and Delete my data.</p>
+          </div>
+        </main>
+
+        <nav class="bottom-nav" aria-label="Main">
+          <a href="#today-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+          <a href="ReadPractice.dc.html#read-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+          <a href="#practice-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+          <a href="#write-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+          <a href="#progress-390" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <footer class="review__foot">
+    <p class="review__lede">Decisiones, qué se mantiene y dudas para Pablo en <a href="./README-final.md">docs/mockups/README-final.md</a>. Textos y datos demo; no se muestra contenido real del banco.</p>
+  </footer>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1980,"height":7600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+
+<script>
+  (function () {
+    var shot = new URLSearchParams(location.search).get('shot');
+    if (!shot) return;
+    document.body.classList.add('shot-mode');
+    document.querySelectorAll('.board').forEach(function (board) {
+      if (board.getAttribute('data-board') !== shot) board.remove();
+    });
+  })();
+</script>
+</body>
+</html>
