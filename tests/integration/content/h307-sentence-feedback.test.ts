@@ -107,7 +107,7 @@ describe('H-307 · prompt y content:validate', () => {
 	it('content:validate real = 89, incluye sentence-feedback-v1 y v2; 20 casos en fixture de test (no en content servido)', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(92);
+		expect(result.filesChecked).toHaveLength(93);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('prompts/sentence-feedback-v2.md'))
 		).toBe(true);

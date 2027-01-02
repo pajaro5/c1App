@@ -36,7 +36,11 @@ import { expectNoHorizontalOverflow, setViewport } from './helpers/layout';
  * este spec arranca el HTTP falso de `h307-llm.ts` (v2 con `tip`). Sin LLM real
  * ni claves reales. Los datos son sintéticos; nunca se imprimen ítems/frases.
  */
-const EXTERNAL = Boolean(process.env.E2E_BASE_URL || process.env.PROD_URL);
+// Permite ejecutar contra el servidor propio 5174 (E2E_BASE_URL=5174) sin saltar;
+// sigue saltando en smoke externo (PROD_URL u otro E2E_BASE_URL).
+const OWN_BASE = 'http://localhost:5174';
+const externalBase = (process.env.E2E_BASE_URL ?? '').replace(/\/+$/, '');
+const EXTERNAL = Boolean(process.env.PROD_URL) || (Boolean(externalBase) && externalBase !== OWN_BASE);
 const CAMPAIGN = 'h309';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -144,6 +148,8 @@ test.describe('H-309 · Try again + tip (sentence-feedback-v2)', () => {
       expect(await countReviewLogsForEmail(email)).toBe(beforeReviews);
 
       // Try again visible + Continue; el editor aún no está abierto.
+      // Nota 49: con minor NO hay reescritura directa; Try again + Continue.
+      await expect(page.locator('#sentence-feedback-rewrite')).toHaveCount(0);
       await expect(page.locator('#sentence-feedback-try-again')).toBeVisible();
       await expect(page.locator('#sentence-feedback-retry-form')).toHaveCount(0);
       await expect(page.locator('#encounter-sentence-feedback-continue')).toBeVisible();
@@ -156,6 +162,17 @@ test.describe('H-309 · Try again + tip (sentence-feedback-v2)', () => {
       await expectTarget44(page, '#encounter-sentence-feedback-continue');
       await maybeShot(page, 'h309-minor-tip-1280');
 
+      // Nota 49: con minor, Cancel y Escape cierran el editor y devuelven a Try again.
+      await page.locator('#sentence-feedback-try-again').click();
+      await expect(page.locator('#sentence-feedback-retry-cancel')).toBeVisible();
+      await page.locator('#sentence-feedback-retry-cancel').click();
+      await expect(page.locator('#sentence-feedback-retry-form')).toHaveCount(0);
+      await expect(page.locator('#sentence-feedback-try-again')).toBeVisible();
+      await page.locator('#sentence-feedback-try-again').click();
+      await expect(page.locator('#sentence-feedback-retry-cancel')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#sentence-feedback-retry-form')).toHaveCount(0);
+      await expect(page.locator('#sentence-feedback-try-again')).toBeVisible();
       await page.locator('#sentence-feedback-try-again').click();
       const retryField = page.locator('#sentence-feedback-retry-sentence');
       await expect(retryField).toBeVisible();
@@ -270,11 +287,20 @@ test.describe('H-309 · Try again + tip (sentence-feedback-v2)', () => {
       await page.locator('#sentence-feedback-retry-submit').click();
       await expect(section).toHaveAttribute('data-verdict', 'incorrect', { timeout: 30_000 });
       await expect(page.locator('#sentence-feedback-verdict')).toHaveText('Check this');
-      await expect(page.locator('#sentence-feedback-try-again')).toBeVisible();
+      // Nota 49: incorrect muestra la reescritura directa, sin Try again, con la
+      // frase del alumno (nunca texto de la IA) y Check again.
+      await expect(page.locator('#sentence-feedback-try-again')).toHaveCount(0);
+      const directRewrite = page.locator('#sentence-feedback-rewrite');
+      await expect(directRewrite).toBeVisible();
+      await expect(directRewrite).toHaveAttribute('data-rewrite-direct', 'true');
+      await expect(page.locator('#sentence-feedback-retry-cancel')).toHaveCount(0);
+      const directField = page.locator('#sentence-feedback-retry-sentence');
+      await expect(directField).toHaveValue(retry1);
+      await expect(directRewrite).toContainText('Write the corrected sentence');
+      await expect(page.locator('#sentence-feedback-retry-submit')).toHaveText('Check again');
 
-      // Reintento 2: minor; se agotan los 2 reintentos.
-      await page.locator('#sentence-feedback-try-again').click();
-      await page.locator('#sentence-feedback-retry-sentence').fill(retry2);
+      // Reintento 2: minor; se agotan los 2 reintentos (sin Try again directo).
+      await directField.fill(retry2);
       fake.queue({ mode: 'valid', verdict: 'minor', example: null });
       await page.locator('#sentence-feedback-retry-submit').click();
       await expect(section).toHaveAttribute('data-verdict', 'minor', { timeout: 30_000 });
@@ -321,6 +347,83 @@ test.describe('H-309 · Try again + tip (sentence-feedback-v2)', () => {
       expect(rowsAfter, 'sin feedback del tercero').toHaveLength(3);
       expect(await countReviewLogsForEmail(email)).toBe(beforeReviews);
       expect(fake.requests, '3 llamadas al LLM (inicial + 2 reintentos)').toHaveLength(3);
+    } finally {
+      await cleanupEmail(email);
+      for (const c of contexts) await c.close().catch(() => undefined);
+    }
+  });
+
+  test('C: incorrect inicial → reescritura directa (sin Try again; prefill del alumno; Check again) → correct Good use; Continue visible', async ({
+    browser,
+  }) => {
+    test.setTimeout(600_000);
+    const contexts: BrowserContext[] = [];
+    const ctx = await browser.newContext();
+    contexts.push(ctx);
+    const page = await ctx.newPage();
+    const email = await account(`${CAMPAIGN}-c`);
+    const stamp = Date.now().toString(36).slice(-6);
+    const sentence = `They decided to give up the plan after lunch ${stamp}.`;
+    const corrected = `They decided to give up the plan quickly after lunch ${stamp}.`;
+    try {
+      await onboard(page, email);
+      await grantLlmTransfer(page);
+      const { handle } = await openFirstEncounter(page);
+      fake.queue({ mode: 'valid', verdict: 'incorrect', example: null });
+      await submitOwnSentenceByFailure(page, sentence);
+      await waitOwnSentenceOutcome(page, 'result');
+      const section = page.locator('#encounter-sentence-feedback');
+      await expect(section).toHaveAttribute('data-state', 'result');
+      await expect(page.locator('#sentence-feedback-verdict')).toHaveAttribute('data-verdict', 'incorrect');
+      await expect(page.locator('#sentence-feedback-verdict')).toHaveText('Check this');
+      // Nota 49: sin Try again; reescritura directa y campo = frase del alumno.
+      await expect(page.locator('#sentence-feedback-try-again')).toHaveCount(0);
+      const rewrite = page.locator('#sentence-feedback-rewrite');
+      await expect(rewrite).toBeVisible();
+      await expect(rewrite).toHaveAttribute('data-rewrite-direct', 'true');
+      await expect(page.locator('#sentence-feedback-retry-cancel')).toHaveCount(0);
+      const field = page.locator('#sentence-feedback-retry-sentence');
+      await expect(field).toBeVisible();
+      await expect(field).toHaveValue(sentence);
+      await expect(field).not.toHaveValue(/Check this|Almost there|Good use/);
+      await expect(rewrite).toContainText('Write the corrected sentence');
+      await expect(page.locator('#sentence-feedback-retry-submit')).toHaveText('Check again');
+      await expect(page.locator('#sentence-feedback-retry-form')).toHaveAttribute(
+        'action',
+        '?/retry-sentence-feedback'
+      );
+      await expect(page.locator('#encounter-sentence-feedback-continue')).toBeVisible();
+      await expect(page.locator('#encounter-sentence-feedback-continue')).toHaveAttribute(
+        'href',
+        '/app/practice/session'
+      );
+      await expectNoAxeViolations(page, 'H-309 direct rewrite @1280');
+
+      fake.queue({ mode: 'valid', verdict: 'correct', example: null });
+      await field.fill(corrected);
+      await page.locator('#sentence-feedback-retry-submit').click();
+      await expect(section).toHaveAttribute('data-verdict', 'correct', { timeout: 30_000 });
+      await expect(page.locator('#sentence-feedback-verdict')).toHaveText('Good use');
+      await expect(page.locator('#sentence-feedback-sentence')).toHaveText(corrected);
+      await expect(page.locator('#sentence-feedback-try-again')).toHaveCount(0);
+      await expect(page.locator('#sentence-feedback-rewrite')).toHaveCount(0);
+      await expect(page.locator('#encounter-sentence-feedback-continue')).toBeVisible();
+      await expectNoAxeViolations(page, 'H-309 direct rewrite Good use @1280');
+
+      const attempts = await fetchAttemptsForSense(email, handle.senseId);
+      expect(attempts.map((a) => a.activityType)).toEqual(['first_encounter', 'first_encounter_retry']);
+      expect(attempts[0]!.response).toMatchObject({ personalSentence: sentence });
+      expect(attempts[1]!.response).toMatchObject({
+        personalSentence: corrected,
+        retryOf: handle.attemptId,
+        retryIndex: 1
+      });
+      const rows = await fetchSentenceFeedbackForEmail(email);
+      expect(rows).toHaveLength(2);
+      expect(rows.find((row) => row.retryIndex === 0)).toMatchObject({ verdict: 'incorrect', retryOf: null });
+      expect(rows.find((row) => row.retryIndex === 1)).toMatchObject({ verdict: 'correct', retryOf: handle.attemptId });
+      expect(fake.requests, '2 llamadas (inicial + check again)').toHaveLength(2);
+      expect(fake.requests[1]!.learnerSentence).toContain(corrected);
     } finally {
       await cleanupEmail(email);
       for (const c of contexts) await c.close().catch(() => undefined);

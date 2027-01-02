@@ -630,9 +630,21 @@ test.describe('H-108 · PlacementResult provisional y Today', () => {
     await expect(listeningTask.getByText(/\b\d+\s*min\b/)).toBeVisible();
     const doneButton = listeningTask.getByRole('button', { name: 'Done', exact: true });
     await doneButton.click();
-    await expect(listeningTask.getByRole('alert')).toContainText(
-      'Write one line for your reflection before you mark it done.',
+    // Nota 46: un solo mensaje, en el error del campo (role=alert), con
+    // aria-invalid + aria-describedby y foco; sin Alert duplicado.
+    const reflectionAlert = listeningTask.getByRole('alert');
+    await expect(reflectionAlert).toHaveCount(1);
+    await expect(reflectionAlert).toHaveText('Write one line for your reflection before you mark it done.');
+    await expect(listeningTask.locator('.alert')).toHaveCount(0);
+    const reflectionId = await reflectionInput.getAttribute('id');
+    expect(reflectionId).toBeTruthy();
+    await expect(reflectionInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(reflectionInput).toHaveAttribute(
+      'aria-describedby',
+      new RegExp(`${reflectionId}-error`),
     );
+    await expect(listeningTask.locator(`#${reflectionId}-error`)).toHaveAttribute('role', 'alert');
+    await expect(reflectionInput).toBeFocused();
     await expect(page).toHaveURL(/\/app\/today$/);
     expect((await fetchPlanOutcome(email)).completions, 'sin guardar con reflexión vacía').toHaveLength(
       0,

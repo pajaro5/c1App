@@ -571,8 +571,28 @@ test.describe('H-203/H-204 · práctica y sesión diaria', () => {
     // Compatibilidad H-108: una tarea guiada sigue funcionando (Done + reflexión).
     const listeningTask = page.locator('article.guided-task').filter({ hasText: 'Listening' }).first();
     await expect(listeningTask).toBeVisible();
-    await listeningTask.getByLabel('Your reflection', { exact: true }).fill(REFLECTION);
-    await listeningTask.getByRole('button', { name: 'Done', exact: true }).click();
+    const reflectionInput = listeningTask.getByLabel('Your reflection', { exact: true });
+    const doneTask = listeningTask.getByRole('button', { name: 'Done', exact: true });
+    // Nota 46: Done sin reflexión muestra un único error, asociado al campo y
+    // anunciado con role=alert; no navega ni guarda; sin Alert duplicado.
+    await doneTask.click();
+    const reflectionAlert = listeningTask.getByRole('alert');
+    await expect(reflectionAlert).toHaveCount(1);
+    await expect(reflectionAlert).toHaveText('Write one line for your reflection before you mark it done.');
+    await expect(listeningTask.locator('.alert')).toHaveCount(0);
+    const reflectionId = await reflectionInput.getAttribute('id');
+    expect(reflectionId).toBeTruthy();
+    await expect(reflectionInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(reflectionInput).toHaveAttribute(
+      'aria-describedby',
+      new RegExp(`${reflectionId}-error`),
+    );
+    await expect(listeningTask.locator(`#${reflectionId}-error`)).toHaveAttribute('role', 'alert');
+    await expect(reflectionInput).toBeFocused();
+    await expect(page).toHaveURL(/\/app\/today$/);
+    await expect(page.getByText('Done. Your reflection is saved.', { exact: true })).toHaveCount(0);
+    await reflectionInput.fill(REFLECTION);
+    await doneTask.click();
     await expect(page).toHaveURL(/\/app\/today\?saved=1$/);
     await expect(
       page.getByText('Done. Your reflection is saved.', { exact: true }),

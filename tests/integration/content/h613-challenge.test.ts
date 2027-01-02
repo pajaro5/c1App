@@ -86,7 +86,7 @@ describe('H-613 · prompt challenge-v1 validado (content:validate 89)', () => {
 	it('content:validate real = 89; prompt válido con placeholders, datos, salida y reglas; sin archivos content nuevos', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(92);
+		expect(result.filesChecked).toHaveLength(93);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('prompts/challenge-v1.md'))
 		).toBe(true);

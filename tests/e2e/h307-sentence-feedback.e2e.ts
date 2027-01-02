@@ -79,7 +79,11 @@ import { signInWithMagicLink } from './helpers/placement';
  * pwa se ejecutan aparte; `c1` audio 288 y calibración real intactas.
  */
 
-const EXTERNAL = Boolean(process.env.E2E_BASE_URL || process.env.PROD_URL);
+// Permite ejecutar contra el servidor propio 5174 (E2E_BASE_URL=5174) sin saltar;
+// sigue saltando en smoke externo (PROD_URL u otro E2E_BASE_URL).
+const OWN_BASE = 'http://localhost:5174';
+const externalBase = (process.env.E2E_BASE_URL ?? '').replace(/\/+$/, '');
+const EXTERNAL = Boolean(process.env.PROD_URL) || (Boolean(externalBase) && externalBase !== OWN_BASE);
 const CAMPAIGN = 'h307';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -260,6 +264,16 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
         '/app/practice/session',
       );
       await expect(page.locator('#encounter-sentence-feedback-continue')).toHaveText('Continue');
+      // Nota 49: con incorrect la reescritura se pide directamente, sin Try again;
+      // el campo parte de la frase del alumno; Check again y Continue (saltar).
+      await expect(page.locator('#sentence-feedback-rewrite')).toBeVisible();
+      await expect(page.locator('#sentence-feedback-rewrite')).toHaveAttribute('data-rewrite-direct', 'true');
+      await expect(page.locator('#sentence-feedback-try-again')).toHaveCount(0);
+      await expect(page.locator('#sentence-feedback-retry-cancel')).toHaveCount(0);
+      await expect(page.locator('#sentence-feedback-retry-sentence')).toHaveValue(sentence);
+      await expect(page.locator('#sentence-feedback-rewrite')).toContainText('Write the corrected sentence');
+      await expect(page.locator('#sentence-feedback-retry-form')).toHaveAttribute('action', '?/retry-sentence-feedback');
+      await expect(page.locator('#sentence-feedback-retry-submit')).toHaveText('Check again');
       // Nunca frase reescrita: solo la frase del alumno; explicación/ejemplo no
       // repiten 5+ palabras y no contienen el marcador.
       await expect(page.locator('#sentence-feedback-sentence')).toHaveCount(1);
@@ -268,7 +282,7 @@ test.describe('H-307 · sentence_feedback: frase propia, veredictos, fallback/co
       expectNoRewriting(sentence, explanation, example);
       expect(explanation.toLowerCase().startsWith(fake.requests[0]!.chunk.toLowerCase()), 'explanation empieza por el chunk').toBe(true);
       expect(await page.locator('#encounter-sentence-feedback').innerText(), 'no hay frase corregida extra').not.toMatch(
-        /corrected sentence|rewritten sentence|your sentence should be/i,
+        /your sentence should be|rewritten sentence|corrected version|here is the corrected/i,
       );
 
       // DB: Attempt/noticed/FSRS/ReviewLogs; feedback sin frase; ledger sin texto.

@@ -87,7 +87,7 @@ describe('H-306 / #231 · content:validate con textos legales v1 (registro) y v2
 	it('el content/ actual valida sin errores y cuenta los cuatro textos legales', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: REPO_ROOT });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(92);
+		expect(result.filesChecked).toHaveLength(93);
 		for (const file of [
 			'content/legal/privacy-notice-v1.md',
 			'content/legal/privacy-notice-v1.es.md',
@@ -98,8 +98,8 @@ describe('H-306 / #231 · content:validate con textos legales v1 (registro) y v2
 		}
 		// 12 base + 6 bandas C-08 + 3 C-07 + 2 notificaciones + 4 legales + 50 H-410
 		// + 2 H-304 + 1 H-411 + 1 H-502 + 1 H-307 + 1 H-307-v2 + 2 H-503 + 1 H-613 + 1 H-504 + 2 H-501
-		// + 3 ficheros de contenido ya presentes en main (el 89 estaba obsoleto) = 92.
-		expect(result.filesChecked).toHaveLength(12 + 6 + 3 + 2 + 4 + 50 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1 + 2 + 3);
+		// + 3 ficheros de contenido ya presentes en main (el 89 estaba obsoleto) + prompt listening-reflection-v1 (42) = 93.
+		expect(result.filesChecked).toHaveLength(12 + 6 + 3 + 2 + 4 + 50 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1 + 2 + 3 + 1);
 	});
 
 	it('v2 (vigente) y v1 (registro) existen, están versionados y marcados como borrador (EN y ES)', () => {
