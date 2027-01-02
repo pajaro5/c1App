@@ -5,6 +5,8 @@
 **Fecha:** 2026-12-21
 **Estado:** Borrador v0.8.25. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
 
+**Decisiones de R5 (v0.8.79, punto 60, arquitecto 2026-01-01; no se reabren con Pablo):** H-802–H-806 y C-12/C-13/C-15. Se registran RN-105 a RN-110; CU-12 deja de exigir 3 ítems del repertorio; H-804 no tiene impugnación en esta versión; H-803/H-805 exigen voz + IA y presupuesto; H-805 solo envía la parte leída (≤3.000 palabras). Specs: `dictogloss.md`, `companero-ia.md`, `evaluacion-oral.md`, `club-lectura.md`, `shadowing.md`, `r5-contenido.md`. No se reabren con Pablo.
+
 **Propuesta nota 48/47 (v0.8.77, pendiente de aprobación de Pablo):** nuevos CU-64 (H-809, errores de práctica y escritura convertidos en repaso) y CU-65 (H-810, generación de ejercicios al agotar los fijos), con RN-102/RN-103 y filas de mapping. No se programa hasta que Pablo apruebe las decisiones de `specs/errores-repaso.md` §9 y `specs/generacion-ejercicios.md` §10.
 
 **Aprobación Libreta (v0.8.78, punto 61, H-811/CU-66, entrega 4 después de 48):** nuevo CU-66 (Libreta de recomendaciones) con RN-104; Notebook como 6.º ítem del menú (escritorio y móvil) además de Progress; Speaking guarda feedback desde el punto 44 (`speaking-guiado.md`); `specs/libreta.md`. La Libreta entra sola; "Add to review" usa 48 y nunca añade sin confirmación.
@@ -755,6 +757,12 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 - **RN-102 (v0.8.77, H-809, propuesta).** Nada entra en el repaso de errores sin confirmación del estudiante; solo se proponen errores propios de los cinco tipos de `errores-repaso.md` §2, nunca del banco de evaluación; los confirmados van a FSRS con dos pistas, contexto de origen y dedupe con el repertorio, dentro de RN-01; la corrección de IA se marca y se puede reportar.
 - **RN-103 (v0.8.77, H-810, propuesta).** Un ejercicio generado solo se sirve tras agotar los fijos de su parte, a petición del estudiante, validado automáticamente y marcado como IA; los reportados dejan de servirse; no cambia la estimación ni el plan, no usa el banco de evaluación y respeta los topes de LLM/voz.
 - **RN-104 (v0.8.78, H-811/CU-66, aprobada).** La Libreta guarda solas las recomendaciones del feedback ya producido (Writing, Listening, Reading, Speaking, UoE), agrupadas por recomendación con contador, sin llamadas nuevas a la IA, sin ítems/claves del banco, sin audio, transcripción completa ni texto de libro/artículo; es privada, entra en H-608 (exportar/borrar) y puede filtrarse, buscarse, marcarse como aprendida, reportarse y borrarse. **"Add to review" nunca añade nada solo**: en errores usa H-809/48 (propone/confirma) y en significado usa Review/Don't review de la captura (H-51/55); si no hay corrección/ítem compatible, no se inventa uno. No mueve estimaciones, bandas ni FSRS por sí misma.
+- **RN-105 (v0.8.79, H-802/CU-12, decisión arquitecto punto 60).** El dictogloss no exige 3 ítems del repertorio: se elige el texto con más coincidencias (puede haber 0) y los targets fuera del repertorio se marcan `New`. La detección de targets usados es primero determinista por lema; la IA solo distingue paráfrasis de lo que falta, sin reescribir la reconstrucción. Solo los targets del repertorio se reprograman (RN-06/RN-07, `map-v1`); los `New` entran con **confirmación propia de H-802** (`?/confirm-new`/`?/decline-new`, idempotente, `dictogloss_attempt_targets.new_status`; crea/reutiliza `LearnerItem` de acepción PHaVE o marco C-07 con `origin='dictogloss'`, dos pistas y tope RN-01), **no** con H-48/`error_reviews`/`confirmErrorReview`; sin `llm_transfer` no se envía texto y no se afirma paráfrasis; sin nota/estimación.
+- **RN-106 (v0.8.79, H-803/CU-34/CU-37, decisión arquitecto punto 60).** El compañero IA exige `voice_recording` + `llm_transfer`; sin voz/presupuesto o sin IA no se empieza y se dice por qué. Si el presupuesto se agota a mitad, se cierra, se conservan los turnos y no se puntúa. Respuestas ≤300 caracteres, con TTS en caché privada; transcripción síncrona por turno con estado visible y reintento; conversación/turnos persistentes solo del dueño, exportables/borrables con H-608; audio con la retención de H-412; ADR-016 (no dicta ni completa la producción); sin nota/estimación.
+- **RN-107 (v0.8.79, H-804/CU-34/CU-37, decisión arquitecto punto 60).** La evaluación oral de la conversación muestra 5 criterios con ejemplo de sus palabras y paso concreto; **banda solo en gramática/léxico y discurso** (0–5, `Low confidence`); interacción y logro global sin banda hasta anclas; **pronunciación sin banda ni medición en v1** (`Not measured yet`; H-804 no llama a `assess`; nunca deducida del LLM; una medición futura sería otra versión); no hay banda global ni nota 0–75. En esta versión no hay impugnación/panel: solo `Report`; no cambia `assessment.estimates` ni H-411; las recomendaciones van a la Libreta sin audio/transcripción completa.
+- **RN-108 (v0.8.79, H-805/CU-34, decisión arquitecto punto 60).** El club de lectura envía a la IA **solo la parte que el estudiante acaba de leer**, máximo 3.000 palabras (parte si cabe; si no, últimas 3.000 hasta la posición/final), con `llm_transfer`; nunca el libro entero, capítulos no leídos ni logs; no copia el texto del libro a las tablas de conversación. Reutiliza H-803 (voz, presupuesto, TTS en caché, persistencia), sin nota/estimación; no H-804.
+- **RN-109 (v0.8.79, H-806/CU-13, decisión arquitecto punto 60).** Shadowing usa clips originales C-15 de ≤15 s con su texto y voz sintética; escuchar, grabar y comparar; si el servicio de voz no mide pronunciación no se muestran precisión/fluidez/palabras mal pronunciadas inventadas y se dice; sin banda/nota/estimación; reutiliza grabación/estados/presentación de H-403/H-807 (punto 44) y H-412; audio con retención de H-412, no se guarda en tablas propias; `Report` no es impugnación.
+- **RN-110 (v0.8.79, C-12/C-13/C-15, decisión arquitecto punto 60).** C-13: textos de dictogloss de 60–120 palabras, con audio regenerado y `targets` que solo referencian IDs existentes del catálogo (acepción PHaVE o marco C-07); se reemplazan los que no resuelvan. C-12: Part 4 añade explicación por respuesta (5, alineadas con los 5 huecos), visible solo tras entregar. C-15: clips originales de shadowing de ≤15 s con texto exacto y voz sintética; fuera del banco, sin voces reales. Validación en `content:validate`; no se muestran guiones/ítems/claves; no se edita `content/` en la entrega documental.
 - **RN-98 (v0.8.27, H-308).** Al cargar un PDF, el archivo se abre en el dispositivo y no se sube ni se guarda. Solo se guarda el fragmento que el estudiante confirma, con los límites y la privacidad de RN-87 (lectura-escritura.md §2.1).
 - **RN-97 (v0.8.26, H-307).** La frase propia del primer encuentro recibe corrección inmediata de la IA: veredicto, explicación y, si ayuda, un ejemplo con otro tema. Nunca se reescribe la frase del estudiante (ADR-016), exige `llm_transfer` (RN-69) y no cambia el repaso ni las bandas (`docs/specs/primer-encuentro.md` §5.5).
 - **RN-55 (v0.8.44, ADR-042).** La aprendibilidad de una acepción llega **nula** de la importación y la **asigna una regla** con la evidencia agregada (`docs/specs/tutor-ia.md` §6); el admin puede cambiarla. Queda auditada y solo afecta siembras futuras. Nula no bloquea nada.
@@ -1332,24 +1340,26 @@ Escenario: Reconocer no basta para subir de estado
 | **Actor primario** | Aprendiz |
 | **Objetivo** | Reconstruir un texto breve escuchado, usando chunks de su repertorio, y comparar su versión con la original. |
 | **Principio pedagógico** | Hipótesis del output y *noticing the gap* (Swain): al reconstruir, el aprendiz descubre lo que no sabe producir. |
-| **Precondiciones** | Hay un texto de 60–120 palabras con al menos 3 ítems del repertorio en estado ≥ `recognized`. |
-| **Postcondiciones de éxito** | Reconstrucción guardada; cada ítem objetivo tiene un intento registrado y reprogramado. |
+| **Precondiciones** | Hay un texto de 60–120 palabras validado (C-13) con targets del catálogo; **no** se exigen 3 ítems del repertorio: se elige el texto con más coincidencias y los que falten se marcan `New`. |
+| **Postcondiciones de éxito** | Reconstrucción guardada; cada target del repertorio tiene su intento/reprogramación; los `New` solo entran al repaso si el aprendiz los confirma con el mecanismo propio de H-802 (`?/confirm-new`, patrón RN-01; no H-48/`error_reviews`). |
 
 **Flujo principal**
-1. El sistema reproduce el texto (TTS o audio auténtico) dos veces, a velocidad normal.
-2. El aprendiz toma notas breves (opcional, en pantalla).
-3. El aprendiz reconstruye el texto por escrito.
-4. El sistema envía la reconstrucción al Evaluador LLM con el texto original y los ítems objetivo.
-5. El sistema muestra una comparación alineada: qué chunks objetivo aparecieron, cuáles se reemplazaron por paráfrasis y cuáles faltaron.
-6. Se ejecuta CU-14 para cada ítem objetivo, según la tabla de mapeo calidad → nota FSRS (`docs/specs/srs.md` §4.3, `map-v1`).
+1. El sistema reproduce el texto (audio pregrabado de C-13) hasta **3 veces** (RN-07); el aprendiz puede tomar notas breves.
+2. El aprendiz reconstruye el texto por escrito.
+3. El sistema detecta **primero de forma determinista por lema** qué targets usó; con `llm_transfer`, la IA solo distingue paráfrasis de lo que falta (prompt `dictogloss-v1`), sin reescribir la reconstrucción (ADR-016).
+4. El sistema muestra una comparación alineada: targets usados, parafraseados y ausentes; etiqueta `New` los que no estaban en el repertorio.
+5. Solo los targets del repertorio se reprograman con CU-14/`map-v1`; los `New` se ofrecen con confirmación y no entran solos.
+6. Sin `llm_transfer` no se envía la reconstrucción; se muestran los usados deterministas y no se afirma paráfrasis ni se reprograma por IA.
 
 **Flujos alternativos**
-- **1a.** El aprendiz pide una tercera escucha: se permite y se registra (influye en la nota).
-- **5a.** El aprendiz usó una paráfrasis válida en lugar del chunk: cuenta como acierto comunicativo, pero el ítem no sube de estado.
+- **1a.** El aprendiz pide una tercera escucha: se permite y se registra; después no puede reproducir más.
+- **4a.** Un target fuera del repertorio se marca `New`; si el aprendiz no lo confirma, no se crea ítem ni repaso.
+- **4b.** La IA falla: error honesto + reintento; no se inventa comparación ni se reprograma.
 
 **Reglas de negocio**
-- **RN-06.** Una paráfrasis correcta no cuenta como producción del chunk objetivo.
+- **RN-06.** Una paráfrasis correcta no cuenta como producción del target.
 - **RN-07.** Máximo 3 escuchas.
+- **RN-105.** Ver la lista de reglas de R5 (más abajo): detección determinista, IA solo paráfrasis, solo repertorio se reprograma, `New` con confirmación, sin nota/estimación.
 
 ---
 

@@ -26,7 +26,11 @@ Aun así, el diseño sigue estas reglas como **buena práctica**, porque protege
 | Aprendizaje | ítems, intentos, estados, estimaciones, dominio | Personal | `learner.*`, `assessment.*`, `analytics.*` | Cuenta | Sí | Se borra |
 | Lectura privada | título del libro, capítulos, frases de captura | Privada (ADR-010) | `content.books`, `chapters`, `learner.contexts` | Cuenta; el estudiante puede borrar un libro | Sí | Se borra |
 | Producciones | ensayos, borradores, transcripciones | Personal | `learner.drafts`, `assessment.evaluations` | Cuenta | Sí | Se borra |
-| Audio entregado | grabaciones de Speaking | Dato personal normal, sin consentimiento aparte **[Pablo]** | Spaces | 90 días **[Pablo]** (voz.md §5) | Sí, mientras exista | Se borra |
+| Dictogloss H-802 | reconstrucción, notas opcionales, targets/estado, `new_status` (confirmado/descartado) y referencia al `LearnerItem` | Personal | `learner.dictogloss_attempts`, `learner.dictogloss_attempt_targets`; `LearnerItem`/ReviewLog en `learner.*` | Cuenta | Sí (`dictogloss.json` + ítems) | Se borra con datos/reset; los targets confirmados y sus ítems se eliminan |
+| Audio entregado | grabaciones de Speaking y shadowing | Dato personal normal, sin consentimiento aparte **[Pablo]** | Spaces | 90 días **[Pablo]** (voz.md §5) | Sí, mientras exista | Se borra |
+| Conversaciones con IA (H-803/H-805) | transcripciones, respuestas del compañero, fases, referencias de audio/TTS | Personal | `learner.speaking_companion_conversations`, `speaking_companion_turns`; audio en H-412/Spaces | Cuenta; audio 90 días | Sí (`speaking_companion.json`) | Se borra; audio <24 h si se revoca voz |
+| Evaluación oral H-804 | criterios, citas de la conversación, bandas limitadas, reportes | Personal | `assessment.speaking_oral_evaluations`, `speaking_oral_reports` | Cuenta | Sí (`speaking_oral.json`) | Se borra |
+| Shadowing H-806 | clip, intentos, métricas/palabras con error, referencias H-412 | Personal | `learner.shadowing_attempts`; audio en H-412/Spaces | Cuenta; audio 90 días | Sí (`shadowing.json`) | Se borra |
 | Revisiones del tutor IA | revisión semanal, decisión, nota del estudiante, autorrevisión | Personal | `coaching.*` | Cuenta | Sí | Se borra |
 | Uso de IA | tokens, costo por llamada | Operativo | `ai.usage_ledger` | 13 meses; después solo totales sin `learner_id` | No | Se quita `learner_id` |
 | Auditoría | quién hizo qué | Seguridad | `public.audit_log` | 24 meses **[Pablo]** | No | Se conserva con identificadores sin persona (§5.3) |
@@ -37,8 +41,8 @@ Aun así, el diseño sigue estas reglas como **buena práctica**, porque protege
 | Consentimiento | Obligatorio | Cuándo se pide | Si no se da o se revoca |
 |---|---|---|---|
 | `privacy_notice` | **Sí** | Al aceptar la invitación (CU-01), antes de crear la cuenta | Sin él no hay cuenta. Una versión nueva del aviso con cambios de fondo se vuelve a pedir al entrar |
-| `llm_transfer` (RN-69) | No | En el primer texto que se fuera a evaluar con IA | Sus producciones las evalúa solo el tutor (o quedan sin banda si no hay tutor). Lo ya enviado no se puede recuperar de DeepSeek; el aviso lo dice |
-| `voice_recording` (CU-24b) | No | Antes de la primera grabación (H-403) | No se graba. Al revocarlo, el audio guardado se borra en menos de 24 h; las transcripciones y bandas quedan como evidencia, salvo que pida borrarlas |
+| `llm_transfer` (RN-69) | No | En el primer texto que se fuera a evaluar con IA | Sus producciones las evalúa solo el tutor (o quedan sin banda si no hay tutor). Lo ya enviado no se puede recuperar de DeepSeek; el aviso lo dice. **R5:** también es obligatorio para el compañero IA (H-803), el club de lectura (H-805), el dictogloss con IA (H-802), H-804 y los prompts nuevos; sin él no se envía texto ni se inicia la conversación. |
+| `voice_recording` (CU-24b) | No | Antes de la primera grabación (H-403) | No se graba. Al revocarlo, el audio guardado se borra en menos de 24 h; las transcripciones y bandas quedan como evidencia, salvo que pida borrarlas. **R5:** obligatorio para H-803/H-805 (compañero/club) y H-806 (shadowing); sin él no se graba ni se inicia la conversación. |
 | `tutor_link_scope` | No | Al aceptar un vínculo (autorizacion.md §2.2) | Sin vínculo |
 | `anchor_contribution` *(nuevo)* | No | Solo si el curador propone usar un texto suyo como ancla (evaluacion.md §5.4) | El texto no se usa. Si lo revoca, sale del set y se recalibra |
 
@@ -50,8 +54,8 @@ Aun así, el diseño sigue estas reglas como **buena práctica**, porque protege
 
 - Desde `MyData` → "Download my data". Un job del worker arma un **ZIP** con:
   - `README.txt`, que explica cada archivo;
-  - JSON por módulo (`profile.json`, `items.json`, `attempts.json`, `productions.json`, `evaluations.json`, `estimates.json`, `plan.json`, `tutor.json`, `consents.json`), con fechas ISO 8601;
-  - el audio que aún exista, en `audio/`.
+  - JSON por módulo (`profile.json`, `items.json`, `attempts.json`, `productions.json`, `evaluations.json`, `estimates.json`, `plan.json`, `tutor.json`, `consents.json`), con fechas ISO 8601. **R5:** se añaden `speaking_companion.json` (conversaciones/turnos H-803/H-805, sin audio ni copia del libro), `speaking_oral.json` (H-804 y reportes), `shadowing.json` (H-806 sin audio) y `dictogloss.json` (H-802); `production`/`evaluations` existentes no cambian de contrato;
+  - el audio que aún exista, en `audio/` (incluye audios H-412 de Speaking/Shadowing mientras no hayan pasado los 90 días).
 - Se genera en menos de 1 hora. El estudiante recibe un aviso; la descarga **exige sesión activa** (no hay enlace público) y caduca a las 24 horas. Como máximo una exportación al día.
 - No incluye las notas internas del tutor ni datos de otras personas (los comentarios del tutor sí, porque se los escribió a él).
 - Cada exportación queda en `audit_log`.

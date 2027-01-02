@@ -42,12 +42,13 @@
 | Grammatical Resource (`S.GR`) | LLM | Transcripción |
 | Lexical Resource (`S.LR`) | LLM | Transcripción |
 | Discourse Management (`S.DM`) | LLM | Transcripción y duración |
-| Pronunciation (`S.PRON`) | Azure (voz.md) | Puntuación de pronunciación convertida a 0–5 (§2.3) **[Pablo]** 2026-12-23 |
+| Pronunciation (`S.PRON`) | Azure (voz.md) en H-403/H-807 | Puntuación de pronunciación convertida a 0–5 (§2.3) **[Pablo]** 2026-12-23. **H-804 no lo mide en v1** (ver nota R5) |
 | Interactive Communication (`S.IC`) | LLM, **desde R5** | Conversación con el compañero IA (ADR-041). Antes de R5 no se evalúa **[Pablo]** |
 | Global Achievement | LLM, **desde R5** | Conversación con el compañero IA. Antes de R5 no se evalúa **[Pablo]** |
 
 - La transcripción de Azure "limpia" muletillas y algunas autocorrecciones. Por eso Discourse Management usa también la duración, las pausas largas y la tasa de palabras por minuto que da Azure.
 - Las bandas pasan a la escala con `puntuacion.md` §2.3 (`raw75 = 15 × media de los criterios evaluados`).
+- **R5 · H-804 (evaluación oral de la conversación; `evaluacion-oral.md`, punto 60):** la conversación con el compañero IA (H-803) se evalúa con 5 criterios + Global Achievement, cada uno con **ejemplo de las palabras del estudiante y un paso concreto**. **Solo `S.GR`/`S.LR`/`S.DM` tienen banda 0–5**, marcada `Low confidence` (anclas de conversación no aprobadas); **`S.IC` y Global Achievement no muestran banda** hasta tener anclas; **`S.PRON` no tiene banda ni medición en H-804 v1** (`Not measured yet`; H-804 no llama a `assess`; nunca deducida del LLM). **No hay banda global ni nota 0–75**, no se usa `raw75` de esta tabla y **no cambia `assessment.estimates`**. En esta versión **no hay impugnación** de conversaciones (`challenge-v1`/panel/CU-18/CU-25a no aplican): solo `Report`. El detalle de esquema, validación y citas está en `evaluacion-oral.md`.
 
 ### 2.3 Pronunciación de Azure a banda **[Pablo]**
 
@@ -206,7 +207,7 @@ Todo el texto de la evaluación está en inglés (D4), con frases cortas.
 
 ### 8.1 Implementación H-613 (docs-v0.8.60): impugnación, panel y versiones
 
-- **Alcance:** **solo Writing / H-411** (`/app/result/[evaluationId]`, `kind='writing'`). **Speaking no entra en H-613** (H-403/H-404 no están en main; se coordinará en su pila). Una evaluación `kind='speaking'` no ofrece impugnación y `?/challenge` responde 409 `not_eligible`. H-411 base sin impugnación no cambia de datos/comportamiento; H-411 añade solo el bloque/botones de impugnación y el load extendido.
+- **Alcance:** **solo Writing / H-411** (`/app/result/[evaluationId]`, `kind='writing'`). **Speaking no entra en H-613** (H-403/H-404 no están en main; se coordinará en su pila). Una evaluación `kind='speaking'` no ofrece impugnación y `?/challenge` responde 409 `not_eligible`. H-411 base sin impugnación no cambia de datos/comportamiento; H-411 añade solo el bloque/botones de impugnación y el load extendido. **H-804 (evaluación oral de la conversación, R5) queda expresamente fuera de la impugnación:** no usa `challenge-v1`, no ofrece `I disagree` ni panel IA; solo `Report` (ver `evaluacion-oral.md`).
 - **Elegibilidad:** solo el dueño; evaluación `status in ('completed','partial','changed')`; **autoevaluación ya hecha** (`self_assessment` no nulo; el feedback H-411 ya se ve); **una impugnación abierta por evaluación** (RN-74; índice único parcial con estados abiertos) y **una impugnación por criterio y evaluación** (índice único `(evaluation_id, criterion)`; tras un ciclo final no se repite ese criterio; los otros criterios sí, una vez resuelto el abierto). Sin ventana temporal. Un criterio con banda 5 no se impugna. Cualquier otra acción: 409 `not_eligible`/`challenge_open`/`criterion_challenged`; ajeno 404; admin 403; anónimo sign-in.
 - **Formulario (en la misma página, no modal):** se abre con `#result-challenge-{criterion}` (`I disagree`) junto al criterio/evidencia del feedback H-411. Campos: **`quote`** (cita de una frase del texto, obligatoria; 3–200 caracteres; **subcadena literal** del texto del Attempt, comparación **exacta** tras `trim`, sin normalizar mayúsculas/espacios; se guardan `quote_start`/`quote_end` UTF-16 de la primera aparición); **`requestedBand`** (entero 0–5 y **mayor que la banda actual**; la UI ofrece `actual+1..5`); **`reason`** opcional ≤240. Validación servidor: `invalid_quote` (longitud), `quote_not_found`, `invalid_band`, `invalid_reason`, `invalid_criterion`; el texto del Attempt no se modifica.
 - **Acciones** (POST, dueño; **303 a `/app/result/[evaluationId]`** en éxito; sin LLM síncrono):

@@ -1,0 +1,79 @@
+# Dictogloss (H-802, CU-12)
+
+**Estado:** v0.1 (2027-01-02; especificación previa a programar). **Decisiones del arquitecto (punto 60, 2026-01-01)** registradas; no se reabren con Pablo. **Alcance:** H-802, C-13 y su tarjeta en Practice. **Fuera:** H-803–H-806, C-14, H-411, estimaciones y el banco de evaluación. Sin guiones, textos ni claves reales en este documento.
+
+**Dependencias:** H-801 (patrón Practice/audio/Attempts), C-13 (`r5-contenido.md`), H-315/SRS (`srs.md` §4.3, `map-v1`), patrón RN-01/H-809 de alta de ítems nuevos (**no** H-48/`error_reviews`; confirmación propia de H-802), H-410/`llm_transfer` (solo paráfrasis). **ExamTarget:** Listening 2.
+
+## 1. Decisión y principio
+
+»El aprendiz escucha un texto breve, toma notas, lo reconstruye y compara su versión con la original para descubrir qué no sabe producir todavía» (CU-12; hipótesis del output y *noticing the gap*). **Cambios del punto 60:**
+
+- Prompt nuevo **`dictogloss-v1`**; la detección de los targets que el estudiante usó es **primero determinista por lema**; la IA **solo distingue paráfrasis** de lo que falta. La IA no reescribe la reconstrucción ni produce feedback de gramática/estilo.
+- **Ya no se exigen 3 ítems del repertorio** para empezar. Se elige el texto con **más coincidencias** con el repertorio del estudiante y se marcan **`New`** los targets que falten.
+- **Solo se reprograman los targets del repertorio** (FSRS/`ReviewLog`/Attempt correspondiente). Los **nuevos** entran al repaso **solo con confirmación** del estudiante (patrón RN-01/RN-102; mecanismo propio de H-802 con `?/confirm-new`; no H-48/`confirmErrorReview`); no se añaden solos.
+- **Pantalla:** tarjeta en **Practice** (no en Today; H-802 no cambia el plan ni H-204/H-321). Sin nota, banda ni estimación.
+
+## 2. Entrada, selección de texto y estados
+
+- **Tarjeta en Practice:** `#practice-dictogloss-link` con título «Dictogloss», explicación breve («Listen, reconstruct and compare»), estado (textos disponibles/ninguno) y enlace a `/app/practice/dictogloss`. La tarjeta solo aparece si hay al menos un texto **validado** en C-13; no muestra textos ni targets.
+- **Ruta:** `/app/practice/dictogloss` (índice/entrada) y `/app/practice/dictogloss/[textId]` (práctica); solo learner; `textId` debe existir y estar `validated` (si no, 404). Sin `content` nuevo no hay ruta útil: estado vacío honesto `No dictogloss text is available yet.` (la tarjeta no se pinta o se muestra deshabilitada; no se inventa texto).
+- **Selección:** el índice ordena por **coincidencias** entre los `targets` del texto y los ítems del repertorio del estudiante en estado `recognized` o superior (misma familia canónica); el de más coincidencias se marca **Recommended** y es el que abre el botón principal **Start**. Desempate determinista por orden de contenido/`id`. Se puede repetir cualquier texto validado; no se exige 3, 2 ni 1 coincidencia para empezar (puede haber 0 y todos los targets ser `New`).
+- **Escuchas (RN-07):** máximo **3 reproducciones** por texto y sesión; el contador `#dictogloss-play-count` es visible (`2 of 3 plays used`). Pausar no consume; cada `Play`/`Start again` sí. La tercera se permite (a diferencia del «dos veces» del flujo base de CU-12) y se registra para la comparación; después no se puede reproducir. El límite es de cliente y de sesión de práctica; no se inventa estado de servidor. Recargar reinicia el contador (límite de práctica, como H-801; documentado).
+- **Estados raíz `#dictogloss[data-state]`:** `empty` (sin textos), `ready` (texto elegido, antes de escuchar), `listening` (reproduciendo), `writing` (notas/reconstrucción), `submitting` (comparación IA en curso), `comparing` (resultado), `error` (fallo de comparación), `done` (cerrado). `Done` está disponible siempre que haya una sesión iniciada y no bloquee un error del LLM; no hay reflexión obligatoria en H-802 (no es tarea guiada de Today).
+
+## 3. Flujo
+
+1. `Start`: se carga el texto elegido (título, audio pregrabado de C-13, targets). Se muestran instrucciones y el botón **Play**; no se muestra la transcripción ni los targets.
+2. El aprendiz escucha (hasta 3 veces), puede escribir **notas** breves opcionales (`#dictogloss-notes`, no se envían a la IA; se conservan solo en la sesión; si se guardan, en la tabla privada del intento) y escribe su **reconstrucción** (`#dictogloss-text`). No hay autoenvío ni autocorrección mientras escribe.
+3. **Check my reconstruction** (`#dictogloss-submit`) exige texto no vacío. El servidor:
+   - guarda el intento (texto, notas si se aceptan, contador de escuchas);
+   - ejecuta la **detección determinista por lema** de los targets sobre la reconstrucción (sin IA); produce `used` para los detectados;
+   - con `llm_transfer`, envía solo la reconstrucción, el texto original y los targets no detectados al prompt `dictogloss-v1` para que la IA distinga `paraphrased` o `missing`; nunca reescribe el texto del estudiante (ADR-016).
+4. **Comparación** (`#dictogloss-compare`): por cada target, estado `Used`, `Paraphrased` o `Missing` (texto + icono/color; no solo color), y etiqueta **`New`** si el target no estaba en el repertorio del estudiante. No se muestran targets como claves antes de enviar ni se inventa un resultado si el LLM falla. La reconstrucción se muestra tal cual se escribió.
+5. **FSRS:** solo los targets que ya estaban en el repertorio se reprograman según `srs.md` §4.3 (`map-v1`; `Used` → `good`/`easy` según la regla; `Paraphrased`/`Missing` → `again`/`hard` según corresponda; nunca cuenta como producción un target no presente) y se registran los Attempts/ReviewLogs; `Paraphrased` no cuenta como producción (RN-06). Un target fuera del repertorio no se crea ni reprograma.
+6. **Nuevos (mecanismo propio de H-802; no es H-48):** los targets `New` se listan aparte con **Add to review** por target. **No se usa H-48/`error_reviews`/`confirmErrorReview`**: esos confirman solo los cinco tipos de error de UoE/Writing y no admiten targets de dictogloss. Se reutiliza el **patrón/RN-01** (nada entra solo; confirmación explícita, tope diario, dos pistas FSRS, reutilizar ítem existente).
+   - **Acción:** `POST ?/confirm-new` en `/app/practice/dictogloss/[textId]` (form: `attemptId`, `targetId`; dueño del intento; target `New`/`pending` del intento; target de catálogo existente). Idempotente: si ya está `confirmed`, devuelve éxito sin crear otro ítem; si no es `New`/`pending` o es ajeno → 400/404/409 sin efecto. **Not now** (`?/decline-new` o el mismo endpoint con `decline=1`) marca `declined`; no crea ítem; no es un fallo de la sesión.
+   - **Efecto:** crea o **reutiliza** el `LearnerItem` de la **acepción PHaVE o marco C-07** (por `senseId`/`frameId`) con **dos pistas FSRS** y `origin='dictogloss'` (valor aditivo del enum; no `error_review`), estado inicial `captured`/`pending_cap` según RN-01 y el tope diario de nuevos (misma política que H-809: si el cupo está lleno, el ítem queda pendiente y entra en la primera cola con cupo, sin perder la confirmación). No se crea `error_review` ni `ReviewLog` productivo hasta que el ítem se repase; el target se marca `confirmed` y se guarda `learner_item_id`. Si ya existía un `LearnerItem` de ese target, se reutiliza y no se duplica.
+   - **H-608:** `dictogloss_attempts`/`dictogloss_attempt_targets` y los `LearnerItem` creados entran en export/borrado (`dictogloss.json` + ítems); **H-811** no usa dictogloss como fuente (`Add to review` de H-802 no es el de la Libreta).
+7. **Done** (`#dictogloss-done`): vuelve a Practice y registra la sesión (`learner.dictogloss_attempts`, ya auditada); no hay nota/banda/estimación. Si la comparación falló, el intento se conserva, se muestra error honesto y **Try again**; `Done` sigue disponible (sin inventar comparación). 
+8. **Sin `llm_transfer`:** se puede escuchar y escribir; **no** se envía texto a la IA. La comparación puede mostrar los `used` deterministas y, para los no detectados, `Not checked for paraphrase` (no se afirma `Paraphrased` ni `Missing`), **sin** reprogramar targets no deterministas ni ofrecer `New` como si se hubiera comparado; se avisa y enlaza a `/consent/llm?returnTo=…`. `Done` disponible. La decisión de no enviar texto se mantiene (RN-69).
+
+## 4. Prompt y validación
+
+- Archivo **`content/prompts/dictogloss-v1.md`** (no se escribe en esta entrega): cabecera YAML (`version: dictogloss-v1`, `output_schema`) y prompt; entrada: texto original, reconstrucción del estudiante, lista de targets no detectados con su definición/ejemplo, etiquetas de datos; salida JSON `{targets:[{targetId, status:'paraphrased'|'missing', evidence?: string}]}`. No incluye notas del estudiante, email ni datos personales; no recibe audio.
+- Validación Zod: todos los IDs pedidos exactamente una vez, `status` permitido; los targets detectados deterministamente **no** pueden ser reescritos por la IA; `evidence` opcional ≤200; no se aceptan campos extra; un reintento si falla (mismo patrón H-410). La salida de IA solo se usa para la UI y para decidir `Paraphrased`/`Missing`; **la detección determinista manda** y el servidor no confirma un `Used` de IA si el lema no está.
+- `purpose='dictogloss'` en `ai.usage_ledger` (sin texto); `llm_transfer` fail-closed; no se registra la reconstrucción en logs/URLs/analytics; el texto original de C-13 no es dato del estudiante.
+- El Attempt/ReviewLog se generan **solo** tras la comparación; si falla la IA, no se reprograma nada (no se usa un fallback que invente paráfrasis). El intento y la reconstrucción se conservan para reintentar.
+
+## 5. Datos y migración (propuesta)
+
+- Migración aditiva (siguiente libre al programar; **hoy ≥0044**; no usar `0042`/`0043`, ya ocupadas por H-811/H-809; no editar migraciones aplicadas):
+  - `learner.dictogloss_attempts`: `id uuid pk`, `learner_id`, `text_id`, `reconstruction text not null`, `notes text null`, `listens int not null check (1..3)`, `comparison jsonb null`, `comparison_status text not null check ('pending','ready','failed','unchecked')`, `created_at`, `updated_at`; índices por learner/text. Los `New` confirmados se guardan en la tabla de targets, no en un `jsonb` suelto.
+  - `learner.dictogloss_attempt_targets`: `attempt_id`, `target_id`, `kind` (`sense|frame`), `status` (`used|paraphrased|missing|unconfirmed`), `in_repertoire bool`, `new_status text not null default 'none' check ('none','pending','confirmed','declined')`, `learner_item_id uuid null`, `confirmed_at timestamptz null`; PK `(attempt_id,target_id)`; permite trazabilidad de reprogramaciones y de la confirmación propia (`?/confirm-new`/`?/decline-new`), idempotencia y H-608. No hay fila en `learner.error_reviews` ni uso de `confirmErrorReview`.
+  - `LearnerItem`/`ReviewLog`/`Attempt`: los existentes; si el enum de `origin` no admite `dictogloss`, añadir el valor de forma aditiva; no se toca `assessment.estimates`.
+  - **H-608:** `dictogloss_attempts` y targets entran en export/borrado (`dictogloss.json`); `LearnerItem`/ReviewLogs siguen su política; no hay audio del estudiante (el audio es C-13). Reset/erasure incluyen la tabla; sin audio en Spaces.
+- Sin datos de contenido nuevos en la migración; C-13 es YAML/audio. No se toca el banco de evaluación.
+
+## 6. IDs, copy y accesibilidad
+
+- **Practice:** `#practice-dictogloss-link` (título, descripción, estado; sin targets).
+- **Índice:** `#dictogloss-index`, `#dictogloss-card-{textId}` (título, `Recommended`/`New`/número de targets), `#dictogloss-start-{textId}`; vacío `#dictogloss-empty` (`No dictogloss text is available yet.`).
+- **Práctica:** `#dictogloss[data-state]`, `#dictogloss-title`, `#dictogloss-audio` (`<audio controls>` sin autoplay), `#dictogloss-play`, `#dictogloss-play-count` (`{n} of 3 plays used`), `#dictogloss-plays-exhausted` (`You've used all three plays.`), `#dictogloss-notes`, `#dictogloss-text` (`textarea`, label `Your reconstruction`), `#dictogloss-submit` (`Check my reconstruction`), `#dictogloss-submitting` (`Comparing your version…`), `#dictogloss-compare`, `[data-target-id]` con `[data-status]` (`used|paraphrased|missing|new`), `#dictogloss-result-{targetId}`, `#dictogloss-new-{targetId}`, `#dictogloss-add-{targetId}` (`Add to review`), `#dictogloss-dismiss-{targetId}` (`Not now`), `#dictogloss-retry`, `#dictogloss-error` (`role=alert`), `#dictogloss-done` (`Done`), `#dictogloss-consent-llm` (aviso + enlace `/consent/llm`), `#dictogloss-back` (`Back to Practice`).
+- **Copy (inglés):** `Dictogloss`; `Listen, reconstruct and compare`; `Play`; `{n} of 3 plays used`; `Your notes (optional)`; `Your reconstruction`; `Check my reconstruction`; `Comparing your version…`; `Used`; `Paraphrased`; `Missing`; `New`; `Add to review`; `Not now`; `Turn on AI feedback to compare paraphrases.`; `We couldn't compare your version this time. Try again.`; `Done`; `Back to Practice`. Sin `pass`/`fail`/nota/banda; sin `chunk` como jerga no explicada en la UI (usar «target»/«expression» en copy; los identificadores pueden usar `target`).
+- **Accesibilidad:** `<audio>` con controles, sin autoplay; botones reales ≥44; foco al estado/compare/error; `role=status` para reproducción/comparación; `role=alert` para errores; estado no solo por color; teclado; 390/1366/1600; tokens H-318; contraste; sin auto-scroll al mostrar la comparación (foco al encabezado con `preventScroll`).
+
+## 7. Aceptación y verificación prevista
+
+1. Con C-13 validado, Practice muestra la tarjeta; `/app/practice/dictogloss` elige el texto con más coincidencias (incluido 0 coincidencias, sin exigir 3) y marca los targets fuera del repertorio como `New`; un texto no validado/inexistente → 404; sin C-13, vacío honesto.
+2. Escuchar hasta 3 veces; la cuarta no está disponible; no autoplay; notas no se envían; reconstrucción vacía no se envía.
+3. Determinista + IA: `used` por lema no se altera por la IA; la IA solo etiqueta `paraphrased`/`missing` de los no detectados; `Paraphrased` no cuenta como producción (RN-06); la IA nunca reescribe la reconstrucción; sin texto del estudiante en logs/ledger/URLs.
+4. FSRS: solo targets del repertorio se reprograman (Attempts/ReviewLogs/map-v1); los nuevos no entran sin confirmar. **Confirmación propia H-802:** `POST ?/confirm-new` idempotente por `(attemptId,targetId)`, crea/reutiliza `LearnerItem` de acepción PHaVE o marco C-07 con `origin='dictogloss'` y dos pistas, respeta RN-01/tope diario (`pending_cap`/`captured` si está lleno), no crea `ReviewLog` productivo antes del repaso, no usa `error_reviews`/`confirmErrorReview`/H-48; `?/decline-new` no crea ítem; ajeno/no-New → 400/404/409; sin `assessment.estimates`, bandas ni H-411; H-608 exporta/borra attempts/targets e ítems.
+5. Sin `llm_transfer`: no se envía texto, se avisa y enlaza; no se afirma paráfrasis/missing ni se reprograma por IA; Done disponible. Fallo de IA: error + reintento; no se inventa comparación.
+6. 390/1366/1600, axe/teclado, sin autoplay, sin guiones/items/claves reales en UI/logs/pruebas; `pnpm check` y tests propios cuando se programe (no en esta entrega documental).
+
+## 8. Límites y riesgos
+
+- La detección determinista por lema para **marcos C-07** puede necesitar patrones de detección existentes; si un target de marco no se puede detectar con fiabilidad por lema, la IA solo puede etiquetar paráfrasis/missing; no se convierte en `used` sin evidencia. El catálogo C-07 ya tiene `detect`; usar esa señal.
+- El límite de 3 escuchas es de sesión/cliente (no hay enforcement de servidor); recargar reinicia. Si se quiere persistir, sería una historia aparte; no se inventa tabla de contadores.
+- Textos con 0 coincidencias se permiten para no bloquear a quien aún no tiene repertorio; la comparación mostrará todos como `New`/`Missing` y solo los confirmados entrarán. La calidad de C-13 (longitud/targets) es de contenido.
+- Sin `llm_transfer` la comparación es parcial por diseño; no se simula IA con heurísticas de paráfrasis.

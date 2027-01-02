@@ -94,9 +94,10 @@ Estas tareas bloquean historias de código. **Reparto (ADR-042, `docs/specs/repa
 | **C-09** *(v0.8.24)* | Catálogo de `ScoreBand`: foco, partes, subdestrezas y actividades por tramo para las 5 destrezas (`content/score-bands/score-bands.yaml`, borrador de Claude). Lo valida Pablo (CU-41). | H-108 (foco del slot), H-7xx | Iteración 2 |
 | **C-10** *(v0.8.43)* | Ítems nuevos para la reevaluación de la semana 3 (equivalentes a C-01 y C-02), validados como el banco (`reparto-papeles.md` §3 y §7); Pablo no los ve. | H-405 | Antes de cerrar la iteración 4 |
 | **C-11** *(v0.8.44)* | Datos de referencia del lector: `content/reference/zipf-en.json` (frecuencia Zipf, `wordfreq`, CC BY-SA 4.0) y glosas cortas de Open English WordNet (CC BY 4.0), recortadas y con atribución (`primer-encuentro.md` §4). Se generan con un script, no a mano. | H-302, H-303 | Antes de H-302 |
-| **C-12** *(v0.8.74)* | Listening auténtico: 12 audios (Parts 1, 3, 4) con preguntas, transcripción y audio; fuera del banco de evaluación. | H-801 | Antes de H-801 |
-| **C-13** *(v0.8.74)* | Textos de dictogloss (60–120 palabras) con sus chunks objetivo y audio. | H-802 | Antes de H-802 |
-| **C-14** *(v0.8.74)* | Tareas de Speaking Parts 3 y 4 y el prompt del compañero IA. | H-803, H-804 | Antes de H-803 |
+| **C-12** *(v0.8.74; R5 v0.8.79)* | Listening auténtico: 12 audios (Parts 1, 3, 4) con preguntas, transcripción y audio; fuera del banco de evaluación. **R5:** Part 4 añade **explicación por respuesta** (5 explicaciones alineadas con los 5 huecos; `r5-contenido.md` §2); solo tras entregar. | H-801 | Antes de H-801; explicación antes de H-801/R5 |
+| **C-13** *(v0.8.74; R5 v0.8.79)* | Textos de dictogloss (60–120 palabras) con audio. **R5:** alargar los textos <60 a 60–120 y **regenerar el audio**; `targets` pasan a IDs del catálogo (acepción PHaVE o marco C-07) y se reemplazan los que no existan (`r5-contenido.md` §1). | H-802 | Antes de H-802 |
+| **C-14** *(v0.8.74; R5 v0.8.79)* | Tareas de Speaking Parts 3 y 4 y el prompt del compañero IA (`companion-ia-v1`; `evaluacion-oral.md`/`club-lectura.md` para prompts de evaluación/club). | H-803, H-804 | Antes de H-803 |
+| **C-15** *(R5 v0.8.79, nuevo)* | Clips originales de shadowing de **≤15 s** con su texto exacto y voz sintética; fuera del banco y sin voces reales (`r5-contenido.md` §3). | H-806 | Antes de H-806 |
 
 ---
 
@@ -1591,72 +1592,105 @@ Escenario: Guardar palabras
 
 **H-802 · Dictogloss** · M
 Como estudiante, quiero reconstruir un texto que escuché, para descubrir qué no sé producir todavía.
-- CU: CU-12 · Reglas: RN-06, RN-07 · Spec: `srs.md` §4.3 · `ExamTarget`: Listening 2 · Dependencias: H-801, C-13
+- CU: CU-12 · Reglas: RN-06, RN-07, RN-105 · Spec: `dictogloss.md` · `r5-contenido.md` §1 · `ExamTarget`: Listening 2 · Dependencias: H-801, C-13
 ```gherkin
 Escenario: Reconstruir y comparar
-  Dado un texto de 60 a 120 palabras con 3 o más ítems de su repertorio
+  Dado un texto de 60 a 120 palabras con targets del catálogo y al menos 0 coincidencias con mi repertorio
   Cuando lo escucha, toma notas y escribe su versión
-  Entonces ve qué chunks usó, cuáles parafraseó y cuáles faltaron
-  Y cada ítem queda reprogramado
+  Entonces el sistema elige el texto con más coincidencias y marca New los targets que faltan
+  Y ve qué targets usé (detección determinista por lema), cuáles parafraseé y cuáles faltaron
+  Y solo los targets de mi repertorio quedan reprogramados
+  Y los targets New entran al repaso solo si los confirmo
 
 Escenario: Límite de escuchas (RN-07)
   Cuando ya escuchó tres veces
   Entonces no puede volver a reproducir
+
+Escenario: Sin permiso de IA
+  Dado que no hay llm_transfer
+  Entonces puedo escuchar y escribir, pero no se envía mi reconstrucción a la IA
+  Y no se afirma paráfrasis ni se reprograma por IA
 ```
+- **Nota de implementación H-802 (docs-v0.8.79, punto 60):** spec `dictogloss.md`. El mínimo de 3 ítems del repertorio **ya no aplica**: se elige el texto con más coincidencias y los que falten son `New`; solo se reprograman los del repertorio. Los `New` entran con **confirmación propia de H-802** (`POST /app/practice/dictogloss/[textId]?/confirm-new`, `?/decline-new`, idempotente, `dictogloss_attempt_targets.new_status`; crea/reutiliza `LearnerItem` de acepción PHaVE o marco C-07 con `origin='dictogloss'`, dos pistas FSRS y tope RN-01; **no** usa H-48/`error_reviews`/`confirmErrorReview`). Prompt `dictogloss-v1`; detección determinista por lema primero, IA solo para distinguir paráfrasis; 3 escuchas; tarjeta en Practice; sin nota/estimación; C-13 con targets del catálogo y audio regenerado (`r5-contenido.md`).
 
 **H-803 · Compañero IA: Speaking Part 3** · L
 Como estudiante, quiero discutir con un compañero una pregunta con varias opciones y decidir juntos, como en el examen.
-- CU: CU-34, CU-37 · Spec: `tutor-ia.md` §5 · `voz.md` · `ExamTarget`: Speaking 3 · Dependencias: H-403, H-412, C-14
+- CU: CU-34, CU-37 · Reglas: RN-106 · Spec: `companero-ia.md` · `voz.md` · `r5-contenido.md` (C-14) · `ExamTarget`: Speaking 3 · Dependencias: H-403, H-412, C-14
 ```gherkin
 Escenario: Conversación por turnos
-  Dado una tarea de Part 3 y consentimiento de voz
-  Cuando graba un turno
-  Entonces el compañero responde con voz y texto a lo que dijo
-  Y la tarea sigue con 2 minutos de discusión y 1 de decisión
+  Dado una tarea de Part 3 y consentimiento de voz y de IA
+  Cuando grabo un turno
+  Entonces veo la transcripción y el compañero responde con voz y texto a lo que dije
+  Y la conversación sigue con 2 minutos de discusión y 1 de decisión
+  Y la conversación y los turnos quedan guardados para H-804
 
 Escenario: No habla por él (ADR-016)
-  Entonces el compañero nunca le dicta qué decir ni completa sus frases
+  Entonces el compañero nunca me dicta qué decir ni completa mis frases
+  Y sus respuestas tienen 300 caracteres o menos
 
-Escenario: Sin voz disponible
-  Dado el presupuesto de voz agotado o sin conexión
-  Entonces ve el motivo y no se registra ninguna puntuación
+Escenario: Sin voz o sin IA
+  Dado que falta voice_recording o llm_transfer
+  Entonces veo el motivo y no empiezo la conversación
+
+Escenario: Presupuesto de voz agotado
+  Dado el presupuesto de voz agotado antes de empezar
+  Entonces veo el motivo y no se graba ni se registra puntuación
+  Y si se agota a mitad, la conversación se cierra, se conservan los turnos y no se puntúa
 ```
+- **Nota de implementación H-803 (docs-v0.8.79, punto 60):** spec `companero-ia.md`. Exige `voice_recording` + `llm_transfer`; sin presupuesto/voz no empieza; si se agota a mitad se cierra, se conservan los turnos y no se puntúa; respuestas ≤300 caracteres con caché TTS privada; transcripción síncrona por turno con estado y reintento; conversación/turnos persistentes solo del dueño (H-608); prompt `companion-ia-v1` en `content/prompts/`; C-14; sin nota/estimación. La evaluación y Part 4 están en H-804.
 
 **H-804 · Speaking Part 4 y evaluación de la conversación** · M
 Como estudiante, quiero que al terminar me evalúen los criterios del examen, para saber qué mejorar al hablar.
-- CU: CU-34, CU-37 · Spec: `evaluacion.md` (criterios S.*) · `ExamTarget`: Speaking 3, 4 · Dependencias: H-803
+- CU: CU-34, CU-37 · Reglas: RN-107 · Spec: `evaluacion-oral.md` · `evaluacion.md` §2.2 · `tutor-ia.md` §5 · `puntuacion.md` §2.3 · `ExamTarget`: Speaking 3, 4 · Dependencias: H-803
 ```gherkin
 Escenario: Evaluación
   Dado una Part 3 y una Part 4 terminadas
   Entonces ve gramática y léxico, discurso, pronunciación, interacción y logro global
   Y cada criterio trae un ejemplo de sus propias palabras y un paso concreto
+  Y solo gramática/léxico y discurso muestran banda, marcada Low confidence
+  Y interacción y logro global no muestran banda hasta tener anclas
+  Y pronunciación queda Not measured yet en v1, sin banda ni métricas
 
-Escenario: Reclamar
+Escenario: Reportar
   Cuando no está de acuerdo
-  Entonces puede impugnar y decide el panel IA
+  Entonces puede reportar; en esta versión no hay impugnación ni panel IA
+  Y la evaluación no cambia su estimación
 ```
+- **Nota de implementación H-804 (docs-v0.8.79, punto 60):** spec `evaluacion-oral.md`. Bandas 0–5 **solo** en S.GR/S.LR/S.DM, marcadas `Low confidence` (anclas de conversación no aprobadas); S.IC y Global Achievement sin banda hasta anclas; **S.PRON no tiene banda ni medición en v1** (`Not measured yet`; H-804 no llama a `assess`; nunca deducida del LLM); no hay banda global ni nota 0–75. **Sin impugnación** en esta versión: botón `Report`; no se toca `challenge-v1`/panel. No cambia `assessment.estimates` ni crea H-411; las recomendaciones van a la Libreta (H-811) sin audio/transcript completa. Prompt `speaking-oral-eval-v1`; Part 4 en la misma conversación de H-803.
 
 **H-805 · Club de lectura** · M
 Como estudiante, quiero conversar sobre lo que leí, para usar en voz alta las palabras nuevas.
-- CU: CU-34 · Reglas: ADR-010, ADR-016 · `ExamTarget`: Speaking 3, 4 · Dependencias: H-501, H-803
+- CU: CU-34 · Reglas: ADR-010, ADR-016, RN-108 · Spec: `club-lectura.md` · `companero-ia.md` · `ExamTarget`: Speaking 3, 4 · Dependencias: H-501, H-803
 ```gherkin
 Escenario: Hablar del capítulo
-  Dado un capítulo leído y consentimiento para enviar texto a la IA
+  Dado un libro/capítulo privado con una parte leída y consentimiento para enviar texto a la IA
   Cuando abre el club
-  Entonces conversa por turnos sobre ese capítulo
+  Entonces conversa por turnos sobre la parte que acaba de leer
   Y al terminar ve qué palabras de su repertorio usó
+
+Escenario: Solo la parte leída
+  Dado un capítulo de más de 3.000 palabras
+  Entonces a la IA solo va el tramo leído de hasta 3.000 palabras
+  Y nunca el libro entero, otros capítulos ni los logs
 ```
+- **Nota de implementación H-805 (docs-v0.8.79, punto 60):** spec `club-lectura.md`. Prompt nuevo `club-lectura-v1`; **solo la parte que el estudiante acaba de leer, máximo 3.000 palabras** (parte o últimas 3.000 hasta la posición), con `llm_transfer`; nunca a logs ni al banco; sin copiar el texto del libro a las tablas de conversación. Reutiliza H-803 (voz, presupuesto, transcripción, TTS en caché, persistencia); sin nota/estimación; sin H-804; `Report`. C-14 no cubre el prompt del club: es nuevo de H-805.
 
 **H-806 · Shadowing** · M
 Como estudiante, quiero repetir frases siguiendo el audio, para ganar fluidez y pronunciación.
-- CU: CU-13 · Spec: `voz.md` (modo con guion) · `ExamTarget`: Speaking 2 · Dependencias: H-403, H-412 · **Opcional:** se hace al final
+- CU: CU-13 · Reglas: RN-109 · Spec: `shadowing.md` · `r5-contenido.md` §3 · `voz.md` (modo con guion) · `ExamTarget`: Speaking 2 · Dependencias: H-403, H-412, C-15 · **Opcional:** se hace al final
 ```gherkin
 Escenario: Repetir y ver el resultado
-  Dado una frase de 15 segundos o menos
-  Cuando la escucha y la graba
-  Entonces ve precisión, fluidez y las palabras mal pronunciadas
-  Y puede repetirla
+  Dado un clip original de 15 segundos o menos con su texto
+  Cuando lo escucha y lo graba
+  Entonces ve la comprobación automática de pronunciación si el servicio la mide
+  Y si no se mide, se le dice y no se inventa nota
+  Y puede repetirla y comparar
+
+Escenario: Sin medición de pronunciación
+  Dado que el servicio no mide pronunciación
+  Entonces no ve precisión, fluidez ni palabras mal pronunciadas inventadas
 ```
+- **Nota de implementación H-806 (docs-v0.8.79, punto 60):** spec `shadowing.md`. C-15 (clips originales ≤15 s con texto y voz sintética; no existe aún; `r5-contenido.md` §3). Escuchar, grabar y comparar; reutiliza la grabación/estados/presentación de feedback de H-403/H-807 (punto 44) y H-412 `assess` con guion; **sin nota ni métricas inventadas** si el servicio no mide (fallback Google/pending/unavailable): se dice y se puede repetir; sin banda, `assessment.estimates` ni H-411; el audio sigue la retención de H-412; no se guarda audio en tablas propias. Tarjeta en Practice (opcional al final).
 
 **H-807 · Speaking Parte 1 dentro de la app, con feedback** · M
 Como estudiante, quiero grabar mi respuesta de Speaking Parte 1 en la app y recibir feedback, para practicar la tarea guiada sin grabarme por fuera.

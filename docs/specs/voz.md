@@ -45,8 +45,10 @@
 |---|---|---|---|
 | Audio del banco (Listening de evaluación, CU-43, dictogloss con texto fijo) | Al preparar contenido | `SpeechSynthesizer` | **Pregenerado** con `pnpm content:audio`, guardado en `content/**/audio/` y en Spaces. Nunca en tiempo real |
 | Audio dinámico (por ejemplo, la frase "Now you" leída en voz alta) | En la sesión | `SpeechSynthesizer` | Tiempo real **con caché** en Spaces por `sha256(texto + voz + formato)`. Una misma frase se sintetiza una sola vez para todos |
-| Shadowing (CU-13, R5) | En la sesión | `SpeechRecognizer.assess` con guion | Síncrono, objetivo < 3 s p95 para clips ≤ 15 s |
+| Shadowing (CU-13, R5 · H-806) | En la sesión, tras grabar | `SpeechRecognizer.assess` con guion | Síncrono, objetivo < 3 s p95 para clips ≤ 15 s; el clip C-15 se reproduce pregrabado |
+| Compañero IA y club de lectura (H-803/H-805, R5) | Por turno | `SpeechRecognizer.transcribe` síncrono + `SpeechSynthesizer` para la respuesta (caché) | Transcripción síncrona con estado visible; respuesta ≤300 caracteres con TTS en caché privada; audio del aprendiz en H-412 |
 | Speaking: long turn y Part 4 (H-403, CU-16) | Al entregar | `transcribe` + `assess` sin guion | **Asíncrono** en el worker (job `speech.assess`), objetivo < 20 s p95 para 1 min. El estudiante ve *"Your feedback is on its way"* y recibe un aviso dentro de la app al terminar |
+| Evaluación oral de la conversación (H-804, R5) | Al cerrar Part 4 | **Sin llamada de voz nueva**: solo transcripciones de H-803; H-804 no llama a `assess` | LLM para criterios; **PRON `Not measured yet` en v1** (sin banda ni métricas); sin banda global ni estimación |
 
 **Audio de C-02:** se queda el generado con Edge TTS **[Pablo]**. Pablo aceptó el riesgo, que es leve: Edge TTS no es un servicio con contrato. Si algún día se cambia el guion o se quiere cerrar ese riesgo, se regenera con Azure con las mismas voces (`en-US-BrianNeural`, `en-US-EmmaNeural`, `en-GB-OliverNeural`, `en-GB-HollieNeural`). Edge TTS no se usa para contenido nuevo.
 
@@ -59,8 +61,9 @@
 - **Retención en la app** **[Pablo]**:
   - Audio crudo en Spaces: **90 días** desde la entrega. Luego se borra con un job nocturno.
   - Transcripción, puntuaciones y errores por palabra: mientras exista la cuenta (son evidencia de progreso). Entran en la exportación y el borrado de datos (R3).
-  - Clips de shadowing: **no se guardan**. Solo se guardan las puntuaciones.
-  - Caché de TTS: no tiene datos personales (frases del contenido). Se conserva mientras se use.
+  - Clips de shadowing (H-806): el audio del aprendiz se envía a H-412 para el `assess` y sigue la retención de **90 días** de Spaces; H-806 **no** guarda copia de audio en sus tablas, solo `speech_assessment_id`/métricas. Revocar `voice_recording` borra el audio en <24 h; las puntuaciones/errores por palabra se conservan como evidencia mientras exista la cuenta.
+  - Conversaciones H-803/H-805: audio crudo en H-412 (90 días); transcripciones, respuestas y turnos se conservan como evidencia mientras exista la cuenta y entran en H-608; el audio no se guarda en las tablas de conversación.
+  - Caché de TTS: no tiene datos personales (frases del contenido). Se conserva mientras se use. **Excepción H-803/H-805:** las respuestas del compañero pueden contener texto de la conversación; su audio se cachea en un espacio **privado por aprendiz**, con la clave `sha256(texto + voz + formato + locale)`, y se borra con H-608/expiración; no se comparte entre cuentas ni se mezcla con la caché pública de frases de contenido.
 
 ## 6. Gateway de IA: presupuesto, reintentos y fallback
 
@@ -77,7 +80,7 @@ Precios de lista consultados el 2026-12-22, que varían por región. Hay que ver
 | TTS dinámico con caché | ~20 000 caracteres | ~USD 0,30 |
 | **Total** | | **~USD 2,00** |
 
-- **Tope de voz:** USD 3 por estudiante y mes, configurable (`AI_VOICE_BUDGET_USD_PER_LEARNER`). Al 80 % se avisa al admin. Al 100 % se pausa el **shadowing** y el TTS dinámico (se muestra el texto). **Speaking evaluado nunca se bloquea**: es evidencia para el plan.
+- **Tope de voz:** USD 3 por estudiante y mes, configurable (`AI_VOICE_BUDGET_USD_PER_LEARNER`). Al 80 % se avisa al admin. Al 100 % se pausa el **shadowing**, el **compañero IA/club de lectura (H-803/H-805)** y el TTS dinámico (se muestra el texto). **Speaking evaluado nunca se bloquea**: es evidencia para el plan. H-803/H-805 **no empiezan** con el presupuesto agotado y, si se agota a mitad, cierran, conservan los turnos y **no puntúan** (H-804 no se genera); H-806 no graba/assess con `exhausted` y explica el motivo. H-804 no añade llamadas de voz: usa transcripciones/métricas ya existentes.
 - Con 20 estudiantes el gasto esperado es de unos **USD 40 al mes**. Pablo solo, dentro del nivel gratis.
 - Cada llamada escribe una fila en `ai.usage_ledger` (§7). El panel `/admin` muestra el gasto por semana, proveedor y tipo, sin datos de aprendizaje (ADR-035).
 

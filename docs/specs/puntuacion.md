@@ -42,6 +42,7 @@ La puntuación de una parte se lleva a la sección por proporción: `raw_equival
 
 - **Writing:** cada tarea suma sus 4 criterios (0–5) = 0–20. Con una sola tarea (lo normal en la app), `raw40 = 2 × tarea`. Con dos tareas en un simulacro, se suman.
 - **Speaking:** el examen da 0–5 en 5 criterios analíticos (×2) y en logro global (×5) = 75. La app solo puede evaluar los criterios disponibles en una grabación individual (P0-18): `raw75 = 15 × media de los criterios evaluados`. Interactive Communication no se puede evaluar sin compañero; queda fuera hasta que el tutor lo evalúe. **[Pablo]**
+- **R5 · H-804 (evaluación oral de la conversación, punto 60):** **no entra en esta estimación ni la modifica**. La evaluación oral de H-803/H-804 (`evaluacion-oral.md`) solo da banda 0–5, marcada `Low confidence`, a **gramática/léxico y discurso**; **interacción y logro global quedan sin banda** hasta tener anclas; **pronunciación no tiene banda ni medición en H-804 v1** (`Not measured yet`; H-804 no llama a `assess`; nunca deducida del LLM). No hay banda global ni nota 0–75, no se crea `assessment.evaluations` ni `assessment.speaking_oral_evaluations` alimenta `raw75`; no cambia el prior/σ de Speaking. Cuando existan anclas/medición de conversación se especificará una versión nueva y su efecto aquí; no se aplica ahora.
 - Las bandas que usa la conversión son las **vigentes**: la del tutor si existe; si no, la del LLM (P0-18).
 
 ### 2.4 Evaluación inicial (`placement-v1`) **[Pablo]**
