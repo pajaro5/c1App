@@ -7,6 +7,8 @@
 
 **Propuesta nota 48/47 (v0.8.77, pendiente de aprobación de Pablo):** nuevos CU-64 (H-809, errores de práctica y escritura convertidos en repaso) y CU-65 (H-810, generación de ejercicios al agotar los fijos), con RN-102/RN-103 y filas de mapping. No se programa hasta que Pablo apruebe las decisiones de `specs/errores-repaso.md` §9 y `specs/generacion-ejercicios.md` §10.
 
+**Aprobación Libreta (v0.8.78, punto 61, H-811/CU-66, entrega 4 después de 48):** nuevo CU-66 (Libreta de recomendaciones) con RN-104; Notebook como 6.º ítem del menú (escritorio y móvil) además de Progress; Speaking guarda feedback desde el punto 44 (`speaking-guiado.md`); `specs/libreta.md`. La Libreta entra sola; "Add to review" usa 48 y nunca añade sin confirmación.
+
 **Cambios en v0.8.28 (docs-v0.8.66):** RN-99 a RN-101 y H-309 a H-317 (ajustes de la primera ronda de pruebas, `specs/ajustes-pruebas-r2.md`).
 
 **Cambios en v0.8.27 (docs-v0.8.65):** RN-98 y H-308: el pasaje también se puede cargar desde un PDF propio (CU-36, CU-05).
@@ -734,6 +736,7 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 |---|---|---|---|---|---|
 | CU-64 | Convertir errores de práctica y escritura en repaso | Aprendiz | I / J | UoE 2–4, Writing | Should (R5, propuesta) |
 | CU-65 | Generar ejercicios nuevos al agotar los fijos | Aprendiz (solicita), Sistema | I / C | UoE 2–4, Listening 1–3, Speaking 1 | Could (R5, propuesta) |
+| CU-66 | Guardar y gestionar recomendaciones en la Libreta | Aprendiz | I / J | Writing, Listening, Reading, Speaking, UoE | Should (R5, aprobada; entrega 4) |
 
 **Eliminados por ADR-041** (no hay tutor humano; no se implementan): CU-49, CU-50, CU-52, CU-54, CU-55 y CU-58.
 
@@ -751,6 +754,7 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 - **RN-101 (v0.8.28, H-311).** La tarea semanal de escritura pide hasta 2 phrasal verbs ya practicados; no usarlos no penaliza.
 - **RN-102 (v0.8.77, H-809, propuesta).** Nada entra en el repaso de errores sin confirmación del estudiante; solo se proponen errores propios de los cinco tipos de `errores-repaso.md` §2, nunca del banco de evaluación; los confirmados van a FSRS con dos pistas, contexto de origen y dedupe con el repertorio, dentro de RN-01; la corrección de IA se marca y se puede reportar.
 - **RN-103 (v0.8.77, H-810, propuesta).** Un ejercicio generado solo se sirve tras agotar los fijos de su parte, a petición del estudiante, validado automáticamente y marcado como IA; los reportados dejan de servirse; no cambia la estimación ni el plan, no usa el banco de evaluación y respeta los topes de LLM/voz.
+- **RN-104 (v0.8.78, H-811/CU-66, aprobada).** La Libreta guarda solas las recomendaciones del feedback ya producido (Writing, Listening, Reading, Speaking, UoE), agrupadas por recomendación con contador, sin llamadas nuevas a la IA, sin ítems/claves del banco, sin audio, transcripción completa ni texto de libro/artículo; es privada, entra en H-608 (exportar/borrar) y puede filtrarse, buscarse, marcarse como aprendida, reportarse y borrarse. **"Add to review" nunca añade nada solo**: en errores usa H-809/48 (propone/confirma) y en significado usa Review/Don't review de la captura (H-51/55); si no hay corrección/ítem compatible, no se inventa uno. No mueve estimaciones, bandas ni FSRS por sí misma.
 - **RN-98 (v0.8.27, H-308).** Al cargar un PDF, el archivo se abre en el dispositivo y no se sube ni se guarda. Solo se guarda el fragmento que el estudiante confirma, con los límites y la privacidad de RN-87 (lectura-escritura.md §2.1).
 - **RN-97 (v0.8.26, H-307).** La frase propia del primer encuentro recibe corrección inmediata de la IA: veredicto, explicación y, si ayuda, un ejemplo con otro tema. Nunca se reescribe la frase del estudiante (ADR-016), exige `llm_transfer` (RN-69) y no cambia el repaso ni las bandas (`docs/specs/primer-encuentro.md` §5.5).
 - **RN-55 (v0.8.44, ADR-042).** La aprendibilidad de una acepción llega **nula** de la importación y la **asigna una regla** con la evidencia agregada (`docs/specs/tutor-ia.md` §6); el admin puede cambiarla. Queda auditada y solo afecta siembras futuras. Nula no bloquea nada.
@@ -825,6 +829,7 @@ Cada historia del backlog cita su caso de uso. Esta tabla se **regenera desde `d
 | CU-63 | H-808 | `ReadingP8` (`/app/read/practice/[taskId]`) / `GuidedTask` | R5 |
 | CU-64 | H-809 | `Practice` (`Errors to review`) | R5 (propuesta) |
 | CU-65 | H-810 | `Practice` (generar ejercicio) | R5 (propuesta) |
+| CU-66 | H-811 | `Notebook` (`/app/notebook`, `/app/notebook/print`) + nav/Progress | R5 (aprobada; entrega 4) |
 | CU-12 | H-802 | `Practice` | R5 |
 | CU-34, CU-37 | H-803, H-804, H-805 | — | R5 |
 | CU-13 | H-806 | — | R5 |
@@ -1161,6 +1166,59 @@ Escenario: Sin efecto en la estimación
   Cuando termino
   Entonces se registra como práctica
   Y mi estimación no cambia
+```
+
+---
+
+### CU-66 Guardar y gestionar recomendaciones en la Libreta (v0.8.78, aprobada, H-811, punto 61)
+
+| Campo | Contenido |
+|---|---|
+| **Actor primario** | Aprendiz |
+| **Objetivo** | Reunir en un solo lugar las recomendaciones que ya ha dado la IA, para repasarlas, marcar lo aprendido y decidir qué añade al repaso. |
+| **Precondiciones** | Hay feedback/recomendaciones ya producidas (o se producen en la actividad); el aprendiz tiene sesión; la Libreta se lee online. |
+| **Postcondiciones de éxito** | Las recomendaciones aparecen agrupadas con su origen, fecha y contador; el aprendiz puede filtrar/buscar, marcar aprendido, reportar, borrar, exportar para imprimir y añadir al repaso solo con confirmación; H-608 las exporta/borra. |
+| **Disparador** | Menú **Notebook** (6.º ítem; también enlace en Progress) o al guardarse feedback nuevo. |
+
+**Flujo principal**
+1. La actividad produce feedback/recomendación (Writing, Listening, Reading/meaning, UoE o Speaking) y se guarda sola en la Libreta como ocurrencia; no se pide confirmación y no se llama a la IA para ello.
+2. El aprendiz abre **Notebook** (`/app/notebook`) desde el menú o Progress; ve las entradas más recientes con habilidad, fecha, origen enlazado, `You wrote/said/chose`, recomendación, ejemplo si lo hay, etiqueta `Generated by AI` y contador `Appeared {n} times`.
+3. Puede filtrar por habilidad/fecha y buscar; ver las apariciones repetidas; marcar `Mark as learned`; `Report`; `Delete`; `Export for printing`.
+4. Si la entrada tiene una corrección/ítem compatible, pulsa `Add to review`: se confirma con H-809/48 o Review/Don't review de la captura; queda `In review`; si no, se explica que no se puede añadir.
+5. Cierra la pantalla o exporta para imprimir; nada de lo anterior mueve estimaciones, bandas ni FSRS por sí solo.
+
+**Flujos alternativos**
+- **1a.** La fuente no persistía feedback (Listening antiguo, P8 no construido): no se inventan entradas; se guardan a partir de la entrega cuando el feedback se produce.
+- **2a.** Sin conexión: la Libreta avisa `Notebook needs a connection.` y deshabilita acciones; no hay sync H-205 ni cola.
+- **3a.** Sin entradas: estado vacío explicado; con filtros sin resultados: `No recommendations match these filters.` + limpiar.
+- **4a.** `low_confidence`, `unverified`, `pending` o sin payload: `Add to review` no disponible; no se crea nada.
+- **4b.** Ya estaba en repaso: `In review` sin duplicar. `Delete` no revierte un ítem ya creado (se avisa).
+- **3b.** `Report`: `Reported`, sin texto; no borra ni toca FSRS. `Delete`: confirmación, borrado real + tombstone hash; no reaparece.
+
+**Reglas de negocio**
+- **RN-104** (H-811/CU-66); RN-69/`llm_transfer` solo en el feedback de origen; RN-01 vía H-809 al confirmar; RN-70 (no mueve estimación); ADR-010/privacidad; ADR-016; ADR-033 (sin prompts nuevos); ADR-041/042.
+- Sin llamadas IA nuevas, sin ítems/claves del banco, sin audio/transcripción completa/texto del libro/artículo; actualizar aviso `privacy-notice-v3`.
+- **Spec:** `docs/specs/libreta.md`. **Dependencias:** H-411, H-503, H-321, H-801, H-302, H-51/55, H-702, H-807, H-809/48, H-608, H-318. **Entrega 4**, después de 48. **Aprobada** por Pablo con Notebook en el menú y Speaking desde 44.
+
+```gherkin
+Escenario: Guardar sola y agrupar
+  Dado que recibo recomendaciones de mis actividades
+  Cuando abro Notebook
+  Entonces aparecen con su origen y fecha, sin haber hecho ninguna llamada nueva a la IA
+  Y las repetidas se muestran una vez con su contador
+
+Escenario: Añadir al repaso con confirmación
+  Dado una recomendación con corrección compatible
+  Cuando pulso "Add to review"
+  Entonces se me pide confirmar
+  Y solo tras confirmar queda "In review"
+  Y "Mark as learned" no cambia el repaso
+
+Escenario: Privada y exportable
+  Dado que tengo recomendaciones
+  Cuando exporto o borro mis datos
+  Entonces la Libreta entra en H-608
+  Y nunca contiene ítems o claves del banco, audio ni transcripción completa
 ```
 
 ---
@@ -1732,6 +1790,7 @@ Muestra, por destreza, la estimación actual con su intervalo y la trayectoria e
 | CU-60 *(v0.8.44)* | PlanSnapshot, WeeklyReview | 041 | Aceptación del plan por el estudiante | Plan impuesto sin comprensión |
 | CU-64 *(v0.8.77, propuesta)* | ErrorReview, LearnerItem, ReviewLog | 010, 016, 028, 033 | Revisión espaciada de errores propios | Practicar errores sin entenderlos; fuga de texto privado |
 | CU-65 *(v0.8.77, propuesta)* | GeneratedExercise, Attempt, UsageLedger | 011, 016, 033, 039 | Práctica ilimitada con revisión automática | Ítems ambiguos; coste; derechos de autor |
+| CU-66 *(v0.8.78, aprobada)* | NotebookEntry, NotebookOccurrence, NotebookTombstone, ErrorReview/LearnerItem (vía 48) | 010, 016, 033, 038, 041 | Recomendaciones reunidas y accionables | Datos privados fuera de logs; SRS con consejos no verificables; residuos de feedback |
 
 > **Historias sin CU en §6 (v0.8.45):** **H-614** (aprendibilidad automática, RN-55, `CuratorLearnability`, R3) no tiene caso de uso: la regla asigna la etiqueta y el admin puede cambiarla; se rige por `tutor-ia.md` §6 y `srs.md` §4.2. H-208 (recordatorio), H-210 (audio), H-410 (motor de evaluación), H-412 (voz) y H-103 (S6, `ExamTarget`) son habilitación y no añaden filas CU; su trazabilidad está en §4.1 y en `docs/trazabilidad.md`.
 

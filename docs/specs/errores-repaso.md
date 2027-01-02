@@ -1,7 +1,9 @@
 # Especificación: errores de práctica y escritura convertidos en repaso (H-809, CU-64)
 
 **Estado:** v0.1 **propuesta para Pablo** (2027-01-01; nota-para-dev 48). No programar hasta que Pablo apruebe las decisiones de §9.
-**Relacionado:** `docs/specs/srs.md` (dos pistas, cola y tope de nuevos), `docs/specs/practica-examen.md` §3 (H-702), `docs/specs/evaluacion.md` §3 y §12 (H-411, mejoras), `docs/specs/privacidad.md`, `docs/specs/llm.md`, `docs/specs/modelo-datos.md`, `docs/arquitectura.md` (ADR-016, ADR-033, ADR-039).
+**Relacionado:** `docs/specs/srs.md` (dos pistas, cola y tope de nuevos), `docs/specs/practica-examen.md` §3 (H-702), `docs/specs/evaluacion.md` §3 y §12 (H-411, mejoras), `docs/specs/privacidad.md`, `docs/specs/llm.md`, `docs/specs/modelo-datos.md`, `docs/arquitectura.md` (ADR-016, ADR-033, ADR-039) y `docs/specs/libreta.md` (H-811/CU-66, Libreta de recomendaciones, punto 61).
+
+> **Relación con la Libreta (H-811, entrega 4 después de 48):** H-811 reúne también los errores/recomendaciones propuestos y confirmados de H-809; su botón `Add to review` **usa este flujo** (propone/edita/confirma; nada entra solo; tope RN-01; `In review` si ya existe). H-809 no amplía su alcance v1 por la Libreta: los consejos de Listening/Speaking/Reading sin corrección o patrón de los cinco tipos no se convierten en ítem de repaso (`libreta.md` §5; RN-104). Los errores confirmados siguen siendo la única fuente de `error_reviews`/`LearnerItem` de este flujo.
 
 ## 1. Principio y alcance
 
