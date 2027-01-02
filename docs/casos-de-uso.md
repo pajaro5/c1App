@@ -810,6 +810,8 @@ Cada historia del backlog cita su caso de uso. Esta tabla se **regenera desde `d
 | CU-20, CU-48 | H-704 | `Progress` | R4 |
 | CU-43 | H-801 | `Practice` | R5 |
 | CU-61 | H-321 | `Practice` / `GuidedTask` | R5 |
+| CU-62 | H-807 | `SpeakingGuided` (`/app/speaking/[taskId]`) / `GuidedTask` | R5 |
+| CU-63 | H-808 | `ReadingP8` (`/app/read/practice/[taskId]`) / `GuidedTask` | R5 |
 | CU-12 | H-802 | `Practice` | R5 |
 | CU-34, CU-37 | H-803, H-804, H-805 | — | R5 |
 | CU-13 | H-806 | — | R5 |
@@ -985,6 +987,54 @@ Escenario: Práctica disponible tras el bloque 1
 
 - **Reglas:** RN-69/RN-87 (`llm_transfer`, sin llamada sin consentimiento), ADR-016 (la IA no reescribe la respuesta), RN-41 (sin nota ni banda), privacidad de la transcripción/respuesta. El feedback no persiste; la reflexión sí (H-108).
 - **Spec:** `docs/specs/listening-guiado.md` §2.
+
+---
+
+### CU-62 Practicar Speaking Parte 1 en la app con feedback y una repetición (v0.1, H-807)
+
+| Campo | Contenido |
+|---|---|
+| **Actor primario** | Aprendiz |
+| **Objetivo** | Grabar su respuesta de Speaking Parte 1 (`speak-01`) en la app, escucharla, recibir feedback breve de la IA y, si quiere, repetir una vez y comparar. |
+| **Precondiciones** | Tarea guiada `speak-01` en el Today real del aprendiz (H-108); `voice_recording` para grabar/subir y `llm_transfer` para el feedback de contenido; H-403/H-412 operativos. |
+| **Postcondiciones de éxito** | Grabación escuchada y evaluada; feedback breve de contenido sin nota/banda; pronunciación solo si H-412 la mide; una repetición opcional y comparación; la tarea guiada se puede marcar hecha con reflexión. |
+| **Disparador** | El aprendiz pulsa «Practise here» en la tarjeta de Speaking Parte 1 de Today (o abre `/app/speaking/speak-01`). |
+
+**Flujo principal**
+1. La app muestra la pregunta de `speak-01` y el límite de 1 minuto; sin `voice_recording` no se puede grabar (aviso y enlace a consentimiento). Sin `llm_transfer` se puede grabar/escuchar, pero no se pide feedback de contenido (aviso y enlace).
+2. El aprendiz graba con el patrón de H-403 (máximo 60 s, parar, escuchar; micrófono ausente → motivo, **Done** disponible).
+3. Al pulsar **Check my answer**, el audio se sube a H-412 (`context='speaking_eval'`, `scripted=false`, `attemptId` cliente) y se espera la assessment (`pending`/`done`/`unavailable`; reintento si aplica). No se inventa transcripción ni pronunciación.
+4. Con la transcripción, H-410 evalúa la respuesta con `speaking-practice-v1` (pregunta + transcripción; el audio no va al LLM) y devuelve qué estuvo bien y qué probar; sin nota, banda, CEFR ni reescritura/dictado (ADR-016).
+5. Si H-412 devuelve métricas de pronunciación, se muestran como comprobación automática, no como nota oficial; si no las mide (p. ej. en-GB sin prosodia o `unavailable`), no se muestran ni se rellenan con el LLM.
+6. Opcional: **Record again** (una sola repetición, máximo dos intentos) y comparación de ambos feedbacks y de la pronunciación disponible; se puede **Skip**.
+7. El aprendiz escribe una reflexión de una línea y pulsa **Mark task done** (`?/done`, H-108) para volver a Today; **Done no se bloquea** por falta de voz, fallo de IA, presupuesto o repetición saltada. La opción externa de Today sigue existiendo.
+
+- **Reglas:** `voice_recording` + `llm_transfer` (RN-69/RN-87; sin permiso, aviso con enlace y 0 subida/0 llamada); H-412/voz §5 y §11 (audio 90 días en Spaces, transcripción/feedback como evidencia, revocar voz borra audio <24 h; audio nunca al LLM); presupuesto de voz: H-807 es práctica y se pausa al 100 % (`voice_budget`), Done no se bloquea (decisión abierta frente a H-403); ADR-016 (no dictar ni reescribir); RN-41/sin nota/banda; **sin** evaluación H-411, `learner.attempts`, FSRS ni estimación; sin ítems/claves del banco; feedback/transcripción privados y borrables/exportables; prompt `speaking-practice-v1`, propósito `speaking_practice` en el ledger (sin texto).
+- **Spec:** `docs/specs/speaking-guiado.md`. **Migración:** `0040` `learner.speaking_practice_attempts` (propuesta; audio en H-412).
+
+---
+
+### CU-63 Practicar Reading Parte 8 con un artículo pegado (v0.1, H-808)
+
+| Campo | Contenido |
+|---|---|
+| **Actor primario** | Aprendiz |
+| **Objetivo** | Pegar un artículo privado de cuatro secciones, generar 10 preguntas de Reading Parte 8, responderlas con corrección y evidencia en el texto y capturar palabras. |
+| **Precondiciones** | Tarea guiada `read-03` en el Today real del aprendiz (H-108); `llm_transfer` para generar; H-301/H-302/H-303/H-501/H-410 operativos. |
+| **Postcondiciones de éxito** | Artículo privado guardado (4 secciones A–D, 10 preguntas válidas con evidencia literal), respuestas corregidas con evidencia, Attempts RUE8 registrados para dominio (sin estimación), capturas privadas opcionales, tarea guiada marcable como hecha. |
+| **Disparador** | El aprendiz pulsa «Practise here» en la tarjeta `read-03` de Today (o abre `/app/read/practice/read-03`). |
+
+**Flujo principal**
+1. La app muestra el formulario: título, secciones A–D, URL opcional (no se descarga ni se envía) y cuenta de palabras. Sin `llm_transfer`: aviso + enlace; no se genera ni se guarda el artículo.
+2. Al generar, se valida tamaño (400–1200 palabras), cuatro secciones no vacías y título; si el texto es corto o le faltan secciones, se explica **antes** de llamar a la IA y no se inventan preguntas.
+3. Con el artículo válido, H-410 genera con `reading-p8-v1` **10 preguntas** de emparejamiento; cada una tiene sección correcta A–D y cita literal de esa sección; se valida que la cita esté en la sección, que las cuatro secciones se usen y que no haya duplicados; si falla, un reintento y, si sigue, `generation_failed` con mensaje honesto (sin set parcial).
+4. El load de preguntas no incluye respuestas ni evidencia. El aprendiz elige una sección por pregunta, pulsa **Check answer**; el servidor corrige contra la sección validada y solo entonces muestra `Correct`/`Incorrect`, la sección correcta y la cita de evidencia. Progreso `n of 10`; sin nota/banda/estimación.
+5. Cada respuesta registra un Attempt `reading_p8` (`RUE8`, subskills de `read-03`, score 0/1, sin estimación) y una fila en `reading_p8_answers`; no se reenvía la respuesta.
+6. El artículo se muestra por secciones y se puede capturar palabra/frase con el lector/captura H-302/H-303 (`origin='reading_p8'`, `article_id`); la captura es privada y sigue el pipeline existente.
+7. El aprendiz escribe una reflexión y pulsa **Mark task done** (`?/done`, H-108) → Today; **Done** disponible aunque falle la generación, no haya `llm_transfer` o no capture; la opción externa de Today sigue existiendo.
+
+- **Reglas:** artículo privado (nuevo `content.practice_articles`; no `books/chapters`; nunca banco/repo/logs/pruebas; la app no descarga la URL; borrado/exportación con los datos); `llm_transfer` (RN-69/RN-87; solo título+secciones a la IA, URL no); validación estricta de 10 preguntas/sección/evidencia literal; **sin** estimación (`assessment.estimates` intacto) ni H-411; Attempts RUE8 append-only para H-703; ADR-016 (la IA no inventa respuestas ni citas); sin ítems/claves del banco; prompt `reading-p8-v1`, propósito `reading_p8` en el ledger (sin texto). Captura reutiliza H-302/H-303 y amplía `content.captures` (`article_id`, `origin='reading_p8'`).
+- **Spec:** `docs/specs/lectura-guiado.md`. **Migración:** `0041` `content.practice_articles` + `learner.reading_p8_sets`/`reading_p8_answers` + `content.captures` (propuesta).
 
 ---
 

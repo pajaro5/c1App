@@ -1658,6 +1658,61 @@ Escenario: Repetir y ver el resultado
   Y puede repetirla
 ```
 
+**H-807 · Speaking Parte 1 dentro de la app, con feedback** · M
+Como estudiante, quiero grabar mi respuesta de Speaking Parte 1 en la app y recibir feedback, para practicar la tarea guiada sin grabarme por fuera.
+- CU: CU-62 · Spec: `docs/specs/speaking-guiado.md` · Pantalla: `SpeakingGuided` (`/app/speaking/[taskId]`, `speak-01`) · `ExamTarget`: Speaking 1 · Dependencias: H-403, H-410, H-412, H-321, H-108 · nota-para-dev 44
+```gherkin
+Escenario: Grabar, escuchar y recibir feedback
+  Dado la tarea guiada speak-01 y consentimiento de voz y de IA
+  Cuando graba un minuto y pulsa comprobar
+  Entonces se escucha, se evalúan razones, ejemplos, vocabulario y gramática
+  Y recibe feedback breve sin nota ni banda
+
+Escenario: Sin permiso
+  Dado que no ha dado consentimiento de voz o de IA
+  Entonces ve el aviso con enlace para activarlo
+  Y no se sube audio ni se llama a la IA
+  Y puede marcar la tarea como hecha
+
+Escenario: Pronunciación solo si se mide
+  Cuando el servicio de voz no devuelve medidas de pronunciación
+  Entonces no se muestra una pronunciación inventada
+  Y si las devuelve, se muestran como comprobación automática, no como nota oficial
+
+Escenario: Repetir una vez
+  Cuando elige grabar otra vez
+  Entonces puede grabar un segundo intento y comparar ambos
+  Y puede saltar la repetición y marcar la tarea como hecha
+```
+- **Notas previstas H-807 (nota-para-dev 44; `speaking-guiado.md`):** ruta `/app/speaking/[taskId]` solo para `speak-01` (las demás Speaking siguen externas); Today expone `speakingHref`/«Practise here» + opción externa; grabación 1 min con el patrón de H-403 y H-412 (`context='speaking_eval'`, `scripted=false`); feedback de contenido con prompt nuevo `speaking-practice-v1` (`purpose='speaking_practice'`), **no** H-411/bandas/estimación/Attempts/FSRS; pronunciación solo si H-412 la mide (`accuracy/fluency/completeness/prosody`; sin prosodia en en-GB; `unavailable`/`pending` sin inventar); una repetición y comparación; `voice_recording` + `llm_transfer` con avisos/enlaces; presupuesto de voz: H-807 se pausa al 100 % (práctica, no evidencia; decisión abierta), Done no se bloquea; audio 90 d en H-412, transcripción/feedback privados y borrables; migración aditiva `0040` `learner.speaking_practice_attempts` (audio no; H-412); IDs/copy en la spec; verificar en navegador. Sin ítems/claves.
+
+**H-808 · Reading Parte 8 con un artículo que el estudiante pega** · M
+Como estudiante, quiero pegar un artículo de varias secciones y practicar Reading Parte 8 con preguntas que emparejan cada una con su sección, para entrenar el escaneo de detalles.
+- CU: CU-63 · Spec: `docs/specs/lectura-guiado.md` · Pantalla: `ReadingP8` (`/app/read/practice/[taskId]`, `read-03`) · `ExamTarget`: Reading 8 · Dependencias: H-301, H-302, H-303, H-501, H-321, H-410, H-108 · nota-para-dev 45
+```gherkin
+Escenario: Pegar un artículo y generar preguntas
+  Dado un artículo en inglés con cuatro secciones A–D y consentimiento de IA
+  Cuando lo pega y genera
+  Entonces recibe 10 preguntas de Reading Parte 8
+  Y cada pregunta se corrige contra la sección indicada y una cita literal de esa sección
+
+Escenario: Texto corto o sin secciones
+  Cuando pega un texto demasiado corto o sin las cuatro secciones
+  Entonces se le explica el motivo antes de llamar a la IA
+  Y no se inventan preguntas
+
+Escenario: Responder y capturar palabras
+  Cuando responde una pregunta
+  Entonces se corrige y se le muestra dónde está la evidencia en el texto
+  Y puede capturar una palabra o frase con el lector existente
+
+Escenario: Texto privado
+  Cuando pega el artículo
+  Entonces solo él lo ve, no se descarga la página ni se comparte
+  Y se borra con sus datos
+```
+- **Notas previstas H-808 (nota-para-dev 45; `lectura-guiado.md`):** ruta `/app/read/practice/[taskId]` solo `read-03` (no choca con `/app/read/[bookId]/[chapterId]`); Today `readingHref`/«Practise here» + opción externa; **artículo privado en tablas nuevas** `content.practice_articles` + `learner.reading_p8_sets`/`reading_p8_answers` (no se reutiliza `books/chapters` ni `comprehension_sets`; justificación en la spec); captura H-302/H-303 con `content.captures.article_id`/`origin='reading_p8'`; migración aditiva `0041`; 4 secciones A–D, 10 preguntas, 400–1200 palabras, URL opcional no descargada ni enviada; prompt nuevo `reading-p8-v1` (`purpose='reading_p8'`), `llm_transfer`; validación de 10 preguntas, sección y evidencia literal; sin respuestas antes de responder; sin estimación (Attempts RUE8 para dominio; no H-704/H-411); captura reutilizada; privacidad/borrado/exportación; sin ítems/claves del banco; verificar en navegador.
+
 ---
 
 ## 6. Después del MVP (ordenado por el horizonte de un año)
