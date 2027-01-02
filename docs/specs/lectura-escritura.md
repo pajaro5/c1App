@@ -20,6 +20,8 @@
 
 ### 2.1 Cargar el pasaje desde un PDF (CU-36, H-308, RN-98)
 
+> **Entrega final 50 (`lector-rediseno.md`):** H-308 evoluciona de «elegir un fragmento» a **subir el PDF entero una vez**, limpiarlo y dividirlo en **partes** que se guardan como capítulos (texto privado; el archivo no se sube ni se guarda; a la IA solo la parte sobre la que se pide). Cada parte muestra **Finish, Questions y Spot it** y se lee seguida con posición recordada; la paginación/captura están en `lector-rediseno.md` §3–§6. Lo que sigue describe el flujo anterior que se conserva para pegar texto y como base; RN-87/RN-98 se actualizan abajo.
+
 Segunda forma de llenar el pasaje, además de pegarlo **[Pablo]**. Solo cambia cómo llega el texto: lo que se guarda y lo que pasa después es igual que en §2.
 
 **El PDF no sale del dispositivo.** El navegador lo abre y extrae el texto (pdf.js). El archivo no se sube, no se guarda en el servidor ni en el dispositivo y no viaja al LLM. Solo se envía el fragmento que el estudiante confirma. **[Revisar]** Por eso, para añadir otro capítulo se vuelve a elegir el archivo.
@@ -42,7 +44,7 @@ Segunda forma de llenar el pasaje, además de pegarlo **[Pablo]**. Solo cambia c
 | Páginas sin texto (escaneado) | `These pages have no text we can read. Choose other pages or paste the passage.` |
 | Más de 50 MB | `This file is too large. The limit is 50 MB.` |
 
-**Fuera:** EPUB, OCR de páginas escaneadas (CU-29a, R7), guardar el libro entero y leerlo seguido dentro de la app, y extraer imágenes.
+**Fuera:** EPUB, OCR de páginas escaneadas (CU-29a, R7) y extraer imágenes. **Actualización entrega final 50:** «guardar el libro entero y leerlo seguido dentro de la app» **deja de estar fuera**: el PDF entero se importa una vez en partes (capítulos) y se lee seguido (`lector-rediseno.md` §3); el archivo original sigue sin guardarse.
 
 ## 3. Preguntas del capítulo (CU-32, H-501)
 
@@ -148,9 +150,11 @@ Usa el mismo flujo que §4.2, pero con una consigna del banco (`exam_items` de W
 
 ## 5. Reglas de negocio nuevas
 
-- **RN-87.** Un pasaje tiene de 150 a 3000 palabras y solo lo leen su dueño y, con su consentimiento, el LLM.
+- **RN-87 (actualizada, entrega final 50).** Un pasaje (**capítulo o parte**) tiene de 150 a 3000 palabras; un libro puede tener varias partes (capítulos) y se leen seguidas con la posición recordada. Solo lo leen su dueño y, con su consentimiento, el LLM; a la IA se envía solo la parte sobre la que se pide algo, nunca el libro entero.
 - **RN-88.** Una pregunta generada se muestra solo si su evidencia está literalmente en el pasaje y, en las de opción, si una segunda respuesta sin la clave coincide.
 - **RN-89.** El ejemplo de la pasada de mejora no comparte sustantivos, verbos ni adjetivos con la frase del estudiante.
+- **RN-98 (actualizada, entrega final 50).** El PDF se procesa en el dispositivo y **no se sube ni se guarda**; se guardan solo las partes de texto confirmadas, como capítulos privados del libro, y se borran/exportan con los datos del aprendiz. La app no descarga la página ni envía el archivo al LLM; el texto de una parte solo va a la IA con `llm_transfer` y cuando se pide una actividad sobre esa parte.
+- **Nota Write (entrega final 56):** el flujo por pasos (pedir tarea → planificar → escribir), el editor por párrafos y la guía junto al texto están en `docs/specs/write-pasos.md`; H-502/H-503/H-411 se reutilizan sin cambiar su evaluación.
 
 ## 6. Criterios de aceptación
 

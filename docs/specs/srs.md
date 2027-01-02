@@ -67,7 +67,7 @@ Cada actividad del catálogo (propuesta §8) pertenece a una familia. La familia
 - **RN-61 (nueva). Dos éxitos en días distintos** hacen avanzar un nivel. Nunca se salta más de un nivel por intento.
 - **RN-62 (nueva). Fallo repetido** = 2 `again` seguidos en la misma pista. Baja **exactamente un nivel**, nunca por debajo de `noticed`. Un solo fallo no baja: el aprendiz recibe feedback y FSRS acorta el intervalo.
 - **RN-63 (nueva). `transferred` no es terminal [Pablo].** Sigue en la pista productiva con intervalos largos (mantenimiento). Un fallo repetido lo devuelve a `produced_free`; la evidencia de la transferencia queda en el historial. Razón: si el aprendiz olvida un chunk, el mapa de conocimiento debe decirlo.
-- Las capturas `book_specific` y `low_frequency` no crean `LearnerItem` (RN-15).
+- Las capturas con `review_choice='skip'` (antes `book_specific`/`low_frequency`) no crean `LearnerItem` (RN-15 actualizada; `lector-rediseno.md` §7). Las capturas legacy se mapean: `high_value` → review; `book_only`/`low_frequency` → skip. Los ítems retirados (`learner_items.retired_at`) no entran en la cola; su historial se conserva.
 
 ### 3.3 Qué actividades se ofrecen en cada estado
 
