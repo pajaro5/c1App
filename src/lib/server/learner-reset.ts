@@ -199,10 +199,10 @@ export interface LearnerResetDeps {
 			notebookOccurrences: number;
 			notebookTombstones: number;
 		}>;
+	};
 	/** H-808: borra capturas reading_p8, sets/answers y artículos privados (por aplicación). */
 	readingP8?: {
 		deleteForReset(learnerId: string): Promise<Record<string, number>>;
-	};
 	};
 	/** H-208: borra notificaciones, preferencias y suscripciones push (por aplicación). */
 	notifications?: {
