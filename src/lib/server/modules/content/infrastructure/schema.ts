@@ -593,6 +593,13 @@ export const captures = contentSchema.table(
 		senseId: uuid('sense_id').references(() => lexicalSenses.id),
 		learnerItemId: uuid('learner_item_id'),
 		gloss: text('gloss'),
+		/** Encargo final 55: decisión de repaso elegida por el aprendiz (sin triage). */
+		reviewChoice: text('review_choice'),
+		reviewReason: text('review_reason'),
+		/** Encargo final 51: si el significado se comprobó con IA y su estado. */
+		meaningStatus: text('meaning_status').notNull().default('unverified'),
+		meaningCheckedAt: timestamp('meaning_checked_at', { withTimezone: true }),
+		reportedAt: timestamp('reported_at', { withTimezone: true }),
 		status: text('status').notNull(),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 		fieldVersions: jsonb('field_versions').notNull().default(sql`'{}'::jsonb`),
@@ -619,6 +626,18 @@ export const captures = contentSchema.table(
 		check(
 			'captures_triage_reason_check',
 			sql`${t.triageReason} is null or ${t.triageReason} in ('core_list','useful_chunk','common_exam','less_common','book_specific','rare_word')`
+		),
+		check(
+			'captures_review_choice_check',
+			sql`${t.reviewChoice} is null or ${t.reviewChoice} in ('review','skip')`
+		),
+		check(
+			'captures_review_reason_check',
+			sql`${t.reviewReason} is null or ${t.reviewReason} in ('looked_up','book_specific','rare_word','user')`
+		),
+		check(
+			'captures_meaning_status_check',
+			sql`${t.meaningStatus} in ('verified','unverified','reported')`
 		),
 		check('captures_status_check', sql`${t.status} in ('new','triaged','resolved')`)
 	]

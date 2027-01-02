@@ -274,6 +274,13 @@
       "when": 1798470000000,
       "tag": "0038_h612_weekly_review_goal",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798475000000,
+      "tag": "0039_h50_lector",
+      "breakpoints": true
     }
   ]
 }

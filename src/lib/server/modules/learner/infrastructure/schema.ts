@@ -42,6 +42,7 @@ import {
 	integer,
 	jsonb,
 	pgSchema,
+	primaryKey,
 	smallint,
 	text,
 	timestamp,
@@ -123,6 +124,8 @@ export const learnerItems = learnerSchema.table(
 		 * otra captura/contexto que lo referencie).
 		 */
 		captureId: uuid('capture_id'),
+		/** Encargo final 51: ítem retirado de la cola cuando cambia el significado; historial intacto. */
+		retiredAt: timestamp('retired_at', { withTimezone: true }),
 		version: integer('version').notNull().default(1),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -162,6 +165,32 @@ export const learnerItems = learnerSchema.table(
 			'learner_items_productive_required',
 			sql`${t.masteryState} in ('captured','noticed') or ${t.productiveFsrs} is not null`
 		)
+	]
+);
+
+/**
+ * Encargo final 50/54 · posición de lectura por parte (capítulo) y escala de
+ * letra. La parte actual del libro se deriva de la posición más reciente del
+ * libro; se borra con el aprendiz y con el capítulo (FK en la migración 0039).
+ * No participa en sync de H-205 (solo lectura local/poseedor); entra en
+ * exportación/borrado del aprendiz.
+ */
+export const readingPositions = learnerSchema.table(
+	'reading_positions',
+	{
+		learnerId: uuid('learner_id').notNull(),
+		chapterId: uuid('chapter_id').notNull(),
+		pageIndex: integer('page_index').notNull().default(0),
+		anchorOffset: integer('anchor_offset').notNull().default(0),
+		fontScale: text('font_scale').notNull().default('m'),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		primaryKey({ columns: [t.learnerId, t.chapterId] }),
+		index('reading_positions_learner_updated').on(t.learnerId, t.updatedAt),
+		check('reading_positions_page_index_check', sql`${t.pageIndex} >= 0`),
+		check('reading_positions_anchor_offset_check', sql`${t.anchorOffset} >= 0`),
+		check('reading_positions_font_scale_check', sql`${t.fontScale} in ('s','m','l')`)
 	]
 );
 
