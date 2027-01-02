@@ -1,0 +1,1329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reader rebuild · Final mockup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;display=swap" rel="stylesheet">
+<style>
+
+
+:root {
+  --color-text: #323338;
+  --color-text-muted: #555b66;
+  --color-bg: #ffffff;
+  --color-surface-alt: #eceff8;
+  --color-primary: #0060c4;
+  --color-primary-strong: #00478f;
+  --color-primary-soft: #e6f1fd;
+  --color-exam: #8a4500;
+  --color-exam-soft: #fdf0e1;
+  --color-border: #e1e4ee;
+  --color-border-control: #767e89;
+  --color-danger: #b3261e;
+  --color-success: #1e6b3a;
+  --color-sidebar: #1f2340;
+  --color-sidebar-text: #dfe3f5;
+  --color-sidebar-text-strong: #ffffff;
+  --color-sidebar-hover: #2b3055;
+  --color-sidebar-focus: #9cc4ff;
+  --skill-reading: #0060c4;
+  --skill-reading-soft: #e6f1fd;
+  --skill-reading-strong: #0060c4;
+  --skill-uoe: #fdab3d;
+  --skill-uoe-soft: #fff1dd;
+  --skill-uoe-strong: #9a5b00;
+  --skill-writing: #7a3db8;
+  --skill-writing-soft: #f2e9fb;
+  --skill-writing-strong: #7a3db8;
+  --skill-listening: #00c875;
+  --skill-listening-soft: #ddf7eb;
+  --skill-listening-strong: #007a49;
+  --skill-speaking: #c22f47;
+  --skill-speaking-soft: #fce8eb;
+  --skill-speaking-strong: #c22f47;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1rem;
+  --shadow-card: 0 1px 2px rgb(22 24 29 / 0.08), 0 4px 12px rgb(22 24 29 / 0.06);
+  --target-min: 2.75rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: auto; }
+body { margin: 0; background: #cfd4e3; color: var(--color-text); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.5; }
+a { color: var(--color-primary); }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.review { max-width: 1466px; margin: 0 auto; padding: 32px 32px 56px; }
+.review__head { display: flex; flex-direction: column; gap: 10px; margin-bottom: 36px; }
+.review__kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #3f4b63; }
+.review__head h1 { margin: 0; font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; }
+.review__lede { margin: 0; max-width: 78ch; color: #3b4354; font-size: 16px; }
+.review__meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.review__chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; background: #f6f7fb; border: 1px solid #b8bfd2; font-size: 12px; font-weight: 600; color: #333b4e; }
+.board { margin: 0 auto 58px; width: max-content; max-width: 100%; scroll-margin-top: 24px; }
+.board__label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; color: #2d3547; font-size: 13px; font-weight: 700; }
+.board__label span { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border: 1px solid #9ca5ba; border-radius: 999px; background: #eef1f8; color: #414b60; font-size: 11px; font-weight: 600; }
+.artboard { overflow: hidden; background: var(--color-surface-alt); box-shadow: 0 0 0 1px #aeb5c8, 0 18px 50px rgb(20 24 40 / 0.16); }
+.artboard--desktop { width: 1366px; min-height: 900px; }
+.artboard--mobile { width: 390px; min-height: 844px; border-radius: 26px; }
+.app { display: flex; min-height: inherit; background: var(--color-surface-alt); }
+.sidebar { flex: 0 0 220px; width: 220px; min-height: 100%; display: flex; flex-direction: column; gap: 4px; padding: 24px 12px; background: var(--color-sidebar); color: var(--color-sidebar-text); }
+.brand { display: flex; align-items: center; min-height: 48px; padding: 0 14px 18px; color: var(--color-sidebar-text-strong); font-size: 22px; font-weight: 700; line-height: 1.1; }
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav__item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 10px; color: var(--color-sidebar-text); text-decoration: none; font-size: 16px; font-weight: 600; line-height: 1.25; }
+.nav__item:hover { background: var(--color-sidebar-hover); color: var(--color-sidebar-text-strong); }
+.nav__item[aria-current="page"] { background: var(--color-primary); color: var(--color-sidebar-text-strong); }
+.nav__item:focus-visible { outline-color: var(--color-sidebar-focus); }
+.nav__account { margin-top: auto; }
+.icon { width: 22px; height: 22px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.main { flex: 1 1 auto; min-width: 0; padding: 32px clamp(20px, 3vw, 48px); }
+.main__inner { display: flex; flex-direction: column; gap: 20px; max-width: 1100px; margin: 0 auto; min-width: 0; }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; min-width: 0; }
+.page-head__copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.date { margin: 0; color: var(--color-text-muted); font-size: var(--text-md); }
+.eyebrow { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+h1, h2, h3, p { overflow-wrap: anywhere; }
+h1 { margin: 0; font-size: var(--text-3xl); font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; }
+h2 { margin: 0; font-size: var(--text-xl); font-weight: 700; line-height: 1.25; }
+h3 { margin: 0; font-size: var(--text-lg); font-weight: 600; line-height: 1.3; }
+.lede { margin: 0; color: var(--color-text-muted); font-size: var(--text-md); line-height: 1.5; }
+.muted { color: var(--color-text-muted); }
+.small { font-size: var(--text-sm); line-height: 1.45; }
+.hint { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.goal-pill { display: inline-flex; align-items: center; min-height: 40px; margin: 0; padding: 0 18px; border-radius: 999px; background: var(--color-bg); color: var(--color-text); font-size: var(--text-md); font-weight: 600; box-shadow: var(--shadow-card); }
+.card { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); }
+.card--flat { box-shadow: none; }
+.card__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.section-head h2 { font-size: var(--text-xl); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: 10px; background: var(--color-primary); color: #fff; font-size: var(--text-md); font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--color-primary-strong); color: #fff; }
+.btn--secondary { background: var(--color-bg); color: var(--color-primary-strong); border-color: var(--color-border-control); }
+.btn--secondary:hover { background: var(--color-primary-soft); color: var(--color-primary-strong); }
+.btn--ghost { background: transparent; color: var(--color-primary); border-color: transparent; }
+.btn--ghost:hover { background: var(--color-primary-soft); color: var(--color-primary-strong); }
+.btn--block { width: 100%; }
+.btn--small { min-height: 44px; padding: 0 12px; font-size: var(--text-sm); }
+.btn--writing { background: var(--skill-writing); }
+.btn--writing:hover { background: #5f2a94; }
+.link { font-weight: 600; text-decoration: underline; text-underline-offset: 0.18em; }
+.link--quiet { color: var(--color-text-muted); }
+.pill { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 9px; border-radius: 999px; background: var(--color-primary-soft); color: var(--color-primary-strong); font-size: var(--text-xs); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.pill--done { background: #e7f4ec; color: #145a2e; }
+.pill--warn { background: var(--color-exam-soft); color: var(--color-exam); }
+.tag { display: inline-flex; align-items: center; min-height: 24px; padding: 0 7px; border-radius: 6px; background: var(--color-exam-soft); color: var(--color-exam); font-size: var(--text-xs); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.skill-chip { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--skill-color, var(--color-primary)); flex: 0 0 auto; }
+.is-reading { --skill-color: var(--skill-reading); --skill-soft: var(--skill-reading-soft); --skill-strong: var(--skill-reading-strong); }
+.is-uoe { --skill-color: var(--skill-uoe); --skill-soft: var(--skill-uoe-soft); --skill-strong: var(--skill-uoe-strong); }
+.is-writing { --skill-color: var(--skill-writing); --skill-soft: var(--skill-writing-soft); --skill-strong: var(--skill-writing-strong); }
+.is-listening { --skill-color: var(--skill-listening); --skill-soft: var(--skill-listening-soft); --skill-strong: var(--skill-listening-strong); }
+.is-speaking { --skill-color: var(--skill-speaking); --skill-soft: var(--skill-speaking-soft); --skill-strong: var(--skill-speaking-strong); }
+.today-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; min-width: 0; }
+.today-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.today-rail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.session-card { overflow: hidden; padding: 0; gap: 0; }
+.session-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 18px 22px; background: var(--color-primary); color: #fff; }
+.session-head h2 { color: #fff; font-size: var(--text-xl); }
+.session-meta { margin: 0; color: #eaf2ff; font-size: var(--text-md); font-weight: 600; }
+.session-body { display: flex; flex-direction: column; gap: 14px; padding: 18px 22px 22px; }
+.parts { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.part { display: flex; align-items: stretch; gap: 12px; min-width: 0; padding: 10px 12px; border-radius: 10px; background: var(--skill-soft, var(--color-primary-soft)); }
+.part__bar { width: 8px; flex: 0 0 8px; border-radius: 4px; background: var(--skill-color, var(--color-primary)); }
+.part__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.part__title { font-size: var(--text-md); font-weight: 600; line-height: 1.3; }
+.part__skill { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+.session-note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.writing-card { border-top: 4px solid var(--skill-writing); gap: 12px; }
+.writing-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.writing-card__meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.writing-card__genre { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.writing-card__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tasks { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.guided-task { display: flex; flex-direction: column; gap: 12px; padding: var(--space-5); border: 1px solid var(--color-border); border-top: 4px solid var(--skill-color, var(--color-primary)); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.guided-task__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.guided-task__instructions { margin: 0; font-size: var(--text-md); line-height: 1.5; }
+.guided-task__practice { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.reflection { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--color-border); }
+.reflection label, .field label { font-size: var(--text-sm); font-weight: 600; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.input, .textarea, .select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-border-control); border-radius: 10px; background: var(--color-bg); color: var(--color-text); font-size: var(--text-md); line-height: 1.4; }
+.textarea { min-height: 96px; resize: vertical; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.rail-card { display: flex; flex-direction: column; gap: 12px; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.rail-card h2 { font-size: var(--text-lg); }
+.week-plan { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.week-plan__item { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.week-plan__head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: var(--text-sm); }
+.week-plan__name { font-weight: 600; }
+.week-plan__count { color: var(--color-text-muted); }
+.week-plan__track { height: 8px; border-radius: 4px; background: var(--color-border); overflow: hidden; }
+.week-plan__fill { height: 100%; border-radius: 4px; background: var(--skill-color, var(--color-primary)); }
+.adjustment { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-left: 4px solid var(--skill-color, var(--color-primary)); border-radius: 10px; background: var(--skill-soft, var(--color-primary-soft)); }
+.adjustment__label { margin: 0; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-muted); }
+.adjustment__reason { margin: 0; font-size: var(--text-sm); line-height: 1.45; }
+.read-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.9fr); gap: 20px; align-items: start; min-width: 0; }
+.read-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.read-rail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.reading-now { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; gap: 18px; align-items: center; border-top: 4px solid var(--skill-reading); }
+.cover { width: 78px; height: 108px; border-radius: 8px; background: linear-gradient(155deg, #304166 0%, #1f2340 55%, #3c2d60 100%); box-shadow: inset 7px 0 0 rgb(255 255 255 / 0.12), 0 2px 6px rgb(22 24 29 / 0.2); display: flex; align-items: flex-end; padding: 10px; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.2; }
+.reading-now__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.reading-now__copy h2 { font-size: var(--text-xl); }
+.reading-now__chapter { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.books { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.book { display: flex; flex-direction: column; gap: 12px; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.book__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.book__title { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+.book__author { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.chapters { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chapter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); }
+.chapter__link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 14rem; min-height: 48px; padding: 6px 10px; color: var(--color-text); text-decoration: none; border-radius: 10px; }
+.chapter__link:hover { background: var(--color-primary-soft); }
+.chapter__num { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+.chapter__title { font-size: var(--text-md); font-weight: 600; }
+.chapter__read { margin-left: auto; color: var(--color-primary); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 0.16em; white-space: nowrap; }
+.chapter__questions { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--color-primary); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 0.16em; white-space: nowrap; }
+.add-card { display: flex; flex-direction: column; gap: 10px; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.add-card h2 { font-size: var(--text-lg); }
+.add-actions { display: flex; flex-direction: column; gap: 8px; }
+.privacy-note { display: flex; gap: 8px; align-items: flex-start; margin: 2px 0 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.privacy-note::before { content: "●"; color: var(--color-primary); font-size: 10px; line-height: 1.8; }
+.empty-state { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: var(--space-5); border: 1px dashed var(--color-border-control); border-radius: var(--radius-xl); background: var(--color-bg); }
+.empty-state h2 { font-size: var(--text-lg); }
+.form-card { display: flex; flex-direction: column; gap: 14px; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.form-card__head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.form-card h2 { font-size: var(--text-xl); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-grid .field--full { grid-column: 1 / -1; }
+.word-count { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); text-align: right; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.practice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-width: 0; }
+.practice-card { display: flex; flex-direction: column; gap: 12px; padding: var(--space-5); border: 1px solid var(--color-border); border-top: 4px solid var(--skill-color, var(--color-primary)); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.practice-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.practice-card h2 { font-size: var(--text-xl); }
+.practice-card__desc { margin: 0; font-size: var(--text-md); line-height: 1.5; }
+.part-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.part-list li { display: inline-flex; align-items: center; min-height: 28px; padding: 0 9px; border-radius: 999px; background: var(--skill-soft); color: var(--color-text); font-size: var(--text-sm); font-weight: 600; }
+.practice-card__actions { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+.practice-note { margin: 0; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.session-compact { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: var(--space-5); border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); min-width: 0; }
+.session-compact__copy { display: flex; flex-direction: column; gap: 4px; flex: 1 1 16rem; min-width: 0; }
+.session-compact h2 { font-size: var(--text-xl); }
+.session-compact__meta { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.session-compact__parts { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.session-compact__parts li { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 8px; border-radius: 999px; background: var(--skill-soft); font-size: var(--text-xs); font-weight: 600; }
+.mobile-shell { display: flex; flex-direction: column; min-height: 844px; background: var(--color-surface-alt); }
+.mobile-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 8px; }
+.mobile-top__brand { color: var(--color-text); font-size: var(--text-lg); font-weight: 700; text-decoration: none; }
+.mobile-top__account { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--color-primary); font-size: var(--text-sm); font-weight: 600; }
+.mobile-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: 16px; padding: 4px 16px 22px; min-width: 0; }
+.mobile-head { display: flex; flex-direction: column; gap: 6px; }
+.mobile-head h1 { font-size: var(--text-2xl); line-height: 1.15; }
+.bottom-nav { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px 4px; border-top: 1px solid var(--color-border); background: #fff; }
+.bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border-radius: 10px; color: var(--color-text-muted); font-size: 12px; font-weight: 600; text-decoration: none; }
+.bottom-nav a[aria-current="page"] { color: var(--color-primary); }
+.bottom-nav .icon { width: 21px; height: 21px; }
+.mobile-main .card, .mobile-main .book, .mobile-main .guided-task, .mobile-main .practice-card, .mobile-main .add-card, .mobile-main .form-card, .mobile-main .empty-state { padding: 16px; }
+.mobile-main .reading-now { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: start; }
+.mobile-main .reading-now .cover { width: 64px; height: 88px; grid-row: 1 / span 2; }
+.mobile-main .reading-now .btn { grid-column: 1 / -1; width: 100%; }
+.mobile-main .page-head { align-items: flex-start; }
+.mobile-main .goal-pill { margin-top: 2px; }
+.mobile-main .session-head { padding: 16px; }
+.mobile-main .session-body { padding: 16px; }
+.mobile-main .practice-grid { grid-template-columns: 1fr; }
+.mobile-main .form-grid { grid-template-columns: 1fr; }
+.mobile-main .session-compact { align-items: flex-start; flex-direction: column; }
+.mobile-main .session-compact .btn { width: 100%; }
+.mobile-main .book__title { font-size: var(--text-md); }
+.mobile-main .chapter__link { flex-basis: 100%; }
+.mobile-main .chapter__questions { width: 100%; justify-content: flex-start; border-top: 1px solid var(--color-border); }
+.mobile-main .card, .mobile-main .book, .mobile-main .guided-task, .mobile-main .practice-card, .mobile-main .add-card, .mobile-main .form-card, .mobile-main .empty-state { border-radius: var(--radius-lg); }
+.mobile-main .today-rail { gap: 12px; }
+.mobile-main .rail-card { padding: 16px; border-radius: var(--radius-lg); }
+@media (max-width: 1100px) { .today-layout, .read-layout { grid-template-columns: 1fr; } .today-rail { flex-direction: row; flex-wrap: wrap; } .today-rail > * { flex: 1 1 240px; } }
+.review__foot { margin-top: 16px; padding-top: 18px; border-top: 1px solid #aeb5c8; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn:disabled:hover { background: var(--color-bg); color: var(--color-primary-strong); }
+body.shot-mode { background: #fff; }
+body.shot-mode .review { max-width: none; margin: 0; padding: 0; }
+body.shot-mode .review__head, body.shot-mode .review__foot, body.shot-mode .board__label { display: none; }
+body.shot-mode .board { margin: 0; width: auto; max-width: none; }
+body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
+
+
+/* Result + Progress additions */
+.back-link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 44px; color: var(--color-primary); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 0.16em; }
+.lede { font-size: var(--text-lg); }
+.provisional-banner { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 14px; border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); border-radius: 10px; background: var(--color-primary-soft); color: var(--color-text); font-size: var(--text-sm); font-weight: 500; line-height: 1.45; }
+.result-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr); gap: 16px; align-items: stretch; min-width: 0; }
+.level-card { justify-content: space-between; gap: 12px; min-width: 0; }
+.level-card__level { margin: 0; font-size: 48px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+.level-card__level small { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.level-card__meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 12px; border-top: 1px solid var(--color-border); }
+.level-card__meta p { margin: 2px 0 0; font-size: var(--text-md); font-weight: 600; }
+.priorities-card { gap: 10px; }
+.priority-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.priority { display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid var(--color-border); border-top: 4px solid var(--skill-color, var(--color-primary)); border-radius: var(--radius-lg); background: var(--color-bg); min-width: 0; }
+.priority h3 { font-size: var(--text-lg); }
+.priority__range { display: block; font-size: var(--text-2xl); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+.priority__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.week-card { gap: 12px; }
+.week-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.week-list li { display: flex; align-items: flex-start; gap: 9px; font-size: var(--text-md); line-height: 1.4; }
+.week-list .dot { margin-top: 0.42em; }
+.week-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.details { padding: 0; gap: 0; overflow: hidden; }
+.details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; padding: 16px 20px; cursor: pointer; list-style: none; }
+.details > summary::-webkit-details-marker { display: none; }
+.details > summary:hover { background: var(--color-primary-soft); }
+.details__summary-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.details__summary-title { font-size: var(--text-lg); font-weight: 600; }
+.details__chevron { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: 0 0 28px; color: var(--color-primary); font-size: 16px; transition: transform 0.15s ease; }
+.details[open] .details__chevron { transform: rotate(90deg); }
+.details__body { display: flex; flex-direction: column; gap: 18px; padding: 0 20px 20px; border-top: 1px solid var(--color-border); }
+.detail-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.detail-section h3 { font-size: var(--text-lg); }
+.detail-skills { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.detail-skill { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; padding: 9px 0; border-bottom: 1px solid var(--color-border); }
+.detail-skill:last-child { border-bottom: 0; }
+.detail-skill__name { display: inline-flex; align-items: center; gap: 7px; font-size: var(--text-md); font-weight: 600; }
+.detail-skill__range { font-weight: 700; white-space: nowrap; }
+.detail-skill__note { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.detail-weeks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.detail-week { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-alt); min-width: 0; }
+.detail-week h4 { margin: 0; font-size: var(--text-sm); font-weight: 700; }
+.detail-week p { margin: 0; font-size: var(--text-sm); line-height: 1.45; }
+.detail-week__label { color: var(--color-text-muted); }
+.goal-strip { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14px 28px; align-items: flex-start; justify-content: space-between; }
+.goal-strip__item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.goal-strip__value { margin: 0; font-size: var(--text-xl); font-weight: 700; line-height: 1.2; }
+.goal-strip__note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.skills-card { margin: 0; padding: 0; gap: 0; overflow: hidden; list-style: none; }
+.skill-row { display: grid; grid-template-columns: minmax(132px, 1.05fr) minmax(150px, 1.15fr) 84px minmax(150px, 1.1fr); gap: 10px 16px; align-items: start; padding: 18px 20px; border-top: 1px solid var(--color-border); min-width: 0; }
+.skill-row:first-child { border-top: 0; }
+.skill-row__identity { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
+.skill-row__bar { width: 5px; align-self: stretch; min-height: 44px; border-radius: 4px; background: var(--skill-color, var(--color-primary)); flex: 0 0 5px; }
+.skill-row__name { margin: 0; font-size: var(--text-lg); font-weight: 700; line-height: 1.25; }
+.skill-row__tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.skill-row__estimate { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.estimate-big { font-size: var(--text-2xl); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.skill-row__goal { display: flex; flex-direction: column; gap: 2px; }
+.goal-value { font-size: var(--text-xl); font-weight: 700; line-height: 1.15; }
+.skill-row__path { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.skill-row__barline { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.bar { position: relative; height: 12px; border-radius: 6px; background: #eef1f4; overflow: visible; }
+.bar__band { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--skill-soft, var(--color-primary-soft)); }
+.bar__estimate { position: absolute; top: -3px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--skill-color, var(--color-primary)); }
+.bar__expected { position: absolute; top: -2px; width: 2px; height: 16px; margin-left: -1px; background: var(--color-text-muted); }
+.bar__goal { position: absolute; top: -4px; width: 2px; height: 20px; margin-left: -1px; background: var(--color-exam); }
+.bar-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.35; }
+.bar-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.legend-swatch { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--skill-color, var(--color-primary)); }
+.legend-swatch--band { background: var(--skill-soft, var(--color-primary-soft)); border: 1px solid var(--color-border); }
+.legend-swatch--goal { background: var(--color-exam); width: 2px; height: 10px; }
+.legend-swatch--expected { background: var(--color-text-muted); width: 2px; height: 10px; }
+.skill-row__status { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 11px; border-radius: 10px; background: var(--color-exam-soft); color: var(--color-text); font-size: var(--text-sm); line-height: 1.4; }
+.skill-row__status .pill { flex: 0 0 auto; }
+.skill-row__status--quiet { background: var(--color-surface-alt); color: var(--color-text-muted); }
+.progress-lower { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr); gap: 16px; align-items: start; min-width: 0; }
+.map-card { gap: 10px; }
+.map-legend { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.45; }
+.map-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
+.map-skill { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 10px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-alt); }
+.map-skill h3 { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 700; }
+.map-table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); line-height: 1.4; }
+.map-table th { padding: 4px 4px 4px 0; text-align: left; vertical-align: top; color: var(--color-text-muted); font-weight: 600; }
+.map-table td { padding: 4px 0; vertical-align: top; }
+.map-cells { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.map-cell { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 6px; background: var(--color-bg); border: 1px solid var(--color-border); }
+.map-cell__level { font-weight: 600; }
+.map-cell__trend { color: var(--color-text-muted); }
+.map-cell__count { color: var(--color-text-muted); }
+.repertoire-card { gap: 10px; }
+.repertoire-list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.repertoire-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--color-border); font-size: var(--text-sm); }
+.repertoire-row:last-child { border-bottom: 0; }
+.repertoire-row strong { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.mobile-main .result-grid { grid-template-columns: 1fr; }
+.mobile-main .priority-grid { grid-template-columns: 1fr; }
+.mobile-main .level-card__level { font-size: 40px; }
+.mobile-main .week-card .btn, .mobile-main .week-cta .btn { width: 100%; }
+.mobile-main .details > summary { padding: 14px 16px; min-height: 60px; }
+.mobile-main .details__body { padding: 0 16px 16px; }
+.mobile-main .detail-weeks { grid-template-columns: 1fr; }
+.mobile-main .detail-skill { align-items: flex-start; flex-direction: column; gap: 2px; }
+.mobile-main .skill-row { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.mobile-main .skill-row__bar { width: 100%; height: 5px; min-height: 5px; align-self: stretch; flex: 0 0 5px; }
+.mobile-main .skill-row__identity { align-items: stretch; flex-direction: column; gap: 7px; }
+.mobile-main .skill-row__estimate, .mobile-main .skill-row__goal, .mobile-main .skill-row__path { align-items: flex-start; }
+.mobile-main .skill-row__barline { width: 100%; }
+.mobile-main .progress-lower { grid-template-columns: 1fr; }
+.mobile-main .map-grid { grid-template-columns: 1fr; }
+.mobile-main .goal-strip { flex-direction: column; gap: 14px; }
+.mobile-main .goal-strip__item { width: 100%; }
+.mobile-main .skills-card { padding: 0; }
+.mobile-main .level-card__meta { gap: 8px; }
+.mobile-main .week-list li { font-size: var(--text-sm); }
+
+
+/* Reader rebuild additions */
+.review { max-width: 1980px; }
+.artboard--wide { width: 1900px; min-height: 900px; }
+.rb-main { padding: 24px 28px 40px; }
+.rb-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 16px; }
+.rb-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--color-primary); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 0.16em; }
+.rb-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rb-controls .btn { min-height: 44px; padding: 0 12px; font-size: var(--text-sm); }
+.rb-size { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); }
+.rb-size__label { padding: 0 7px; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 600; }
+.rb-size button { min-width: 34px; min-height: 36px; padding: 0 7px; border: 0; border-radius: 7px; background: transparent; color: var(--color-text); font-size: var(--text-sm); font-weight: 600; }
+.rb-size button[aria-pressed="true"] { background: var(--color-primary-soft); color: var(--color-primary-strong); }
+.rb-layout { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; align-items: start; min-width: 0; }
+.rb-reader { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.rb-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; }
+.rb-head__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rb-title { margin: 0; font-size: var(--text-2xl); line-height: 1.18; letter-spacing: -0.01em; }
+.rb-sub { margin: 0; color: var(--color-text-muted); font-size: var(--text-md); font-weight: 600; }
+.rb-progress { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
+.rb-page { display: flex; flex-direction: column; min-height: 640px; padding: 44px 54px; border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); }
+.rb-page__text { max-inline-size: 52rem; margin: 0 auto; color: #23262d; font-family: "Source Serif 4", Georgia, serif; font-size: 21px; line-height: 1.78; overflow-wrap: normal; }
+.rb-page__text p { margin: 0 0 1.1em; }
+.rb-page__text p:last-child { margin-bottom: 0; }
+.rb-word { display: inline; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; line-height: inherit; cursor: pointer; }
+.rb-word:hover { background: var(--color-primary-soft); }
+.rb-word--selected, .rb-word:focus-visible { background: #c9e0fa; outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.rb-highlight { display: inline; padding: 0; border: 0; border-radius: 3px; background: var(--color-exam-soft); box-shadow: inset 0 -1px 0 var(--color-exam); color: inherit; font: inherit; line-height: inherit; cursor: pointer; }
+.rb-highlight:hover { background: #fbe6cc; }
+.rb-mobile-top { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 2px; }
+.rb-mobile-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rb-mobile-row .rb-back { font-size: var(--text-sm); }
+.rb-mobile-title { margin: 0; font-size: var(--text-xl); line-height: 1.2; }
+.rb-mobile-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.rb-mobile-meta p { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+.rb-mobile-page { padding: 20px 18px; min-height: 0; }
+.rb-mobile-page .rb-page__text { font-size: 18px; line-height: 1.7; }
+.rb-mobile-pager { padding: 10px 8px; }
+.rb-mobile-pager .btn { padding: 0 10px; font-size: var(--text-sm); }
+.rb-mobile-pager .rb-pager__hint { display: none; }
+.rb-mobile-stage > .mobile-shell { height: 100%; min-height: 0; }
+.rb-mobile-stage .mobile-main { overflow: hidden; }
+.rb-mobile-stage .bottom-nav { position: absolute; left: 0; right: 0; bottom: 0; }
+.rb-mobile-page .rb-page__text { max-inline-size: none; }
+.rb-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg); }
+.rb-pager__mid { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; }
+.rb-pager__count { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.rb-pager__count strong { font-weight: 700; }
+.rb-pager__hint { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); }
+.rb-pager .btn { min-height: 44px; padding: 0 14px; font-size: var(--text-md); }
+.rb-sync-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; } /* unused in default; kept for states */
+.rb-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 18px; border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: var(--shadow-card); }
+.rb-panel--sticky { position: sticky; top: 18px; align-self: start; }
+.rb-panel__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rb-panel__head h2 { margin: 0; font-size: var(--text-lg); line-height: 1.3; }
+.rb-panel__head .eyebrow { margin-bottom: 3px; }
+.rb-panel__close { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; border-radius: 10px; background: transparent; color: var(--color-text-muted); font-size: 22px; line-height: 1; }
+.rb-panel__close:hover { background: var(--color-primary-soft); color: var(--color-primary-strong); }
+.rb-panel__count { display: inline-flex; align-items: center; min-height: 26px; padding: 0 8px; border-radius: 999px; background: var(--color-surface-alt); color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
+.rb-capture-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.rb-capture-word h2 { margin: 0; font-size: var(--text-2xl); line-height: 1.1; }
+.rb-capture-word .pos { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+.rb-context { margin: 0; padding: 10px 12px; border-left: 4px solid var(--color-primary); border-radius: 8px; background: var(--color-surface-alt); color: #23262d; font-family: "Source Serif 4", Georgia, serif; font-size: var(--text-md); line-height: 1.55; }
+.rb-context mark { padding: 0 2px; border-radius: 2px; background: #c9e0fa; color: inherit; }
+.rb-fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.rb-fieldset legend { padding: 0; margin-bottom: 2px; color: var(--color-text); font-size: var(--text-sm); font-weight: 600; }
+.rb-meaning { display: flex; align-items: flex-start; gap: 9px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--color-border-control); border-radius: 10px; background: var(--color-bg); font-size: var(--text-md); line-height: 1.4; cursor: pointer; }
+.rb-meaning:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-soft); }
+.rb-meaning:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.rb-meaning input { width: 18px; height: 18px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--color-primary); }
+.rb-meaning--correct { border-color: var(--color-success); background: #e7f4ec; }
+.rb-meaning--wrong { border-color: var(--color-danger); background: #fbeceb; }
+.rb-note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.rb-status { margin: 0; padding: 9px 11px; border-radius: 10px; font-size: var(--text-sm); font-weight: 600; line-height: 1.4; }
+.rb-status--ok { border-left: 4px solid var(--color-success); background: #e7f4ec; color: #145a2e; }
+.rb-status--hint { border-left: 4px solid var(--color-exam); background: var(--color-exam-soft); color: #6b3600; }
+.rb-status--error { border-left: 4px solid var(--color-danger); background: #fbeceb; color: #7d1d17; }
+.rb-status--neutral { border-left: 4px solid var(--color-primary); background: var(--color-primary-soft); color: var(--color-text); }
+.rb-why { margin: 0; color: var(--color-text); font-size: var(--text-sm); line-height: 1.5; }
+.rb-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rb-actions .btn { min-height: 44px; padding: 0 14px; font-size: var(--text-md); }
+.rb-link-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-primary); font: 600 14px/1.2 Inter, system-ui, sans-serif; text-decoration: underline; text-underline-offset: 0.16em; cursor: pointer; }
+.rb-link-btn:hover { color: var(--color-primary-strong); }
+.rb-saved { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rb-saved-item { display: flex; flex-direction: column; gap: 7px; padding: 12px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-alt); }
+.rb-saved-item__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.rb-saved-item__word { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+.rb-saved-item__meaning { margin: 0; color: var(--color-text); font-size: var(--text-md); line-height: 1.4; }
+.rb-decision { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.4; }
+.rb-toggle { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); align-self: flex-start; }
+.rb-toggle button { min-height: 38px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: var(--color-text); font-size: var(--text-sm); font-weight: 600; }
+.rb-toggle button[aria-pressed="true"] { background: var(--color-primary); color: #fff; }
+.rb-sync { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 9px 11px; border-left: 4px solid var(--color-exam); border-radius: 9px; background: var(--color-exam-soft); color: #6b3600; font-size: var(--text-sm); line-height: 1.4; }
+.rb-hint-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.4; }
+.rb-hint-list li::before { content: "·"; margin-right: 5px; color: var(--color-primary); }
+.rb-parts { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.rb-part { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; padding: 6px 9px; border: 1px solid transparent; border-radius: 9px; color: var(--color-text); font-size: var(--text-sm); text-decoration: none; }
+.rb-part:hover { background: var(--color-primary-soft); }
+.rb-part[aria-current="true"] { border-color: var(--color-primary); background: var(--color-primary-soft); font-weight: 700; }
+.rb-part__name { display: inline-flex; align-items: baseline; gap: 7px; min-width: 0; }
+.rb-part__num { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; }
+.rb-part__status { color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
+.rb-part[aria-current="true"] .rb-part__status { color: var(--color-primary-strong); }
+.rb-panel-divider { height: 1px; margin: 2px 0; background: var(--color-border); }
+.rb-panel-section { display: flex; flex-direction: column; gap: 7px; }
+.rb-panel-section h3 { margin: 0; font-size: var(--text-md); font-weight: 700; }
+.rb-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.rb-tools .btn { min-height: 44px; padding: 0 11px; font-size: var(--text-sm); }
+.rb-gallery { display: flex; flex-direction: column; gap: 18px; padding: 28px; }
+.rb-gallery__head { display: flex; flex-direction: column; gap: 4px; }
+.rb-gallery__head h2 { margin: 0; font-size: var(--text-2xl); }
+.rb-gallery__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.rb-state { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.rb-state__label { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.rb-state__label span { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--color-sidebar); color: #fff; font-size: 11px; letter-spacing: 0; }
+.rb-state .rb-panel { box-shadow: none; height: 100%; }
+.rb-credits-scene { display: flex; align-items: center; justify-content: center; min-height: 900px; padding: 40px; background: linear-gradient(135deg, #1f2340 0%, #2b3055 45%, #35416b 100%); }
+.rb-credits { width: 640px; max-width: 100%; display: flex; flex-direction: column; gap: 14px; padding: 28px; border: 1px solid #cdd5e6; border-radius: 18px; background: var(--color-bg); box-shadow: 0 24px 70px rgb(0 0 0 / 0.35); }
+.rb-credits h2 { margin: 0; font-size: var(--text-2xl); }
+.rb-credits p { margin: 0; color: var(--color-text); font-size: var(--text-md); line-height: 1.5; }
+.rb-credits__list { display: flex; flex-direction: column; gap: 12px; margin: 4px 0 0; padding: 0; list-style: none; }
+.rb-credits__item { padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-alt); }
+.rb-credits__item strong { display: block; font-size: var(--text-md); }
+.rb-credits__item span { color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.rb-credits__item a { font-weight: 600; }
+.rb-mobile-main { padding-top: 4px; }
+.rb-mobile-intro { display: flex; flex-direction: column; gap: 4px; }
+.rb-mobile-intro h1 { margin: 0; font-size: var(--text-xl); line-height: 1.2; }
+.rb-mobile-intro p { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.rb-mobile-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rb-mobile-tools .btn { min-height: 44px; padding: 0 10px; font-size: var(--text-sm); }
+.rb-mobile-tools .rb-size button { min-width: 32px; }
+.rb-mobile-page { padding: 20px 18px; min-height: 0; }
+.rb-mobile-page .rb-page__text { font-size: 18px; line-height: 1.7; }
+.rb-mobile-pager { padding: 10px 8px; }
+.rb-mobile-pager .btn { padding: 0 10px; font-size: var(--text-sm); }
+.rb-mobile-pager .rb-pager__hint { display: none; }
+.rb-mobile-stage { position: relative; height: 900px; overflow: hidden; background: var(--color-surface-alt); }
+.rb-mobile-stage__page { height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+.rb-mobile-stage__page .mobile-main { overflow: hidden; }
+.rb-sheet-backdrop { position: absolute; inset: 0; background: rgb(31 35 64 / 0.32); }
+.rb-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 11px; max-height: 70%; overflow: auto; padding: 10px 16px 18px; border-radius: 20px 20px 0 0; background: var(--color-bg); box-shadow: 0 -10px 34px rgb(22 24 29 / 0.22); }
+.rb-sheet__handle { width: 42px; height: 5px; margin: 0 auto 2px; border-radius: 3px; background: #c5cbd8; }
+.rb-sheet .rb-panel { padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+.rb-sheet .rb-panel__close { margin-top: -10px; }
+.rb-sheet .btn { width: 100%; }
+.rb-sheet__context { margin: 0; }
+.rb-sheet__word { display: flex; align-items: baseline; gap: 8px; }
+.rb-sheet__word h2 { margin: 0; font-size: var(--text-xl); }
+.rb-mobile-bottom { position: relative; z-index: 1; }
+.rb-note--small { font-size: var(--text-xs); line-height: 1.4; }
+.rb-parts-panel { gap: 10px; }
+.rb-part-note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.rb-end-actions { display: flex; flex-direction: column; gap: 8px; }
+.rb-end-actions .btn { width: 100%; justify-content: flex-start; }
+.rb-spot-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rb-spot-chip { display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-alt); font-size: var(--text-sm); line-height: 1.4; }
+.rb-spot-chip strong { font-weight: 600; }
+.rb-spot-chip span { color: var(--color-text-muted); font-size: var(--text-xs); }
+.rb-credits-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-primary); font: 600 14px/1.2 Inter, system-ui, sans-serif; text-decoration: underline; text-underline-offset: 0.16em; cursor: pointer; }
+.rb-credits .rb-actions { justify-content: flex-end; }
+body.shot-mode .review { max-width: none; margin: 0; padding: 0; }
+@media (max-width: 1100px) { .rb-layout { grid-template-columns: 1fr; } .rb-panel--sticky { position: static; } }
+</style>
+</helmet>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="i-today" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-read" viewBox="0 0 24 24"><path d="M2 5a9 9 0 0 1 10 1 9 9 0 0 1 10-1v14a9 9 0 0 0-10 1 9 9 0 0 0-10-1z"/><path d="M12 6v14"/></symbol>
+  <symbol id="i-practice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="i-write" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/></symbol>
+  <symbol id="i-progress" viewBox="0 0 24 24"><path d="M4 20V11M12 20V4M20 20v-6"/></symbol>
+  <symbol id="i-account" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 12 0v2"/></symbol>
+</svg>
+
+<div class="review" id="review">
+  <header class="review__head">
+    <p class="review__kicker">C1 Advanced · Encargo final · design review</p>
+    <h1>Reader rebuild: paginated, no jumps, meanings you check</h1>
+    <p class="review__lede">Puntos 50–55 y la parte lectora del 53. Aprobado con los cambios 1 y 2: Finish, Questions y Spot it por parte; cambiar el significado de una captura guardada reinicia su repaso. Lector paginado tipo e-reader, captura en panel fijo, comprobación del significado con la IA, panel de capturas simplificado, créditos aparte y lectura ancha a 1900. Todo el texto, los libros y las palabras son de ejemplo (demo); no hay ítems, claves ni textos reales del banco.</p>
+    <div class="review__meta">
+      <span class="review__chip">390 + 1900</span>
+      <span class="review__chip">Aprobado 2027-01-01 · cambios 1–2</span>
+      <span class="review__chip">H-302 · H-303 · H-304 · H-305 · H-308 · H-318 · H-501</span>
+      <span class="review__chip">Mockup · example data</span>
+    </div>
+  </header>
+
+  <section class="board" data-board="reader-1900" id="reader-1900">
+    <p class="board__label">Reader · wide 1900 · opened at your last page (page 2 of 5) <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="app">
+        <aside class="sidebar">
+          <a class="brand" href="WideWrite.dc.html#today-1900">C1 Advanced</a>
+          <nav class="nav" aria-label="Main">
+            <a class="nav__item" href="WideWrite.dc.html#today-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+            <a class="nav__item" href="ReadPractice.dc.html#read-1366" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+            <a class="nav__item" href="WideWrite.dc.html#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+            <a class="nav__item" href="WideWrite.dc.html#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+            <a class="nav__item" href="WideWrite.dc.html#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          </nav>
+          <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
+        </aside>
+        <main class="main rb-main">
+          <div class="rb-top">
+            <a class="rb-back" href="ReadPractice.dc.html#read-1366">← Read</a>
+            <div class="rb-controls">
+              <div class="rb-size" role="group" aria-label="Text size">
+                <span class="rb-size__label">Text size</span>
+                <button type="button" aria-pressed="false">A−</button>
+                <button type="button" aria-pressed="true">A</button>
+                <button type="button" aria-pressed="false">A+</button>
+              </div>
+              <button type="button" class="btn btn--secondary">Hide highlights</button>
+              <a class="btn btn--secondary" href="#reader-parts-1900">Parts</a>
+              <a class="btn btn--ghost" href="#reader-credits-1900">Credits</a>
+            </div>
+          </div>
+
+          <div class="rb-layout">
+            <section class="rb-reader" aria-label="Reading">
+              <header class="rb-head">
+                <div class="rb-head__copy">
+                  <p class="eyebrow">From your PDF · private</p>
+                  <h1 class="rb-title">Part 2 of 8 · The harbour</h1>
+                  <p class="rb-sub">The Salt Road (demo)</p>
+                </div>
+                <p class="rb-progress">Page 2 of 5 · 40%</p>
+              </header>
+
+              <article class="rb-page" aria-label="Page 2 of 5">
+                <div class="rb-page__text">
+                  <p>By the time we reached the harbour, the wind had dropped and the last boats were coming in. Mara <button type="button" class="rb-word">climbed</button> the stone steps slowly, <button type="button" class="rb-highlight">reluctant to</button> leave the water behind. She had promised to <button type="button" class="rb-highlight">wake up</button> before dawn, but the town was already awake, and the market was filling with voices.</p>
+                  <p>Somewhere below us a bell rang twice. I looked for the source and found a small church half hidden behind the warehouses. Its door stood open, and a woman in a blue coat was sweeping the steps as if nothing else mattered.</p>
+                  <p>“You should go inside,” Mara said. “They say the view from the tower is worth the climb.” I was not sure I believed her, but I followed her through the door anyway.</p>
+                </div>
+              </article>
+
+              <nav class="rb-pager" aria-label="Page navigation">
+                <button type="button" class="btn btn--secondary">← Previous</button>
+                <div class="rb-pager__mid">
+                  <p class="rb-pager__count" role="status" aria-live="polite"><strong>Page 2 of 5</strong> · 40%</p>
+                  <p class="rb-pager__hint">Use ← → to turn pages · last read: page 2</p>
+                </div>
+                <button type="button" class="btn">Next →</button>
+              </nav>
+            </section>
+
+            <aside class="rb-panel rb-panel--sticky" aria-label="Words from this chapter">
+              <header class="rb-panel__head">
+                <div>
+                  <p class="eyebrow">Capture</p>
+                  <h2>Words from this chapter</h2>
+                </div>
+                <span class="rb-panel__count">3 saved</span>
+              </header>
+
+              <ul class="rb-saved">
+                <li class="rb-saved-item">
+                  <div class="rb-saved-item__head">
+                    <p class="rb-saved-item__word">climbed</p>
+                    <button type="button" class="rb-link-btn">Change meaning</button>
+                  </div>
+                  <p class="rb-saved-item__meaning">went up (a slope or steps)</p>
+                  <p class="rb-decision">In your review · you looked up this word.</p>
+                  <div class="rb-toggle" role="group" aria-label="Include climbed in review?">
+                    <button type="button" aria-pressed="true">Review</button>
+                    <button type="button" aria-pressed="false">Don't review</button>
+                  </div>
+                </li>
+                <li class="rb-saved-item">
+                  <div class="rb-saved-item__head">
+                    <p class="rb-saved-item__word">wake up</p>
+                    <button type="button" class="rb-link-btn">Change meaning</button>
+                  </div>
+                  <p class="rb-saved-item__meaning">stop sleeping</p>
+                  <p class="rb-decision">In your review · you looked up this expression.</p>
+                  <div class="rb-toggle" role="group" aria-label="Include wake up in review?">
+                    <button type="button" aria-pressed="true">Review</button>
+                    <button type="button" aria-pressed="false">Don't review</button>
+                  </div>
+                </li>
+                <li class="rb-saved-item">
+                  <div class="rb-saved-item__head">
+                    <p class="rb-saved-item__word">Mara</p>
+                  </div>
+                  <p class="rb-decision">Not in your review · this looks like a name in this book.</p>
+                  <div class="rb-toggle" role="group" aria-label="Include Mara in review?">
+                    <button type="button" aria-pressed="false">Review</button>
+                    <button type="button" aria-pressed="true">Don't review</button>
+                  </div>
+                </li>
+              </ul>
+
+              <p class="hint">Changing a meaning restarts its review.</p>
+              <button type="button" class="btn btn--secondary btn--block">Type a word</button>
+              <p class="hint">Your captures are private to you. They stay on this device until they sync.</p>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" data-board="reader-select-1900" id="reader-select-1900">
+    <p class="board__label">Reader · wide 1900 · capture without leaving the page: the student chooses a meaning first <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="app">
+        <aside class="sidebar">
+          <a class="brand" href="WideWrite.dc.html#today-1900">C1 Advanced</a>
+          <nav class="nav" aria-label="Main">
+            <a class="nav__item" href="WideWrite.dc.html#today-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+            <a class="nav__item" href="ReadPractice.dc.html#read-1366" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+            <a class="nav__item" href="WideWrite.dc.html#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+            <a class="nav__item" href="WideWrite.dc.html#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+            <a class="nav__item" href="WideWrite.dc.html#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          </nav>
+          <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
+        </aside>
+        <main class="main rb-main">
+          <div class="rb-top">
+            <a class="rb-back" href="ReadPractice.dc.html#read-1366">← Read</a>
+            <div class="rb-controls">
+              <div class="rb-size" role="group" aria-label="Text size">
+                <span class="rb-size__label">Text size</span>
+                <button type="button" aria-pressed="false">A−</button>
+                <button type="button" aria-pressed="true">A</button>
+                <button type="button" aria-pressed="false">A+</button>
+              </div>
+              <button type="button" class="btn btn--secondary">Hide highlights</button>
+              <a class="btn btn--secondary" href="#reader-parts-1900">Parts</a>
+              <a class="btn btn--ghost" href="#reader-credits-1900">Credits</a>
+            </div>
+          </div>
+
+          <div class="rb-layout">
+            <section class="rb-reader" aria-label="Reading">
+              <header class="rb-head">
+                <div class="rb-head__copy">
+                  <p class="eyebrow">From your PDF · private</p>
+                  <h1 class="rb-title">Part 2 of 8 · The harbour</h1>
+                  <p class="rb-sub">The Salt Road (demo)</p>
+                </div>
+                <p class="rb-progress">Page 2 of 5 · 40%</p>
+              </header>
+
+              <article class="rb-page" aria-label="Page 2 of 5">
+                <div class="rb-page__text">
+                  <p>By the time we reached the harbour, the wind had dropped and the last boats were coming in. Mara <button type="button" class="rb-word rb-word--selected" aria-pressed="true">climbed</button> the stone steps slowly, <button type="button" class="rb-highlight">reluctant to</button> leave the water behind. She had promised to <button type="button" class="rb-highlight">wake up</button> before dawn, but the town was already awake, and the market was filling with voices.</p>
+                  <p>Somewhere below us a bell rang twice. I looked for the source and found a small church half hidden behind the warehouses. Its door stood open, and a woman in a blue coat was sweeping the steps as if nothing else mattered.</p>
+                  <p>“You should go inside,” Mara said. “They say the view from the tower is worth the climb.” I was not sure I believed her, but I followed her through the door anyway.</p>
+                </div>
+              </article>
+
+              <nav class="rb-pager" aria-label="Page navigation">
+                <button type="button" class="btn btn--secondary">← Previous</button>
+                <div class="rb-pager__mid">
+                  <p class="rb-pager__count" role="status" aria-live="polite"><strong>Page 2 of 5</strong> · 40%</p>
+                  <p class="rb-pager__hint">The reading stays still while the capture panel is open.</p>
+                </div>
+                <button type="button" class="btn">Next →</button>
+              </nav>
+            </section>
+
+            <aside class="rb-panel rb-panel--sticky" aria-label="Capture climbed">
+              <header class="rb-panel__head">
+                <div>
+                  <p class="eyebrow">Capture</p>
+                  <div class="rb-capture-word">
+                    <h2>climbed</h2>
+                    <span class="pos">verb · past tense</span>
+                  </div>
+                </div>
+                <button type="button" class="rb-panel__close" aria-label="Close capture">×</button>
+              </header>
+
+              <p class="rb-context">Mara <mark>climbed</mark> the stone steps slowly, reluctant to leave the water behind.</p>
+
+              <fieldset class="rb-fieldset">
+                <legend>Choose the meaning that fits this sentence.</legend>
+                <label class="rb-meaning"><input type="radio" name="select-meaning" value="up"> went up (a slope or steps)</label>
+                <label class="rb-meaning"><input type="radio" name="select-meaning" value="increase"> increased in number</label>
+                <label class="rb-meaning"><input type="radio" name="select-meaning" value="position"> improved your position</label>
+              </fieldset>
+              <p class="rb-note">Showing verb meanings only. We'll check your choice against this sentence with AI.</p>
+              <div class="rb-actions">
+                <button type="button" class="btn" disabled>Check in this sentence</button>
+                <button type="button" class="rb-link-btn">Report a problem</button>
+              </div>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" data-board="reader-states-1900" id="reader-states-1900">
+    <p class="board__label">Capture panel · states (same fixed panel, no page jump) <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="rb-gallery">
+        <div class="rb-gallery__head">
+          <p class="eyebrow">Meaning check · review choice · report · sync</p>
+          <h2>Capture panel states</h2>
+          <p class="review__lede">The student chooses first; the app only confirms or hints. A wrong meaning is not saved. An unchecked meaning can still be saved. “Review” is the app's default for a word the student looked up; “Don't review” is one tap away.</p>
+        </div>
+        <div class="rb-gallery__grid">
+          <div class="rb-state">
+            <p class="rb-state__label"><span>1</span>Checking</p>
+            <div class="rb-panel">
+              <div class="rb-capture-word"><h2>climbed</h2><span class="pos">verb · past tense</span></div>
+              <p class="rb-context">Mara <mark>climbed</mark> the stone steps slowly, reluctant to leave the water behind.</p>
+              <label class="rb-meaning"><input type="radio" name="state-check" checked> went up (a slope or steps)</label>
+              <p class="rb-status rb-status--neutral" role="status">Checking this meaning in the sentence…</p>
+              <p class="rb-note">This usually takes a moment.</p>
+            </div>
+          </div>
+
+          <div class="rb-state">
+            <p class="rb-state__label"><span>2</span>Not quite · hint</p>
+            <div class="rb-panel">
+              <div class="rb-capture-word"><h2>climbed</h2><span class="pos">verb · past tense</span></div>
+              <p class="rb-context">Mara <mark>climbed</mark> the stone steps slowly, reluctant to leave the water behind.</p>
+              <fieldset class="rb-fieldset">
+                <legend>Try another meaning.</legend>
+                <label class="rb-meaning rb-meaning--wrong"><input type="radio" name="state-hint" checked> increased in number</label>
+                <label class="rb-meaning"><input type="radio" name="state-hint"> went up (a slope or steps)</label>
+                <label class="rb-meaning"><input type="radio" name="state-hint"> improved your position</label>
+              </fieldset>
+              <p class="rb-status rb-status--hint" role="status">Not quite. In this sentence, Mara is moving, not counting.</p>
+              <p class="rb-why">Look at what she does with the stone steps.</p>
+              <div class="rb-actions"><button type="button" class="btn">Try another meaning</button></div>
+            </div>
+          </div>
+
+          <div class="rb-state">
+            <p class="rb-state__label"><span>3</span>Correct · save</p>
+            <div class="rb-panel">
+              <div class="rb-capture-word"><h2>climbed</h2><span class="pos">verb · past tense</span></div>
+              <p class="rb-context">Mara <mark>climbed</mark> the stone steps slowly, reluctant to leave the water behind.</p>
+              <label class="rb-meaning rb-meaning--correct"><input type="radio" name="state-correct" checked> went up (a slope or steps)</label>
+              <p class="rb-status rb-status--ok" role="status">Yes — “went up” fits here.</p>
+              <p class="rb-why">Mara is moving up the stone steps, not increasing in number.</p>
+              <div class="rb-actions">
+                <button type="button" class="btn">Save word</button>
+                <button type="button" class="rb-link-btn">Report a problem</button>
+              </div>
+              <p class="rb-note">The saved meaning is used in your review.</p>
+            </div>
+          </div>
+
+          <div class="rb-state">
+            <p class="rb-state__label"><span>4</span>Second try · show the answer</p>
+            <div class="rb-panel">
+              <div class="rb-capture-word"><h2>climbed</h2><span class="pos">verb · past tense</span></div>
+              <p class="rb-context">Mara <mark>climbed</mark> the stone steps slowly, reluctant to leave the water behind.</p>
+              <p class="rb-status rb-status--hint" role="status">The meaning here is “went up”.</p>
+              <p class="rb-why">Mara is moving up the stone steps. “Climbed” here does not mean an increase in number or a better position at work.</p>
+              <label class="rb-meaning rb-meaning--correct"><input type="radio" name="state-reveal" checked> went up (a slope or steps)</label>
+              <div class="rb-actions">
+                <button type="button" class="btn">Save word</button>
+                <button type="button" class="rb-link-btn">Report a problem</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rb-state">
+            <p class="rb-state__label"><span>5</span>No AI check · save anyway</p>
+            <div class="rb-panel">
+              <div class="rb-capture-word"><h2>climbed</h2><span class="pos">verb · past tense</span></div>
+              <p class="rb-context">Mara <mark>climbed</mark> the stone steps slowly, reluctant to leave the water behind.</p>
+              <label class="rb-meaning"><input type="radio" name="state-ai" checked> went up (a slope or steps)</label>
+              <p class="rb-status rb-status--error" role="alert">We couldn't check this meaning against the sentence.</p>
+              <p class="rb-why">You can save it now; we'll mark it as unchecked. This can happen if AI checking is off, you're offline, or the check fails.</p>
+              <div class="rb-actions">
+                <button type="button" class="btn">Save without checking</button>
+                <button type="button" class="btn btn--secondary">Try again</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rb-state">
+            <p class="rb-state__label"><span>6</span>Change meaning · review restarts</p>
+            <div class="rb-panel">
+              <div class="rb-capture-word"><h2>climbed</h2><span class="pos">verb · past tense</span></div>
+              <p class="rb-context">Mara <mark>climbed</mark> the stone steps slowly, reluctant to leave the water behind.</p>
+              <fieldset class="rb-fieldset">
+                <legend>Choose the meaning that fits this sentence.</legend>
+                <label class="rb-meaning"><input type="radio" name="state-change" checked> went up (a slope or steps)</label>
+                <label class="rb-meaning"><input type="radio" name="state-change"> increased in number</label>
+                <label class="rb-meaning"><input type="radio" name="state-change"> improved your position</label>
+              </fieldset>
+              <p class="rb-status rb-status--hint" role="status">Changing the meaning restarts the review: “climbed” starts again as new.</p>
+              <div class="rb-actions"><button type="button" class="btn">Update meaning</button></div>
+              <p class="rb-note">The new meaning is the one used in its review from now on. Any SRS progress for this word is reset.</p>
+            </div>
+          </div>
+
+          <div class="rb-state">
+            <p class="rb-state__label"><span>7</span>Whole phrase? (only when part of a longer expression)</p>
+            <div class="rb-panel">
+              <div class="rb-capture-word"><h2>wake</h2><span class="pos">verb · part of “wake up”</span></div>
+              <p class="rb-context">She had promised to <mark>wake</mark> up before dawn, but the town was already awake.</p>
+              <p class="rb-status rb-status--hint">Save the whole phrase instead?</p>
+              <p class="rb-why">In this sentence, “wake” is part of the phrase “wake up”. Save both words together?</p>
+              <div class="rb-actions">
+                <button type="button" class="btn">Save “wake up”</button>
+                <button type="button" class="btn btn--secondary">Keep “wake”</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rb-state">
+            <p class="rb-state__label"><span>8</span>Report a problem</p>
+            <div class="rb-panel">
+              <p class="eyebrow">Meaning check</p>
+              <h2>Report a problem</h2>
+              <p class="rb-context">climbed · went up (a slope or steps)</p>
+              <fieldset class="rb-fieldset">
+                <legend>What's wrong?</legend>
+                <label class="rb-meaning"><input type="radio" name="state-report" checked> It doesn't fit this sentence</label>
+                <label class="rb-meaning"><input type="radio" name="state-report"> The definition is wrong</label>
+                <label class="rb-meaning"><input type="radio" name="state-report"> Something else</label>
+              </fieldset>
+              <div class="rb-fieldset">
+                <label class="rb-note" for="state-report-note">Tell us briefly (optional)</label>
+                <textarea id="state-report-note" class="textarea" rows="2" placeholder="What should we check?"></textarea>
+              </div>
+              <div class="rb-actions">
+                <button type="button" class="btn">Send report</button>
+                <button type="button" class="btn btn--secondary">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rb-state">
+            <p class="rb-state__label"><span>9</span>Sync warning · only when something fails</p>
+            <div class="rb-panel">
+              <header class="rb-panel__head">
+                <div><p class="eyebrow">Capture</p><h2>Words from this chapter</h2></div>
+                <span class="rb-panel__count">3 saved</span>
+              </header>
+              <p class="rb-sync" role="status">1 capture hasn't synced yet. It's saved on this device.</p>
+              <div class="rb-saved-item">
+                <div class="rb-saved-item__head">
+                  <p class="rb-saved-item__word">climbed</p>
+                  <button type="button" class="rb-link-btn">Change meaning</button>
+                </div>
+                <p class="rb-saved-item__meaning">went up (a slope or steps)</p>
+                <p class="rb-decision">In your review · you looked up this word.</p>
+                <div class="rb-toggle" role="group" aria-label="Include climbed in review?">
+                  <button type="button" aria-pressed="true">Review</button>
+                  <button type="button" aria-pressed="false">Don't review</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" data-board="reader-390" id="reader-390">
+    <p class="board__label">Reader · mobile 390 · pages, swipe and last page <span>Example data</span></p>
+    <div class="artboard artboard--mobile">
+      <div class="mobile-shell">
+        <header class="rb-mobile-top">
+          <div class="rb-mobile-row">
+            <a class="rb-back" href="ReadPractice.dc.html#read-390">← Read</a>
+            <span class="pill">Part 2 of 8</span>
+          </div>
+          <h1 class="rb-mobile-title">The harbour</h1>
+          <div class="rb-mobile-meta">
+            <p>The Salt Road (demo) · from your PDF</p>
+            <p>Page 2 of 5 · 40%</p>
+          </div>
+          <div class="rb-mobile-tools">
+            <div class="rb-size" role="group" aria-label="Text size">
+              <button type="button" aria-pressed="false">A−</button>
+              <button type="button" aria-pressed="true">A</button>
+              <button type="button" aria-pressed="false">A+</button>
+            </div>
+            <button type="button" class="btn btn--secondary">Hide highlights</button>
+            <button type="button" class="btn btn--secondary">Words (3)</button>
+            <a class="btn btn--secondary" href="#reader-parts-1900">Parts</a>
+          </div>
+        </header>
+        <main class="mobile-main">
+          <article class="rb-page rb-mobile-page" aria-label="Page 2 of 5">
+            <div class="rb-page__text">
+              <p>By the time we reached the harbour, the wind had dropped and the last boats were coming in. Mara <button type="button" class="rb-word">climbed</button> the stone steps slowly, <button type="button" class="rb-highlight">reluctant to</button> leave the water behind. She had promised to <button type="button" class="rb-highlight">wake up</button> before dawn, but the town was already awake, and the market was filling with voices.</p>
+              <p>Somewhere below us a bell rang twice. I looked for the source and found a small church half hidden behind the warehouses. Its door stood open, and a woman in a blue coat was sweeping the steps as if nothing else mattered.</p>
+              <p>“You should go inside,” Mara said. “They say the view from the tower is worth the climb.” I was not sure I believed her, but I followed her through the door anyway.</p>
+            </div>
+          </article>
+
+          <nav class="rb-pager rb-mobile-pager" aria-label="Page navigation">
+            <button type="button" class="btn btn--secondary">← Previous</button>
+            <div class="rb-pager__mid">
+              <p class="rb-pager__count" role="status" aria-live="polite"><strong>Page 2 of 5</strong> · 40%</p>
+            </div>
+            <button type="button" class="btn">Next →</button>
+          </nav>
+          <p class="hint" style="text-align:center">Swipe left or right to turn pages. You left off on page 2.</p>
+        </main>
+
+        <nav class="bottom-nav" aria-label="Main">
+          <a href="WideWrite.dc.html#today-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+          <a href="ReadPractice.dc.html#read-390" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+          <a href="WideWrite.dc.html#practice-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+          <a href="WideWrite.dc.html#write-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+          <a href="WideWrite.dc.html#progress-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" data-board="reader-sheet-390" id="reader-sheet-390">
+    <p class="board__label">Reader · mobile 390 · bottom sheet; the reading stays in place <span>Example data</span></p>
+    <div class="artboard artboard--mobile rb-mobile-stage">
+      <div class="mobile-shell">
+        <header class="rb-mobile-top">
+          <div class="rb-mobile-row">
+            <a class="rb-back" href="ReadPractice.dc.html#read-390">← Read</a>
+            <span class="pill">Part 2 of 8</span>
+          </div>
+          <h1 class="rb-mobile-title">The harbour</h1>
+          <div class="rb-mobile-meta">
+            <p>The Salt Road (demo) · from your PDF</p>
+            <p>Page 2 of 5 · 40%</p>
+          </div>
+        </header>
+        <main class="mobile-main" aria-hidden="true">
+          <article class="rb-page rb-mobile-page">
+            <div class="rb-page__text">
+              <p>By the time we reached the harbour, the wind had dropped and the last boats were coming in. Mara <button type="button" class="rb-word rb-word--selected">climbed</button> the stone steps slowly, <button type="button" class="rb-highlight">reluctant to</button> leave the water behind. She had promised to <button type="button" class="rb-highlight">wake up</button> before dawn, but the town was already awake, and the market was filling with voices.</p>
+              <p>Somewhere below us a bell rang twice. I looked for the source and found a small church half hidden behind the warehouses. Its door stood open, and a woman in a blue coat was sweeping the steps as if nothing else mattered.</p>
+              <p>“You should go inside,” Mara said. “They say the view from the tower is worth the climb.” I was not sure I believed her, but I followed her through the door anyway.</p>
+            </div>
+          </article>
+          <nav class="rb-pager rb-mobile-pager" aria-label="Page navigation">
+            <button type="button" class="btn btn--secondary">← Previous</button>
+            <div class="rb-pager__mid"><p class="rb-pager__count"><strong>Page 2 of 5</strong> · 40%</p></div>
+            <button type="button" class="btn">Next →</button>
+          </nav>
+        </main>
+        <nav class="bottom-nav" aria-label="Main">
+          <a href="WideWrite.dc.html#today-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+          <a href="ReadPractice.dc.html#read-390" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+          <a href="WideWrite.dc.html#practice-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+          <a href="WideWrite.dc.html#write-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+          <a href="WideWrite.dc.html#progress-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+        </nav>
+      </div>
+      <div class="rb-sheet-backdrop" aria-hidden="true"></div>
+      <section class="rb-sheet" aria-label="Capture climbed">
+        <div class="rb-sheet__handle" aria-hidden="true"></div>
+        <div class="rb-panel">
+          <header class="rb-panel__head">
+            <div>
+              <p class="eyebrow">Capture</p>
+              <div class="rb-sheet__word"><h2>climbed</h2><span class="pos">verb · past tense</span></div>
+            </div>
+            <button type="button" class="rb-panel__close" aria-label="Close capture">×</button>
+          </header>
+          <p class="rb-context">Mara <mark>climbed</mark> the stone steps slowly, reluctant to leave the water behind.</p>
+          <fieldset class="rb-fieldset">
+            <legend>Choose the meaning that fits this sentence.</legend>
+            <label class="rb-meaning"><input type="radio" name="sheet-meaning" value="up"> went up (a slope or steps)</label>
+            <label class="rb-meaning"><input type="radio" name="sheet-meaning" value="increase"> increased in number</label>
+            <label class="rb-meaning"><input type="radio" name="sheet-meaning" value="position"> improved your position</label>
+          </fieldset>
+          <p class="rb-note">Showing verb meanings only. We'll check your choice against this sentence with AI.</p>
+          <button type="button" class="btn" disabled>Check in this sentence</button>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="board" data-board="reader-parts-1900" id="reader-parts-1900">
+    <p class="board__label">Reader · wide 1900 · PDF book: parts, where you left off and next part <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="app">
+        <aside class="sidebar">
+          <a class="brand" href="WideWrite.dc.html#today-1900">C1 Advanced</a>
+          <nav class="nav" aria-label="Main">
+            <a class="nav__item" href="WideWrite.dc.html#today-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+            <a class="nav__item" href="ReadPractice.dc.html#read-1366" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+            <a class="nav__item" href="WideWrite.dc.html#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+            <a class="nav__item" href="WideWrite.dc.html#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+            <a class="nav__item" href="WideWrite.dc.html#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          </nav>
+          <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
+        </aside>
+        <main class="main rb-main">
+          <div class="rb-top">
+            <a class="rb-back" href="ReadPractice.dc.html#read-1366">← Read</a>
+            <div class="rb-controls">
+              <div class="rb-size" role="group" aria-label="Text size">
+                <span class="rb-size__label">Text size</span>
+                <button type="button" aria-pressed="false">A−</button>
+                <button type="button" aria-pressed="true">A</button>
+                <button type="button" aria-pressed="false">A+</button>
+              </div>
+              <button type="button" class="btn btn--secondary">Hide highlights</button>
+              <a class="btn btn--secondary" href="#reader-parts-1900" aria-current="true">Parts</a>
+              <a class="btn btn--ghost" href="#reader-credits-1900">Credits</a>
+            </div>
+          </div>
+
+          <div class="rb-layout">
+            <section class="rb-reader" aria-label="Reading">
+              <header class="rb-head">
+                <div class="rb-head__copy">
+                  <p class="eyebrow">From your PDF · private</p>
+                  <h1 class="rb-title">Part 2 of 8 · The harbour</h1>
+                  <p class="rb-sub">The Salt Road (demo)</p>
+                </div>
+                <p class="rb-progress">Page 2 of 5 · 40%</p>
+              </header>
+
+              <article class="rb-page" aria-label="Page 2 of 5">
+                <div class="rb-page__text">
+                  <p>By the time we reached the harbour, the wind had dropped and the last boats were coming in. Mara <button type="button" class="rb-word">climbed</button> the stone steps slowly, <button type="button" class="rb-highlight">reluctant to</button> leave the water behind. She had promised to <button type="button" class="rb-highlight">wake up</button> before dawn, but the town was already awake, and the market was filling with voices.</p>
+                  <p>Somewhere below us a bell rang twice. I looked for the source and found a small church half hidden behind the warehouses. Its door stood open, and a woman in a blue coat was sweeping the steps as if nothing else mattered.</p>
+                  <p>“You should go inside,” Mara said. “They say the view from the tower is worth the climb.” I was not sure I believed her, but I followed her through the door anyway.</p>
+                </div>
+              </article>
+
+              <nav class="rb-pager" aria-label="Page navigation">
+                <button type="button" class="btn btn--secondary">← Previous</button>
+                <div class="rb-pager__mid">
+                  <p class="rb-pager__count" role="status" aria-live="polite"><strong>Page 2 of 5</strong> · 40%</p>
+                  <p class="rb-pager__hint">You left off here · last read: page 2</p>
+                </div>
+                <button type="button" class="btn">Next →</button>
+              </nav>
+            </section>
+
+            <aside class="rb-panel rb-panel--sticky rb-parts-panel" aria-label="Book parts">
+              <header class="rb-panel__head">
+                <div>
+                  <p class="eyebrow">From your PDF</p>
+                  <h2>Book parts</h2>
+                </div>
+                <span class="rb-panel__count">8 parts</span>
+              </header>
+              <p class="rb-part-note">You left off on Part 2, page 2. Your place is kept when you come back.</p>
+
+              <ul class="rb-parts">
+                <li><a class="rb-part" href="#"><span class="rb-part__name"><span class="rb-part__num">01</span>Arrival</span><span class="rb-part__status">Read</span></a></li>
+                <li><a class="rb-part" href="#" aria-current="true"><span class="rb-part__name"><span class="rb-part__num">02</span>The harbour</span><span class="rb-part__status">You left off here</span></a></li>
+                <li><a class="rb-part" href="#"><span class="rb-part__name"><span class="rb-part__num">03</span>The market</span><span class="rb-part__status">To read</span></a></li>
+                <li><a class="rb-part" href="#"><span class="rb-part__name"><span class="rb-part__num">04</span>The letter</span><span class="rb-part__status">To read</span></a></li>
+                <li><a class="rb-part" href="#"><span class="rb-part__name"><span class="rb-part__num">05</span>A new start</span><span class="rb-part__status">To read</span></a></li>
+                <li><a class="rb-part" href="#"><span class="rb-part__name"><span class="rb-part__num">06</span>The storm</span><span class="rb-part__status">To read</span></a></li>
+                <li><a class="rb-part" href="#"><span class="rb-part__name"><span class="rb-part__num">07</span>The road home</span><span class="rb-part__status">To read</span></a></li>
+                <li><a class="rb-part" href="#"><span class="rb-part__name"><span class="rb-part__num">08</span>What remains</span><span class="rb-part__status">To read</span></a></li>
+              </ul>
+
+              <div class="rb-panel-divider"></div>
+              <div class="rb-panel-section">
+                <h3>Up next</h3>
+                <div class="rb-actions">
+                  <a class="btn btn--secondary" href="#reader-1900">Read Part 3 · The market →</a>
+                </div>
+              </div>
+
+              <div class="rb-panel-section">
+                <h3>This PDF</h3>
+                <p class="rb-part-note">Page numbers and repeated running headers were removed when you imported it. The PDF file stays on this device; only the parts you read are saved.</p>
+              </div>
+
+              <div class="rb-panel-divider"></div>
+              <div class="rb-panel-section">
+                <h3>Part 2 actions</h3>
+                <div class="rb-tools">
+                  <button type="button" class="btn btn--secondary">Finish</button>
+                  <button type="button" class="btn btn--secondary">Questions</button>
+                  <button type="button" class="btn btn--secondary">Spot it</button>
+                </div>
+                <p class="rb-note">Each part has its own Finish, Questions and Spot it. Spot it shows the frames found in this part once you finish it. <a href="#reader-part-end-1900">See the end of Part 2 →</a></p>
+              </div>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" data-board="reader-part-end-1900" id="reader-part-end-1900">
+    <p class="board__label">Reader · wide 1900 · end of Part 2: Finish, Questions and Spot it for this part <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="app">
+        <aside class="sidebar">
+          <a class="brand" href="WideWrite.dc.html#today-1900">C1 Advanced</a>
+          <nav class="nav" aria-label="Main">
+            <a class="nav__item" href="WideWrite.dc.html#today-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-today"></use></svg>Today</a>
+            <a class="nav__item" href="ReadPractice.dc.html#read-1366" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
+            <a class="nav__item" href="WideWrite.dc.html#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
+            <a class="nav__item" href="WideWrite.dc.html#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
+            <a class="nav__item" href="WideWrite.dc.html#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          </nav>
+          <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
+        </aside>
+        <main class="main rb-main">
+          <div class="rb-top">
+            <a class="rb-back" href="ReadPractice.dc.html#read-1366">← Read</a>
+            <div class="rb-controls">
+              <div class="rb-size" role="group" aria-label="Text size">
+                <span class="rb-size__label">Text size</span>
+                <button type="button" aria-pressed="false">A−</button>
+                <button type="button" aria-pressed="true">A</button>
+                <button type="button" aria-pressed="false">A+</button>
+              </div>
+              <button type="button" class="btn btn--secondary">Hide highlights</button>
+              <a class="btn btn--secondary" href="#reader-parts-1900">Parts</a>
+              <a class="btn btn--ghost" href="#reader-credits-1900">Credits</a>
+            </div>
+          </div>
+
+          <div class="rb-layout">
+            <section class="rb-reader" aria-label="Reading">
+              <header class="rb-head">
+                <div class="rb-head__copy">
+                  <p class="eyebrow">From your PDF · private</p>
+                  <h1 class="rb-title">Part 2 of 8 · The harbour</h1>
+                  <p class="rb-sub">The Salt Road (demo)</p>
+                </div>
+                <p class="rb-progress">Page 5 of 5 · 100%</p>
+              </header>
+
+              <article class="rb-page" aria-label="Page 5 of 5">
+                <div class="rb-page__text">
+                  <p>“You should go inside,” Mara said. “They say the view from the tower is worth the climb.” I was not sure I believed her, but I followed her through the door anyway.</p>
+                  <p>The stair was narrow, and the air smelled of dust and salt. At the top, the whole harbour lay below us: the last boats, the market roofs, and a thin line of light where the sea met the sky.</p>
+                  <p>“Now you see it,” Mara said. I did. For the first time that morning, I understood why she had been so reluctant to leave.</p>
+                </div>
+              </article>
+
+              <nav class="rb-pager" aria-label="Page navigation">
+                <button type="button" class="btn btn--secondary">← Previous</button>
+                <div class="rb-pager__mid">
+                  <p class="rb-pager__count" role="status" aria-live="polite"><strong>Page 5 of 5</strong> · 100%</p>
+                  <p class="rb-pager__hint">End of Part 2 · next part: The market</p>
+                </div>
+                <a class="btn btn--secondary" href="#reader-parts-1900">Next part →</a>
+              </nav>
+            </section>
+
+            <aside class="rb-panel rb-panel--sticky" aria-label="Part 2 actions">
+              <header class="rb-panel__head">
+                <div>
+                  <p class="eyebrow">Part 2 of 8</p>
+                  <h2>Part 2 actions</h2>
+                </div>
+              </header>
+              <p class="rb-part-note">These actions belong to Part 2. Every part has its own Finish, Questions and Spot it.</p>
+              <div class="rb-end-actions">
+                <button type="button" class="btn">Finish part</button>
+                <a class="btn btn--secondary" href="#">Questions for this part</a>
+                <button type="button" class="btn btn--secondary">Spot it</button>
+              </div>
+              <div class="rb-panel-divider"></div>
+              <div class="rb-panel-section">
+                <h3>Spot it · frames in this part</h3>
+                <ul class="rb-spot-list">
+                  <li class="rb-spot-chip"><strong>What I remember most is the sound of the bell.</strong><span>Cleft sentence · from Part 2</span></li>
+                  <li class="rb-spot-chip"><strong>Not only did the town wake up, but the market filled with voices.</strong><span>Inversion · from Part 2</span></li>
+                </ul>
+                <p class="rb-note">After Finish, Spot it and Questions stay available for this part; the next part starts its own set.</p>
+              </div>
+              <div class="rb-panel-divider"></div>
+              <div class="rb-panel-section">
+                <h3>Then</h3>
+                <div class="rb-actions">
+                  <a class="btn btn--secondary" href="#reader-parts-1900">Read Part 3 · The market →</a>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" data-board="reader-credits-1900" id="reader-credits-1900">
+    <p class="board__label">Reader · Credits dialog (opened from the header) · wide 1900 <span>Example data</span></p>
+    <div class="artboard artboard--wide">
+      <div class="rb-credits-scene">
+        <section class="rb-credits" role="dialog" aria-modal="true" aria-labelledby="credits-title">
+          <p class="eyebrow">Reader</p>
+          <h2 id="credits-title">Data sources</h2>
+          <p>Frequency and definition data used in the Reader come from:</p>
+          <ul class="rb-credits__list">
+            <li class="rb-credits__item">
+              <strong>Open English WordNet 2026 — definitions</strong>
+              <span>CC BY 4.0 · <a href="https://github.com/globalwordnet/english-wordnet" target="_blank" rel="noopener noreferrer">github.com/globalwordnet/english-wordnet</a></span>
+            </li>
+            <li class="rb-credits__item">
+              <strong>wordfreq 3.1.1 (Robyn Speer) — frequency, including Zipf</strong>
+              <span>CC BY-SA 4.0 · <a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noopener noreferrer">github.com/rspeer/wordfreq</a></span>
+            </li>
+          </ul>
+          <p class="hint">Zipf scores help choose meanings and decide what to review. They are not shown on each word card.</p>
+          <p class="hint">Your book text is private and is never part of these data sources.</p>
+          <div class="rb-actions">
+            <button type="button" class="btn btn--secondary">Back to reading</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <footer class="review__foot">
+    <p class="review__lede">Decisiones, qué se mantiene y dudas para Pablo en <a href="./README-final.md">docs/mockups/README-final.md</a>. Las palabras y los pasajes son demo; no se muestra contenido real del banco.</p>
+  </footer>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1980,"height":6200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+
+<script>
+  (function () {
+    var shot = new URLSearchParams(location.search).get('shot');
+    if (!shot) return;
+    document.body.classList.add('shot-mode');
+    document.querySelectorAll('.board').forEach(function (board) {
+      if (board.getAttribute('data-board') !== shot) board.remove();
+    });
+  })();
+</script>
+</body>
+</html>

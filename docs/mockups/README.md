@@ -1,5 +1,7 @@
 # Mockups · Tanda 3 (puntos 13, 14 y 16)
 
+> **Encargo final (puntos 50–56 y 61):** ver [`README-final.md`](./README-final.md) y las maquetas `ReaderRebuild.dc.html` y `WideWrite.dc.html`.
+
 Estado: **maqueta para aprobar antes de programar**. No se ha tocado código de la app, ni rutas, ni tests, ni `content/`; no hay commit. Los datos de todas las pantallas son **de ejemplo** (marcados como `Example data` / `demo`); no son los de un aprendiz real ni incluyen ítems, claves ni textos de contenido.
 
 ## Archivos
