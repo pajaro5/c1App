@@ -4,6 +4,8 @@
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import { createOfflineCapture, listChapterCaptures } from '$lib/client/db';
+  import { validateCaptureDraft } from '$lib/client/captures-core';
+  import { manualErrorKey, manualReviewReason } from '$lib/client/reader-manual';
   import { sentenceForSelection } from '$lib/client/reader';
   import { countWords } from '$lib/client/reading';
   import { requestSync, syncStatus } from '$lib/client/sync';
@@ -76,7 +78,11 @@
   } = $props();
 
   type ReaderCapture = SyncCaptureRecord &
-    CaptureExtendedFields & { pendingLocal?: boolean; fallbackOffline?: boolean };
+    CaptureExtendedFields & {
+      pendingLocal?: boolean;
+      fallbackOffline?: boolean;
+      localOptimistic?: boolean;
+    };
   interface Selection {
     text: string;
     kind: 'word' | 'chunk';
@@ -124,6 +130,11 @@
   // --- captura ---------------------------------------------------------------
   let selected = $state<Selection | null>(null);
   let savedCaptureId = $state<string | null>(null);
+  let manualOpen = $state(false);
+  let manualWord = $state('');
+  let manualSentence = $state('');
+  let manualError = $state<string | null>(null);
+  let manualSaving = $state(false);
   let lastFocusStart = $state<number | null>(null);
   let meanings = $state<ReaderMeaningsResponse | null>(null);
   let meaningsLoading = $state(false);
@@ -163,7 +174,7 @@
   let reportError = $state<string | null>(null);
   let lastEditedId = $state<string | null>(null);
 
-  const captureOpen = $derived(selected !== null || savedCaptureId !== null);
+  const captureOpen = $derived(manualOpen || selected !== null || savedCaptureId !== null);
   const selectedSaved = $derived(
     savedCaptureId ? (captures.find((c) => c.id === savedCaptureId) ?? null) : null
   );
@@ -528,11 +539,12 @@
     try {
       const loaded = (await listChapterCaptures(chapter.id)) as ReaderCapture[];
       const localOnly = captures.filter(
-        (c) => c.pendingLocal && !loaded.some((entry) => entry.id === c.id)
+        (c) =>
+          (c.pendingLocal || c.localOptimistic) && !loaded.some((entry) => entry.id === c.id)
       );
       captures = [...localOnly, ...loaded];
     } catch {
-      captures = captures.filter((c) => c.pendingLocal);
+      captures = captures.filter((c) => c.pendingLocal || c.localOptimistic);
     }
     capturesLoaded = true;
   }
@@ -568,7 +580,11 @@
         serverSeq: null
       }),
       ...(raw as unknown as Partial<ReaderCapture>),
-      id
+      id,
+      // El POST online no escribe Dexie: se conserva en la lista hasta que el
+      // pull traiga la misma captura (mismo id); así no desaparece al recargar
+      // la lista antes de que el pull termine.
+      localOptimistic: true
     };
     captures = existing
       ? captures.map((c) => (c.id === existing.id ? merged : c))
@@ -716,6 +732,19 @@
 
   function closeCapture(returnFocus = true): void {
     seq += 1;
+    if (manualOpen) {
+      manualOpen = false;
+      manualWord = '';
+      manualSentence = '';
+      manualError = null;
+      manualSaving = false;
+      lastFocusStart = null;
+      resetCaptureState();
+      if (returnFocus) {
+        void tick().then(() => focusEl(document.getElementById('reader-manual-toggle')));
+      }
+      return;
+    }
     selected = null;
     savedCaptureId = null;
     resetCaptureState();
@@ -723,6 +752,119 @@
       const start = lastFocusStart;
       lastFocusStart = null;
       void tick().then(() => focusToken(start));
+    }
+  }
+
+  async function openManual(): Promise<void> {
+    if (manualSaving) return;
+    if (captureOpen) closeCapture(false);
+    seq += 1;
+    resetCaptureState();
+    manualOpen = true;
+    manualWord = '';
+    manualSentence = '';
+    manualError = null;
+    manualSaving = false;
+    reviewChoice = 'review';
+    reviewReason = 'user';
+    lastFocusStart = null;
+    await tick();
+    await focusEl(document.getElementById('reader-manual-word'));
+  }
+
+  /** CU-07a · guardar una palabra/frase escrita a mano, con la misma
+   * validación y el mismo camino de guardado que la captura por toque. */
+  async function submitManual(): Promise<void> {
+    if (manualSaving) return;
+    const validation = validateCaptureDraft({
+      chapterId: chapter.id,
+      selection: manualWord,
+      sentence: manualSentence,
+      channel: 'manual'
+    });
+    if (!validation.ok) {
+      const key = manualErrorKey(validation.error);
+      manualError = key === 'saveError' ? readerCopy.saveError : readerCopy.errors[key];
+      await tick();
+      await focusEl(
+        document.getElementById(key === 'sentenceTooLong' ? 'reader-manual-sentence' : 'reader-manual-word')
+      );
+      return;
+    }
+    const value = validation.value;
+    const id = crypto.randomUUID();
+    const chosenReview: ReviewChoice = reviewChoice;
+    const reason: ReviewReason = manualReviewReason();
+    manualSaving = true;
+    manualError = null;
+    saving = true;
+    saveError = null;
+    offlineNotice = null;
+    try {
+      const result = await createCaptureOnline({
+        captureId: id,
+        chapterId: value.chapterId,
+        selection: value.selection,
+        sentence: value.sentence,
+        channel: 'manual',
+        gloss: null,
+        senseId: null,
+        meaningStatus: 'unverified',
+        meaningCheckedAt: null,
+        reviewChoice: chosenReview,
+        reviewReason: reason
+      });
+      if (result.kind === 'ok') {
+        const merged = applyServerCapture(result.body, id);
+        captureStatus = readerCopy.saved;
+        if (merged) lastEditedId = merged.id;
+        closeCapture(true);
+        void requestSync().then(() => loadCaptures());
+        return;
+      }
+      if (result.kind === 'error') {
+        manualError = readerCopy.errorSave;
+        await tick();
+        await focusEl(document.getElementById('reader-manual-error'));
+        return;
+      }
+      try {
+        const offline = await createOfflineCapture({
+          chapterId: value.chapterId,
+          selection: value.selection,
+          sentence: value.sentence,
+          channel: 'manual',
+          gloss: null,
+          senseId: null
+        });
+        const localId = offline.capture.id;
+        addLocalCapture({
+          id: localId,
+          selection: value.selection,
+          sentence: value.sentence,
+          gloss: null,
+          senseId: null,
+          reviewChoice: chosenReview,
+          reviewReason: reason
+        });
+        if (online) void requestSync();
+        await loadCaptures();
+        captureStatus = readerCopy.savedOffline;
+        offlineNotice = readerCopy.errorOfflineOnly;
+        lastEditedId = localId;
+        closeCapture(true);
+      } catch {
+        manualError = readerCopy.errorSave;
+        await tick();
+        await focusEl(document.getElementById('reader-manual-error'));
+      }
+    } catch {
+      manualError = readerCopy.errorSave;
+      await tick();
+      await focusEl(document.getElementById('reader-manual-error'));
+    } finally {
+      manualSaving = false;
+      saving = false;
     }
   }
 
@@ -799,6 +941,9 @@
   function toggleReview(choice: ReviewChoice): void {
     if (saving || checkBusy) return;
     reviewChoice = choice;
+    // Un toque del alumno cambia la razón a `user`: así la línea de decisión
+    // dice «you chose…» y el payload lleva reviewReason:'user'.
+    reviewReason = 'user';
     reviewDirty = true;
   }
 
@@ -1296,12 +1441,73 @@
           class="reader__panel"
           id="reader-capture-panel"
           data-mode={isPanelMode ? 'panel' : 'sheet'}
-          data-state={captureOpen ? (savedCaptureId ? 'saved' : 'selection') : 'idle'}
+          data-state={manualOpen ? 'manual' : savedCaptureId ? 'saved' : selected ? 'selection' : 'idle'}
           tabindex="-1"
           aria-label={captureOpen ? readerCopy.capturePanelEyebrow : readerCopy.wordsTitle}
         >
           <div class="reader__capture-content" id="reader-capture">
-          {#if captureOpen && selected}
+          {#if manualOpen}
+            <header class="reader__panel-head">
+              <div>
+                <p class="reader__eyebrow">{readerCopy.capturePanelEyebrow}</p>
+                <h2 class="reader__panel-title" id="reader-manual-title">{readerCopy.manualTitle}</h2>
+              </div>
+              <button type="button" class="reader__icon-btn" id="reader-capture-close" aria-label={readerCopy.close} onclick={() => closeCapture(true)}>×</button>
+            </header>
+            <form
+              class="reader__manual"
+              id="reader-manual-form"
+              onsubmit={(event) => {
+                event.preventDefault();
+                void submitManual();
+              }}
+            >
+              <label class="reader__field">
+                <span>{readerCopy.manualWordLabel}</span>
+                <input
+                  id="reader-manual-word"
+                  name="reader-manual-word"
+                  type="text"
+                  maxlength="250"
+                  autocomplete="off"
+                  bind:value={manualWord}
+                  aria-invalid={manualError ? 'true' : undefined}
+                />
+              </label>
+              <label class="reader__field">
+                <span>{readerCopy.manualSentenceLabel}</span>
+                <textarea
+                  id="reader-manual-sentence"
+                  name="reader-manual-sentence"
+                  rows="2"
+                  maxlength="600"
+                  bind:value={manualSentence}
+                  aria-invalid={manualError ? 'true' : undefined}
+                ></textarea>
+                <span class="reader__field-hint">
+                  {readerCopy.manualSentenceHint} ·
+                  <span id="reader-manual-sentence-count">{formatMessage(readerCopy.manualSentenceCount, { count: countWords(manualSentence) })}</span>
+                </span>
+              </label>
+              {#if manualError}
+                <p class="reader__error" id="reader-manual-error" role="alert" tabindex="-1">{manualError}</p>
+              {/if}
+              <div class="reader__decision" id="reader-capture-decision" data-review={reviewChoice === 'review' ? 'true' : 'false'} data-review-choice={reviewChoice}>
+                <p class="reader__decision-line" id="reader-capture-review-reason">{reviewChoice === 'review' ? readerCopy.reviewManualReview : readerCopy.reviewManualSkip}</p>
+                <div class="reader__review-toggle" role="group" aria-label={formatMessage(readerCopy.reviewGroup, { word: manualWord.trim() || readerCopy.manualToggle })}>
+                  <button type="button" id="reader-capture-review" aria-pressed={reviewChoice === 'review' ? 'true' : 'false'} onclick={() => toggleReview('review')}>{readerCopy.review}</button>
+                  <button type="button" id="reader-capture-dont-review" aria-pressed={reviewChoice === 'skip' ? 'true' : 'false'} onclick={() => toggleReview('skip')}>{readerCopy.dontReview}</button>
+                </div>
+              </div>
+              <div class="reader__actions">
+                <!-- El botón es #reader-manual-submit (H-302/CU-07a); el span
+                     interior #reader-manual-save comparte el click (burbujea) para
+                     el selector nuevo de la spec sin duplicar el control. -->
+                <button type="submit" class="reader__action reader__action--primary" id="reader-manual-submit" disabled={manualSaving}><span id="reader-manual-save">{manualSaving ? readerCopy.saving : readerCopy.manualSubmit}</span></button>
+                <button type="button" class="reader__action" id="reader-manual-cancel" onclick={() => closeCapture(true)}>{readerCopy.manualCancel}</button>
+              </div>
+            </form>
+          {:else if captureOpen && selected}
             <header class="reader__panel-head">
               <div>
                 <p class="reader__eyebrow">{savedCaptureId ? readerCopy.changeMeaning : readerCopy.capturePanelEyebrow}</p>
@@ -1516,6 +1722,8 @@
             {:else if capturesLoaded}
               <p class="reader__empty" id="reader-captures-empty">{readerCopy.capturesEmpty}</p>
             {/if}
+            <button type="button" class="reader__action reader__action--block" id="reader-manual-toggle" onclick={() => void openManual()}>{readerCopy.manualToggle}</button>
+            <p class="reader__hint">Your captures are private to you. They stay on this device until they sync.</p>
           {/if}
           {#if !captureOpen && captureError}
             <p class="reader__error" id="reader-capture-error" role="alert">{captureError}</p>
@@ -1993,12 +2201,55 @@
     min-inline-size: 0;
   }
   .reader__panel[data-state='selection'],
-  .reader__panel[data-state='saved'] {
+  .reader__panel[data-state='saved'],
+  .reader__panel[data-state='manual'] {
     box-shadow: var(--shadow-card);
+  }
+  .reader__manual {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .reader__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+  .reader__field input,
+  .reader__field textarea {
+    font: inherit;
+    font-weight: var(--font-weight-regular, 400);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-text);
+    min-block-size: 2.75rem;
+  }
+  .reader__field textarea {
+    resize: vertical;
+  }
+  .reader__field input:focus-visible,
+  .reader__field textarea:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
+  .reader__field-hint {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: 400;
+  }
+  .reader__action--block {
+    inline-size: 100%;
   }
   @media (max-width: 63.99rem) {
     .reader__panel[data-mode='sheet'][data-state='selection'],
-    .reader__panel[data-mode='sheet'][data-state='saved'] {
+    .reader__panel[data-mode='sheet'][data-state='saved'],
+    .reader__panel[data-mode='sheet'][data-state='manual'] {
       position: fixed;
       inset-inline: 0;
       inset-block-end: 0;
