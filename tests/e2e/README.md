@@ -52,6 +52,17 @@ contexto/familia, `reported` y pending de RN-01), y el **plan de escritura H-502
 (`tests/**/*.test.ts`) no los recoja.
 
 
+
+## Notas de actualización · encargo final entrega 1 (46, 49 y 42)
+
+Pruebas propias de los puntos 46, 49 y 42, ejecutadas solo sobre los archivos tocados; sin QA completo ni suite entera. 57/58 quedan para ui-dev.
+
+- **49 · Check this → reescritura directa**: `h309-sentence-feedback-retry.e2e.ts` actualizado (B: tras reintento `incorrect` ya no hay `#sentence-feedback-try-again`; `#sentence-feedback-rewrite` directo, prefill del alumno, Check again, sin Cancel) y nuevo test **C** (incorrect inicial → reescritura directa → Check again correct → Good use; Continue visible). `h307-sentence-feedback.e2e.ts` A comprueba el caso directo inicial, hint "Write the corrected sentence", prefill, Check again y que Continue (saltar) sigue funcionando; `minor` mantiene Try again con Cancel/Escape (h309 A). Backend intacto.
+- **46 · error de reflexión una sola vez**: `placement-result.e2e.ts` y `session.e2e.ts` comprueban **un solo** `role=alert` (el error del campo), ausencia de `.alert` duplicado, `aria-invalid`, `aria-describedby` con el error, foco en el campo y que Done sin reflexión no navega ni guarda. h108 integración sigue verde.
+- **42 · feedback IA de la reflexión del Listening guiado**: nuevas unit `tests/unit/content/listening-reflection.test.ts` (validador Zod/no reescritura 5+/no voz oída/PII/límites, fake `supported|partly|not_supported|rewrite|invalid`, request con redacción y etiquetas) e integración `tests/integration/learner/h321-listening-reflection.test.ts` (consentimiento fail-closed y revocado 0 llamada/0 ledger; `supported`; `partly`→ronda 2→`supported`; `not_supported`; fallos `error|timeout|invalid|rewrite` con ledger de error; `purpose='listening_reflection'`; ledger sin textos; sin Attempts). **No se añadió e2e de UI de 42** (skip/Done/fallo que conserva la respuesta): pendiente de una spec de `/app/listening/[taskId]` cuando se acuerde el harness; el servicio y el validador quedan cubiertos.
+- **`content:validate`** pasa a **93** archivos por `listening-reflection-v1`; actualizado en los tests de content/CLI.
+- **Harness e2e**: `h307`/`h309` admiten `E2E_BASE_URL=http://localhost:5174` (servidor propio 5174 con `AI_MODE=real`, `DEEPSEEK_BASE_URL=http://127.0.0.1:5117` y el HTTP falso del spec; nunca 5173). `placement-result`/`session` se corrieron contra el servidor propio 5174; BD `c1_nota_tests`. Mailpit provocó algún timeout de correo en la primera pasada (reintento verde), no aserciones.
+
 ## Notas de actualización · encargo tandas 1 y 2 (tests T1/T2)
 
 Actualización de expectativas para los hallazgos 24–36 (PR #143 y #144), sin tocar producto ni `content/`. La Tanda 3 (Today/Read/Practice/Result/Progress/Write) queda para su propia tanda de tests.
