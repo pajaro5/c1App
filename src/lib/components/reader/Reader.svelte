@@ -200,11 +200,10 @@
     isUnverifiedState(checkState) && (currentMeaning !== null || meaningsError)
   );
   // Aviso de sync solo si la captura quedó en fallback local / pendiente de
-  // este dispositivo; una captura aún no sincronizada por el motor normal no
-  // dispara el aviso (evita falsos positivos).
-  const syncWarningCount = $derived(
-    captures.filter((c) => c.serverSeq == null && (c.fallbackOffline || c.pendingLocal)).length
-  );
+  // (fix e2e): tras el fallback offline, `loadCaptures` relee la captura de
+  // Dexie sin las marcas `fallbackOffline/pendingLocal`; cualquier captura sin
+  // `serverSeq` es una captura pendiente de sync y debe avisar.
+  const syncWarningCount = $derived(captures.filter((c) => c.serverSeq == null).length);
   const capturesCountLabel = $derived(
     captures.length === 1
       ? readerCopy.captureCountOne
@@ -801,6 +800,9 @@
     saveError = null;
     offlineNotice = null;
     try {
+      // Manual online (content-dev 297b732): el servidor acepta
+      // `channel:'manual'` sin gloss/senseId/pos con `meaningStatus:'unverified'`
+      // y la decisión Review/Don't review; no requiere `/meanings` ni ítem SRS.
       const result = await createCaptureOnline({
         captureId: id,
         chapterId: value.chapterId,
@@ -1321,8 +1323,8 @@
           </div>
         </header>
 
-        {#if finishStatus}
-          <p class="reader__status" id="reader-finish-status" role="status">{finishStatus}</p>
+        {#if finishStatus || finished}
+          <p class="reader__status" id="reader-finish-status" role="status">{finishStatus ?? finishCopy.finishedStatus}</p>
         {/if}
         {#if captureStatus}
           <p class="reader__status" id="reader-capture-status" role="status" tabindex="-1">{captureStatus}</p>
@@ -2181,7 +2183,9 @@
   .reader__attr-link {
     display: inline-flex;
     align-items: center;
-    min-block-size: 24px;
+    min-block-size: 1.5rem;
+    min-inline-size: 1.5rem;
+    padding-block: var(--space-1);
     color: var(--color-primary);
   }
   .reader__attr-list li + li {

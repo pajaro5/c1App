@@ -632,10 +632,15 @@ export async function createOfflineCapture(
         channel: validation.value.channel,
         gloss: validation.value.gloss,
         senseId: validation.value.senseId,
-        reviewChoice: validation.value.reviewChoice,
-        reviewReason: validation.value.reviewReason,
-        meaningStatus: validation.value.meaningStatus,
-        meaningCheckedAt: validation.value.meaningCheckedAt
+        // Solo se envían los campos nuevos si el llamante los aportó. Si no
+        // (captura offline sin comprobar/glosa), el outbox va sin
+        // meaning_status/review_* y el servidor aplica sus defaults por la
+        // vía legacy; si se enviara `meaning_status:'unverified'` sin
+        // gloss/sense, createReaderCapture lo rechazaría como invalid_meaning.
+        reviewChoice: input.reviewChoice,
+        reviewReason: input.reviewReason,
+        meaningStatus: input.meaningStatus,
+        meaningCheckedAt: input.meaningCheckedAt ?? null
       })
     ),
     occurred_at: nowIso,

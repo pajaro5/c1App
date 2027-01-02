@@ -61,6 +61,13 @@ export interface CaptureRow {
   status: CaptureStatus;
   createdAt: string;
   serverSeq: number | null;
+  /** Entrega 2 · decisión y significado (0039). */
+  reviewChoice: 'review' | 'skip' | null;
+  reviewReason: 'looked_up' | 'book_specific' | 'rare_word' | 'user' | null;
+  meaningStatus: 'verified' | 'unverified' | 'reported' | null;
+  meaningCheckedAt: string | null;
+  reportedAt: string | null;
+  legacyMapped: boolean;
 }
 
 export interface CaptureAuditRow {
@@ -111,10 +118,16 @@ export async function fetchCapturesForEmail(email: string): Promise<CaptureRow[]
       status: CaptureStatus;
       created_at: Date;
       server_seq: string | number | null;
+      review_choice: 'review' | 'skip' | null;
+      review_reason: 'looked_up' | 'book_specific' | 'rare_word' | 'user' | null;
+      meaning_status: 'verified' | 'unverified' | 'reported' | null;
+      meaning_checked_at: Date | null;
+      reported_at: Date | null;
     }>(
       `select id, learner_id, chapter_id, selection, sentence, channel, lemma, zipf,
               triage_suggested, triage_final, triage_rules_version, triage_reason, proposed_chunk,
-              chunk_accepted, sense_id, learner_item_id, gloss, status, created_at, server_seq
+              chunk_accepted, sense_id, learner_item_id, gloss, status, created_at, server_seq,
+              review_choice, review_reason, meaning_status, meaning_checked_at, reported_at
          from content.captures
         where learner_id = $1
         order by created_at, id`,
@@ -141,6 +154,14 @@ export async function fetchCapturesForEmail(email: string): Promise<CaptureRow[]
       status: row.status,
       createdAt: new Date(row.created_at).toISOString(),
       serverSeq: row.server_seq === null ? null : Number(row.server_seq),
+      reviewChoice: row.review_choice,
+      reviewReason: row.review_reason,
+      meaningStatus: row.meaning_status,
+      meaningCheckedAt: row.meaning_checked_at ? new Date(row.meaning_checked_at).toISOString() : null,
+      reportedAt: row.reported_at ? new Date(row.reported_at).toISOString() : null,
+      legacyMapped:
+        row.review_choice === null &&
+        row.triage_final !== null,
     }));
   });
 }
