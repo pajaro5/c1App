@@ -32,11 +32,23 @@ export interface ListeningPracticeTurn {
 	text: string;
 }
 
-export interface ListeningPracticeQuestionView {
+export interface ListeningPracticeChoiceQuestionView {
 	id: string;
+	kind: 'choice';
 	prompt: string;
 	options: string[];
 }
+
+/** Part 2: la frase con hueco; nunca incluye `accepted` ni `explanation`. */
+export interface ListeningPracticeGapQuestionView {
+	id: string;
+	kind: 'gap';
+	prompt: string;
+}
+
+export type ListeningPracticeQuestionView =
+	| ListeningPracticeChoiceQuestionView
+	| ListeningPracticeGapQuestionView;
 
 export interface ListeningPracticeView {
 	extract: {
@@ -55,11 +67,25 @@ export type ListeningPracticeCheckOutcome =
 	| {
 			ok: true;
 			questionId: string;
+			kind: 'choice';
 			correct: boolean;
 			correctIndex: number;
+			correctLetter: string;
 			explanation: string;
 	  }
-	| { ok: false; error: 'not_found' | 'invalid_question' | 'invalid_option' };
+	| {
+			ok: true;
+			questionId: string;
+			kind: 'gap';
+			correct: boolean;
+			/** Texto canónico (primera variante de `accepted`); solo tras responder. */
+			correctAnswer: string;
+			explanation: string;
+	  }
+	| {
+			ok: false;
+			error: 'not_found' | 'invalid_question' | 'invalid_option' | 'invalid_answer';
+	  };
 
 export type ListeningPracticeFinishOutcome =
 	| { ok: true; transcript: ListeningPracticeTurn[] }
@@ -137,6 +163,28 @@ function parseOption(raw: unknown): number | null {
 }
 
 /**
+ * Nota DEV 43 · normaliza una respuesta de hueco (Part 2): trim, minúsculas,
+ * espacios colapsados y puntuación final fuera (también apóstrofos tipográficos).
+ * Devuelve `null` si queda vacía.
+ */
+export function normalizeGapAnswer(raw: unknown): string | null {
+	if (typeof raw !== 'string') return null;
+	const normalized = raw
+		.normalize('NFKC')
+		.trim()
+		.toLowerCase()
+		.replace(/[’‘]/g, "'")
+		.replace(/\s+/g, ' ')
+		.replace(/[.!?,;:]+$/u, '')
+		.trim();
+	return normalized === '' ? null : normalized;
+}
+
+function parseGapAnswer(raw: unknown): string | null {
+	return normalizeGapAnswer(raw);
+}
+
+/**
  * Vista segura para el load de `/app/listening/[taskId]`.
  * `transcriptUnlocked` solo debe ser true si la tarea ya está Done (H-108); si
  * no, la transcripción solo llega por `finishListeningPractice` tras responder
@@ -158,39 +206,68 @@ export function getListeningPracticeView(
 			context: extract.context,
 			audioUrl
 		},
-		questions: extract.items.map((item) => ({
-			id: item.id,
-			prompt: item.prompt,
-			options: [...item.options]
-		})),
+		questions: extract.items.map((item) =>
+			item.kind === 'gap'
+				? { id: item.id, kind: 'gap' as const, prompt: item.prompt }
+				: {
+						id: item.id,
+						kind: 'choice' as const,
+						prompt: item.prompt,
+						options: [...item.options]
+					}
+		),
 		transcript: options.transcriptUnlocked ? transcriptTurns(extract) : null
 	};
 }
 
-/** Corrige una pregunta; la clave solo se devuelve aquí, tras responder. */
+/**
+ * Corrige una pregunta; la clave solo se devuelve aquí, tras responder.
+ * `input` acepta `{ option }` (choice) o `{ answer }` (gap); por compatibilidad
+ * también un valor crudo como tercer argumento (opción o texto).
+ */
 export function checkListeningPracticeAnswer(
 	taskId: string,
 	questionId: string,
-	option: unknown
+	input: unknown
 ): ListeningPracticeCheckOutcome {
 	const extract = findExtract(taskId);
 	if (!extract) return { ok: false, error: 'not_found' };
 	const item = findItem(extract, questionId);
 	if (!item) return { ok: false, error: 'invalid_question' };
-	const index = parseOption(option);
+	const payload =
+		typeof input === 'object' && input !== null && !Array.isArray(input)
+			? (input as { option?: unknown; answer?: unknown })
+			: { option: input };
+	if (item.kind === 'gap') {
+		const answer = parseGapAnswer(payload.answer ?? payload.option);
+		if (answer === null) return { ok: false, error: 'invalid_answer' };
+		const accepted = item.accepted.map((candidate) => normalizeGapAnswer(candidate) ?? '');
+		return {
+			ok: true,
+			questionId: item.id,
+			kind: 'gap',
+			correct: accepted.includes(answer),
+			correctAnswer: item.accepted[0]?.trim() ?? '',
+			explanation: item.explanation
+		};
+	}
+	const index = parseOption(payload.option ?? payload.answer);
 	if (index === null) return { ok: false, error: 'invalid_option' };
 	return {
 		ok: true,
 		questionId: item.id,
+		kind: 'choice',
 		correct: index === item.answer,
 		correctIndex: item.answer,
+		correctLetter: String.fromCharCode(65 + item.answer),
 		explanation: item.explanation
 	};
 }
 
 /**
- * Cierra la práctica: exige una opción válida para cada una de las dos
- * preguntas y solo entonces devuelve la transcripción.
+ * Cierra la práctica: exige respuesta válida para cada ítem (opción en choice;
+ * texto no vacío en gap) y solo entonces devuelve la transcripción. No exige
+ * que las respuestas sean correctas.
  */
 export function finishListeningPractice(
 	taskId: string,
@@ -203,7 +280,10 @@ export function finishListeningPractice(
 	}
 	const record = answers as Record<string, unknown>;
 	for (const item of extract.items) {
-		if (parseOption(record[item.id]) === null) {
+		const raw = record[item.id];
+		if (item.kind === 'gap') {
+			if (parseGapAnswer(raw) === null) return { ok: false, error: 'invalid_answers' };
+		} else if (parseOption(raw) === null) {
 			return { ok: false, error: 'invalid_answers' };
 		}
 	}
