@@ -85,6 +85,11 @@ function mapCapture(row: typeof captures.$inferSelect): CaptureRow {
 		senseId: row.senseId,
 		learnerItemId: row.learnerItemId,
 		gloss: row.gloss,
+		reviewChoice: (row.reviewChoice as 'review' | 'skip' | null) ?? null,
+		reviewReason: (row.reviewReason as 'looked_up' | 'book_specific' | 'rare_word' | 'user' | null) ?? null,
+		meaningStatus: (row.meaningStatus as 'verified' | 'unverified' | 'reported') ?? 'unverified',
+		meaningCheckedAt: row.meaningCheckedAt ?? null,
+		reportedAt: row.reportedAt ?? null,
 		status: row.status,
 		createdAt: row.createdAt,
 		fieldVersions: parseFieldVersions(row.fieldVersions),
@@ -152,6 +157,11 @@ export function createCapturesRepository(db: ContentDb): CapturesRepository {
 				senseId: row.senseId ?? null,
 				learnerItemId: null,
 				gloss: row.gloss,
+				reviewChoice: row.reviewChoice ?? null,
+				reviewReason: row.reviewReason ?? null,
+				meaningStatus: row.meaningStatus ?? 'unverified',
+				meaningCheckedAt: row.meaningCheckedAt ?? null,
+				reportedAt: row.reportedAt ?? null,
 				status: row.status ?? 'new',
 				createdAt: row.createdAt,
 				fieldVersions: row.fieldVersions
@@ -204,6 +214,11 @@ export function createCapturesRepository(db: ContentDb): CapturesRepository {
 			assign('chunkAccepted', 'chunkAccepted');
 			assign('senseId', 'senseId');
 			assign('learnerItemId', 'learnerItemId');
+			assign('reviewChoice', 'reviewChoice');
+			assign('reviewReason', 'reviewReason');
+			assign('meaningStatus', 'meaningStatus');
+			assign('meaningCheckedAt', 'meaningCheckedAt');
+			assign('reportedAt', 'reportedAt');
 			assign('status', 'status');
 			if (Object.keys(set).length === 0) {
 				return this.getCapture(learnerId, captureId);

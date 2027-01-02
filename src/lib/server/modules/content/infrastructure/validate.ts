@@ -51,7 +51,7 @@
  * H-501 añade `prompts/comprehension-v1.md` y `prompts/comprehension-check-v1.md`
  * (+2); H-321 añade `listening-practice/listening-practice.yaml` y los dos audios
  * (+3); la nota DEV 42 añade `prompts/listening-reflection-v1.md` (+1) → en
- * total **93 archivos**. El prompt
+ * total **94 archivos** (punto 51 añade `prompts/meaning-check-v1.md`). El prompt
  * de captura no lleva placeholders: el input JSON es solo
  * `{chunk, definition, category}` y la salida no incluye `example_context`
  * (la frase del libro es privada).
@@ -92,6 +92,7 @@ import { validateListeningPracticeContent } from './listening-practice-content';
 import { validateListeningBankContent } from './listening-bank-content';
 import { validateSentenceFeedbackContent } from './sentence-feedback-content';
 import { validateListeningReflectionContent } from './listening-reflection-content';
+import { validateMeaningCheckContent } from './meaning-check-content';
 import { validateUpgradeContent } from './upgrade-content';
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -3391,6 +3392,13 @@ export function validateContentDir(
 	});
 	filesChecked.push(...listeningReflection.filesChecked);
 	errors.push(...listeningReflection.errors);
+	// Punto 51 · prompt meaning-check-v1 (opcional en fixtures parciales).
+	const meaningCheck = validateMeaningCheckContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...meaningCheck.filesChecked);
+	errors.push(...meaningCheck.errors);
 	// H-613 · prompt challenge-v1 (grupo opcional si falta en fixtures parciales).
 	const challenge = validateChallengeContent({
 		contentDir: root,

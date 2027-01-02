@@ -29,6 +29,16 @@ import type {
 	ReferenceData,
 	ReferenceFrameDetector
 } from '../modules/content/domain/captures';
+import type {
+	MeaningCandidate,
+	MeaningCheckPromptContent,
+	MeaningCheckRequestInput,
+	MeaningCheckRequestResult,
+	MeaningCheckValidationResult,
+	MeaningReviewDefault,
+	ReviewChoice,
+	ReviewReason
+} from '../modules/content/domain/meaning-check';
 import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
 import type { FrameFunction, StructureGroup } from '../modules/content/domain/c07';
@@ -931,6 +941,11 @@ export interface CaptureRow {
 	senseId: string | null;
 	learnerItemId: string | null;
 	gloss: string | null;
+	reviewChoice: ReviewChoice | null;
+	reviewReason: ReviewReason | null;
+	meaningStatus: 'verified' | 'unverified' | 'reported';
+	meaningCheckedAt: Date | null;
+	reportedAt: Date | null;
 	status: string;
 	createdAt: Date;
 	fieldVersions: unknown;
@@ -972,6 +987,12 @@ export interface CaptureView {
 	overloadWarning: boolean;
 	chapterHighValueCount: number;
 	gloss: string | null;
+	reviewChoice: ReviewChoice;
+	reviewReason: ReviewReason;
+	meaningStatus: 'verified' | 'unverified' | 'reported';
+	meaningCheckedAt: string | null;
+	reportedAt: string | null;
+	reviewLegacyMapped: boolean;
 	status: CaptureStatus;
 	createdAt: string;
 	serverSeq: number;
@@ -988,6 +1009,11 @@ export interface CaptureCreatedInput {
 	gloss?: string | null;
 	/** Encargo tanda 2 · acepción PHaVE elegida (null/ausente si no). */
 	senseId?: string | null;
+	/** Punto 51/55: campos nuevos opcionales (retrocompatibles con sync antiguo). */
+	meaningStatus?: 'verified' | 'unverified';
+	meaningCheckedAt?: Date | null;
+	reviewChoice?: ReviewChoice | null;
+	reviewReason?: ReviewReason | null;
 	occurredAt: Date;
 	receivedAt: Date;
 	clockSkew: boolean;
@@ -1064,11 +1090,61 @@ export interface CaptureLearnerGatewayResult {
 	removedContext: boolean;
 }
 
+export interface CaptureReviewGatewayInput {
+	captureId: string;
+	reviewChoice: ReviewChoice;
+	senseId: string | null;
+	sentence: string | null;
+	/** Otra captura referencia el ítem que se retiraría (se conserva). */
+	itemReferencedByOtherCapture?: boolean;
+	learnerItemId?: string | null;
+}
+
+export interface CaptureReviewGatewayResult {
+	learnerItemId: string | null;
+	senseId: string | null;
+	created: boolean;
+	contextAdded: boolean;
+	retiredItemId: string | null;
+	shared: boolean;
+	reset: boolean;
+}
+
+export interface CaptureMeaningChangeGatewayInput {
+	captureId: string;
+	senseId: string | null;
+	sentence: string | null;
+	previousSenseId: string | null;
+	previousLearnerItemId: string | null;
+	/** Otra captura referencia el ítem anterior (se conserva). */
+	itemReferencedByOtherCapture?: boolean;
+}
+
+export interface CaptureMeaningChangeGatewayResult {
+	learnerItemId: string | null;
+	senseId: string | null;
+	created: boolean;
+	reset: boolean;
+	retiredItemId: string | null;
+	shared: boolean;
+	contextMoved: boolean;
+}
+
 export interface CaptureLearnerGateway {
 	applyCaptureTriage(
 		learnerId: string,
 		input: CaptureLearnerGatewayInput
 	): Promise<CaptureLearnerGatewayResult>;
+	/** Punto 55: Review (ensure/reutiliza) o Don't review (retira solo lo propio). */
+	applyCaptureReview?(
+		learnerId: string,
+		input: CaptureReviewGatewayInput
+	): Promise<CaptureReviewGatewayResult>;
+	/** Punto 51: cambiar significado y reiniciar SRS del nuevo sentido. */
+	changeCaptureMeaning?(
+		learnerId: string,
+		input: CaptureMeaningChangeGatewayInput
+	): Promise<CaptureMeaningChangeGatewayResult>;
 }
 
 /** H-303 · entrada de núcleo para el triage (`origin='list'`). */
@@ -1092,6 +1168,11 @@ export interface CaptureStatePatch {
 	chunkAccepted?: boolean | null;
 	senseId?: string | null;
 	learnerItemId?: string | null;
+	reviewChoice?: ReviewChoice | null;
+	reviewReason?: ReviewReason | null;
+	meaningStatus?: 'verified' | 'unverified' | 'reported';
+	meaningCheckedAt?: Date | null;
+	reportedAt?: Date | null;
 	status?: CaptureStatus;
 }
 
@@ -1113,6 +1194,79 @@ export interface CaptureDelta {
 	hasMore: boolean;
 }
 
+export interface CaptureMeaningsResult {
+	selection: string;
+	lemma: string | null;
+	pos: string | null;
+	posAmbiguous: boolean;
+	posWarning: string | null;
+	candidates: MeaningCandidate[];
+	phraseOffer: { phrase: string; selection: string } | null;
+	review: MeaningReviewDefault;
+}
+
+export interface CaptureSrsSummary {
+	learnerItemId: string | null;
+	created: boolean;
+	retiredItemId: string | null;
+	shared: boolean;
+	reset: boolean;
+	warning: 'review_restarted' | null;
+}
+
+export interface CaptureMeaningChangeSummary {
+	changed: boolean;
+	senseId: string | null;
+	gloss: string;
+	meaningStatus: 'verified' | 'unverified' | 'reported';
+}
+
+export type CaptureMutationErrorCode =
+	| 'invalid_payload'
+	| 'invalid_meaning'
+	| 'invalid_choice'
+	| 'capture_not_found'
+	| 'capture_conflict'
+	| 'chapter_not_found'
+	| 'unknown';
+
+export type CaptureMutationResult =
+	| {
+			ok: true;
+			duplicate?: boolean;
+			capture: CaptureView;
+			review: { choice: ReviewChoice; reason: ReviewReason };
+			srs: CaptureSrsSummary;
+			meaning?: CaptureMeaningChangeSummary;
+			reportedAt?: string | null;
+	  }
+	| { ok: false; error: { code: CaptureMutationErrorCode } };
+
+export interface CaptureReviewInput {
+	captureId?: string | null;
+	chapterId: string;
+	selection: string;
+	sentence?: string | null;
+	channel: CaptureChannel;
+	gloss?: string | null;
+	senseId?: string | null;
+	pos?: string | null;
+	meaningStatus?: 'verified' | 'unverified';
+	meaningCheckedAt?: Date | null;
+	reviewChoice?: ReviewChoice;
+	reviewReason?: ReviewReason;
+	/** Sync: `occurred_at` clampado (si falta, now del servidor). */
+	occurredAt?: Date;
+}
+
+export interface CaptureChangeMeaningInput {
+	senseId?: string | null;
+	gloss: string;
+	pos?: string | null;
+	meaningStatus: 'verified' | 'unverified';
+	meaningCheckedAt?: Date | null;
+}
+
 export interface CaptureCreateInput {
 	/** Lector: obligatorio. Listening (H-314): ausente/null. */
 	chapterId?: string | null;
@@ -1125,6 +1279,14 @@ export interface CaptureCreateInput {
 	gloss?: string | null;
 	/** Encargo tanda 2 · acepción PHaVE elegida; null si el significado no es PHaVE. */
 	senseId?: string | null;
+	/** Punto 51/55 (opcionales; API/UI nuevas). */
+	meaningStatus?: 'verified' | 'unverified';
+	meaningCheckedAt?: Date | null;
+	reviewChoice?: ReviewChoice;
+	reviewReason?: ReviewReason;
+	pos?: string | null;
+	/** Sync: `occurred_at` clampado (si falta, now del servidor). */
+	occurredAt?: Date;
 }
 
 export type CaptureCreateResult =
@@ -1158,6 +1320,22 @@ export interface ReaderChapterView {
  * - `gloss`: C-11 puro (lematiza y consulta el lema; sin LLM; sin datos del
  *   learner); `source` wordnet|phave|none. Atribución visible en la UI.
  */
+export interface MeaningCheckContentSource {
+	prompt(): Promise<MeaningCheckPromptContent>;
+}
+
+export interface MeaningDirectory {
+	prompt(): Promise<MeaningCheckPromptContent>;
+	request(input: MeaningCheckRequestInput): Promise<MeaningCheckRequestResult>;
+	validateOutput(input: {
+		raw: unknown;
+		candidates: readonly MeaningCandidate[];
+		selected: { senseId?: string | null; gloss: string };
+		sentence: string;
+	}): MeaningCheckValidationResult;
+	fakeOutput(input: MeaningCheckRequestInput & { profile?: string }): unknown;
+}
+
 export interface CaptureDirectory {
 	applyCaptureCreated(learnerId: string, input: CaptureCreatedInput): Promise<CaptureOutcome>;
 	applyCaptureUpdated(learnerId: string, input: CaptureUpdatedInput): Promise<CaptureOutcome>;
@@ -1177,6 +1355,26 @@ export interface CaptureDirectory {
 		chapterId: string
 	): Promise<ReaderChapterView | null>;
 	gloss(selection: string): Promise<GlossResult>;
+	meanings(
+		learnerId: string,
+		input: { selection: string; sentence?: string | null; chapterId?: string | null }
+	): Promise<{ ok: true; value: CaptureMeaningsResult } | { ok: false; error: { code: 'invalid_payload' | 'chapter_not_found' } }>;
+	createReaderCapture(learnerId: string, input: CaptureReviewInput): Promise<CaptureMutationResult>;
+	changeCaptureMeaning(
+		learnerId: string,
+		captureId: string,
+		input: CaptureChangeMeaningInput
+	): Promise<CaptureMutationResult>;
+	setCaptureReviewChoice(
+		learnerId: string,
+		captureId: string,
+		reviewChoice: ReviewChoice
+	): Promise<CaptureMutationResult>;
+	reportCapture(
+		learnerId: string,
+		captureId: string,
+		input: { reason?: string | null }
+	): Promise<CaptureMutationResult>;
 }
 
 /* H-305 · C-07: catálogo, detección determinista de marcos y turno de
@@ -2126,6 +2324,12 @@ export interface ContentRepository {
 		gloss: string | null;
 		/** Encargo tanda 2 · acepción PHaVE elegida en la glosa (si la hay). */
 		senseId?: string | null;
+		/** Puntos 51/55 · campos opcionales nuevos. */
+		reviewChoice?: ReviewChoice | null;
+		reviewReason?: ReviewReason | null;
+		meaningStatus?: 'verified' | 'unverified' | 'reported';
+		meaningCheckedAt?: Date | null;
+		reportedAt?: Date | null;
 		createdAt: Date;
 		fieldVersions: FieldVersions;
 		/** H-303: triage y propuesta calculados al crear (defaults: null/new). */

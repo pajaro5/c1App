@@ -30,7 +30,8 @@ export type LlmPurpose =
 	| 'speaking_eval'
 	| 'comprehension'
 	| 'comprehension_check'
-	| 'weekly_review';
+	| 'weekly_review'
+	| 'meaning_check';
 
 export interface LlmUsageTokens {
 	promptTokens: number;
@@ -88,6 +89,38 @@ export interface UsageLedgerEntry {
 
 export interface UsageRecorder {
 	record(entry: UsageLedgerEntry): Promise<void>;
+}
+
+/** Punto 51 · comprobación de significado (meaning-check-v1). */
+export interface MeaningCheckRunInput {
+	learnerId: string;
+	request: {
+		systemPrompt: string;
+		userPrompt: string;
+		temperature: number;
+		promptVersion: string;
+	};
+	/** Valida la salida cruda del LLM (Zod/dominio content); si falla, se reintenta 1 vez. */
+	validate: (raw: unknown) => { ok: true; output: unknown } | { ok: false; issues: string[] };
+}
+
+export type MeaningCheckRunResult =
+	| {
+			status: 'ok';
+			output: unknown;
+			provider: 'fake' | 'deepseek';
+			model: string;
+			promptVersion: string;
+			usage: LlmUsageTokens;
+			attempts: number;
+			latencyMs: number;
+	  }
+	| { status: 'not_authorized' }
+	| { status: 'error'; code: string };
+
+/** Punto 51 · puerto del comprobador de significado (sin consentimiento/ledger: eso es de la app). */
+export interface MeaningChecker {
+	check(input: MeaningCheckRunInput): Promise<MeaningCheckRunResult>;
 }
 
 export interface WritingEvaluationInput {

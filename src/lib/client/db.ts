@@ -567,6 +567,11 @@ export interface CreateOfflineCaptureInput {
   gloss?: string | null;
   /** Encargo tanda 2 · acepción PHaVE elegida (si el significado es PHaVE). */
   senseId?: string | null;
+  /** Puntos 51/55 · campos nuevos opcionales (se envían en capture.created). */
+  reviewChoice?: 'review' | 'skip' | null;
+  reviewReason?: 'looked_up' | 'book_specific' | 'rare_word' | 'user' | null;
+  meaningStatus?: 'verified' | 'unverified';
+  meaningCheckedAt?: string | null;
   now?: number;
 }
 
@@ -598,7 +603,11 @@ export async function createOfflineCapture(
     sentence: input.sentence,
     channel: input.channel,
     gloss: input.gloss ?? null,
-    senseId: input.senseId ?? null
+    senseId: input.senseId ?? null,
+    reviewChoice: input.reviewChoice ?? null,
+    reviewReason: input.reviewReason ?? null,
+    meaningStatus: input.meaningStatus ?? 'unverified',
+    meaningCheckedAt: input.meaningCheckedAt ?? null
   });
   if (!validation.ok) throw new Error(validation.error);
   const db = getUserDb(id);
@@ -622,7 +631,11 @@ export async function createOfflineCapture(
         sentence: validation.value.sentence,
         channel: validation.value.channel,
         gloss: validation.value.gloss,
-        senseId: validation.value.senseId
+        senseId: validation.value.senseId,
+        reviewChoice: validation.value.reviewChoice,
+        reviewReason: validation.value.reviewReason,
+        meaningStatus: validation.value.meaningStatus,
+        meaningCheckedAt: validation.value.meaningCheckedAt
       })
     ),
     occurred_at: nowIso,

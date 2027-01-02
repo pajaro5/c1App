@@ -19,6 +19,7 @@ import { createUpgradeContentSource } from './upgrade-content';
 import { createChallengeContentSource } from './challenge-content';
 import { createComprehensionContentSource } from './comprehension-content';
 import { createSentenceFeedbackContentSource } from './sentence-feedback-content';
+import { createMeaningCheckContentSource } from './meaning-check-content';
 import { createListeningReflectionContentSource } from './listening-reflection-content';
 import { createEvaluationSource } from './evaluation-content';
 import { createLegalDocumentSource } from './legal';
@@ -68,6 +69,28 @@ const NOOP_CAPTURE_LEARNER: CaptureLearnerGateway = {
 			removedItem: false,
 			removedContext: false
 		};
+	},
+	async applyCaptureReview() {
+		return {
+			learnerItemId: null,
+			senseId: null,
+			created: false,
+			contextAdded: false,
+			retiredItemId: null,
+			shared: false,
+			reset: false
+		};
+	},
+	async changeCaptureMeaning() {
+		return {
+			learnerItemId: null,
+			senseId: null,
+			created: false,
+			reset: false,
+			retiredItemId: null,
+			shared: false,
+			contextMoved: false
+		};
 	}
 };
 
@@ -108,6 +131,9 @@ export function createContentFor(db: ContentDb, options: CreateContentOptions = 
 			contentDir: options.readerContentDir ?? options.evaluationContentDir
 		}),
 		sentenceFeedbackSource: createSentenceFeedbackContentSource({
+			contentDir: options.readerContentDir ?? options.evaluationContentDir
+		}),
+		meaningCheckSource: createMeaningCheckContentSource({
 			contentDir: options.readerContentDir ?? options.evaluationContentDir
 		}),
 		listeningReflectionSource: createListeningReflectionContentSource({

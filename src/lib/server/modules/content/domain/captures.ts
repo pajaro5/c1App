@@ -54,10 +54,22 @@ export function isCaptureOrigin(value: unknown): value is CaptureOrigin {
 
 export type GlossSource = 'wordnet' | 'phave' | 'none';
 
+/** Categoría gramatical de un candidato (punto 51). */
+export type WordClass = 'verb' | 'noun' | 'adjective' | 'adverb';
+
+function wordClassForCategory(category: keyof ReferenceGlossEntry): WordClass {
+	if (category === 'v') return 'verb';
+	if (category === 'a') return 'adjective';
+	if (category === 'r') return 'adverb';
+	return 'noun';
+}
+
 export interface GlossMeaning {
 	/** Definición candidata (PHaVE o WordNet; deduplicada). */
 	gloss: string;
 	source: Exclude<GlossSource, 'none'>;
+	/** Punto 51: categoría gramatical del candidato. */
+	pos: WordClass;
 	/** H-614: acepción PHaVE de la que sale la definición (solo PHaVE). */
 	senseId?: string;
 }
@@ -633,6 +645,94 @@ export function glossCategoryFor(selection: string, reference: ReferenceData): G
 }
 
 // ---------------------------------------------------------------------------
+// C-11 · POS para candidatos y comprobación de significado (punto 51)
+// ---------------------------------------------------------------------------
+
+const DETERMINERS = new Set([
+	'a', 'an', 'the', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'its',
+	'our', 'their', 'some', 'any', 'no', 'every', 'each', 'either', 'neither', 'another',
+	'many', 'much', 'few', 'several', 'all', 'both', 'half'
+]);
+const AUXILIARIES = new Set([
+	'to', 'will', 'would', 'shall', 'should', 'can', 'could', 'may', 'might', 'must',
+	'do', 'does', 'did', "don't", "doesn't", "didn't", "won't", "wouldn't", "can't", "couldn't",
+	"shouldn't", "mustn't", 'have', 'has', 'had', "haven't", "hasn't", "hadn't", "i've", "you've", "we've", "they've",
+	"i'll", "you'll", "we'll", "they'll", "i'd", "you'd", "we'd", "they'd"
+]);
+const SUBJECT_PRONOUNS = new Set(['i', 'you', 'he', 'she', 'it', 'we', 'they']);
+const LINKING = new Set([
+	'be', 'am', 'is', 'are', 'was', 'were', 'been', 'being', 'seem', 'seems', 'seemed',
+	'look', 'looks', 'looked', 'feel', 'feels', 'felt', 'become', 'becomes', 'became',
+	'sound', 'sounds', 'sounded', 'stay', 'stays', 'stayed', 'remain', 'remains', 'remained'
+]);
+const DEGREE_WORDS = new Set(['very', 'quite', 'too', 'so', 'extremely', 'fairly', 'rather', 'more', 'most', 'really', 'slightly']);
+const PARTICLES = new Set(['up', 'down', 'out', 'off', 'on', 'in', 'over', 'back', 'away', 'through', 'along', 'around']);
+
+function sentenceWords(sentence: string | null): string[] {
+	if (!sentence) return [];
+	return (sentence.toLowerCase().replace(/[’]/g, "'").match(/[a-z]+(?:'[a-z]+)*/g) ?? []).filter(Boolean);
+}
+
+/**
+ * Infiere la categoría de la palabra en la frase (heurística determinista; sin
+ * POS tagger): PHaVE/expresión → verbo; sufijos -ly/-ed/-ing; contexto
+ * inmediato (determinante, auxiliar/modal, pronombre sujeto, verbo copulativo,
+ * palabra de grado, partícula). Si no hay señal clara devuelve null (el
+ * llamador muestra todos los candidatos etiquetados y avisa).
+ */
+export function inferWordClass(
+	selection: string,
+	sentence: string | null,
+	reference: ReferenceData,
+	phaveVerbs: ReadonlySet<string>,
+	lemmaOverride?: string | null
+): WordClass | null {
+	const normalized = selection.replace(/\s+/g, ' ').trim().toLowerCase();
+	if (!normalized) return null;
+	const lowerTokens = normalized.split(' ').filter(Boolean);
+	if (lowerTokens.length > 1) {
+		const selLemma = (lemmaOverride ?? lemmatizeSelection(normalized)).toLowerCase().trim();
+		if (phaveVerbs.has(selLemma) || phaveVerbs.has(normalized)) return 'verb';
+		return null;
+	}
+	const lower = lowerTokens[0] ?? '';
+	const lemma = (lemmaOverride ?? lemmatizeSelection(normalized)).toLowerCase().trim();
+	if (phaveVerbs.has(lemma) || phaveVerbs.has(lower)) return 'verb';
+	const entry = reference.glosses[lemma] ?? reference.glosses[lower];
+	const categories = entry
+		? (['n', 'v', 'a', 'r'] as const).filter((category) => {
+				const value = entry[category];
+				return typeof value === 'string' && value.trim().length > 0;
+			})
+		: [];
+	const classes = categories.map(wordClassForCategory);
+	if (classes.length === 0) return null;
+	if (lower.endsWith('ly') && lower.length > 3 && classes.includes('adverb')) return 'adverb';
+	if (/(?:ed|ing)$/.test(lower) && lower.length > 4 && classes.includes('verb')) return 'verb';
+	const words = sentenceWords(sentence);
+	const index = words.indexOf(lower);
+	if (index >= 0) {
+		const prev = index > 0 ? words[index - 1] : null;
+		const next = index + 1 < words.length ? words[index + 1] : null;
+		const prev2 = index > 1 ? words[index - 2] : null;
+		if (prev && DETERMINERS.has(prev) && classes.includes('noun')) return 'noun';
+		if (prev && (AUXILIARIES.has(prev) || SUBJECT_PRONOUNS.has(prev)) && classes.includes('verb')) return 'verb';
+		if (prev && LINKING.has(prev)) {
+			if (classes.includes('adjective')) return 'adjective';
+			if (classes.includes('verb')) return 'verb';
+		}
+		if (prev && DEGREE_WORDS.has(prev)) {
+			if (classes.includes('adjective')) return 'adjective';
+			if (classes.includes('adverb')) return 'adverb';
+		}
+		if (prev2 && DETERMINERS.has(prev2) && classes.includes('noun')) return 'noun';
+		if (next && DETERMINERS.has(next) && classes.includes('verb')) return 'verb';
+		if (next && PARTICLES.has(next) && classes.includes('verb')) return 'verb';
+	}
+	if (classes.length === 1) return classes[0] ?? null;
+	return null;
+}
+
 // C-11 · glosa contextual (WordNet; PHaVE si WordNet no tiene)
 // ---------------------------------------------------------------------------
 
@@ -745,6 +845,7 @@ export function computeGloss(
 			phaveMeanings.push({
 				gloss: entry.definition,
 				source: 'phave',
+				pos: 'verb',
 				...(entry.senseId ? { senseId: entry.senseId } : {})
 			});
 		}
@@ -763,7 +864,7 @@ export function computeGloss(
 			if (typeof value !== 'string' || !value.trim()) continue;
 			const trimmed = trimGloss(value);
 			if (!trimmed || wordnetMeanings.some((meaning) => meaning.gloss === trimmed)) continue;
-			wordnetMeanings.push({ gloss: trimmed, source: 'wordnet' });
+			wordnetMeanings.push({ gloss: trimmed, source: 'wordnet', pos: wordClassForCategory(category) });
 		}
 	}
 

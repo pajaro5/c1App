@@ -62,7 +62,8 @@ async function itemRow(itemId: string) {
 		origin: string;
 		capture_id: string | null;
 		sense_id: string | null;
-	}>(sql`select mastery_state, origin, capture_id, sense_id from learner.learner_items where id = ${itemId}`);
+		retired_at: string | null;
+	}>(sql`select mastery_state, origin, capture_id, sense_id, retired_at from learner.learner_items where id = ${itemId}`);
 	return result.rows[0] ?? null;
 }
 
@@ -211,6 +212,7 @@ describe('H-303 · ensure high_value + sense', () => {
 			origin: 'core',
 			capture_id: null
 		});
+		expect((await itemRow(seeded.item.id))?.retired_at).toBeNull();
 		const contexts = await contextRows(learnerId);
 		expect(contexts).toHaveLength(1);
 		expect(contexts[0]).toMatchObject({
@@ -311,7 +313,7 @@ describe('H-303 · retiro (book_only/low_frequency/high_value sin sense)', () =>
 		expect(await countContexts(learnerId)).toBe(0);
 	});
 
-	it('borra el ítem creado por esta captura si está captured, sin intentos y sin otro contexto/captura; contexts en cascada', async () => {
+	it('retira con retired_at el ítem creado por esta captura sin borrar fila/contexto ni historial', async () => {
 		const { learnerId } = await createLearnerUser();
 		const senseId = await createSenseFixture();
 		const captureId = randomUUID();
@@ -336,13 +338,14 @@ describe('H-303 · retiro (book_only/low_frequency/high_value sin sense)', () =>
 			created: false,
 			contextAdded: false,
 			removedItem: true,
-			removedContext: true
+			removedContext: false
 		});
-		expect(await countItems(learnerId)).toBe(0);
-		expect(await countContexts(learnerId)).toBe(0);
-		expect(await itemRow(itemId)).toBeNull();
+		expect(await countItems(learnerId)).toBe(1);
+		expect(await countContexts(learnerId)).toBe(1);
+		expect(await itemRow(itemId)).not.toBeNull();
+		expect((await itemRow(itemId))?.retired_at).not.toBeNull();
 
-		// Reintento tras borrar: idempotente, sin objetivo.
+		// Reintento tras retirar: idempotente, sin objetivo.
 		const retry = await learner.applyCaptureTriage(learnerId, {
 			captureId,
 			senseId: null,
@@ -360,7 +363,7 @@ describe('H-303 · retiro (book_only/low_frequency/high_value sin sense)', () =>
 		});
 	});
 
-	it('si el ítem creado tiene intentos: lo conserva, retira solo el contexto y devuelve ítem/sense; hint para reintento', async () => {
+	it('si el ítem creado tiene intentos: se retira con retired_at y se conservan fila, contexto e intentos', async () => {
 		const { learnerId } = await createLearnerUser();
 		const senseId = await createSenseFixture();
 		const captureId = randomUUID();
@@ -383,16 +386,20 @@ describe('H-303 · retiro (book_only/low_frequency/high_value sin sense)', () =>
 			learnerItemId: itemId
 		});
 		expect(retired).toMatchObject({
-			learnerItemId: itemId,
-			senseId,
+			learnerItemId: null,
+			senseId: null,
 			created: false,
 			contextAdded: false,
-			removedItem: false,
-			removedContext: true
+			removedItem: true,
+			removedContext: false
 		});
 		expect(await countItems(learnerId)).toBe(1);
-		expect(await countContexts(learnerId)).toBe(0);
-		expect(await itemRow(itemId)).toMatchObject({ mastery_state: 'captured', capture_id: captureId });
+		expect(await countContexts(learnerId)).toBe(1);
+		expect(await itemRow(itemId)).toMatchObject({
+			mastery_state: 'captured',
+			capture_id: captureId
+		});
+		expect((await itemRow(itemId))?.retired_at).not.toBeNull();
 
 		// Reintento con hint (captures.learner_item_id): mismo ítem, sin contexto que retirar.
 		const retry = await learner.applyCaptureTriage(learnerId, {
@@ -404,8 +411,8 @@ describe('H-303 · retiro (book_only/low_frequency/high_value sin sense)', () =>
 			learnerItemId: itemId
 		});
 		expect(retry).toMatchObject({
-			learnerItemId: itemId,
-			senseId,
+			learnerItemId: null,
+			senseId: null,
 			created: false,
 			contextAdded: false,
 			removedItem: false,
@@ -413,7 +420,7 @@ describe('H-303 · retiro (book_only/low_frequency/high_value sin sense)', () =>
 		});
 	});
 
-	it('ítem preexistente: lo conserva y retira solo el contexto; capture_id sigue null; reintento con hint idempotente', async () => {
+	it('ítem preexistente (core): lo conserva sin retirar y sin quitar contexto; capture_id sigue null', async () => {
 		const { learnerId } = await createLearnerUser();
 		const senseId = await createSenseFixture();
 		const seeded = await learner.seedCapturedItem(learnerId, { senseId, origin: 'core' });
@@ -439,15 +446,16 @@ describe('H-303 · retiro (book_only/low_frequency/high_value sin sense)', () =>
 			learnerItemId: seeded.item.id,
 			senseId,
 			removedItem: false,
-			removedContext: true
+			removedContext: false
 		});
 		expect(await countItems(learnerId)).toBe(1);
-		expect(await countContexts(learnerId)).toBe(0);
+		expect(await countContexts(learnerId)).toBe(1);
 		expect(await itemRow(seeded.item.id)).toMatchObject({
 			mastery_state: 'captured',
 			origin: 'core',
 			capture_id: null
 		});
+		expect((await itemRow(seeded.item.id))?.retired_at).toBeNull();
 
 		const retry = await learner.applyCaptureTriage(learnerId, {
 			captureId,
@@ -465,7 +473,7 @@ describe('H-303 · retiro (book_only/low_frequency/high_value sin sense)', () =>
 		});
 	});
 
-	it('con otro contexto (source distinto/null): conserva el ítem, retira solo el de la captura; el otro se queda', async () => {
+	it('con otro contexto (source distinto/null): retira el ítem propio y conserva todos los contextos', async () => {
 		const { learnerId } = await createLearnerUser();
 		const senseId = await createSenseFixture();
 		const captureId = randomUUID();
@@ -488,19 +496,22 @@ describe('H-303 · retiro (book_only/low_frequency/high_value sin sense)', () =>
 			learnerItemId: itemId
 		});
 		expect(retired).toMatchObject({
-			learnerItemId: itemId,
-			senseId,
-			removedItem: false,
-			removedContext: true
+			learnerItemId: null,
+			senseId: null,
+			removedItem: true,
+			removedContext: false
 		});
 		expect(await countItems(learnerId)).toBe(1);
+		expect((await itemRow(itemId))?.retired_at).not.toBeNull();
 		const remaining = await contextRows(learnerId);
-		expect(remaining).toHaveLength(1);
-		expect(remaining[0]!.id).toBe(otherContextId);
-		expect(remaining[0]!.kind).toBe('authentic');
+		expect(remaining).toHaveLength(2);
+		expect(remaining.some((row) => row.id === otherContextId)).toBe(true);
+		expect(remaining.some((row) => row.source === captureId)).toBe(true);
+		const other = remaining.find((row) => row.id === otherContextId);
+		expect(other?.kind).toBe('authentic');
 	});
 
-	it('itemReferencedByOtherCapture=true: nunca borra; conserva el ítem aunque sea prístino de esta captura', async () => {
+	it('itemReferencedByOtherCapture=true: conserva el ítem y el contexto (no retira)', async () => {
 		const { learnerId } = await createLearnerUser();
 		const senseId = await createSenseFixture();
 		const captureId = randomUUID();
@@ -524,13 +535,14 @@ describe('H-303 · retiro (book_only/low_frequency/high_value sin sense)', () =>
 			learnerItemId: itemId,
 			senseId,
 			removedItem: false,
-			removedContext: true
+			removedContext: false
 		});
 		expect(await countItems(learnerId)).toBe(1);
-		expect(await countContexts(learnerId)).toBe(0);
+		expect(await countContexts(learnerId)).toBe(1);
+		expect((await itemRow(itemId))?.retired_at).toBeNull();
 	});
 
-	it('high_value sin sense tras crear: se comporta como retiro (borra el prístino)', async () => {
+	it('high_value sin sense tras crear: retiro con retired_at (conserva fila/contexto)', async () => {
 		const { learnerId } = await createLearnerUser();
 		const senseId = await createSenseFixture();
 		const captureId = randomUUID();
@@ -548,12 +560,16 @@ describe('H-303 · retiro (book_only/low_frequency/high_value sin sense)', () =>
 			selection: 'reluctant',
 			sentence: 'Se queda sin acepción.'
 		});
-		expect(retired).toMatchObject({ removedItem: true, removedContext: true, learnerItemId: null });
-		expect(await countItems(learnerId)).toBe(0);
-		expect(await countContexts(learnerId)).toBe(0);
+		expect(retired).toMatchObject({ removedItem: true, removedContext: false, learnerItemId: null });
+		expect(await countItems(learnerId)).toBe(1);
+		expect(await countContexts(learnerId)).toBe(1);
+		const row = await db.execute<{ retired_at: string | null }>(
+			sql`select retired_at from learner.learner_items where learner_id = ${learnerId}`
+		);
+		expect(row.rows[0]?.retired_at).not.toBeNull();
 	});
 
-	it('des-confirmar (triage_final null) con ítem creado: retiro (borra el prístino y su contexto)', async () => {
+	it('des-confirmar (triage_final null) con ítem creado: retiro con retired_at (conserva fila/contexto)', async () => {
 		const { learnerId } = await createLearnerUser();
 		const senseId = await createSenseFixture();
 		const captureId = randomUUID();
@@ -576,10 +592,11 @@ describe('H-303 · retiro (book_only/low_frequency/high_value sin sense)', () =>
 			learnerItemId: null,
 			senseId: null,
 			removedItem: true,
-			removedContext: true
+			removedContext: false
 		});
-		expect(await countItems(learnerId)).toBe(0);
-		expect(await countContexts(learnerId)).toBe(0);
+		expect(await countItems(learnerId)).toBe(1);
+		expect(await countContexts(learnerId)).toBe(1);
+		expect((await itemRow(ensured.learnerItemId!))?.retired_at).not.toBeNull();
 	});
 });
 
@@ -656,7 +673,7 @@ describe('H-303 · high→high (un dueño de capture_id por captura)', () => {
 		expect(await countContexts(learnerId)).toBe(1);
 	});
 
-	it('retiro en el edge high→high (pista apunta a B, contexto en A): conservador, conserva A y retira el contexto', async () => {
+	it('retiro en el edge high→high (pista apunta a B, contexto en A): conservador, conserva A y su contexto', async () => {
 		const { learnerId } = await createLearnerUser();
 		const senseA = await createSenseFixture();
 		const senseB = await createSenseFixture();
@@ -693,10 +710,13 @@ describe('H-303 · high→high (un dueño de capture_id por captura)', () => {
 			learnerItemId: itemA,
 			senseId: senseA,
 			removedItem: false,
-			removedContext: true
+			removedContext: false
 		});
 		expect(await countItems(learnerId)).toBe(2);
-		expect(await countContexts(learnerId)).toBe(0);
+		expect(await countContexts(learnerId)).toBe(1);
+		expect((await itemRow(itemA))?.retired_at).toBeNull();
+		const kept = await contextRows(learnerId);
+		expect(kept[0]).toMatchObject({ learner_item_id: itemA, source: captureId });
 	});
 });
 

@@ -33,11 +33,15 @@ import type {
 	WritingEvaluator
 } from './ports/ai';
 import { getContent } from './content';
+import { createRealMeaningChecker } from './ai-meaning-checker';
+import { parseMeaningCheckFakeProfile, type MeaningCheckFakeProfile } from './modules/content/domain/meaning-check';
+import type { MeaningChecker } from './ports/ai';
 
 let pool: pg.Pool | null = null;
 let db: AiDb | null = null;
 let usageRepo: UsageRepository | null = null;
 let evaluator: WritingEvaluator | null = null;
+let meaningChecker: MeaningChecker | null = null;
 let configCache: AiConfig | null = null;
 let contentEvaluationCache: EvaluationContentGateway | null = null;
 
@@ -127,6 +131,227 @@ export function getWritingEvaluator(): WritingEvaluator {
 	return evaluator;
 }
 
+/** Punto 51 · comprobador real (DeepSeek) con prompt content; el consentimiento/ledger es del llamador. */
+export function getMeaningChecker(): MeaningChecker {
+	if (!meaningChecker) {
+		const config = getAiConfig();
+		meaningChecker = createRealMeaningChecker({ client: createDeepSeekClient({ config }) });
+	}
+	return meaningChecker;
+}
+
+export interface MeaningCheckTaskInput {
+	learnerId: string;
+	word: string;
+	sentence: string;
+	pos: string | null;
+	selected: { senseId?: string | null; gloss: string };
+	candidates: Array<{
+		senseId: string | null;
+		gloss: string;
+		pos: string | null;
+		source: 'phave' | 'wordnet';
+		canonical: boolean;
+	}>;
+}
+
+export interface MeaningCheckAppOutput {
+	fits: boolean;
+	hint: string | null;
+	why: string | null;
+	correct: { senseId: string | null; gloss: string; pos: string | null } | null;
+}
+
+export type MeaningCheckAppResult =
+	| {
+			status: 'ok';
+			output: MeaningCheckAppOutput;
+			provider: 'fake' | 'deepseek';
+			model: string;
+			promptVersion: string;
+	  }
+	| { status: 'not_authorized' }
+	| { status: 'error'; code: string };
+
+const ZERO_USAGE = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
+
+async function recordMeaningLedger(entry: {
+	learnerId: string;
+	provider: 'fake' | 'deepseek';
+	model: string;
+	promptVersion: string;
+	usage: { promptTokens: number; completionTokens: number; totalTokens: number };
+	latencyMs: number;
+	attempts: number;
+	status: 'ok' | 'error';
+	errorCode: string | null;
+}): Promise<void> {
+	try {
+		await recordAiUsage({
+			learnerId: entry.learnerId,
+			purpose: 'meaning_check',
+			provider: entry.provider,
+			model: entry.model,
+			promptVersion: entry.promptVersion,
+			rubricVersion: null,
+			promptTokens: entry.usage.promptTokens,
+			completionTokens: entry.usage.completionTokens,
+			totalTokens: entry.usage.totalTokens,
+			costUsd: 0,
+			latencyMs: entry.latencyMs,
+			attempts: entry.attempts,
+			status: entry.status,
+			errorCode: entry.errorCode,
+			at: new Date()
+		});
+	} catch {
+		// El ledger nunca bloquea la comprobación (llm.md §2).
+	}
+}
+
+/**
+ * Punto 51 · comprueba la elección de significado.
+ * - llm_transfer fail-closed: sin permiso devuelve not_authorized sin llamada
+ *   ni ledger (fake y real).
+ * - Sin red/error/validación: error (la UI guarda unverified).
+ * - Ledger con propósito meaning_check y SIN palabra/frase/glosa/hint/why.
+ */
+export async function checkMeaning(input: MeaningCheckTaskInput): Promise<MeaningCheckAppResult> {
+	const learnerId = input.learnerId;
+	const consent = await consentGateway();
+	const allowed = await consent.hasConsent(learnerId).catch(() => false);
+	if (!allowed) return { status: 'not_authorized' };
+	const content = getContent();
+	if (!content.meaning) return { status: 'error', code: 'meaning_check_unavailable' };
+	const prompt = await content.meaning.prompt().catch(() => null);
+	if (!prompt) return { status: 'error', code: 'meaning_prompt_unavailable' };
+	const requestInput = {
+		word: input.word,
+		sentence: input.sentence,
+		pos: input.pos,
+		selected: input.selected,
+		candidates: input.candidates
+	};
+	const request = await content.meaning.request(requestInput);
+	if (!request.ok) return { status: 'error', code: 'invalid_input' };
+	const validate = (raw: unknown) => {
+		const validated = content.meaning.validateOutput({
+			raw,
+			candidates: input.candidates,
+			selected: input.selected,
+			sentence: input.sentence
+		});
+		return validated.ok
+			? { ok: true as const, output: validated.output }
+			: { ok: false as const, issues: validated.reasons };
+	};
+	const config = getAiConfig();
+	const useFake = config.mode === 'fake' || config.provider === 'fake';
+	const startedAt = Date.now();
+	if (useFake) {
+		const profile: MeaningCheckFakeProfile = parseMeaningCheckFakeProfile(
+			process.env.READING_MEANING_FAKE
+		);
+		let raw: unknown;
+		try {
+			raw = content.meaning.fakeOutput({ ...requestInput, profile });
+		} catch {
+			await recordMeaningLedger({
+				learnerId,
+				provider: 'fake',
+				model: 'fake',
+				promptVersion: request.promptVersion,
+				usage: ZERO_USAGE,
+				latencyMs: Date.now() - startedAt,
+				attempts: 1,
+				status: 'error',
+				errorCode: 'meaning_check_failed'
+			});
+			return { status: 'error', code: 'meaning_check_failed' };
+		}
+		const validated = validate(raw);
+		if (!validated.ok) {
+			await recordMeaningLedger({
+				learnerId,
+				provider: 'fake',
+				model: 'fake',
+				promptVersion: request.promptVersion,
+				usage: ZERO_USAGE,
+				latencyMs: Date.now() - startedAt,
+				attempts: 1,
+				status: 'error',
+				errorCode: 'meaning_check_invalid'
+			});
+			return { status: 'error', code: 'meaning_check_invalid' };
+		}
+		await recordMeaningLedger({
+			learnerId,
+			provider: 'fake',
+			model: 'fake',
+			promptVersion: request.promptVersion,
+			usage: ZERO_USAGE,
+			latencyMs: Date.now() - startedAt,
+			attempts: 1,
+			status: 'ok',
+			errorCode: null
+		});
+		return {
+			status: 'ok',
+			output: validated.output,
+			provider: 'fake',
+			model: 'fake',
+			promptVersion: request.promptVersion
+		};
+	}
+	const result = await getMeaningChecker()
+		.check({
+			learnerId,
+			request: {
+				systemPrompt: request.systemPrompt,
+				userPrompt: request.userPrompt,
+				temperature: request.temperature,
+				promptVersion: request.promptVersion
+			},
+			validate
+		})
+		.catch(() => ({ status: 'error' as const, code: 'meaning_check_failed' }));
+	if (result.status !== 'ok') {
+		await recordMeaningLedger({
+			learnerId,
+			provider: 'deepseek',
+			model: 'deepseek',
+			promptVersion: request.promptVersion,
+			usage: ZERO_USAGE,
+			latencyMs: Date.now() - startedAt,
+			attempts: 1,
+			status: 'error',
+			errorCode: result.status === 'error' ? result.code : 'not_authorized'
+		});
+		return {
+			status: 'error',
+			code: result.status === 'error' ? result.code : 'not_authorized'
+		};
+	}
+	await recordMeaningLedger({
+		learnerId,
+		provider: 'deepseek',
+		model: result.model,
+		promptVersion: result.promptVersion,
+		usage: result.usage,
+		latencyMs: result.latencyMs,
+		attempts: result.attempts,
+		status: 'ok',
+		errorCode: null
+	});
+	return {
+		status: 'ok',
+		output: result.output as MeaningCheckAppOutput,
+		provider: 'deepseek',
+		model: result.model,
+		promptVersion: result.promptVersion
+	};
+}
+
 export async function evaluateWriting(input: WritingEvaluationInput): Promise<WritingEvaluationResult> {
 	return getWritingEvaluator().evaluateWriting(input);
 }
@@ -183,6 +408,7 @@ export async function getAiBudgetOverview(now: Date = new Date()): Promise<{
 
 export function resetAi(): void {
 	if (pool) void pool.end().catch(() => undefined);
+	meaningChecker = null;
 	pool = null;
 	db = null;
 	usageRepo = null;
