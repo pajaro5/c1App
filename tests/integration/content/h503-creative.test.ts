@@ -1,10 +1,10 @@
-/**
- * H-503 · Producción creativa semanal (`lectura-escritura.md` §4.2/§4.2.1).
+﻿/**
+ * H-503 Â· ProducciÃ³n creativa semanal (`lectura-escritura.md` Â§4.2/Â§4.2.1).
  *
- * Content: 2 prompts nuevos (`creative-task-v1` + `chunk-use-v1`; +2 →
+ * Content: 2 prompts nuevos (`creative-task-v1` + `chunk-use-v1`; +2 â†’
  * `content:validate` 89), validadores/render y H-411 `renderPrompt` con
  * `taskText` custom solo `purpose='weekly_writing'`.
- * Sin BD/LLM real; textos/pasajes sintéticos; sin texto del libro, ítems,
+ * Sin BD/LLM real; textos/pasajes sintÃ©ticos; sin texto del libro, Ã­tems,
  * claves ni PII; no se copian consignas ni anclas.
  */
 import fs from 'node:fs';
@@ -28,7 +28,7 @@ afterAll(async () => {
 	await closeContentTest();
 });
 
-// Pasaje y textos SINTÉTICOS (no son de ningún libro ni banco).
+// Pasaje y textos SINTÃ‰TICOS (no son de ningÃºn libro ni banco).
 const PASSAGE =
 	'Maya walked into the old station and found a letter on the bench. She read it twice before the train arrived, then put it in her coat pocket and smiled.';
 const READER = 'Your teacher';
@@ -103,11 +103,11 @@ const validChunkUse = () => ({
 	]
 });
 
-describe('H-503 · prompts nuevos validados (content:validate 89)', () => {
-	it('content:validate real = 89; ambos prompts cargan con placeholders/datos/versión; sin archivos de datos nuevos', () => {
+describe('H-503 Â· prompts nuevos validados (content:validate 89)', () => {
+	it('content:validate real = 89; ambos prompts cargan con placeholders/datos/versiÃ³n; sin archivos de datos nuevos', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		for (const fragment of ['prompts/creative-task-v1.md', 'prompts/chunk-use-v1.md']) {
 			expect(
 				result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith(fragment)),
@@ -134,7 +134,7 @@ describe('H-503 · prompts nuevos validados (content:validate 89)', () => {
 		expect(task.template).toContain('<chapter_passage>');
 		expect(task.template).toMatch(/8 consecutive words/);
 		expect(task.template).toMatch(/9-gram/);
-		expect(task.template).toMatch(/180–220/);
+		expect(task.template).toMatch(/180â€“220/);
 		expect(chunkUse.template).toContain('<learner_text>');
 		expect(chunkUse.template).toMatch(/every required chunk exactly once/i);
 		expect(chunkUse.template).toMatch(/Never rewrite/);
@@ -147,7 +147,7 @@ describe('H-503 · prompts nuevos validados (content:validate 89)', () => {
 		expect(task.template).not.toMatch(/"(answer|answers|feedback|key|keys|score)":/);
 	});
 
-	it('negativos de los prompts: placeholders/datos/reglas/campos prohibidos/email/versión', () => {
+	it('negativos de los prompts: placeholders/datos/reglas/campos prohibidos/email/versiÃ³n', () => {
 		const cases: Array<[string, string, (raw: string) => string, string]> = [
 			[
 				'creative-task',
@@ -211,8 +211,8 @@ describe('H-503 · prompts nuevos validados (content:validate 89)', () => {
 	});
 });
 
-describe('H-503 · creative-task-v1: render, 9-gramas y 180–220', () => {
-	it('renderiza con pasaje sintético como dato, género/reader/purpose/puntos/chunks; fallbacks del género; null si inválido', async () => {
+describe('H-503 Â· creative-task-v1: render, 9-gramas y 180â€“220', () => {
+	it('renderiza con pasaje sintÃ©tico como dato, gÃ©nero/reader/purpose/puntos/chunks; fallbacks del gÃ©nero; null si invÃ¡lido', async () => {
 		const content = contentService();
 		const rendered = await content.creative.renderTaskPrompt({
 			passage: PASSAGE,
@@ -249,8 +249,8 @@ describe('H-503 · creative-task-v1: render, 9-gramas y 180–220', () => {
 		}
 
 		const invalid: Array<[string, Parameters<typeof content.creative.renderTaskPrompt>[0]]> = [
-			['pasaje vacío', { passage: '   ', genre: 'essay', chunks: CHUNKS }],
-			['genre inválido', { passage: PASSAGE, genre: 'speech' as never, chunks: CHUNKS }],
+			['pasaje vacÃ­o', { passage: '   ', genre: 'essay', chunks: CHUNKS }],
+			['genre invÃ¡lido', { passage: PASSAGE, genre: 'speech' as never, chunks: CHUNKS }],
 			['sin chunks', { passage: PASSAGE, genre: 'essay', chunks: [] }],
 			['>5 chunks', { passage: PASSAGE, genre: 'essay', chunks: [...CHUNKS, ...CHUNKS, ...CHUNKS].slice(0, 6) }],
 			['wordCount distinto', { passage: PASSAGE, genre: 'essay', chunks: CHUNKS, wordCount: { min: 100, max: 220 } }],
@@ -261,7 +261,7 @@ describe('H-503 · creative-task-v1: render, 9-gramas y 180–220', () => {
 		}
 	});
 
-	it('valida schema/wordCount 180–220, 9-gramas normalizados (>8 palabras) y PII; 8 palabras seguidas sí se permiten', async () => {
+	it('valida schema/wordCount 180â€“220, 9-gramas normalizados (>8 palabras) y PII; 8 palabras seguidas sÃ­ se permiten', async () => {
 		const content = contentService();
 		const valid = content.creative.validateTaskOutput({ output: validTask(), passage: PASSAGE });
 		expect(valid.ok).toBe(true);
@@ -269,7 +269,7 @@ describe('H-503 · creative-task-v1: render, 9-gramas y 180–220', () => {
 		expect(valid.output.wordCount).toEqual({ min: 180, max: 220 });
 		expect(valid.output.points).toEqual(POINTS);
 
-		// 9-grama literal normalizado (mayúsculas/puntuación) del pasaje → rechazo.
+		// 9-grama literal normalizado (mayÃºsculas/puntuaciÃ³n) del pasaje â†’ rechazo.
 		const nine = content.creative.validateTaskOutput({
 			output: {
 				...validTask(),
@@ -280,7 +280,7 @@ describe('H-503 · creative-task-v1: render, 9-gramas y 180–220', () => {
 		expect(nine.ok).toBe(false);
 		if (!nine.ok) expect(nine.reasons).toContain('passage_repetition');
 
-		// 8 palabras seguidas del pasaje: permitido (el límite es >8).
+		// 8 palabras seguidas del pasaje: permitido (el lÃ­mite es >8).
 		const eight = content.creative.validateTaskOutput({
 			output: {
 				...validTask(),
@@ -316,8 +316,8 @@ describe('H-503 · creative-task-v1: render, 9-gramas y 180–220', () => {
 	});
 });
 
-describe('H-503 · chunk-use-v1: render y validación de todos los chunks', () => {
-	it('renderiza texto sintético como dato, género y chunks (frame/lemma); null si inválido', async () => {
+describe('H-503 Â· chunk-use-v1: render y validaciÃ³n de todos los chunks', () => {
+	it('renderiza texto sintÃ©tico como dato, gÃ©nero y chunks (frame/lemma); null si invÃ¡lido', async () => {
 		const content = contentService();
 		const rendered = await content.creative.renderChunkUsePrompt({
 			learnerText: LEARNER_TEXT,
@@ -423,7 +423,7 @@ describe('H-503 · chunk-use-v1: render y validación de todos los chunks', () =
 			expect(rewriteExampleResult.reasons).toContain('results.li-1: no_rewrite_5_words');
 		}
 
-		// Cita corta (1–4 palabras) en feedback: permitida.
+		// Cita corta (1â€“4 palabras) en feedback: permitida.
 		const shortQuote = validChunkUse();
 		shortQuote.results[0].feedback = 'The phrase "old map" is used correctly here.';
 		expect(
@@ -444,7 +444,7 @@ describe('H-503 · chunk-use-v1: render y validación de todos los chunks', () =
 		expect(piiResult.ok).toBe(false);
 		if (!piiResult.ok) expect(piiResult.reasons).toContain('results.li-1: pii_in_output');
 
-		// Texto vacío no se puede validar para reescritura.
+		// Texto vacÃ­o no se puede validar para reescritura.
 		expect(
 			content.creative.validateChunkUseOutput({
 				output: validChunkUse(),
@@ -455,8 +455,8 @@ describe('H-503 · chunk-use-v1: render y validación de todos los chunks', () =
 	});
 });
 
-describe('H-503 · H-411 renderPrompt con taskText custom solo weekly', () => {
-	it('writing + purpose weekly_writing + taskRef WEEKLY usa taskText custom; H-411 base/PW-1 intactos; otro purpose con taskText → null', async () => {
+describe('H-503 Â· H-411 renderPrompt con taskText custom solo weekly', () => {
+	it('writing + purpose weekly_writing + taskRef WEEKLY usa taskText custom; H-411 base/PW-1 intactos; otro purpose con taskText â†’ null', async () => {
 		const content = contentService();
 		const custom = await content.evaluation.renderPrompt({
 			kind: 'writing',
@@ -505,7 +505,7 @@ describe('H-503 · H-411 renderPrompt con taskText custom solo weekly', () => {
 			taskText: CUSTOM_TASK
 		});
 		expect(withoutPurpose).toBeNull();
-		// weekly sin taskText y taskRef WEEKLY desconocido → null (no inventa consigna).
+		// weekly sin taskText y taskRef WEEKLY desconocido â†’ null (no inventa consigna).
 		const weeklyNoTask = await content.evaluation.renderPrompt({
 			kind: 'writing',
 			genre: 'essay',
@@ -514,7 +514,7 @@ describe('H-503 · H-411 renderPrompt con taskText custom solo weekly', () => {
 			purpose: 'weekly_writing'
 		});
 		expect(weeklyNoTask).toBeNull();
-		// taskText vacío/too long → null.
+		// taskText vacÃ­o/too long â†’ null.
 		expect(
 			await content.evaluation.renderPrompt({
 				kind: 'writing',
@@ -527,3 +527,4 @@ describe('H-503 · H-411 renderPrompt con taskText custom solo weekly', () => {
 		).toBeNull();
 	});
 });
+

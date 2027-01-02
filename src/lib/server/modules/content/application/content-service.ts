@@ -34,6 +34,11 @@ import type {
 	ListeningReflectionPromptContent,
 	ListeningReflectionRequestInput,
 	ListeningReflectionSource,
+	SpeakingPracticeDirectory,
+	SpeakingPracticeFakeProfile,
+	SpeakingPracticePromptContent,
+	SpeakingPracticeRequestInput,
+	SpeakingPracticeSource,
 	CaptureChannel,
 	CaptureCardContentSource,
 	CaptureCardDirectory,
@@ -219,6 +224,11 @@ import {
 	fakeListeningReflectionOutput,
 	validateListeningReflectionOutput
 } from '../domain/listening-reflection';
+import {
+	buildSpeakingPracticeRequest,
+	fakeSpeakingPracticeOutput,
+	validateSpeakingPracticeOutput
+} from '../domain/speaking-practice';
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
 import { isLearnability } from '../domain/learnability';
 import {
@@ -261,6 +271,8 @@ export interface ContentServiceDeps {
 	sentenceFeedbackSource: SentenceFeedbackSource;
 	/** Nota DEV 42: prompt/validador/fake de `listening-reflection-v1` (H-321/CU-61). */
 	listeningReflectionSource: ListeningReflectionSource;
+	/** Nota DEV 44: prompt/validador/fake de `speaking-practice-v1` (H-807/CU-62). */
+	speakingPracticeSource: SpeakingPracticeSource;
 	/** Punto 51: prompt/validador de `meaning-check-v1`. */
 	meaningCheckSource: MeaningCheckContentSource;
 	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
@@ -315,6 +327,8 @@ export interface ContentService {
 	sentenceFeedback: SentenceFeedbackDirectory;
 	/** Nota DEV 42: feedback de la reflexión del Listening guiado (H-321/CU-61). */
 	listeningReflection: ListeningReflectionDirectory;
+	/** Nota DEV 44: feedback de contenido de Speaking P1 (H-807/CU-62). */
+	speakingPractice: SpeakingPracticeDirectory;
 	/** Punto 51: prompt/validador/fake de `meaning-check-v1`. */
 	meaning: MeaningDirectory;
 }
@@ -489,6 +503,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		comprehensionSource,
 		sentenceFeedbackSource,
 		listeningReflectionSource,
+		speakingPracticeSource,
 		meaningCheckSource,
 		evaluationSource,
 		captureCardSource,
@@ -2963,6 +2978,15 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		}) => fakeListeningReflectionOutput(input)
 	};
 
+	const speakingPractice: SpeakingPracticeDirectory = {
+		prompt: (): Promise<SpeakingPracticePromptContent> => speakingPracticeSource.prompt(),
+		request: async (input: SpeakingPracticeRequestInput) =>
+			buildSpeakingPracticeRequest(input, await speakingPracticeSource.prompt()),
+		validateOutput: (input) => validateSpeakingPracticeOutput(input),
+		fakeOutput: (input: { profile?: SpeakingPracticeFakeProfile }) =>
+			fakeSpeakingPracticeOutput(input)
+	};
+
 	return {
 		releases,
 		phave,
@@ -2981,6 +3005,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		learnability,
 		sentenceFeedback,
 		listeningReflection,
+		speakingPractice,
 		meaning
 	};
 

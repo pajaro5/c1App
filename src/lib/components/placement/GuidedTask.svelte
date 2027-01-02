@@ -19,9 +19,17 @@
     formValues?: { reflection?: string | null } | null;
     /** H-321: si hay práctica de Listening en la app, abre `/app/listening/[taskId]`. */
     listeningHref?: ResolvedPathname | null;
+    /** Nota DEV 44: si `speak-01` está en el plan, abre `/app/speaking/[taskId]`. */
+    speakingHref?: ResolvedPathname | null;
   }
 
-  let { task, errorCode = null, formValues = null, listeningHref = null }: Props = $props();
+  let {
+    task,
+    errorCode = null,
+    formValues = null,
+    listeningHref = null,
+    speakingHref = null
+  }: Props = $props();
 
   const MAX_LENGTH = 280;
 
@@ -36,6 +44,23 @@
   const fieldId = $derived(`reflection-${safeId}`);
   const promptId = $derived(`reflection-prompt-${safeId}`);
   const titleId = $derived(`task-title-${safeId}`);
+  // H-321 / Nota DEV 44: práctica in-app de Listening o Speaking P1; el bloque
+  // deja la instrucción externa como ampliación opcional (sin cambiar H-108).
+  const practice = $derived(
+    speakingHref
+      ? {
+          href: speakingHref,
+          id: `speaking-practice-${safeId}`,
+          copy: copy.today.speakingPractice
+        }
+      : listeningHref
+        ? {
+            href: listeningHref,
+            id: `listening-practice-${safeId}`,
+            copy: copy.today.listeningPractice
+          }
+        : null
+  );
 
   // svelte-ignore state_referenced_locally
   let reflection = $state(formValues?.reflection ?? '');
@@ -111,24 +136,24 @@
       <span class="guided-task__done">{copy.today.doneBadge}</span>
     </header>
     <h2 class="guided-task__title" id={titleId}>{task.title}</h2>
-    {#if !listeningHref}
+    {#if !practice}
       <p class="guided-task__instructions">{task.instructions}</p>
     {/if}
-    {#if listeningHref}
+    {#if practice}
       <div class="guided-task__practice">
-        <p class="guided-task__practice-title">{copy.today.listeningPractice.hereTitle}</p>
-        <p class="guided-task__practice-note">{copy.today.listeningPractice.note}</p>
+        <p class="guided-task__practice-title">{practice.copy.hereTitle}</p>
+        <p class="guided-task__practice-note">{practice.copy.note}</p>
         <LinkButton
-          id={`listening-practice-${safeId}`}
-          href={listeningHref}
+          id={practice.id}
+          href={practice.href}
           variant="secondary"
           fullWidth
         >
-          {copy.today.listeningPractice.openAgain}
+          {practice.copy.openAgain}
         </LinkButton>
       </div>
       <div class="guided-task__optional">
-        <p class="guided-task__optional-title">{copy.today.listeningPractice.outsideTitle}</p>
+        <p class="guided-task__optional-title">{practice.copy.outsideTitle}</p>
         <p class="guided-task__optional-text">{task.instructions}</p>
       </div>
     {/if}
@@ -162,7 +187,7 @@
       {/if}
     </header>
     <h2 class="guided-task__title" id={titleId}>{task.title}</h2>
-    {#if !listeningHref}
+    {#if !practice}
       <p class="guided-task__instructions">{task.instructions}</p>
     {/if}
     {#if task.task}
@@ -173,21 +198,21 @@
       </p>
     {/if}
 
-    {#if listeningHref}
+    {#if practice}
       <div class="guided-task__practice">
-        <p class="guided-task__practice-title">{copy.today.listeningPractice.hereTitle}</p>
-        <p class="guided-task__practice-note">{copy.today.listeningPractice.note}</p>
+        <p class="guided-task__practice-title">{practice.copy.hereTitle}</p>
+        <p class="guided-task__practice-note">{practice.copy.note}</p>
         <LinkButton
-          id={`listening-practice-${safeId}`}
-          href={listeningHref}
+          id={practice.id}
+          href={practice.href}
           variant="secondary"
           fullWidth
         >
-          {copy.today.listeningPractice.open}
+          {practice.copy.open}
         </LinkButton>
       </div>
       <div class="guided-task__optional">
-        <p class="guided-task__optional-title">{copy.today.listeningPractice.outsideTitle}</p>
+        <p class="guided-task__optional-title">{practice.copy.outsideTitle}</p>
         <p class="guided-task__optional-text">{task.instructions}</p>
       </div>
     {/if}

@@ -1,18 +1,18 @@
-/**
- * H-207 · C-08: validación (`content:validate`) y script `content:images`.
+﻿/**
+ * H-207 Â· C-08: validaciÃ³n (`content:validate`) y script `content:images`.
  *
  * Sin BD. Lee `content/phave/encounters/band-*.yaml` y la PHaVE List en runtime;
- * los fixtures mutan copias temporales. No copia ítems/claves a este archivo.
+ * los fixtures mutan copias temporales. No copia Ã­tems/claves a este archivo.
  *
  * Cubre:
  * - el content/ actual valida (27 archivos en H-305: 12 + 6 bandas C-08 + 2 notifications + 4 legales + 3 C-07; 77 con H-410);
- * - C-08: 288 fichas, una por acepción, `unreviewed`/`ai`, 146 con metáfora,
+ * - C-08: 288 fichas, una por acepciÃ³n, `unreviewed`/`ai`, 146 con metÃ¡fora,
  *   `now_you` con un hueco (282 full / 6 verb_only), imagen opcional pendiente;
- * - fixtures: definición > 15 palabras, partners, now_you (hueco/lemas/gap/fuga),
- *   metáfora en idiomatic, status/validación, imagen, campos de clave
+ * - fixtures: definiciÃ³n > 15 palabras, partners, now_you (hueco/lemas/gap/fuga),
+ *   metÃ¡fora en idiomatic, status/validaciÃ³n, imagen, campos de clave
  *   desconocidos, coherencia PHaVE (definition_list/example/usage/form/band/id),
  *   cobertura/duplicados y banda ausente;
- * - `content:images`: sin imágenes o sin alt no falla, no sube nada y no toca
+ * - `content:images`: sin imÃ¡genes o sin alt no falla, no sube nada y no toca
  *   las fichas.
  */
 import fs from 'node:fs';
@@ -164,11 +164,11 @@ function firstCard(dir: string): { band: number; doc: BandDoc; card: Card } {
 	throw new Error('sin fichas');
 }
 
-describe('H-207 · C-08 actual', () => {
+describe('H-207 Â· C-08 actual', () => {
 	it('el content/ actual valida (81 archivos) y C-08 tiene 288 fichas coherentes', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		expect(result.filesChecked).toContain('content/notifications/n-l1-reminder.yaml');
 		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.md');
 		expect(result.filesChecked).toContain('content/legal/privacy-notice-v1.es.md');
@@ -203,8 +203,8 @@ describe('H-207 · C-08 actual', () => {
 	});
 });
 
-describe('H-207 · validador de C-08 (fixtures)', () => {
-	it('definición de más de 15 palabras y ejemplo en otro registro igual al contexto', () => {
+describe('H-207 Â· validador de C-08 (fixtures)', () => {
+	it('definiciÃ³n de mÃ¡s de 15 palabras y ejemplo en otro registro igual al contexto', () => {
 		const dir = copyValidatedContent();
 		const { band, doc, card } = firstCard(encountersDirOf(dir));
 		card.definition = Array.from({ length: 16 }, () => 'word').join(' ');
@@ -215,7 +215,7 @@ describe('H-207 · validador de C-08 (fixtures)', () => {
 		expect(messages).toContain('example_other_register: must differ from example_context');
 	});
 
-	it('partners: 2–3 y únicos; family única', () => {
+	it('partners: 2â€“3 y Ãºnicos; family Ãºnica', () => {
 		const dir = copyValidatedContent();
 		const { band, doc, card } = firstCard(encountersDirOf(dir));
 		card.partners = [card.partners[0]!];
@@ -278,7 +278,7 @@ describe('H-207 · validador de C-08 (fixtures)', () => {
 			'now_you.sentence: must not contain an accepted answer (the gap is the answer)'
 		);
 
-		// gap verb_only: lema sin partícula; la partícula debe estar en la frase.
+		// gap verb_only: lema sin partÃ­cula; la partÃ­cula debe estar en la frase.
 		const dir4 = copyValidatedContent();
 		let verbOnly: { band: number; doc: BandDoc; card: Card } | null = null;
 		for (const band of [1, 2, 3, 4, 5, 6]) {
@@ -301,7 +301,7 @@ describe('H-207 · validador de C-08 (fixtures)', () => {
 		);
 	});
 
-	it('metáfora obligatoria con learnability idiomatic; status/validación coherentes', () => {
+	it('metÃ¡fora obligatoria con learnability idiomatic; status/validaciÃ³n coherentes', () => {
 		const dir = copyValidatedContent();
 		const { band, doc, card } = firstCard(encountersDirOf(dir));
 		card.metaphor = null;
@@ -315,7 +315,7 @@ describe('H-207 · validador de C-08 (fixtures)', () => {
 		expect(messages).toContain('validated_by: must be the user id (uuid) when status is "validated"');
 		expect(messages).toContain('validated_at: is required when status is "validated"');
 
-		// Ficha validated correcta (uuid + fecha) y metáfora presente: sin errores de ficha.
+		// Ficha validated correcta (uuid + fecha) y metÃ¡fora presente: sin errores de ficha.
 		const dir2 = copyValidatedContent();
 		const first2 = firstCard(encountersDirOf(dir2));
 		first2.card.metaphor = first2.card.metaphor ?? 'A mental picture';
@@ -336,7 +336,7 @@ describe('H-207 · validador de C-08 (fixtures)', () => {
 		);
 	});
 
-	it('imagen opcional: coherencia de prompt/search, key/alt y alt ≤ 15 palabras', () => {
+	it('imagen opcional: coherencia de prompt/search, key/alt y alt â‰¤ 15 palabras', () => {
 		const dir = copyValidatedContent();
 		const { band, doc, card } = firstCard(encountersDirOf(dir));
 		card.image = { source: 'gemini', prompt: null, search: null, status: 'generated' };
@@ -365,7 +365,7 @@ describe('H-207 · validador de C-08 (fixtures)', () => {
 			'image.alt: is required when image.key is set (an image without alt is not shown)'
 		);
 
-		// Sin imagen (null) la ficha es válida; alt > 15 palabras falla.
+		// Sin imagen (null) la ficha es vÃ¡lida; alt > 15 palabras falla.
 		const dir3 = copyValidatedContent();
 		const first3 = firstCard(encountersDirOf(dir3));
 		first3.card.image = {
@@ -396,7 +396,7 @@ describe('H-207 · validador de C-08 (fixtures)', () => {
 		const strictMessages = messagesFor(strictResult, card.id);
 		expect(strictMessages.some((message) => /answer|Unrecognized/i.test(message))).toBe(true);
 
-		// Coherencia con la PHaVE List: definición literal, ejemplo, usage, banda e id.
+		// Coherencia con la PHaVE List: definiciÃ³n literal, ejemplo, usage, banda e id.
 		const dir2 = copyValidatedContent();
 		const first2 = firstCard(encountersDirOf(dir2));
 		first2.card.definition_list = 'not the phave definition';
@@ -439,7 +439,7 @@ describe('H-207 · validador de C-08 (fixtures)', () => {
 		).toBe(true);
 		expect(result.errors.some((error) => error.message === 'cards: missing cards for 1 PHaVE sense(s)')).toBe(true);
 
-		// Duplicado: se copia una ficha en otra posición (mismo id y misma acepción).
+		// Duplicado: se copia una ficha en otra posiciÃ³n (mismo id y misma acepciÃ³n).
 		const dir2 = copyValidatedContent();
 		const band3 = readBand(encountersDirOf(dir2), 3);
 		band3.cards[1] = { ...band3.cards[0]! };
@@ -462,7 +462,7 @@ describe('H-207 · validador de C-08 (fixtures)', () => {
 			)
 		).toBe(true);
 
-		// Formato de error: <ruta> · <id> · <mensaje>.
+		// Formato de error: <ruta> Â· <id> Â· <mensaje>.
 		const dir4 = copyValidatedContent();
 		const first = firstCard(encountersDirOf(dir4));
 		first.card.partners = [first.card.partners[0]!];
@@ -471,14 +471,14 @@ describe('H-207 · validador de C-08 (fixtures)', () => {
 			(candidate) => candidate.itemId === first.card.id && candidate.message.startsWith('partners:')
 		)!;
 		expect(formatContentValidationError(error)).toBe(
-			`${error.file} · ${first.card.id} · partners: must have 2 or 3 items, found 1`
+			`${error.file} Â· ${first.card.id} Â· partners: must have 2 or 3 items, found 1`
 		);
 		// `removed` se usa para que el fixture no quede como variable muerta.
 		expect(removed.id).toContain('PHV-');
 	});
 });
 
-describe('H-207 · content:images sin imágenes/bucket', () => {
+describe('H-207 Â· content:images sin imÃ¡genes/bucket', () => {
 	it('sin archivos o sin alt no falla, no sube nada y no modifica las fichas', async () => {
 		const emptyImages = tempDir('c1-images-empty-');
 		const before = fs.readFileSync(path.join(ENCOUNTERS_DIR, 'band-1.yaml'), 'utf8');
@@ -486,12 +486,12 @@ describe('H-207 · content:images sin imágenes/bucket', () => {
 		expect(empty.exitCode).toBe(0);
 		expect(empty.filesFound).toBe(0);
 		expect(empty.uploaded).toBe(0);
-		expect(empty.messages.join('\n')).toContain('0 imágenes locales');
+		expect(empty.messages.join('\n')).toContain('0 imÃ¡genes locales');
 		expect(fs.readFileSync(path.join(ENCOUNTERS_DIR, 'band-1.yaml'), 'utf8')).toBe(before);
 
 		const imagesDir = tempDir('c1-images-files-');
 		// C-08 actual: ninguna ficha tiene alt -> se saltan (no se muestran); un
-		// archivo sin ficha también se salta; nunca se sube ni se toca el YAML.
+		// archivo sin ficha tambiÃ©n se salta; nunca se sube ni se toca el YAML.
 		fs.writeFileSync(path.join(imagesDir, 'PHV-001-1.png'), 'not-a-real-image');
 		fs.writeFileSync(path.join(imagesDir, 'PHV-999-9.png'), 'not-a-real-image');
 		const result = await runContentImages({ imagesDir, contentDir: CONTENT_DIR });
@@ -505,3 +505,4 @@ describe('H-207 · content:images sin imágenes/bucket', () => {
 		expect(fs.readFileSync(path.join(ENCOUNTERS_DIR, 'band-1.yaml'), 'utf8')).toBe(before);
 	});
 });
+

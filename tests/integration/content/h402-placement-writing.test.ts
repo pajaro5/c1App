@@ -1,13 +1,13 @@
-/**
- * H-402 · Writing reducido (placement): PW-1 y estructuras C1 usadas/evitadas.
+﻿/**
+ * H-402 Â· Writing reducido (placement): PW-1 y estructuras C1 usadas/evitadas.
  *
  * Sin BD: lee `content/` en runtime y valida fixtures copiados a un temporal.
- * **No imprime ítems, opciones, notas, claves ni ejemplos de estructuras**; solo
- * estructura, conteos, códigos C-07 (no son ítems del banco) y mensajes por campo.
+ * **No imprime Ã­tems, opciones, notas, claves ni ejemplos de estructuras**; solo
+ * estructura, conteos, cÃ³digos C-07 (no son Ã­tems del banco) y mensajes por campo.
  *
- * Contrato docs/h402-placement-writing (`placement.md` §7):
- * - PW-1: essay, 150–180 palabras, 25 min, consigna + notas; sin claves/feedback.
- * - Estructuras: universo = 13 C-07 con regex `detect`; 6 fuera (3 cohesión
+ * Contrato docs/h402-placement-writing (`placement.md` Â§7):
+ * - PW-1: essay, 150â€“180 palabras, 25 min, consigna + notas; sin claves/feedback.
+ * - Estructuras: universo = 13 C-07 con regex `detect`; 6 fuera (3 cohesiÃ³n
  *   `check:'llm'`/null + 3 C1 null); `used` = detectadas; `avoided` = de las 13
  *   con `exam_target.part`/`also_in` W1 (11) no detectadas; orden `seed_order`;
  *   salida `{code,name,group,seedOrder}`; sin LLM ni cambio de H-411.
@@ -109,11 +109,11 @@ async function definitions(): Promise<C1StructureDefinition[]> {
 	return createC1StructureSource({ contentDir: CONTENT_DIR }).list();
 }
 
-describe('H-402 · PW-1 (C-02) y sin claves/feedback', () => {
-	it('content:validate real = 80; PW-1 essay 150–180 / 25 min / notas; sin answer/feedback', () => {
+describe('H-402 Â· PW-1 (C-02) y sin claves/feedback', () => {
+	it('content:validate real = 80; PW-1 essay 150â€“180 / 25 min / notas; sin answer/feedback', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 
 		const doc = readProduction(CONTENT_DIR);
 		expect(doc.writing).toMatchObject({
@@ -156,7 +156,7 @@ describe('H-402 · PW-1 (C-02) y sin claves/feedback', () => {
 	});
 });
 
-describe('H-402 · Negativos de validación PW-1 (fixtures temporales, sin volcar valores)', () => {
+describe('H-402 Â· Negativos de validaciÃ³n PW-1 (fixtures temporales, sin volcar valores)', () => {
 	it('words/time/genre/notes/id y answer/feedback en writing/speaking fallan por campo y sin filtrar valores', () => {
 		const cases: Array<{
 			label: string;
@@ -251,7 +251,7 @@ describe('H-402 · Negativos de validación PW-1 (fixtures temporales, sin volca
 	});
 });
 
-describe('H-402 · Estructuras C1: fuente C-07 y detección determinista', () => {
+describe('H-402 Â· Estructuras C1: fuente C-07 y detecciÃ³n determinista', () => {
 	it('C-07: 19 estructuras; 13 con regex (g1 4, g2 3, g3 4, g4 2); 6 fuera; W1 = 11', async () => {
 		const c07 = loadC07Content({ contentDir: CONTENT_DIR });
 		expect(c07.errors).toEqual([]);
@@ -281,14 +281,14 @@ describe('H-402 · Estructuras C1: fuente C-07 y detección determinista', () =>
 			(def) => def.examTarget.part === 'W1' || def.alsoIn.includes('W1')
 		);
 		expect(w1).toHaveLength(11);
-		// Los 13 con regex tienen patrón C-07, detect y exclude resueltos; los 6 sin
+		// Los 13 con regex tienen patrÃ³n C-07, detect y exclude resueltos; los 6 sin
 		// regex nunca aparecen en las definiciones.
 		const defCodes = new Set(defs.map((def) => def.code));
 		for (const structure of excluded) expect(defCodes.has(structure.code)).toBe(false);
 		expect(new Set(defs.map((def) => def.code)).size).toBe(13);
 	});
 
-	it('texto vacío: used=[]; avoided = las 11 W1 en orden de siembra; sin campos extra ni 6 fuera', async () => {
+	it('texto vacÃ­o: used=[]; avoided = las 11 W1 en orden de siembra; sin campos extra ni 6 fuera', async () => {
 		const defs = await definitions();
 		const result = detectC1Structures('', defs);
 		expect(result.used).toEqual([]);
@@ -307,7 +307,7 @@ describe('H-402 · Estructuras C1: fuente C-07 y detección determinista', () =>
 	});
 });
 
-describe('H-402 · detectC1Structures: used/avoided, exclude y no-W1', () => {
+describe('H-402 Â· detectC1Structures: used/avoided, exclude y no-W1', () => {
 	it('cada example detecta su estructura; not_example con exclude no la detecta; salida exacta y ordenada', async () => {
 		const defs = await definitions();
 		const patterns = (
@@ -364,7 +364,7 @@ describe('H-402 · detectC1Structures: used/avoided, exclude y no-W1', () => {
 		}
 	});
 
-	it('usó incluye estructuras no-W1 detectadas; evitó solo W1 no detectadas (11, nunca no-W1)', async () => {
+	it('usÃ³ incluye estructuras no-W1 detectadas; evitÃ³ solo W1 no detectadas (11, nunca no-W1)', async () => {
 		const defs = await definitions();
 		const patterns = (
 			YAML.parse(fs.readFileSync(path.join(CONTENT_DIR, 'grammar', 'patterns.yaml'), 'utf8')) as {
@@ -390,3 +390,4 @@ describe('H-402 · detectC1Structures: used/avoided, exclude y no-W1', () => {
 		}
 	});
 });
+

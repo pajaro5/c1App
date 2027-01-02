@@ -330,6 +330,12 @@ export async function buildExportArchive(
 	addJson('reading_positions.json', {
 		readingPositions: learner.readingPositions ?? []
 	});
+	// Nota DEV 44 · intentos de Speaking P1: transcript/feedback (listas) sin
+	// audio ni assessment completo (el audio/transcripción de H-412 se exporta
+	// por su propio módulo; aquí solo la fuente de la Libreta).
+	addJson('speaking_practice.json', {
+		attempts: learner.speakingPracticeAttempts ?? []
+	});
 	addJson('comprehension.json', comprehension);
 	files.push(...audio);
 

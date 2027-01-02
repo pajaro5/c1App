@@ -28,6 +28,7 @@ export type LlmPurpose =
 	| 'sentence_feedback'
 	| 'listening_reflection'
 	| 'speaking_eval'
+	| 'speaking_practice'
 	| 'comprehension'
 	| 'comprehension_check'
 	| 'weekly_review'

@@ -1,11 +1,11 @@
-/**
- * H-504 · Pasada de mejora (`lectura-escritura.md` §4.4/§4.4.1, CU-44).
+﻿/**
+ * H-504 Â· Pasada de mejora (`lectura-escritura.md` Â§4.4/Â§4.4.1, CU-44).
  *
- * Content: `upgrade-v1` (+1 → `content:validate` 89), catálogo de mejora
+ * Content: `upgrade-v1` (+1 â†’ `content:validate` 89), catÃ¡logo de mejora
  * (`upgradesFrom` derivado de functions + patterns; sin cambiar C-07),
- * validadores de candidatas/ejemplo/verificación y RN-89 (lemas de contenido
+ * validadores de candidatas/ejemplo/verificaciÃ³n y RN-89 (lemas de contenido
  * conservadores sin POS + no reescritura).
- * Textos y frases SINTÉTICOS; sin texto de alumnos/libro, ítems, claves ni PII;
+ * Textos y frases SINTÃ‰TICOS; sin texto de alumnos/libro, Ã­tems, claves ni PII;
  * no se usan consignas ni anclas reales.
  */
 import fs from 'node:fs';
@@ -29,7 +29,7 @@ afterAll(async () => {
 	await closeContentTest();
 });
 
-// Textos/frases SINTÉTICOS (no son de ningún alumno, libro ni banco).
+// Textos/frases SINTÃ‰TICOS (no son de ningÃºn alumno, libro ni banco).
 const DRAFT =
 	'I think the new library fee is unfair. Many families need help, and the town should listen to them.';
 const SENTENCE = 'I think the new library fee is unfair.';
@@ -62,11 +62,11 @@ function candidate(overrides: Record<string, unknown> = {}): Record<string, unkn
 	};
 }
 
-describe('H-504 · prompt upgrade-v1 validado y catálogo de mejora', () => {
-	it('content:validate real = 89; upgrade-v1 carga con placeholders/datos/reglas; catálogo sin cambiar C-07', async () => {
+describe('H-504 Â· prompt upgrade-v1 validado y catÃ¡logo de mejora', () => {
+	it('content:validate real = 89; upgrade-v1 carga con placeholders/datos/reglas; catÃ¡logo sin cambiar C-07', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('prompts/upgrade-v1.md'))
 		).toBe(true);
@@ -121,15 +121,15 @@ describe('H-504 · prompt upgrade-v1 validado y catálogo de mejora', () => {
 			expect(structure.pattern).not.toBeNull();
 			expect(catalog.patterns.some((pattern) => pattern.id === structure.patternId)).toBe(true);
 		}
-		// Las 3 C1 sin patrón (detect null, check no llm) tampoco tienen patternId.
+		// Las 3 C1 sin patrÃ³n (detect null, check no llm) tampoco tienen patternId.
 		expect(catalog.structures.filter((entry) => entry.patternId === null)).toHaveLength(6);
-		// El catálogo es YAML C-07, no un banco nuevo.
+		// El catÃ¡logo es YAML C-07, no un banco nuevo.
 		expect(loadUpgradeCatalog(CONTENT_DIR).patterns.map((pattern) => pattern.id)).toEqual(
 			catalog.patterns.map((pattern) => pattern.id)
 		);
 	});
 
-	it('negativos del prompt: placeholder/datos/reglas/RN-89/campos prohibidos/email/versión', () => {
+	it('negativos del prompt: placeholder/datos/reglas/RN-89/campos prohibidos/email/versiÃ³n', () => {
 		const cases: Array<[string, (value: string) => string, string]> = [
 			['placeholder', (value) => value.replace('{{mode}}', 'mode'), 'placeholder: {{mode}} must appear exactly once'],
 			['data tag', (value) => value.replace('<learner_text>{{learner_text}}</learner_text>', '{{learner_text}}'), 'learner_text: {{learner_text}} must be inside'],
@@ -158,7 +158,7 @@ describe('H-504 · prompt upgrade-v1 validado y catálogo de mejora', () => {
 	});
 });
 
-describe('H-504 · renderUpgradePrompt (select/example/verify)', () => {
+describe('H-504 Â· renderUpgradePrompt (select/example/verify)', () => {
 	it('renderiza los 3 modos con datos; select con features permitidas/plan; null si falta entrada', async () => {
 		const content = contentService();
 		const catalog = await content.upgrade.catalog();
@@ -184,7 +184,7 @@ describe('H-504 · renderUpgradePrompt (select/example/verify)', () => {
 			expect(select.prompt).not.toContain('{{');
 			expect(select.prompt).toContain(frameKeys[0]);
 			expect(select.prompt).toContain(structureKeys[0]);
-			// catálogo completo si no se restringe
+			// catÃ¡logo completo si no se restringe
 		}
 		const full = await content.upgrade.renderUpgradeSelectPrompt({ learnerText: DRAFT, genre: 'essay' });
 		expect(full).not.toBeNull();
@@ -239,7 +239,7 @@ describe('H-504 · renderUpgradePrompt (select/example/verify)', () => {
 	});
 });
 
-describe('H-504 · RN-89 validateUpgradeExample (lemas de contenido + no reescritura)', () => {
+describe('H-504 Â· RN-89 validateUpgradeExample (lemas de contenido + no reescritura)', () => {
 	it('acepta ejemplo de otro contenido; rechaza lema de contenido compartido (plural/verbo) y reescritura; sin filtrar palabras', async () => {
 		const content = contentService();
 		const valid = content.upgrade.validateUpgradeExample({ example: VALID_EXAMPLE, sentence: SENTENCE });
@@ -328,8 +328,8 @@ describe('H-504 · RN-89 validateUpgradeExample (lemas de contenido + no reescri
 	});
 });
 
-describe('H-504 · validateUpgradeOutput: select (literal/start-end/límites) y verify', () => {
-	it('select: 1–6 candidatas, sentence literal con slice(start,end), únicas, longitudes, PII, no 5+ en hint/why; no exige RN-89 en select', async () => {
+describe('H-504 Â· validateUpgradeOutput: select (literal/start-end/lÃ­mites) y verify', () => {
+	it('select: 1â€“6 candidatas, sentence literal con slice(start,end), Ãºnicas, longitudes, PII, no 5+ en hint/why; no exige RN-89 en select', async () => {
 		const content = contentService();
 		const valid = content.upgrade.validateUpgradeSelectOutput({
 			output: {
@@ -431,7 +431,7 @@ describe('H-504 · validateUpgradeOutput: select (literal/start-end/límites) y 
 		).toBe(false);
 	});
 
-	it('verify: present/evidence literal; evidence null/ausente; schema; texto vacío', async () => {
+	it('verify: present/evidence literal; evidence null/ausente; schema; texto vacÃ­o', async () => {
 		const content = contentService();
 		const present = content.upgrade.validateUpgradeVerifyOutput({
 			output: { present: true, evidence: SENTENCE_2 },
@@ -467,3 +467,4 @@ describe('H-504 · validateUpgradeOutput: select (literal/start-end/límites) y 
 		).toBe(false);
 	});
 });
+

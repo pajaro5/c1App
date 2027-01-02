@@ -1,14 +1,14 @@
-/**
- * H-401 · Verificación de C-02 para etapa 2 y Listening (content).
+﻿/**
+ * H-401 Â· VerificaciÃ³n de C-02 para etapa 2 y Listening (content).
  *
  * Sin BD: lee `content/placement/` en runtime y valida fixtures copiados a un
- * temporal. **No imprime ítems, opciones, transcripciones ni claves**; solo
- * estructura, conteos, referencias de audio y mensajes de validación por campo.
+ * temporal. **No imprime Ã­tems, opciones, transcripciones ni claves**; solo
+ * estructura, conteos, referencias de audio y mensajes de validaciÃ³n por campo.
  *
- * C-02 validado (decisión lead H-401): etapa 2 = UoE 1–4 + Reading 5 (14+14
- * ítems; **sin Reading 7**, hueco de contenido/spec fuera de H-401); Listening
- * = LX1 (Part 1, 2 ítems) + LX3 (Part 3, 4 ítems), `plays: 2`, audio
- * `audio/lx1.mp3`/`audio/lx3.mp3`, transcripción en `script` (`{speaker,text}`).
+ * C-02 validado (decisiÃ³n lead H-401): etapa 2 = UoE 1â€“4 + Reading 5 (14+14
+ * Ã­tems; **sin Reading 7**, hueco de contenido/spec fuera de H-401); Listening
+ * = LX1 (Part 1, 2 Ã­tems) + LX3 (Part 3, 4 Ã­tems), `plays: 2`, audio
+ * `audio/lx1.mp3`/`audio/lx3.mp3`, transcripciÃ³n en `script` (`{speaker,text}`).
  * Las claves (`answer`/`answer_text`) viven en el YAML y las sirve el loader de
  * auth solo en servidor; content no las expone a cliente.
  */
@@ -87,8 +87,8 @@ function errorsFor(
 	);
 }
 
-describe('H-401 · C-02 etapa 2 (UoE 1–4/Reading 5)', () => {
-	it('14+14 ítems validados, partes 1–5 (sin Reading 7), calificables en servidor y con pasaje Part 5', () => {
+describe('H-401 Â· C-02 etapa 2 (UoE 1â€“4/Reading 5)', () => {
+	it('14+14 Ã­tems validados, partes 1â€“5 (sin Reading 7), calificables en servidor y con pasaje Part 5', () => {
 		for (const [file, stage] of [
 			['placement/stage2-easy.yaml', 'easy'],
 			['placement/stage2-hard.yaml', 'hard']
@@ -123,8 +123,8 @@ describe('H-401 · C-02 etapa 2 (UoE 1–4/Reading 5)', () => {
 	});
 });
 
-describe('H-401 · C-02 Listening (LX1/LX3, plays 2, audio y transcripción)', () => {
-	it('2 extractos (Part 1 y 3), 6 preguntas, plays=2, audio C-02 presente y no vacío, script con transcripción', () => {
+describe('H-401 Â· C-02 Listening (LX1/LX3, plays 2, audio y transcripciÃ³n)', () => {
+	it('2 extractos (Part 1 y 3), 6 preguntas, plays=2, audio C-02 presente y no vacÃ­o, script con transcripciÃ³n', () => {
 		const doc = readYaml<ListeningDoc>('placement/listening.yaml');
 		expect(doc.plays).toBe(2);
 		expect(doc.extracts).toHaveLength(2);
@@ -148,8 +148,8 @@ describe('H-401 · C-02 Listening (LX1/LX3, plays 2, audio y transcripción)', (
 			expect(extract.audio, extract.id).toMatch(/^audio\/[A-Za-z0-9][A-Za-z0-9._-]*\.mp3$/);
 			const audioPath = path.join(CONTENT_DIR, 'placement', extract.audio as string);
 			expect(fs.existsSync(audioPath), extract.id).toBe(true);
-			expect(fs.statSync(audioPath).size, `${extract.id}: audio no vacío`).toBeGreaterThan(0);
-			// Transcripción de review: `script` con líneas {speaker,text} (no hay campo transcript).
+			expect(fs.statSync(audioPath).size, `${extract.id}: audio no vacÃ­o`).toBeGreaterThan(0);
+			// TranscripciÃ³n de review: `script` con lÃ­neas {speaker,text} (no hay campo transcript).
 			expect(Array.isArray(extract.script) && extract.script.length > 0, extract.id).toBe(true);
 			expect(
 				extract.script?.every(
@@ -177,12 +177,12 @@ describe('H-401 · C-02 Listening (LX1/LX3, plays 2, audio y transcripción)', (
 	it('content:validate real = 80 y sin errores (C-02 audio/script/plays/partes)', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 	});
 });
 
-describe('H-401 · Negativos de validación C-02 (sin tocar el content real)', () => {
-	it('plays fuera de 1–2, audio inexistente/ruta inválida, script vacío y partes incorrectas fallan por campo', () => {
+describe('H-401 Â· Negativos de validaciÃ³n C-02 (sin tocar el content real)', () => {
+	it('plays fuera de 1â€“2, audio inexistente/ruta invÃ¡lida, script vacÃ­o y partes incorrectas fallan por campo', () => {
 		const cases: Array<{
 			label: string;
 			file: string;
@@ -214,7 +214,7 @@ describe('H-401 · Negativos de validación C-02 (sin tocar el content real)', (
 				}
 			},
 			{
-				label: 'script vacío',
+				label: 'script vacÃ­o',
 				file: 'placement/listening.yaml',
 				fragment: 'script',
 				mutate: (doc) => {
@@ -241,7 +241,7 @@ describe('H-401 · Negativos de validación C-02 (sin tocar el content real)', (
 				errorsFor(result, 'placement/listening.yaml', testCase.fragment).length,
 				testCase.label
 			).toBeGreaterThan(0);
-			// Los errores nombran archivo/campo, nunca el contenido de un ítem/clave.
+			// Los errores nombran archivo/campo, nunca el contenido de un Ã­tem/clave.
 			const messages = result.errors.map((error) => error.message).join('\n');
 			expect(messages).not.toContain('speaker:');
 			expect(messages).not.toContain('answer:');
@@ -249,3 +249,4 @@ describe('H-401 · Negativos de validación C-02 (sin tocar el content real)', (
 		}
 	});
 });
+

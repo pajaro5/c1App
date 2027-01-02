@@ -1,14 +1,14 @@
-/**
- * H-304 · Ficha de primer encuentro generada para una captura sin ficha
- * (`primer-encuentro.md` §5.1 y §6): prompt/schema `capture-card-v1`,
+﻿/**
+ * H-304 Â· Ficha de primer encuentro generada para una captura sin ficha
+ * (`primer-encuentro.md` Â§5.1 y Â§6): prompt/schema `capture-card-v1`,
  * validador determinista, ficha compartida (`unreviewed`/`source='ai'`, sin
- * frase del libro), ficha mínima y report.
+ * frase del libro), ficha mÃ­nima y report.
  *
- * - El LLM recibe SOLO `{chunk, definition, category}`; nunca frase, título,
+ * - El LLM recibe SOLO `{chunk, definition, category}`; nunca frase, tÃ­tulo,
  *   learner ni ids (`request()` compone system+user).
  * - La ficha compartida vive en `content.encounter_cards` con `sense_id`
- *   runtime (H-303) y NO guarda la frase del libro; la mínima no se persiste.
- * - Sin ítems/claves; textos de prueba inventados (no del libro); no se
+ *   runtime (H-303) y NO guarda la frase del libro; la mÃ­nima no se persiste.
+ * - Sin Ã­tems/claves; textos de prueba inventados (no del libro); no se
  *   imprimen frases privadas ni definiciones de contenido.
  */
 import { randomUUID } from 'node:crypto';
@@ -113,11 +113,11 @@ function copyContentDir(): string {
 	return dir;
 }
 
-describe('H-304 · prompt/schema capture-card-v1', () => {
+describe('H-304 Â· prompt/schema capture-card-v1', () => {
 	it('content:validate real = 79 (incluye prompt y schema de captura) y prompt sin placeholders', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		expect(result.filesChecked).toContain('content/prompts/capture-card-v1.md');
 		expect(result.filesChecked).toContain('content/schemas/capture-card-v1.json');
 		const prompt = await contentService().captureCards.prompt();
@@ -153,8 +153,8 @@ describe('H-304 · prompt/schema capture-card-v1', () => {
 		expect(schema.properties).not.toHaveProperty('status');
 	});
 
-	it('negativos: prompt con versión/entrada prohibida y schema con campos prohibidos', () => {
-		// Prompt con versión incorrecta.
+	it('negativos: prompt con versiÃ³n/entrada prohibida y schema con campos prohibidos', () => {
+		// Prompt con versiÃ³n incorrecta.
 		{
 			const dir = copyContentDir();
 			const relative = 'prompts/capture-card-v1.md';
@@ -233,15 +233,15 @@ describe('H-304 · prompt/schema capture-card-v1', () => {
 				result.errors.some(
 					(error) =>
 						error.file.replace(/\\/g, '/').includes('schemas/capture-card-v1.json') &&
-						error.message.includes('properties.partners: must be an array of 2–3 partners')
+						error.message.includes('properties.partners: must be an array of 2â€“3 partners')
 				)
 			).toBe(true);
 		}
 	});
 });
 
-describe('H-304 · request: el LLM recibe solo chunk, definition y category', () => {
-	it('request/input devuelven SOLO los 3 campos; ni frase, ni título, ni learner, ni ids; PHaVE → null', async () => {
+describe('H-304 Â· request: el LLM recibe solo chunk, definition y category', () => {
+	it('request/input devuelven SOLO los 3 campos; ni frase, ni tÃ­tulo, ni learner, ni ids; PHaVE â†’ null', async () => {
 		const sense = await insertRuntimeSense();
 		const cards = contentService().captureCards;
 		const input = await cards.input(sense.senseId);
@@ -264,14 +264,14 @@ describe('H-304 · request: el LLM recibe solo chunk, definition y category', ()
 		for (const forbidden of ['sentence', 'title', 'learner', 'book', 'passage', 'chapter']) {
 			expect(out.userPrompt.toLowerCase()).not.toContain(forbidden);
 		}
-		// word con pos → categoría legible.
+		// word con pos â†’ categorÃ­a legible.
 		const word = await insertRuntimeSense({ lemma: 'reluctant', kind: 'word', pos: 'a', definition: 'not wanting to do something' });
 		expect(await cards.input(word.senseId)).toEqual({
 			chunk: 'reluctant',
 			definition: 'not wanting to do something',
 			category: 'adjective'
 		});
-		// No capturable: inexistente, PHaVE (origin list) o sin definición vacía no aplica.
+		// No capturable: inexistente, PHaVE (origin list) o sin definiciÃ³n vacÃ­a no aplica.
 		expect(await cards.input(randomUUID())).toBeNull();
 		expect(await cards.request(randomUUID())).toBeNull();
 		const phaveLike = await insertRuntimeSense({ lemma: 'phave-like', origin: 'list' });
@@ -280,8 +280,8 @@ describe('H-304 · request: el LLM recibe solo chunk, definition y category', ()
 	});
 });
 
-describe('H-304 · validador §6 y ficha compartida', () => {
-	it('salida válida: guarda unreviewed/source=ai sin frase del libro, get no expone exampleContext, idempotente', async () => {
+describe('H-304 Â· validador Â§6 y ficha compartida', () => {
+	it('salida vÃ¡lida: guarda unreviewed/source=ai sin frase del libro, get no expone exampleContext, idempotente', async () => {
 		const sense = await insertRuntimeSense();
 		const cards = contentService().captureCards;
 		const saved = await cards.saveGenerated({
@@ -322,7 +322,7 @@ describe('H-304 · validador §6 y ficha compartida', () => {
 		expect(saved.card).not.toHaveProperty('exampleContext');
 		expect(JSON.stringify(saved.card)).not.toContain(BOOK_TITLE);
 		expect(JSON.stringify(saved.card)).not.toContain('She took off');
-		// DB: una fila compartida, sin frase del libro; la acepción runtime no gana ejemplo.
+		// DB: una fila compartida, sin frase del libro; la acepciÃ³n runtime no gana ejemplo.
 		const row = await pool.query<{
 			status: string;
 			source: string;
@@ -354,12 +354,12 @@ describe('H-304 · validador §6 y ficha compartida', () => {
 		const again = await cards.saveGenerated({ senseId: sense.senseId, output: VALID_OUTPUT });
 		expect(again).toMatchObject({ ok: true, created: false });
 		expect((await pool.query<{ n: number }>('select count(*)::int as n from content.encounter_cards')).rows[0]!.n).toBe(1);
-		// get de una acepción no-runtime devuelve null.
+		// get de una acepciÃ³n no-runtime devuelve null.
 		const phaveLike = await insertRuntimeSense({ lemma: 'phave-like', origin: 'list' });
 		expect(await cards.get(phaveLike.senseId)).toBeNull();
 	});
 
-	it('now_you verb_only: el hueco es el verbo y la partícula va después; accepted_lemmas debe ser el verbo', async () => {
+	it('now_you verb_only: el hueco es el verbo y la partÃ­cula va despuÃ©s; accepted_lemmas debe ser el verbo', async () => {
 		const sense = await insertRuntimeSense({ lemma: 'hold back', definition: 'to prevent someone from doing something' });
 		const cards = contentService().captureCards;
 		const base = {
@@ -390,12 +390,12 @@ describe('H-304 · validador §6 y ficha compartida', () => {
 		if (!noParticle.ok) expect(noParticle.reasons).toContain('now_you_lemma_mismatch');
 	});
 
-	it('negativos con motivos estables y sin volcar el título ni texto privado', async () => {
+	it('negativos con motivos estables y sin volcar el tÃ­tulo ni texto privado', async () => {
 		const sense = await insertRuntimeSense();
 		const cards = contentService().captureCards;
 		const cases: Array<{ label: string; patch: Record<string, unknown>; reason: string }> = [
 			{
-				label: 'definición > 15 palabras',
+				label: 'definiciÃ³n > 15 palabras',
 				patch: {
 					definition:
 						'to remove something that you are wearing from your body with your hands very quickly today'
@@ -425,12 +425,12 @@ describe('H-304 · validador §6 y ficha compartida', () => {
 				reason: 'now_you_lemma_mismatch'
 			},
 			{
-				label: 'título del libro en la definición',
+				label: 'tÃ­tulo del libro en la definiciÃ³n',
 				patch: { definition: `${BOOK_TITLE} is about a family.` },
 				reason: 'book_title_in_output'
 			},
 			{
-				label: 'título del libro en el ejemplo',
+				label: 'tÃ­tulo del libro en el ejemplo',
 				patch: { example_other_register: `In ${BOOK_TITLE}, a family moves house.` },
 				reason: 'book_title_in_output'
 			},
@@ -446,7 +446,7 @@ describe('H-304 · validador §6 y ficha compartida', () => {
 			},
 			{
 				label: 'ipa ya no se pide al LLM',
-				patch: { ipa: '/teɪk ɒf/' },
+				patch: { ipa: '/teÉªk É’f/' },
 				reason: 'schema'
 			}
 		];
@@ -459,19 +459,19 @@ describe('H-304 · validador §6 y ficha compartida', () => {
 			expect(result.ok, testCase.label).toBe(false);
 			if (!result.ok) {
 				expect(result.reasons, testCase.label).toContain(testCase.reason);
-				// Los motivos no vuelcan el título ni el texto privado.
+				// Los motivos no vuelcan el tÃ­tulo ni el texto privado.
 				expect(JSON.stringify(result.reasons)).not.toContain(BOOK_TITLE);
 				expect(JSON.stringify(result.reasons)).not.toContain('private sentence');
 			}
 		}
-		// Un título que NO está en la salida no invalida.
+		// Un tÃ­tulo que NO estÃ¡ en la salida no invalida.
 		const clean = await cards.validateGenerated({
 			senseId: sense.senseId,
 			output: VALID_OUTPUT,
 			bookTitle: BOOK_TITLE
 		});
 		expect(clean.ok).toBe(true);
-		// saveGenerated inválido no guarda nada.
+		// saveGenerated invÃ¡lido no guarda nada.
 		const bad = await cards.saveGenerated({
 			senseId: sense.senseId,
 			output: { ...VALID_OUTPUT, definition: 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen' },
@@ -487,7 +487,7 @@ describe('H-304 · validador §6 y ficha compartida', () => {
 		expect(notCap).toEqual({ ok: false, reasons: ['not_capturable'] });
 	});
 
-	it('report → reported idempotente; get conserva el estado para que la UI oculte; auditoría no es de content', async () => {
+	it('report â†’ reported idempotente; get conserva el estado para que la UI oculte; auditorÃ­a no es de content', async () => {
 		const sense = await insertRuntimeSense();
 		const cards = contentService().captureCards;
 		const saved = await cards.saveGenerated({ senseId: sense.senseId, output: VALID_OUTPUT });
@@ -510,8 +510,8 @@ describe('H-304 · validador §6 y ficha compartida', () => {
 	});
 });
 
-describe('H-304 · ficha mínima (sin persistir; frase del libro solo para el dueño)', () => {
-	it('buildMinimal: definición + frase del libro + now_you con hueco y lema; no escribe en encounter_cards', async () => {
+describe('H-304 Â· ficha mÃ­nima (sin persistir; frase del libro solo para el dueÃ±o)', () => {
+	it('buildMinimal: definiciÃ³n + frase del libro + now_you con hueco y lema; no escribe en encounter_cards', async () => {
 		const sense = await insertRuntimeSense();
 		const cards = contentService().captureCards;
 		const captureId = randomUUID();
@@ -548,7 +548,7 @@ describe('H-304 · ficha mínima (sin persistir; frase del libro solo para el du
 		}
 		expect((await pool.query<{ n: number }>('select count(*)::int as n from content.encounter_cards')).rows[0]!.n).toBe(0);
 		expect((await pool.query<{ n: number }>('select count(*)::int as n from content.captures')).rows[0]!.n).toBe(0);
-		// Sin selection, usa la forma; si no está en la frase, añade el hueco al final.
+		// Sin selection, usa la forma; si no estÃ¡ en la frase, aÃ±ade el hueco al final.
 		const formMatch = await cards.buildMinimal({
 			senseId: sense.senseId,
 			captureId,
@@ -576,7 +576,7 @@ describe('H-304 · ficha mínima (sin persistir; frase del libro solo para el du
 		});
 	});
 
-	it('sin frase: exampleContext null y frase genérica de §6.2; razones válidas; no se persiste', async () => {
+	it('sin frase: exampleContext null y frase genÃ©rica de Â§6.2; razones vÃ¡lidas; no se persiste', async () => {
 		const sense = await insertRuntimeSense();
 		const cards = contentService().captureCards;
 		const captureId = randomUUID();
@@ -605,7 +605,7 @@ describe('H-304 · ficha mínima (sin persistir; frase del libro solo para el du
 				learnability: 'none'
 			});
 		}
-		// Frase vacía equivale a no hay frase (no es error).
+		// Frase vacÃ­a equivale a no hay frase (no es error).
 		const empty = await cards.buildMinimal({
 			senseId: sense.senseId,
 			captureId,
@@ -616,10 +616,10 @@ describe('H-304 · ficha mínima (sin persistir; frase del libro solo para el du
 		expect((await pool.query<{ n: number }>('select count(*)::int as n from content.encounter_cards')).rows[0]!.n).toBe(0);
 	});
 
-	it('mínima no capturable o sin captura: sentidos PHaVE/inexistente y captureId inválido; report de mínima no existe', async () => {
+	it('mÃ­nima no capturable o sin captura: sentidos PHaVE/inexistente y captureId invÃ¡lido; report de mÃ­nima no existe', async () => {
 		const sense = await insertRuntimeSense();
 		const cards = contentService().captureCards;
-		// Sin captura (p. ej. ítem sin fila de captura) la mínima sale con captureId null.
+		// Sin captura (p. ej. Ã­tem sin fila de captura) la mÃ­nima sale con captureId null.
 		expect(
 			await cards.buildMinimal({
 				senseId: sense.senseId,
@@ -645,7 +645,8 @@ describe('H-304 · ficha mínima (sin persistir; frase del libro solo para el du
 				sentence: 'She left.'
 			})
 		).toEqual({ ok: false, reason: 'not_capturable' });
-		// La mínima no está en la ficha compartida: no hay nada que reportar.
+		// La mÃ­nima no estÃ¡ en la ficha compartida: no hay nada que reportar.
 		expect(await cards.report(sense.senseId)).toEqual({ status: 'not_found' });
 	});
 });
+

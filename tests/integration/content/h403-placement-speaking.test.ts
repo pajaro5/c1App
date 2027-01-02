@@ -1,17 +1,17 @@
-/**
- * H-403 · Bloque 3 · Speaking grabado (`voz.md` §11, `placement.md` §8,
- * `evaluacion.md` §2.2/§5/§6, H-403/CU-02g).
+﻿/**
+ * H-403 Â· Bloque 3 Â· Speaking grabado (`voz.md` Â§11, `placement.md` Â§8,
+ * `evaluacion.md` Â§2.2/Â§5/Â§6, H-403/CU-02g).
  *
  * Verifica los datos C-02/C-04 que H-403 necesita, SIN copiar ni imprimir
  * consignas, transcripciones ni anclas Cambridge:
  * - C-02: `production-prompts.yaml` `speaking.long_turn` = PS-2 (60 s, 3
- *   imágenes) y `speaking.discussion` = PS-4 (2 preguntas Part 4, 60 s c/u).
- *   No hay `content/placement/speaking.yaml`; C-02 Speaking ya vive aquí.
- * - C-04: 8 anclas `ANC-S2-LT-01..08` con transcripción y bandas GR/LR/DM
+ *   imÃ¡genes) y `speaking.discussion` = PS-4 (2 preguntas Part 4, 60 s c/u).
+ *   No hay `content/placement/speaking.yaml`; C-02 Speaking ya vive aquÃ­.
+ * - C-04: 8 anclas `ANC-S2-LT-01..08` con transcripciÃ³n y bandas GR/LR/DM
  *   (4 prompt + 4 calibration; `task_ref: PS-2`); ya existen, no se redactan.
- * - Evaluación: `renderPrompt` Speaking de PS-2 renderiza; el pack expone las
- *   8 anclas (4+4). (La consigna PS-4 en el pack está pendiente de §8.)
- * Sin BD; solo YAML/JSON en runtime. Sin ítems/claves/PII.
+ * - EvaluaciÃ³n: `renderPrompt` Speaking de PS-2 renderiza; el pack expone las
+ *   8 anclas (4+4). (La consigna PS-4 en el pack estÃ¡ pendiente de Â§8.)
+ * Sin BD; solo YAML/JSON en runtime. Sin Ã­tems/claves/PII.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -75,11 +75,11 @@ const anchors = anchorFiles.map(
 	(file) => YAML.parse(fs.readFileSync(path.join(anchorDir, file), 'utf8')) as SpeakingAnchor
 );
 
-describe('H-403 · C-02 Speaking (PS-2 long turn + PS-4 Part 4) sin archivo speaking.yaml', () => {
-	it('PS-2: long turn 60 s, subskills S2.*, consigna y 3 imágenes existentes/no vacías; PS-4: 2 preguntas, 60 s c/u', () => {
+describe('H-403 Â· C-02 Speaking (PS-2 long turn + PS-4 Part 4) sin archivo speaking.yaml', () => {
+	it('PS-2: long turn 60 s, subskills S2.*, consigna y 3 imÃ¡genes existentes/no vacÃ­as; PS-4: 2 preguntas, 60 s c/u', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		expect(fs.existsSync(path.join(CONTENT_DIR, 'placement', 'speaking.yaml'))).toBe(false);
 
 		expect(prod.status).toBe('validated');
@@ -121,8 +121,8 @@ describe('H-403 · C-02 Speaking (PS-2 long turn + PS-4 Part 4) sin archivo spea
 	});
 });
 
-describe('H-403 · C-04 Speaking (8 transcripciones long turn Part 2 con bandas GR/LR/DM)', () => {
-	it('8 anclas: 4 prompt + 4 calibration; transcripción, palabras/duración y GR/LR/DM 1–5; task_ref PS-2; draft', () => {
+describe('H-403 Â· C-04 Speaking (8 transcripciones long turn Part 2 con bandas GR/LR/DM)', () => {
+	it('8 anclas: 4 prompt + 4 calibration; transcripciÃ³n, palabras/duraciÃ³n y GR/LR/DM 1â€“5; task_ref PS-2; draft', () => {
 		expect(anchorFiles).toHaveLength(8);
 		expect(anchors.map((anchor) => anchor.id)).toEqual([
 			'ANC-S2-LT-01',
@@ -150,13 +150,13 @@ describe('H-403 · C-04 Speaking (8 transcripciones long turn Part 2 con bandas 
 				expect(band).toBeLessThanOrEqual(5);
 			}
 			// Las bandas C-04 de Speaking son GR/LR/DM; PRON viene de speech.assess
-			// (Azure), no de la transcripción ni de estas anclas.
+			// (Azure), no de la transcripciÃ³n ni de estas anclas.
 			expect(anchor.bands).not.toHaveProperty('pronunciation');
 		}
 	});
 });
 
-describe('H-403 · evaluación Speaking expone PS-2 y las 8 anclas C-04', () => {
+describe('H-403 Â· evaluaciÃ³n Speaking expone PS-2 y las 8 anclas C-04', () => {
 	it('pack: 4 prompt + 4 calibration long_turn; PS-2 resuelto; renderPrompt Speaking PS-2 no null', async () => {
 		void contentService();
 		const content = contentService();
@@ -167,7 +167,7 @@ describe('H-403 · evaluación Speaking expone PS-2 y las 8 anclas C-04', () => 
 		expect(pack.speaking.tasks['PS-2']?.instructions).toBeTruthy();
 		expect(pack.speaking.taskTexts['PS-2']).toBeTruthy();
 
-		// Transcript sintético: solo se comprueba el render, no se usa ningún texto
+		// Transcript sintÃ©tico: solo se comprueba el render, no se usa ningÃºn texto
 		// de C-04/C-02 Cambridge ni se imprime.
 		const rendered = await content.evaluation.renderPrompt({
 			kind: 'speaking',
@@ -185,9 +185,9 @@ describe('H-403 · evaluación Speaking expone PS-2 y las 8 anclas C-04', () => 
 			expect(rendered.taskRef).toBe('PS-2');
 			expect(rendered.prompt.length).toBeGreaterThan(0);
 			expect(rendered.promptVersion).toMatch(/^speaking-eval@v1\+[0-9a-f]{8}$/);
-			// El prompt Speaking final incluye la transcripción sintética y los
-			// placeholders de duración/pausas/velocidad; no expone las anclas de
-			// calibración (solo las 4 de prompt).
+			// El prompt Speaking final incluye la transcripciÃ³n sintÃ©tica y los
+			// placeholders de duraciÃ³n/pausas/velocidad; no expone las anclas de
+			// calibraciÃ³n (solo las 4 de prompt).
 			expect(rendered.prompt).toContain('short synthetic transcript');
 			expect(rendered.prompt).not.toContain('ANC-S2-LT-05');
 			expect(rendered.prompt).not.toContain('ANC-S2-LT-06');
@@ -198,13 +198,13 @@ describe('H-403 · evaluación Speaking expone PS-2 y las 8 anclas C-04', () => 
 });
 
 
-describe('H-403 · validateSpeakingOutput (eval-output-v1, GR/LR/DM, sin IC/GA)', () => {
+describe('H-403 Â· validateSpeakingOutput (eval-output-v1, GR/LR/DM, sin IC/GA)', () => {
 	const transcript = [
-		'[Long turn – PS-2]',
+		'[Long turn â€“ PS-2]',
 		'I usually look after my younger brother at the weekend.',
-		'[Part 4 – question 1]',
+		'[Part 4 â€“ question 1]',
 		'What makes a good friend?',
-		'[Part 4 – question 2]',
+		'[Part 4 â€“ question 2]',
 		'A good friend listens carefully and gives honest advice.'
 	].join('\n');
 	const validOutput = () => ({
@@ -237,7 +237,7 @@ describe('H-403 · validateSpeakingOutput (eval-output-v1, GR/LR/DM, sin IC/GA)'
 		]
 	});
 
-	it('acepta GR/LR/DM 0–5 y devuelve bands; sin PRON/IC/GA', () => {
+	it('acepta GR/LR/DM 0â€“5 y devuelve bands; sin PRON/IC/GA', () => {
 		const content = contentService();
 		const result = content.evaluation.validateSpeakingOutput({ output: validOutput(), transcript });
 		expect(result.ok).toBe(true);
@@ -262,7 +262,7 @@ describe('H-403 · validateSpeakingOutput (eval-output-v1, GR/LR/DM, sin IC/GA)'
 		expect(zeroOk.ok).toBe(true);
 	});
 
-	it('rechaza schema, IC/GA/PRON, criterios faltantes/duplicados y bandas fuera de 0–5', () => {
+	it('rechaza schema, IC/GA/PRON, criterios faltantes/duplicados y bandas fuera de 0â€“5', () => {
 		const content = contentService();
 		const cases: Array<[string, (value: ReturnType<typeof validOutput>) => void, string]> = [
 			['schema_version', (value) => { (value as { schema_version: string }).schema_version = 'other'; }, 'schema.schema_version'],
@@ -285,7 +285,7 @@ describe('H-403 · validateSpeakingOutput (eval-output-v1, GR/LR/DM, sin IC/GA)'
 		}
 	});
 
-	it('citas no verificables y mejoras >2 se descartan sin ocultar bandas; strength no verificable → null', () => {
+	it('citas no verificables y mejoras >2 se descartan sin ocultar bandas; strength no verificable â†’ null', () => {
 		const content = contentService();
 		const value = validOutput();
 		value.criteria[0].evidence = [
@@ -309,7 +309,7 @@ describe('H-403 · validateSpeakingOutput (eval-output-v1, GR/LR/DM, sin IC/GA)'
 		expect(result.output.improvements).toHaveLength(2);
 	});
 
-	it('transcript ausente/vacío → ok:false; sin transcript no se puede validar', () => {
+	it('transcript ausente/vacÃ­o â†’ ok:false; sin transcript no se puede validar', () => {
 		const content = contentService();
 		expect(content.evaluation.validateSpeakingOutput({ output: validOutput(), transcript: '   ' })).toEqual({
 			ok: false,
@@ -318,3 +318,4 @@ describe('H-403 · validateSpeakingOutput (eval-output-v1, GR/LR/DM, sin IC/GA)'
 		expect(content.evaluation.validateSpeakingOutput({ output: validOutput(), transcript })).toMatchObject({ ok: true });
 	});
 });
+

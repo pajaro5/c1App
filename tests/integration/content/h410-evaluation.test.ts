@@ -1,12 +1,12 @@
-/**
- * H-410 · C-04 / evaluación: anclas (40), rúbricas, prompts, schema JSON,
+﻿/**
+ * H-410 Â· C-04 / evaluaciÃ³n: anclas (40), rÃºbricas, prompts, schema JSON,
  * scoring y referencia externa sin textos; API `getContent().evaluation`
- * (pack de calibración, render de prompt, prompt de chunk).
+ * (pack de calibraciÃ³n, render de prompt, prompt de chunk).
  *
- * Los textos de las anclas C-04, los descriptores de rúbrica y las consignas
+ * Los textos de las anclas C-04, los descriptores de rÃºbrica y las consignas
  * se leen en runtime de content/; NO se copian a este archivo ni se imprimen.
  * No se copian textos de Cambridge (solo enlaces/notas/bandas). Sin BD: la API
- * de evaluación lee YAML/JSON versionado.
+ * de evaluaciÃ³n lee YAML/JSON versionado.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -31,7 +31,7 @@ import type {
 const tempDirs: string[] = [];
 
 beforeAll(() => {
-	// helpers abre el pool de tests; la API de evaluación no consulta BD.
+	// helpers abre el pool de tests; la API de evaluaciÃ³n no consulta BD.
 	void contentService();
 });
 afterAll(async () => {
@@ -113,11 +113,11 @@ function speakingCheck(anchor: EvaluationAnchor): void {
 	}
 }
 
-describe('H-410 · content:validate (81 archivos: 27 base/R1/R2/C-07 + 50 de H-410)', () => {
-	it('el content/ real valida sin errores e incluye anclas, rúbricas, prompts, schema y scoring', () => {
+describe('H-410 Â· content:validate (81 archivos: 27 base/R1/R2/C-07 + 50 de H-410)', () => {
+	it('el content/ real valida sin errores e incluye anclas, rÃºbricas, prompts, schema y scoring', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		for (const file of [
 			'content/rubrics/writing-v1.yaml',
 			'content/rubrics/writing-v2.yaml',
@@ -137,7 +137,7 @@ describe('H-410 · content:validate (81 archivos: 27 base/R1/R2/C-07 + 50 de H-4
 		).toHaveLength(40);
 	});
 
-	it('negativos: banda final incoherente, ancla no draft, prompt con ancla de calibración, schema, rúbrica, external con texto y scoring', () => {
+	it('negativos: banda final incoherente, ancla no draft, prompt con ancla de calibraciÃ³n, schema, rÃºbrica, external con texto y scoring', () => {
 		// 1) banda final de Content incoherente con regrade/media.
 		{
 			const dir = copyContentDir();
@@ -163,7 +163,7 @@ describe('H-410 · content:validate (81 archivos: 27 base/R1/R2/C-07 + 50 de H-4
 			const hits = result.errors.filter((error) => error.itemId === id);
 			expect(hits.some((hit) => hit.message.includes('anchors must remain draft'))).toBe(true);
 		}
-		// 3) prompt con un ancla de calibración dentro (id y texto).
+		// 3) prompt con un ancla de calibraciÃ³n dentro (id y texto).
 		{
 			const dir = copyContentDir();
 			const calibration = pack.writing.calibrationAnchors[0]!;
@@ -183,7 +183,7 @@ describe('H-410 · content:validate (81 archivos: 27 base/R1/R2/C-07 + 50 de H-4
 				)
 			).toBe(true);
 		}
-		// 4) prompt con rúbrica desconocida.
+		// 4) prompt con rÃºbrica desconocida.
 		{
 			const dir = copyContentDir();
 			const relative = 'prompts/writing-eval-v1.md';
@@ -209,7 +209,7 @@ describe('H-410 · content:validate (81 archivos: 27 base/R1/R2/C-07 + 50 de H-4
 			const result = validateContentDir(dir, { displayRoot: dir });
 			expect(result.errors.some((error) => error.message.includes('required: must include improvements'))).toBe(true);
 		}
-		// 6) rúbrica sin la banda 3 de un criterio.
+		// 6) rÃºbrica sin la banda 3 de un criterio.
 		{
 			const dir = copyContentDir();
 			const relative = 'rubrics/writing-v2.yaml';
@@ -254,7 +254,7 @@ describe('H-410 · content:validate (81 archivos: 27 base/R1/R2/C-07 + 50 de H-4
 				)
 			).toBe(true);
 		}
-		// 9) scoring con puntos no monótonos.
+		// 9) scoring con puntos no monÃ³tonos.
 		{
 			const dir = copyContentDir();
 			const relative = 'scoring/conversion-v1.yaml';
@@ -271,7 +271,7 @@ describe('H-410 · content:validate (81 archivos: 27 base/R1/R2/C-07 + 50 de H-4
 	});
 });
 
-describe('H-410 · pack de calibración C-04 (Writing 32; Speaking 8 expuesto)', () => {
+describe('H-410 Â· pack de calibraciÃ³n C-04 (Writing 32; Speaking 8 expuesto)', () => {
 	it('Writing: 8 prompt (4 essay + 4 email) + 24 calibration (12+12); Speaking: 4 + 4; todas draft/ai/2 runs', () => {
 		const writing = pack.writing;
 		const speaking = pack.speaking;
@@ -369,8 +369,8 @@ describe('H-410 · pack de calibración C-04 (Writing 32; Speaking 8 expuesto)',
 	});
 });
 
-describe('H-410 · referencia externa §6.4 sin textos Cambridge', () => {
-	it('13 muestras Writing + 7 notas Speaking; check writing-v1/Claude; métricas 69 % Content/−1,23 y 88 %/−0,38; no vigente', () => {
+describe('H-410 Â· referencia externa Â§6.4 sin textos Cambridge', () => {
+	it('13 muestras Writing + 7 notas Speaking; check writing-v1/Claude; mÃ©tricas 69 % Content/âˆ’1,23 y 88 %/âˆ’0,38; no vigente', () => {
 		expect(external.present).toBe(true);
 		expect(external.referencesVersion).toBe('0.1.0');
 		expect(external.references?.writingSamples).toBe(13);
@@ -418,7 +418,7 @@ describe('H-410 · referencia externa §6.4 sin textos Cambridge', () => {
 		});
 		expect(check.summary.total.within1Pct).toBeCloseTo(88.46, 1);
 		expect(check.summary.total.exactPct).toBeCloseTo(42.31, 1);
-		// La puerta §6.4 exige un check vigente (Writing writing-v2/DeepSeek) que hoy no existe.
+		// La puerta Â§6.4 exige un check vigente (Writing writing-v2/DeepSeek) que hoy no existe.
 		expect(external.current).toBe(false);
 		expect(external.currentPassing).toBe(false);
 		expect(external.note).toMatch(/writing-v2/);
@@ -460,8 +460,8 @@ describe('H-410 · referencia externa §6.4 sin textos Cambridge', () => {
 	});
 });
 
-describe('H-410 · renderPrompt: rúbrica→anclas de prompt→schema→tarea→texto; nunca calibración', () => {
-	it('Writing (32 anclas): prompt completo, solo las 4 anclas prompt del género, sin anclas de calibración', async () => {
+describe('H-410 Â· renderPrompt: rÃºbricaâ†’anclas de promptâ†’schemaâ†’tareaâ†’texto; nunca calibraciÃ³n', () => {
+	it('Writing (32 anclas): prompt completo, solo las 4 anclas prompt del gÃ©nero, sin anclas de calibraciÃ³n', async () => {
 		const evaluation = contentService().evaluation;
 		const writing = pack.writing;
 		for (const anchor of [...writing.promptAnchors, ...writing.calibrationAnchors]) {
@@ -490,7 +490,7 @@ describe('H-410 · renderPrompt: rúbrica→anclas de prompt→schema→tarea→
 			expect(out.prompt).toContain(writing.taskTexts[anchor.taskRef] as string);
 			expect(out.prompt).toContain('<learner_text>');
 			expect(out.prompt).toContain('</learner_text>');
-			// Las 4 anclas prompt del género sí están; las de calibración y las del otro género no.
+			// Las 4 anclas prompt del gÃ©nero sÃ­ estÃ¡n; las de calibraciÃ³n y las del otro gÃ©nero no.
 			const promptAnchors = writing.promptAnchors.filter((entry) => entry.genre === anchor.genre);
 			expect(promptAnchors).toHaveLength(4);
 			for (const promptAnchor of promptAnchors) {
@@ -499,7 +499,7 @@ describe('H-410 · renderPrompt: rúbrica→anclas de prompt→schema→tarea→
 			}
 			for (const calibrationAnchor of writing.calibrationAnchors) {
 				expect(out.prompt).not.toContain(calibrationAnchor.id);
-				// El texto del ancla evaluada ES el learner_text; las demás de calibración no entran.
+				// El texto del ancla evaluada ES el learner_text; las demÃ¡s de calibraciÃ³n no entran.
 				if (calibrationAnchor.id !== anchor.id) {
 					expect(out.prompt).not.toContain(calibrationAnchor.text as string);
 				}
@@ -507,13 +507,13 @@ describe('H-410 · renderPrompt: rúbrica→anclas de prompt→schema→tarea→
 			for (const other of writing.promptAnchors.filter((entry) => entry.genre !== anchor.genre)) {
 				expect(out.prompt).not.toContain(other.id);
 			}
-			// Orden: rúbrica antes que anclas, anclas antes que schema, schema antes que tarea, tarea antes que texto.
+			// Orden: rÃºbrica antes que anclas, anclas antes que schema, schema antes que tarea, tarea antes que texto.
 			const positions = [
 				out.prompt.indexOf(writing.rubric.text),
 				out.prompt.indexOf(`Anchor ${promptAnchors[0]!.id}`),
 				out.prompt.indexOf(writing.outputSchema.text),
 				out.prompt.indexOf(writing.taskTexts[anchor.taskRef] as string),
-				// El tag real es el último: las reglas mencionan <learner_text> antes.
+				// El tag real es el Ãºltimo: las reglas mencionan <learner_text> antes.
 				out.prompt.lastIndexOf('<learner_text>')
 			];
 			expect(positions.every((position) => position >= 0)).toBe(true);
@@ -521,7 +521,7 @@ describe('H-410 · renderPrompt: rúbrica→anclas de prompt→schema→tarea→
 		}
 	});
 
-	it('Speaking (8 anclas) requiere timing y mode; usa transcript y no las anclas de calibración', async () => {
+	it('Speaking (8 anclas) requiere timing y mode; usa transcript y no las anclas de calibraciÃ³n', async () => {
 		const evaluation = contentService().evaluation;
 		const speaking = pack.speaking;
 		for (const anchor of [...speaking.promptAnchors, ...speaking.calibrationAnchors]) {
@@ -553,7 +553,7 @@ describe('H-410 · renderPrompt: rúbrica→anclas de prompt→schema→tarea→
 			}
 			for (const calibrationAnchor of speaking.calibrationAnchors) {
 				expect(out.prompt).not.toContain(calibrationAnchor.id);
-				// El transcript del ancla evaluada ES el learner_text; las demás no entran.
+				// El transcript del ancla evaluada ES el learner_text; las demÃ¡s no entran.
 				if (calibrationAnchor.id !== anchor.id) {
 					expect(out.prompt).not.toContain(calibrationAnchor.transcript as string);
 				}
@@ -572,7 +572,7 @@ describe('H-410 · renderPrompt: rúbrica→anclas de prompt→schema→tarea→
 		).toBeNull();
 	});
 
-	it('null: taskRef desconocido, texto vacío, género incompatible o kind/genre cruzados', async () => {
+	it('null: taskRef desconocido, texto vacÃ­o, gÃ©nero incompatible o kind/genre cruzados', async () => {
 		const evaluation = contentService().evaluation;
 		const anchor = pack.writing.calibrationAnchors.find((entry) => entry.genre === 'essay')!;
 		expect(
@@ -608,7 +608,7 @@ describe('H-410 · renderPrompt: rúbrica→anclas de prompt→schema→tarea→
 				timing: { durationSeconds: 60, longPauses: 1, wordsPerMinute: 140 }
 			})
 		).toBeNull();
-		// Tarea de email_letter con género essay: no se cruzan consigna y anclas.
+		// Tarea de email_letter con gÃ©nero essay: no se cruzan consigna y anclas.
 		expect(
 			await evaluation.renderPrompt({
 				kind: 'writing',
@@ -620,8 +620,8 @@ describe('H-410 · renderPrompt: rúbrica→anclas de prompt→schema→tarea→
 	});
 });
 
-describe('H-410 · prompt capture-chunk-v1 para el ChunkProposer real', () => {
-	it('capturePrompt/captureChunkPrompt: versión, template con selection+sentence, sin frontmatter', async () => {
+describe('H-410 Â· prompt capture-chunk-v1 para el ChunkProposer real', () => {
+	it('capturePrompt/captureChunkPrompt: versiÃ³n, template con selection+sentence, sin frontmatter', async () => {
 		const evaluation = contentService().evaluation;
 		const prompt = await evaluation.capturePrompt();
 		expect(prompt).toMatchObject({
@@ -631,9 +631,10 @@ describe('H-410 · prompt capture-chunk-v1 para el ChunkProposer real', () => {
 		});
 		expect(prompt.digest).toMatch(/^[0-9a-f]{64}$/);
 		expect(prompt.template).not.toContain('---');
-		// Sin placeholders: el prompt declara Input (JSON) y el adaptador envía {selection, sentence} como mensaje de usuario.
+		// Sin placeholders: el prompt declara Input (JSON) y el adaptador envÃ­a {selection, sentence} como mensaje de usuario.
 		expect(prompt.template).toContain('Input (JSON)');
 		expect(prompt.template).toContain('proposed_chunk');
 		expect(await evaluation.captureChunkPrompt()).toEqual(prompt);
 	});
 });
+

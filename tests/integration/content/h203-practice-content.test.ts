@@ -1,21 +1,21 @@
 /**
- * H-203 · Contenido de práctica (C-08 + `content/practice/phave-practice.yaml`).
+ * H-203 Â· Contenido de prÃ¡ctica (C-08 + `content/practice/phave-practice.yaml`).
  *
  * Sin BD. Lee en runtime `content/phave/encounters/band-*.yaml`,
  * `content/practice/phave-practice.yaml` y la PHaVE List oficial; los fixtures
- * mutan copias temporales. No copia ítems ni claves a este archivo.
+ * mutan copias temporales. No copia Ã­tems ni claves a este archivo.
  *
  * Cubre:
- * - C-08: 288 fichas (una por acepción PHaVE), `id` `PHV-<rank3>-<sense>`,
+ * - C-08: 288 fichas (una por acepciÃ³n PHaVE), `id` `PHV-<rank3>-<sense>`,
  *   coherencia form/rank/sense/band, `example_context` = ejemplo oficial,
  *   `now_you` con un hueco y lemas base; todas las acepciones de
  *   `phave-recognition.yaml` tienen ficha (no hace falta fallback).
- * - Práctica: 288 entradas con un hueco `____`; 271 derivadas del ejemplo
+ * - PrÃ¡ctica: 288 entradas con un hueco `____`; 271 derivadas del ejemplo
  *   oficial (respuesta = forma superficial; reconstruye el ejemplo; 13 con
- *   partícula marcada visible tras el hueco) y 17 de `now_you` (verbos
+ *   partÃ­cula marcada visible tras el hueco) y 17 de `now_you` (verbos
  *   separables; 5 con `gap: verb_only`); `lemmas` = lema base.
  * - Validador: reglas deterministas y mensajes exactos para respuesta que no
- *   reconstruye el ejemplo, hueco ausente/doble, gap incorrecto, partícula
+ *   reconstruye el ejemplo, hueco ausente/doble, gap incorrecto, partÃ­cula
  *   marcada oculta, lemas, banda/verbo, duplicados y cobertura.
  */
 import fs from 'node:fs';
@@ -188,11 +188,11 @@ function messagesFor(result: { errors: ContentValidationError[] }, id: string): 
 	return errorsFor(result, id).map((error) => error.message);
 }
 
-describe('H-203 · contenido de práctica actual', () => {
+describe('H-203 Â· contenido de prÃ¡ctica actual', () => {
 	it('el content/ actual valida (81 archivos: 27 base/C-07 + 50 H-410 + 2 H-304 + 1 H-411) y las fichas C-08 cubren las 288 acepciones', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		expect(result.filesChecked).toContain('content/practice/phave-practice.yaml');
 		expect(result.filesChecked).toContain('content/placement/phave-recognition.yaml');
 		expect(result.filesChecked).toContain('content/phave/encounters/band-1.yaml');
@@ -255,8 +255,8 @@ describe('H-203 · contenido de práctica actual', () => {
 			expect(cards.some((card) => card.rank === item.rank && card.sense === item.sense)).toBe(true);
 		}
 
-		// 13 definiciones sencillas marcan partícula "(+ X)" (14 si se cuenta "(+ well/badly)");
-		// 4 grupos comparten definición sencilla.
+		// 13 definiciones sencillas marcan partÃ­cula "(+ X)" (14 si se cuenta "(+ well/badly)");
+		// 4 grupos comparten definiciÃ³n sencilla.
 		const markerPattern = /\(\+\s*([A-Za-z]+)\)/;
 		expect(cards.filter((card) => markerPattern.test(card.definition))).toHaveLength(13);
 		const normalize = (value: string) =>
@@ -276,7 +276,7 @@ describe('H-203 · contenido de práctica actual', () => {
 		expect([...byDefinition.values()].filter((forms) => forms.size > 1)).toHaveLength(4);
 	});
 
-	it('practice/phave-practice.yaml: 288 entradas, una por acepción, con hueco único y respuesta superficial', () => {
+	it('practice/phave-practice.yaml: 288 entradas, una por acepciÃ³n, con hueco Ãºnico y respuesta superficial', () => {
 		const doc = readPractice();
 		expect(doc.version).toBe('1.0.0');
 		expect(doc.status).toBe('validated');
@@ -344,9 +344,9 @@ describe('H-203 · contenido de práctica actual', () => {
 		const derivedHint = (item: PracticeItem) =>
 			item.answer
 				.split(/\s+/)
-				.map((word) => `${word[0]!.toLowerCase()}…`)
+				.map((word) => `${word[0]!.toLowerCase()}â€¦`)
 				.join(' ');
-		// Al menos una entrada por fuente tiene respuesta flexionada (respuesta ≠ lema base):
+		// Al menos una entrada por fuente tiene respuesta flexionada (respuesta â‰  lema base):
 		// la pista debe salir de `answer`.
 		const exampleItems = doc.items.filter((item) => item.source === 'phave_example');
 		expect(exampleItems.some((item) => item.answer.toLowerCase() !== item.verb)).toBe(true);
@@ -359,7 +359,7 @@ describe('H-203 · contenido de práctica actual', () => {
 	});
 });
 
-describe('H-203 · validador de practice (mensajes deterministas)', () => {
+describe('H-203 Â· validador de practice (mensajes deterministas)', () => {
 	it('respuesta que no reconstruye el ejemplo oficial', () => {
 		const dir = copyValidatedContent();
 		const doc = readPractice(dir);
@@ -393,7 +393,7 @@ describe('H-203 · validador de practice (mensajes deterministas)', () => {
 		);
 	});
 
-	it('gap incorrecto, lemas y partícula marcada que debe quedar visible', () => {
+	it('gap incorrecto, lemas y partÃ­cula marcada que debe quedar visible', () => {
 		const dir = copyValidatedContent();
 		const doc = readPractice(dir);
 		const item = doc.items.find((candidate) => candidate.source === 'phave_example')!;
@@ -404,7 +404,7 @@ describe('H-203 · validador de practice (mensajes deterministas)', () => {
 		expect(messages).toContain('gap: must be "full" for entries derived from the PHaVE example');
 		expect(messages).toContain(`lemmas: must be ["${item.verb}"]`);
 
-		// Acepción con partícula marcada "(+ X)": si X no queda visible tras el hueco, falla.
+		// AcepciÃ³n con partÃ­cula marcada "(+ X)": si X no queda visible tras el hueco, falla.
 		const referenceByKey = new Map(
 			readRef().verbs.flatMap((verb) =>
 				verb.senses.map(
@@ -438,7 +438,7 @@ describe('H-203 · validador de practice (mensajes deterministas)', () => {
 		).toBe(true);
 	});
 
-	it('entradas now_you: gap full sin partícula, verb_only que no es forma del verbo y lemas', () => {
+	it('entradas now_you: gap full sin partÃ­cula, verb_only que no es forma del verbo y lemas', () => {
 		const dir = copyValidatedContent();
 		const doc = readPractice(dir);
 		const fullItem = doc.items.find(
@@ -509,7 +509,7 @@ describe('H-203 · validador de practice (mensajes deterministas)', () => {
 		expect(fileErrors.map((error) => error.message)).toContain('source_list: must be "phave-list-2014"');
 	});
 
-	it('formato de error estable: <ruta> · <id> · <mensaje>', () => {
+	it('formato de error estable: <ruta> Â· <id> Â· <mensaje>', () => {
 		const dir = copyValidatedContent();
 		const doc = readPractice(dir);
 		const item = doc.items.find((candidate) => candidate.source === 'phave_example')!;
@@ -517,7 +517,9 @@ describe('H-203 · validador de practice (mensajes deterministas)', () => {
 		writePractice(dir, doc);
 		const error = errorsFor(validateContentDir(dir), itemId(item))[0]!;
 		expect(formatContentValidationError(error)).toBe(
-			`${error.file} · ${itemId(item)} · context: must contain exactly one gap "____"`
+			`${error.file} Â· ${itemId(item)} Â· context: must contain exactly one gap "____"`
 		);
 	});
 });
+
+

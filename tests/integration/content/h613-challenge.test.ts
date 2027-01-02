@@ -1,11 +1,11 @@
-/**
- * H-613 · Impugnación y panel IA (Writing / H-411; `evaluacion.md` §8/§8.1).
+﻿/**
+ * H-613 Â· ImpugnaciÃ³n y panel IA (Writing / H-411; `evaluacion.md` Â§8/Â§8.1).
  *
- * Content: valida `content/prompts/challenge-v1.md` (+1 → `content:validate`
- * 86; prompt/rúbrica/anclas existentes sin cambios) y expone
+ * Content: valida `content/prompts/challenge-v1.md` (+1 â†’ `content:validate`
+ * 86; prompt/rÃºbrica/anclas existentes sin cambios) y expone
  * `renderChallengePrompt`, `validateChallengeOutput` y `challengeAnchors`.
- * Sin BD/LLM real; textos de alumno sintéticos; no se copian consignas,
- * anclas, textos de alumnos ni ítems; no hay 20 casos nuevos.
+ * Sin BD/LLM real; textos de alumno sintÃ©ticos; no se copian consignas,
+ * anclas, textos de alumnos ni Ã­tems; no hay 20 casos nuevos.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -82,11 +82,11 @@ function withPromptMutation(mutate: (raw: string) => string): ContentValidationE
 	return errors;
 }
 
-describe('H-613 · prompt challenge-v1 validado (content:validate 89)', () => {
-	it('content:validate real = 89; prompt válido con placeholders, datos, salida y reglas; sin archivos content nuevos', async () => {
+describe('H-613 Â· prompt challenge-v1 validado (content:validate 89)', () => {
+	it('content:validate real = 89; prompt vÃ¡lido con placeholders, datos, salida y reglas; sin archivos content nuevos', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('prompts/challenge-v1.md'))
 		).toBe(true);
@@ -121,8 +121,8 @@ describe('H-613 · prompt challenge-v1 validado (content:validate 89)', () => {
 		expect(prompt.template).toMatch(/Never invent or change a quote/i);
 		expect(prompt.template).toMatch(/learner_quote_supports_higher_band/);
 		expect(prompt.template).toMatch(/challenge-v1/);
-		// El prompt no lleva textos de alumnos ni ítems/claves; los datos van por
-		// placeholders y el texto de ejemplo del schema es genérico.
+		// El prompt no lleva textos de alumnos ni Ã­tems/claves; los datos van por
+		// placeholders y el texto de ejemplo del schema es genÃ©rico.
 		expect(prompt.template).not.toContain('Online courses are flexible');
 		expect(prompt.template).not.toMatch(/"(answer|answers|answer_text|feedback|key|keys)":/);
 	});
@@ -181,8 +181,8 @@ describe('H-613 · prompt challenge-v1 validado (content:validate 89)', () => {
 	});
 });
 
-describe('H-613 · challengeAnchors (C-04 Writing, banda dada + pedida; 32 sin añadir)', () => {
-	it('selecciona anclas de la banda dada/pedida; metadatos sin textos; no añade anclas', async () => {
+describe('H-613 Â· challengeAnchors (C-04 Writing, banda dada + pedida; 32 sin aÃ±adir)', () => {
+	it('selecciona anclas de la banda dada/pedida; metadatos sin textos; no aÃ±ade anclas', async () => {
 		const content = contentService();
 		const pack = await content.evaluation.calibrationPack();
 		const all = [...pack.writing.promptAnchors, ...pack.writing.calibrationAnchors];
@@ -213,7 +213,7 @@ describe('H-613 · challengeAnchors (C-04 Writing, banda dada + pedida; 32 sin a
 		expect(organisation.map((anchor) => anchor.id).sort()).toEqual(
 			expectedOrg.map((anchor) => anchor.id).sort()
 		);
-		// Entradas inválidas → vacío; no se inventan anclas.
+		// Entradas invÃ¡lidas â†’ vacÃ­o; no se inventan anclas.
 		expect(
 			await content.evaluation.challengeAnchors({ criterion: 'content', originalBand: 7, requestedBand: 4 })
 		).toEqual([]);
@@ -227,8 +227,8 @@ describe('H-613 · challengeAnchors (C-04 Writing, banda dada + pedida; 32 sin a
 	});
 });
 
-describe('H-613 · renderChallengePrompt (rerun/panel, tarea real, anclas y datos)', () => {
-	it('rerun y panel: prompt no nulo, versión/rúbrica/anclas, task real (sin default AT-E2), quote/reason/learnerText; panel usa anclas dada+pedida', async () => {
+describe('H-613 Â· renderChallengePrompt (rerun/panel, tarea real, anclas y datos)', () => {
+	it('rerun y panel: prompt no nulo, versiÃ³n/rÃºbrica/anclas, task real (sin default AT-E2), quote/reason/learnerText; panel usa anclas dada+pedida', async () => {
 		const content = contentService();
 		const input = {
 			criterion: 'content' as const,
@@ -285,7 +285,7 @@ describe('H-613 · renderChallengePrompt (rerun/panel, tarea real, anclas y dato
 		}
 	});
 
-	it('null si falta taskRef/consigna, quote no literal, bandas inválidas, genre inválido o learnerText vacío; sin default AT-E2', async () => {
+	it('null si falta taskRef/consigna, quote no literal, bandas invÃ¡lidas, genre invÃ¡lido o learnerText vacÃ­o; sin default AT-E2', async () => {
 		const content = contentService();
 		const base = {
 			mode: 'rerun' as const,
@@ -300,17 +300,17 @@ describe('H-613 · renderChallengePrompt (rerun/panel, tarea real, anclas y dato
 		};
 		const invalid: Array<[string, Record<string, unknown>]> = [
 			['sin taskRef', { ...base, taskRef: undefined }],
-			['taskRef vacío', { ...base, taskRef: '   ' }],
+			['taskRef vacÃ­o', { ...base, taskRef: '   ' }],
 			['taskRef desconocido', { ...base, taskRef: 'NO-EXISTE' }],
 			['quote no literal', { ...base, quote: 'This sentence is not in the text.' }],
 			['quote corta', { ...base, quote: 'On' }],
-			['requested ≤ first', { ...base, firstBand: 4, requestedBand: 4 }],
+			['requested â‰¤ first', { ...base, firstBand: 4, requestedBand: 4 }],
 			['banda fuera de rango', { ...base, requestedBand: 6 }],
 			['banda no entera', { ...base, firstBand: 2.5 }],
-			['criterion inválido', { ...base, criterion: 'speaking' }],
-			['mode inválido', { ...base, mode: 'panel2' }],
-			['learnerText vacío', { ...base, learnerText: '   ' }],
-			['genre inválido', { ...base, genre: 'long_turn' }],
+			['criterion invÃ¡lido', { ...base, criterion: 'speaking' }],
+			['mode invÃ¡lido', { ...base, mode: 'panel2' }],
+			['learnerText vacÃ­o', { ...base, learnerText: '   ' }],
+			['genre invÃ¡lido', { ...base, genre: 'long_turn' }],
 			['reason > 240', { ...base, reason: 'x'.repeat(241) }]
 		];
 		for (const [label, override] of invalid) {
@@ -343,7 +343,7 @@ describe('H-613 · renderChallengePrompt (rerun/panel, tarea real, anclas y dato
 	});
 });
 
-describe('H-613 · validateChallengeOutput (schema, citas literales, no reescritura)', () => {
+describe('H-613 Â· validateChallengeOutput (schema, citas literales, no reescritura)', () => {
 	const base = {
 		learnerText: LEARNER_TEXT,
 		learnerQuote: LEARNER_QUOTE,
@@ -351,7 +351,7 @@ describe('H-613 · validateChallengeOutput (schema, citas literales, no reescrit
 		requestedBand: 4
 	};
 
-	it('acepta salida válida con citas literales y band 0–5; devuelve band/supportsHigherBand', () => {
+	it('acepta salida vÃ¡lida con citas literales y band 0â€“5; devuelve band/supportsHigherBand', () => {
 		const result = validateChallengeOutput({ ...base, output: validOutput() });
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
@@ -369,14 +369,14 @@ describe('H-613 · validateChallengeOutput (schema, citas literales, no reescrit
 		expect(validateChallengeOutput({ ...base, output: five })).toMatchObject({ ok: true, band: 5 });
 	});
 
-	it('rechaza schema/versión, criterion mismatch, bandas, evidence >3/0 y citas no literales', () => {
+	it('rechaza schema/versiÃ³n, criterion mismatch, bandas, evidence >3/0 y citas no literales', () => {
 		const cases: Array<[string, (value: ReturnType<typeof validOutput>) => void, string]> = [
 			['schema_version', (value) => { (value as { schema_version: string }).schema_version = 'other'; }, 'schema.schema_version'],
 			['criterion', (value) => { (value as { criterion: string }).criterion = 'organisation'; }, 'criterion: mismatch'],
 			['band >5', (value) => { value.band = 6; }, 'schema.band'],
 			['band <0', (value) => { value.band = -1; }, 'schema.band'],
 			['band float', (value) => { value.band = 3.5; }, 'schema.band'],
-			['evidence vacía', (value) => { value.evidence = []; }, 'schema.evidence'],
+			['evidence vacÃ­a', (value) => { value.evidence = []; }, 'schema.evidence'],
 			['evidence 4', (value) => { value.evidence = [...value.evidence, ...value.evidence, ...value.evidence].slice(0, 4); }, 'schema.evidence'],
 			['quote inventada', (value) => { value.evidence[0].quote = 'a quote that is not in the learner text'; }, 'evidence.0: quote not found'],
 			['explanation >400', (value) => { (value as { explanation: string }).explanation = 'x'.repeat(401); }, 'schema.explanation']
@@ -396,7 +396,7 @@ describe('H-613 · validateChallengeOutput (schema, citas literales, no reescrit
 		});
 	});
 
-	it('rechaza learner quote no literal/ausente, learnerText vacío, criterion/requestedBand inválidos y reescritura', () => {
+	it('rechaza learner quote no literal/ausente, learnerText vacÃ­o, criterion/requestedBand invÃ¡lidos y reescritura', () => {
 		const missingQuote = validateChallengeOutput({
 			...base,
 			learnerQuote: 'This quote is not in the text.',
@@ -421,8 +421,8 @@ describe('H-613 · validateChallengeOutput (schema, citas literales, no reescrit
 		expect(badRequested.ok).toBe(false);
 		if (!badRequested.ok) expect(badRequested.reasons).toContain('requested_band: invalid');
 
-		// No reescritura: la explicación no puede reproducir 5+ palabras seguidas
-		// del texto del alumno (aunque las citas del evidence sí sean literales).
+		// No reescritura: la explicaciÃ³n no puede reproducir 5+ palabras seguidas
+		// del texto del alumno (aunque las citas del evidence sÃ­ sean literales).
 		const rewrite = validOutput();
 		rewrite.explanation =
 			'Online courses are flexible, so many adults can study after work. That is why the band is higher.';
@@ -430,7 +430,7 @@ describe('H-613 · validateChallengeOutput (schema, citas literales, no reescrit
 		expect(rewriteResult.ok).toBe(false);
 		if (!rewriteResult.ok) expect(rewriteResult.reasons).toContain('explanation_rewrites_text');
 
-		// Una cita corta (1–4 palabras) en la explicación sí se permite.
+		// Una cita corta (1â€“4 palabras) en la explicaciÃ³n sÃ­ se permite.
 		const shortQuote = validOutput();
 		shortQuote.explanation = 'The phrase "many adults" supports the content band.';
 		expect(validateChallengeOutput({ ...base, output: shortQuote }).ok).toBe(true);
@@ -440,3 +440,4 @@ describe('H-613 · validateChallengeOutput (schema, citas literales, no reescrit
 // Usado solo para tipar los metadatos; mantiene el import del tipo en el test.
 const _anchorTypeCheck: ChallengeAnchor | null = null;
 void _anchorTypeCheck;
+

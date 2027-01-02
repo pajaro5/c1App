@@ -1,10 +1,10 @@
-/**
- * H-411 · Validación determinista y feedback de Writing (CU-16; evaluacion.md
- * §3/§7/§12, RN-10/RN-11/RN-12): schema `writing-feedback-v1`, citas con
+﻿/**
+ * H-411 Â· ValidaciÃ³n determinista y feedback de Writing (CU-16; evaluacion.md
+ * Â§3/Â§7/Â§12, RN-10/RN-11/RN-12): schema `writing-feedback-v1`, citas con
  * offsets UTF-16, bandas omitidas sin evidencia, strength/mejoras, "Why this
- * band?", labels/σ/versiones y negativos de content:validate.
+ * band?", labels/Ïƒ/versiones y negativos de content:validate.
  *
- * Textos inventados (no del banco/libro); sin ítems/claves; los descriptores y
+ * Textos inventados (no del banco/libro); sin Ã­tems/claves; los descriptores y
  * next_step se leen en runtime de content/rubrics/writing-v2.yaml.
  */
 import fs from 'node:fs';
@@ -30,7 +30,7 @@ afterAll(async () => {
 });
 
 const TEXT =
-	'The committee met on Monday. They discussed the new library plan in detail. Some residents were worried about the cost, but the chair explained the budget clearly. In the end, the plan was approved with two small changes. The chair said “the plan is ready” after the vote.';
+	'The committee met on Monday. They discussed the new library plan in detail. Some residents were worried about the cost, but the chair explained the budget clearly. In the end, the plan was approved with two small changes. The chair said â€œthe plan is readyâ€ after the vote.';
 const QUOTES = {
 	content: 'They discussed the new library plan in detail.',
 	ca: 'the chair explained the budget clearly',
@@ -121,11 +121,11 @@ function tempContent(): string {
 	return dir;
 }
 
-describe('H-411 · content:validate y schema writing-feedback-v1', () => {
-	it('content real = 78 (incluye writing-feedback-v1) y schema válido; feedback schema sin texto del alumno', async () => {
+describe('H-411 Â· content:validate y schema writing-feedback-v1', () => {
+	it('content real = 78 (incluye writing-feedback-v1) y schema vÃ¡lido; feedback schema sin texto del alumno', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		expect(result.filesChecked).toContain('content/schemas/writing-feedback-v1.json');
 		const pack = await rubricPack();
 		expect(pack.writing.rubric.zero).toBeTruthy();
@@ -203,8 +203,8 @@ describe('H-411 · content:validate y schema writing-feedback-v1', () => {
 	});
 });
 
-describe('H-411 · validateWritingOutput: citas, RN-10, strength y mejoras', () => {
-	it('salida válida: ok, output conservado, sin dropped, partial=false', async () => {
+describe('H-411 Â· validateWritingOutput: citas, RN-10, strength y mejoras', () => {
+	it('salida vÃ¡lida: ok, output conservado, sin dropped, partial=false', async () => {
 		const result = await contentService().evaluation.validateWritingOutput({
 			output: makeOutput(),
 			text: TEXT
@@ -216,7 +216,7 @@ describe('H-411 · validateWritingOutput: citas, RN-10, strength y mejoras', () 
 		expect(result.dropped).toEqual({ quotes: 0, improvements: 0, strength: false });
 	});
 
-	it('cita inválida se descarta; criterio sin citas → banda omitida y partial (RN-10), no reintento', async () => {
+	it('cita invÃ¡lida se descarta; criterio sin citas â†’ banda omitida y partial (RN-10), no reintento', async () => {
 		const output = makeOutput({
 			contentEvidence: [{ quote: 'This sentence is not in the text.', note: 'invented' }]
 		});
@@ -232,11 +232,11 @@ describe('H-411 · validateWritingOutput: citas, RN-10, strength y mejoras', () 
 		const content = feedback.feedback.criteria.find((criterion) => criterion.criterion === 'content')!;
 		expect(content).toEqual({ criterion: 'content', band: null, shown: false, why: null, evidence: [] });
 		expect(feedback.feedback.partial).toBe(true);
-		// Los otros 3 criterios sí muestran banda.
+		// Los otros 3 criterios sÃ­ muestran banda.
 		expect(feedback.feedback.criteria.filter((criterion) => criterion.shown)).toHaveLength(3);
 	});
 
-	it('strength con cita inválida → null y partial; se conserva el resto', async () => {
+	it('strength con cita invÃ¡lida â†’ null y partial; se conserva el resto', async () => {
 		const output = makeOutput({ strengthQuote: 'A quote that does not exist.' });
 		const validation = await contentService().evaluation.validateWritingOutput({ output, text: TEXT });
 		expect(validation.ok).toBe(true);
@@ -251,8 +251,8 @@ describe('H-411 · validateWritingOutput: citas, RN-10, strength y mejoras', () 
 		expect(feedback.feedback.partial).toBe(true);
 	});
 
-	it('mejoras: cita inválida o suggestion con 6+ palabras seguidas → se descarta; >2 se recortan a 2; 0 permitido', async () => {
-		// cita inválida: se descarta la mejora.
+	it('mejoras: cita invÃ¡lida o suggestion con 6+ palabras seguidas â†’ se descarta; >2 se recortan a 2; 0 permitido', async () => {
+		// cita invÃ¡lida: se descarta la mejora.
 		const badQuote = makeOutput({
 			improvements: [
 				{
@@ -271,7 +271,7 @@ describe('H-411 · validateWritingOutput: citas, RN-10, strength y mejoras', () 
 		const f1 = await contentService().evaluation.writingFeedback({ output: badQuote, text: TEXT });
 		expect(f1.ok && f1.feedback.improvements).toEqual([]);
 
-		// suggestion que copia 6+ palabras seguidas del texto → se descarta.
+		// suggestion que copia 6+ palabras seguidas del texto â†’ se descarta.
 		expect(suggestionCopiesText('Some residents were worried about the cost, so the plan changed.', TEXT)).toBe(true);
 		expect(suggestionCopiesText('Some residents were worried, but the plan changed.', TEXT)).toBe(false);
 		const copied = makeOutput({
@@ -295,7 +295,7 @@ describe('H-411 · validateWritingOutput: citas, RN-10, strength y mejoras', () 
 			expect(f2.feedback.improvements[0]!.criterion).toBe('organisation');
 		}
 
-		// 3 mejoras → se recortan a las 2 primeras (no schema error).
+		// 3 mejoras â†’ se recortan a las 2 primeras (no schema error).
 		const three = makeOutput({
 			improvements: [
 				{ criterion: 'organisation', quote: QUOTES.improvement, suggestion: 'Open with a signpost for the report.' },
@@ -313,7 +313,7 @@ describe('H-411 · validateWritingOutput: citas, RN-10, strength y mejoras', () 
 			expect(f3.feedback.improvements.map((entry) => entry.criterion)).toEqual(['organisation', 'language']);
 		}
 
-		// Todas inválidas → 0 mejoras permitido.
+		// Todas invÃ¡lidas â†’ 0 mejoras permitido.
 		const none = makeOutput({
 			improvements: [
 				{
@@ -328,7 +328,7 @@ describe('H-411 · validateWritingOutput: citas, RN-10, strength y mejoras', () 
 		if (f4.ok) expect(f4.feedback.improvements).toEqual([]);
 	});
 
-	it('schema/criterios inválidos → ok:false (auth reintenta): criterio faltante, repetido, banda fuera de rango, JSON roto', async () => {
+	it('schema/criterios invÃ¡lidos â†’ ok:false (auth reintenta): criterio faltante, repetido, banda fuera de rango, JSON roto', async () => {
 		const base = makeOutput();
 		const missing = {
 			...base,
@@ -362,9 +362,9 @@ describe('H-411 · validateWritingOutput: citas, RN-10, strength y mejoras', () 
 	});
 });
 
-describe('H-411 · writingFeedback: citas/offsets, Why this band?, labels y versiones', () => {
-	it('citas con offsets UTF-16 y quote = tramo original; normalización de espacios, comillas y mayúsculas', async () => {
-		// Comillas rectas en la cita frente a tipográficas en el texto; mayúsculas y espacios distintos.
+describe('H-411 Â· writingFeedback: citas/offsets, Why this band?, labels y versiones', () => {
+	it('citas con offsets UTF-16 y quote = tramo original; normalizaciÃ³n de espacios, comillas y mayÃºsculas', async () => {
+		// Comillas rectas en la cita frente a tipogrÃ¡ficas en el texto; mayÃºsculas y espacios distintos.
 		const output = makeOutput({
 			langEvidence: [{ quote: 'THE CHAIR SAID "the plan is ready" AFTER the vote.', note: 'quotes' }]
 		});
@@ -378,10 +378,10 @@ describe('H-411 · writingFeedback: citas/offsets, Why this band?, labels y vers
 		expect(language.evidence).toHaveLength(1);
 		const evidence = language.evidence[0]!;
 		expect(evidence.quote).toBe(TEXT.slice(evidence.start, evidence.end));
-		expect(evidence.quote).toBe('The chair said “the plan is ready” after the vote.');
+		expect(evidence.quote).toBe('The chair said â€œthe plan is readyâ€ after the vote.');
 		expect(evidence.start).toBeGreaterThan(0);
 		expect(evidence.end).toBeGreaterThan(evidence.start);
-		// locateQuote: primera aparición normalizada.
+		// locateQuote: primera apariciÃ³n normalizada.
 		const match = locateQuote(TEXT, 'they discussed   the new library plan in detail.');
 		expect(match).not.toBeNull();
 		expect(TEXT.slice(match!.start, match!.end)).toBe(QUOTES.content);
@@ -390,7 +390,7 @@ describe('H-411 · writingFeedback: citas/offsets, Why this band?, labels y vers
 		expect(JSON.stringify(result.feedback)).not.toContain('The committee met on Monday. They discussed');
 	});
 
-	it('Why this band?: descriptor de la banda descrita más cercana por debajo y next_step/nextBand según rúbrica', async () => {
+	it('Why this band?: descriptor de la banda descrita mÃ¡s cercana por debajo y next_step/nextBand segÃºn rÃºbrica', async () => {
 		const pack = await rubricPack();
 		const criteria = pack.writing.rubric.criteria as Record<
 			string,
@@ -432,7 +432,7 @@ describe('H-411 · writingFeedback: citas/offsets, Why this band?, labels y vers
 		}
 	});
 
-	it('orden: strength → mejoras → criterios; labels, Low confidence/σ/fuente, self-assessment y versiones RN-11', async () => {
+	it('orden: strength â†’ mejoras â†’ criterios; labels, Low confidence/Ïƒ/fuente, self-assessment y versiones RN-11', async () => {
 		const pack = await rubricPack();
 		const result = await contentService().evaluation.writingFeedback({
 			output: makeOutput(),
@@ -495,7 +495,7 @@ describe('H-411 · writingFeedback: citas/offsets, Why this band?, labels y vers
 			expect(calibrated.feedback.selfAssessment).toBeNull();
 		}
 
-		// Dispersión/both y sigma explícito.
+		// DispersiÃ³n/both y sigma explÃ­cito.
 		const dispersion = await contentService().evaluation.writingFeedback({
 			output: makeOutput(),
 			text: TEXT,
@@ -506,7 +506,7 @@ describe('H-411 · writingFeedback: citas/offsets, Why this band?, labels y vers
 		});
 		expect(dispersion.ok && dispersion.feedback.lowConfidenceSource).toBe('both');
 
-		// Autoevaluación incompleta → null (la valida auth; content no rompe la vista).
+		// AutoevaluaciÃ³n incompleta â†’ null (la valida auth; content no rompe la vista).
 		const noSelf = await contentService().evaluation.writingFeedback({
 			output: makeOutput(),
 			text: TEXT,
@@ -515,3 +515,4 @@ describe('H-411 · writingFeedback: citas/offsets, Why this band?, labels y vers
 		expect(noSelf.ok && noSelf.feedback.selfAssessment).toBeNull();
 	});
 });
+

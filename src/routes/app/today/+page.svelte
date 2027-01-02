@@ -84,6 +84,7 @@
   const writingDone = $derived(writing?.state === 'done');
   // H-321: tareas guiadas de Listening con práctica dentro de la app.
   const listeningPracticeTaskIds = $derived(new Set(data.listeningPracticeTaskIds ?? []));
+  const speakingPracticeTaskIds = $derived(new Set(data.speakingPracticeTaskIds ?? []));
 
   // #233 · Plan de la semana por destreza (rail de 20rem en ≥80rem): agrupa
   // las tareas guiadas de la semana por destreza, con su color fijo y el
@@ -394,6 +395,11 @@
             task.guidedTaskId &&
             listeningPracticeTaskIds.has(task.guidedTaskId)
               ? resolve('/app/listening/[taskId]', { taskId: task.guidedTaskId })
+              : null}
+            speakingHref={task.skill === 'speaking' &&
+            task.guidedTaskId &&
+            speakingPracticeTaskIds.has(task.guidedTaskId)
+              ? resolve('/app/speaking/[taskId]', { taskId: task.guidedTaskId })
               : null}
           />
         {/each}

@@ -1,10 +1,10 @@
-/**
- * H-501 · Capa de contenido de preguntas del capítulo (`lectura-escritura.md`
- * §3, CU-32/CU-42, RN-16/RN-17/RN-88).
+﻿/**
+ * H-501 Â· Capa de contenido de preguntas del capÃ­tulo (`lectura-escritura.md`
+ * Â§3, CU-32/CU-42, RN-16/RN-17/RN-88).
  *
  * Sin BD/LLM/servidores: valida los dos prompts reales (sin reescribirlos),
  * el grupo nuevo de `content:validate` (89), el source y los renderizadores con
- * el pasaje como dato. Texto/preguntas sintéticas propias; sin libro, ítems,
+ * el pasaje como dato. Texto/preguntas sintÃ©ticas propias; sin libro, Ã­tems,
  * claves ni PII.
  */
 import fs from 'node:fs';
@@ -31,11 +31,11 @@ import {
 const PASSAGE =
 	'Mara opened the blue notebook and read the first line again. The note said that the ferry would leave before sunrise, so she packed a small bag and walked to the harbour.';
 
-describe('H-501 · prompts existentes validados (content:validate 89)', () => {
+describe('H-501 Â· prompts existentes validados (content:validate 89)', () => {
 	it('content:validate real = 89; ambos prompts entran en filesChecked; subskills por defecto 18', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		for (const fragment of [
 			'prompts/comprehension-v1.md',
 			'prompts/comprehension-check-v1.md'
@@ -59,12 +59,12 @@ describe('H-501 · prompts existentes validados (content:validate 89)', () => {
 		expect(loaded.checkPrompt!.temperature).toBe(0);
 		expect(loaded.checkPrompt!.promptVersion).toMatch(/^comprehension-check@v1\+[0-9a-f]{8}$/);
 		expect(loaded.defaultSubskills).toHaveLength(18);
-		expect(loaded.defaultSubskills).toContain('RUE5.DETAIL — Detail');
-		expect(loaded.defaultSubskills).toContain('RUE7.COHESION — Cohesion');
-		expect(loaded.defaultSubskills).toContain('RUE8.SPECIFIC — Specific information');
-		expect(loaded.defaultSubskills).toContain('W1.CONTENT — Content');
+		expect(loaded.defaultSubskills).toContain('RUE5.DETAIL â€” Detail');
+		expect(loaded.defaultSubskills).toContain('RUE7.COHESION â€” Cohesion');
+		expect(loaded.defaultSubskills).toContain('RUE8.SPECIFIC â€” Specific information');
+		expect(loaded.defaultSubskills).toContain('W1.CONTENT â€” Content');
 		for (const line of loaded.defaultSubskills) {
-			expect(line).toMatch(/^(?:RUE5|RUE7|RUE8|W1)\.\S+ — \S/);
+			expect(line).toMatch(/^(?:RUE5|RUE7|RUE8|W1)\.\S+ â€” \S/);
 		}
 		expect(loadDefaultComprehensionSubskills(CONTENT_DIR)).toEqual(loaded.defaultSubskills);
 		// Los prompts no se han reescrito: sus versiones salen del contenido real.
@@ -119,7 +119,7 @@ describe('H-501 · prompts existentes validados (content:validate 89)', () => {
 	});
 });
 
-describe('H-501 · source y renderizadores con prompts reales', () => {
+describe('H-501 Â· source y renderizadores con prompts reales', () => {
 	it('source carga los dos prompts; render generate usa subskills por defecto (18) o las del llamador', async () => {
 		const source = createComprehensionContentSource({ contentDir: CONTENT_DIR });
 		const [generate, check, defaults] = await Promise.all([
@@ -134,8 +134,8 @@ describe('H-501 · source y renderizadores con prompts reales', () => {
 		if (!rendered) return;
 		expect(rendered.prompt).toContain('<passage>');
 		expect(rendered.prompt).toContain(PASSAGE);
-		expect(rendered.prompt).toContain('- RUE5.DETAIL — Detail');
-		expect(rendered.prompt).toContain('- W1.CONTENT — Content');
+		expect(rendered.prompt).toContain('- RUE5.DETAIL â€” Detail');
+		expect(rendered.prompt).toContain('- W1.CONTENT â€” Content');
 		expect(rendered.prompt).not.toContain('{{subskills}}');
 		expect(rendered.prompt).not.toContain('{{passage}}');
 		expect(rendered.promptVersion).toBe(generate.promptVersion);
@@ -191,7 +191,7 @@ describe('H-501 · source y renderizadores con prompts reales', () => {
 		expect(renderCheckPrompt(check, { mode: 'bad' as never, questions: 'Q', passage: PASSAGE })).toBeNull();
 	});
 
-	it('validadores de dominio con salida sintética: global/per-question/check', async () => {
+	it('validadores de dominio con salida sintÃ©tica: global/per-question/check', async () => {
 		const base = {
 			type: 'literal' as const,
 			stem: 'What did Mara open?',
@@ -252,3 +252,4 @@ describe('H-501 · source y renderizadores con prompts reales', () => {
 		expect(check.ok, JSON.stringify(check)).toBe(true);
 	});
 });
+

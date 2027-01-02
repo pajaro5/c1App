@@ -35,6 +35,7 @@ import {
 import { getNotifications, NotificationsRuleError } from '$lib/server/notifications';
 import { getTodayWritingView } from '$lib/server/writing-today';
 import { listListeningPracticeTaskIds } from '$lib/server/listening-practice';
+import { SPEAKING_PRACTICE_TASK_ID } from '$lib/server/speaking-practice';
 
 function denyPage(decision: DenialDecision): never {
 	throw error(
@@ -128,6 +129,8 @@ export const load: PageServerLoad = async (event) => {
 		writing,
 		// H-321: tareas guiadas de Listening que Today puede abrir en la app.
 		listeningPracticeTaskIds: listListeningPracticeTaskIds(),
+		// Nota DEV 44: Speaking P1 en la app (H-807); el resto sigue externa.
+		speakingPracticeTaskIds: [SPEAKING_PRACTICE_TASK_ID],
 		saved: event.url.searchParams.get('saved') === '1'
 	};
 };

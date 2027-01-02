@@ -1,18 +1,18 @@
-/**
- * H-208 · plantillas de aviso N-L1 (`content/notifications/`) y su validación.
+﻿/**
+ * H-208 Â· plantillas de aviso N-L1 (`content/notifications/`) y su validaciÃ³n.
  *
  * Sin BD. Lee los YAML en runtime; los fixtures mutan copias temporales. No
- * copia ítems/claves a este archivo (los textos de la plantilla se comprueban
+ * copia Ã­tems/claves a este archivo (los textos de la plantilla se comprueban
  * por invariantes, no por literales).
  *
  * Cubre:
  * - `content:validate` real = 81 archivos (18 + N-L1 + weekly-review + 4 legales H-306/#231: v1 registro + v2 vigente + 3 C-07 + 50 de H-410);
  * - N-L1: `template`, `version`, `status`, `source`, `channels: [app, push]`,
- *   `variables: {}`, título ≤ 60, cuerpo ≤ 180, acción con href `/app/…` y
- *   label ≤ 24; in-app y push usan los mismos textos;
+ *   `variables: {}`, tÃ­tulo â‰¤ 60, cuerpo â‰¤ 180, acciÃ³n con href `/app/â€¦` y
+ *   label â‰¤ 24; in-app y push usan los mismos textos;
  * - tono: ninguna plantilla del estudiante (N-L1 ni weekly-review) contiene
  *   "streak"/"missed"/"lost" (claves ni valores parseados, sin distinguir
- *   mayúsculas; `streaks` incluido);
+ *   mayÃºsculas; `streaks` incluido);
  * - variables tipadas, placeholders declarados, contenido de aprendizaje
  *   rechazado en avisos, `when` de weekly-review con variables declaradas;
  * - API de content: `createNotificationTemplateSource` (get/list) y
@@ -151,11 +151,11 @@ function parsedStrings(value: unknown, out: string[] = []): string[] {
 	return out;
 }
 
-describe('H-208 · N-L1 actual', () => {
+describe('H-208 Â· N-L1 actual', () => {
 	it('content:validate valida 81 archivos (incluye N-L1, weekly-review, textos legales, C-07, H-410, H-304 y H-411) y N-L1 cumple el contrato', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		for (const file of [
 			'content/notifications/n-l1-reminder.yaml',
 			'content/notifications/weekly-review.yaml',
@@ -185,7 +185,7 @@ describe('H-208 · N-L1 actual', () => {
 		expect(doc.body).not.toContain('\n');
 	});
 
-	it('ninguna plantilla del estudiante contiene "streak", "missed" ni "lost" (parseada, sin mayúsculas)', () => {
+	it('ninguna plantilla del estudiante contiene "streak", "missed" ni "lost" (parseada, sin mayÃºsculas)', () => {
 		const forbidden = /\b(streaks?|missed|lost)\b/i;
 		for (const file of fs.readdirSync(NOTIFICATIONS_DIR).filter((entry) => /\.ya?ml$/.test(entry))) {
 			const doc = readNotification(file);
@@ -193,7 +193,7 @@ describe('H-208 · N-L1 actual', () => {
 				expect(forbidden.test(text), `"${file}" contiene una palabra prohibida`).toBe(false);
 			}
 		}
-		// El criterio cubre plurales y mayúsculas.
+		// El criterio cubre plurales y mayÃºsculas.
 		expect(forbidden.test('Your STREAKS are safe')).toBe(true);
 		expect(forbidden.test('You MISSED yesterday')).toBe(true);
 		expect(forbidden.test('You lost the habit')).toBe(true);
@@ -201,8 +201,8 @@ describe('H-208 · N-L1 actual', () => {
 	});
 });
 
-describe('H-208 · validador de notifications (fixtures)', () => {
-	it('palabras prohibidas en título/cuerpo/acción de N-L1 y en weekly-review', () => {
+describe('H-208 Â· validador de notifications (fixtures)', () => {
+	it('palabras prohibidas en tÃ­tulo/cuerpo/acciÃ³n de N-L1 y en weekly-review', () => {
 		const dir = copyValidatedContent();
 		const doc = readNotification(N_L1_FILE, path.join(dir, 'notifications'));
 		doc.title = 'Do not break your streak';
@@ -210,9 +210,9 @@ describe('H-208 · validador de notifications (fixtures)', () => {
 		doc.action = { label: 'Your STREAK awaits', href: '/app/today' };
 		writeNotification(path.join(dir, 'notifications'), N_L1_FILE, doc);
 		const messages = messagesFor(validateContentDir(dir), 'notifications/n-l1-reminder.yaml');
-		expect(messages).toContain('title: must not contain "streak" (sin rachas ni culpa; notificaciones.md §1 y §8)');
-		expect(messages).toContain('body: must not contain "missed" (sin rachas ni culpa; notificaciones.md §1 y §8)');
-		expect(messages).toContain('body: must not contain "lost" (sin rachas ni culpa; notificaciones.md §1 y §8)');
+		expect(messages).toContain('title: must not contain "streak" (sin rachas ni culpa; notificaciones.md Â§1 y Â§8)');
+		expect(messages).toContain('body: must not contain "missed" (sin rachas ni culpa; notificaciones.md Â§1 y Â§8)');
+		expect(messages).toContain('body: must not contain "lost" (sin rachas ni culpa; notificaciones.md Â§1 y Â§8)');
 		expect(
 			messages.some((message) => message.startsWith('action.label: must not contain "streak"'))
 		).toBe(true);
@@ -222,10 +222,10 @@ describe('H-208 · validador de notifications (fixtures)', () => {
 		weekly.note_line = 'You lost the thread this week.';
 		writeNotification(path.join(dir2, 'notifications'), WEEKLY_FILE, weekly);
 		expect(messagesFor(validateContentDir(dir2), 'notifications/weekly-review.yaml')).toContain(
-			'note_line: must not contain "lost" (sin rachas ni culpa; notificaciones.md §1 y §8)'
+			'note_line: must not contain "lost" (sin rachas ni culpa; notificaciones.md Â§1 y Â§8)'
 		);
 
-		// La palabra prohibida como clave también se detecta.
+		// La palabra prohibida como clave tambiÃ©n se detecta.
 		const dir3 = copyValidatedContent();
 		const doc3 = readNotification(N_L1_FILE, path.join(dir3, 'notifications'));
 		doc3.streak = 3;
@@ -246,7 +246,7 @@ describe('H-208 · validador de notifications (fixtures)', () => {
 			'body: placeholder "{{first_name}}" is not declared in variables'
 		);
 
-		// Variable declarada de tipo permitido y usada: válida.
+		// Variable declarada de tipo permitido y usada: vÃ¡lida.
 		const dir2 = copyValidatedContent();
 		const doc2 = readNotification(N_L1_FILE, path.join(dir2, 'notifications'));
 		doc2.variables = { first_name: 'string' };
@@ -299,7 +299,7 @@ describe('H-208 · validador de notifications (fixtures)', () => {
 		).toBe(true);
 	});
 
-	it('longitudes push-safe, una línea, acción interna, canales y plantilla soportada', () => {
+	it('longitudes push-safe, una lÃ­nea, acciÃ³n interna, canales y plantilla soportada', () => {
 		const dir = copyValidatedContent();
 		const doc = readNotification(N_L1_FILE, path.join(dir, 'notifications'));
 		doc.title = 'x'.repeat(61);
@@ -403,7 +403,7 @@ describe('H-208 · validador de notifications (fixtures)', () => {
 		);
 	});
 
-	it('sin directorio notifications, la validación lo omite (fixtures sin plantillas)', () => {
+	it('sin directorio notifications, la validaciÃ³n lo omite (fixtures sin plantillas)', () => {
 		const dir = copyValidatedContent();
 		fs.rmSync(path.join(dir, 'notifications'), { recursive: true, force: true });
 		const result = validateContentDir(dir);
@@ -413,8 +413,8 @@ describe('H-208 · validador de notifications (fixtures)', () => {
 	});
 });
 
-describe('H-208 · fuente de plantillas (infrastructure)', () => {
-	it('get/list: N-L1 real, weekly-review no es un aviso; ids desconocidos → null; directorio ausente → vacío', async () => {
+describe('H-208 Â· fuente de plantillas (infrastructure)', () => {
+	it('get/list: N-L1 real, weekly-review no es un aviso; ids desconocidos â†’ null; directorio ausente â†’ vacÃ­o', async () => {
 		const source = createNotificationTemplateSource({ notificationsDir: NOTIFICATIONS_DIR });
 		const list = await source.listTemplates();
 		expect(list).toHaveLength(1);
@@ -444,7 +444,7 @@ describe('H-208 · fuente de plantillas (infrastructure)', () => {
 		expect(await missing.listTemplates()).toEqual([]);
 	});
 
-	it('plantilla con forma inesperada: error con archivo y número de problemas, sin volcar el texto', async () => {
+	it('plantilla con forma inesperada: error con archivo y nÃºmero de problemas, sin volcar el texto', async () => {
 		const dir = tempDir('c1-notifications-bad-');
 		const doc = readNotification(N_L1_FILE);
 		doc.title = '';
@@ -455,3 +455,4 @@ describe('H-208 · fuente de plantillas (infrastructure)', () => {
 		);
 	});
 });
+

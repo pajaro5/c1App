@@ -1,6 +1,6 @@
-/**
- * H-309 · sentence-feedback-v2: tip de naturalidad, fragmento copiado de la
- * frase, límites, no reescritura/PII, prompt v2 y fixtures de faltas fuera del
+﻿/**
+ * H-309 Â· sentence-feedback-v2: tip de naturalidad, fragmento copiado de la
+ * frase, lÃ­mites, no reescritura/PII, prompt v2 y fixtures de faltas fuera del
  * chunk. Sin BD ni LLM real; los 20 casos H-307 + 6 extra se ejecutan aparte con
  * `scripts/sentence-feedback-quality.ts` + DeepSeek real (solo agregados).
  */
@@ -43,8 +43,8 @@ function withTip(tip: unknown, overrides: Partial<SentenceFeedbackOutput> = {}) 
 	return { ...BASE, ...overrides, tip } as unknown;
 }
 
-describe('H-309 · tip de naturalidad (fragmento y nota)', () => {
-	it('acepta tip null, tip con correct y un fragmento literal de 1–5 palabras', () => {
+describe('H-309 Â· tip de naturalidad (fragmento y nota)', () => {
+	it('acepta tip null, tip con correct y un fragmento literal de 1â€“5 palabras', () => {
 		expect(validate(BASE).ok).toBe(true);
 		expect(
 			validate(
@@ -61,7 +61,7 @@ describe('H-309 · tip de naturalidad (fragmento y nota)', () => {
 		expect(tipFragmentMatchesSentence('She looks after her littel', SENTENCE)).toBe(true);
 	});
 
-	it('rechaza schema: tip obligatorio, objeto estricto, vacíos y fragmento no literal', () => {
+	it('rechaza schema: tip obligatorio, objeto estricto, vacÃ­os y fragmento no literal', () => {
 		expect(validate({ verdict: 'correct', explanation: 'Look after is correct.', example: null })).toEqual({
 			ok: false,
 			reasons: ['schema']
@@ -105,7 +105,7 @@ describe('H-309 · tip de naturalidad (fragmento y nota)', () => {
 		).toEqual({ ok: false, reasons: ['pii_in_output'] });
 	});
 
-	it('fake tip determinista y válido; el tip no cambia el veredicto', () => {
+	it('fake tip determinista y vÃ¡lido; el tip no cambia el veredicto', () => {
 		const tip = fakeSentenceFeedbackOutput({ chunk: CHUNK, sentence: SENTENCE, profile: 'tip' });
 		expect(tip).toMatchObject({ verdict: 'correct' });
 		expect((tip as { tip?: unknown }).tip).not.toBeNull();
@@ -113,11 +113,11 @@ describe('H-309 · tip de naturalidad (fragmento y nota)', () => {
 	});
 });
 
-describe('H-309 · prompt v2, content:validate y fixtures', () => {
-	it('content:validate real = 89 (v1 + v2); el prompt activo es v2 y la versión es v2+hash', async () => {
+describe('H-309 Â· prompt v2, content:validate y fixtures', () => {
+	it('content:validate real = 89 (v1 + v2); el prompt activo es v2 y la versiÃ³n es v2+hash', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		const files = result.filesChecked.map((file) => file.replace(/\\/g, '/'));
 		expect(files.some((file) => file.endsWith('prompts/sentence-feedback-v1.md'))).toBe(true);
 		expect(files.some((file) => file.endsWith('prompts/sentence-feedback-v2.md'))).toBe(true);
@@ -140,7 +140,7 @@ describe('H-309 · prompt v2, content:validate y fixtures', () => {
 		expect(active.version).toBe('sentence-feedback-v2');
 	});
 
-	it('fixture H-309 de faltas fuera del chunk: 6 casos sintéticos, con tip esperado, sin salidas ni claves reales', () => {
+	it('fixture H-309 de faltas fuera del chunk: 6 casos sintÃ©ticos, con tip esperado, sin salidas ni claves reales', () => {
 		const fixture = JSON.parse(fs.readFileSync(EXTRA_FIXTURE, 'utf8')) as {
 			version: string;
 			cases: Array<{
@@ -167,3 +167,4 @@ describe('H-309 · prompt v2, content:validate y fixtures', () => {
 		for (const email of emails) expect(email.endsWith('@example.test')).toBe(true);
 	});
 });
+

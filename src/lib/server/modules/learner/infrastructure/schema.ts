@@ -195,6 +195,52 @@ export const readingPositions = learnerSchema.table(
 );
 
 /**
+ * Nota DEV 44 · Speaking P1 en la app (H-807/CU-62): una fila por intento
+ * (ronda 1/2) de `speak-01`. Guarda `transcript` y `feedback` (listas
+ * `strengths`/`nextSteps`) para la Libreta (H-811); el audio vive en H-412
+ * (no aquí), sin FK cross-módulo. Se borra con el aprendiz y entra en
+ * exportación/borrado H-608; no es un Attempt ni toca FSRS/estimación.
+ */
+export const speakingPracticeAttempts = learnerSchema.table(
+	'speaking_practice_attempts',
+	{
+		id: uuid('id').primaryKey().notNull(),
+		learnerId: uuid('learner_id').notNull(),
+		taskRef: text('task_ref').notNull().default('speak-01'),
+		/** Día de práctica (UTC, `YYYY-MM-DD`): máximo una repetición por tarea/día. */
+		practiceDay: date('practice_day', { mode: 'string' }).notNull(),
+		round: integer('round').notNull(),
+		speechAssessmentId: uuid('speech_assessment_id'),
+		speechAttemptId: uuid('speech_attempt_id'),
+		transcript: text('transcript'),
+		feedback: jsonb('feedback'),
+		status: text('status').notNull().default('pending'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		index('speaking_practice_attempts_learner').on(t.learnerId, t.practiceDay, t.createdAt),
+		unique('speaking_practice_attempts_round_unique').on(
+			t.learnerId,
+			t.taskRef,
+			t.practiceDay,
+			t.round
+		),
+		unique('speaking_practice_attempts_speech_attempt_unique').on(
+			t.learnerId,
+			t.taskRef,
+			t.speechAttemptId
+		),
+		check('speaking_practice_attempts_task_ref_check', sql`${t.taskRef} = 'speak-01'`),
+		check('speaking_practice_attempts_round_check', sql`${t.round} in (1,2)`),
+		check(
+			'speaking_practice_attempts_status_check',
+			sql`${t.status} in ('pending','feedback','unavailable','failed')`
+		)
+	]
+);
+
+/**
  * H-201 · `learner.attempts` (xAPI; append-only; id = UUID generado en el
  * cliente, PK → deduplica reintentos) y `learner.review_logs` (una fila por
  * intento calificado; `attempt_id` único).

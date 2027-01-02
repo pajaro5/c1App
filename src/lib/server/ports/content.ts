@@ -100,6 +100,13 @@ import type {
 	ListeningReflectionValidationResult
 } from '../modules/content/domain/listening-reflection';
 import type {
+	SpeakingPracticeFakeProfile,
+	SpeakingPracticePromptContent,
+	SpeakingPracticeRequestInput,
+	SpeakingPracticeRequestResult,
+	SpeakingPracticeValidationResult
+} from '../modules/content/domain/speaking-practice';
+import type {
 	C1StructureDefinition,
 	C1StructuresResult
 } from '../modules/content/domain/c1-structures';
@@ -183,6 +190,14 @@ export type {
 	ListeningReflectionValidationReason,
 	ListeningReflectionValidationResult
 } from '../modules/content/domain/listening-reflection';
+export type {
+	SpeakingPracticeFakeProfile,
+	SpeakingPracticeOutput,
+	SpeakingPracticePromptContent,
+	SpeakingPracticeRequestInput,
+	SpeakingPracticeRequestResult,
+	SpeakingPracticeValidationResult
+} from '../modules/content/domain/speaking-practice';
 export type {
 	SentenceFeedbackFakeProfile,
 	SentenceFeedbackOutput,
@@ -1577,6 +1592,21 @@ export interface SentenceFeedbackDirectory {
  * Content renderiza el prompt y valida la salida; el permiso `llm_transfer`,
  * la llamada H-410 y el ledger son de auth.
  */
+export interface SpeakingPracticeSource {
+	prompt(): Promise<SpeakingPracticePromptContent>;
+}
+
+/** Nota DEV 44 · feedback de Speaking P1 (`speaking-practice-v1`, H-807). */
+export interface SpeakingPracticeDirectory {
+	prompt(): Promise<SpeakingPracticePromptContent>;
+	request(input: SpeakingPracticeRequestInput): Promise<SpeakingPracticeRequestResult>;
+	validateOutput(input: {
+		output: unknown;
+		transcript: string;
+	}): SpeakingPracticeValidationResult;
+	fakeOutput(input: { profile?: SpeakingPracticeFakeProfile }): unknown;
+}
+
 export interface ListeningReflectionSource {
 	prompt(): Promise<ListeningReflectionPromptContent>;
 }

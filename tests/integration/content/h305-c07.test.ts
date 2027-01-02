@@ -1,10 +1,10 @@
-/**
- * H-305 · C-07 (marcos y estructuras): import a BD, validación,
- * detección determinista de marcos en el pasaje, catálogo y turno de
- * reconocimiento (`funciones-estructuras.md` §1–7).
+﻿/**
+ * H-305 Â· C-07 (marcos y estructuras): import a BD, validaciÃ³n,
+ * detecciÃ³n determinista de marcos en el pasaje, catÃ¡logo y turno de
+ * reconocimiento (`funciones-estructuras.md` Â§1â€“7).
  *
  * Los ejemplos/frases C-07 se leen en runtime de content/functions/frames.yaml
- * y content/grammar/structures.yaml; no se copian aquí. No se imprimen pasajes
+ * y content/grammar/structures.yaml; no se copian aquÃ­. No se imprimen pasajes
  * ni contenido: solo ids/estructura. Sin LLM; sin pg de learner.
  */
 import fs from 'node:fs';
@@ -147,7 +147,7 @@ function parsed(): ParsedC07Test {
 	return loaded.parsed;
 }
 
-describe('H-305 · import C-07 (0016/0018) e idempotencia', () => {
+describe('H-305 Â· import C-07 (0016/0018) e idempotencia', () => {
 	it('0016/0018: columnas y tablas nuevas; 40 marcos + 40 sentidos + 40 frame_details + 19 estructuras + 13 patrones', async () => {
 		const frameCols = await pool.query<{ column_name: string; udt_name: string }>(
 			`select column_name, udt_name from information_schema.columns
@@ -312,7 +312,7 @@ describe('H-305 · import C-07 (0016/0018) e idempotencia', () => {
 		});
 	});
 
-	it('fixture inválido (marco sin use): validate falla con archivo+id y el import no escribe nada', async () => {
+	it('fixture invÃ¡lido (marco sin use): validate falla con archivo+id y el import no escribe nada', async () => {
 		const dir = copyContentDir();
 		const doc = readYaml(dir, 'functions/frames.yaml');
 		const frames = doc.frames as Array<Record<string, unknown>>;
@@ -342,18 +342,18 @@ describe('H-305 · import C-07 (0016/0018) e idempotencia', () => {
 	});
 });
 
-describe('H-305 · content:validate C-07 (81 archivos con H-410)', () => {
+describe('H-305 Â· content:validate C-07 (81 archivos con H-410)', () => {
 	it('el content/ real valida 27 sin errores e incluye frames/structures/patterns', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		expect(result.filesChecked).toContain('content/functions/frames.yaml');
 		expect(result.filesChecked).toContain('content/grammar/structures.yaml');
 		expect(result.filesChecked).toContain('content/grammar/patterns.yaml');
 	});
 
-	it('falla si una función no tiene 2+2 olas, si falta una estructura de cohesión o un patrón no compila', () => {
-		// 1) olas: un marco de ola 1 pasa a ola 2 → 1/3 en su función.
+	it('falla si una funciÃ³n no tiene 2+2 olas, si falta una estructura de cohesiÃ³n o un patrÃ³n no compila', () => {
+		// 1) olas: un marco de ola 1 pasa a ola 2 â†’ 1/3 en su funciÃ³n.
 		const dirWaves = copyContentDir();
 		const framesDoc = readYaml(dirWaves, 'functions/frames.yaml');
 		const frames = framesDoc.frames as Array<Record<string, unknown>>;
@@ -365,7 +365,7 @@ describe('H-305 · content:validate C-07 (81 archivos con H-410)', () => {
 		const waveHits = c07Errors(wavesResult, 'functions/frames.yaml', fn);
 		expect(waveHits.some((hit) => hit.message.includes('2 wave 1 and 2 wave 2'))).toBe(true);
 
-		// 2) cohesión: GS.COH.SUBST pierde layer: cohesion.
+		// 2) cohesiÃ³n: GS.COH.SUBST pierde layer: cohesion.
 		const dirCohesion = copyContentDir();
 		const structuresDoc = readYaml(dirCohesion, 'grammar/structures.yaml');
 		const structures = structuresDoc.structures as Array<Record<string, unknown>>;
@@ -377,7 +377,7 @@ describe('H-305 · content:validate C-07 (81 archivos con H-410)', () => {
 			cohesionResult.errors.some((error) => error.message.includes('cohesion: expected exactly'))
 		).toBe(true);
 
-		// 3) patrón con regex inválida.
+		// 3) patrÃ³n con regex invÃ¡lida.
 		const dirRegex = copyContentDir();
 		const patternsDoc = readYaml(dirRegex, 'grammar/patterns.yaml');
 		const patterns = patternsDoc.patterns as Array<Record<string, unknown>>;
@@ -390,7 +390,7 @@ describe('H-305 · content:validate C-07 (81 archivos con H-410)', () => {
 	});
 });
 
-describe('H-305 · detección determinista de marcos (dominio puro)', () => {
+describe('H-305 Â· detecciÃ³n determinista de marcos (dominio puro)', () => {
 	const detector = (
 		frameId: string,
 		functionId: FrameDetector['functionId'],
@@ -405,7 +405,7 @@ describe('H-305 · detección determinista de marcos (dominio puro)', () => {
 		pattern
 	});
 
-	it('un resultado por marco (primera aparición), dos marcos en la misma frase, orden por posición', () => {
+	it('un resultado por marco (primera apariciÃ³n), dos marcos en la misma frase, orden por posiciÃ³n', () => {
 		const detectors = [
 			detector('fr-test-while', 'concession', 1, /\bwhile it is true that\b/gi),
 			detector('fr-test-whereas', 'contrast', 2, /\bwhereas\b/gi)
@@ -428,7 +428,7 @@ describe('H-305 · detección determinista de marcos (dominio puro)', () => {
 		expect(detected).toHaveLength(2);
 	});
 
-	it('negativo: sin coincidencias → []; mayúsculas/puntuación y frase con offsets tras recortar', () => {
+	it('negativo: sin coincidencias â†’ []; mayÃºsculas/puntuaciÃ³n y frase con offsets tras recortar', () => {
 		const detectors = [detector('fr-test-while', 'concession', 1, /\bwhile it is true that\b/gi)];
 		expect(detectFramesInPassage('Nothing relevant here.', detectors)).toEqual([]);
 		const passage = '  First sentence.  WHILE IT IS TRUE THAT X, Y!  Last sentence.';
@@ -441,7 +441,7 @@ describe('H-305 · detección determinista de marcos (dominio puro)', () => {
 		);
 	});
 
-	it('sentenceAround: límites . ! ? y saltos de línea; recorta espacios y ajusta offsets', () => {
+	it('sentenceAround: lÃ­mites . ! ? y saltos de lÃ­nea; recorta espacios y ajusta offsets', () => {
 		const passage = 'One. Two three! Four? Five\nSix.';
 		const second = sentenceAround(passage, passage.indexOf('three'), passage.indexOf('three') + 5);
 		expect(second.phrase).toBe('Two three!');
@@ -452,7 +452,7 @@ describe('H-305 · detección determinista de marcos (dominio puro)', () => {
 	});
 });
 
-describe('H-305 · detección en el capítulo (servicio, solo dueño, sin LLM)', () => {
+describe('H-305 Â· detecciÃ³n en el capÃ­tulo (servicio, solo dueÃ±o, sin LLM)', () => {
 	it('detecta los 40 marcos de sus ejemplos (incluidos detect_via/estructura), con frase/offsets/etiqueta', async () => {
 		const learned = parsed();
 		const learnerId = await makeLearner('detect');
@@ -484,7 +484,7 @@ describe('H-305 · detección en el capítulo (servicio, solo dueño, sin LLM)',
 		}
 		expect(list.some((item) => item.frameId === 'fr-emphasis-it-cleft')).toBe(true);
 		expect(list.some((item) => item.frameId === 'fr-contrast-whereas')).toBe(true);
-		// No se expone el pasaje completo ni `sentence`; solo marcos (ids fr-…).
+		// No se expone el pasaje completo ni `sentence`; solo marcos (ids fr-â€¦).
 		const json = JSON.stringify(list);
 		expect(json).not.toContain(passage);
 		expect(json).not.toContain('"sentence"');
@@ -514,11 +514,11 @@ describe('H-305 · detección en el capítulo (servicio, solo dueño, sin LLM)',
 		expect(foundGiven.functionId).toBe('cause');
 		expect(foundGiven.functionLabel).toBe('this writer gives a reason.');
 		expect(foundGiven.matchedText.toLowerCase()).toContain('given that');
-		// Orden por posición en el pasaje.
+		// Orden por posiciÃ³n en el pasaje.
 		expect(list.indexOf(found)).toBeLessThan(list.indexOf(foundGiven));
 	});
 
-	it('A/B y capítulo ajeno/inexistente: null (sin revelar pasaje); repetición no duplica el marco', async () => {
+	it('A/B y capÃ­tulo ajeno/inexistente: null (sin revelar pasaje); repeticiÃ³n no duplica el marco', async () => {
 		const learned = parsed();
 		const example = learned.frames.find((frame) => frame.frameId === 'fr-contrast-whereas')!.example;
 		const learnerA = await makeLearner('a');
@@ -534,13 +534,13 @@ describe('H-305 · detección en el capítulo (servicio, solo dueño, sin LLM)',
 		expect(await svc.c07.detectInChapter(learnerA, randomUUID())).toBeNull();
 		expect(await svc.c07.detectInChapter(learnerA, 'not-a-uuid')).toBeNull();
 		expect(await svc.c07.detectInChapter('not-a-uuid', chapterA)).toBeNull();
-		// El pasaje de A no aparece en el resultado del dueño ni en el null.
+		// El pasaje de A no aparece en el resultado del dueÃ±o ni en el null.
 		expect(JSON.stringify(owner)).not.toContain(passageA);
 	});
 });
 
-describe('H-305 · catálogo C-07 (auth/planning)', () => {
-	it('40 marcos (orden 1..40; 2+2 olas por función) y 19 estructuras (orden 1..19; grupos 7/4/4/4; 3 cohesión)', async () => {
+describe('H-305 Â· catÃ¡logo C-07 (auth/planning)', () => {
+	it('40 marcos (orden 1..40; 2+2 olas por funciÃ³n) y 19 estructuras (orden 1..19; grupos 7/4/4/4; 3 cohesiÃ³n)', async () => {
 		const catalog = await contentService().c07.catalog();
 		const learned = parsed();
 		expect(catalog.frames).toHaveLength(40);
@@ -569,7 +569,7 @@ describe('H-305 · catálogo C-07 (auth/planning)', () => {
 			senseId: c07FrameSenseId(learned.frames[0]!.frameId)
 		});
 		expect(catalog.frames[0]!.functionLabel).toBe('this writer concedes a point before arguing.');
-		// Por función: 2 de ola 1 y 2 de ola 2.
+		// Por funciÃ³n: 2 de ola 1 y 2 de ola 2.
 		for (const functionId of Object.keys(FRAME_FUNCTION_LABELS)) {
 			const ofFunction = catalog.frames.filter((frame) => frame.functionId === functionId);
 			expect(ofFunction, functionId).toHaveLength(4);
@@ -578,7 +578,7 @@ describe('H-305 · catálogo C-07 (auth/planning)', () => {
 			expect(ofFunction.every((frame) => frame.functionOrder === ofFunction[0]!.functionOrder)).toBe(
 				true
 			);
-			// Ola 1 antes que ola 2 dentro de la función.
+			// Ola 1 antes que ola 2 dentro de la funciÃ³n.
 			const lastWave1 = ofFunction.map((frame) => frame.wave).lastIndexOf(1);
 			const firstWave2 = ofFunction.findIndex((frame) => frame.wave === 2);
 			expect(firstWave2).toBeGreaterThan(lastWave1);
@@ -623,8 +623,8 @@ describe('H-305 · catálogo C-07 (auth/planning)', () => {
 	});
 });
 
-describe('H-305 · turno de reconocimiento C-07 (4 opciones fijas; correcta en servidor)', () => {
-	it('frame_recognition (40): prompt de función, 4 marcos, 1 correcto + 3 de otras funciones distintas, estable y sin pistas internas', async () => {
+describe('H-305 Â· turno de reconocimiento C-07 (4 opciones fijas; correcta en servidor)', () => {
+	it('frame_recognition (40): prompt de funciÃ³n, 4 marcos, 1 correcto + 3 de otras funciones distintas, estable y sin pistas internas', async () => {
 		const svc = contentService();
 		const catalog = await svc.c07.catalog();
 		const byFrameText = new Map(catalog.frames.map((frame) => [frame.frame, frame]));
@@ -675,17 +675,17 @@ describe('H-305 · turno de reconocimiento C-07 (4 opciones fijas; correcta en s
 				expect(distractor!.frameId).not.toBe(frame.frameId);
 				return distractor!.functionId;
 			});
-			// Sin dos distractor de la misma función.
+			// Sin dos distractor de la misma funciÃ³n.
 			expect(new Set(distractorFunctions).size).toBe(3);
-			// Sin pistas internas ni C-08/PHaVE en el ítem.
+			// Sin pistas internas ni C-08/PHaVE en el Ã­tem.
 			const keys = Object.keys(recognition);
 			for (const forbidden of ['wave', 'group', 'detect', 'correct', 'nowYou', 'acceptedLemmas']) {
 				expect(keys, `${frame.frameId}:${forbidden}`).not.toContain(forbidden);
 			}
 		}
-		// El índice correcto no va siempre en la misma posición (hash de content).
+		// El Ã­ndice correcto no va siempre en la misma posiciÃ³n (hash de content).
 		expect(seenSlots.size).toBeGreaterThanOrEqual(2);
-		// Estable: dos llamadas devuelven lo mismo (opciones e índice).
+		// Estable: dos llamadas devuelven lo mismo (opciones e Ã­ndice).
 		const sample = frames[0]!;
 		const first = await svc.c07.recognitionItem({ itemType: 'frame', senseId: sample.senseId });
 		const second = await svc.c07.recognitionItem({ itemType: 'frame', senseId: sample.senseId });
@@ -764,7 +764,7 @@ describe('H-305 · turno de reconocimiento C-07 (4 opciones fijas; correcta en s
 		expect(byCode.size).toBe(19);
 	});
 
-	it('no practicable: ids inexistentes/inválidos o itemType sin su id → null', async () => {
+	it('no practicable: ids inexistentes/invÃ¡lidos o itemType sin su id â†’ null', async () => {
 		const svc = contentService();
 		expect(
 			await svc.c07.recognitionItem({ itemType: 'frame', senseId: randomUUID() })
@@ -792,3 +792,4 @@ describe('H-305 · turno de reconocimiento C-07 (4 opciones fijas; correcta en s
 		).toBeNull();
 	});
 });
+

@@ -22,11 +22,13 @@ const EXPORT_TABLES = [
 	['drafts', 'drafts'],
 	['upgrade_passes', 'upgradePasses'],
 	['upgrade_dismissals', 'upgradeDismissals'],
-	['reading_positions', 'readingPositions']
+	['reading_positions', 'readingPositions'],
+	['speaking_practice_attempts', 'speakingPracticeAttempts']
 ] as const;
 
 /** Hijas antes que padres dentro del propio módulo. */
 const ERASE_ORDER = [
+	'speaking_practice_attempts',
 	'reading_positions',
 	'review_logs',
 	'sentence_feedback',

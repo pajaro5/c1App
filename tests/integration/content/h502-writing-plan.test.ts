@@ -1,17 +1,17 @@
-/**
- * H-502 · Planificar antes de escribir (`lectura-escritura.md` §4.1/§4.1.1).
+﻿/**
+ * H-502 Â· Planificar antes de escribir (`lectura-escritura.md` Â§4.1/Â§4.1.1).
  *
- * Content: valida `content/writing/genres.yaml` (+1 → `content:validate` 89)
- * y expone `getContent().writingPlan.genres()` (géneros/plantillas/paragraphs).
+ * Content: valida `content/writing/genres.yaml` (+1 â†’ `content:validate` 89)
+ * y expone `getContent().writingPlan.genres()` (gÃ©neros/plantillas/paragraphs).
  * No expone chunks ni C1:
  * - Chunks = marcos C-07 (FunctionFrame) del repertorio; compatibilidad
- *   `frame.use` efectivo (`report`/`proposal` → `report_proposal`) + register
- *   del género; los selecciona auth/planning (máx 6). PHaVE/C-08 no se usan.
+ *   `frame.use` efectivo (`report`/`proposal` â†’ `report_proposal`) + register
+ *   del gÃ©nero; los selecciona auth/planning (mÃ¡x 6). PHaVE/C-08 no se usan.
  * - C1 = 19 estructuras C-07 (`c07.catalog()`) con `register`; registro
  *   efectivo de plantilla (`-informal`/`-formal`/genre.register) y filtro
- *   RN-25 son de auth; email informal sin inversión.
- * Sin BD/LLM; sin ítems/claves/PII; sin textos de alumnos; sin archivos content
- * nuevos ni cambios a C-07/C-02/C-04/rúbrica/anclas.
+ *   RN-25 son de auth; email informal sin inversiÃ³n.
+ * Sin BD/LLM; sin Ã­tems/claves/PII; sin textos de alumnos; sin archivos content
+ * nuevos ni cambios a C-07/C-02/C-04/rÃºbrica/anclas.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -79,16 +79,16 @@ function effectiveRegister(genre: WritingPlanGenre, templateId: string): string[
 	return templateId in EFFECTIVE ? EFFECTIVE[templateId] : genre.register;
 }
 
-/** `frame.use` efectivo acordado: report/proposal → report_proposal; speaking no. */
+/** `frame.use` efectivo acordado: report/proposal â†’ report_proposal; speaking no. */
 function effectiveUse(genre: string): string {
 	return genre === 'report' || genre === 'proposal' ? 'report_proposal' : genre;
 }
 
-describe('H-502 · genres.yaml validado y writingPlan.genres() (content:validate 89)', () => {
-	it('content:validate real = 89; 5 géneros, plantillas/párrafos function/guide, register; email con formal e informal; API', async () => {
+describe('H-502 Â· genres.yaml validado y writingPlan.genres() (content:validate 89)', () => {
+	it('content:validate real = 89; 5 gÃ©neros, plantillas/pÃ¡rrafos function/guide, register; email con formal e informal; API', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('writing/genres.yaml'))
 		).toBe(true);
@@ -120,7 +120,7 @@ describe('H-502 · genres.yaml validado y writingPlan.genres() (content:validate
 					expect(paragraph.guide.trim().length).toBeGreaterThan(0);
 				}
 			}
-			// Sin campos de ítems/claves/feedback; solo plantillas/paragraphs.
+			// Sin campos de Ã­tems/claves/feedback; solo plantillas/paragraphs.
 			expect(genre).not.toHaveProperty('answer');
 			expect(genre).not.toHaveProperty('keys');
 			expect(genre).not.toHaveProperty('feedback');
@@ -137,17 +137,17 @@ describe('H-502 · genres.yaml validado y writingPlan.genres() (content:validate
 			}
 		}
 
-		// La API de content expone los mismos géneros (sin chunks ni C1).
+		// La API de content expone los mismos gÃ©neros (sin chunks ni C1).
 		void contentService();
 		const apiGenres = await contentService().writingPlan.genres();
 		expect(apiGenres.map((genre) => genre.genre)).toEqual([...WRITING_PLAN_GENRES]);
 		expect(apiGenres.find((genre) => genre.genre === 'essay')?.templates[0].id).toBe('essay-balanced');
 		expect(apiGenres.find((genre) => genre.genre === 'email_letter')?.templates).toHaveLength(2);
-		// No se exponen textos de ítems ni claves; solo plantillas/párrafos.
+		// No se exponen textos de Ã­tems ni claves; solo plantillas/pÃ¡rrafos.
 		expect(JSON.stringify(apiGenres)).not.toMatch(/"(answer|answers|feedback|key|keys|items?)":/);
 	});
 
-	it('negativos de genres.yaml: género faltante/desconocido, register inválido, párrafo sin guide, plantilla duplicada, campo desconocido, email sin informal', () => {
+	it('negativos de genres.yaml: gÃ©nero faltante/desconocido, register invÃ¡lido, pÃ¡rrafo sin guide, plantilla duplicada, campo desconocido, email sin informal', () => {
 		const cases: Array<[string, (raw: string) => string, string]> = [
 			[
 				'falta review',
@@ -155,17 +155,17 @@ describe('H-502 · genres.yaml validado y writingPlan.genres() (content:validate
 				'genres: missing genre'
 			],
 			[
-				'género desconocido',
+				'gÃ©nero desconocido',
 				(raw) => raw.replace('genres:\n', 'genres:\n  poem:\n    part: 1\n'),
 				'unknown genre'
 			],
 			[
-				'register inválido',
+				'register invÃ¡lido',
 				(raw) => raw.replace('register: [formal, neutral]', 'register: [academic, neutral]'),
 				'register: invalid value academic'
 			],
 			[
-				'párrafo sin guide',
+				'pÃ¡rrafo sin guide',
 				(raw) => raw.replace(/guide: "[^"]*"/, 'guide: ""'),
 				'guide: must be a non-empty string'
 			],
@@ -192,9 +192,9 @@ describe('H-502 · genres.yaml validado y writingPlan.genres() (content:validate
 	});
 });
 
-describe('H-502 · datos C-07 para chunks y C1 (sin cambios)', () => {
+describe('H-502 Â· datos C-07 para chunks y C1 (sin cambios)', () => {
 	// Se leen los YAML de C-07 (misma fuente que el import); c1_test no trae el
-	// catálogo C-07 importado en este test de content. c07.catalog() ya expone
+	// catÃ¡logo C-07 importado en este test de content. c07.catalog() ya expone
 	// estos campos en la app (register/use/wave/seedOrder).
 	const framesDoc = YAML.parse(
 		fs.readFileSync(path.join(CONTENT_DIR, 'functions', 'frames.yaml'), 'utf8')
@@ -213,7 +213,7 @@ describe('H-502 · datos C-07 para chunks y C1 (sin cambios)', () => {
 		seedOrder: structuresDoc.seed_order.indexOf(structure.code) + 1
 	}));
 
-	it('chunks = marcos: frame.use efectivo (report/proposal→report_proposal) + register del género; PHaVE no se usa', async () => {
+	it('chunks = marcos: frame.use efectivo (report/proposalâ†’report_proposal) + register del gÃ©nero; PHaVE no se usa', async () => {
 		const content = contentService();
 		expect(frames).toHaveLength(40);
 		expect(structures).toHaveLength(19);
@@ -250,7 +250,7 @@ describe('H-502 · datos C-07 para chunks y C1 (sin cambios)', () => {
 		}
 	});
 
-	it('C1: 19 estructuras con register; registro efectivo: informal → 7 sin inversión; formal → 13; essay → 19; seedOrder', async () => {
+	it('C1: 19 estructuras con register; registro efectivo: informal â†’ 7 sin inversiÃ³n; formal â†’ 13; essay â†’ 19; seedOrder', async () => {
 		const content = contentService();
 		const genres = await content.writingPlan.genres();
 		expect(structures).toHaveLength(19);
@@ -288,3 +288,4 @@ describe('H-502 · datos C-07 para chunks y C1 (sin cambios)', () => {
 		]);
 	});
 });
+

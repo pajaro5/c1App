@@ -1,10 +1,10 @@
-/**
- * H-307 · sentence-feedback-v1 (prompt + validador + 20 casos de calidad).
+﻿/**
+ * H-307 Â· sentence-feedback-v1 (prompt + validador + 20 casos de calidad).
  *
  * Sin BD y sin LLM real: el content:validate real es 89; los 20 casos reales
  * viven en `tests/integration/content/fixtures/sentence-feedback-cases.v1.json`
  * (fixture no servido; no se copian frases a mensajes/PR) y se ejecutan aparte
- * con `scripts/sentence-feedback-quality.ts` + DeepSeek real. Aquí se prueba la
+ * con `scripts/sentence-feedback-quality.ts` + DeepSeek real. AquÃ­ se prueba la
  * estructura de casos, el prompt/validador/fake deterministas y los negativos.
  */
 import fs from 'node:fs';
@@ -93,7 +93,7 @@ function withPromptMutation(mutate: (raw: string) => string): ContentValidationE
 }
 
 function validate(output: unknown, sentence = SENTENCE, chunk = CHUNK) {
-	// Los casos H-307 (v1) no traÃ­an `tip`; el wrapper aÃ±ade `tip:null` para
+	// Los casos H-307 (v1) no traÃƒÂ­an `tip`; el wrapper aÃƒÂ±ade `tip:null` para
 	// seguir probando sus reglas. La presencia obligatoria de `tip` se prueba
 	// directamente en h309-sentence-feedback.test.ts.
 	const withTip =
@@ -103,11 +103,11 @@ function validate(output: unknown, sentence = SENTENCE, chunk = CHUNK) {
 	return validateSentenceFeedbackOutput({ output: withTip, sentence, chunk });
 }
 
-describe('H-307 · prompt y content:validate', () => {
+describe('H-307 Â· prompt y content:validate', () => {
 	it('content:validate real = 89, incluye sentence-feedback-v1 y v2; 20 casos en fixture de test (no en content servido)', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		expect(
 			result.filesChecked.some((file) => file.replace(/\\/g, '/').endsWith('prompts/sentence-feedback-v2.md'))
 		).toBe(true);
@@ -129,7 +129,7 @@ describe('H-307 · prompt y content:validate', () => {
 			expect(['correct', 'minor', 'incorrect']).toContain(item.expectedVerdict);
 			counts.set(item.expectedVerdict, (counts.get(item.expectedVerdict) ?? 0) + 1);
 		}
-		// Cobertura: correct 9, minor 2, incorrect 9. Otra acepción = incorrect (5).
+		// Cobertura: correct 9, minor 2, incorrect 9. Otra acepciÃ³n = incorrect (5).
 		expect(counts.get('correct')).toBe(9);
 		expect(counts.get('minor')).toBe(2);
 		expect(counts.get('incorrect')).toBe(9);
@@ -150,7 +150,7 @@ describe('H-307 · prompt y content:validate', () => {
 		expect(prompt.promptVersion).toBe(sentenceFeedbackPromptVersion(rawPrompt));
 	});
 
-	it('prompt válido: placeholders exactos, <learner_sentence>, reglas 5+ / 1–4, nunca reescribir, PII; sin campos de salida prohibidos', () => {
+	it('prompt vÃ¡lido: placeholders exactos, <learner_sentence>, reglas 5+ / 1â€“4, nunca reescribir, PII; sin campos de salida prohibidos', () => {
 		const loaded = loadSentenceFeedbackPrompt(CONTENT_DIR);
 		expect(loaded.errors).toEqual([]);
 		expect(loaded.filesChecked).toHaveLength(1);
@@ -205,7 +205,7 @@ describe('H-307 · prompt y content:validate', () => {
 	});
 });
 
-describe('H-307 · request: render, redacción PII, límites y version', () => {
+describe('H-307 Â· request: render, redacciÃ³n PII, lÃ­mites y version', () => {
 	it('renderiza chunk/sense/definition y frase redactada dentro de <learner_sentence>; sin placeholders ni PII', async () => {
 		const prompt = await createSentenceFeedbackContentSource({ contentDir: CONTENT_DIR }).prompt();
 		const result = buildSentenceFeedbackRequest(
@@ -245,7 +245,7 @@ describe('H-307 · request: render, redacción PII, límites y version', () => {
 		expect(result.userPrompt).not.toContain('grandpa@example.test');
 	});
 
-	it('frase ≤300 (trim), >300 → sentence_too_long; vacíos → invalid_input; sin PII no redacta', async () => {
+	it('frase â‰¤300 (trim), >300 â†’ sentence_too_long; vacÃ­os â†’ invalid_input; sin PII no redacta', async () => {
 		const prompt = await createSentenceFeedbackContentSource({ contentDir: CONTENT_DIR }).prompt();
 		const base = { chunk: 'give up', sense: 'stop trying', definition: 'to stop trying to do something' };
 		const ok = buildSentenceFeedbackRequest(
@@ -274,8 +274,8 @@ describe('H-307 · request: render, redacción PII, límites y version', () => {
 	});
 });
 
-describe('H-307 · validador sentence-feedback-v1', () => {
-	it('acepta correct/minor/incorrect, example null/no-null, límites exactos 240/160 y empieza por chunk (case-insensitive)', () => {
+describe('H-307 Â· validador sentence-feedback-v1', () => {
+	it('acepta correct/minor/incorrect, example null/no-null, lÃ­mites exactos 240/160 y empieza por chunk (case-insensitive)', () => {
 		const outputs: SentenceFeedbackOutput[] = [
 			{ verdict: 'correct', explanation: 'Look after is used correctly here.', example: null, tip: null },
 			{
@@ -300,7 +300,7 @@ describe('H-307 · validador sentence-feedback-v1', () => {
 		expect(validate({ verdict: 'correct', explanation: 'LOOK AFTER is correct.', example: null }).ok).toBe(true);
 	});
 
-	it('rechaza schema, longitudes, inicio por chunk y example vacío', () => {
+	it('rechaza schema, longitudes, inicio por chunk y example vacÃ­o', () => {
 		expect(validate(null)).toEqual({ ok: false, reasons: ['schema'] });
 		expect(validate({ verdict: 'correct', explanation: 'Look after is correct.', example: null, extra: 1 })).toEqual({
 			ok: false,
@@ -338,7 +338,7 @@ describe('H-307 · validador sentence-feedback-v1', () => {
 		});
 	});
 
-	it('no reescritura: 5+ palabras seguidas de la frase en explanation/example se rechazan; cita 1–4 se permite', () => {
+	it('no reescritura: 5+ palabras seguidas de la frase en explanation/example se rechazan; cita 1â€“4 se permite', () => {
 		expect(
 			validate({
 				verdict: 'correct',
@@ -353,7 +353,7 @@ describe('H-307 · validador sentence-feedback-v1', () => {
 				example: 'She looks after her little brother every afternoon.'
 			})
 		).toEqual({ ok: false, reasons: ['no_rewrite_5_words'] });
-		// Reutilizar 1–4 palabras (la cita corta) sí se permite.
+		// Reutilizar 1â€“4 palabras (la cita corta) sÃ­ se permite.
 		expect(
 			validate({
 				verdict: 'correct',
@@ -361,8 +361,8 @@ describe('H-307 · validador sentence-feedback-v1', () => {
 				example: 'People often look after their pets when they are away.'
 			}).ok
 		).toBe(true);
-		// Cita de 5+ palabras: no es una cita de 1–4 y se rechaza (aunque no copie
-		// una secuencia literal de la frase, como una versión corregida).
+		// Cita de 5+ palabras: no es una cita de 1â€“4 y se rechaza (aunque no copie
+		// una secuencia literal de la frase, como una versiÃ³n corregida).
 		expect(
 			validate({
 				verdict: 'incorrect',
@@ -372,7 +372,7 @@ describe('H-307 · validador sentence-feedback-v1', () => {
 		).toEqual({ ok: false, reasons: ['quote_too_long'] });
 	});
 
-	it('PII: email/teléfono en explanation o example se rechazan', () => {
+	it('PII: email/telÃ©fono en explanation o example se rechazan', () => {
 		expect(
 			validate({
 				verdict: 'correct',
@@ -390,8 +390,8 @@ describe('H-307 · validador sentence-feedback-v1', () => {
 	});
 });
 
-describe('H-307 · fakeOutput determinista (AI_MODE=fake/tests; no es calidad real)', () => {
-	it('correct/minor/incorrect/example válidos; rewrite/pii/start/too_long/invalid rechazados; determinista', () => {
+describe('H-307 Â· fakeOutput determinista (AI_MODE=fake/tests; no es calidad real)', () => {
+	it('correct/minor/incorrect/example vÃ¡lidos; rewrite/pii/start/too_long/invalid rechazados; determinista', () => {
 		const base = { chunk: CHUNK, sentence: SENTENCE };
 		expect(fakeSentenceFeedbackOutput({ ...base, profile: 'correct' })).toEqual({
 			verdict: 'correct',
@@ -440,3 +440,4 @@ describe('H-307 · fakeOutput determinista (AI_MODE=fake/tests; no es calidad re
 		expect((tipFake as { tip?: unknown }).tip).not.toBeNull();
 	});
 });
+

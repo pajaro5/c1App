@@ -385,6 +385,12 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 				await tx
 					.delete(firstEncounterPending)
 					.where(eq(firstEncounterPending.learnerId, learnerId));
+				// Nota DEV 44: los intentos de Speaking P1 también son progreso
+				// del aprendiz; se borran con el reset #190 (sin tocar audio/transcript
+				// de H-412).
+				await tx.execute(
+					sql`delete from learner.speaking_practice_attempts where learner_id = ${learnerId}`
+				);
 				// H-501: las preguntas del capítulo y sus respuestas también son
 				// progreso del aprendiz. `comprehension_answers` cae por FK con el set
 				// y con el Attempt; se borran los sets antes que los Attempts para no

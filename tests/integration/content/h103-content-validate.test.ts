@@ -1,14 +1,14 @@
-/**
- * H-103 · `content:validate` (validación con Zod de C-01/C-02/C-03 y, desde
+﻿/**
+ * H-103 Â· `content:validate` (validaciÃ³n con Zod de C-01/C-02/C-03 y, desde
  * H-305, C-07: 27 archivos; con H-410: 81 archivos).
  *
  * Gherkin:
- * - ítem sin subskill → falla y nombra archivo e id;
- * - ítem de RUE3 con RUE1.COLLOC → falla con
+ * - Ã­tem sin subskill â†’ falla y nombra archivo e id;
+ * - Ã­tem de RUE3 con RUE1.COLLOC â†’ falla con
  *   `subskill RUE1.COLLOC does not belong to RUE3`.
  *
  * Los fixtures se hacen copiando a un temporal los YAML validados y mutando la
- * copia; nunca se imprimen ítems, opciones ni claves. Se prueba la función
+ * copia; nunca se imprimen Ã­tems, opciones ni claves. Se prueba la funciÃ³n
  * (`validateContentDir`) y el formato de error; el CLI real lo cubre QA.
  */
 import fs from 'node:fs';
@@ -98,11 +98,11 @@ function errorsFor(result: ContentValidationResult, filePart: string, itemId?: s
 	);
 }
 
-describe('H-103 · content:validate', () => {
+describe('H-103 Â· content:validate', () => {
 	it('el content/ actual valida sin errores (C-01, C-02 placement, C-03 y tareas guiadas)', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93); // 27 base/R1/R2/C-07 + 50 H-410 + 2 H-304 + 1 H-411 (anclas/rúbricas/prompts/scoring/schema)
+		expect(result.filesChecked).toHaveLength(95); // 27 base/R1/R2/C-07 + 50 H-410 + 2 H-304 + 1 H-411 (anclas/rÃºbricas/prompts/scoring/schema)
 		expect(result.filesChecked.every((file) => file.startsWith('content/'))).toBe(true);
 		expect(result.filesChecked).toContain('content/exam-parts.yaml');
 		expect(result.filesChecked).toContain('content/subskills/subskills.yaml');
@@ -134,12 +134,12 @@ describe('H-103 · content:validate', () => {
 		}
 	});
 
-	it('ítem sin subskill: falla nombrando archivo e id', () => {
+	it('Ã­tem sin subskill: falla nombrando archivo e id', () => {
 		const dir = copyValidatedContent();
 		const doc = readYaml(dir, 'placement/routing-stage1.yaml');
 		const items = doc.items as Array<Record<string, unknown>>;
 		const target = items[0];
-		if (!target) throw new Error('routing-stage1.yaml debe tener ítems');
+		if (!target) throw new Error('routing-stage1.yaml debe tener Ã­tems');
 		const id = String(target.id);
 		delete target.subskill;
 		writeYaml(dir, 'placement/routing-stage1.yaml', doc);
@@ -149,7 +149,7 @@ describe('H-103 · content:validate', () => {
 		expect(hits).toHaveLength(1);
 		expect(hits[0]?.message).toBe('subskill is required');
 		expect(formatContentValidationError(hits[0]!)).toBe(
-			`${hits[0]?.file} · ${id} · subskill is required`
+			`${hits[0]?.file} Â· ${id} Â· subskill is required`
 		);
 	});
 
@@ -158,7 +158,7 @@ describe('H-103 · content:validate', () => {
 		const doc = readYaml(dir, 'placement/routing-stage1.yaml');
 		const items = doc.items as Array<Record<string, unknown>>;
 		const target = items.find((item) => item.part === 3);
-		if (!target) throw new Error('routing-stage1.yaml debe tener un ítem de la parte 3');
+		if (!target) throw new Error('routing-stage1.yaml debe tener un Ã­tem de la parte 3');
 		const id = String(target.id);
 		target.subskill = 'RUE1.COLLOC';
 		writeYaml(dir, 'placement/routing-stage1.yaml', doc);
@@ -168,7 +168,7 @@ describe('H-103 · content:validate', () => {
 		expect(hits).toHaveLength(1);
 		expect(hits[0]?.message).toBe('subskill RUE1.COLLOC does not belong to RUE3');
 		expect(formatContentValidationError(hits[0]!)).toContain(
-			`· ${id} · subskill RUE1.COLLOC does not belong to RUE3`
+			`Â· ${id} Â· subskill RUE1.COLLOC does not belong to RUE3`
 		);
 	});
 
@@ -178,7 +178,7 @@ describe('H-103 · content:validate', () => {
 		const doc = readYaml(dir, 'placement/stage2-easy.yaml');
 		const items = doc.items as Array<Record<string, unknown>>;
 		const target = items.find((item) => item.part === 1);
-		if (!target) throw new Error('stage2-easy.yaml debe tener un ítem de la parte 1');
+		if (!target) throw new Error('stage2-easy.yaml debe tener un Ã­tem de la parte 1');
 		const id = String(target.id);
 		target.subskill = 'RUE1.NOPE';
 		writeYaml(dir, 'placement/stage2-easy.yaml', doc);
@@ -187,17 +187,17 @@ describe('H-103 · content:validate', () => {
 		expect(missingHit).toHaveLength(1);
 		expect(missingHit[0]?.message).toBe('subskill RUE1.NOPE does not exist');
 
-		// No validated (RN-66): la subskill pasa a draft en la taxonomía.
+		// No validated (RN-66): la subskill pasa a draft en la taxonomÃ­a.
 		const dir2 = copyValidatedContent();
 		const routing = readYaml(dir2, 'placement/routing-stage1.yaml');
 		const routingItems = routing.items as Array<Record<string, unknown>>;
 		const first = routingItems[0];
-		if (!first) throw new Error('routing-stage1.yaml debe tener ítems');
+		if (!first) throw new Error('routing-stage1.yaml debe tener Ã­tems');
 		const usedCode = String(first.subskill);
 		const subskillsDoc = readYaml(dir2, 'subskills/subskills.yaml');
 		const subskills = subskillsDoc.subskills as Array<Record<string, unknown>>;
 		const subskill = subskills.find((entry) => entry.code === usedCode);
-		if (!subskill) throw new Error('La subskill usada debe existir en la taxonomía');
+		if (!subskill) throw new Error('La subskill usada debe existir en la taxonomÃ­a');
 		subskill.status = 'draft';
 		writeYaml(dir2, 'subskills/subskills.yaml', subskillsDoc);
 		const draft = validateContentDir(dir2);
@@ -206,7 +206,7 @@ describe('H-103 · content:validate', () => {
 		expect(draftHit[0]?.message).toBe(`subskill ${usedCode} is not validated (status: draft)`);
 	});
 
-	it('taxonomía C-03: código duplicado y parte inexistente fallan con archivo e id', () => {
+	it('taxonomÃ­a C-03: cÃ³digo duplicado y parte inexistente fallan con archivo e id', () => {
 		const dir = copyValidatedContent();
 		const subskillsDoc = readYaml(dir, 'subskills/subskills.yaml');
 		const subskills = subskillsDoc.subskills as Array<Record<string, unknown>>;
@@ -242,8 +242,8 @@ describe('H-103 · content:validate', () => {
 		);
 	});
 
-	it('phave-recognition: la subskill del archivo se comprueba por ítem', () => {
-		// Quitar el subskill del archivo deja a cada ítem sin subskill.
+	it('phave-recognition: la subskill del archivo se comprueba por Ã­tem', () => {
+		// Quitar el subskill del archivo deja a cada Ã­tem sin subskill.
 		const dir = copyValidatedContent();
 		const doc = readYaml(dir, 'placement/phave-recognition.yaml');
 		const items = doc.items as Array<Record<string, unknown>>;
@@ -271,7 +271,7 @@ describe('H-103 · content:validate', () => {
 		expect(mismatchHit?.message).toMatch(/^subskill RUE1\.\w+ does not belong to RUE3$/);
 	});
 
-	it('exam-parts: una parte que falta en la sección se reporta', () => {
+	it('exam-parts: una parte que falta en la secciÃ³n se reporta', () => {
 		const dir = copyValidatedContent();
 		const doc = readYaml(dir, 'exam-parts.yaml');
 		const sections = doc.sections as Record<string, { parts: Array<{ part: number }> }>;
@@ -290,7 +290,7 @@ describe('H-103 · content:validate', () => {
 		).toBe(true);
 	});
 
-	it('C-01: pseudopalabras incompletas y descriptores de autoevaluación incompletos fallan', () => {
+	it('C-01: pseudopalabras incompletas y descriptores de autoevaluaciÃ³n incompletos fallan', () => {
 		const dir = copyValidatedContent();
 		const vocab = readYaml(dir, 'placement/vocab-yes-no.yaml');
 		const pseudowords = vocab.pseudowords as string[];
@@ -319,10 +319,10 @@ describe('H-103 · content:validate', () => {
 		).toBe(true);
 	});
 
-	it('no valida bank/ ni otros bancos fuera de R1; un placement desconocido sí avisa', () => {
+	it('no valida bank/ ni otros bancos fuera de R1; un placement desconocido sÃ­ avisa', () => {
 		const dir = copyValidatedContent();
 		fs.mkdirSync(path.join(dir, 'bank', 'uoe'), { recursive: true });
-		// YAML roto en bank/: no está en el alcance de content:validate.
+		// YAML roto en bank/: no estÃ¡ en el alcance de content:validate.
 		fs.writeFileSync(path.join(dir, 'bank', 'uoe', 'broken.yaml'), ':\n  - [');
 		expect(validateContentDir(dir).errors).toEqual([]);
 
@@ -334,3 +334,4 @@ describe('H-103 · content:validate', () => {
 		expect(unknown[0]?.message).toMatch(/no validation schema/);
 	});
 });
+
