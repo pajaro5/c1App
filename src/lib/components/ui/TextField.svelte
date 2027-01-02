@@ -21,6 +21,8 @@
     type?: InputType;
     /** Error del campo: se une con aria-describedby y marca aria-invalid. */
     error?: string;
+    /** Nota 46 · anuncia el error a lectores de pantalla con `role="alert"` (sin duplicar el texto). */
+    announceError?: boolean;
     hint?: string;
     /** `code` usa la tipografía de 6 dígitos del CodeInput. */
     variant?: 'default' | 'code';
@@ -36,6 +38,7 @@
     value = $bindable(''),
     type = 'text',
     error,
+    announceError = false,
     hint,
     variant = 'default',
     sanitize,
@@ -84,7 +87,7 @@
     {...rest}
   />
   {#if error}
-    <p class="field__error" id={errorId}>{error}</p>
+    <p class="field__error" id={errorId} role={announceError ? 'alert' : undefined}>{error}</p>
   {/if}
 </div>
 

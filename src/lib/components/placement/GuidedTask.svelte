@@ -2,8 +2,7 @@
   import type { ResolvedPathname } from '$app/types';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick } from 'svelte';
-  import Alert from '$lib/components/ui/Alert.svelte';
-  import Button from '$lib/components/ui/Button.svelte';
+    import Button from '$lib/components/ui/Button.svelte';
   import ExamTag from '$lib/components/ui/ExamTag.svelte';
   import LinkButton from '$lib/components/ui/LinkButton.svelte';
   import TextField from '$lib/components/ui/TextField.svelte';
@@ -212,13 +211,14 @@
         sanitize={singleLine}
         bind:value={reflection}
         error={fieldError}
+        announceError
         aria-describedby={promptId}
         oninput={markEdited}
         required
       />
-      {#if errorMessage}
-        <Alert tone="error">{errorMessage}</Alert>
-      {/if}
+      <!-- Nota 46: el error de reflexión (cliente o servidor) se muestra una sola
+           vez, asociado al campo (aria-invalid + aria-describedby) y anunciado
+           con role=alert en el propio error; sin Alert duplicado. -->
       <Button type="submit" fullWidth loading={pending}>{copy.today.doneButton}</Button>
     </form>
   </article>

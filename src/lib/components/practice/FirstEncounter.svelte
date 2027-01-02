@@ -383,6 +383,32 @@
   );
   const feedbackReported = $derived(localFeedback?.reported === true);
   const feedbackAttemptId = $derived(localFeedback?.attemptId ?? attemptId);
+  // Nota 49 · con `incorrect` (*Check this*) la reescritura se pide directamente:
+  // el campo H-309 aparece bajo el feedback sin pulsar *Try again*. Con `minor`
+  // (*Almost there*) se conserva el botón Try again.
+  const directRewrite = $derived(
+    feedbackState === 'result' &&
+      localFeedback?.status === 'result' &&
+      feedbackVerdict === 'incorrect' &&
+      localFeedback.canRetry === true
+  );
+  let preparedDirectFeedbackId: string | null = null;
+  // Prefill con la frase ACTUAL del estudiante (nunca con explicación, ejemplo
+  // ni tip de la IA) y un attemptId nuevo por feedback. Si el reintento vuelve
+  // a salir `incorrect`, el id cambia y se prepara otra reescritura (si quedan
+  // reintentos); si sale `correct`, el bloque desaparece.
+  $effect(() => {
+    if (!directRewrite) {
+      preparedDirectFeedbackId = null;
+      return;
+    }
+    const id = localFeedback?.attemptId ?? null;
+    if (id === preparedDirectFeedbackId) return;
+    preparedDirectFeedbackId = id;
+    sfRetryError = null;
+    sfRetrySentence = localFeedback?.sentence ?? ownSentence;
+    sfRetryAttemptId = crypto.randomUUID();
+  });
 
   const revealed = $derived(attempts >= 2);
   const showAttempt = $derived(!revealed);
@@ -1268,8 +1294,8 @@
           {/if}
 
           {#if feedbackState === 'result' && localFeedback.status === 'result' && localFeedback.canRetry}
-            <div class="first-encounter__sf-retry" id="sentence-feedback-retry">
-              {#if !sfRetryOpen}
+            {#if !directRewrite && !sfRetryOpen}
+              <div class="first-encounter__sf-retry" id="sentence-feedback-retry">
                 <Button
                   id="sentence-feedback-try-again"
                   type="button"
@@ -1278,7 +1304,15 @@
                 >
                   {fe.sentenceFeedback.tryAgain}
                 </Button>
-              {:else}
+              </div>
+            {:else}
+              <!-- Nota 49: con `incorrect` el bloque #sentence-feedback-rewrite se
+                   muestra directamente; con `minor` se abre tras Try again. -->
+              <div
+                class="first-encounter__sf-retry"
+                id={directRewrite ? 'sentence-feedback-rewrite' : 'sentence-feedback-retry'}
+                data-rewrite-direct={directRewrite ? 'true' : 'false'}
+              >
                 <form
                   class="first-encounter__sf-retry-form"
                   id="sentence-feedback-retry-form"
@@ -1293,7 +1327,9 @@
                     id="sentence-feedback-retry-sentence"
                     name="sentence"
                     label={fe.sentenceFeedback.retryLabel}
-                    hint={fe.sentenceFeedback.retryHint}
+                    hint={directRewrite
+                      ? fe.sentenceFeedback.writerSentenceHint
+                      : fe.sentenceFeedback.retryHint}
                     bind:value={sfRetrySentence}
                     maxlength={300}
                     autocomplete="off"
@@ -1317,19 +1353,21 @@
                     >
                       {fe.sentenceFeedback.retrySubmit}
                     </Button>
-                    <Button
-                      id="sentence-feedback-retry-cancel"
-                      type="button"
-                      variant="secondary"
-                      disabled={sfRetryPending}
-                      onclick={cancelRetry}
-                    >
-                      {fe.sentenceFeedback.reportCancel}
-                    </Button>
+                    {#if !directRewrite}
+                      <Button
+                        id="sentence-feedback-retry-cancel"
+                        type="button"
+                        variant="secondary"
+                        disabled={sfRetryPending}
+                        onclick={cancelRetry}
+                      >
+                        {fe.sentenceFeedback.reportCancel}
+                      </Button>
+                    {/if}
                   </div>
                 </form>
-              {/if}
-            </div>
+              </div>
+            {/if}
           {/if}
 
           {#if sfReportError}

@@ -1907,6 +1907,7 @@
         "tryAgain": "Try again",
         "retryLabel": "Your sentence",
         "retryHint": "Edit your sentence and check it again.",
+        "writerSentenceHint": "Write the corrected sentence",
         "retrySubmit": "Check again",
         "retryEmpty": "Write your sentence to check it again.",
         "retryError": "We couldn't check your new sentence. Try again.",
