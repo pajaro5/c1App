@@ -33,6 +33,8 @@ export type LlmPurpose =
 	| 'comprehension_check'
 	| 'weekly_review'
 	| 'meaning_check'
+	| 'exercise_generation'
+	| 'exercise_validation'
 	| 'reading_p8'
 	| 'error_review';
 

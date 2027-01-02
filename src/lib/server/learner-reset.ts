@@ -57,6 +57,7 @@ import type {
 } from './ports/assessment';
 import type { SelfAssessmentSource } from './ports/learner';
 import { eraseReadingP8ForReset } from './reading-p8-privacy';
+import { eraseGeneratedExercisesForLearner } from './generated-exercises-privacy';
 import type {
 	PlanningAssessmentGateway,
 	PlanningContentGateway,
@@ -100,6 +101,9 @@ export interface LearnerResetCountsByTable {
 	reading_p8_captures?: number;
 	reading_p8_sets?: number;
 	reading_p8_answers?: number;
+	/** H-810: solo se listan si se borraron filas (>0). */
+	generated_exercises?: number;
+	generated_exercise_audio?: number;
 }
 
 export interface LearnerResetResult {
@@ -204,6 +208,10 @@ export interface LearnerResetDeps {
 	readingP8?: {
 		deleteForReset(learnerId: string): Promise<Record<string, number>>;
 	};
+	/** H-810: ejercicios generados + audio privado. */
+	generated?: {
+		deleteForReset(learnerId: string): Promise<Record<string, number>>;
+	};
 	/** H-208: borra notificaciones, preferencias y suscripciones push (por aplicación). */
 	notifications?: {
 		deleteAllForUser(userId: string): Promise<{
@@ -235,6 +243,7 @@ export function createLearnerResetService(deps: LearnerResetDeps): LearnerResetS
 		const learning = await deps.learner.deleteLearnerData(learnerId);
 		const planning = await deps.planning.deleteLearnerData(learnerId);
 		const readingP8 = deps.readingP8 ? await deps.readingP8.deleteForReset(learnerId) : {};
+		const generated = deps.generated ? await deps.generated.deleteForReset(learnerId) : {};
 		const notif = deps.notifications
 			? await deps.notifications.deleteAllForUser(learnerId)
 			: { notifications: 0, preferences: 0, pushSubscriptions: 0 };
@@ -261,6 +270,8 @@ export function createLearnerResetService(deps: LearnerResetDeps): LearnerResetS
 		if ((readingP8.reading_p8_captures ?? 0) > 0) deleted.reading_p8_captures = readingP8.reading_p8_captures;
 		if ((readingP8.reading_p8_sets ?? 0) > 0) deleted.reading_p8_sets = readingP8.reading_p8_sets;
 		if ((readingP8.reading_p8_answers ?? 0) > 0) deleted.reading_p8_answers = readingP8.reading_p8_answers;
+		if ((generated.generated_exercises ?? 0) > 0) deleted.generated_exercises = generated.generated_exercises;
+		if ((generated.generated_exercise_audio ?? 0) > 0) deleted.generated_exercise_audio = generated.generated_exercise_audio;
 		if (notif.notifications > 0) deleted.notifications = notif.notifications;
 		if (notif.preferences > 0) deleted.notification_preferences = notif.preferences;
 		if (notif.pushSubscriptions > 0) deleted.push_subscriptions = notif.pushSubscriptions;
@@ -292,7 +303,9 @@ export function createLearnerResetService(deps: LearnerResetDeps): LearnerResetS
 			(deleted.practice_articles ?? 0) +
 			(deleted.reading_p8_captures ?? 0) +
 			(deleted.reading_p8_sets ?? 0) +
-			(deleted.reading_p8_answers ?? 0);
+			(deleted.reading_p8_answers ?? 0) +
+			(deleted.generated_exercises ?? 0) +
+			(deleted.generated_exercise_audio ?? 0);
 
 		await deps.identity.recordLearnerProgressReset({
 			learnerId,
@@ -399,6 +412,9 @@ export function createLearnerResetFor(
 		planning: { deleteLearnerData: (learnerId) => planningService.deleteLearnerData(learnerId) },
 		readingP8: {
 			deleteForReset: (learnerId) => eraseReadingP8ForReset(pool, learnerId)
+		},
+		generated: {
+			deleteForReset: (learnerId) => eraseGeneratedExercisesForLearner(pool, learnerId)
 		},
 		notifications: {
 			deleteAllForUser: (userId) => notificationsRepository.deleteAllForUser(userId)
