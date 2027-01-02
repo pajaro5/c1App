@@ -1,19 +1,24 @@
 # Mockups · Encargo final (puntos 50–56 y 61)
 
-Estado: **aprobadas por Pablo el 2027-01-01** (`c1App/respuesta-maquetas.md`) con cuatro cambios, ya aplicados en esta maqueta. Solo la **Libreta (punto 61)** necesita nueva aprobación antes de programarse. No hay código de app, rutas, tests, `content` ni bases tocadas; sin commit/push. Todos los libros, pasajes, palabras, tareas, entradas y textos son **demo** (`Example data`); no se muestran ítems, claves ni textos reales del banco.
+Estado: **aprobadas por Pablo el 2027-01-01** (`c1App/respuesta-maquetas.md` y `work/nota-libreta-pablo.md`) con los cuatro cambios de lector/Write y los dos cambios de la Libreta, ya aplicados. No queda ninguna aprobación de maqueta pendiente. No hay código de app, rutas, tests, `content` ni bases tocadas; sin commit/push. Todos los libros, pasajes, palabras, tareas, entradas y textos son **demo** (`Example data`); no se muestran ítems, claves ni textos reales del banco.
 
-Los cuatro cambios de la aprobación:
+Los cuatro cambios de la primera aprobación:
 
 1. El lector muestra **Finish, Questions y Spot it de cada parte**.
 2. Al cambiar el significado de una palabra guardada, **se reinicia su repaso** (no se conserva el SRS).
 3. En Write los **párrafos dependen del género** y el estudiante puede **añadir o quitar párrafos**, con la guía y los inicios adaptándose.
-4. La **Libreta (punto 61)** está indicada en su ubicación propuesta y mostrada en la maqueta; solo esta pantalla requiere nueva aprobación.
+4. La **Libreta (punto 61)** está indicada en su ubicación propuesta y mostrada en la maqueta.
+
+Los dos cambios de la aprobación de la Libreta (2027-01-01):
+
+5. **`Notebook` es una entrada propia del menú de navegación**, en computador y en móvil, **además** del enlace desde Progress.
+6. **El feedback de Speaking se guarda desde el punto 44** (`speak-01`), sin esperar al punto 60; Speaking deja de ser fuente futura. La Libreta se programa en la entrega 4; antes hay que escribir historia, caso de uso y spec (nota de Pablo).
 
 ## Archivos
 
-- [`ReaderRebuild.dc.html`](./ReaderRebuild.dc.html): lector rediseñado para 50–55 y la parte lectora del 53.
-- [`WideWrite.dc.html`](./WideWrite.dc.html): Today, Practice, Progress, Write, plantillas por género y Libreta a 1900 + 390.
-- Nota anterior de la tanda 3: [`README.md`](./README.md) (`ReadPractice.dc.html`, `ResultProgress.dc.html`).
+- [`ReaderRebuild.dc.html`](./ReaderRebuild.dc.html): lector rediseñado para 50–55 y la parte lectora del 53; nav con `Notebook` (sin activar).
+- [`WideWrite.dc.html`](./WideWrite.dc.html): Today, Practice, Progress, Write, plantillas por género y Libreta a 1900 + 390; `Notebook` como ítem de nav en todos los tableros de aprendiz y activo en la Libreta.
+- Nota anterior de la tanda 3: [`README.md`](./README.md) (`ReadPractice.dc.html`, `ResultProgress.dc.html`). El hub `ReadPractice.dc.html` también lleva ya el ítem `Notebook`; los mockups históricos de tandas anteriores no se tocan.
 
 Abrir directamente en el navegador; solo usan `support.js`. `?shot=<data-board>` aísla una pantalla (p. ej. `ReaderRebuild.dc.html?shot=reader-1900`, `WideWrite.dc.html?shot=notebook-1900`). La guía de Write y los paneles usan `<details>` nativos; la maqueta no ejecuta lógica de app.
 
@@ -55,7 +60,7 @@ Abrir directamente en el navegador; solo usan `support.js`. `?shot=<data-board>`
 | `write-1900` | Write · paso 3: cinco párrafos (los cuatro del género Essay + un `Counter-argument` añadido), `Remove` por párrafo, `+ Add a paragraph`, inicio sugerido sobre cada caja y guía plegable al lado con una tarjeta por párrafo; expresiones y phrasal verbs visibles con `Used`/`To use`. |
 | `write-genres-1900` | Plantillas por género: Essay, Email formal, Email informal, Proposal, Report y Review, cada una con sus párrafos y starters; referencia de cómo cambian los párrafos, la guía y los inicios con el género. |
 | `write-390` | Write móvil: pasos, expresiones arriba, cinco párrafos con `Remove`/`Add` y la guía de cada párrafo plegada bajo su caja. |
-| `notebook-1900` / `notebook-390` | Libreta (punto 61) a 1900 / 390, con entrada desde Progress. |
+| `notebook-1900` / `notebook-390` | Libreta (punto 61) a 1900 / 390, con `Notebook` activo en la nav (sidebar / barra inferior) y entrada desde Progress. |
 
 ### Decisiones · 53 y 56 (aprobadas, con el cambio 3)
 
@@ -65,16 +70,16 @@ Abrir directamente en el navegador; solo usan `support.js`. `?shot=<data-board>`
 - **Lo que se mantiene de Write:** H-503 (paso 3, entrega y feedback), H-502 (plan, ahora en el paso 2), H-311 (phrasal verbs y su aviso), H-317 (tarjeta semanal de Today), H-315 (guía/starters) y H-313. H-411 `/app/writing` no se toca.
 - **Lo que se mantiene de las demás pantallas:** H-318, H-204, H-702, H-801, H-703, H-704 y el estado vacío de Progress; Today/Practice/Progress parten de la tanda 3 y solo se adaptan a 1900/390.
 
-## Libreta · punto 61 (única pantalla pendiente de nueva aprobación)
+## Libreta · punto 61 (aprobada con dos cambios)
 
-**Ubicación propuesta:** tarjeta de entrada en **Progress** (después del bloque de meta, en 1900 y 390) con enlace a la pantalla `Notebook`. En la Libreta, la nav mantiene `Progress` como activo y hay vuelta a Progress. No se ha añadido un sexto ítem al menú/nav; se pregunta a Pablo si lo quiere también ahí.
+**Ubicación (cambio 5):** **`Notebook` es ahora una entrada propia de la nav**, en escritorio (sidebar, después de Progress antes de Account) y en móvil (barra inferior, seis ítems). En la pantalla de la Libreta, `Notebook` es el ítem activo; `Progress` deja de estarlo, aunque se mantiene la tarjeta de entrada en **Progress** (después de la meta, en 1900 y 390) y la vuelta a Progress. La nav se actualizó en los tableros de aprendiz de `WideWrite.dc.html` (Today, Practice, Progress, Write y Notebook, en 1900 y 390), en `ReaderRebuild.dc.html` (sidebar y barra inferior) y en el hub `ReadPractice.dc.html`.
 
 **Contenido y comportamiento mostrados (datos demo):**
 
-- Se añade **sola**, sin pedir confirmación, desde el feedback que ya existe: Writing, frase de expresión nueva, Listening, Speaking/Reading, correcciones de significado (51) y evaluación oral (punto 60) conforme existan. No genera llamadas nuevas a la IA. En la maqueta hay entradas de Writing, Listening, Reading (corrección de significado), Use of English (expresión) y Speaking; la de Speaking se marca como disponible cuando exista la evaluación oral.
+- Se añade **sola**, sin pedir confirmación, desde el feedback que ya existe: Writing, frase de expresión nueva, Listening, **Speaking desde el punto 44 (`speak-01`)**, Reading y correcciones de significado (51). **Speaking ya no es fuente futura ni depende del punto 60**: hay dos entradas demo de Speaking (primer y segundo intento de Part 1) con la misma etiqueta de IA y `Report` que las demás. Evaluación oral del punto 60, si añade más fuentes, se sumará cuando exista. No genera llamadas nuevas a la IA.
 - Cada entrada tiene **fecha**, **origen con enlace a la actividad** (Weekly essay, Listening, Meaning check, expresión, Speaking), **lo que escribió o dijo** (etiqueta `You wrote` / `You said` / `You chose`), **recomendación**, **ejemplo** si lo hay, **etiqueta de generada por IA** y **`Report`**.
 - **Repetidas agrupadas:** la entrada de Writing lleva `Appeared 3 times` y la línea “Also appeared on 12 Dec and 5 Dec”.
-- **Filtros:** búsqueda, desplegable de destreza (Writing, Listening, Reading, Speaking, Use of English), desplegable de fecha (All dates, Last 7 days, Last 30 days) y `Clear filters`; contador “Showing 5 of 12 entries”.
+- **Filtros:** búsqueda, desplegable de destreza (Writing, Listening, Reading, Speaking, Use of English), desplegable de fecha (All dates, Last 7 days, Last 30 days) y `Clear filters`; contador “Showing 6 of 12 entries”.
 - **Marcar como aprendido:** botón `Mark as learned` / `Learned` (la entrada de Reading aparece como `Learned`).
 - **Borrar:** `Delete` en cada entrada.
 - **Exportar:** `Export for printing` arriba.
@@ -82,7 +87,7 @@ Abrir directamente en el navegador; solo usan `support.js`. `?shot=<data-board>`
 - **Privacidad:** aviso “Private to you” y “Only you can see your notebook. It is included in Export my data and Delete my data.”; al pie se recuerda que las recomendaciones son consejo, no nota oficial, y que no se hacen llamadas nuevas a la IA.
 - **Nunca** contiene claves ni ítems del banco; el contenido de la Libreta es feedback y producción del estudiante en datos demo.
 
-**Duda corta para Pablo (Libreta):** ¿la Libreta va **solo** con la tarjeta de entrada en Progress, o también como ítem propio en el menú/nav? ¿Y debe incluir desde el inicio **todas** las fuentes del punto 61 (incluidas Speaking/evaluación oral y correcciones de significado), o solo las que ya existan al programarla?
+**Aprobación y siguiente paso:** la Libreta queda aprobada con los cambios 5 y 6; no hay dudas de maqueta pendientes. Antes de programarla (entrega 4, junto a 43, 44, 45 y 48), escribir historia, caso de uso y spec, tal como pide la nota de Pablo.
 
 ## Qué se mantiene en el lector
 
@@ -93,7 +98,7 @@ Abrir directamente en el navegador; solo usan `support.js`. `?shot=<data-board>`
 
 ## Qué debe aprobar Pablo antes de programar
 
-- **Solo la Libreta (punto 61):** pantalla, contenido, privacidad, entrada desde Progress y alcance de fuentes. El resto de las maquetas y decisiones 1–5 ya está aprobado con los cuatro cambios aplicados.
+- **Nada de maqueta:** lector, pantallas anchas, Write y Libreta están aprobados con sus cambios. Para programar la Libreta queda escribir antes historia, caso de uso y spec (entrega 4); no es una nueva aprobación de diseño.
 
 ## Capturas y verificación
 
