@@ -1,0 +1,140 @@
+# C-13 · Textos de dictogloss (H-802). targets: IDs del catálogo (acepción PHaVE o marco C-07).
+# R5 (punto 60): textos 60–120 palabras; audio regenerado con TTS real; targets solo IDs resolubles.
+# Revisión independiente de contenido: review:usecase-auditor, 2027-01-02 (8/8 textos).
+# Metadatos de contenido: max_plays: 3 (H-802 usa hasta 3 escuchas); variety (british/american) es metadato opcional.
+# El loader/validador de H-802 debe aceptar/ignorar variety y max_plays; no hay campo plays.
+version: 0.2.0
+status: validated
+source: ai
+max_plays: 3
+texts:
+  - id: DG01
+    title: The village stall
+    text: When the village shop closed, a few residents set up a stall in the church porch. They wanted to find out whether people would actually use it before spending any money. The first week was slow, and one volunteer suggested giving up. They decided to carry on until spring, and by then there was a queue on Saturday mornings. The stall is still there today.
+    targets:
+      - kind: sense
+        id: PHV-011-1
+      - kind: sense
+        id: PHV-006-1
+      - kind: sense
+        id: PHV-100-1
+    audio: audio/dg01.mp3
+    wordCount: 65
+    variety: british
+    status: validated
+    validated_by: review:usecase-auditor
+    validated_at: 2027-01-02
+  - id: DG02
+    title: The library noise
+    text: Our teacher was the first to point out that nobody had measured the noise in the library. We all assumed the group tables were the problem. It turned out that the loudest thing in the room was an old heater. A student then worked out a simple solution, which was to move the quiet desks to the other side of the room.
+    targets:
+      - kind: sense
+        id: PHV-009-1
+      - kind: sense
+        id: PHV-012-1
+      - kind: sense
+        id: PHV-029-1
+    audio: audio/dg02.mp3
+    wordCount: 62
+    variety: american
+    status: validated
+    validated_by: review:usecase-auditor
+    validated_at: 2027-01-02
+  - id: DG03
+    title: The garden summer
+    text: I agreed to take on the garden because nobody else in the building would. I expected to spend an hour a week there. I ended up going out almost every evening, mostly to talk to whoever was passing. When I look back on that summer, I remember the conversations far more clearly than the vegetables. The garden, by contrast, was a modest success.
+    targets:
+      - kind: sense
+        id: PHV-015-1
+      - kind: sense
+        id: PHV-018-1
+      - kind: sense
+        id: PHV-034-1
+    audio: audio/dg03.mp3
+    wordCount: 63
+    variety: british
+    status: validated
+    validated_by: review:usecase-auditor
+    validated_at: 2027-01-02
+  - id: DG04
+    title: The boxes in the study
+    text: For years I put off opening the boxes in my father's study. When I finally began to find out what was inside, I found train tickets, recipes and dozens of unsent letters. It took me a month to work out the order in which they had been written. By the end, I felt I had met a younger man who happened to share his name.
+    targets:
+      - kind: sense
+        id: PHV-146-1
+      - kind: sense
+        id: PHV-006-1
+      - kind: sense
+        id: PHV-029-1
+    audio: audio/dg04.mp3
+    wordCount: 65
+    variety: american
+    status: validated
+    validated_by: review:usecase-auditor
+    validated_at: 2027-01-02
+  - id: DG05
+    title: The house under repair
+    text: The plan began to break down when the builders discovered water under the floor. The owners had to bring in a specialist from another county, who doubled the estimate. Friends advised them to give up and sell. They stayed, partly out of stubbornness, and partly because they could no longer imagine living anywhere else. The work took six months longer than promised, but the house is now dry and warm.
+    targets:
+      - kind: sense
+        id: PHV-055-1
+      - kind: sense
+        id: PHV-047-2
+      - kind: sense
+        id: PHV-016-1
+    audio: audio/dg05.mp3
+    wordCount: 70
+    variety: british
+    status: validated
+    validated_by: review:usecase-auditor
+    validated_at: 2027-01-02
+  - id: DG06
+    title: Learning by shopping
+    text: You can pick up a surprising amount of a language just by shopping in it. I knew almost nothing when I arrived, and I got by with gestures and a great deal of smiling. Then I decided to take up a short course at the local college. It was hard to keep up with the class at first, but I ended up enjoying the conversations more than the grammar.
+    targets:
+      - kind: sense
+        id: PHV-041-3
+      - kind: sense
+        id: PHV-057-1
+      - kind: sense
+        id: PHV-018-1
+    audio: audio/dg06.mp3
+    wordCount: 69
+    variety: american
+    status: validated
+    validated_by: review:usecase-auditor
+    validated_at: 2027-01-02
+  - id: DG07
+    title: The café and the empty shelves
+    text: The café decided to give up plastic packaging and bake less in the afternoon. Sales did not fall, but the number of complaints went up, because regular customers arrived to find empty shelves. The owner carried on taking orders by phone. Now very little is thrown away, and nobody leaves disappointed. The change has also brought new customers from the next street.
+    targets:
+      - kind: sense
+        id: PHV-016-1
+      - kind: sense
+        id: PHV-033-1
+      - kind: sense
+        id: PHV-100-1
+    audio: audio/dg07.mp3
+    wordCount: 62
+    variety: british
+    status: validated
+    validated_by: review:usecase-auditor
+    validated_at: 2027-01-02
+  - id: DG08
+    title: Drawing after retirement
+    text: My aunt decided to take up drawing after she retired. She meant it as a way of filling quiet mornings. It has since taken on a life of its own, with two exhibitions and a waiting list. She says the hardest part is not the drawing but keeping up with the people who want to talk about it. Her first exhibition was small, but it sold out in a week.
+    targets:
+      - kind: sense
+        id: PHV-041-3
+      - kind: sense
+        id: PHV-015-2
+      - kind: sense
+        id: PHV-057-1
+    audio: audio/dg08.mp3
+    wordCount: 70
+    variety: american
+    status: validated
+    validated_by: review:usecase-auditor
+    validated_at: 2027-01-02
+validated_by: review:usecase-auditor
+validated_at: 2027-01-02
