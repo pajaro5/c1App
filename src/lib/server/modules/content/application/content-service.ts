@@ -2155,11 +2155,11 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			// Punto 51/55: si el evento trae campos nuevos, comparte reglas con la API
 			// online (validación de significado/POS, default y Review/Don't review).
 			if (
-				input.articleId !== undefined ||
+				(input.articleId !== undefined && input.articleId !== null) ||
 				input.reviewChoice !== undefined ||
 				input.reviewReason !== undefined ||
 				input.meaningStatus !== undefined ||
-				input.meaningCheckedAt !== undefined
+				(input.meaningCheckedAt !== undefined && input.meaningCheckedAt !== null)
 			) {
 				const result = await captures.createReaderCapture(learnerId, {
 					captureId: input.captureId,
