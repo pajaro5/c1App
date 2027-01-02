@@ -5,6 +5,8 @@
 **Fecha:** 2026-12-21
 **Estado:** Borrador v0.8.25. Complementa `propuesta.md`, `arquitectura.md` y `backlog-mvp.md`.
 
+**Propuesta nota 48/47 (v0.8.77, pendiente de aprobación de Pablo):** nuevos CU-64 (H-809, errores de práctica y escritura convertidos en repaso) y CU-65 (H-810, generación de ejercicios al agotar los fijos), con RN-102/RN-103 y filas de mapping. No se programa hasta que Pablo apruebe las decisiones de `specs/errores-repaso.md` §9 y `specs/generacion-ejercicios.md` §10.
+
 **Cambios en v0.8.28 (docs-v0.8.66):** RN-99 a RN-101 y H-309 a H-317 (ajustes de la primera ronda de pruebas, `specs/ajustes-pruebas-r2.md`).
 
 **Cambios en v0.8.27 (docs-v0.8.65):** RN-98 y H-308: el pasaje también se puede cargar desde un PDF propio (CU-36, CU-05).
@@ -726,6 +728,13 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 | CU-57 *(v0.6)* | Ver mapa de conocimiento | Aprendiz | K | Subdestrezas de cada parte | **Must** (vistas 1–2) |
 | CU-57a *(v0.6)* | Ver evidencia de una celda | Aprendiz | K | La de la celda | **Must** |
 
+**Casos de uso nuevos en v0.8.77 (nota 48/47, propuesta)**
+
+| ID | Caso de uso | Actor primario | Paquete | ExamTarget | Prioridad MVP |
+|---|---|---|---|---|---|
+| CU-64 | Convertir errores de práctica y escritura en repaso | Aprendiz | I / J | UoE 2–4, Writing | Should (R5, propuesta) |
+| CU-65 | Generar ejercicios nuevos al agotar los fijos | Aprendiz (solicita), Sistema | I / C | UoE 2–4, Listening 1–3, Speaking 1 | Could (R5, propuesta) |
+
 **Eliminados por ADR-041** (no hay tutor humano; no se implementan): CU-49, CU-50, CU-52, CU-54, CU-55 y CU-58.
 
 
@@ -740,6 +749,8 @@ Prioridad MoSCoW pensada para el **MVP** (la porción más delgada que recorre e
 - **RN-99 (v0.8.28, H-309).** La frase propia corregida como `minor` o `incorrect` se puede reescribir y volver a corregir hasta 2 veces; la escribe siempre el estudiante y no cambia el repaso.
 - **RN-100 (v0.8.28, H-310).** No se introduce una acepción nueva de un verbo mientras la anterior del mismo verbo no esté reconocida; la ficha dice qué número de significado es.
 - **RN-101 (v0.8.28, H-311).** La tarea semanal de escritura pide hasta 2 phrasal verbs ya practicados; no usarlos no penaliza.
+- **RN-102 (v0.8.77, H-809, propuesta).** Nada entra en el repaso de errores sin confirmación del estudiante; solo se proponen errores propios de los cinco tipos de `errores-repaso.md` §2, nunca del banco de evaluación; los confirmados van a FSRS con dos pistas, contexto de origen y dedupe con el repertorio, dentro de RN-01; la corrección de IA se marca y se puede reportar.
+- **RN-103 (v0.8.77, H-810, propuesta).** Un ejercicio generado solo se sirve tras agotar los fijos de su parte, a petición del estudiante, validado automáticamente y marcado como IA; los reportados dejan de servirse; no cambia la estimación ni el plan, no usa el banco de evaluación y respeta los topes de LLM/voz.
 - **RN-98 (v0.8.27, H-308).** Al cargar un PDF, el archivo se abre en el dispositivo y no se sube ni se guarda. Solo se guarda el fragmento que el estudiante confirma, con los límites y la privacidad de RN-87 (lectura-escritura.md §2.1).
 - **RN-97 (v0.8.26, H-307).** La frase propia del primer encuentro recibe corrección inmediata de la IA: veredicto, explicación y, si ayuda, un ejemplo con otro tema. Nunca se reescribe la frase del estudiante (ADR-016), exige `llm_transfer` (RN-69) y no cambia el repaso ni las bandas (`docs/specs/primer-encuentro.md` §5.5).
 - **RN-55 (v0.8.44, ADR-042).** La aprendibilidad de una acepción llega **nula** de la importación y la **asigna una regla** con la evidencia agregada (`docs/specs/tutor-ia.md` §6); el admin puede cambiarla. Queda auditada y solo afecta siembras futuras. Nula no bloquea nada.
@@ -810,6 +821,8 @@ Cada historia del backlog cita su caso de uso. Esta tabla se **regenera desde `d
 | CU-20, CU-48 | H-704 | `Progress` | R4 |
 | CU-43 | H-801 | `Practice` | R5 |
 | CU-61 | H-321 | `Practice` / `GuidedTask` | R5 |
+| CU-64 | H-809 | `Practice` (`Errors to review`) | R5 (propuesta) |
+| CU-65 | H-810 | `Practice` (generar ejercicio) | R5 (propuesta) |
 | CU-12 | H-802 | `Practice` | R5 |
 | CU-34, CU-37 | H-803, H-804, H-805 | — | R5 |
 | CU-13 | H-806 | — | R5 |
@@ -985,6 +998,120 @@ Escenario: Práctica disponible tras el bloque 1
 
 - **Reglas:** RN-69/RN-87 (`llm_transfer`, sin llamada sin consentimiento), ADR-016 (la IA no reescribe la respuesta), RN-41 (sin nota ni banda), privacidad de la transcripción/respuesta. El feedback no persiste; la reflexión sí (H-108).
 - **Spec:** `docs/specs/listening-guiado.md` §2.
+
+---
+
+### CU-64 Convertir errores de práctica y escritura en repaso (v0.8.77, propuesta, H-809)
+
+| Campo | Contenido |
+|---|---|
+| **Actor primario** | Aprendiz |
+| **Objetivo** | Convertir en repaso SRS los errores propios de UoE y Writing que valga la pena corregir, tras confirmarlos, editarlos o descartarlos. |
+| **Precondiciones** | Hizo un ejercicio de UoE Parts 2–4 (H-702) o recibió feedback de Writing de práctica/semanal (H-411/H-503); en Writing, el feedback ya es visible y hay `llm_transfer` para extraer candidatos. |
+| **Postcondiciones de éxito** | Cero o más `LearnerItem` de error (dos pistas FSRS) con la frase/cita de origen como contexto; aparece en `Errors to review` y en la cola diaria; nada se creó sin confirmación. |
+| **Disparador** | Entregar el ejercicio de UoE o pulsar **Find errors to review** tras el feedback de Writing. |
+
+**Flujo principal**
+1. UoE: al entregar, la app muestra hasta 5 propuestas deterministas (tipo, tu respuesta, corrección, patrón). Writing: a petición, la IA extrae hasta 2 patrones de las mejoras del feedback, con `llm_transfer`.
+2. Cada propuesta se muestra sin seleccionar, con **AI suggestion** si procede. El aprendiz puede **Add to review**, **Edit** (corrección, patrón, tipo) o **Not now**.
+3. Al confirmar, el servidor crea o reutiliza un `LearnerItem` con dos pistas FSRS, guarda la frase/cita de origen como contexto y aplica dedupe con el repertorio y RN-01.
+4. El error aparece en **Practice → Errors to review** y se sirve en la cola diaria con `error_fix` (productiva) o `error_choice` (receptiva), según la pista que venza.
+5. El estudiante puede editar o reportar el error; un error reportado deja de servirse.
+
+**Flujos alternativos**
+- **1a.** No hay errores propios (todo correcto, o evaluación pendiente/parcial/baja confianza): no se propone nada; se dice con honestidad.
+- **2a.** El estudiante descarta: no se crea nada; el candidato queda `discarded`.
+- **3a.** El error ya está en el repertorio o ya fue confirmado: se reutiliza y se indica “Already in your review”; no se duplica ni consume cupo.
+- **3b.** El tope diario de nuevos está lleno: el error queda pendiente y entra el siguiente día con cupo; no se pierde.
+- **3c.** El error no corresponde a ninguna acepción/estructura del catálogo: se crea el ítem privado `error_review` (si Pablo aprueba el tercer tipo); si no, se descarta y se dice.
+- **4a.** Sin conexión o sin cupo de sesión: la tarjeta de Practice lo indica y el repaso espera; no se reprograma FSRS.
+- **5a.** La corrección de IA se reporta: se oculta, se marca para revisión y no se vuelve a servir; el intento histórico se conserva.
+
+**Reglas de negocio**
+- **RN-102** (nada entra sin confirmar; tipos; no banco de evaluación; FSRS con dos pistas y tope diario; IA marcada/reportable).
+- RN-70 (el repaso SRS no mueve la estimación), RN-69/RN-87 (`llm_transfer` en la extracción de Writing), ADR-016 (no reescribir el texto), RN-01 (tope de nuevos), privacidad de textos propios.
+
+- **Spec:** `docs/specs/errores-repaso.md`. **Dependencias:** H-702, H-411, H-503, H-504, H-204, H-201. **Propuesta:** pendiente de las decisiones de §9 de la spec.
+
+```gherkin
+Escenario: Confirmar un error de UoE
+  Dado que fallé un hueco en UoE Part 2
+  Cuando termino el ejercicio
+  Entonces veo una propuesta con mi respuesta, la corrección y el tipo
+  Y no existe ninguna tarjeta de repaso hasta que confirmo
+  Cuando confirmo
+  Entonces el error entra en FSRS y aparece en mi repaso
+
+Escenario: No duplicar
+  Dado que ya tengo ese error en mi repertorio
+  Cuando confirmo la propuesta
+  Entonces no se crea otro ítem
+  Y se me dice que ya está en mi repaso
+
+Escenario: Corrección de IA reportable
+  Dado un error de Writing marcado como AI suggestion
+  Cuando lo reporto
+  Entonces deja de servirse
+```
+
+---
+
+### CU-65 Generar ejercicios nuevos al agotar los fijos (v0.8.77, propuesta, H-810)
+
+| Campo | Contenido |
+|---|---|
+| **Actor primario** | Aprendiz (solicita); Sistema (genera y valida) |
+| **Objetivo** | Seguir practicando UoE, Listening guiado y Speaking cuando ya hizo todos los ejercicios fijos de esa parte, con ejercicios nuevos revisados y marcados como IA. |
+| **Precondiciones** | Agotó los fijos de la parte/formato; hay presupuesto de LLM (y de voz para Listening) y conexión; existe el flujo de la parte (H-702/H-321/punto 44). |
+| **Postcondiciones de éxito** | Un ejercicio nuevo validado se sirve con etiqueta AI-generated practice; se registra el intento sin afectar la estimación; se puede repetir o reportar. |
+| **Disparador** | Botón **Generate a new exercise** en la parte, después de agotar los fijos. |
+
+**Flujo principal**
+1. Si quedan fijos sin hacer, no se ofrece generar; se pueden repetir los ya hechos.
+2. Agotados los fijos, el aprendiz pide un ejercicio nuevo (una petición = un ejercicio).
+3. El sistema sirve un validado no usado de su caché o llama al generador (LLM) y después al validador ciego; en Listening, genera el audio TTS.
+4. Solo si pasa la validación (una respuesta defendible, evidencia, formato, C1, originalidad; TTS correcto) se muestra, marcado **AI-generated practice**; si no, no se muestra y se informa.
+5. El intento se registra como práctica, `countsForEstimate:false`; no hay observación de puntuación, estimación, plan ni dominio.
+6. El aprendiz puede repetir el ejercicio (cacheado) o reportarlo; los reportados dejan de servirse.
+
+**Flujos alternativos**
+- **1a.** El estudiante pide generar con fijos pendientes: no se ofrece la acción; se le muestran los fijos.
+- **2a.** Sin presupuesto LLM/voz o sin conexión: no se llama al proveedor; se ofrecen los fijos y los generados ya hechos y se dice el motivo.
+- **3a.** El validador rechaza, el JSON es inválido o el TTS falla: no se muestra; un reintento automático; si vuelve a fallar, mensaje honesto.
+- **5a.** El estudiante reporta: se oculta, deja de servirse y se registra el motivo sin PII; el intento histórico se conserva.
+- **5b.** El ejercicio ya no está disponible: se ofrece repetir otro o volver a Practice; no se inventa contenido.
+
+**Reglas de negocio**
+- **RN-103** (solo tras agotar fijos, a petición, validado, IA marcada, reportable, sin estimación, sin banco de evaluación, con topes).
+- RN-69/RN-87 si la generación usara texto del estudiante (v1 no lo usa; si se personaliza, se exige), RN-70 (práctica no mueve estimación), ADR-016 (la IA no escribe la producción del estudiante), ADR-033 (prompts versionados), ADR-034/ADR-039 (voz/LLM y ledger), privacidad.
+
+- **Spec:** `docs/specs/generacion-ejercicios.md`. **Dependencias:** H-702, H-321, H-403, H-410, H-412 (y el flujo del punto 44). **Propuesta:** pendiente de las decisiones de §10 de la spec.
+
+```gherkin
+Escenario: Primero los fijos
+  Dado que quedan ejercicios fijos de UoE Part 2 sin hacer
+  Cuando abro esa parte
+  Entonces no se me ofrece generar
+
+Escenario: Generar con revisión automática
+  Dado que agoté los fijos de una parte
+  Cuando pido un ejercicio nuevo
+  Entonces se genera y se valida antes de mostrarlo
+  Y si no pasa la validación no se muestra
+
+Escenario: Sin presupuesto o sin conexión
+  Dado que no hay presupuesto de voz o conexión
+  Cuando pido un Listening nuevo
+  Entonces no se llama al proveedor
+  Y puedo repetir los ya hechos
+  Y se me dice por qué
+
+Escenario: Sin efecto en la estimación
+  Dado que hago un ejercicio generado
+  Cuando termino
+  Entonces se registra como práctica
+  Y mi estimación no cambia
+```
 
 ---
 
@@ -1553,6 +1680,8 @@ Muestra, por destreza, la estimación actual con su intervalo y la trayectoria e
 | CU-43 *(v0.8.21)* | Task, Attempt | 011, 012 | Input auténtico | Listening sin práctica |
 | CU-53 *(v0.8.44)* | WeeklyReview (nota) | 041 | Agencia del aprendiz | Mensajes sin respuesta |
 | CU-60 *(v0.8.44)* | PlanSnapshot, WeeklyReview | 041 | Aceptación del plan por el estudiante | Plan impuesto sin comprensión |
+| CU-64 *(v0.8.77, propuesta)* | ErrorReview, LearnerItem, ReviewLog | 010, 016, 028, 033 | Revisión espaciada de errores propios | Practicar errores sin entenderlos; fuga de texto privado |
+| CU-65 *(v0.8.77, propuesta)* | GeneratedExercise, Attempt, UsageLedger | 011, 016, 033, 039 | Práctica ilimitada con revisión automática | Ítems ambiguos; coste; derechos de autor |
 
 > **Historias sin CU en §6 (v0.8.45):** **H-614** (aprendibilidad automática, RN-55, `CuratorLearnability`, R3) no tiene caso de uso: la regla asigna la etiqueta y el admin puede cambiarla; se rige por `tutor-ia.md` §6 y `srs.md` §4.2. H-208 (recordatorio), H-210 (audio), H-410 (motor de evaluación), H-412 (voz) y H-103 (S6, `ExamTarget`) son habilitación y no añaden filas CU; su trazabilidad está en §4.1 y en `docs/trazabilidad.md`.
 

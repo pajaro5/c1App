@@ -1658,6 +1658,55 @@ Escenario: Repetir y ver el resultado
   Y puede repetirla
 ```
 
+**H-809 · Errores de práctica y escritura convertidos en repaso** · M · *(Propuesta para Pablo; sin programar)*
+Como estudiante, quiero que los errores que cometo en UoE y Writing que valga la pena corregir se conviertan en repaso, para no repetirlos.
+- CU: CU-64 · Spec: `docs/specs/errores-repaso.md` · `ExamTarget`: UoE 2–4, Writing (práctica y semanal) · Dependencias: H-702, H-411, H-503, H-504, H-204, H-201
+```gherkin
+Escenario: Nada entra solo
+  Dado que fallo huecos en un ejercicio de UoE
+  Cuando termino el ejercicio
+  Entonces veo propuestas de error, ninguna seleccionada
+  Y no se crea ninguna tarjeta hasta que confirmo
+
+Escenario: Confirmar y repasar
+  Dado una propuesta de error de Writing
+  Cuando confirmo o edito la corrección
+  Entonces entra en FSRS con sus dos pistas
+  Y su frase de origen queda como contexto
+  Y aparece en la cola diaria y en Practice
+
+Escenario: Tope diario
+  Dado que ya confirmé 5 errores nuevos hoy
+  Cuando confirmo otro
+  Entonces queda para mañana sin perderse
+```
+- **Notas H-809 (propuesta, nota 48; sin programar):** spec `errores-repaso.md`; **v1 solo UoE Parts 2–4 (H-702) y Writing de práctica/semanal (H-411/H-503)**; fuera evaluación inicial/reevaluación, Listening, Reading, Speaking y simulacros. **Confirmación previa en código:** los `Attempt` de UoE y Listening se guardan con `reviewLog:null` e `itemUpdate:null` (sin `LearnerItem` ni `ReviewLog`); Writing guarda `Attempt` y `assessment.evaluations` con `output/runs/bands`, y las mejoras del feedback (máx. 2) se recalculan al leer en `getEvaluationView`; no hay tabla de errores ni cola de repaso que los consuma. La cola diaria/Practice salen de `LearnerItem` + FSRS + `ReviewLog` (`computeQueue`), por lo que hoy esos fallos no vuelven.
+- **Decisiones para Pablo (detalle en §9 de la spec):** (1) entran expresión, preposición, colocación, forma de palabra y estructura; (2) UoE propone determinista al entregar (máx. 5), Writing extrae con IA a petición tras el feedback (máx. 2, `llm_transfer`, solo `completed` y no `low_confidence`), nada entra solo; (3) se repasa en la cola diaria + tarjeta `Errors to review` en Practice, con actividades `error_fix`/`error_choice` (alternativa: reutilizar `fill_blanks`/`multiple_choice`); (4) ítem privado `origin='error_review'` (recomendado) o solo errores que mapean a acepción/estructura existente; (5) contexto = cita/fragmento mínimo del hueco, nunca ítem/pasaje completo ni banco de evaluación; (6) comparte RN-01 (10 nuevos/día) con sub-tope propuesto de 5 errores/día; corrección AI etiquetada y reportable. **Datos:** `learner.error_reviews` nueva, ampliar `origin`/contexto y `LearnerItem` si se aprueba el tercer tipo; prompt `error-review-v1.md`; sin estimación. **Riesgos:** clasificación errónea, volumen de errores frente al núcleo, coste de extracción de Writing, alcance del contexto de UoE.
+
+**H-810 · Ejercicios nuevos cuando se agotan los fijos** · L · *(Propuesta para Pablo; sin programar)*
+Como estudiante, quiero seguir practicando cuando ya hice todos los ejercicios fijos, para no quedarme sin material.
+- CU: CU-65 · Spec: `docs/specs/generacion-ejercicios.md` · `ExamTarget`: UoE 2–4, Listening 1–3, Speaking 1 · Dependencias: H-702, H-321, H-403, H-410, H-412 (y el flujo del punto 44 si aplica)
+```gherkin
+Escenario: Primero los fijos
+  Dado que quedan ejercicios fijos de UoE Part 2 sin hacer
+  Cuando abro esa parte
+  Entonces no se me ofrece generar
+  Y puedo repetir los fijos que ya hice
+
+Escenario: Generar y validar
+  Dado que agoté los fijos de una parte
+  Cuando pido un ejercicio nuevo
+  Entonces se genera y se valida antes de mostrarlo
+  Y si no pasa la validación no se muestra
+
+Escenario: Reportar o quedarme sin presupuesto
+  Dado un ejercicio generado visible
+  Cuando lo reporto
+  Entonces deja de servirse
+  Y si no hay presupuesto o conexión, puedo repetir los ya hechos y se me dice por qué
+```
+- **Notas H-810 (propuesta, nota 47; sin programar):** spec `generacion-ejercicios.md`. **v1:** UoE Parts 2–4 (H-702), Listening guiado H-321 (Parts 1/3 y **Part 2 con 8 huecos**, punto 43) y pregunta de Speaking Part 1 (punto 44); fuera Writing, Reading, H-801 y simulacros. Se genera **solo bajo demanda**, cuando el estudiante agotó los fijos de esa parte; por estudiante, cacheado y privado; nunca en segundo plano. **Doble llamada** generador + validador ciego (una sola respuesta defendible, evidencia, formato, C1, originalidad; TTS obligatorio en Listening); si falla, no se muestra y hay un reintento automático. **AI-generated practice** y **Report**; los reportados dejan de servirse; **sin efecto en estimación/plan**. **Topes:** LLM USD 1/mes y voz USD 3/mes ya existentes; generación discrecional que se pausa al 100 % y si no alcanza el saldo; propuesta de `AI_GENERATION_MAX_PER_DAY=3`, configurable; visible en `/admin` y Practice; sin saldo/sin conexión se ofrecen los fijos y generados ya hechos y se dice el motivo. **Coste orientativo (supuestos, tarifas del repo):** UoE ~USD 0,002–0,003; Speaking ~USD 0,001–0,002; Listening ~USD 0,032–0,049, dominado por TTS (~USD 0,03–0,045 por audio); el tope de voz es el que se agota primero (~USD 1 restante ≈ 20 audios Part 2/mes; el LLM es holgado). **Datos:** `learner.generated_exercises` nueva (precedente `learner.comprehension_sets`), prompts/ledger con propósitos `exercise_generation`/`exercise_validation`, audio TTS en Spaces con retención; sin tocar bancos de content ni estimaciones. **Decisiones para Pablo:** alcance v1; bajo demanda/cacheado; doble llamada de validación; tope diario y visibilidad; consentimiento (v1 no envía texto del estudiante; si se personaliza, exigir `llm_transfer`); etiqueta/reporte. **Riesgos:** calidad/ambigüedad, coste de voz, derechos, bucle de generación, offline no garantizado.
+
 ---
 
 ## 6. Después del MVP (ordenado por el horizonte de un año)
