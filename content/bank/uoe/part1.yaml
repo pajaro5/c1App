@@ -1,0 +1,419 @@
+# C-05 / H-702 · UoE Part 1 (multiple-choice cloze), 4 tareas originales.
+# Revisión de ítems: pipeline real item-review-v1 (DeepSeek deepseek-flash, 2027-01-02; 4.ª pasada 32/32 ok) ejecutado por auth-dev, independiente del autor; auto-revisión inicial del programador como histórico (ver README); sin material con derechos.
+version: 0.1.0
+status: validated
+validated_by: ai:item-review-v1
+validated_at: '2027-01-02'
+source: ai
+license: CC BY 4.0 (proyecto)
+part: 1
+tasks:
+- id: UOE1-T1
+  title: The Repair Café on Market Street
+  exam_target:
+    part: RUE1
+  text: On the first Saturday of every month, a former bakery on Market Street opens its doors to a small army of volunteers. Instead of (1) ___ things away, local people bring broken lamps, blunt scissors and radios that stopped working years ago. The (2) ___ for their trouble is a cup of tea and a chat with a neighbour. Visitors are encouraged to stay and watch, because the volunteers believe that the repair itself is only half the (3) ___; learning how to do it yourself matters just as much. The café began three years ago, when two friends decided to (4) ___ a small repair club. They had no funding and no clear plan, but they were determined to (5) ___ their idea into practice. To their surprise, people started arriving before they had even finished (6) ___ the last shelf. These days, the café has six sewing machines and a waiting list for its monthly (7) ___ on electrical safety. The volunteers are the first to (8) ___ that they cannot fix everything, but they argue that a society that
+    repairs is more careful about what it consumes.
+  items:
+  - id: UOE1-T1-01
+    gap: 1
+    options:
+    - putting
+    - throwing
+    - giving
+    - taking
+    answer: 1
+    subskill: RUE1.PHRV
+    difficulty: 2
+    explanation: '"Throw away" means discard something you no longer want; "put away" means store something tidily, "give away" means donate it, and "take away" means remove it.'
+    status: validated
+  - id: UOE1-T1-02
+    gap: 2
+    options:
+    - award
+    - prize
+    - reward
+    - benefit
+    answer: 2
+    subskill: RUE1.PRECIS
+    difficulty: 2
+    explanation: A reward is something pleasant given in return for effort; an award or prize is given for winning, and a benefit is an advantage.
+    status: validated
+  - id: UOE1-T1-03
+    gap: 3
+    options:
+    - battle
+    - journey
+    - problem
+    - solution
+    answer: 0
+    subskill: RUE1.IDIOM
+    difficulty: 3
+    explanation: '"Half the battle" is an idiom meaning an important part of a difficult task.'
+    status: validated
+  - id: UOE1-T1-04
+    gap: 4
+    options:
+    - put up
+    - make up
+    - take up
+    - set up
+    answer: 3
+    subskill: RUE1.PHRV
+    difficulty: 2
+    explanation: '"Set up" means establish or start something; the other phrasal verbs have different meanings.'
+    status: validated
+  - id: UOE1-T1-05
+    gap: 5
+    options:
+    - put
+    - bring
+    - make
+    - take
+    answer: 0
+    subskill: RUE1.FIXED
+    difficulty: 1
+    explanation: '"Put into practice" is the fixed phrase for making an idea happen in reality.'
+    status: validated
+  - id: UOE1-T1-06
+    gap: 6
+    options:
+    - putting off
+    - putting on
+    - putting up
+    - putting out
+    answer: 2
+    subskill: RUE1.PHRV
+    difficulty: 2
+    explanation: '"Put up" a shelf means fix it to a wall; the other particles change the meaning (postpone, wear, extinguish).'
+    status: validated
+  - id: UOE1-T1-07
+    gap: 7
+    options:
+    - works
+    - workshops
+    - workings
+    - workplaces
+    answer: 1
+    subskill: RUE1.PRECIS
+    difficulty: 2
+    explanation: These are practical sessions, so "workshops" fits; "works" means a factory or operations, and "workings" are inner parts.
+    status: validated
+  - id: UOE1-T1-08
+    gap: 8
+    options:
+    - deny
+    - refuse
+    - admit
+    - ignore
+    answer: 2
+    subskill: RUE1.COMPL
+    difficulty: 2
+    explanation: '"Admit" means agree that something is true, often reluctantly; the opposite would be "deny", and the other options do not fit the meaning here.'
+    status: validated
+- id: UOE1-T2
+  title: The Uses of Boredom
+  exam_target:
+    part: RUE1
+  text: Boredom is often treated as a problem to be (1) ___ with as quickly as possible. Yet a growing body of research suggests that boredom may (2) ___ an important purpose. (3) ___ we like it or not, our minds need periods of inactivity in which to process what we have seen and heard. Far from being a waste of time, boredom can (4) ___ creativity. (5) ___ up with an original idea often requires a period of frustration first, and that frustration is hard to tolerate if we are never left alone with it. The habit of reaching for a screen at every quiet moment (6) ___ us of the chance to daydream. Psychologists have found that people who are not afraid of (7) ___ alone with their thoughts may be more creative. In a world that rewards constant (8) ___, boredom can feel like a luxury, yet it may be one we cannot afford to lose.
+  items:
+  - id: UOE1-T2-01
+    gap: 1
+    options:
+    - done
+    - made
+    - taken
+    - dealt
+    answer: 3
+    subskill: RUE1.FIXED
+    difficulty: 2
+    explanation: '"Deal with" a problem means handle it; the other verbs do not form the phrase "be ... with a problem".'
+    status: validated
+  - id: UOE1-T2-02
+    gap: 2
+    options:
+    - serve
+    - do
+    - make
+    - give
+    answer: 0
+    subskill: RUE1.COLLOC
+    difficulty: 2
+    explanation: '"Serve a purpose" is a common collocation meaning be useful for something.'
+    status: validated
+  - id: UOE1-T2-03
+    gap: 3
+    options:
+    - If
+    - Either
+    - Whether
+    - Neither
+    answer: 2
+    subskill: RUE1.FIXED
+    difficulty: 2
+    explanation: '"Whether we like it or not" is a fixed expression meaning it is true regardless of our feelings.'
+    status: validated
+  - id: UOE1-T2-04
+    gap: 4
+    options:
+    - burn
+    - fuel
+    - fire
+    - light
+    answer: 1
+    subskill: RUE1.COLLOC
+    difficulty: 2
+    explanation: '"Fuel creativity" means give it energy or support; the other verbs do not collocate with creativity in this sense.'
+    status: validated
+  - id: UOE1-T2-05
+    gap: 5
+    options:
+    - Coming
+    - Making
+    - Putting
+    - Taking
+    answer: 0
+    subskill: RUE1.PHRV
+    difficulty: 2
+    explanation: '"Come up with" an idea means think of it; the other phrasal verbs do not take "up with an idea".'
+    status: validated
+  - id: UOE1-T2-06
+    gap: 6
+    options:
+    - steals
+    - takes
+    - costs
+    - robs
+    answer: 3
+    subskill: RUE1.COMPL
+    difficulty: 2
+    explanation: '"Rob someone of something" means take it away from them; the other verbs cannot be used with this pattern.'
+    status: validated
+  - id: UOE1-T2-07
+    gap: 7
+    options:
+    - been
+    - being
+    - be
+    - to be
+    answer: 1
+    subskill: RUE1.COMPL
+    difficulty: 1
+    explanation: After a preposition ("of") we need the -ing form, so "being" is correct.
+    status: validated
+  - id: UOE1-T2-08
+    gap: 8
+    options:
+    - production
+    - product
+    - productivity
+    - producing
+    answer: 2
+    subskill: RUE1.PRECIS
+    difficulty: 2
+    explanation: '"Productivity" is the noun for the rate of producing work; "production" is the process, and "product" is the thing made.'
+    status: validated
+- id: UOE1-T3
+  title: The Return of the Night Train
+  exam_target:
+    part: RUE1
+  text: 'Until the 1970s, night trains were a familiar (1) ___ in European travel. Then cheap flights arrived and sleeper services were (2) ___ out one by one. Recently, however, they have made a surprising comeback. Several governments now see overnight trains as a way of (3) ___ short-haul flights, and rail companies are investing in new carriages. A berth on a sleeper is by no (4) ___ cheap, but passengers often say that the experience (5) ___ the price: they fall asleep in one city and wake up in another. The new services are not simply a (6) ___ of nostalgia. They are designed with modern travellers in mind, with (7) ___ Wi-Fi and quieter carriages. Whether they will (8) ___ a lasting place in the market remains to be seen, but for now the trains are full.'
+  items:
+  - id: UOE1-T3-01
+    gap: 1
+    options:
+    - sight
+    - view
+    - look
+    - scene
+    answer: 0
+    subskill: RUE1.COLLOC
+    difficulty: 2
+    explanation: A "familiar sight" is something often seen; "view" is what you can see from a place, and "scene" is a place or event.
+    status: validated
+  - id: UOE1-T3-02
+    gap: 2
+    options:
+    - taken
+    - pushed
+    - phased
+    - worn
+    answer: 2
+    subskill: RUE1.PHRV
+    difficulty: 2
+    explanation: '"Phase out" means withdraw something gradually; the other particles give different meanings (remove, push, exhaust).'
+    status: validated
+  - id: UOE1-T3-03
+    gap: 3
+    options:
+    - reduce
+    - reducing
+    - to reduce
+    - reduction
+    answer: 1
+    subskill: RUE1.COMPL
+    difficulty: 2
+    explanation: After the preposition "of" we need the -ing form "reducing", not the base form or a noun.
+    status: validated
+  - id: UOE1-T3-04
+    gap: 4
+    options:
+    - way
+    - chance
+    - doubt
+    - means
+    answer: 3
+    subskill: RUE1.IDIOM
+    difficulty: 3
+    explanation: '"By no means" is an idiom meaning definitely not.'
+    status: validated
+  - id: UOE1-T3-05
+    gap: 5
+    options:
+    - is worth
+    - is worthy
+    - deserves
+    - values
+    answer: 0
+    subskill: RUE1.FIXED
+    difficulty: 2
+    explanation: '"Be worth" is followed by a noun or amount; "deserve" and "value" do not fit this pattern.'
+    status: validated
+  - id: UOE1-T3-06
+    gap: 6
+    options:
+    - piece
+    - wave
+    - part
+    - drop
+    answer: 1
+    subskill: RUE1.COLLOC
+    difficulty: 2
+    explanation: A "wave of nostalgia" is a sudden strong feeling; the other nouns do not collocate with "of nostalgia".
+    status: validated
+  - id: UOE1-T3-07
+    gap: 7
+    options:
+    - relying
+    - reliably
+    - reliable
+    - reliability
+    answer: 2
+    subskill: RUE1.PRECIS
+    difficulty: 2
+    explanation: '"Reliable" is the adjective needed before the noun; "relying" is a participle, and the others are adverb/noun.'
+    status: validated
+  - id: UOE1-T3-08
+    gap: 8
+    options:
+    - secure
+    - install
+    - place
+    - provide
+    answer: 0
+    subskill: RUE1.PRECIS
+    difficulty: 2
+    explanation: '"Secure a place" means obtain it firmly; the other verbs do not fit the idea of winning a lasting position.'
+    status: validated
+- id: UOE1-T4
+  title: Learning by Listening
+  exam_target:
+    part: RUE1
+  text: 'Most language learners are taught to (1) ___ great store by grammar rules, yet many find that their spoken fluency improves most when they simply listen. The reason is not (2) ___ to grasp: the ear needs time to adjust to the rhythm of a new language. Contrary (3) ___ popular belief, listening is not a passive activity; it involves constant guesswork, as the brain is continually (4) ___ predictions about what comes next. This explains why learners who (5) ___ hours of audio often speak more naturally than those who (6) ___ a great deal of time on written exercises. Of course, listening alone will not (7) ___ the trick; speaking practice is essential if the new sounds are to become active. But as a first step, it is (8) ___ worth the effort.'
+  items:
+  - id: UOE1-T4-01
+    gap: 1
+    options:
+    - pay
+    - take
+    - set
+    - make
+    answer: 2
+    subskill: RUE1.IDIOM
+    difficulty: 3
+    explanation: '"Set great store by" is an idiom meaning value something highly; "pay" and the other verbs do not form this idiom.'
+    status: validated
+  - id: UOE1-T4-02
+    gap: 2
+    options:
+    - heavy
+    - hard
+    - strong
+    - firm
+    answer: 1
+    subskill: RUE1.PRECIS
+    difficulty: 2
+    explanation: '"Hard to grasp" means difficult to understand; the other adjectives do not collocate with "to grasp" in this sense.'
+    status: validated
+  - id: UOE1-T4-03
+    gap: 3
+    options:
+    - with
+    - of
+    - for
+    - to
+    answer: 3
+    subskill: RUE1.COMPL
+    difficulty: 2
+    explanation: '"Contrary to" is the fixed preposition after "contrary"; the others are not used with this meaning.'
+    status: validated
+  - id: UOE1-T4-04
+    gap: 4
+    options:
+    - making
+    - doing
+    - taking
+    - giving
+    answer: 0
+    subskill: RUE1.COLLOC
+    difficulty: 2
+    explanation: '"Make predictions" is the usual collocation; the other verbs do not collocate with "predictions" here.'
+    status: validated
+  - id: UOE1-T4-05
+    gap: 5
+    options:
+    - listen
+    - hear
+    - listen to
+    - hear to
+    answer: 2
+    subskill: RUE1.COMPL
+    difficulty: 1
+    explanation: '"Listen to" needs the preposition "to" before its object; "hear" is used without "to".'
+    status: validated
+  - id: UOE1-T4-06
+    gap: 6
+    options:
+    - take
+    - spend
+    - pass
+    - use
+    answer: 1
+    subskill: RUE1.COLLOC
+    difficulty: 1
+    explanation: '"Spend time on" is the normal pattern; "pass" and "use" do not fit this expression as naturally with "a great deal of time".'
+    status: validated
+  - id: UOE1-T4-07
+    gap: 7
+    options:
+    - make
+    - take
+    - play
+    - do
+    answer: 3
+    subskill: RUE1.IDIOM
+    difficulty: 2
+    explanation: '"Do the trick" is an idiom meaning produce the desired result.'
+    status: validated
+  - id: UOE1-T4-08
+    gap: 8
+    options:
+    - well
+    - very
+    - much
+    - too
+    answer: 0
+    subskill: RUE1.FIXED
+    difficulty: 2
+    explanation: '"Well worth" is the fixed phrase for something fully deserving the effort; "very", "much" and "too" do not modify "worth" in this pattern.'
+    status: validated

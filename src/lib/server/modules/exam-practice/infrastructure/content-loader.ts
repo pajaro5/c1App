@@ -1,5 +1,5 @@
 /**
- * H-702 · Carga en runtime de C-05 (banco UoE Parts 2–4), C-06 (estrategias) y
+ * H-702 · Carga en runtime de C-05 (banco UoE Parts 1–4), C-06 (estrategias) y
  * `content/exam-parts.yaml` (duración recomendada).
  *
  * Sigue el patrón de H-401/H-410: los YAML validados se leen del disco; no se
@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { UOE_PART_META, type UoePart } from '../domain/uoe';
 
 const UOE_FILES: Record<UoePart, string> = {
+	1: 'part1.yaml',
 	2: 'part2.yaml',
 	3: 'part3.yaml',
 	4: 'part4.yaml'
@@ -25,7 +26,7 @@ const taskBaseSchema = z
 	.object({
 		id: z.string().min(1),
 		title: z.string().min(1),
-		exam_target: z.object({ part: z.enum(['RUE2', 'RUE3', 'RUE4']) }),
+		exam_target: z.object({ part: z.enum(['RUE1', 'RUE2', 'RUE3', 'RUE4']) }),
 		text: z.string().optional(),
 		instructions: z.string().optional(),
 		items: z.array(z.record(z.string(), z.unknown())).min(1)
@@ -45,6 +46,12 @@ const part23ItemSchema = itemBaseSchema.extend({
 	gap: z.number().int().positive(),
 	answer_text: z.array(z.string().min(1)).min(1),
 	stem: z.string().min(1).optional()
+});
+
+const part1ItemSchema = itemBaseSchema.extend({
+	gap: z.number().int().positive(),
+	options: z.array(z.string().min(1)).length(4),
+	answer: z.number().int().min(0).max(3)
 });
 
 const part4ItemSchema = itemBaseSchema.extend({
@@ -81,6 +88,8 @@ const examPartsSchema = z
 export interface UoeValidatedItem {
 	id: string;
 	gap?: number;
+	options?: string[];
+	answerIndex?: number;
 	stem?: string;
 	first?: string;
 	key?: string;
@@ -138,6 +147,20 @@ function readYaml(filePath: string, displayFile = defaultDisplayFile): unknown {
 function itemToValidated(part: UoePart, raw: Record<string, unknown>): UoeValidatedItem | null {
 	const base = itemBaseSchema.safeParse(raw);
 	if (!base.success || base.data.status !== 'validated') return null;
+	if (part === 1) {
+		// Part 1: 4 opciones y answer índice 0–3; nunca answer_text.
+		if (raw.answer_text !== undefined) return null;
+		const parsed = part1ItemSchema.safeParse(raw);
+		if (!parsed.success) return null;
+		return {
+			id: parsed.data.id,
+			gap: parsed.data.gap,
+			options: parsed.data.options,
+			answerIndex: parsed.data.answer,
+			subskill: parsed.data.subskill,
+			explanation: parsed.data.explanation
+		};
+	}
 	if (part === 2 || part === 3) {
 		const parsed = part23ItemSchema.safeParse(raw);
 		if (!parsed.success) return null;
@@ -294,7 +317,11 @@ export function loadUoeBank(contentDir = path.resolve(process.cwd(), 'content'))
 			const parsed = examPartsSchema.safeParse(raw);
 			if (parsed.success) {
 				for (const part of parsed.data.parts) {
-					if (part.score_section === 'use_of_english') minutes[part.part] = part.recommended_minutes;
+					// Part 1 puntúa en Reading (exam-parts.yaml) pero H-702 la ofrece y
+				// necesita su tiempo recomendado; Parts 2–4 son use_of_english.
+				if (part.score_section === 'use_of_english' || part.part === 1) {
+					minutes[part.part] = part.recommended_minutes;
+				}
 				}
 			}
 		}
@@ -302,7 +329,7 @@ export function loadUoeBank(contentDir = path.resolve(process.cwd(), 'content'))
 		minutes = {};
 	}
 	const parts = {} as Record<UoePart, UoePartBank>;
-	for (const part of [2, 3, 4] as const) {
+	for (const part of [1, 2, 3, 4] as const) {
 		const strategy = loadStrategy(contentDir, part);
 		parts[part] = loadPart(contentDir, part, minutes[part] ?? (part === 4 ? 12 : 8), strategy);
 	}

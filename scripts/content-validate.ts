@@ -57,7 +57,8 @@
  * no se valida.
  *
  * `--content-dir` permite validar una copia temporal (fixtures de tests).
- * NO valida content/bank/, `writing/`, `strategies/`, etc. (los prompts de
+ * H-702/59: valida `content/bank/uoe/part1.yaml` (grupo opcional; UoE Part 1)
+ * → 99 archivos. NO valida el resto de content/bank/, `writing/`, `strategies/`, etc. (los prompts de
  * evaluación de H-410 sí; los demás prompts no).
  *
  * Salida: 0 válido · 1 errores de contenido · 2 uso o IO.

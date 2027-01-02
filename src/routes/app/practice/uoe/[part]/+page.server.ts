@@ -1,5 +1,5 @@
 /**
- * H-702 · Práctica de una tarea completa de UoE Parts 2–4.
+ * H-702 · Práctica de una tarea completa de UoE Parts 1–4.
  *
  * Load: selecciona tarea (no vista 60 días → subdestreza más débil → más
  * antigua) y devuelve SOLO la vista sin respuestas/explicaciones; la estrategia
@@ -12,7 +12,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getActor } from '$lib/server/auth/actor';
 import { AuthorizationError, type Actor } from '$lib/server/auth/identity';
-import { getUoePractice, isUoePart, type UoeMode } from '$lib/server/uoe-practice';
+import { getUoePractice, isUoePart, type UoeMode, type UoePart } from '$lib/server/uoe-practice';
 import { getSubskillName } from '$lib/server/subskills';
 import { listErrorReviews, proposeUoeErrors } from '$lib/server/error-review';
 
@@ -22,7 +22,7 @@ function requireLearner(actor: Actor | null): Actor {
 	return actor;
 }
 
-function parsePart(raw: string | undefined): 2 | 3 | 4 {
+function parsePart(raw: string | undefined): UoePart {
 	const value = Number(raw);
 	if (!isUoePart(value)) throw error(404, 'Not Found');
 	return value;
@@ -54,9 +54,16 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	// Nota DEV 48 · las propuestas UoE persisten para sobrevivir a la recarga:
 	// el panel reutiliza `data.errorReview` (proposed del aprendiz) tras el
 	// submit; el detalle del intento/feedback no se reconstruye aquí.
-	const proposed = await listErrorReviews(actor.userId, {
+	// H-702/59 · 48 guarda `source_ref.part`; las propuestas se filtran por la
+	// parte actual: Part 1 no muestra propuestas de 2–4; 2–4 solo las suyas.
+	// (Si una fila antigua no tuviera `part`, no se muestra en ninguna parte.)
+	const proposedAll = await listErrorReviews(actor.userId, {
 		source: 'uoe_practice',
 		statuses: ['proposed']
+	});
+	const proposed = proposedAll.filter((row) => {
+		const rowPart = (row.sourceRef as { part?: unknown } | null)?.part;
+		return typeof rowPart === 'number' ? rowPart === part : false;
 	});
 	return { ...loaded, errorReview: proposed };
 };
@@ -104,11 +111,16 @@ export const actions: Actions = {
 				subskillName: getSubskillName(item.subskill) ?? item.subskill
 			}))
 		};
-		const errorReview = await proposeUoeErrors(actor.userId, {
-			attemptId,
-			part,
-			items: result.feedback.items
-		});
+		// 48 (H-809) cubre UoE Parts 2–4; Part 1 (RUE1/multiple choice) no genera
+		// propuestas de error de 48 (no se toca 48 en esta entrega).
+		const errorReview =
+			part === 1
+				? []
+				: await proposeUoeErrors(actor.userId, {
+						attemptId,
+						part,
+						items: result.feedback.items
+					});
 		return { feedback, errorReview };
 	}
 };

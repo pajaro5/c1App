@@ -1,5 +1,5 @@
 /**
- * H-702 · Servicio de práctica UoE Parts 2–4.
+ * H-702 · Servicio de práctica UoE Parts 1–4.
  *
  * Orquesta: selección de tarea (dominio puro + intentos H-201), vista sin
  * claves, corrección RN-22, feedback por pregunta y registro de Attempt sin
@@ -85,6 +85,7 @@ export interface UoeTaskView {
 		first?: string;
 		key?: string;
 		second?: string;
+		options?: string[];
 	}>;
 }
 
@@ -211,20 +212,36 @@ function toTaskView(task: UoeValidatedTask): UoeTaskView {
 		title: task.title,
 		part: task.part,
 		instructions: task.instructions,
-		items: task.items.map((item) => ({
-			id: item.id,
-			gap: item.gap,
-			stem: item.stem,
-			first: item.first,
-			key: item.key,
-			second: item.second
-		}))
+		items: task.items.map((item) => {
+			const viewItem: UoeTaskView['items'][number] = {
+				id: item.id,
+				gap: item.gap,
+				stem: item.stem,
+				first: item.first,
+				key: item.key,
+				second: item.second
+			};
+			if (item.options) viewItem.options = [...item.options];
+			return viewItem;
+		})
 	};
 	if (task.text !== undefined) view.text = task.text;
 	return view;
 }
 
+function optionLetter(index: number): string {
+	return String.fromCharCode(65 + index);
+}
+
 function acceptedFor(item: UoeValidatedItem, part: UoePart): string[] {
+	// Part 1: letra A–D y texto de la opción correcta (ambos se aceptan al
+	// corregir; solo se devuelven en el feedback posterior al envío).
+	if (part === 1) {
+		const index = item.answerIndex;
+		if (typeof index !== 'number' || index < 0 || index > 3) return [];
+		const option = item.options?.[index];
+		return option ? [optionLetter(index), option] : [];
+	}
 	if (part === 2 || part === 3) return item.answer_text ? [...item.answer_text] : [];
 	const [firstHalves, secondHalves] = (item.answer_halves ?? [[], []]) as [string[], string[]];
 	const out: string[] = [];
@@ -240,7 +257,7 @@ function gradingFor(item: UoeValidatedItem, part: UoePart, answer: string): UoeA
 	if (part === 4) {
 		return gradeUoeAnswer(part, answer, (item.answer_halves ?? []) as unknown as string[], item.key);
 	}
-	return gradeUoeAnswer(part, answer, item.answer_text ?? []);
+	return gradeUoeAnswer(part, answer, acceptedFor(item, part));
 }
 
 function resolveCustomerPart(part: UoePart, bank: UoeBank): UoePartBank | null {
@@ -303,7 +320,7 @@ export function createUoePracticeService(deps: UoePracticeDeps): UoePracticeServ
 
 	return {
 		async parts() {
-			const parts: UoePart[] = [2, 3, 4];
+			const parts: UoePart[] = [1, 2, 3, 4];
 			return parts.map((part) => {
 				const bank = deps.bank.parts[part];
 				const meta = UOE_PART_META[part];

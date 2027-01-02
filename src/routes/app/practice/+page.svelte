@@ -10,7 +10,7 @@
   import type { PageData } from './$types';
 
   // Encargo tanda 3 §13 · Practice hub (`/app/practice`): sesión diaria
-  // (H-204, ahora en `/app/practice/session`), UoE Parts 2–4 (H-702) y
+  // (H-204, ahora en `/app/practice/session`), UoE Parts 1–4 (H-702) y
   // Listening auténtico Parts 1/3/4 (H-801). La nota honesta deja claro que
   // UoE/Listening aún no mueven la estimación.
   let { data }: { data: PageData } = $props();
@@ -95,6 +95,7 @@
         <h2 class="practice-hub__card-title" id="practice-uoe-title">{c.uoeTitle}</h2>
         <p class="practice-hub__card-text">{c.uoeText}</p>
         <ul class="practice-hub__chips" aria-label={c.uoeTitle}>
+          <li class="practice-hub__chip">{c.uoePart1}</li>
           <li class="practice-hub__chip">{c.uoePart2}</li>
           <li class="practice-hub__chip">{c.uoePart3}</li>
           <li class="practice-hub__chip">{c.uoePart4}</li>

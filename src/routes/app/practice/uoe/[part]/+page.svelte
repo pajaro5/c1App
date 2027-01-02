@@ -73,6 +73,10 @@
     return gapByNumber.get(gap)?.stem ?? null;
   }
 
+  function optionLetter(index: number): string {
+    return String.fromCharCode(65 + index);
+  }
+
   function formatTime(total: number): string {
     const safe = Math.max(0, Math.floor(total));
     const minutes = Math.floor(safe / 60);
@@ -281,6 +285,32 @@
                     aria-label={`Question ${item.gap ?? ''}: complete the second sentence`}
                   />{secondAfter(item.second ?? '')}
                 </p>
+              </li>
+            {/each}
+          </ol>
+        {:else if task.part === 1}
+          <p class="uoe__text" id="uoe-text">{task.text}</p>
+          <ol class="uoe__mcq-list" id="uoe-mcq-list">
+            {#each gapItems as item (item.id)}
+              <li class="uoe__mcq" data-item-id={item.id} data-gap={item.gap}>
+                <fieldset class="uoe__mcq-set" id={`uoe-mcq-${item.gap}`}>
+                  <legend class="uoe__mcq-prompt" id={`uoe-mcq-prompt-${item.gap}`}>
+                    Question {item.gap}
+                  </legend>
+                  <div class="uoe__mcq-options">
+                    {#each item.options ?? [] as option, index (index)}
+                      <label class="uoe__mcq-option" for={`uoe-mcq-${item.gap}-${index}`}>
+                        <input
+                          id={`uoe-mcq-${item.gap}-${index}`}
+                          type="radio"
+                          name={`answer_${item.id}`}
+                          value={optionLetter(index)}
+                        />
+                        <span><strong>{optionLetter(index)}</strong> · {option}</span>
+                      </label>
+                    {/each}
+                  </div>
+                </fieldset>
               </li>
             {/each}
           </ol>
@@ -669,5 +699,59 @@
       margin-block: var(--space-2);
       margin-inline: 0;
     }
+  }
+
+  .uoe__mcq-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .uoe__mcq-set {
+    margin: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .uoe__mcq-prompt {
+    padding: 0;
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .uoe__mcq-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+
+  .uoe__mcq-option {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-block-size: var(--target-min);
+    padding: var(--space-2);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .uoe__mcq-option input {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin-block-start: 0.2rem;
+    flex: none;
+  }
+
+  .uoe__mcq-option:focus-within {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 </style>

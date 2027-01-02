@@ -1,14 +1,15 @@
 /**
- * H-702 · Práctica de Use of English Parts 2–4 (CU-37/CU-37a/CU-41).
+ * H-702 · Práctica de Use of English Parts 1–4 (CU-37/CU-37a/CU-41).
  *
  * Dominio puro: formato, normalización, corrección RN-22 y selección de tarea
  * (RN-21, 60 días, subdestreza más débil). Sin BD, sin LLM, sin claves en
  * logs. Las respuestas aceptadas viven solo en el servidor y se devuelven
  * únicamente en el feedback posterior al envío.
  *
- * Part 1 no está en C-05 (su banco llegará con Reading): no se ofrece.
+ * Part 1 (multiple-choice cloze, RUE1) se ofrece desde C-05/part1.yaml; puntúa
+ * en Reading (exam-parts.yaml) pero se practica en H-702. Partes 2–4 intactas.
  */
-export const UOE_PRACTICE_PARTS = [2, 3, 4] as const;
+export const UOE_PRACTICE_PARTS = [1, 2, 3, 4] as const;
 export type UoePart = (typeof UOE_PRACTICE_PARTS)[number];
 
 export function isUoePart(value: unknown): value is UoePart {
@@ -22,7 +23,7 @@ export type UoeMode = 'timed' | 'untimed';
 
 export interface UoePartMeta {
 	part: UoePart;
-	examPart: 'RUE2' | 'RUE3' | 'RUE4';
+	examPart: 'RUE1' | 'RUE2' | 'RUE3' | 'RUE4';
 	label: string;
 	task: string;
 	recommendedMinutes: number;
@@ -31,6 +32,14 @@ export interface UoePartMeta {
 
 /** Texto de instrucciones de formato real (no son ítems ni claves). */
 export const UOE_PART_META: Record<UoePart, Omit<UoePartMeta, 'recommendedMinutes'>> = {
+	1: {
+		part: 1,
+		examPart: 'RUE1',
+		label: 'Use of English · Part 1 · multiple-choice cloze',
+		task: 'multiple-choice cloze',
+		instructions:
+			'For questions 1–8, read the text below and decide which answer (A, B, C or D) best fits each gap.'
+	},
 	2: {
 		part: 2,
 		examPart: 'RUE2',
@@ -131,7 +140,9 @@ export function gradeUoeAnswer(
 	const normalized = normalizeUoeAnswer(answer);
 	const maxMarks = part === 4 ? 2 : 1;
 	if (!normalized) return { marks: 0, maxMarks, score: 0, correct: false };
-	if (part === 2 || part === 3) {
+	// Part 1 (multiple choice), Part 2 y Part 3: 1 punto, respuesta exacta
+	// (en Part 1 las aceptadas son la letra A–D y el texto de la opción).
+	if (part === 1 || part === 2 || part === 3) {
 		const ok = accepted.some((candidate) => normalizeUoeAnswer(candidate) === normalized);
 		return { marks: ok ? 1 : 0, maxMarks: 1, score: ok ? 1 : 0, correct: ok };
 	}
@@ -161,6 +172,10 @@ export function gradeUoeAnswer(
 export interface UoeValidatedItem {
 	id: string;
 	gap?: number;
+	/** Part 1: opciones A–D (se muestran; la clave nunca viaja en la vista). */
+	options?: string[];
+	/** Part 1: índice 0–3 de la opción correcta (solo servidor). */
+	answerIndex?: number;
 	stem?: string;
 	first?: string;
 	key?: string;
