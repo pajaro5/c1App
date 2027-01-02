@@ -112,6 +112,7 @@ interface DraftRow {
 	id: string;
 	week_start: string;
 	genre: string;
+	plan_skipped: boolean;
 	plan: { genre?: string; chunkIds?: string[]; structureId?: string; c1?: { code: string; name: string } | null } | null;
 	text: string | null;
 	task: CreativeTask | null;
@@ -208,7 +209,7 @@ async function latestChapterPassage(learnerId: string): Promise<string | null> {
 
 async function draftFor(learnerId: string, weekStart: string): Promise<DraftRow | null> {
 	const rows = await pool.query<DraftRow>(
-		`select id, week_start::text as week_start, genre, plan, text, task, task_prompt_version,
+		`select id, week_start::text as week_start, genre, plan, plan_skipped, text, task, task_prompt_version,
 		        attempt_id, evaluation_id, submitted_at, chunk_usage, updated_at
 		   from learner.drafts
 		  where learner_id=$1 and kind='weekly_writing' and week_start=$2 limit 1`,
@@ -456,6 +457,7 @@ export interface CreativeView {
 	genre: WritingGenre;
 	genreLabel: string;
 	plan: { structureId?: string; chunkIds?: string[]; c1?: { code: string; name: string } | null } | null;
+	planSkipped: boolean;
 	planGenreMismatch: boolean;
 	/** H-315: guía + inicios de párrafo (solo práctica; nunca evaluación inicial). */
 	scaffolding: import('$lib/client/writing-guide').WritingGuideView | null;
@@ -611,6 +613,7 @@ export async function getCreativeView(actor: Actor): Promise<CreativeView> {
 					c1: plan.c1 ?? null
 				}
 			: null,
+		planSkipped: Boolean(draft?.plan_skipped),
 		planGenreMismatch: computed.planGenreMismatch,
 		scaffolding,
 		requiredChunks,

@@ -181,7 +181,7 @@
   <title>Today · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="learner" wide="dashboard">
+<AppShell variant="learner" wide="full">
   {#snippet sidebar()}
     <LearnerSidebar />
   {/snippet}
@@ -893,4 +893,14 @@
       font-size: var(--text-3xl);
     }
   }
+
+    /* 53 · ancho real (≥1600): la sesión crece y el rail pasa a 420 px; sin
+       huecos muertos entre ambos. */
+    @media (min-width: 100rem) {
+      .today__layout {
+        grid-template-columns: minmax(0, 1fr) 26.25rem;
+        justify-content: initial;
+        gap: var(--space-6);
+      }
+    }
 </style>

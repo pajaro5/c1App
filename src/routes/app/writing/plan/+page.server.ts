@@ -38,7 +38,9 @@ function failFrom(caught: unknown) {
 export const load: PageServerLoad = async (event) => {
 	const actor = await requireLearner(event);
 	const view = await getWritingPlanView(actor);
-	if (!view) throw redirect(303, '/app');
+	// 56 · sin tarea no hay paso 2; tras saltar, H-502 sigue siendo editable
+	// (su lógica/racha no cambia) y el flujo normal ya lleva a escribir.
+	if (!view) throw redirect(303, '/app/writing/creative');
 	// H-315: guía + inicios de párrafo solo en práctica (nunca evaluación inicial).
 	const scaffolding = await getWritingScaffolding(actor.userId, view.genre);
 	return { ...view, scaffolding };
@@ -71,7 +73,7 @@ export const actions: Actions = {
 		}
 		try {
 			await skipWritingPlan(actor);
-			throw redirect(303, '/app');
+			throw redirect(303, '/app/writing/creative');
 		} catch (caught) {
 			return failFrom(caught);
 		}

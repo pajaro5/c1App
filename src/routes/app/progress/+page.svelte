@@ -187,7 +187,7 @@
   <title>{copy.progress.title} · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="learner" wide="dashboard">
+<AppShell variant="learner" wide="full">
   {#snippet sidebar()}
     <LearnerSidebar />
   {/snippet}

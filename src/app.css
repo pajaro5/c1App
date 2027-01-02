@@ -165,6 +165,12 @@
   --sidebar-learner: 14rem; /* v0.3 · menú lateral del aprendiz (≥64 rem) */
   --sidebar-learner-width: 13.75rem; /* H-318 · 220 px · sidebar del mockup TodayColor */
   --learner-main-max: 68.75rem; /* H-318 · 1100 px · main del aprendiz en escritorio */
+  /* H-318/53 · pantallas anchas (lector, Today, Practice, Progress y Write):
+     a ≥1600 px el main puede llegar a 1600; --bp-wide documenta el corte.
+     No se usa dentro de @media (las variables CSS no son válidas ahí). */
+  --reader-main-max: 100rem; /* 1600 px · main de pantallas anchas */
+  --reader-sidebar: 13.75rem; /* 220 px · sidebar del aprendiz en ancho */
+  --bp-wide: 100rem; /* 1600 px · corte de pantallas anchas (literal en @media) */
   --sidebar-item-min: 3rem; /* H-318 · 48 px · item del menú lateral */
   --sidebar-brand-size: 1.375rem; /* H-318 · 22 px · marca en la sidebar */
   --sidebar-icon-size: 1.375rem; /* H-318 · 22 px · iconos SVG de la sidebar */

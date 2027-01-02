@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import { fakeWritingWorkerEnv, realWritingWorkerEnv, runWritingEvaluationsOnce } from './h411-db';
 import { startFakeWritingLlm } from './h411-eval';
 import { ready } from './h402-flow';
-import { openCreative } from './h503-flow';
+import { generateToCreative, openCreative } from './h503-flow';
 import {
   CREATIVE,
   UPGRADE,
@@ -126,10 +126,9 @@ export async function openUpgradePrelude(
     marker: options.marker,
   });
   await expect(page.locator('#creative-generate')).toBeVisible();
-  await page.locator('#creative-generate').click();
-  await expect(page.locator('#creative-task')).toBeVisible({ timeout: 30_000 });
+  await generateToCreative(page);
   await ready(page);
-  await page.locator('#creative-draft').fill(options.v1Text);
+  await page.locator('#write-paragraph-1').fill(options.v1Text);
   await expect(page.locator('#creative-saving')).toHaveAttribute('data-save-state', 'saved', {
     timeout: 15_000,
   });

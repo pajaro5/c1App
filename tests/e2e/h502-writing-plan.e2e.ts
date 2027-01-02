@@ -416,12 +416,13 @@ test('B: email informal — C1 sin inversión (7) vs formal (13), invalid_c1 ser
     await expect(skipPanel).toHaveCount(0);
     await expect(skipTrigger).toBeFocused();
 
-    // Confirmar salto → /app; racha 3 con las 2 semanas previas.
+    // 56 · confirmar salto → paso 3 (creative); racha 3 con las 2 semanas previas.
     await skipTrigger.click();
     await page.locator('#writing-plan-skip-confirm').click();
-    await expect(page).toHaveURL(/\/app$/);
+    await expect(page).toHaveURL(/\/app\/writing\/creative$/);
     await ready(page);
     await expect(page.locator('#writing-plan')).toHaveCount(0);
+    await expect(page.locator('#write-step-3')).toBeVisible();
     const appText = await page.locator('main#main-content').innerText();
     expect(appText, 'H-502 no pinta la señal weekly').not.toContain('Skipped planning');
     let snap = await fetchH502(email);
@@ -627,7 +628,7 @@ test('C: validación local (estructura/chunks/C1) y servidor (400), offline cons
     const otherPage = await otherCtx.newPage();
     await signInWithMagicLink(otherPage, other);
     await otherPage.goto(WRITING_PLAN);
-    await expect(otherPage).toHaveURL(/\/app$/);
+    await expect(otherPage).toHaveURL(/\/app\/writing\/creative$/);
     await expect(otherPage.locator('#writing-plan')).toHaveCount(0);
     expect(
       (

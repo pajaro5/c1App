@@ -42,7 +42,12 @@ function failFrom(caught: unknown) {
 
 export const load: PageServerLoad = async (event) => {
 	const actor = await requireLearner(event);
-	return getCreativeView(actor);
+	const view = await getCreativeView(actor);
+	// 56 · con tarea y sin plan ni salto, el paso 3 no se puede abrir: paso 2.
+	if (view.task && !view.plan && !view.planSkipped && !view.planGenreMismatch) {
+		throw redirect(303, '/app/writing/plan');
+	}
+	return view;
 };
 
 export const actions: Actions = {
@@ -50,7 +55,7 @@ export const actions: Actions = {
 		const actor = await requireLearner(event);
 		try {
 			await generateCreativeTask(actor);
-			throw redirect(303, CREATIVE);
+			throw redirect(303, '/app/writing/plan');
 		} catch (caught) {
 			return failFrom(caught);
 		}

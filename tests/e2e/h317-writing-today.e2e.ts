@@ -11,7 +11,7 @@ import {
   seedCreativeCatalogFrames,
   seedCreativeRepertoire,
 } from './helpers/h503-db';
-import { syntheticPassage } from './helpers/h503-flow';
+import { generateToCreative, syntheticPassage } from './helpers/h503-flow';
 import { completeBlock1ToToday } from './helpers/session';
 
 /**
@@ -72,8 +72,7 @@ test.describe('H-317/H-503 · Weekly writing en Today', () => {
       await page.locator('#today-writing-link').click();
       await expect(page).toHaveURL(/\/app\/writing\/creative$/);
       await ready(page);
-      await page.locator('#creative-generate').click();
-      await expect(page.locator('#creative-task')).toBeVisible({ timeout: 45_000 });
+      await generateToCreative(page);
       await ready(page);
       await expect(page.locator('#creative-chunks [data-chunk-id]')).toHaveCount(3);
       const newChunks = page.locator('#creative-chunks [data-chunk-id][data-chunk-source="new"]');
@@ -110,7 +109,7 @@ test.describe('H-317/H-503 · Weekly writing en Today', () => {
           ][i % 20]!
         );
       }
-      await page.locator('#creative-draft').fill(words.join(' '));
+      await page.locator('#write-paragraph-1').fill(words.join(' '));
       await expect(page.locator('#creative-submit')).toBeEnabled();
       await page.locator('#creative-submit').click();
       await expect(page.locator('#creative')).toHaveAttribute('data-state', 'evaluating', {

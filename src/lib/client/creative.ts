@@ -113,6 +113,8 @@ export interface CreativeView {
   genre: string;
   genreLabel: string;
   plan: CreativePlanRef | null;
+  /** 56: el plan se saltó (H-502 `plan_skipped`); paso 3 con párrafos del género. */
+  planSkipped: boolean;
   planGenreMismatch: boolean;
   /** H-315: guía + inicios de párrafo (solo práctica). */
   scaffolding: import('$lib/client/writing-guide').WritingGuideView | null;
@@ -387,6 +389,7 @@ export function normalizeCreative(data: unknown): CreativeView {
     genreLabel:
       str(source.genreLabel ?? source.genre_label) || GENRE_LABELS[genre] || genre,
     plan: normalizePlan(source.plan),
+    planSkipped: bool(source.planSkipped ?? source.plan_skipped) === true,
     planGenreMismatch:
       bool(source.planGenreMismatch ?? source.plan_genre_mismatch) === true ||
       bool(rec(source.plan)?.genreMismatch) === true,

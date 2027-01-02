@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { cleanupE2eAccounts, createInvitedAccount } from './helpers/accounts';
 import { openWritingPlan } from './helpers/h502-flow';
-import { openCreative } from './helpers/h503-flow';
+import { generateToCreative, openCreative } from './helpers/h503-flow';
 import { cleanupH503ForEmail } from './helpers/h503-db';
 import { seedPracticeEvaluation } from './helpers/h315-db';
 import { ready } from './helpers/h402-flow';
@@ -137,28 +137,24 @@ test.describe('H-315 · guía y andamiaje para escribir', () => {
         marker,
       });
       await expect(page.locator('#creative')).toBeVisible();
-      const guide = page.locator('#creative-guide');
+      const guide = page.locator('#write-guide');
+      await generateToCreative(page);
+      await settleUi(page);
       await expect(guide).toBeVisible();
       await expect(guide).toHaveAttribute('data-scaffolding-level', 'full');
       await expect(guide.locator('summary')).toHaveText('Writing guide');
-      await expect(page.locator('#creative-guide-what')).toContainText(
+      await expect(page.locator('#write-guide-what')).toContainText(
         'A short argument for a reader who expects a clear opinion.'
       );
-      await expect(page.locator('#creative-guide-reader')).toHaveText(
+      await expect(page.locator('#write-guide-reader')).toHaveText(
         'An educated reader, such as your teacher or a panel'
       );
-      await expect(guide.locator('#creative-guide-paragraphs [data-paragraph]')).toHaveCount(4);
-      await expect(guide.locator('#creative-guide-example [data-example-function]')).toHaveCount(4);
+      await expect(guide.locator('#write-guide-paragraphs [data-paragraph]')).toHaveCount(4);
+      await expect(guide.locator('#write-guide-example [data-example-function]')).toHaveCount(4);
       await expect(guide.locator('[data-starter-function]')).toHaveCount(4);
-      await expect(page.locator('#creative-starter-1')).toContainText('In recent years');
-      await expect(page.locator('#creative-guide-example')).toContainText('Vast quantities of food');
-      // La guía no rellena el borrador: al generar la tarea, el texto sigue vacío
-      // (ni el ejemplo ni los inicios se copian solos).
-      await page.locator('#creative-generate').click();
-      await expect(page.locator('#creative-task')).toBeVisible({ timeout: 30_000 });
-      await settleUi(page);
-      await expect(page.locator('#creative-guide')).toBeVisible();
-      await expect(page.locator('#creative-draft')).toHaveValue('');
+      await expect(page.locator('#write-starter-1')).toContainText('In recent years');
+      await expect(page.locator('#write-guide-example')).toContainText('Vast quantities of food');
+      await expect(page.locator('#write-paragraph-1')).toHaveValue('');
 
       // La guía es un panel desplegable (`<details>`), también en móvil.
       await page.setViewportSize({ width: 390, height: 844 });
@@ -177,14 +173,14 @@ test.describe('H-315 · guía y andamiaje para escribir', () => {
       await page.reload();
       await ready(page);
       await settleUi(page);
-      await expect(page.locator('#creative-guide')).toHaveAttribute(
+      await expect(page.locator('#write-guide')).toHaveAttribute(
         'data-scaffolding-level',
         'partial'
       );
       await expect(
-        page.locator('#creative-guide [data-starter-function]')
+        page.locator('#write-guide [data-starter-function]')
       ).toHaveCount(2);
-      await expect(page.locator('#creative-guide-level')).toHaveText(
+      await expect(page.locator('#write-guide-level')).toHaveText(
         'Starters for the opening and closing only'
       );
       await seedPracticeEvaluation(email, 4, 30);
@@ -192,14 +188,14 @@ test.describe('H-315 · guía y andamiaje para escribir', () => {
       await page.reload();
       await ready(page);
       await settleUi(page);
-      await expect(page.locator('#creative-guide')).toHaveAttribute(
+      await expect(page.locator('#write-guide')).toHaveAttribute(
         'data-scaffolding-level',
         'none'
       );
       await expect(
-        page.locator('#creative-guide [data-starter-function]')
+        page.locator('#write-guide [data-starter-function]')
       ).toHaveCount(0);
-      await expect(page.locator('#creative-guide-example')).toBeVisible();
+      await expect(page.locator('#write-guide-example')).toBeVisible();
     } finally {
       await page.close().catch(() => undefined);
       await cleanupH503ForEmail(email).catch(() => undefined);

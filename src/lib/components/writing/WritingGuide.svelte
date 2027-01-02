@@ -8,11 +8,17 @@
   let {
     guide,
     templateId = '',
-    idPrefix = 'writing'
+    idPrefix = 'writing',
+    open = true,
+    onToggle
   }: {
     guide: WritingGuideView;
     templateId?: string;
     idPrefix?: string;
+    /** 56: la guía del género se abre por defecto en escritorio y se pliega en 390. */
+    open?: boolean;
+    /** 56: informa del estado real tras abrir/cerrar el `<details>` (data-guide-open). */
+    onToggle?: (open: boolean) => void;
   } = $props();
 
   const c = copy.writingGuide;
@@ -41,7 +47,8 @@
   data-scaffolding-level={guide.level}
   data-template-id={active?.id ?? ''}
   data-starter-count={starterCount}
-  open
+  {open}
+  ontoggle={(event) => onToggle?.(event.currentTarget.open)}
 >
   <summary class="writing-guide__summary" id={`${idPrefix}-guide-title`}>{c.title}</summary>
   <div class="writing-guide__body">
