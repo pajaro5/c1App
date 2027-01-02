@@ -16,7 +16,8 @@
     <li>
       <a
         class={`learner-bottom-nav__link${item.match(pathname) ? ' learner-bottom-nav__link--active' : ''}`}
-        id={`bottom-${item.key}`}
+        id={item.key === 'notebook' ? 'nav-notebook-mobile' : `bottom-${item.key}`}
+        data-nav-notebook={item.key === 'notebook' ? 'true' : undefined}
         href={item.href}
         aria-current={item.match(pathname) ? 'page' : undefined}
       >

@@ -221,6 +221,16 @@
       </div>
     </section>
 
+    <section class="progress__notebook" id="progress-notebook" aria-labelledby="progress-notebook-title">
+      <div class="progress__notebook-copy">
+        <h2 class="progress__label" id="progress-notebook-title">{copy.notebook.cardTitle}</h2>
+        <p class="progress__note">{copy.notebook.cardBody}</p>
+      </div>
+      <Link href={resolve('/app/notebook')} standalone id="progress-notebook-link">
+        {copy.notebook.cardCta}
+      </Link>
+    </section>
+
     <section class="progress__skills" aria-labelledby="progress-skills-title">
       <div class="progress__section-head">
         <div class="progress__section-intro">
@@ -872,5 +882,24 @@
     color: var(--color-text-muted);
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
+  }
+
+  .progress__notebook {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .progress__notebook-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
   }
 </style>

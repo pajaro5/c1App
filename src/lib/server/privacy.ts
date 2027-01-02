@@ -37,6 +37,7 @@ import { exportLearnerPrivacy, eraseLearnerPrivacy, getLearnerTimezone } from '.
 import { eraseNotificationsPrivacy } from './modules/notifications/infrastructure/privacy';
 import { exportPlanningPrivacy, erasePlanningPrivacy } from './modules/planning/infrastructure/privacy';
 import { eraseSyncPrivacy } from './modules/sync/infrastructure/privacy';
+import { eraseNotebookPrivacy, exportNotebookPrivacy } from './notebook';
 import { anonymizeAiUsageLedger } from './modules/ai/infrastructure/privacy';
 import {
 	cancelDeletionTx,
@@ -227,6 +228,7 @@ Files:
 - consents.json      Privacy, LLM-transfer and voice consents (version,
                      granted/revoked dates).
 - reading.json       Your private books, chapters and captures.
+- notebook.json      Your recommendations notebook entries and occurrences (no tombstones).
 - comprehension.json Chapter comprehension question sets and your answers.
 - audio/             Audio recordings that still exist for your speaking
                      assessments (if any).
@@ -255,7 +257,7 @@ export async function buildExportArchive(
 ): Promise<{ buffer: Buffer; filename: string }> {
 	const user = await getPrivacyUser(pool, userId);
 	if (!user) throw new Error('user_not_found');
-	const [consents, learner, assessment, planning, content, coaching, comprehension] =
+	const [consents, learner, assessment, planning, content, coaching, comprehension, notebook] =
 		await Promise.all([
 			listConsentsForExport(pool, userId),
 			exportLearnerPrivacy(pool, userId),
@@ -263,7 +265,8 @@ export async function buildExportArchive(
 			exportPlanningPrivacy(pool, userId),
 			exportContentPrivacy(pool, userId),
 			exportCoachingPrivacy(pool, userId),
-			exportComprehensionForLearner(pool, userId)
+			exportComprehensionForLearner(pool, userId),
+			exportNotebookPrivacy(pool, userId)
 		]);
 
 	const speechRows = (assessment.speechAssessments ?? []) as Array<Record<string, unknown>>;
@@ -326,6 +329,10 @@ export async function buildExportArchive(
 		weeklyReviews: coaching
 	});
 	addJson('consents.json', { consents });
+	addJson('notebook.json', {
+		notebookEntries: notebook.notebookEntries,
+		notebookOccurrences: notebook.notebookOccurrences
+	});
 	addJson('reading.json', content);
 	addJson('reading_positions.json', {
 		readingPositions: learner.readingPositions ?? []
@@ -635,6 +642,7 @@ export function createPrivacyFor(
 					}),
 					() => eraseCoachingPrivacy(pool, request.userId),
 					() => eraseSyncPrivacy(pool, request.userId),
+					() => eraseNotebookPrivacy(pool, request.userId),
 					() => eraseNotificationsPrivacy(pool, request.userId),
 					() => anonymizeAiUsageLedger(pool, request.userId)
 				];
@@ -645,6 +653,7 @@ export function createPrivacyFor(
 					'content',
 					'coaching',
 					'sync',
+					'notebook',
 					'notifications',
 					'ai'
 				];
