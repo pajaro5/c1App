@@ -1,8 +1,8 @@
 # H-321 · Práctica de Listening de las tareas guiadas. Guiones originales de Claude; no es el banco de la evaluación.
-version: 0.1.0
+version: 0.2.0
 status: validated
 validated_by: ai:item-review-v1
-validated_at: 2026-12-28
+validated_at: 2027-01-01
 source: ai
 plays: 2
 extracts:
@@ -85,4 +85,112 @@ extracts:
           - "They should learn to sell new clocks too."
         answer: 1
         explanation: "He speaks of being bad at something for three years."
+        status: validated
+  - id: LP3
+    guided_task: listen-03
+    part: 2
+    variety: british
+    voices:
+      - speaker: S
+        name: Hannah Cole
+        description: woman, 40s, community volunteer
+    context: You hear a volunteer from a community tool library talking to local residents.
+    audio: audio/lp3.mp3
+    script:
+      - speaker: S
+        text: Good evening, everyone, and thank you for coming. My name's Hannah Cole, and I'm one of the volunteers setting up Ashfield's new tool library. For anyone who hasn't heard of the idea, it works a little like a normal library, except that instead of borrowing books, you borrow tools. We're opening on the first Saturday in March, and we'll be open from ten until four every Saturday after that. We've taken over the old bus depot on Mill Road, which the council has let us use rent-free for the first two years.
+      - speaker: S
+        text: The idea came from a conversation I had with a neighbour who was trying to put up some shelves. She owned a drill but didn't have a saw, and the man across the road had a saw but no drill. It seemed silly that so many of us were buying tools we might use once or twice a year, when we could share them instead. So a small group of us spent last autumn talking to residents, and the response was overwhelmingly positive.
+      - speaker: S
+        text: Membership is deliberately simple. It costs five pounds a year, and that covers everyone in your household. When you borrow something, you pay a twenty-pound deposit, which we return in full when the tool comes back. Tools can be kept for up to a week. If something breaks while you're using it, please tell us straight away rather than putting it back on the shelf.
+      - speaker: S
+        text: We couldn't run the library without volunteers, and we're always looking for more. You don't need to be an expert with tools; you just need to be friendly and reliable. Every new volunteer goes through a two-hour induction before their first shift, so you'll know how to log items, check them in and out, and explain our safety rules. We run free repair workshops on Thursday evenings, where you can bring a broken lamp, a squeaky chair or a bicycle that needs attention, and one of our volunteers will show you how to fix it. The most popular item by far is the cordless drill.
+      - speaker: S
+        text: One thing we're particularly keen to do is reach people who might feel a bit nervous about walking into a workshop. So we're planning an open afternoon in April, where you can look round and meet the team. We'll also be collecting unwanted tools from the end of April; if you have a spanner or a set of screwdrivers you no longer need, you can leave them at the library desk during opening hours. And if you can't get to us, we hope to start a delivery service later this year for people with limited mobility. For now, the best way to find out more is to visit our website, where the full catalogue will go live next week. Thank you again for your support, and I'm happy to answer any questions.
+    items:
+      - id: LP3-1
+        subskill: L2.SPECIFIC
+        difficulty: 2
+        prompt: The new tool library opens on ___.
+        accepted:
+          - the first Saturday in March
+          - the first Saturday of March
+          - first Saturday in March
+          - first Saturday of March
+        explanation: She says the library is opening 'on the first Saturday in March'.
+        status: validated
+      - id: LP3-2
+        subskill: L2.SPECIFIC
+        difficulty: 2
+        prompt: Every Saturday, the library is open from ___.
+        accepted:
+          - ten until four
+          - ten to four
+          - 10 until 4
+          - 10 to 4
+        explanation: She gives the Saturday hours as 'from ten until four'.
+        status: validated
+      - id: LP3-3
+        subskill: L2.SPECIFIC
+        difficulty: 2
+        prompt: The library is based in ___ on Mill Road.
+        accepted:
+          - the old bus depot
+          - old bus depot
+          - the bus depot
+        explanation: She says they have 'taken over the old bus depot on Mill Road'.
+        status: validated
+      - id: LP3-4
+        subskill: L2.SPECIFIC
+        difficulty: 2
+        prompt: A yearly membership costs ___.
+        accepted:
+          - five pounds a year
+          - £5 a year
+          - 5 pounds a year
+          - five pounds per year
+        explanation: Membership 'costs five pounds a year' and covers the household.
+        status: validated
+      - id: LP3-5
+        subskill: L2.SPECIFIC
+        difficulty: 3
+        prompt: When borrowing a tool, members pay ___.
+        accepted:
+          - a twenty-pound deposit
+          - a twenty pound deposit
+          - twenty pounds
+          - £20
+        explanation: Borrowers pay 'a twenty-pound deposit', returned when the tool comes back.
+        status: validated
+      - id: LP3-6
+        subskill: L2.SPECIFIC
+        difficulty: 2
+        prompt: Before their first shift, new volunteers complete ___.
+        accepted:
+          - a two-hour induction
+          - a two hour induction
+          - two-hour induction
+          - two hour induction
+        explanation: Every new volunteer 'goes through a two-hour induction before their first shift'.
+        status: validated
+      - id: LP3-7
+        subskill: L2.STATED
+        difficulty: 2
+        prompt: The most popular item is ___.
+        accepted:
+          - the cordless drill
+          - a cordless drill
+          - cordless drill
+        explanation: She calls 'the cordless drill' the most popular item 'by far'.
+        status: validated
+      - id: LP3-8
+        subskill: L2.SPECIFIC
+        difficulty: 3
+        prompt: Free repair workshops take place ___.
+        accepted:
+          - on Thursday evenings
+          - Thursday evenings
+          - every Thursday evening
+          - on Thursday evening
+        explanation: The free workshops run 'on Thursday evenings'.
         status: validated
