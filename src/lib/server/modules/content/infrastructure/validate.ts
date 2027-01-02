@@ -50,8 +50,9 @@
  * y `prompts/chunk-use-v1.md` (+2); H-504 añade `prompts/upgrade-v1.md` (+1);
  * H-501 añade `prompts/comprehension-v1.md` y `prompts/comprehension-check-v1.md`
  * (+2); H-321 añade `listening-practice/listening-practice.yaml` y los dos audios
- * (+3); la nota DEV 42 añade `prompts/listening-reflection-v1.md` (+1) → en
- * total **93 archivos**. El prompt
+ * (+3); la nota DEV 42 añade `prompts/listening-reflection-v1.md` (+1); la nota
+ * DEV 43 añade `listening-practice/audio/lp3.mp3` (+1) → en total **94
+ * archivos** (sin LP3, 93). El prompt
  * de captura no lleva placeholders: el input JSON es solo
  * `{chunk, definition, category}` y la salida no incluye `example_context`
  * (la frase del libro es privada).

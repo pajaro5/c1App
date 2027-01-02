@@ -25,11 +25,23 @@ export interface ListeningPracticeExtractView {
   audioUrl: string;
 }
 
-export interface ListeningPracticeQuestionView {
+export interface ListeningPracticeChoiceQuestionView {
   id: string;
+  kind: 'choice';
   prompt: string;
   options: string[];
 }
+
+/** Part 2: frase con hueco; el `accepted`/`explanation` nunca llega al cliente. */
+export interface ListeningPracticeGapQuestionView {
+  id: string;
+  kind: 'gap';
+  prompt: string;
+}
+
+export type ListeningPracticeQuestionView =
+  | ListeningPracticeChoiceQuestionView
+  | ListeningPracticeGapQuestionView;
 
 export interface ListeningPracticeTurnView {
   speaker: string;

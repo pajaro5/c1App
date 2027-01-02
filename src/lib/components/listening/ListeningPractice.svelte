@@ -39,8 +39,11 @@
 
   interface CheckFeedback {
     correct: boolean;
-    correctIndex: number;
-    correctLetter: string;
+    /** Solo choice (Part 1/3). */
+    correctIndex?: number;
+    correctLetter?: string;
+    /** Solo gap (Part 2): texto canónico devuelto tras responder. */
+    correctAnswer?: string;
     explanation: string;
   }
 
@@ -91,15 +94,20 @@
   const questionRows = $derived(
     questions.map((question, questionIndex) => ({
       id: question.id,
+      kind: question.kind,
       prompt: question.prompt,
       questionIndex,
       feedback: results[question.id],
-      options: question.options.map((text, optionIndex) => ({
-        text,
-        optionIndex,
-        letter: optionLetter(optionIndex),
-        id: `listening-practice-option-${question.id}-${optionIndex}`
-      }))
+      gapParts: question.kind === 'gap' ? question.prompt.split(/_{3,}/) : [],
+      options:
+        question.kind === 'choice'
+          ? question.options.map((text, optionIndex) => ({
+              text,
+              optionIndex,
+              letter: optionLetter(optionIndex),
+              id: `listening-practice-option-${question.id}-${optionIndex}`
+            }))
+          : []
     }))
   );
   const MAX_LENGTH = 280;
@@ -167,16 +175,46 @@
 
   async function checkQuestion(questionId: string): Promise<void> {
     if (checkingId !== null || finishing || results[questionId]) return;
+    const question = questions.find((item) => item.id === questionId);
+    if (!question) return;
     const picked = selected[questionId];
-    if (picked === undefined) {
-      showError(c.errors.choose, 'check');
+    if (question.kind === 'gap' ? !picked || picked.trim() === '' : picked === undefined) {
+      showError(question.kind === 'gap' ? c.errors.gapRequired : c.errors.choose, 'check');
       return;
     }
     checkingId = questionId;
     error = null;
     errorKind = null;
-    const outcome = await postAction('check', { questionId, option: picked });
+    const outcome = await postAction(
+      'check',
+      question.kind === 'gap'
+        ? { itemId: questionId, answer: picked ?? '' }
+        : { itemId: questionId, option: picked ?? '' }
+    );
     checkingId = null;
+    if (question.kind === 'gap') {
+      if (
+        !outcome.ok ||
+        typeof outcome.data.correct !== 'boolean' ||
+        typeof outcome.data.correctAnswer !== 'string'
+      ) {
+        showError(c.errors.check, 'check');
+        return;
+      }
+      const feedback: CheckFeedback = {
+        correct: outcome.data.correct,
+        correctAnswer: outcome.data.correctAnswer,
+        explanation: typeof outcome.data.explanation === 'string' ? outcome.data.explanation : ''
+      };
+      const next = { ...results, [questionId]: feedback };
+      results = next;
+      if (questions.every((item) => Boolean(next[item.id]))) {
+        await finishPractice();
+      } else {
+        focusById(`listening-practice-gap-feedback-${questionId}`);
+      }
+      return;
+    }
     if (
       !outcome.ok ||
       typeof outcome.data.correct !== 'boolean' ||
@@ -648,17 +686,53 @@
           id={`listening-practice-question-${row.id}`}
           data-question-id={row.id}
           data-question-index={row.questionIndex + 1}
+          data-question-kind={row.kind}
         >
           <legend class="listening-practice__question-legend">
-            {formatMessage(c.questionLabel, { n: row.questionIndex + 1, total: questions.length })}
+            {row.kind === 'gap'
+              ? formatMessage(c.gapLabel, { n: row.questionIndex + 1, total: questions.length })
+              : formatMessage(c.questionLabel, {
+                  n: row.questionIndex + 1,
+                  total: questions.length
+                })}
           </legend>
-          <p class="listening-practice__prompt" id={`listening-practice-prompt-${row.id}`}>
-            {row.prompt}
-          </p>
-          <p class="listening-practice__answer-label" id={`listening-practice-answer-label-${row.id}`}>
-            {c.answerLabel}
-          </p>
-          <div class="listening-practice__options">
+          {#if row.kind === 'gap'}
+            <p
+              class="listening-practice__prompt listening-practice__gap-prompt"
+              id={`listening-practice-prompt-${row.id}`}
+            >
+              {row.gapParts[0] ?? ''}<input
+                class="listening-practice__gap-input"
+                id={`listening-practice-gap-${row.id}`}
+                name={`listening-practice-gap-${row.id}`}
+                type="text"
+                value={selected[row.id] ?? ''}
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                disabled={Boolean(row.feedback) || checkingId !== null || finishing}
+                aria-label={formatMessage(c.gapAnswerLabel, { n: row.questionIndex + 1 })}
+                aria-describedby={`listening-practice-prompt-${row.id}`}
+                oninput={(event: Event & { currentTarget: HTMLInputElement }) => {
+                  selected = { ...selected, [row.id]: event.currentTarget.value };
+                  if (errorKind === 'check') {
+                    error = null;
+                    errorKind = null;
+                  }
+                }}
+              />{row.gapParts[1] ?? ''}
+            </p>
+          {:else}
+            <p class="listening-practice__prompt" id={`listening-practice-prompt-${row.id}`}>
+              {row.prompt}
+            </p>
+            <p
+              class="listening-practice__answer-label"
+              id={`listening-practice-answer-label-${row.id}`}
+            >
+              {c.answerLabel}
+            </p>
+            <div class="listening-practice__options">
             {#each row.options as option (option.optionIndex)}
               <label
                 class={`listening-practice__option${
@@ -695,11 +769,51 @@
               </label>
             {/each}
           </div>
+          {/if}
 
-          {#if row.feedback}
+          {#if row.kind === 'choice'}
+            {#if row.feedback}
+              <div
+                class="listening-practice__feedback"
+                id={`listening-practice-feedback-${row.id}`}
+                role="status"
+                data-correct={row.feedback.correct ? 'true' : 'false'}
+                tabindex="-1"
+              >
+                <p class="listening-practice__verdict">
+                  {row.feedback.correct ? c.correct : c.incorrect}
+                </p>
+                {#if !row.feedback.correct}
+                  <p class="listening-practice__correct-answer">
+                    {formatMessage(c.correctAnswer, {
+                      letter: row.feedback.correctLetter ?? '',
+                      text: row.options[row.feedback.correctIndex ?? -1]?.text ?? ''
+                    })}
+                  </p>
+                {/if}
+                {#if row.feedback.explanation}
+                  <p class="listening-practice__explanation">
+                    <strong>{c.explanation}</strong> {row.feedback.explanation}
+                  </p>
+                {/if}
+              </div>
+            {:else}
+              <div class="listening-practice__question-actions">
+                <Button
+                  id={`listening-practice-check-${row.id}`}
+                  type="button"
+                  loading={checkingId === row.id}
+                  disabled={checkingId !== null || finishing}
+                  onclick={() => void checkQuestion(row.id)}
+                >
+                  {checkingId === row.id ? c.checking : c.check}
+                </Button>
+              </div>
+            {/if}
+          {:else if row.feedback}
             <div
               class="listening-practice__feedback"
-              id={`listening-practice-feedback-${row.id}`}
+              id={`listening-practice-gap-feedback-${row.id}`}
               role="status"
               data-correct={row.feedback.correct ? 'true' : 'false'}
               tabindex="-1"
@@ -709,9 +823,8 @@
               </p>
               {#if !row.feedback.correct}
                 <p class="listening-practice__correct-answer">
-                  {formatMessage(c.correctAnswer, {
-                    letter: row.feedback.correctLetter,
-                    text: row.options[row.feedback.correctIndex]?.text ?? ''
+                  {formatMessage(c.gapCorrectAnswer, {
+                    answer: row.feedback.correctAnswer ?? ''
                   })}
                 </p>
               {/if}
@@ -724,7 +837,7 @@
           {:else}
             <div class="listening-practice__question-actions">
               <Button
-                id={`listening-practice-check-${row.id}`}
+                id={`listening-practice-gap-check-${row.id}`}
                 type="button"
                 loading={checkingId === row.id}
                 disabled={checkingId !== null || finishing}
@@ -1163,6 +1276,38 @@
     font-weight: var(--font-weight-semibold);
     line-height: var(--leading-snug);
     overflow-wrap: anywhere;
+  }
+
+  /* Nota DEV 43 · Part 2: el hueco es un campo de texto en la propia frase. */
+  .listening-practice__gap-prompt {
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-relaxed);
+  }
+
+  .listening-practice__gap-input {
+    inline-size: min(18rem, 100%);
+    min-block-size: var(--target-min);
+    margin-inline: var(--space-1);
+    padding-inline: var(--space-3);
+    border: var(--border-width) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    vertical-align: middle;
+  }
+
+  .listening-practice__gap-input:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--space-1);
+  }
+
+  .listening-practice__gap-input:disabled {
+    background: var(--color-surface-alt);
+    color: var(--color-text-muted);
   }
 
   .listening-practice__answer-label {
