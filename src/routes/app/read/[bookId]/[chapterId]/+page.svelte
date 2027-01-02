@@ -3,10 +3,10 @@
   import type { ReaderData } from '$lib/components/reader/types';
 
   // H-302 · Reader del capítulo (`/app/read/[bookId]/[chapterId]`).
-  // load (content-dev/auth): { chapter, passage, chunks } del propio learner;
-  // H-305 añade chapterFinished/spotIt (solo dueño). Sin captures ni sentence.
-  // Glosa C-11 vía POST /api/v1/reading/gloss; capturas vía Dexie/outbox
-  // (auth) + sync; fin de capítulo vía POST …/finish.
+  // Load (content-dev/auth, entrega 2): `{ chapter, passage, chunks, chapterFinished,
+  // spotIt, parts, position, lastReadChapterId, nextPartId, previousPartId }`.
+  // Los campos nuevos son opcionales en el cliente para no romper si el load
+  // todavía no los trae (estado honesto: una sola parte, sin posición).
   let { data }: { data: ReaderData } = $props();
 </script>
 
@@ -16,4 +16,9 @@
   chunks={data.chunks ?? []}
   chapterFinished={data.chapterFinished ?? false}
   spotIt={data.spotIt ?? []}
+  parts={data.parts ?? []}
+  position={data.position ?? null}
+  lastReadChapterId={data.lastReadChapterId ?? null}
+  nextPartId={data.nextPartId ?? null}
+  previousPartId={data.previousPartId ?? null}
 />
