@@ -14,6 +14,7 @@
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage, vocabErrorText } from '$lib/i18n';
   import { formatPhaveDefinition } from '$lib/shared/phave-definition';
+  import { hasVocabEstimate } from '$lib/shared/vocab-result';
   import type {
     VocabPageData,
     VocabPhrasalItem,
@@ -71,8 +72,11 @@
       : ''
   );
 
+  // Punto 57 · con 0–0 (todo «No») no hay estimación que enseñar; el resto de
+  // rangos (incluidos unreliable) se pintan exactamente como antes.
+  const hasEstimate = $derived(result ? hasVocabEstimate(result.range) : false);
   const rangeText = $derived.by(() => {
-    if (!result) return '';
+    if (!result || !hasVocabEstimate(result.range)) return '';
     const formatter = new Intl.NumberFormat('en-GB');
     return formatMessage(copy.placement.vocab.result.vocabRange, {
       min: formatter.format(result.range.min),
@@ -297,16 +301,28 @@
 
       <Card>
         <p class="vocab-result__label">{copy.placement.vocab.result.vocabLabel}</p>
-        <p class="vocab-result__value">{rangeText}</p>
-        <p class="vocab-result__caption">{copy.placement.vocab.result.vocabCaption}</p>
+        {#if hasEstimate}
+          <p class="vocab-result__value">{rangeText}</p>
+          <p class="vocab-result__caption">{copy.placement.vocab.result.vocabCaption}</p>
+        {:else}
+          <!-- Punto 57: sin cifra, sin «Between 0 and 0 words» y sin «solid». -->
+          <p class="vocab-result__unavailable" id="vocab-result-unavailable">
+            {copy.placement.vocab.result.vocabUnavailable}
+          </p>
+          <p class="vocab-result__caption" id="vocab-result-unavailable-note">
+            {copy.placement.vocab.result.vocabUnavailableNote}
+          </p>
+        {/if}
       </Card>
 
-      {#if result.reliable}
-        <p class="vocab-result__note">{copy.placement.vocab.result.reliable}</p>
-      {:else}
-        <Alert tone="info" title={copy.placement.vocab.result.lowReliabilityTitle}>
-          {copy.placement.vocab.result.lowReliabilityText}
-        </Alert>
+      {#if hasEstimate}
+        {#if result.reliable}
+          <p class="vocab-result__note">{copy.placement.vocab.result.reliable}</p>
+        {:else}
+          <Alert tone="info" title={copy.placement.vocab.result.lowReliabilityTitle}>
+            {copy.placement.vocab.result.lowReliabilityText}
+          </Alert>
+        {/if}
       {/if}
 
       <Card>
@@ -481,6 +497,15 @@
     font-size: var(--text-xl);
     font-weight: var(--font-weight-bold);
     line-height: var(--leading-tight);
+  }
+
+  .vocab-result__unavailable {
+    margin-block: var(--space-1);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
   }
 
   .vocab-result__caption,

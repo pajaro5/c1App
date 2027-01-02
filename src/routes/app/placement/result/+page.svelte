@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { planExplanationForDisplay } from '$lib/shared/plan-copy';
+  import { hasVocabEstimate } from '$lib/shared/vocab-result';
   import Alert from '$lib/components/ui/Alert.svelte';
   import AppShell from '$lib/components/ui/AppShell.svelte';
   import Card from '$lib/components/ui/Card.svelte';
@@ -273,17 +274,27 @@
               {#if vocabulary}
                 <Card>
                   <p class="tile__label">{copy.placement.result.vocabLabel}</p>
-                  <p class="tile__value">
-                    {formatMessage(copy.placement.result.vocabRange, {
-                      min: new Intl.NumberFormat('en-GB').format(vocabulary.range.min),
-                      max: new Intl.NumberFormat('en-GB').format(vocabulary.range.max)
-                    })}
-                  </p>
-                  <p class="tile__caption">
-                    {vocabulary.reliable === false
-                      ? copy.placement.result.vocabLowReliability
-                      : copy.placement.result.vocabCaption}
-                  </p>
+                  {#if hasVocabEstimate(vocabulary.range)}
+                    <p class="tile__value">
+                      {formatMessage(copy.placement.result.vocabRange, {
+                        min: new Intl.NumberFormat('en-GB').format(vocabulary.range.min),
+                        max: new Intl.NumberFormat('en-GB').format(vocabulary.range.max)
+                      })}
+                    </p>
+                    <p class="tile__caption">
+                      {vocabulary.reliable === false
+                        ? copy.placement.result.vocabLowReliability
+                        : copy.placement.result.vocabCaption}
+                    </p>
+                  {:else}
+                    <!-- Punto 57: sin cifra ni «solid» cuando no hubo estimación. -->
+                    <p class="tile__unavailable" id="result-vocab-unavailable">
+                      {copy.placement.result.vocabUnavailable}
+                    </p>
+                    <p class="tile__caption" id="result-vocab-unavailable-note">
+                      {copy.placement.result.vocabUnavailableNote}
+                    </p>
+                  {/if}
                 </Card>
               {/if}
               {#if phaveBand !== null}
@@ -571,6 +582,15 @@
     color: var(--color-text-muted);
     font-size: var(--text-xs);
     line-height: var(--leading-snug);
+  }
+
+  .tile__unavailable {
+    margin-block: var(--space-1);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
   }
 
   .plan-card {

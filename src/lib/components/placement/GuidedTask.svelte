@@ -2,7 +2,7 @@
   import type { ResolvedPathname } from '$app/types';
   import type { SubmitFunction } from '@sveltejs/kit';
   import { tick } from 'svelte';
-    import Button from '$lib/components/ui/Button.svelte';
+  import Button from '$lib/components/ui/Button.svelte';
   import ExamTag from '$lib/components/ui/ExamTag.svelte';
   import LinkButton from '$lib/components/ui/LinkButton.svelte';
   import TextField from '$lib/components/ui/TextField.svelte';

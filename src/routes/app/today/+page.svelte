@@ -490,16 +490,18 @@
     line-height: var(--leading-tight);
   }
 
+  /* Punto 58 · etiqueta del design system (como ExamTag): fondo suave, texto
+     de contraste, radio de etiqueta (--radius-sm) y sin sombra de tarjeta. */
   .today__goal {
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-round);
-    background: var(--color-bg);
-    color: var(--color-text);
-    font-size: var(--text-md);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-primary-soft);
+    color: var(--color-primary-strong);
+    font-size: var(--text-xs);
     font-weight: var(--font-weight-semibold);
     line-height: var(--leading-snug);
-    text-align: end;
-    box-shadow: var(--shadow-card);
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
   }
 
   .today__session {
