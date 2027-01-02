@@ -28,7 +28,13 @@ import type {
 	SentenceFeedbackFakeProfile,
 	SentenceFeedbackPromptContent,
 	SentenceFeedbackRequestInput,
-	SentenceFeedbackSource,	CaptureChannel,
+	SentenceFeedbackSource,
+	ListeningReflectionDirectory,
+	ListeningReflectionFakeProfile,
+	ListeningReflectionPromptContent,
+	ListeningReflectionRequestInput,
+	ListeningReflectionSource,
+	CaptureChannel,
 	CaptureCardContentSource,
 	CaptureCardDirectory,
 	CaptureCardView,
@@ -190,6 +196,11 @@ import {
 	fakeSentenceFeedbackOutput,
 	validateSentenceFeedbackOutput
 } from '../domain/sentence-feedback';
+import {
+	buildListeningReflectionRequest,
+	fakeListeningReflectionOutput,
+	validateListeningReflectionOutput
+} from '../domain/listening-reflection';
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
 import { isLearnability } from '../domain/learnability';
 import {
@@ -227,6 +238,8 @@ export interface ContentServiceDeps {
 	comprehensionSource: ComprehensionContentSource;
 	/** H-307: prompt/validador/fake de `sentence-feedback-v1` (YAML/MD). */
 	sentenceFeedbackSource: SentenceFeedbackSource;
+	/** Nota DEV 42: prompt/validador/fake de `listening-reflection-v1` (H-321/CU-61). */
+	listeningReflectionSource: ListeningReflectionSource;
 	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
 	evaluationSource: EvaluationContentSource;
 	/** H-304: prompt/schema de la ficha de captura generada (`capture-card-v1`). */
@@ -277,6 +290,8 @@ export interface ContentService {
 	learnability: LearnabilityDirectory;
 	/** H-307: corrección de la frase propia (`sentence-feedback-v1`). */
 	sentenceFeedback: SentenceFeedbackDirectory;
+	/** Nota DEV 42: feedback de la reflexión del Listening guiado (H-321/CU-61). */
+	listeningReflection: ListeningReflectionDirectory;
 }
 
 export type {
@@ -448,6 +463,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		challengeSource,
 		comprehensionSource,
 		sentenceFeedbackSource,
+		listeningReflectionSource,
 		evaluationSource,
 		captureCardSource,
 		chunkProposer,
@@ -2135,6 +2151,19 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			fakeSentenceFeedbackOutput(input)
 	};
 
+	const listeningReflection: ListeningReflectionDirectory = {
+		prompt: (): Promise<ListeningReflectionPromptContent> => listeningReflectionSource.prompt(),
+		request: async (input: ListeningReflectionRequestInput) =>
+			buildListeningReflectionRequest(input, await listeningReflectionSource.prompt()),
+		validateOutput: (input) => validateListeningReflectionOutput(input),
+		fakeOutput: (input: {
+			reflection: string;
+			previousReflection?: string | null;
+			round: 1 | 2;
+			profile?: ListeningReflectionFakeProfile;
+		}) => fakeListeningReflectionOutput(input)
+	};
+
 	return {
 		releases,
 		phave,
@@ -2151,7 +2180,8 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		upgrade,
 		comprehension,
 		learnability,
-		sentenceFeedback
+		sentenceFeedback,
+		listeningReflection
 	};
 
 }

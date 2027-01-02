@@ -49,7 +49,9 @@
  * `prompts/sentence-feedback-v2.md` (+1); H-503 añade `prompts/creative-task-v1.md`
  * y `prompts/chunk-use-v1.md` (+2); H-504 añade `prompts/upgrade-v1.md` (+1);
  * H-501 añade `prompts/comprehension-v1.md` y `prompts/comprehension-check-v1.md`
- * (+2) → en total **89 archivos**. El prompt
+ * (+2); H-321 añade `listening-practice/listening-practice.yaml` y los dos audios
+ * (+3); la nota DEV 42 añade `prompts/listening-reflection-v1.md` (+1) → en
+ * total **93 archivos**. El prompt
  * de captura no lleva placeholders: el input JSON es solo
  * `{chunk, definition, category}` y la salida no incluye `example_context`
  * (la frase del libro es privada).
@@ -89,6 +91,7 @@ import { validateComprehensionContent } from './comprehension-content';
 import { validateListeningPracticeContent } from './listening-practice-content';
 import { validateListeningBankContent } from './listening-bank-content';
 import { validateSentenceFeedbackContent } from './sentence-feedback-content';
+import { validateListeningReflectionContent } from './listening-reflection-content';
 import { validateUpgradeContent } from './upgrade-content';
 export interface ContentValidationError {
 	/** Ruta mostrada (relativa al repo si es posible). */
@@ -3380,6 +3383,14 @@ export function validateContentDir(
 	});
 	filesChecked.push(...sentenceFeedback.filesChecked);
 	errors.push(...sentenceFeedback.errors);
+	// Nota DEV 42 · prompt listening-reflection-v1 (grupo opcional si falta en
+	// fixtures parciales; el content real tiene el archivo).
+	const listeningReflection = validateListeningReflectionContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...listeningReflection.filesChecked);
+	errors.push(...listeningReflection.errors);
 	// H-613 · prompt challenge-v1 (grupo opcional si falta en fixtures parciales).
 	const challenge = validateChallengeContent({
 		contentDir: root,

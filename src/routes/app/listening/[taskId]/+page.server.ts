@@ -25,8 +25,14 @@ import { getPlanning, PlanningRuleError, type TodayView } from '$lib/server/plan
 import {
 	checkListeningPracticeAnswer,
 	finishListeningPractice,
-	getListeningPracticeView
+	getListeningPracticeTranscript,
+	getListeningPracticeView,
+	type ListeningPracticeTurn
 } from '$lib/server/listening-practice';
+import {
+	evaluateListeningReflection,
+	hasListeningReflectionConsent
+} from '$lib/server/listening-reflection';
 
 const TODAY = '/app/today';
 
@@ -61,6 +67,17 @@ function reflectionErrorCode(code: string): string {
 	}
 }
 
+function singleLine(raw: string): string {
+	return raw.replace(/[\r\n]+/g, ' ').trim();
+}
+
+/** Texto plano de la transcripción (solo para el prompt; no sale al cliente). */
+function transcriptText(turns: readonly ListeningPracticeTurn[]): string {
+	return turns.map((turn) => `${turn.name ?? turn.speaker}: ${turn.text}`).join('\n');
+}
+
+
+
 /** Today real del alumno (para resolver la tarea guiada y su slotKey). */
 async function loadTodayView(actor: Actor, forPage: boolean): Promise<TodayView | null> {
 	let view: TodayView | null;
@@ -89,7 +106,16 @@ export const load: PageServerLoad = async (event) => {
 	if (!task) throw error(404, "This page isn't available.");
 	const practice = getListeningPracticeView(taskId, { transcriptUnlocked: task.done });
 	if (!practice) throw error(404, "This page isn't available.");
+	// Nota DEV 42: sin `llm_transfer` la UI muestra el aviso de consentimiento
+	// (0 llamada/0 ledger); Done sigue disponible.
+	let reflectionAiAvailable: boolean;
+	try {
+		reflectionAiAvailable = await hasListeningReflectionConsent(actor.userId);
+	} catch {
+		reflectionAiAvailable = false;
+	}
 	return {
+		reflectionAiAvailable,
 		task: {
 			id: task.id,
 			guidedTaskId: taskId,
@@ -140,6 +166,79 @@ export const actions: Actions = {
 		const outcome = finishListeningPractice(event.params.taskId, answers);
 		if (!outcome.ok) return fail(400, { error: outcome.error });
 		return { ok: true as const, transcript: outcome.transcript };
+	},
+
+	/**
+	 * Nota DEV 42 · feedback con IA de la reflexión (H-321/CU-61).
+	 *
+	 * Resuelve la tarea real del Today (nunca confía en un id del formulario);
+	 * la transcripción solo se usa si la tarea ya estaba Done o si las dos
+	 * respuestas se validan aquí con `finishListeningPractice`. Sin
+	 * `llm_transfer` devuelve `consent` (0 llamada/0 ledger). El feedback no se
+	 * persiste: vive en la pantalla; Done (`?/done`) sigue guardando la
+	 * reflexión H-108. Round 2 exige la primera respuesta.
+	 */
+	'reflection-feedback': async (event) => {
+		const actor = await requireLearner(event);
+		const form = await event.request.formData();
+		const taskId = event.params.taskId;
+		const view = await loadTodayView(actor, false);
+		const task = view?.tasks.find(
+			(candidate) => candidate.skill === 'listening' && candidate.guidedTaskId === taskId
+		);
+		if (!task || !task.reflectionPrompt.trim()) return fail(400, { error: 'invalid_task' });
+
+		const roundRaw = formText(form, 'round');
+		const round = roundRaw === '2' ? 2 : roundRaw === '1' ? 1 : null;
+		if (round === null) return fail(400, { error: 'invalid_round' });
+
+		const reflection = singleLine(formText(form, 'reflection'));
+		if (reflection.length === 0) return fail(400, { error: 'reflection_required' });
+		if (reflection.length > 280) return fail(400, { error: 'reflection_too_long' });
+
+		let previousReflection = '';
+		if (round === 2) {
+			previousReflection = singleLine(formText(form, 'previous_reflection'));
+			if (previousReflection.length === 0) return fail(400, { error: 'previous_required' });
+			if (previousReflection.length > 280) return fail(400, { error: 'previous_too_long' });
+		}
+
+		// La transcripción no se acepta del cliente: o la tarea ya estaba Done
+		// (se lee del contenido) o se exigen las dos respuestas correctas.
+		let transcript: ListeningPracticeTurn[] | null;
+		if (task.done) {
+			transcript = getListeningPracticeTranscript(taskId);
+		} else {
+			const rawAnswers = formText(form, 'answers');
+			let answers: unknown;
+			try {
+				answers = JSON.parse(rawAnswers);
+			} catch {
+				return fail(400, { error: 'invalid_answers' });
+			}
+			const outcome = finishListeningPractice(taskId, answers);
+			if (!outcome.ok) return fail(400, { error: 'invalid_answers' });
+			transcript = outcome.transcript;
+		}
+		if (!transcript || transcript.length === 0) return fail(400, { error: 'invalid_task' });
+
+		try {
+			const result = await evaluateListeningReflection(actor, {
+				question: task.reflectionPrompt,
+				transcript: transcriptText(transcript),
+				reflection,
+				round,
+				previousReflection: round === 2 ? previousReflection : null
+			});
+			return { ok: true as const, ...result };
+		} catch {
+			return {
+				ok: true as const,
+				state: 'failed' as const,
+				round,
+				failureCode: 'provider_error' as const
+			};
+		}
 	},
 
 	/**
