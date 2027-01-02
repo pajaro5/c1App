@@ -933,7 +933,7 @@ export interface ReferenceSource {
 }
 
 /** H-314 · origen de una captura: lector (H-302) o transcripción de Listening (H-314). */
-export type CaptureOrigin = 'reading' | 'listening';
+export type CaptureOrigin = 'reading' | 'listening' | 'reading_p8';
 
 /** Fila de `content.captures` (solo la usa el servicio; no otros módulos). */
 export interface CaptureRow {
@@ -941,6 +941,8 @@ export interface CaptureRow {
 	learnerId: string;
 	/** Lector: capítulo; listening: null. */
 	chapterId: string | null;
+	/** H-808: artículo privado de práctica (solo origin reading_p8). */
+	articleId: string | null;
 	origin: CaptureOrigin;
 	selection: string;
 	sentence: string | null;
@@ -981,6 +983,8 @@ export interface CaptureView {
 	id: string;
 	/** Lector: capítulo; listening: null. */
 	chapterId: string | null;
+	/** H-808: artículo privado de práctica (solo origin reading_p8). */
+	articleId: string | null;
 	origin: CaptureOrigin;
 	selection: string;
 	sentence: string | null;
@@ -1024,6 +1028,8 @@ export interface CaptureCreatedInput {
 	gloss?: string | null;
 	/** Encargo tanda 2 · acepción PHaVE elegida (null/ausente si no). */
 	senseId?: string | null;
+	/** H-808: captura de artículo privado (`reading_p8`). */
+	articleId?: string | null;
 	/** Punto 51/55: campos nuevos opcionales (retrocompatibles con sync antiguo). */
 	meaningStatus?: 'verified' | 'unverified';
 	meaningCheckedAt?: Date | null;
@@ -1243,6 +1249,7 @@ export type CaptureMutationErrorCode =
 	| 'capture_not_found'
 	| 'capture_conflict'
 	| 'chapter_not_found'
+	| 'article_not_found'
 	| 'unknown';
 
 export type CaptureMutationResult =
@@ -1259,7 +1266,9 @@ export type CaptureMutationResult =
 
 export interface CaptureReviewInput {
 	captureId?: string | null;
-	chapterId: string;
+	chapterId?: string | null;
+	/** H-808: artículo privado de práctica; excluye chapterId. */
+	articleId?: string | null;
 	selection: string;
 	sentence?: string | null;
 	channel: CaptureChannel;
@@ -2321,6 +2330,8 @@ export interface ContentRepository {
 		| { kind: 'not_found' }
 	>;
 	getReadingChapter(learnerId: string, chapterId: string): Promise<ReadingChapterDetailRow | null>;
+	/** H-808: artículo privado de práctica del dueño (solo content). */
+	getPracticeArticle(learnerId: string, articleId: string): Promise<{ id: string; learnerId: string; title: string; sourceUrl: string | null; sections: Array<{ key: string; text: string }>; wordCount: number } | null>;
 	updateReadingChapterPassage(
 		learnerId: string,
 		chapterId: string,
@@ -2343,8 +2354,10 @@ export interface ContentRepository {
 	insertCapture(row: {
 		id: string;
 		learnerId: string;
-		/** Lector: capítulo; listening: null. */
+		/** Lector: capítulo; listening: null; reading_p8: null. */
 		chapterId: string | null;
+		/** H-808: artículo privado (solo reading_p8). */
+		articleId?: string | null;
 		origin: CaptureOrigin;
 		selection: string;
 		sentence: string | null;

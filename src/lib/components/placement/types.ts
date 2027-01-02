@@ -286,6 +286,8 @@ export interface TodayData {
   listeningPracticeTaskIds?: string[] | null;
   /** Nota DEV 44: tareas guiadas de Speaking P1 con práctica dentro de la app. */
   speakingPracticeTaskIds?: string[] | null;
+  /** H-808: tareas guiadas de Reading con práctica P8 dentro de la app. */
+  readingP8TaskIds?: string[] | null;
   /** H-701: ajustes del tutor vigentes esta semana (motivo y vigencia). */
   adjustments?: TodayAdjustment[] | null;
 }

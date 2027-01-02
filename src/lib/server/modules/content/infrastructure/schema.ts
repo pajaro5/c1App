@@ -568,6 +568,25 @@ export const chapters = contentSchema.table(
  *   un libro/capítulo con capturas exige borrar antes sus capturas (limpieza/
  *   H-604). `learner_id` sin FK (según modelo), siempre filtrado por la app.
  */
+export const practiceArticles = contentSchema.table(
+	'practice_articles',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		learnerId: uuid('learner_id').notNull(),
+		fingerprint: text('fingerprint').notNull(),
+		title: text('title').notNull(),
+		sourceUrl: text('source_url'),
+		sections: jsonb('sections').notNull().default(sql`'[]'::jsonb`),
+		wordCount: integer('word_count').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		uniqueIndex('practice_articles_learner_fingerprint').on(t.learnerId, t.fingerprint),
+		index('practice_articles_learner_created').on(t.learnerId, t.createdAt)
+	]
+);
+
 export const captures = contentSchema.table(
 	'captures',
 	{
@@ -592,6 +611,7 @@ export const captures = contentSchema.table(
 		chunkAccepted: boolean('chunk_accepted'),
 		senseId: uuid('sense_id').references(() => lexicalSenses.id),
 		learnerItemId: uuid('learner_item_id'),
+		articleId: uuid('article_id').references(() => practiceArticles.id, { onDelete: 'cascade' }),
 		gloss: text('gloss'),
 		/** Encargo final 55: decisión de repaso elegida por el aprendiz (sin triage). */
 		reviewChoice: text('review_choice'),
@@ -609,11 +629,12 @@ export const captures = contentSchema.table(
 		index('captures_learner_seq').on(t.learnerId, t.serverSeq),
 		index('captures_learner_chapter').on(t.learnerId, t.chapterId),
 		index('captures_learner_origin').on(t.learnerId, t.origin),
+		index('captures_learner_article').on(t.learnerId, t.articleId),
 		check('captures_channel_check', sql`${t.channel} in ('manual','ocr','kindle')`),
-		check('captures_origin_check', sql`${t.origin} in ('reading','listening')`),
+		check('captures_origin_check', sql`${t.origin} in ('reading','listening','reading_p8')`),
 		check(
 			'captures_origin_chapter_check',
-			sql`(${t.origin} = 'reading' and ${t.chapterId} is not null) or (${t.origin} = 'listening' and ${t.chapterId} is null)`
+			sql`(${t.origin} = 'reading' and ${t.chapterId} is not null and ${t.articleId} is null) or (${t.origin} = 'listening' and ${t.chapterId} is null and ${t.articleId} is null) or (${t.origin} = 'reading_p8' and ${t.chapterId} is null and ${t.articleId} is not null)`
 		),
 		check(
 			'captures_triage_suggested_check',

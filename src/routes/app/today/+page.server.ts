@@ -36,6 +36,7 @@ import { getNotifications, NotificationsRuleError } from '$lib/server/notificati
 import { getTodayWritingView } from '$lib/server/writing-today';
 import { listListeningPracticeTaskIds } from '$lib/server/listening-practice';
 import { SPEAKING_PRACTICE_TASK_ID } from '$lib/server/speaking-practice';
+import { listReadingP8TaskIds } from '$lib/server/reading-p8';
 
 function denyPage(decision: DenialDecision): never {
 	throw error(
@@ -131,6 +132,7 @@ export const load: PageServerLoad = async (event) => {
 		listeningPracticeTaskIds: listListeningPracticeTaskIds(),
 		// Nota DEV 44: Speaking P1 en la app (H-807); el resto sigue externa.
 		speakingPracticeTaskIds: [SPEAKING_PRACTICE_TASK_ID],
+		readingP8TaskIds: listReadingP8TaskIds(),
 		saved: event.url.searchParams.get('saved') === '1'
 	};
 };

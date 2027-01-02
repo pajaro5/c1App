@@ -1131,6 +1131,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		return {
 		id: row.id,
 		chapterId: row.chapterId,
+		articleId: row.articleId ?? null,
 		origin: row.origin,
 		selection: row.selection,
 		sentence: row.sentence,
@@ -1368,7 +1369,8 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		learnerId: string,
 		value: {
 			captureId: string;
-			chapterId: string;
+			chapterId: string | null;
+			articleId?: string | null;
 			selection: string;
 			sentence: string | null;
 			channel: CaptureChannel;
@@ -1376,6 +1378,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 	): boolean =>
 		existing.learnerId === learnerId &&
 		existing.chapterId === value.chapterId &&
+		(existing.articleId ?? null) === (value.articleId ?? null) &&
 		existing.selection === value.selection &&
 		(existing.sentence ?? null) === value.sentence &&
 		existing.channel === value.channel;
@@ -1631,7 +1634,18 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			if (!selection.ok) return { ok: false, error: { code: 'invalid_payload' } };
 			const sentence = normalizeSentence(input?.sentence ?? null);
 			if (!sentence.ok) return { ok: false, error: { code: 'invalid_payload' } };
-			if (!isUuid(input?.chapterId) || !isCaptureChannel(input?.channel)) {
+			if (!isCaptureChannel(input?.channel)) {
+				return { ok: false, error: { code: 'invalid_payload' } };
+			}
+			const rawArticleId = typeof input.articleId === 'string' ? input.articleId.trim() : '';
+			const articleId = rawArticleId.length > 0 ? rawArticleId : null;
+			const rawChapterId = typeof input.chapterId === 'string' ? input.chapterId.trim() : '';
+			const chapterIdValue = rawChapterId.length > 0 ? rawChapterId : null;
+			if (articleId) {
+				if (!isUuid(articleId) || chapterIdValue !== null || input.channel !== 'manual') {
+					return { ok: false, error: { code: 'invalid_payload' } };
+				}
+			} else if (!chapterIdValue || !isUuid(chapterIdValue)) {
 				return { ok: false, error: { code: 'invalid_payload' } };
 			}
 			const captureId =
@@ -1639,8 +1653,13 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					? randomUUID()
 					: input.captureId;
 			if (!isUuid(captureId)) return { ok: false, error: { code: 'invalid_payload' } };
-			const chapter = await repository.getReadingChapter(learnerId, input.chapterId);
-			if (!chapter) return { ok: false, error: { code: 'chapter_not_found' } };
+			if (articleId) {
+				const article = await repository.getPracticeArticle(learnerId, articleId);
+				if (!article) return { ok: false, error: { code: 'article_not_found' } };
+			} else {
+				const chapter = await repository.getReadingChapter(learnerId, chapterIdValue as string);
+				if (!chapter) return { ok: false, error: { code: 'chapter_not_found' } };
+			}
 			// H-302/CU-07a · captura manual (canal manual, sin glosa/sentido/POS):
 			// se guarda sin ítem y sin inventar significado. Cualquier captura con
 			// significado (tap/meanings) sigue pasando por resolveMeaningCandidate
@@ -1691,7 +1710,8 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			if (existing) {
 				const same = sameCreatedCapture(existing, learnerId, {
 					captureId,
-					chapterId: input.chapterId,
+					chapterId: chapterIdValue,
+					articleId,
 					selection: selection.value,
 					sentence: sentence.value,
 					channel: input.channel
@@ -1712,8 +1732,9 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 				row = await repository.insertCapture({
 					id: captureId,
 					learnerId,
-					chapterId: input.chapterId,
-					origin: 'reading',
+					chapterId: chapterIdValue,
+					articleId,
+					origin: articleId ? 'reading_p8' : 'reading',
 					selection: selection.value,
 					sentence: sentence.value,
 					channel: input.channel,
@@ -2134,6 +2155,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			// Punto 51/55: si el evento trae campos nuevos, comparte reglas con la API
 			// online (validación de significado/POS, default y Review/Don't review).
 			if (
+				input.articleId !== undefined ||
 				input.reviewChoice !== undefined ||
 				input.reviewReason !== undefined ||
 				input.meaningStatus !== undefined ||
@@ -2141,7 +2163,8 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			) {
 				const result = await captures.createReaderCapture(learnerId, {
 					captureId: input.captureId,
-					chapterId: input.chapterId,
+					chapterId: input.chapterId || null,
+					articleId: input.articleId ?? null,
 					selection: input.selection,
 					sentence: input.sentence,
 					channel: input.channel,
@@ -2154,10 +2177,16 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					occurredAt: input.occurredAt
 				});
 				if (result.ok) return result.duplicate ? { status: 'duplicate' } : { status: 'accepted' };
-				if (result.error.code === 'chapter_not_found') return { status: 'rejected', reason: 'chapter_not_found' };
+				if (result.error.code === 'chapter_not_found' || result.error.code === 'article_not_found') {
+					return { status: 'rejected', reason: 'chapter_not_found' };
+				}
 				if (result.error.code === 'capture_conflict') return { status: 'rejected', reason: 'capture_conflict' };
 				if (result.error.code === 'capture_not_found') return { status: 'rejected', reason: 'capture_not_found' };
-				if (result.error.code === 'invalid_payload' || result.error.code === 'invalid_meaning') {
+				if (
+					result.error.code === 'invalid_payload' ||
+					result.error.code === 'invalid_meaning' ||
+					result.error.code === 'invalid_choice'
+				) {
 					return { status: 'rejected', reason: 'invalid_payload' };
 				}
 				return { status: 'rejected', reason: 'unknown' };

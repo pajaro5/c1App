@@ -134,6 +134,8 @@ export interface SyncCaptureFields {
 export interface SyncCaptureCreateInput {
 	captureId: string;
 	chapterId: string;
+	/** H-808: artículo privado de práctica (solo reading_p8; chapterId vacío). */
+	articleId?: string | null;
 	selection: string;
 	sentence: string | null;
 	channel: 'manual' | 'ocr' | 'kindle';

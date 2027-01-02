@@ -53,7 +53,9 @@ export function parseDate(value: unknown): Date | null | undefined {
 }
 
 export function mapMutationError(code: string): Response {
-	if (code === 'capture_not_found' || code === 'chapter_not_found') return fail(404, 'not_found');
+	if (code === 'capture_not_found' || code === 'chapter_not_found' || code === 'article_not_found') {
+		return fail(404, 'not_found');
+	}
 	if (code === 'capture_conflict') return fail(409, 'capture_conflict');
 	if (code === 'invalid_meaning') return fail(400, 'invalid_meaning');
 	if (code === 'invalid_choice') return fail(400, 'invalid_choice');

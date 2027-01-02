@@ -1497,7 +1497,20 @@
   },
   "today": {
     "title": "Today",
+    "readingPractice": {
+
+      "hereTitle": "Practise here",
+
+      "note": "Read the article in the app, answer the questions, and see where the evidence is.",
+
+      "openAgain": "Practise again",
+
+      "outsideTitle": "Read outside (optional)"
+
+    },
+
     "listeningPractice": {
+
       "hereTitle": "Practise here with one extract",
       "note": "Listen to the extract in the app, answer the questions, and see the transcript at the end.",
       "open": "Open listening practice",

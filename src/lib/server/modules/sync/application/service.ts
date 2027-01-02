@@ -132,7 +132,10 @@ const captureCreatedSchema = z.object({
 	capture: z
 		.object({
 			id: uuidSchema,
-			chapter_id: uuidSchema,
+			chapter_id: uuidSchema.nullable().optional(),
+			// H-808: captura de artículo privado (`reading_p8`).
+			article_id: uuidSchema.nullable().optional(),
+			origin: z.enum(['reading', 'reading_p8']).optional(),
 			selection: z.string(),
 			sentence: z.string().nullable().optional(),
 			channel: z.enum(['manual', 'ocr', 'kindle']),
@@ -451,7 +454,8 @@ export function createSyncService(deps: SyncServiceDeps) {
 			const effective = effectiveOccurredAt(outerOccurredAt, receivedAt);
 			const input: SyncCaptureCreateInput = {
 				captureId: capture.id,
-				chapterId: capture.chapter_id,
+				chapterId: capture.chapter_id ?? '',
+				articleId: capture.article_id ?? null,
 				selection,
 				sentence,
 				channel: capture.channel,

@@ -21,6 +21,8 @@
     listeningHref?: ResolvedPathname | null;
     /** Nota DEV 44: si `speak-01` está en el plan, abre `/app/speaking/[taskId]`. */
     speakingHref?: ResolvedPathname | null;
+    /** H-808: si hay práctica Reading P8 en la app, abre `/app/read/practice/[taskId]`. */
+    readingHref?: ResolvedPathname | null;
   }
 
   let {
@@ -28,7 +30,8 @@
     errorCode = null,
     formValues = null,
     listeningHref = null,
-    speakingHref = null
+    speakingHref = null,
+    readingHref = null
   }: Props = $props();
 
   const MAX_LENGTH = 280;
@@ -47,7 +50,18 @@
   // H-321 / Nota DEV 44: práctica in-app de Listening o Speaking P1; el bloque
   // deja la instrucción externa como ampliación opcional (sin cambiar H-108).
   const practice = $derived(
-    speakingHref
+    readingHref
+      ? {
+          href: readingHref,
+          id: `reading-p8-${safeId}`,
+          copy: {
+            hereTitle: copy.today.readingPractice.hereTitle,
+            note: copy.today.readingPractice.note,
+            open: copy.today.readingPractice.openAgain,
+            outsideTitle: copy.today.readingPractice.outsideTitle
+          }
+        }
+      : speakingHref
       ? {
           href: speakingHref,
           id: `speaking-practice-${safeId}`,
@@ -137,9 +151,6 @@
     </header>
     <h2 class="guided-task__title" id={titleId}>{task.title}</h2>
     {#if !practice}
-      <p class="guided-task__instructions">{task.instructions}</p>
-    {/if}
-    {#if practice}
       <div class="guided-task__practice">
         <p class="guided-task__practice-title">{practice.copy.hereTitle}</p>
         <p class="guided-task__practice-note">{practice.copy.note}</p>
@@ -187,7 +198,7 @@
       {/if}
     </header>
     <h2 class="guided-task__title" id={titleId}>{task.title}</h2>
-    {#if !practice}
+    {#if practice}
       <p class="guided-task__instructions">{task.instructions}</p>
     {/if}
     {#if task.task}
