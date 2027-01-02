@@ -67,6 +67,26 @@ export function createContentTriageAdapters(): ContentTriageAdapters {
 					throw new Error('H-303 · learner.applyCaptureTriage no está disponible');
 				}
 				return learner.applyCaptureTriage(learnerId, input);
+			},
+			applyCaptureReview: async (learnerId, input) => {
+				const { getLearner } = await import('./learner');
+				const learner = getLearner() as unknown as {
+					applyCaptureReview?: CaptureLearnerGateway['applyCaptureReview'];
+				};
+				if (typeof learner.applyCaptureReview !== 'function') {
+					throw new Error('Punto 55 · learner.applyCaptureReview no está disponible');
+				}
+				return learner.applyCaptureReview(learnerId, input);
+			},
+			changeCaptureMeaning: async (learnerId, input) => {
+				const { getLearner } = await import('./learner');
+				const learner = getLearner() as unknown as {
+					changeCaptureMeaning?: CaptureLearnerGateway['changeCaptureMeaning'];
+				};
+				if (typeof learner.changeCaptureMeaning !== 'function') {
+					throw new Error('Punto 51 · learner.changeCaptureMeaning no está disponible');
+				}
+				return learner.changeCaptureMeaning(learnerId, input);
 			}
 		},
 		captureLevel: {

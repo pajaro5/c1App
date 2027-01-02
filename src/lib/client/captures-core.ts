@@ -48,6 +48,13 @@ export interface SyncCaptureRecord {
 	senseId: string | null;
 	learnerItemId: string | null;
 	gloss: string | null;
+	/** Puntos 51/55 · campos nuevos (pull aditivo; legacy se mapea en servidor). */
+	reviewChoice?: 'review' | 'skip' | null;
+	reviewReason?: 'looked_up' | 'book_specific' | 'rare_word' | 'user' | null;
+	meaningStatus?: 'verified' | 'unverified' | 'reported';
+	meaningCheckedAt?: string | null;
+	reportedAt?: string | null;
+	reviewLegacyMapped?: boolean;
 	status: CaptureStatus;
 	createdAt: string;
 	serverSeq?: number | null;
@@ -73,6 +80,11 @@ export interface CaptureDraft {
 	gloss?: string | null;
 	/** Encargo tanda 2 · acepción PHaVE elegida; opcional. */
 	senseId?: string | null;
+	/** Puntos 51/55 (opcionales; se envían en capture.created). */
+	reviewChoice?: 'review' | 'skip' | null;
+	reviewReason?: 'looked_up' | 'book_specific' | 'rare_word' | 'user' | null;
+	meaningStatus?: 'verified' | 'unverified';
+	meaningCheckedAt?: string | null;
 }
 
 export interface NormalizedCaptureDraft {
@@ -82,6 +94,10 @@ export interface NormalizedCaptureDraft {
 	channel: CaptureChannel;
 	gloss?: string | null;
 	senseId?: string | null;
+	reviewChoice?: 'review' | 'skip' | null;
+	reviewReason?: 'looked_up' | 'book_specific' | 'rare_word' | 'user' | null;
+	meaningStatus?: 'verified' | 'unverified';
+	meaningCheckedAt?: string | null;
 }
 
 export type CaptureValidationError =
@@ -177,9 +193,39 @@ export function validateCaptureDraft(input: CaptureDraft): CaptureValidationResu
 		}
 		senseId = input.senseId.trim();
 	}
+	const reviewChoice = input.reviewChoice ?? null;
+	if (reviewChoice !== null && reviewChoice !== 'review' && reviewChoice !== 'skip') {
+		return { ok: false, error: 'capture_triage_invalid' };
+	}
+	const reviewReason = input.reviewReason ?? null;
+	if (
+		reviewReason !== null &&
+		!['looked_up', 'book_specific', 'rare_word', 'user'].includes(reviewReason)
+	) {
+		return { ok: false, error: 'capture_triage_invalid' };
+	}
+	const meaningStatus = input.meaningStatus ?? 'unverified';
+	if (meaningStatus !== 'verified' && meaningStatus !== 'unverified') {
+		return { ok: false, error: 'capture_gloss_invalid' };
+	}
+	const meaningCheckedAt = input.meaningCheckedAt ?? null;
+	if (meaningCheckedAt !== null && (typeof meaningCheckedAt !== 'string' || Number.isNaN(new Date(meaningCheckedAt).getTime()))) {
+		return { ok: false, error: 'capture_gloss_invalid' };
+	}
 	return {
 		ok: true,
-		value: { chapterId, selection, sentence, channel: input.channel, gloss, senseId }
+		value: {
+			chapterId,
+			selection,
+			sentence,
+			channel: input.channel,
+			gloss,
+			senseId,
+			reviewChoice,
+			reviewReason,
+			meaningStatus,
+			meaningCheckedAt
+		}
 	};
 }
 
@@ -192,6 +238,10 @@ export function buildCaptureCreatedPayload(input: {
 	channel: CaptureChannel;
 	gloss?: string | null;
 	senseId?: string | null;
+	reviewChoice?: 'review' | 'skip' | null;
+	reviewReason?: 'looked_up' | 'book_specific' | 'rare_word' | 'user' | null;
+	meaningStatus?: 'verified' | 'unverified';
+	meaningCheckedAt?: string | null;
 }): {
 	capture: {
 		id: string;
@@ -201,6 +251,10 @@ export function buildCaptureCreatedPayload(input: {
 		channel: CaptureChannel;
 		gloss?: string;
 		sense_id?: string;
+		review_choice?: 'review' | 'skip';
+		review_reason?: 'looked_up' | 'book_specific' | 'rare_word' | 'user';
+		meaning_status?: 'verified' | 'unverified';
+		meaning_checked_at?: string;
 	};
 } {
 	return {
@@ -211,7 +265,11 @@ export function buildCaptureCreatedPayload(input: {
 			sentence: input.sentence,
 			channel: input.channel,
 			...(input.gloss ? { gloss: input.gloss } : {}),
-			...(input.senseId ? { sense_id: input.senseId } : {})
+			...(input.senseId ? { sense_id: input.senseId } : {}),
+			...(input.reviewChoice ? { review_choice: input.reviewChoice } : {}),
+			...(input.reviewReason ? { review_reason: input.reviewReason } : {}),
+			...(input.meaningStatus ? { meaning_status: input.meaningStatus } : {}),
+			...(input.meaningCheckedAt ? { meaning_checked_at: input.meaningCheckedAt } : {})
 		}
 	};
 }
@@ -433,6 +491,12 @@ export function localCaptureFromDraft(input: {
 		senseId: input.draft.senseId ?? null,
 		learnerItemId: null,
 		gloss: input.draft.gloss ?? null,
+		reviewChoice: input.draft.reviewChoice ?? null,
+		reviewReason: input.draft.reviewReason ?? null,
+		meaningStatus: input.draft.meaningStatus ?? 'unverified',
+		meaningCheckedAt: input.draft.meaningCheckedAt ?? null,
+		reportedAt: null,
+		reviewLegacyMapped: false,
 		status: 'new',
 		createdAt: input.createdAt,
 		serverSeq: null

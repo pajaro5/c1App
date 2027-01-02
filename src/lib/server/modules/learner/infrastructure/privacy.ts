@@ -21,11 +21,13 @@ const EXPORT_TABLES = [
 	['sentence_feedback', 'sentenceFeedback'],
 	['drafts', 'drafts'],
 	['upgrade_passes', 'upgradePasses'],
-	['upgrade_dismissals', 'upgradeDismissals']
+	['upgrade_dismissals', 'upgradeDismissals'],
+	['reading_positions', 'readingPositions']
 ] as const;
 
 /** Hijas antes que padres dentro del propio módulo. */
 const ERASE_ORDER = [
+	'reading_positions',
 	'review_logs',
 	'sentence_feedback',
 	'first_encounter_pending',
@@ -58,6 +60,18 @@ export async function exportLearnerPrivacy(
 ): Promise<Record<string, unknown[]>> {
 	const out: Record<string, unknown[]> = {};
 	for (const [table, key] of EXPORT_TABLES) {
+		if (table === 'review_logs') {
+			// `learner.review_logs` no tiene `learner_id` (0006): se llega por su
+			// attempt. Sin esto H-608 fallaba antes de exportar reading_positions.
+			const result = await pool.query(
+				`select rl.* from learner.review_logs rl
+				   join learner.attempts a on a.id = rl.attempt_id
+				  where a.learner_id = $1 order by 1`,
+				[learnerId]
+			);
+			out[key] = result.rows;
+			continue;
+		}
 		const result = await pool.query(
 			`select * from learner.${table} where learner_id = $1 order by 1`,
 			[learnerId]
@@ -76,6 +90,17 @@ export async function eraseLearnerPrivacy(
 	try {
 		await client.query('begin');
 		for (const table of ERASE_ORDER) {
+			if (table === 'review_logs') {
+				// Mismo motivo que en export: `review_logs` se borra por attempt.
+				const result = await client.query(
+					`delete from learner.review_logs rl
+					  using learner.attempts a
+					  where rl.attempt_id = a.id and a.learner_id = $1`,
+					[learnerId]
+				);
+				counts[table] = result.rowCount ?? 0;
+				continue;
+			}
 			const result = await client.query(
 				`delete from learner.${table} where learner_id = $1`,
 				[learnerId]

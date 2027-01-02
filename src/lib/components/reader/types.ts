@@ -27,6 +27,26 @@ export interface ReaderChunkView {
   label?: string | null;
 }
 
+export type ReaderFontScale = 's' | 'm' | 'l';
+
+/** Contrato de load v0.1 (auth-dev, entrega 2): partes del libro. */
+export interface ReaderPart {
+  id: string;
+  number: number;
+  title: string | null;
+  wordCount: number;
+  finished: boolean;
+  isLastRead: boolean;
+}
+
+/** Contrato de load v0.1: posición guardada de ESTA parte. */
+export interface ReaderPosition {
+  pageIndex: number;
+  anchorOffset: number;
+  fontScale: ReaderFontScale;
+  updatedAt: string;
+}
+
 export interface ReaderData {
   chapter: ReaderChapterView;
   passage: string;
@@ -35,6 +55,13 @@ export interface ReaderData {
   chapterFinished?: boolean;
   /** H-305: marcos notados y su frase (solo dueño; vacío si no terminado). */
   spotIt?: SpotItFrame[];
+  /** Entrega 2 · partes del libro (si el load aún no las trae: ausente). */
+  parts?: ReaderPart[];
+  /** Entrega 2 · posición de esta parte; null/ausente => página 0, escala m. */
+  position?: ReaderPosition | null;
+  lastReadChapterId?: string | null;
+  nextPartId?: string | null;
+  previousPartId?: string | null;
 }
 
 export interface ReaderGlossMeaning {

@@ -30,7 +30,10 @@ export const READING_LIMITS = {
 	chapterTitleMax: 200,
 	passageMinWords: 150,
 	passageMaxWords: 3000,
-	chapterNumberMax: 2147483647
+	chapterNumberMax: 2147483647,
+	/** Nota DEV 50 · límites del import de un PDF entero (partes = capítulos). */
+	importMaxParts: 200,
+	importMaxTotalWords: 300_000
 } as const;
 
 export type ReadingErrorCode =
@@ -44,9 +47,12 @@ export type ReadingErrorCode =
 	| 'passage_too_long'
 	| 'invalid_passage'
 	| 'book_not_found'
-	| 'chapter_not_found';
+	| 'chapter_not_found'
+	| 'invalid_parts'
+	| 'too_many_parts'
+	| 'book_too_large';
 
-export type ReadingErrorField = 'title' | 'author' | 'number' | 'passage' | 'bookId';
+export type ReadingErrorField = 'title' | 'author' | 'number' | 'passage' | 'bookId' | 'parts';
 
 /** Error de validación/relación. Solo código/campo/números: JAMÁS el pasaje. */
 export interface ReadingError {
@@ -76,8 +82,38 @@ export function readingWordCount(text: string): number {
 	return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
+/** Quita caracteres de control de títulos/autor (no del pasaje). */
+function stripControlChars(value: string): string {
+	let out = '';
+	for (const char of value) {
+		const code = char.charCodeAt(0);
+		if (code >= 32 && code !== 127) out += char;
+	}
+	return out.trim();
+}
+
+/**
+ * Nota DEV 50 · fingerprint canónico del import de un PDF entero
+ * (`{title,author,parts[number,title,passage]}`). Se usa para idempotencia
+ * sin migración: doble envío del mismo libro devuelve el existente; mismo
+ * título con otro contenido crea un libro nuevo. No incluye ids ni fechas.
+ */
+export function readingImportFingerprint(input: {
+	title: string;
+	author: string | null;
+	chapters: ReadonlyArray<{ number: number; title: string | null; passage: string }>;
+}): string {
+	return JSON.stringify([
+		input.title,
+		input.author ?? '',
+		[...input.chapters]
+			.sort((a, b) => a.number - b.number)
+			.map((chapter) => [chapter.number, chapter.title ?? '', chapter.passage])
+	]);
+}
+
 function validateBookTitle(value: unknown): ReadingValidation<string> {
-	const title = typeof value === 'string' ? value.trim() : '';
+	const title = typeof value === 'string' ? stripControlChars(value) : '';
 	if (!title) return { ok: false, error: { code: 'book_title_required', field: 'title' } };
 	if (title.length > READING_LIMITS.bookTitleMax) {
 		return { ok: false, error: { code: 'book_title_too_long', field: 'title' } };
@@ -86,7 +122,7 @@ function validateBookTitle(value: unknown): ReadingValidation<string> {
 }
 
 function validateBookAuthor(value: unknown): ReadingValidation<string | null> {
-	const author = typeof value === 'string' ? value.trim() : '';
+	const author = typeof value === 'string' ? stripControlChars(value) : '';
 	if (author.length > READING_LIMITS.authorMax) {
 		return { ok: false, error: { code: 'book_author_too_long', field: 'author' } };
 	}
@@ -117,7 +153,7 @@ export function validateChapterNumberValue(value: unknown): ReadingValidation<nu
 }
 
 export function validateChapterTitleValue(value: unknown): ReadingValidation<string | null> {
-	const title = typeof value === 'string' ? value.trim() : '';
+	const title = typeof value === 'string' ? stripControlChars(value) : '';
 	if (title.length > READING_LIMITS.chapterTitleMax) {
 		return { ok: false, error: { code: 'chapter_title_too_long', field: 'title' } };
 	}

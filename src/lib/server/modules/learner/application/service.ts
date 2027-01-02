@@ -1055,6 +1055,7 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		const learner = assertLearnerId(learnerId);
 		const item = await repository.findItemById(learner, itemId);
 		if (!item) throw new LearnerRuleError('item_not_found');
+		if (item.retiredAt) throw new LearnerRuleError('invalid_state_transition');
 		if (item.masteryState === 'captured') {
 			throw new LearnerRuleError('invalid_state_transition');
 		}
@@ -1480,6 +1481,8 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		if (typeof itemId !== 'string' || !UUID_PATTERN.test(itemId)) return null;
 		const item = await repository.findItemById(learner, itemId);
 		if (!item) return null;
+		// Punto 55: los ítems retirados no se sirven en repaso/cola.
+		if (item.retiredAt) return null;
 		const timeZone = await timezoneFor(learner);
 		const at = options.now ?? now();
 		const localDay = localDateInTimezone(at, timeZone);
@@ -1626,6 +1629,7 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 			}
 			const pendingItem = await repository.findItemById(learner, parsed.learnerItemId);
 			if (!pendingItem) throw new LearnerRuleError('item_not_found');
+			if (pendingItem.retiredAt) throw new LearnerRuleError('invalid_state_transition');
 			if (pendingItem.masteryState !== 'captured') {
 				throw new LearnerRuleError('invalid_state_transition');
 			}
@@ -1681,6 +1685,7 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		for (let loop = 0; loop < 3; loop += 1) {
 			const item = await repository.findItemById(learner, parsed.learnerItemId);
 			if (!item) throw new LearnerRuleError('item_not_found');
+			if (item.retiredAt) throw new LearnerRuleError('invalid_state_transition');
 			if (item.masteryState !== 'captured') {
 				const raced = await repository.findAttemptById(learner, parsed.attemptId);
 				if (raced && raced.attempt.activityType === FIRST_ENCOUNTER_ACTIVITY) {
@@ -2459,6 +2464,88 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		});
 	}
 
+	/** Punto 55 · Review/Don't review de una captura (gateway content→learner). */
+	async function applyCaptureReview(
+		learnerId: string,
+		input: {
+			captureId: string;
+			reviewChoice: 'review' | 'skip';
+			senseId: string | null;
+			sentence: string | null;
+			itemReferencedByOtherCapture?: boolean;
+			learnerItemId?: string | null;
+		}
+	) {
+		const learner = assertLearnerId(learnerId);
+		if (!input || typeof input !== 'object') throw new LearnerRuleError('invalid_capture');
+		const captureId = typeof input.captureId === 'string' ? input.captureId.trim() : '';
+		if (!UUID_PATTERN.test(captureId)) throw new LearnerRuleError('invalid_capture');
+		if (input.reviewChoice !== 'review' && input.reviewChoice !== 'skip') {
+			throw new LearnerRuleError('invalid_triage');
+		}
+		let senseId: string | null = null;
+		if (input.senseId !== null && input.senseId !== undefined) {
+			const candidate = typeof input.senseId === 'string' ? input.senseId.trim() : '';
+			if (!UUID_PATTERN.test(candidate)) throw new LearnerRuleError('invalid_target');
+			senseId = candidate;
+		}
+		let hint: string | null = null;
+		if (input.learnerItemId !== null && input.learnerItemId !== undefined) {
+			const candidate = typeof input.learnerItemId === 'string' ? input.learnerItemId.trim() : '';
+			if (!UUID_PATTERN.test(candidate)) throw new LearnerRuleError('invalid_target');
+			hint = candidate;
+		}
+		const at = now();
+		return await repository.applyCaptureReview(learner, {
+			captureId,
+			reviewChoice: input.reviewChoice,
+			senseId,
+			contextText: truncateBookContextText(input.sentence ?? null),
+			itemReferencedByOtherCapture: input.itemReferencedByOtherCapture === true,
+			learnerItemIdHint: hint,
+			at,
+			newItemId: ids.v7(at),
+			newContextId: ids.v7(at)
+		});
+	}
+
+	/** Punto 51 · cambiar significado de una captura y reiniciar el SRS del nuevo sentido. */
+	async function changeCaptureMeaning(
+		learnerId: string,
+		input: {
+			captureId: string;
+			senseId: string | null;
+			sentence: string | null;
+			previousSenseId: string | null;
+			previousLearnerItemId: string | null;
+			itemReferencedByOtherCapture?: boolean;
+		}
+	) {
+		const learner = assertLearnerId(learnerId);
+		if (!input || typeof input !== 'object') throw new LearnerRuleError('invalid_capture');
+		const captureId = typeof input.captureId === 'string' ? input.captureId.trim() : '';
+		if (!UUID_PATTERN.test(captureId)) throw new LearnerRuleError('invalid_capture');
+		const optionalUuid = (value: string | null | undefined): string | null => {
+			if (value === null || value === undefined) return null;
+			const candidate = typeof value === 'string' ? value.trim() : '';
+			if (!UUID_PATTERN.test(candidate)) throw new LearnerRuleError('invalid_target');
+			return candidate;
+		};
+		const senseId = optionalUuid(input.senseId);
+		const at = now();
+		return await repository.changeCaptureMeaning(learner, {
+			captureId,
+			senseId,
+			contextText: truncateBookContextText(input.sentence ?? null),
+			previousSenseId: optionalUuid(input.previousSenseId),
+			previousLearnerItemId: optionalUuid(input.previousLearnerItemId),
+			itemReferencedByOtherCapture: input.itemReferencedByOtherCapture === true,
+			at,
+			newItemId: ids.v7(at),
+			newContextId: ids.v7(at)
+		});
+	}
+
 	// -----------------------------------------------------------------------
 	// H-205 PR3 · pending evaluation y preview de outcomes offline
 	// -----------------------------------------------------------------------
@@ -3208,6 +3295,9 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		listChangedAttemptsSince,
 		// H-303 · contextos y triage de capturas
 		applyCaptureTriage,
+		// Puntos 51/55 · Review/Don't review y cambio de significado (SRS)
+		applyCaptureReview,
+		changeCaptureMeaning,
 		listChangedContextsSince,
 		// H-305 · fin de capítulo / noticing C-07 / fallback 7 días
 		getChapterFinish,

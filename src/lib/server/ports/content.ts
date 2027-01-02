@@ -29,6 +29,16 @@ import type {
 	ReferenceData,
 	ReferenceFrameDetector
 } from '../modules/content/domain/captures';
+import type {
+	MeaningCandidate,
+	MeaningCheckPromptContent,
+	MeaningCheckRequestInput,
+	MeaningCheckRequestResult,
+	MeaningCheckValidationResult,
+	MeaningReviewDefault,
+	ReviewChoice,
+	ReviewReason
+} from '../modules/content/domain/meaning-check';
 import type { ParsedLegalDocument } from '../modules/content/domain/legal';
 import type { ReadingError } from '../modules/content/domain/reading';
 import type { FrameFunction, StructureGroup } from '../modules/content/domain/c07';
@@ -739,6 +749,25 @@ export type ReadingChapterResult =
 	| { ok: true; chapter: ReadingChapterDetail }
 	| { ok: false; error: ReadingError };
 
+/** Nota DEV 50 · parte de un libro para el panel `Parts` (sin pasaje). */
+export interface ReadingPartSummary {
+	id: string;
+	number: number;
+	title: string | null;
+	wordCount: number;
+}
+
+/** Nota DEV 50 · import de un PDF entero: libro + todas las partes (capítulos). */
+export interface ReadingBookWithPartsInput {
+	title: string;
+	author?: string | null;
+	parts: Array<{ title?: string | null; passage: string }>;
+}
+
+export type ReadingBookWithPartsResult =
+	| { ok: true; book: ReadingBook; created: boolean }
+	| { ok: false; error: ReadingError };
+
 /**
  * H-301 · API de aplicación de la lectura privada. TODAS las operaciones se
  * filtran por `learnerId` (el dueño autenticado): un libro/capítulo ajeno o
@@ -754,6 +783,18 @@ export interface ReadingDirectory {
 	getBook(learnerId: string, bookId: string): Promise<ReadingBook | null>;
 	/** Crea un libro del learner (title obligatorio, author opcional). */
 	createBook(learnerId: string, input: ReadingBookInput): Promise<ReadingBookResult>;
+	/**
+	 * Nota DEV 50: crea libro + todas las partes (capítulos) en una transacción.
+	 * Idempotente por fingerprint canónico (mismo libro ya guardado → created:false);
+	 * mismo título con otro contenido → libro nuevo. Valida 150–3000/parte,
+	 * 1–200 partes, ≤300.000 palabras totales y títulos sin controles.
+	 */
+	createBookWithParts(
+		learnerId: string,
+		input: ReadingBookWithPartsInput
+	): Promise<ReadingBookWithPartsResult>;
+	/** Partes del libro (id, número, título, palabras), sin pasaje; null si no es del learner. */
+	getBookParts(learnerId: string, bookId: string): Promise<ReadingPartSummary[] | null>;
 	/** Actualiza title/author de un libro propio; `book_not_found` si es ajeno/inexistente. */
 	updateBook(
 		learnerId: string,
@@ -900,6 +941,11 @@ export interface CaptureRow {
 	senseId: string | null;
 	learnerItemId: string | null;
 	gloss: string | null;
+	reviewChoice: ReviewChoice | null;
+	reviewReason: ReviewReason | null;
+	meaningStatus: 'verified' | 'unverified' | 'reported';
+	meaningCheckedAt: Date | null;
+	reportedAt: Date | null;
 	status: string;
 	createdAt: Date;
 	fieldVersions: unknown;
@@ -941,6 +987,12 @@ export interface CaptureView {
 	overloadWarning: boolean;
 	chapterHighValueCount: number;
 	gloss: string | null;
+	reviewChoice: ReviewChoice;
+	reviewReason: ReviewReason;
+	meaningStatus: 'verified' | 'unverified' | 'reported';
+	meaningCheckedAt: string | null;
+	reportedAt: string | null;
+	reviewLegacyMapped: boolean;
 	status: CaptureStatus;
 	createdAt: string;
 	serverSeq: number;
@@ -957,6 +1009,11 @@ export interface CaptureCreatedInput {
 	gloss?: string | null;
 	/** Encargo tanda 2 · acepción PHaVE elegida (null/ausente si no). */
 	senseId?: string | null;
+	/** Punto 51/55: campos nuevos opcionales (retrocompatibles con sync antiguo). */
+	meaningStatus?: 'verified' | 'unverified';
+	meaningCheckedAt?: Date | null;
+	reviewChoice?: ReviewChoice | null;
+	reviewReason?: ReviewReason | null;
 	occurredAt: Date;
 	receivedAt: Date;
 	clockSkew: boolean;
@@ -1033,11 +1090,61 @@ export interface CaptureLearnerGatewayResult {
 	removedContext: boolean;
 }
 
+export interface CaptureReviewGatewayInput {
+	captureId: string;
+	reviewChoice: ReviewChoice;
+	senseId: string | null;
+	sentence: string | null;
+	/** Otra captura referencia el ítem que se retiraría (se conserva). */
+	itemReferencedByOtherCapture?: boolean;
+	learnerItemId?: string | null;
+}
+
+export interface CaptureReviewGatewayResult {
+	learnerItemId: string | null;
+	senseId: string | null;
+	created: boolean;
+	contextAdded: boolean;
+	retiredItemId: string | null;
+	shared: boolean;
+	reset: boolean;
+}
+
+export interface CaptureMeaningChangeGatewayInput {
+	captureId: string;
+	senseId: string | null;
+	sentence: string | null;
+	previousSenseId: string | null;
+	previousLearnerItemId: string | null;
+	/** Otra captura referencia el ítem anterior (se conserva). */
+	itemReferencedByOtherCapture?: boolean;
+}
+
+export interface CaptureMeaningChangeGatewayResult {
+	learnerItemId: string | null;
+	senseId: string | null;
+	created: boolean;
+	reset: boolean;
+	retiredItemId: string | null;
+	shared: boolean;
+	contextMoved: boolean;
+}
+
 export interface CaptureLearnerGateway {
 	applyCaptureTriage(
 		learnerId: string,
 		input: CaptureLearnerGatewayInput
 	): Promise<CaptureLearnerGatewayResult>;
+	/** Punto 55: Review (ensure/reutiliza) o Don't review (retira solo lo propio). */
+	applyCaptureReview?(
+		learnerId: string,
+		input: CaptureReviewGatewayInput
+	): Promise<CaptureReviewGatewayResult>;
+	/** Punto 51: cambiar significado y reiniciar SRS del nuevo sentido. */
+	changeCaptureMeaning?(
+		learnerId: string,
+		input: CaptureMeaningChangeGatewayInput
+	): Promise<CaptureMeaningChangeGatewayResult>;
 }
 
 /** H-303 · entrada de núcleo para el triage (`origin='list'`). */
@@ -1061,6 +1168,11 @@ export interface CaptureStatePatch {
 	chunkAccepted?: boolean | null;
 	senseId?: string | null;
 	learnerItemId?: string | null;
+	reviewChoice?: ReviewChoice | null;
+	reviewReason?: ReviewReason | null;
+	meaningStatus?: 'verified' | 'unverified' | 'reported';
+	meaningCheckedAt?: Date | null;
+	reportedAt?: Date | null;
 	status?: CaptureStatus;
 }
 
@@ -1082,6 +1194,79 @@ export interface CaptureDelta {
 	hasMore: boolean;
 }
 
+export interface CaptureMeaningsResult {
+	selection: string;
+	lemma: string | null;
+	pos: string | null;
+	posAmbiguous: boolean;
+	posWarning: string | null;
+	candidates: MeaningCandidate[];
+	phraseOffer: { phrase: string; selection: string } | null;
+	review: MeaningReviewDefault;
+}
+
+export interface CaptureSrsSummary {
+	learnerItemId: string | null;
+	created: boolean;
+	retiredItemId: string | null;
+	shared: boolean;
+	reset: boolean;
+	warning: 'review_restarted' | null;
+}
+
+export interface CaptureMeaningChangeSummary {
+	changed: boolean;
+	senseId: string | null;
+	gloss: string;
+	meaningStatus: 'verified' | 'unverified' | 'reported';
+}
+
+export type CaptureMutationErrorCode =
+	| 'invalid_payload'
+	| 'invalid_meaning'
+	| 'invalid_choice'
+	| 'capture_not_found'
+	| 'capture_conflict'
+	| 'chapter_not_found'
+	| 'unknown';
+
+export type CaptureMutationResult =
+	| {
+			ok: true;
+			duplicate?: boolean;
+			capture: CaptureView;
+			review: { choice: ReviewChoice; reason: ReviewReason };
+			srs: CaptureSrsSummary;
+			meaning?: CaptureMeaningChangeSummary;
+			reportedAt?: string | null;
+	  }
+	| { ok: false; error: { code: CaptureMutationErrorCode } };
+
+export interface CaptureReviewInput {
+	captureId?: string | null;
+	chapterId: string;
+	selection: string;
+	sentence?: string | null;
+	channel: CaptureChannel;
+	gloss?: string | null;
+	senseId?: string | null;
+	pos?: string | null;
+	meaningStatus?: 'verified' | 'unverified';
+	meaningCheckedAt?: Date | null;
+	reviewChoice?: ReviewChoice;
+	reviewReason?: ReviewReason;
+	/** Sync: `occurred_at` clampado (si falta, now del servidor). */
+	occurredAt?: Date;
+}
+
+export interface CaptureChangeMeaningInput {
+	senseId?: string | null;
+	gloss: string;
+	pos?: string | null;
+	meaningStatus: 'verified' | 'unverified';
+	meaningCheckedAt?: Date | null;
+}
+
 export interface CaptureCreateInput {
 	/** Lector: obligatorio. Listening (H-314): ausente/null. */
 	chapterId?: string | null;
@@ -1094,6 +1279,14 @@ export interface CaptureCreateInput {
 	gloss?: string | null;
 	/** Encargo tanda 2 · acepción PHaVE elegida; null si el significado no es PHaVE. */
 	senseId?: string | null;
+	/** Punto 51/55 (opcionales; API/UI nuevas). */
+	meaningStatus?: 'verified' | 'unverified';
+	meaningCheckedAt?: Date | null;
+	reviewChoice?: ReviewChoice;
+	reviewReason?: ReviewReason;
+	pos?: string | null;
+	/** Sync: `occurred_at` clampado (si falta, now del servidor). */
+	occurredAt?: Date;
 }
 
 export type CaptureCreateResult =
@@ -1127,6 +1320,22 @@ export interface ReaderChapterView {
  * - `gloss`: C-11 puro (lematiza y consulta el lema; sin LLM; sin datos del
  *   learner); `source` wordnet|phave|none. Atribución visible en la UI.
  */
+export interface MeaningCheckContentSource {
+	prompt(): Promise<MeaningCheckPromptContent>;
+}
+
+export interface MeaningDirectory {
+	prompt(): Promise<MeaningCheckPromptContent>;
+	request(input: MeaningCheckRequestInput): Promise<MeaningCheckRequestResult>;
+	validateOutput(input: {
+		raw: unknown;
+		candidates: readonly MeaningCandidate[];
+		selected: { senseId?: string | null; gloss: string };
+		sentence: string;
+	}): MeaningCheckValidationResult;
+	fakeOutput(input: MeaningCheckRequestInput & { profile?: string }): unknown;
+}
+
 export interface CaptureDirectory {
 	applyCaptureCreated(learnerId: string, input: CaptureCreatedInput): Promise<CaptureOutcome>;
 	applyCaptureUpdated(learnerId: string, input: CaptureUpdatedInput): Promise<CaptureOutcome>;
@@ -1146,6 +1355,26 @@ export interface CaptureDirectory {
 		chapterId: string
 	): Promise<ReaderChapterView | null>;
 	gloss(selection: string): Promise<GlossResult>;
+	meanings(
+		learnerId: string,
+		input: { selection: string; sentence?: string | null; chapterId?: string | null }
+	): Promise<{ ok: true; value: CaptureMeaningsResult } | { ok: false; error: { code: 'invalid_payload' | 'chapter_not_found' } }>;
+	createReaderCapture(learnerId: string, input: CaptureReviewInput): Promise<CaptureMutationResult>;
+	changeCaptureMeaning(
+		learnerId: string,
+		captureId: string,
+		input: CaptureChangeMeaningInput
+	): Promise<CaptureMutationResult>;
+	setCaptureReviewChoice(
+		learnerId: string,
+		captureId: string,
+		reviewChoice: ReviewChoice
+	): Promise<CaptureMutationResult>;
+	reportCapture(
+		learnerId: string,
+		captureId: string,
+		input: { reason?: string | null }
+	): Promise<CaptureMutationResult>;
 }
 
 /* H-305 · C-07: catálogo, detección determinista de marcos y turno de
@@ -2006,6 +2235,36 @@ export interface ContentRepository {
 		learnerId: string,
 		bookId: string
 	): Promise<ReadingChapterSummaryRow[]>;
+	/** Nota DEV 50 · una sola consulta con pasajes para `getBookParts` (sin N+1). */
+	listReadingChapterDetailsForBook(
+		learnerId: string,
+		bookId: string
+	): Promise<ReadingChapterDetailRow[]>;
+	/**
+	 * Nota DEV 50 · transacción atómica libro + todas las partes. Dentro de la
+	 * transacción toma `pg_advisory_xact_lock` por aprendiz+fingerprint; si ya
+	 * existe un libro del aprendiz con el mismo fingerprint canónico devuelve
+	 * `{kind:'existing'}` sin insertar; si no, inserta libro y capítulos.
+	 */
+	createReadingBookWithParts(input: {
+		id: string;
+		learnerId: string;
+		title: string;
+		author: string | null;
+		createdAt: Date;
+		fingerprint: string;
+		chapters: Array<{
+			id: string;
+			number: number;
+			title: string | null;
+			passage: string;
+			createdAt: Date;
+		}>;
+	}): Promise<{
+		kind: 'created' | 'existing';
+		book: ReadingBookRow;
+		chapters: ReadingChapterSummaryRow[];
+	}>;
 	createReadingBook(row: {
 		id: string;
 		learnerId: string;
@@ -2065,6 +2324,12 @@ export interface ContentRepository {
 		gloss: string | null;
 		/** Encargo tanda 2 · acepción PHaVE elegida en la glosa (si la hay). */
 		senseId?: string | null;
+		/** Puntos 51/55 · campos opcionales nuevos. */
+		reviewChoice?: ReviewChoice | null;
+		reviewReason?: ReviewReason | null;
+		meaningStatus?: 'verified' | 'unverified' | 'reported';
+		meaningCheckedAt?: Date | null;
+		reportedAt?: Date | null;
 		createdAt: Date;
 		fieldVersions: FieldVersions;
 		/** H-303: triage y propuesta calculados al crear (defaults: null/new). */

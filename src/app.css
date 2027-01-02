@@ -169,6 +169,13 @@
   --sidebar-brand-size: 1.375rem; /* H-318 · 22 px · marca en la sidebar */
   --sidebar-icon-size: 1.375rem; /* H-318 · 22 px · iconos SVG de la sidebar */
   --rail-width: 20rem; /* v0.3 · panel lateral de Today/Reader */
+  /* Entrega 2 · lector rediseñado (punto 53): ancho de main, página, panel y
+     breakpoint de lector ancho. El media query usa 100rem literal porque las
+     custom properties no se evalúan en @media; --bp-wide documenta el valor. */
+  --bp-wide: 100rem;
+  --reader-main-max: 100rem; /* 1600 px · main fluido del lector ancho */
+  --reader-page-measure: 52rem; /* 832 px · medida de la página */
+  --reader-panel-width: 26.25rem; /* 420 px · panel fijo de captura */
   --toc-width: 18rem; /* H-306b · TOC sticky de privacidad en escritorio */
   --auth-max: 26rem; /* 416 px · SignIn/check-email y columna móvil */
   --sidebar-width: 16rem;

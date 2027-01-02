@@ -3,9 +3,13 @@
  * Solo toca `learner.profiles` y `learner.learner_items` (tablas propias).
  */
 import { randomUUID } from 'node:crypto';
-import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type {
+	ApplyCaptureReviewRepoInput,
+	ApplyCaptureReviewRepoResult,
 	ApplyCaptureTriageRepoInput,
+	ChangeCaptureMeaningRepoInput,
+	ChangeCaptureMeaningRepoResult,
 	AttemptListFilter,
 	AttemptRecord,
 	CaptureTriageResult,
@@ -145,6 +149,7 @@ function mapItem(row: LearnerItemRow): LearnerItemRecord {
 		},
 		origin: row.origin,
 		captureId: row.captureId ?? null,
+		retiredAt: row.retiredAt ?? null,
 		version: row.version,
 		createdAt: row.createdAt,
 		updatedAt: row.updatedAt,
@@ -260,7 +265,7 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 			const rows = await db
 				.select()
 				.from(learnerItems)
-				.where(eq(learnerItems.learnerId, learnerId))
+				.where(and(eq(learnerItems.learnerId, learnerId), isNull(learnerItems.retiredAt)))
 				.orderBy(asc(learnerItems.createdAt), asc(learnerItems.id));
 			return rows.map(mapItem);
 		},
@@ -271,7 +276,7 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 			const rows = await db
 				.select({ masteryState: learnerItems.masteryState, total: count() })
 				.from(learnerItems)
-				.where(eq(learnerItems.learnerId, learnerId))
+				.where(and(eq(learnerItems.learnerId, learnerId), isNull(learnerItems.retiredAt)))
 				.groupBy(learnerItems.masteryState);
 			const counts = Object.fromEntries(MASTERY_STATES.map((state) => [state, 0])) as RepertoireCounts;
 			for (const row of rows) {
@@ -761,7 +766,7 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 			const rows = await db
 				.select()
 				.from(learnerItems)
-				.where(and(eq(learnerItems.learnerId, learnerId), gt(learnerItems.serverSeq, cursor)))
+				.where(and(eq(learnerItems.learnerId, learnerId), isNull(learnerItems.retiredAt), gt(learnerItems.serverSeq, cursor)))
 				.orderBy(asc(learnerItems.serverSeq))
 				.limit(Math.min(501, Math.max(1, limit)));
 			return rows.map(mapItem);
@@ -1063,92 +1068,473 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 						removedContext: false
 					};
 				}
-				// Contexto de esta captura en el ítem objetivo (puede estar en otro
-				// ítem en el edge high→high; aquí solo cuenta el del objetivo).
-				const targetContextRows = await tx
-					.select()
-					.from(contexts)
-					.where(
-						and(
-							eq(contexts.learnerItemId, target.id),
-							eq(contexts.source, input.captureId)
-						)
-					)
-					.limit(1);
-				const targetContext = targetContextRows[0] ?? null;
-				// ¿Otro contexto del ítem con source distinto de captureId (incluido null)?
-				const otherContexts = await tx
-					.select({ id: contexts.id })
-					.from(contexts)
-					.where(
-						and(
-							eq(contexts.learnerItemId, target.id),
-							or(isNull(contexts.source), ne(contexts.source, input.captureId))
-						)
-					)
-					.limit(1);
-				const attemptCountRows = await tx
-					.select({ total: count() })
-					.from(attempts)
-					.where(
-						and(eq(attempts.learnerId, learnerId), eq(attempts.learnerItemId, target.id))
-					);
-				const attemptCount = Number(attemptCountRows[0]?.total ?? 0);
-				const logCountRows = await tx
-					.select({ total: count() })
-					.from(reviewLogs)
-					.where(eq(reviewLogs.learnerItemId, target.id));
-				const logCount = Number(logCountRows[0]?.total ?? 0);
 				// Si content nos dio una pista de OTRO ítem (edge high→high: su
 				// `captures.learner_item_id` apunta a B y el contexto está en A), su
 				// comprobación de "otra captura referencia el objetivo" se hizo sobre
 				// B, no sobre A: conservador, no se borra A (solo se retira el contexto).
 				const hintMismatch =
 					input.learnerItemIdHint !== null && input.learnerItemIdHint !== target.id;
-				const deletable =
-					!input.itemReferencedByOtherCapture &&
-					!hintMismatch &&
-					target.captureId === input.captureId &&
-					target.masteryState === 'captured' &&
-					attemptCount === 0 &&
-					logCount === 0 &&
-					otherContexts.length === 0;
-				if (deletable) {
-					const hadContext = targetContext !== null;
-					// Cascada: contexts (y review_logs/attempts, que aquí son 0).
+				// Punto 55 · retiro legacy con retired_at (sin borrar ítems ni contextos;
+				// se conservan attempts/review_logs). Solo se retira lo propio y no compartido.
+				const own = target.captureId !== null && !hintMismatch;
+				const wasRetired = target.retiredAt !== null && target.retiredAt !== undefined;
+				if (own && !input.itemReferencedByOtherCapture) {
+					if (!wasRetired) {
+						await tx
+							.update(learnerItems)
+							.set({
+								retiredAt: input.at,
+								updatedAt: input.at,
+								version: sql`${learnerItems.version} + 1`
+							})
+							.where(and(eq(learnerItems.learnerId, learnerId), eq(learnerItems.id, target.id)));
+					}
 					await tx
-						.delete(learnerItems)
-						.where(and(eq(learnerItems.learnerId, learnerId), eq(learnerItems.id, target.id)));
+						.delete(firstEncounterPending)
+						.where(
+							and(
+								eq(firstEncounterPending.learnerId, learnerId),
+								eq(firstEncounterPending.learnerItemId, target.id)
+							)
+						);
 					return {
 						learnerItemId: null,
 						senseId: null,
 						created: false,
 						contextAdded: false,
-						removedItem: true,
-						removedContext: hadContext
+						removedItem: !wasRetired,
+						removedContext: false
 					};
 				}
-				// Se conserva el ítem (intentos, preexistente, otra captura/contexto):
-				// solo se retira el contexto aportado por esta captura.
-				let removedContext = false;
-				if (targetContext) {
-					await tx
-						.delete(contexts)
-						.where(
-							and(
-								eq(contexts.id, targetContext.id),
-								eq(contexts.learnerId, learnerId)
-							)
-						);
-					removedContext = true;
-				}
+				// Se conserva el ítem (preexistente, otra captura/contexto); no se borra el contexto.
 				return {
 					learnerItemId: target.id,
 					senseId: target.senseId,
 					created: false,
 					contextAdded: false,
 					removedItem: false,
-					removedContext
+					removedContext: false
+				};
+			});
+		},
+
+		async applyCaptureReview(
+			learnerId: string,
+			input: ApplyCaptureReviewRepoInput
+		): Promise<ApplyCaptureReviewRepoResult> {
+			return await db.transaction(async (tx) => {
+				const at = input.at;
+				const readItem = async (id: string): Promise<LearnerItemRecord | null> => {
+					const rows = await tx
+						.select()
+						.from(learnerItems)
+						.where(and(eq(learnerItems.learnerId, learnerId), eq(learnerItems.id, id)))
+						.limit(1);
+					return rows[0] ? mapItem(rows[0]) : null;
+				};
+				const sourceContextRows = await tx
+					.select()
+					.from(contexts)
+					.where(and(eq(contexts.learnerId, learnerId), eq(contexts.source, input.captureId)))
+					.limit(1);
+				const sourceContext = sourceContextRows[0] ?? null;
+
+				if (input.reviewChoice === 'skip') {
+					let target: LearnerItemRecord | null = sourceContext
+						? await readItem(sourceContext.learnerItemId)
+						: null;
+					if (!target) {
+						const byCapture = await tx
+							.select()
+							.from(learnerItems)
+							.where(
+								and(
+									eq(learnerItems.learnerId, learnerId),
+									eq(learnerItems.captureId, input.captureId)
+								)
+							)
+							.limit(1);
+						target = byCapture[0] ? mapItem(byCapture[0]) : null;
+					}
+					if (!target && input.learnerItemIdHint) {
+						target = await readItem(input.learnerItemIdHint);
+					}
+					if (!target) {
+						return {
+							learnerItemId: null,
+							senseId: null,
+							created: false,
+							contextAdded: false,
+							retiredItemId: null,
+							shared: false,
+							reset: false
+						};
+					}
+					// Propio = ítem creado por una captura (no un ítem de lista/encuentro);
+					// si ninguna otra captura lo referencia, se retira al dejar de compartirse.
+					const own = target.captureId !== null;
+					if (own && !input.itemReferencedByOtherCapture) {
+						const wasRetired = target.retiredAt !== null && target.retiredAt !== undefined;
+						if (!wasRetired) {
+							await tx
+								.update(learnerItems)
+								.set({
+									retiredAt: at,
+									updatedAt: at,
+									version: sql`${learnerItems.version} + 1`
+								})
+								.where(
+									and(eq(learnerItems.learnerId, learnerId), eq(learnerItems.id, target.id))
+								);
+						}
+						await tx
+							.delete(firstEncounterPending)
+							.where(
+								and(
+									eq(firstEncounterPending.learnerId, learnerId),
+									eq(firstEncounterPending.learnerItemId, target.id)
+								)
+							);
+						return {
+							learnerItemId: null,
+							senseId: null,
+							created: false,
+							contextAdded: false,
+							retiredItemId: wasRetired ? null : target.id,
+							shared: false,
+							reset: false
+						};
+					}
+					return {
+						learnerItemId: target.id,
+						senseId: target.senseId,
+						created: false,
+						contextAdded: false,
+						retiredItemId: null,
+						shared: true,
+						reset: false
+					};
+				}
+
+				// Review: crea o reutiliza el ítem del sentido; des-retira si estaba retirado.
+				if (!input.senseId) {
+					return {
+						learnerItemId: null,
+						senseId: null,
+						created: false,
+						contextAdded: false,
+						retiredItemId: null,
+						shared: false,
+						reset: false
+					};
+				}
+				const existingRows = await tx
+					.select()
+					.from(learnerItems)
+					.where(
+						and(
+							eq(learnerItems.learnerId, learnerId),
+							eq(learnerItems.senseId, input.senseId)
+						)
+					)
+					.limit(1);
+				let item = existingRows[0] ? mapItem(existingRows[0]) : null;
+				let created = false;
+				let shared = false;
+				if (!item) {
+					const inserted = await tx
+						.insert(learnerItems)
+						.values({
+							id: input.newItemId,
+							learnerId,
+							senseId: input.senseId,
+							structureId: null,
+							masteryState: 'captured',
+							receptiveFsrs: null,
+							productiveFsrs: null,
+							advanceDays: [],
+							consecutiveAgain: { ...ZERO_CONSECUTIVE_AGAIN },
+							origin: 'capture',
+							captureId: input.captureId,
+							retiredAt: null,
+							version: 1,
+							createdAt: at,
+							updatedAt: at,
+							serverSeq: 0
+						})
+						.onConflictDoNothing()
+						.returning();
+					item = inserted[0] ? mapItem(inserted[0]) : null;
+					created = item !== null;
+					if (!item) {
+						const raced = await tx
+							.select()
+							.from(learnerItems)
+							.where(
+								and(
+									eq(learnerItems.learnerId, learnerId),
+									eq(learnerItems.senseId, input.senseId)
+								)
+							)
+							.limit(1);
+						item = raced[0] ? mapItem(raced[0]) : null;
+					}
+					if (!item) throw new Error('learner · no se pudo crear el ítem de Review');
+				} else {
+					shared = item.captureId !== input.captureId;
+					if (item.retiredAt) {
+						await tx
+							.update(learnerItems)
+							.set({
+								retiredAt: null,
+								updatedAt: at,
+								version: sql`${learnerItems.version} + 1`
+							})
+							.where(and(eq(learnerItems.learnerId, learnerId), eq(learnerItems.id, item.id)));
+					}
+				}
+				let contextAdded = false;
+				if (sourceContext) {
+					if (sourceContext.learnerItemId !== item.id) {
+						const targetCtx = await tx
+							.select({ id: contexts.id })
+							.from(contexts)
+							.where(
+								and(
+									eq(contexts.learnerItemId, item.id),
+									eq(contexts.source, input.captureId)
+								)
+							)
+							.limit(1);
+						if (targetCtx[0]) {
+							await tx
+								.delete(contexts)
+								.where(and(eq(contexts.id, sourceContext.id), eq(contexts.learnerId, learnerId)));
+						} else {
+							await tx
+								.update(contexts)
+								.set({ learnerItemId: item.id })
+								.where(and(eq(contexts.id, sourceContext.id), eq(contexts.learnerId, learnerId)));
+							contextAdded = true;
+						}
+					}
+				} else if (input.contextText) {
+					const targetCtx = await tx
+						.select({ id: contexts.id })
+						.from(contexts)
+						.where(
+							and(eq(contexts.learnerItemId, item.id), eq(contexts.source, input.captureId))
+						)
+						.limit(1);
+					if (!targetCtx[0]) {
+						await tx.insert(contexts).values({
+							id: input.newContextId,
+							learnerId,
+							learnerItemId: item.id,
+							kind: 'book',
+							text: input.contextText,
+							source: input.captureId,
+							createdAt: at,
+							serverSeq: 0
+						});
+						contextAdded = true;
+					}
+				}
+				return {
+					learnerItemId: item.id,
+					senseId: item.senseId,
+					created,
+					contextAdded,
+					retiredItemId: null,
+					shared,
+					reset: false
+				};
+			});
+		},
+
+		async changeCaptureMeaning(
+			learnerId: string,
+			input: ChangeCaptureMeaningRepoInput
+		): Promise<ChangeCaptureMeaningRepoResult> {
+			return await db.transaction(async (tx) => {
+				const at = input.at;
+				const readItem = async (id: string): Promise<LearnerItemRecord | null> => {
+					const rows = await tx
+						.select()
+						.from(learnerItems)
+						.where(and(eq(learnerItems.learnerId, learnerId), eq(learnerItems.id, id)))
+						.limit(1);
+					return rows[0] ? mapItem(rows[0]) : null;
+				};
+				const sourceContextRows = await tx
+					.select()
+					.from(contexts)
+					.where(and(eq(contexts.learnerId, learnerId), eq(contexts.source, input.captureId)))
+					.limit(1);
+				const sourceContext = sourceContextRows[0] ?? null;
+				let oldItem = input.previousLearnerItemId
+					? await readItem(input.previousLearnerItemId)
+					: null;
+				if (!oldItem && sourceContext) oldItem = await readItem(sourceContext.learnerItemId);
+				if (!input.senseId) {
+					return {
+						learnerItemId: null,
+						senseId: null,
+						created: false,
+						reset: false,
+						retiredItemId: null,
+						shared: false,
+						contextMoved: false
+					};
+				}
+				const existingRows = await tx
+					.select()
+					.from(learnerItems)
+					.where(
+						and(
+							eq(learnerItems.learnerId, learnerId),
+							eq(learnerItems.senseId, input.senseId)
+						)
+					)
+					.limit(1);
+				let target = existingRows[0] ? mapItem(existingRows[0]) : null;
+				let created = false;
+				let reset = false;
+				let shared = false;
+				if (!target) {
+					const inserted = await tx
+						.insert(learnerItems)
+						.values({
+							id: input.newItemId,
+							learnerId,
+							senseId: input.senseId,
+							structureId: null,
+							masteryState: 'captured',
+							receptiveFsrs: null,
+							productiveFsrs: null,
+							advanceDays: [],
+							consecutiveAgain: { ...ZERO_CONSECUTIVE_AGAIN },
+							origin: 'capture',
+							captureId: input.captureId,
+							retiredAt: null,
+							version: 1,
+							createdAt: at,
+							updatedAt: at,
+							serverSeq: 0
+						})
+						.onConflictDoNothing()
+						.returning();
+					target = inserted[0] ? mapItem(inserted[0]) : null;
+					created = target !== null;
+					if (!target) {
+						const raced = await tx
+							.select()
+							.from(learnerItems)
+							.where(
+								and(
+									eq(learnerItems.learnerId, learnerId),
+									eq(learnerItems.senseId, input.senseId)
+								)
+							)
+							.limit(1);
+						target = raced[0] ? mapItem(raced[0]) : null;
+					}
+					if (!target) throw new Error('learner · no se pudo crear el ítem del nuevo sentido');
+					reset = true;
+				} else if (!oldItem || target.id !== oldItem.id) {
+					shared = target.captureId !== input.captureId;
+					// Reinicio de SRS del nuevo sentido: tarjetas vacías y captured; el
+					// historial (attempts/review_logs) se conserva.
+					await tx
+						.update(learnerItems)
+						.set({
+							masteryState: 'captured',
+							receptiveFsrs: null,
+							productiveFsrs: null,
+							advanceDays: [],
+							consecutiveAgain: { ...ZERO_CONSECUTIVE_AGAIN },
+							retiredAt: null,
+							updatedAt: at,
+							version: sql`${learnerItems.version} + 1`
+						})
+						.where(and(eq(learnerItems.learnerId, learnerId), eq(learnerItems.id, target.id)));
+					reset = true;
+				}
+				await tx
+					.delete(firstEncounterPending)
+					.where(
+						and(
+							eq(firstEncounterPending.learnerId, learnerId),
+							eq(firstEncounterPending.learnerItemId, target.id)
+						)
+					);
+				const targetCtx = await tx
+					.select({ id: contexts.id })
+					.from(contexts)
+					.where(and(eq(contexts.learnerItemId, target.id), eq(contexts.source, input.captureId)))
+					.limit(1);
+				let contextMoved = false;
+				if (sourceContext) {
+					if (sourceContext.learnerItemId !== target.id) {
+						if (targetCtx[0]) {
+							await tx
+								.delete(contexts)
+								.where(and(eq(contexts.id, sourceContext.id), eq(contexts.learnerId, learnerId)));
+						} else {
+							await tx
+								.update(contexts)
+								.set({ learnerItemId: target.id })
+								.where(and(eq(contexts.id, sourceContext.id), eq(contexts.learnerId, learnerId)));
+							contextMoved = true;
+						}
+					}
+				} else if (input.contextText && !targetCtx[0]) {
+					await tx.insert(contexts).values({
+						id: input.newContextId,
+						learnerId,
+						learnerItemId: target.id,
+						kind: 'book',
+						text: input.contextText,
+						source: input.captureId,
+						createdAt: at,
+						serverSeq: 0
+					});
+					contextMoved = true;
+				}
+				let retiredItemId: string | null = null;
+				if (
+					oldItem &&
+					oldItem.id !== target.id &&
+					oldItem.captureId !== null &&
+					!input.itemReferencedByOtherCapture &&
+					(oldItem.retiredAt === null || oldItem.retiredAt === undefined)
+				) {
+					await tx
+						.update(learnerItems)
+						.set({
+							retiredAt: at,
+							updatedAt: at,
+							version: sql`${learnerItems.version} + 1`
+						})
+						.where(and(eq(learnerItems.learnerId, learnerId), eq(learnerItems.id, oldItem.id)));
+					await tx
+						.delete(firstEncounterPending)
+						.where(
+							and(
+								eq(firstEncounterPending.learnerId, learnerId),
+								eq(firstEncounterPending.learnerItemId, oldItem.id)
+							)
+						);
+					retiredItemId = oldItem.id;
+				}
+				return {
+					learnerItemId: target.id,
+					senseId: target.senseId,
+					created,
+					reset,
+					retiredItemId,
+					shared,
+					contextMoved
 				};
 			});
 		},
