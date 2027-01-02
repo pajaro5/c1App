@@ -116,6 +116,9 @@ describe('Encargo · copy de UI (hallazgos 24, 28, 30, 33, 34 y 35)', () => {
 			'Expand outside with three extracts (optional)'
 		);
 		expect(text('today', 'listeningPractice', 'note')).toContain('Listen to the extract in the app');
+		// Nota 43: la nota sirve a Part 1/2 (8 huecos); ya no promete "two questions".
+		expect(text('today', 'listeningPractice', 'note')).toContain('answer the questions');
+		expect(text('today', 'listeningPractice', 'note')).not.toContain('two questions');
 	});
 
 	it('mapa: grupos plegables de "sin datos" y leyenda con el nombre/nivel', () => {
