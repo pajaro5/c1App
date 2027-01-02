@@ -1,4 +1,4 @@
-﻿<script lang="ts">
+<script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { deserialize } from '$app/forms';
@@ -358,10 +358,16 @@
   .reader-import {
     display: grid;
     gap: var(--space-4);
+    min-inline-size: 0;
+    max-inline-size: 100%;
     padding: var(--space-5);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-surface);
+  }
+
+  .reader-import > * {
+    min-inline-size: 0;
   }
 
   .reader-import__head {
@@ -383,6 +389,7 @@
     color: var(--color-text);
     font-size: var(--text-xl);
     line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
   }
 
   .reader-import__privacy,
@@ -395,6 +402,7 @@
     color: var(--color-text-muted);
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
+    overflow-wrap: anywhere;
   }
 
   .reader-import__choose,
@@ -410,6 +418,9 @@
   }
 
   .reader-import__file {
+    inline-size: 100%;
+    max-inline-size: 100%;
+    min-inline-size: 0;
     min-block-size: var(--target-min);
     color: var(--color-text);
     font: inherit;
@@ -417,6 +428,8 @@
 
   .reader-import__input {
     inline-size: 100%;
+    max-inline-size: 100%;
+    min-inline-size: 0;
     min-block-size: var(--target-min);
     padding-inline: var(--space-3);
     border: var(--border-width) solid var(--color-border-control);
