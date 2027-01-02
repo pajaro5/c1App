@@ -136,6 +136,49 @@ describe('Nota DEV 48 · Attempt/ReviewLog de error_fix/error_choice/first_encou
 		expect(await getErrorTurn(learner.id, id)).not.toBeNull();
 	});
 
+	it('QA 48 · Edit→Save→Add: confirmar con edición guarda corrección/patrón/tipo editados', async () => {
+		const learner = await makeLearner('edit');
+		const proposals = await proposeUoeErrors(learner.id, {
+			attemptId: `att-edit-${randomUUID()}`,
+			part: 2,
+			items: failedItems('edit')
+		});
+		const target = proposals[0]!;
+		const confirmed = await confirmErrorReview(learner.id, target.id, {
+			type: 'collocation',
+			correction: 'edited correction QA',
+			pattern: 'edited pattern QA'
+		});
+		expect(confirmed.ok).toBe(true);
+		if (!confirmed.ok) return;
+		const saved = await pool.query<{
+			type: string;
+			correction: string;
+			pattern: string;
+			status: string;
+			review_item_id: string | null;
+			dedupe_key: string;
+		}>(
+			`select type, correction, pattern, status, review_item_id, dedupe_key
+			   from learner.error_reviews where id=$1`,
+			[target.id]
+		);
+		expect(saved.rows[0]).toMatchObject({
+			type: 'collocation',
+			correction: 'edited correction QA',
+			pattern: 'edited pattern QA',
+			status: 'confirmed',
+			review_item_id: confirmed.itemId
+		});
+		// El ítem privado se crea con la revisión ya editada; no queda el original.
+		expect(saved.rows[0]?.dedupe_key).not.toBe(target.dedupeKey);
+		const item = await pool.query<{ id: string }>(
+			`select id from learner.learner_items where id=$1 and learner_id=$2`,
+			[confirmed.itemId, learner.id]
+		);
+		expect(item.rows).toHaveLength(1);
+	});
+
 	it('propuestas UoE propuestas sobreviven a recarga (listErrorReviews del load)', async () => {
 		const learner = await makeLearner('reload');
 		const proposals = await proposeUoeErrors(learner.id, {
