@@ -40,13 +40,9 @@
 
   async function confirm(row: Candidate): Promise<void> {
     const edits = {
-      ...(editing === row.id
-        ? {
-            type: types[row.id] ?? row.type,
-            correction: corrections[row.id] ?? row.correction,
-            pattern: patterns[row.id] ?? row.pattern
-          }
-        : {})
+      type: types[row.id] ?? row.type,
+      correction: corrections[row.id] ?? row.correction,
+      pattern: patterns[row.id] ?? row.pattern
     };
     const data = await act(row.id, { action: 'confirm', ...edits });
     if (!data || data.error) {
@@ -109,7 +105,7 @@
               <span>Pattern</span>
               <input id={`error-review-pattern-${row.id}`} bind:value={patterns[row.id]} />
             </label>
-            <button type="button" class="error-review__btn" id={`error-review-save-${row.id}`} disabled={busy === row.id} onclick={() => { editing = null; messages[row.id] = 'Edited. Add it to review when you are ready.'; }}>Save edit</button>
+            <button type="button" class="error-review__btn" id={`error-review-save-${row.id}`} disabled={busy === row.id} onclick={() => { rows = rows.map((item) => (item.id === row.id ? { ...item, type: types[row.id] ?? item.type, correction: corrections[row.id] ?? item.correction, pattern: patterns[row.id] ?? item.pattern } : item)); editing = null; messages[row.id] = 'Edited. Add it to review when you are ready.'; }}>Save edit</button>
           {:else}
             <p class="error-review__correction" id={`error-review-correction-${row.id}`}><span>Correction:</span> {row.correction}</p>
             <p class="error-review__pattern" id={`error-review-pattern-${row.id}`}><span>Pattern:</span> {row.pattern}</p>
