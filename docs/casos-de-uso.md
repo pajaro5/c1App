@@ -809,12 +809,13 @@ Cada historia del backlog cita su caso de uso. Esta tabla se **regenera desde `d
 | CU-57, CU-57a | H-703 | `MyMap` | R4 |
 | CU-20, CU-48 | H-704 | `Progress` | R4 |
 | CU-43 | H-801 | `Practice` | R5 |
+| CU-61 | H-321 | `Practice` / `GuidedTask` | R5 |
 | CU-12 | H-802 | `Practice` | R5 |
 | CU-34, CU-37 | H-803, H-804, H-805 | — | R5 |
 | CU-13 | H-806 | — | R5 |
 | CU-38, CU-39, CU-40 | R6 (sin historias detalladas aún) | — | R6 |
 
-**Historias sin CU** (habilitación, infraestructura o reglas; no aparecen en la tabla anterior): H-001, H-002, H-003, H-006 (R0); H-103 (S6, R1); H-208, H-210 (R1); H-410, H-412 (R2); **H-614** (aprendibilidad automática, RN-55, `CuratorLearnability`, R3); H-318, H-319, H-320 y H-321 (aspecto, controles y práctica de Listening, pruebas de Pablo).
+**Historias sin CU** (habilitación, infraestructura o reglas; no aparecen en la tabla anterior): H-001, H-002, H-003, H-006 (R0); H-103 (S6, R1); H-208, H-210 (R1); H-410, H-412 (R2); **H-614** (aprendibilidad automática, RN-55, `CuratorLearnability`, R3); H-318, H-319 y H-320 (aspecto y controles, pruebas de Pablo).
 
 ---
 
@@ -963,6 +964,27 @@ Escenario: Práctica disponible tras el bloque 1
 3. El plan queda provisional hasta la reevaluación de la semana 3 (H-404).
 
 - **RN-47.** *(Anulada por ADR-041: nadie valida el plan.)*
+
+---
+
+### CU-61 Practicar Listening guiado y recibir feedback de la reflexión (v0.8.76, H-321)
+
+| Campo | Contenido |
+|---|---|
+| **Actor primario** | Aprendiz |
+| **Objetivo** | Escuchar un extracto, responder las preguntas y mejorar su reflexión final con feedback apoyado en la transcripción. |
+| **Precondiciones** | Tarea guiada de Listening con extracto en la app (H-321); la práctica está abierta. |
+| **Postcondiciones de éxito** | Respuestas corregidas y transcripción visible; reflexión con feedback de IA y, si procede, una reescritura evaluada; la tarea guiada se puede marcar hecha. |
+
+**Flujo principal**
+1. El aprendiz reproduce el audio, responde las preguntas y ve la corrección y la transcripción.
+2. Escribe la respuesta a la pregunta de reflexión y pulsa **Check my reflection**.
+3. La IA evalúa la respuesta contra la transcripción y devuelve qué está bien apoyado, qué falta y dónde mirar; si la primera respuesta ya está bien, lo dice y no exige reescribir.
+4. Si no está suficientemente apoyada, puede escribirla de nuevo una vez con el feedback a la vista; la IA evalúa la segunda versión y dice qué mejoró y qué queda pendiente. Puede saltar la reescritura.
+5. **Mark task done** guarda la reflexión (H-108) y vuelve a Today; el feedback se ve antes de salir. Sin consentimiento de IA o si la IA falla, se avisa (con enlace para activarlo) y la tarea se puede marcar hecha igual.
+
+- **Reglas:** RN-69/RN-87 (`llm_transfer`, sin llamada sin consentimiento), ADR-016 (la IA no reescribe la respuesta), RN-41 (sin nota ni banda), privacidad de la transcripción/respuesta. El feedback no persiste; la reflexión sí (H-108).
+- **Spec:** `docs/specs/listening-guiado.md` §2.
 
 ---
 
