@@ -1,4 +1,5 @@
-﻿<script lang="ts">
+<script lang="ts">
+  import ErrorReviewPanel from '$lib/components/practice/ErrorReviewPanel.svelte';
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import AppShell from '$lib/components/ui/AppShell.svelte';
@@ -11,6 +12,7 @@
   const strategy = $derived(data.strategy);
   const feedback = $derived(form?.feedback ?? null);
   const errorCode = $derived(form?.error ?? null);
+  const errorReview = $derived((form as { errorReview?: unknown } | null)?.errorReview ?? (data as { errorReview?: unknown }).errorReview ?? []);
 
   let attemptId = $state('');
   let strategyOpen = $state(false);
@@ -108,6 +110,10 @@
     }
   }
 </script>
+
+<svelte:head>
+  <title>Use of English · Part {data.part} · C1 Advanced</title>
+</svelte:head>
 
 <AppShell variant="focus" wide="reading">
   {#snippet topbar()}
@@ -222,6 +228,8 @@
           {/each}
         </ol>
 
+        <ErrorReviewPanel initial={errorReview as Array<{ id: string; type: string; original: string; correction: string; pattern: string; correctionSource: string; status: string }>} />
+
         <div class="uoe__after">
           <a
             class="uoe__after-link"
@@ -235,6 +243,12 @@
         </div>
       </section>
     {:else}
+      {#if Array.isArray(errorReview) && errorReview.length > 0}
+        <!-- Nota DEV 48 · propuestas UoE persistidas: siguen visibles tras recargar. -->
+        <div class="uoe__pending-errors" id="uoe-pending-errors">
+          <ErrorReviewPanel initial={errorReview as Array<{ id: string; type: string; original: string; correction: string; pattern: string; correctionSource: string; status: string }>} />
+        </div>
+      {/if}
       {#if errorMessage}
         <p class="uoe__error" role="alert" id="uoe-error">{errorMessage}</p>
       {/if}

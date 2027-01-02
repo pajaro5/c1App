@@ -53,7 +53,8 @@
  * (+3); la nota DEV 42 añade `prompts/listening-reflection-v1.md` (+1); la nota
  * DEV 43 añade `listening-practice/audio/lp3.mp3` (+1); la nota 51 añade
  * `prompts/meaning-check-v1.md` (+1); la nota 44 añade `prompts/speaking-practice-v1.md`
- * (+1); la nota 45 añade `prompts/reading-p8-v1.md` (+1) → en total **97 archivos**
+ * (+1); la nota 45 añade `prompts/reading-p8-v1.md` (+1); la nota 48 añade
+ * `prompts/error-review-v1.md` (+1) → en total **98 archivos**
  * (sin LP3, 96). El prompt
  * de captura no lleva placeholders: el input JSON es solo
  * `{chunk, definition, category}` y la salida no incluye `example_context`
@@ -3419,6 +3420,38 @@ export function validateContentDir(
 	});
 	filesChecked.push(...meaningCheck.filesChecked);
 	errors.push(...meaningCheck.errors);
+	// Nota DEV 48 · prompt error-review-v1 (H-809; opcional en fixtures
+	// parciales). Comprueba el contrato mínimo del prompt de extracción.
+	const errorReviewPromptPath = path.join(root, 'prompts', 'error-review-v1.md');
+	if (fs.existsSync(errorReviewPromptPath)) {
+		const errorReviewPromptFile = displayPath(errorReviewPromptPath, displayRoot);
+		filesChecked.push(errorReviewPromptFile);
+		try {
+			const promptText = fs.readFileSync(errorReviewPromptPath, 'utf8');
+			if (promptText.trim().length < 80) {
+				errors.push({
+					file: errorReviewPromptFile,
+					itemId: null,
+					message: 'error-review-v1: prompt is too short'
+				});
+			}
+			for (const token of ['candidates', 'quote', 'correction', 'type', 'JSON']) {
+				if (!promptText.includes(token)) {
+					errors.push({
+						file: errorReviewPromptFile,
+						itemId: null,
+						message: `error-review-v1: missing required token "${token}"`
+					});
+				}
+			}
+		} catch {
+			errors.push({
+				file: errorReviewPromptFile,
+				itemId: null,
+				message: 'file cannot be read'
+			});
+		}
+	}
 	// H-613 · prompt challenge-v1 (grupo opcional si falta en fixtures parciales).
 	const challenge = validateChallengeContent({
 		contentDir: root,

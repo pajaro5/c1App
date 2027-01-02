@@ -33,7 +33,8 @@ export type LlmPurpose =
 	| 'comprehension_check'
 	| 'weekly_review'
 	| 'meaning_check'
-	| 'reading_p8';
+	| 'reading_p8'
+	| 'error_review';
 
 export interface LlmUsageTokens {
 	promptTokens: number;

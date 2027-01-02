@@ -406,6 +406,11 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 					.delete(learnerItems)
 					.where(eq(learnerItems.learnerId, learnerId))
 					.returning({ id: learnerItems.id });
+				// Nota DEV 48: las propuestas/errores H-809 también son progreso del
+				// aprendiz; se borran con el reset #190 (los ítems ya cayeron arriba).
+				await tx.execute(
+					sql`delete from learner.error_reviews where learner_id = ${learnerId}`
+				);
 				const profileRows = await tx
 					.delete(profiles)
 					.where(eq(profiles.learnerId, learnerId))

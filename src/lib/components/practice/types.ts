@@ -257,8 +257,21 @@ export interface FirstEncounterItem {
   examLabels?: string[] | null;
 }
 
+/** Nota DEV 48 · turno de error H-809 dentro de la sesión diaria. */
+export interface PracticeErrorTurn {
+  id: string;
+  mode: 'first_encounter' | 'error_choice' | 'error_fix';
+  type: string;
+  original: string;
+  correction: string;
+  pattern: string;
+  context: string | null;
+  options?: string[];
+}
+
 export interface PracticeData {
-  phase?: 'activity' | 'close' | 'first_encounter' | null;
+  phase?: 'activity' | 'close' | 'first_encounter' | 'error_review' | null;
+  errorTurn?: PracticeErrorTurn | null;
   progress?: PracticeProgress | null;
   /** Minutos restantes para el tope (opcional; "· N min left"). */
   minutesLeft?: number | null;

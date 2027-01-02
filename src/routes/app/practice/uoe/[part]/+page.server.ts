@@ -14,6 +14,7 @@ import { getActor } from '$lib/server/auth/actor';
 import { AuthorizationError, type Actor } from '$lib/server/auth/identity';
 import { getUoePractice, isUoePart, type UoeMode } from '$lib/server/uoe-practice';
 import { getSubskillName } from '$lib/server/subskills';
+import { listErrorReviews, proposeUoeErrors } from '$lib/server/error-review';
 
 function requireLearner(actor: Actor | null): Actor {
 	if (!actor) throw redirect(303, '/sign-in');
@@ -50,7 +51,14 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		throw caught;
 	}
 	if (!loaded) throw error(404, 'Not Found');
-	return loaded;
+	// Nota DEV 48 · las propuestas UoE persisten para sobrevivir a la recarga:
+	// el panel reutiliza `data.errorReview` (proposed del aprendiz) tras el
+	// submit; el detalle del intento/feedback no se reconstruye aquí.
+	const proposed = await listErrorReviews(actor.userId, {
+		source: 'uoe_practice',
+		statuses: ['proposed']
+	});
+	return { ...loaded, errorReview: proposed };
 };
 
 export const actions: Actions = {
@@ -96,6 +104,11 @@ export const actions: Actions = {
 				subskillName: getSubskillName(item.subskill) ?? item.subskill
 			}))
 		};
-		return { feedback };
+		const errorReview = await proposeUoeErrors(actor.userId, {
+			attemptId,
+			part,
+			items: result.feedback.items
+		});
+		return { feedback, errorReview };
 	}
 };

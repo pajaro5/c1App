@@ -115,6 +115,7 @@ export interface UoeItemFeedback {
 	accepted: string[];
 	explanation: string;
 	subskill: string;
+  context?: string | null;
 }
 
 export interface UoeSubmitFeedback {
@@ -414,7 +415,8 @@ export function createUoePracticeService(deps: UoePracticeDeps): UoePracticeServ
 					answer: normalizeUoeAnswer(answers[item.id] ?? ''),
 					accepted: acceptedFor(item, input.part),
 					explanation: item.explanation,
-					subskill: item.subskill
+					subskill: item.subskill,
+					context: (item.stem ?? item.first ?? task.text ?? task.title ?? '').slice(0, 200) || null,
 				});
 			}
 			const score = maxRawScore > 0 ? rawScore / maxRawScore : 0;
@@ -485,7 +487,8 @@ function buildFeedback(
 			answer: normalizeUoeAnswer(answer),
 			accepted: acceptedFor(item, part),
 			explanation: item.explanation,
-			subskill: item.subskill
+			subskill: item.subskill,
+			context: (item.stem ?? item.first ?? task.text ?? task.title ?? '').slice(0, 200) || null,
 		};
 	});
 	const rawScore = items.reduce((sum, item) => sum + item.marks, 0);
