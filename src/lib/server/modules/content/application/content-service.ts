@@ -82,6 +82,9 @@ import type {
 	ReadingBookInput,
 	ReadingBookResult,
 	ReadingBookRow,
+	ReadingBookWithPartsInput,
+	ReadingBookWithPartsResult,
+	ReadingPartSummary,
 	ReadingChapterDetail,
 	ReadingChapterDetailRow,
 	ReadingChapterInput,
@@ -204,6 +207,9 @@ import {
 import { phaveBand, phaveDisplayVerb } from '../domain/phave';
 import { isLearnability } from '../domain/learnability';
 import {
+	READING_LIMITS,
+	readingImportFingerprint,
+	readingWordCount,
 	validateBookValues,
 	validateChapterValues,
 	validatePassageValue
@@ -879,6 +885,82 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 				createdAt: clock.now()
 			});
 			return { ok: true, book: mapBook(row, []) };
+		},
+
+		createBookWithParts: async (
+			learnerId,
+			input: ReadingBookWithPartsInput
+		): Promise<ReadingBookWithPartsResult> => {
+			const bookValidated = validateBookValues(input);
+			if (!bookValidated.ok) return { ok: false, error: bookValidated.error };
+			if (!Array.isArray(input.parts) || input.parts.length === 0) {
+				return { ok: false, error: { code: 'invalid_parts', field: 'parts' } };
+			}
+			if (input.parts.length > READING_LIMITS.importMaxParts) {
+				return { ok: false, error: { code: 'too_many_parts', field: 'parts' } };
+			}
+			const now = clock.now();
+			const chapters: Array<{
+				id: string;
+				number: number;
+				title: string | null;
+				passage: string;
+				createdAt: Date;
+			}> = [];
+			let totalWords = 0;
+			for (let index = 0; index < input.parts.length; index += 1) {
+				const part = input.parts[index] ?? {};
+				const chapter = validateChapterValues({
+					number: index + 1,
+					title: part.title,
+					passage: part.passage
+				});
+				if (!chapter.ok) return { ok: false, error: chapter.error };
+				totalWords += readingWordCount(chapter.value.passage);
+				if (totalWords > READING_LIMITS.importMaxTotalWords) {
+					return { ok: false, error: { code: 'book_too_large', field: 'parts' } };
+				}
+				chapters.push({
+					id: randomUUID(),
+					number: index + 1,
+					title: chapter.value.title,
+					passage: chapter.value.passage,
+					createdAt: now
+				});
+			}
+			const fingerprint = readingImportFingerprint({
+				title: bookValidated.value.title,
+				author: bookValidated.value.author,
+				chapters
+			});
+			const result = await repository.createReadingBookWithParts({
+				id: randomUUID(),
+				learnerId,
+				title: bookValidated.value.title,
+				author: bookValidated.value.author,
+				createdAt: now,
+				fingerprint,
+				chapters
+			});
+			return {
+				ok: true,
+				book: mapBook(result.book, result.chapters.map(mapChapterSummary)),
+				created: result.kind === 'created'
+			};
+		},
+
+		getBookParts: async (learnerId, bookId): Promise<ReadingPartSummary[] | null> => {
+			const book = await repository.getReadingBook(learnerId, bookId);
+			if (!book) return null;
+			const rows = await repository.listReadingChapterDetailsForBook(learnerId, bookId);
+			return rows
+				.map((row) => ({
+					id: row.id,
+					number: row.number,
+					title: row.title,
+					wordCount: readingWordCount(row.passage ?? '')
+				}))
+				.sort((a, b) => a.number - b.number || a.id.localeCompare(b.id));
 		},
 
 		updateBook: async (
