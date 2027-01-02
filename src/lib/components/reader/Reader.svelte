@@ -1391,7 +1391,7 @@
               id="reader-finish-chapter"
               data-finished={finished ? 'true' : 'false'}
               disabled={finished || finishing || !online}
-              onclick={() => void finishPart(chapter.id, false)}
+              onclick={() => void finishPart(chapter.id, true)}
             >{finished ? finishCopy.finished : finishing ? finishCopy.finishing : finishCopy.action}</button>
             <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
             <a class="reader__action" id="reader-questions" href={partHref(chapter.id, true)}>{readerCopy.questions}</a>
