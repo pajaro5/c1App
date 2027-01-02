@@ -288,6 +288,13 @@
       "when": 1798800000000,
       "tag": "0040_h807_speaking_practice",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798800000001,
+      "tag": "0042_h811_notebook",
+      "breakpoints": true
     }
   ]
 }

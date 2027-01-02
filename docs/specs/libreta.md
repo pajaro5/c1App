@@ -89,3 +89,11 @@ Cada entrada se compone de **ocurrencias** (una por fuente/actividad) agrupadas 
 - **Tombstones vs `deleted_at`:** se elige borrado real + hash de tombstone (sin texto) para que “Delete” no deje copia oculta y el backfill no resucite; H-608 borra tombstones. Si se prefiere `deleted_at` blando, revisar privacy/export.
 - **Límite 500/`you_text`:** valores propuestos; confirmar con volumen real; no paginar en v1 (orden + filtros cliente); si crece, añadir paginación sin cambiar modelo.
 - **Aviso `privacy-notice-v3`:** actualización obligatoria antes de publicar (nueva finalidad/almacenamiento y H-807 Speaking); no nuevo consentimiento; `llm_transfer` del feedback de origen; sin llamadas nuevas. Si Pablo considera que el aviso actual ya cubre “recomendaciones”, documentarlo; por la letra actual no se asume.
+
+
+## 9. Nota de implementación (2027-01-02, entrega 4)
+
+- **Excepción de agregador (aceptada por el lead):** `src/lib/server/notebook.ts` es una proyección de solo lectura sobre `assessment.evaluations`, `content.captures` y (si existe) `learner.speaking_practice_attempts` para backfill/clasificación; no escribe ni muta tablas de esos módulos. Toda escritura va a `learner.notebook_*`. Si `pnpm arch` no queda verde, se sustituye por APIs/ports.
+- **Hooks:** Writing en `evaluations.ts` tras completar la evaluación (fail-open); Reading en sync (`content-captures.ts`) y, para cubrir create/change meaning/Review online sin tocar content, **proyección fail-open al abrir `/app/notebook`** (`recordNotebookReadingVerified`); backfill como red de seguridad. Listening/P8/errores no se inventan; Speaking/errores/P8 quedan contractuales al mergear 44/45/48.
+- **Writing:** origen por evidencia (`placement_sessions` bloque 3 / `WEEKLY` / práctica) con labels/hrefs de §2 y dedupe `writing:<criterion>:<sugerencia normalizada>`.
+- **Privacidad:** `privacy-notice-v3` debe cubrir la Libreta antes de publicar; **bloqueo de publicación** hasta aprobación de Pablo (la Libreta guarda recomendaciones, citas y ocurrencias).

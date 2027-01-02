@@ -74,6 +74,10 @@ export interface LearnerResetCountsByTable {
 	plan_snapshots: number;
 	plan_adjustments: number;
 	slot_completions: number;
+	/** H-811 · Libreta (solo se listan si se borraron filas). */
+	notebook_entries?: number;
+	notebook_occurrences?: number;
+	notebook_tombstones?: number;
 	/**
 	 * H-201: intentos y review logs. Solo aparecen si se borraron filas (>0);
 	 * sin intentos, el contrato de #190 sigue siendo las 8 claves de arriba.
@@ -182,6 +186,14 @@ export interface LearnerResetDeps {
 			practiceSessions: number;
 		}>;
 	};
+	/** H-811: la Libreta borra entries/occurrences/tombstones del aprendiz. */
+	notebook?: {
+		deleteLearnerData(learnerId: string): Promise<{
+			notebookEntries: number;
+			notebookOccurrences: number;
+			notebookTombstones: number;
+		}>;
+	};
 	/** H-208: borra notificaciones, preferencias y suscripciones push (por aplicación). */
 	notifications?: {
 		deleteAllForUser(userId: string): Promise<{
@@ -215,6 +227,9 @@ export function createLearnerResetService(deps: LearnerResetDeps): LearnerResetS
 		const notif = deps.notifications
 			? await deps.notifications.deleteAllForUser(learnerId)
 			: { notifications: 0, preferences: 0, pushSubscriptions: 0 };
+		// H-811 · H-608: la Libreta entra en el reset de progreso (borrado real
+		// y tombstones), a través de su gateway.
+		const notebook = deps.notebook ? await deps.notebook.deleteLearnerData(learnerId) : null;
 
 		const deleted: LearnerResetCountsByTable = {
 			placement_sessions: assessment.placementSessions,
@@ -234,6 +249,13 @@ export function createLearnerResetService(deps: LearnerResetDeps): LearnerResetS
 		if (notif.notifications > 0) deleted.notifications = notif.notifications;
 		if (notif.preferences > 0) deleted.notification_preferences = notif.preferences;
 		if (notif.pushSubscriptions > 0) deleted.push_subscriptions = notif.pushSubscriptions;
+		if (notebook && notebook.notebookEntries > 0) deleted.notebook_entries = notebook.notebookEntries;
+		if (notebook && notebook.notebookOccurrences > 0) {
+			deleted.notebook_occurrences = notebook.notebookOccurrences;
+		}
+		if (notebook && notebook.notebookTombstones > 0) {
+			deleted.notebook_tombstones = notebook.notebookTombstones;
+		}
 		const total =
 			deleted.placement_sessions +
 			deleted.estimates +
@@ -248,7 +270,10 @@ export function createLearnerResetService(deps: LearnerResetDeps): LearnerResetS
 			(deleted.practice_sessions ?? 0) +
 			(deleted.notifications ?? 0) +
 			(deleted.notification_preferences ?? 0) +
-			(deleted.push_subscriptions ?? 0);
+			(deleted.push_subscriptions ?? 0) +
+			(deleted.notebook_entries ?? 0) +
+			(deleted.notebook_occurrences ?? 0) +
+			(deleted.notebook_tombstones ?? 0);
 		await deps.identity.recordLearnerProgressReset({
 			learnerId,
 			actorId,
@@ -354,6 +379,21 @@ export function createLearnerResetFor(
 		planning: { deleteLearnerData: (learnerId) => planningService.deleteLearnerData(learnerId) },
 		notifications: {
 			deleteAllForUser: (userId) => notificationsRepository.deleteAllForUser(userId)
+		},
+		notebook: {
+			deleteLearnerData: async (learnerId) => {
+				const occ = await pool.query('delete from learner.notebook_occurrences where learner_id=$1', [learnerId]);
+				const entries = await pool.query('delete from learner.notebook_entries where learner_id=$1', [learnerId]);
+				const tombstones = await pool.query(
+					'delete from learner.notebook_tombstones where learner_id=$1',
+					[learnerId]
+				);
+				return {
+					notebookEntries: entries.rowCount ?? 0,
+					notebookOccurrences: occ.rowCount ?? 0,
+					notebookTombstones: tombstones.rowCount ?? 0
+				};
+			}
 		},
 		identity: {
 			findAccountByEmail: (rawEmail) => identityService.findAccountByEmail(rawEmail),

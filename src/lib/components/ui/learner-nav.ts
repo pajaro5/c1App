@@ -10,7 +10,7 @@ import { copy } from '$lib/i18n';
  * de escritura; H-502 (plan), H-504 (upgrade) y H-411 (`/app/writing`) siguen
  * siendo pantallas propias. Write queda activo en todo `/app/writing/*`.
  */
-export type LearnerNavKey = 'today' | 'read' | 'practice' | 'write' | 'progress';
+export type LearnerNavKey = 'today' | 'read' | 'practice' | 'write' | 'progress' | 'notebook';
 
 export interface LearnerNavItem {
   key: LearnerNavKey;
@@ -72,5 +72,12 @@ export const learnerNavItems: LearnerNavItem[] = [
       // Tanda 3 · punto 16: el Result (H-404/H-405 y también H-108, misma ruta)
       // cuelga de Progress; H-108 conserva su contenido y su "Back to placement".
       isResultPath(path)
+  },
+  {
+    key: 'notebook',
+    label: copy.nav.notebook,
+    href: resolve('/app/notebook'),
+    // H-811 · Notebook es entrada propia (6.º ítem), también en su print.
+    match: (path: string) => path === '/app/notebook' || path.startsWith('/app/notebook/')
   }
 ];

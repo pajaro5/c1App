@@ -6,7 +6,7 @@
 
   // #233 · Menú lateral del aprendiz (≥64rem); H-318 lo pinta oscuro pegado al
   // borde izquierdo. Mismos destinos que la barra inferior: Today, Read
-  // (Reading now, H-301), Practice, Write (H-503) y Progress; Account abajo.
+  // (Reading now, H-301), Practice, Write (H-503), Progress y Notebook (H-811); Account abajo.
   // En <64rem este bloque no se pinta (AppShell); la topbar sigue con marca y
   // Account. La página activa lleva aria-current="page".
   const pathname = $derived(page.url.pathname);
@@ -42,6 +42,9 @@
       <path d="M4 20l1-5L16 4l4 4L9 19z" />
     {:else if key === 'progress'}
       <path d="M4 20V11M12 20V4M20 20v-6" />
+    {:else if key === 'notebook'}
+      <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
+      <path d="M5 17a3 3 0 0 1 3-3h11M9 8h7M9 11h5" />
     {:else if key === 'account'}
       <circle cx="12" cy="8" r="4" />
       <path d="M4 21v-2a6 6 0 0 1 12 0v2" />
@@ -61,7 +64,7 @@
         <li>
           <a
             class={`learner-nav__link${item.match(pathname) ? ' learner-nav__link--active' : ''}`}
-            id={`sidebar-${item.key}`}
+            id={item.key === 'notebook' ? 'nav-notebook' : `sidebar-${item.key}`}
             href={item.href}
             aria-current={item.match(pathname) ? 'page' : undefined}
           >

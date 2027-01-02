@@ -15,6 +15,7 @@
  */
 import { getContent } from './content';
 import type { SyncCaptureGateway } from './ports/sync';
+import { recordNotebookReadingVerified } from './notebook';
 
 /**
  * Devuelve el gateway de capturas de content o `null` si content aún no expone
@@ -44,8 +45,19 @@ export function getContentCaptureGateway(): SyncCaptureGateway | null {
 	}
 	const gateway = captures as SyncCaptureGateway;
 	return {
-		applyCaptureCreated: (learnerId, input) => gateway.applyCaptureCreated(learnerId, input),
-		applyCaptureUpdated: (learnerId, input) => gateway.applyCaptureUpdated(learnerId, input),
+		// H-811 · hook fail-open: tras persistir una captura, proyecta las
+		// verificadas (significado verificado + glosa) a la Libreta; si falla,
+		// sync sigue y el backfill recupera.
+		applyCaptureCreated: async (learnerId, input) => {
+			const result = await gateway.applyCaptureCreated(learnerId, input);
+			await recordNotebookReadingVerified(learnerId).catch(() => undefined);
+			return result;
+		},
+		applyCaptureUpdated: async (learnerId, input) => {
+			const result = await gateway.applyCaptureUpdated(learnerId, input);
+			await recordNotebookReadingVerified(learnerId).catch(() => undefined);
+			return result;
+		},
 		listChangedCaptures: (learnerId, options) => gateway.listChangedCaptures(learnerId, options)
 	};
 }

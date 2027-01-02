@@ -46,6 +46,7 @@ import type { Actor } from './auth/identity';
 import type { WritingFeedbackView } from './ports/content';
 import { deriveWritingPriorities } from './writing-priorities';
 import type { WritingPriority } from '$lib/shared/writing-priorities';
+import { recordNotebookWritingEvaluation } from './notebook';
 
 export type EvaluationOrigin = 'placement' | 'weekly' | 'practice';
 
@@ -828,6 +829,9 @@ export async function processWritingEvaluation(
 			calibrated,
 			completedAt: at
 		});
+		// H-811 · hook fail-open: el feedback ya está persistido; si la Libreta
+		// falla, la evaluación sigue completada y el backfill la recupera.
+		await recordNotebookWritingEvaluation(row.id).catch(() => undefined);
 		return status;
 	} catch {
 		await repo.markPending(row.id, at).catch(() => undefined);
