@@ -19,10 +19,12 @@
      * `wide` = hub, `form` = perfil, `reading` = lectura, `account` = Account,
      * `dashboard` = páginas del aprendiz con menú lateral (#233: Today,
      * Progress, Result, Account/Perfil; shell 80rem = 14 sidebar + 4 padding +
-     * 62 contenido). En móvil/tablet `focus` sigue en columna estrecha y
-     * `learner` en 40rem.
+     * 62 contenido). `reader` (entrega 2 · punto 53) es el lector ancho:
+     * main fluido hasta `--reader-main-max` (1600) con sidebar de 220; a 1366
+     * conserva el ancho normal de 1100–1200. En móvil/tablet `focus` sigue en
+     * columna estrecha y `learner` en 40rem.
      */
-    wide?: 'wide' | 'form' | 'reading' | 'account' | 'dashboard';
+    wide?: 'wide' | 'form' | 'reading' | 'account' | 'dashboard' | 'reader';
     children: Snippet;
     /**
      * Si se pasa, la marca es un enlace interno ya resuelto con `resolve()`
@@ -281,6 +283,11 @@
 
     .shell--learner.shell--wide-account {
       --shell-max: var(--account-max);
+    }
+
+    /* Punto 53 · lector ancho (≥1600): main fluido hasta 1600 + sidebar 220. */
+    .shell--learner.shell--wide-reader {
+      --shell-max: var(--reader-main-max);
     }
 
     .shell--learner.shell--wide-form {
