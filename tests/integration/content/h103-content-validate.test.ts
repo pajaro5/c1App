@@ -1,4 +1,4 @@
-﻿/**
+/**
  * H-103 Â· `content:validate` (validaciÃ³n con Zod de C-01/C-02/C-03 y, desde
  * H-305, C-07: 27 archivos; con H-410: 81 archivos).
  *
@@ -102,7 +102,7 @@ describe('H-103 Â· content:validate', () => {
 	it('el content/ actual valida sin errores (C-01, C-02 placement, C-03 y tareas guiadas)', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(101); // 94 main + LP3 (43) + speaking (44) + reading P8 (45) + error-review (48) + part1 (59) + H-810 prompts (47)
+		expect(result.filesChecked).toHaveLength(124); // 101 main + C-12 (YAML+12 audios) + C-13 (YAML+8 audios) + dictogloss-v1
 		expect(result.filesChecked.every((file) => file.startsWith('content/'))).toBe(true);
 		expect(result.filesChecked).toContain('content/exam-parts.yaml');
 		expect(result.filesChecked).toContain('content/subskills/subskills.yaml');

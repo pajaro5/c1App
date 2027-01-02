@@ -126,6 +126,8 @@ export const learnerItems = learnerSchema.table(
 		captureId: uuid('capture_id'),
 		/** Encargo final 51: ítem retirado de la cola cuando cambia el significado; historial intacto. */
 		retiredAt: timestamp('retired_at', { withTimezone: true }),
+		/** H-802 · H-304/H-201: última promoción captured→noticed (cuenta RN-01 del día). */
+		promotedAt: timestamp('promoted_at', { withTimezone: true }),
 		version: integer('version').notNull().default(1),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -151,7 +153,7 @@ export const learnerItems = learnerSchema.table(
 		),
 		check(
 			'learner_items_origin_check',
-			sql`${t.origin} in ('capture','core','placement','tutor')`
+			sql`${t.origin} in ('capture','core','placement','tutor','error_review','dictogloss')`
 		),
 		check(
 			'learner_items_exactly_one_target',

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * H-306 / #231 Â· Textos legales versionados (privacidad.md Â§3; CU-01/CU-24;
  * ADR-041/H-410/H-306). Sin consultas a BD: los textos viven en `content/legal/`.
  *
@@ -87,7 +87,7 @@ describe('H-306 / #231 Â· content:validate con textos legales v1 (registro) y 
 	it('el content/ actual valida sin errores y cuenta los cuatro textos legales', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: REPO_ROOT });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(101); // 94 main + LP3 (43) + speaking (44) + reading P8 (45) + error-review (48) + part1 (59) + H-810 prompts (47)
+		expect(result.filesChecked).toHaveLength(124); // 101 main + C-12 (YAML+12 audios) + C-13 (YAML+8 audios) + dictogloss-v1
 		for (const file of [
 			'content/legal/privacy-notice-v1.md',
 			'content/legal/privacy-notice-v1.es.md',
@@ -99,8 +99,8 @@ describe('H-306 / #231 Â· content:validate con textos legales v1 (registro) y 
 		// 12 base + 6 bandas C-08 + 3 C-07 + 2 notificaciones + 4 legales + 50 H-410
 		// + 2 H-304 + 1 H-411 + 1 H-502 + 1 H-307 + 1 H-307-v2 + 2 H-503 + 1 H-613 + 1 H-504 + 2 H-501
 // + 3 ficheros de contenido ya presentes en main (el 89 estaba obsoleto) + prompt listening-reflection-v1 (42)
-		// + lp3.mp3 (43) + meaning-check-v1 (51/55) + speaking-practice-v1 (44) + reading-p8-v1 (45) + error-review-v1 (48) + exercise-generation-v1 + exercise-validation-v1 (H-810) = 100.
-		expect(result.filesChecked).toHaveLength(12 + 6 + 3 + 2 + 4 + 50 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1 + 2 + 3 + 1 + 2 + 2 + 1 + 2);
+		// + C-12 (YAML + 12 audios), C-13 (YAML + 8 audios), prompt dictogloss-v1 = 124.
+		expect(result.filesChecked).toHaveLength(124);
 	});
 
 	it('v2 (vigente) y v1 (registro) existen, estÃ¡n versionados y marcados como borrador (EN y ES)', () => {

@@ -134,6 +134,29 @@
         </div>
         <p class="practice-hub__card-note">{c.listeningNote}</p>
       </section>
+
+      {#if data.dictoglossAvailable}
+        <section
+          class={`practice-hub__card ${skillToneClass('listening')}`}
+          id="practice-dictogloss-card"
+          aria-labelledby="practice-dictogloss-title"
+        >
+          <div class="practice-hub__tags">
+            <ExamTag label={c.eyebrow} />
+            <span class="practice-hub__skill">
+              <span class="practice-hub__dot" aria-hidden="true"></span>
+              Dictogloss
+            </span>
+          </div>
+          <h2 class="practice-hub__card-title" id="practice-dictogloss-title">Dictogloss</h2>
+          <p class="practice-hub__card-text">Listen, reconstruct and compare.</p>
+          <div class="practice-hub__card-action">
+            <LinkButton id="practice-dictogloss-link" href={resolve('/app/practice/dictogloss')} fullWidth>
+              Open dictogloss
+            </LinkButton>
+          </div>
+        </section>
+      {/if}
     </div>
 
     <section class="practice-hub__card" id="practice-generated-card" aria-labelledby="practice-generated-title">

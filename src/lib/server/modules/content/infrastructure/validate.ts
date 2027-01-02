@@ -98,6 +98,7 @@ import { validateListeningPracticeContent } from './listening-practice-content';
 import { validateReadingP8Content } from './reading-p8-content';
 import { validateExerciseGenerationPrompt, validateExerciseValidationPrompt } from './generated-exercise-content';
 import { validateListeningBankContent } from './listening-bank-content';
+import { validateDictoglossContent } from './dictogloss-content';
 import { validateUoePart1BankContent } from './uoe-bank-content';
 import { validateSentenceFeedbackContent } from './sentence-feedback-content';
 import { validateListeningReflectionContent } from './listening-reflection-content';
@@ -3501,6 +3502,35 @@ export function validateContentDir(
 	});
 	filesChecked.push(...listeningBank.filesChecked);
 	errors.push(...listeningBank.errors);
+	// H-802 · C-13 Dictogloss (grupo opcional mientras el contenido no exista:
+	// `repo-final-60` aún no tiene C-13; si entra, cuenta YAML + audios) y su
+	// prompt `dictogloss-v1` (siempre presente: 99→100 sin C-13).
+	const dictogloss = validateDictoglossContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...dictogloss.filesChecked);
+	errors.push(...dictogloss.errors);
+	const dictoglossPromptPath = path.join(root, 'prompts', 'dictogloss-v1.md');
+	if (fs.existsSync(dictoglossPromptPath)) {
+		const dictoglossPromptFile = displayPath(dictoglossPromptPath, displayRoot);
+		filesChecked.push(dictoglossPromptFile);
+		const promptText = fs.readFileSync(dictoglossPromptPath, 'utf8');
+		if (promptText.trim().length < 80) {
+			errors.push({ file: dictoglossPromptFile, itemId: null, message: 'dictogloss-v1: prompt is too short' });
+		}
+		for (const token of ['paraphrased', 'missing', 'targetId', 'evidence', 'targets']) {
+			if (!promptText.includes(token)) {
+				errors.push({
+					file: dictoglossPromptFile,
+					itemId: null,
+					message: `dictogloss-v1: missing required token "${token}"`
+				});
+			}
+		}
+	} else if (root === path.resolve('content')) {
+		errors.push({ file: 'content/prompts/dictogloss-v1.md', itemId: null, message: 'file is missing' });
+	}
 
 	// H-702/59 · UoE Part 1 (C-05): grupo opcional; si falta part1.yaml no suma.
 	// Las partes 2–4 siguen fuera de content:validate en esta rama (legado).

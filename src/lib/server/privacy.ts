@@ -363,6 +363,11 @@ export async function buildExportArchive(
 	addJson('comprehension.json', comprehension);
 	addJson('reading_p8.json', readingP8);
 	addJson('generated_exercises.json', generatedExercises);
+	// H-802 · dictogloss (60): intentos y targets del aprendiz; sin audio propio.
+	addJson('dictogloss.json', {
+		attempts: learner.dictoglossAttempts ?? [],
+		targets: learner.dictoglossAttemptTargets ?? []
+	});
 	files.push(...audio);
 
 	const buffer = buildZip(files, { mtime: at });

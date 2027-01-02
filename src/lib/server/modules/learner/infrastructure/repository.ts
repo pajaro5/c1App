@@ -345,7 +345,8 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 					advanceDays: update.advanceDays,
 					consecutiveAgain: update.consecutiveAgain,
 					version: update.version,
-					updatedAt: update.updatedAt
+					updatedAt: update.updatedAt,
+					...(update.promotedAt !== undefined ? { promotedAt: update.promotedAt } : {})
 				})
 				.where(and(eq(learnerItems.learnerId, learnerId), eq(learnerItems.id, id)))
 				.returning();
@@ -410,6 +411,11 @@ export function createDrizzleLearnerRepository(db: LearnerDb): LearnerRepository
 				// aprendiz; se borran con el reset #190 (los ítems ya cayeron arriba).
 				await tx.execute(
 					sql`delete from learner.error_reviews where learner_id = ${learnerId}`
+				);
+				// H-802: intentos/targets de dictogloss también son progreso del
+				// aprendiz; se borran con el reset #190 (targets caen por cascade).
+				await tx.execute(
+					sql`delete from learner.dictogloss_attempts where learner_id = ${learnerId}`
 				);
 				const profileRows = await tx
 					.delete(profiles)
