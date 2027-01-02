@@ -95,10 +95,12 @@ export interface NewCaptureInput {
   channel: 'tap' | 'manual';
   gloss: string | null;
   senseId: string | null;
-  meaningStatus: 'verified' | 'unverified';
-  meaningCheckedAt: string | null;
-  reviewChoice: ReviewChoice;
-  reviewReason: ReviewReason;
+  /** Omitidos en captura manual sin significado (el servidor aplica defaults
+   * legacy y la decisión se fija después con review-choice). */
+  meaningStatus?: 'verified' | 'unverified';
+  meaningCheckedAt?: string | null;
+  reviewChoice?: ReviewChoice;
+  reviewReason?: ReviewReason;
 }
 
 const API = '/api/v1/reading';
@@ -230,10 +232,10 @@ export async function createCaptureOnline(input: NewCaptureInput): Promise<Captu
       channel: input.channel,
       ...(input.gloss ? { gloss: input.gloss } : {}),
       ...(input.senseId ? { senseId: input.senseId } : {}),
-      meaningStatus: input.meaningStatus,
+      ...(input.meaningStatus ? { meaningStatus: input.meaningStatus } : {}),
       ...(input.meaningCheckedAt ? { meaningCheckedAt: input.meaningCheckedAt } : {}),
-      reviewChoice: input.reviewChoice,
-      reviewReason: input.reviewReason
+      ...(input.reviewChoice ? { reviewChoice: input.reviewChoice } : {}),
+      ...(input.reviewReason ? { reviewReason: input.reviewReason } : {})
     };
     const body = await postJson<CaptureMutationBody>(`${API}/captures`, payload);
     return { kind: 'ok', body };

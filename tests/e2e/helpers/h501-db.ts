@@ -26,10 +26,13 @@ export function assertH501TestDb(): void {
   const db = url.pathname.replace(/^\//, '');
   const ci = Boolean(process.env.CI);
   if (!db) throw new Error('DATABASE_URL de H-501 sin nombre de BD');
-  // En local, solo c1_test (Pablo usa 5173/c1). En CI se permite c1: es la BD
-  // efímera del job e2e (y c1_test si el job la usara).
-  if (!ci && db !== 'c1_test') {
-    throw new Error('H-501 e2e en local debe usar DATABASE_URL=c1_test; c1 está prohibida');
+  // En local, solo bases de test (Pablo usa 5173/c1): c1_test y las copias de
+  // la entrega (`c1_nota_*`, p. ej. c1_nota_readertests); c1 sigue prohibida.
+  // En CI se permite c1: es la BD efímera del job e2e.
+  if (!ci && db !== 'c1_test' && !db.startsWith('c1_nota_')) {
+    throw new Error(
+      'H-501 e2e en local debe usar DATABASE_URL=c1_test o c1_nota_*; c1 está prohibida',
+    );
   }
 }
 

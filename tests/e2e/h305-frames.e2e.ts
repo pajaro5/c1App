@@ -291,7 +291,7 @@ async function openReader(page: Page, readerPath: string): Promise<void> {
   await page.goto(readerPath);
   await ready(page);
   await expect(page.locator('#reader')).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('#reader-passage')).toBeVisible();
+  await expect(page.locator('#reader-page-text')).toBeVisible();
   await expect(page.locator('#reader-finish-chapter')).toBeVisible();
 }
 
