@@ -54,13 +54,14 @@
  * DEV 43 añade `listening-practice/audio/lp3.mp3` (+1); la nota 51 añade
  * `prompts/meaning-check-v1.md` (+1); la nota 44 añade `prompts/speaking-practice-v1.md`
  * (+1); la nota 45 añade `prompts/reading-p8-v1.md` (+1); la nota 48 añade
- * `prompts/error-review-v1.md` (+1) → en total **98 archivos**
+ * `prompts/error-review-v1.md` (+1) → 98 archivos; H-702/59 añade `bank/uoe/part1.yaml` (+1) → **99 archivos**
  * (sin LP3, 96). El prompt
  * de captura no lleva placeholders: el input JSON es solo
  * `{chunk, definition, category}` y la salida no incluye `example_context`
  * (la frase del libro es privada).
  *
- * NO valida bank/, strategies/, etc. (otras historias; ver
+ * Valida `bank/uoe/part1.yaml` (H-702/59; grupo opcional). NO valida el resto
+ * de bank/, strategies/, etc. (otras historias; ver
  * `modules/content/README.md`).
  *
  * Reglas de ExamTarget (ontología §2):
@@ -95,6 +96,7 @@ import { validateComprehensionContent } from './comprehension-content';
 import { validateListeningPracticeContent } from './listening-practice-content';
 import { validateReadingP8Content } from './reading-p8-content';
 import { validateListeningBankContent } from './listening-bank-content';
+import { validateUoePart1BankContent } from './uoe-bank-content';
 import { validateSentenceFeedbackContent } from './sentence-feedback-content';
 import { validateListeningReflectionContent } from './listening-reflection-content';
 import { validateSpeakingPracticeContent } from './speaking-practice-content';
@@ -3489,6 +3491,15 @@ export function validateContentDir(
 	});
 	filesChecked.push(...listeningBank.filesChecked);
 	errors.push(...listeningBank.errors);
+
+	// H-702/59 · UoE Part 1 (C-05): grupo opcional; si falta part1.yaml no suma.
+	// Las partes 2–4 siguen fuera de content:validate en esta rama (legado).
+	const uoePart1 = validateUoePart1BankContent({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...uoePart1.filesChecked);
+	errors.push(...uoePart1.errors);
 	for (const spec of PLACEMENT_FILES) {
 		const file = readYaml(`placement/${spec.name}`);
 		if (!file) continue;

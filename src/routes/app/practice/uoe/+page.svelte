@@ -56,8 +56,8 @@
       {/each}
     </ul>
 
-    <p class="uoe-index__note" id="uoe-part1-note">
-      Part 1 is not available yet. Parts 2–4 are ready to practise.
+    <p class="uoe-index__note" id="uoe-parts-note">
+      Parts 1–4 are ready to practise. Part 1 is multiple-choice cloze; Parts 2–4 are open tasks.
     </p>
     <p class="uoe-index__fine">
       Feedback is available after you submit. Your answers and scores are saved as practice

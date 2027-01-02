@@ -87,7 +87,7 @@ describe('H-306 / #231 Â· content:validate con textos legales v1 (registro) y 
 	it('el content/ actual valida sin errores y cuenta los cuatro textos legales', () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: REPO_ROOT });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(98);
+		expect(result.filesChecked).toHaveLength(99);
 		for (const file of [
 			'content/legal/privacy-notice-v1.md',
 			'content/legal/privacy-notice-v1.es.md',

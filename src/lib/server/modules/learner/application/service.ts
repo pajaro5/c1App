@@ -3097,7 +3097,8 @@ export function createLearnerService(deps: LearnerServiceDeps) {
 		const learner = assertLearnerId(learnerId);
 		const attemptId = typeof input?.attemptId === 'string' ? input.attemptId.trim() : '';
 		if (!UUID_PATTERN.test(attemptId)) throw new LearnerRuleError('invalid_attempt');
-		if (![2, 3, 4].includes(input.part)) throw new LearnerRuleError('invalid_attempt');
+		// H-702/H-811: Part 1 (RUE1) también registra Attempt de práctica; sin FSRS.
+	if (![1, 2, 3, 4].includes(input.part)) throw new LearnerRuleError('invalid_attempt');
 		const taskId = typeof input.taskId === 'string' ? input.taskId.trim() : '';
 		if (!taskId) throw new LearnerRuleError('invalid_attempt');
 		const subskillCodes = Array.isArray(input.subskillCodes)
