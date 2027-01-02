@@ -1626,22 +1626,49 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			if (!isUuid(captureId)) return { ok: false, error: { code: 'invalid_payload' } };
 			const chapter = await repository.getReadingChapter(learnerId, input.chapterId);
 			if (!chapter) return { ok: false, error: { code: 'chapter_not_found' } };
-			const resolved = await resolveMeaningCandidate(
-				learnerId,
-				selection.value,
-				sentence.value ?? null,
-				{ gloss: input.gloss, senseId: input.senseId, pos: input.pos }
-			);
-			if (!resolved.ok) return { ok: false, error: { code: resolved.code } };
-			const meaning = validateMeaningStatusInput(input.meaningStatus, input.meaningCheckedAt);
-			if (!meaning.ok) return { ok: false, error: { code: 'invalid_payload' } };
-			const reviewChoice = input.reviewChoice ?? resolved.context.review.choice;
+			// H-302/CU-07a · captura manual (canal manual, sin glosa/sentido/POS):
+			// se guarda sin ítem y sin inventar significado. Cualquier captura con
+			// significado (tap/meanings) sigue pasando por resolveMeaningCandidate
+			// (candidato real de la misma POS). Los canales ocr/kindle no tienen
+			// esta excepción.
+			const rawGloss = typeof input.gloss === 'string' ? input.gloss.trim() : '';
+			const rawSenseId = typeof input.senseId === 'string' ? input.senseId.trim() : '';
+			const rawPos = typeof input.pos === 'string' ? input.pos.trim() : '';
+			const hasMeaningInput = rawGloss.length > 0 || rawSenseId.length > 0 || rawPos.length > 0;
+			const manualWithoutMeaning = input.channel === 'manual' && !hasMeaningInput;
+			let context: Awaited<ReturnType<typeof prepareMeaningContext>>;
+			let resolved: Awaited<ReturnType<typeof resolveMeaningCandidate>> | null = null;
+			let meaning: { meaningStatus: 'verified' | 'unverified'; meaningCheckedAt: Date | null };
+			if (manualWithoutMeaning) {
+				if (input.meaningStatus === 'verified') {
+					return { ok: false, error: { code: 'invalid_payload' } };
+				}
+				if (input.meaningCheckedAt !== null && input.meaningCheckedAt !== undefined) {
+					return { ok: false, error: { code: 'invalid_payload' } };
+				}
+				context = await prepareMeaningContext(learnerId, selection.value, sentence.value ?? null);
+				meaning = { meaningStatus: 'unverified', meaningCheckedAt: null };
+			} else {
+				const candidate = await resolveMeaningCandidate(
+					learnerId,
+					selection.value,
+					sentence.value ?? null,
+					{ gloss: input.gloss, senseId: input.senseId, pos: input.pos }
+				);
+				if (!candidate.ok) return { ok: false, error: { code: candidate.code } };
+				resolved = candidate;
+				context = candidate.context;
+				const checked = validateMeaningStatusInput(input.meaningStatus, input.meaningCheckedAt);
+				if (!checked.ok) return { ok: false, error: { code: 'invalid_payload' } };
+				meaning = checked;
+			}
+			const reviewChoice = input.reviewChoice ?? context.review.choice;
 			if (reviewChoice !== 'review' && reviewChoice !== 'skip') {
 				return { ok: false, error: { code: 'invalid_choice' } };
 			}
 			const reviewReason =
 				input.reviewReason ??
-				(reviewChoice === resolved.context.review.choice ? resolved.context.review.reason : 'user');
+				(reviewChoice === context.review.choice ? context.review.reason : 'user');
 			if (!['looked_up', 'book_specific', 'rare_word', 'user'].includes(reviewReason)) {
 				return { ok: false, error: { code: 'invalid_choice' } };
 			}
@@ -1675,16 +1702,16 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					selection: selection.value,
 					sentence: sentence.value,
 					channel: input.channel,
-					lemma: resolved.context.c11.lemma,
-					zipf: resolved.context.c11.zipf,
-					gloss: resolved.candidate.gloss,
-					senseId: resolved.resolvedSenseId,
+					lemma: context.c11.lemma,
+					zipf: context.c11.zipf,
+					gloss: resolved ? resolved.candidate.gloss : null,
+					senseId: resolved ? resolved.resolvedSenseId : null,
 					createdAt,
 					fieldVersions: initialFieldVersions(createdAt),
-					triageSuggested: resolved.context.triage.triageSuggested,
-					triageRulesVersion: resolved.context.triage.rulesVersion,
-					triageReason: resolved.context.triage.reason,
-					proposedChunk: resolved.context.phraseOffer?.phrase ?? null,
+					triageSuggested: context.triage.triageSuggested,
+					triageRulesVersion: context.triage.rulesVersion,
+					triageReason: context.triage.reason,
+					proposedChunk: context.phraseOffer?.phrase ?? null,
 					reviewChoice,
 					reviewReason,
 					meaningStatus: meaning.meaningStatus,
@@ -1703,7 +1730,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			let srs = emptySrs();
 			let learnerItemId: string | null = null;
 			let status: CaptureStatus;
-			if (reviewChoice === 'review') {
+			if (reviewChoice === 'review' && resolved) {
 				try {
 					if (!captureLearner.applyCaptureReview) {
 						throw new Error('captureLearner.applyCaptureReview unavailable');
@@ -1722,6 +1749,9 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 				} catch {
 					return { ok: false, error: { code: 'unknown' } };
 				}
+			} else if (reviewChoice === 'review') {
+				// Manual con Review sin significado: captura guardada, sin LearnerItem.
+				status = 'triaged';
 			} else {
 				status = 'resolved';
 			}

@@ -584,3 +584,200 @@ describe('Puntos 51/55 · cambiar significado, Review/Don\'t review y report', (
 		if (!foreignMeaning.ok) expect(foreignMeaning.error.code).toBe('capture_not_found');
 	});
 });
+
+describe('H-302/CU-07a · captura manual online sin significado', () => {
+	it('manual sin glosa/sentido guarda unverified sin ítem; Review sin sentido no falla y deja triaged', async () => {
+		const captureId = randomUUID();
+		const created = await captures.createReaderCapture(learnerId, {
+			captureId,
+			chapterId,
+			selection: 'climb',
+			sentence: 'They climb the hill.',
+			channel: 'manual',
+			gloss: null,
+			senseId: null,
+			meaningStatus: 'unverified',
+			meaningCheckedAt: null,
+			reviewChoice: 'review'
+		});
+		expect(created.ok).toBe(true);
+		if (!created.ok) return;
+		expect(created.capture.id).toBe(captureId);
+		expect(created.capture.channel).toBe('manual');
+		expect(created.capture.selection).toBe('climb');
+		expect(created.capture.gloss).toBeNull();
+		expect(created.capture.senseId).toBeNull();
+		expect(created.capture.learnerItemId).toBeNull();
+		expect(created.capture.reviewChoice).toBe('review');
+		expect(created.capture.meaningStatus).toBe('unverified');
+		expect(created.capture.meaningCheckedAt).toBeNull();
+		expect(created.capture.status).toBe('triaged');
+		expect(created.capture.serverSeq).toBeTypeOf('number');
+		expect(created.review.choice).toBe('review');
+		expect(created.srs).toEqual({
+			learnerItemId: null,
+			created: false,
+			retiredItemId: null,
+			shared: false,
+			reset: false,
+			warning: null
+		});
+		expect(fake.reviewCalls).toHaveLength(0);
+		const row = await pool.query<{
+			gloss: string | null;
+			sense_id: string | null;
+			learner_item_id: string | null;
+			meaning_status: string;
+			review_choice: string | null;
+			status: string;
+		}>(
+			'select gloss, sense_id, learner_item_id, meaning_status, review_choice, status from content.captures where id = $1',
+			[captureId]
+		);
+		expect(row.rows[0]).toMatchObject({
+			gloss: null,
+			sense_id: null,
+			learner_item_id: null,
+			meaning_status: 'unverified',
+			review_choice: 'review',
+			status: 'triaged'
+		});
+		// Idempotencia: mismo captureId y mismos datos → duplicate, sin ítem.
+		const dup = await captures.createReaderCapture(learnerId, {
+			captureId,
+			chapterId,
+			selection: 'climb',
+			sentence: 'They climb the hill.',
+			channel: 'manual',
+			gloss: null,
+			senseId: null,
+			meaningStatus: 'unverified',
+			meaningCheckedAt: null,
+			reviewChoice: 'review'
+		});
+		expect(dup.ok).toBe(true);
+		if (dup.ok) {
+			expect(dup.duplicate).toBe(true);
+			expect(dup.capture.learnerItemId).toBeNull();
+			expect(dup.srs.learnerItemId).toBeNull();
+		}
+		expect(fake.reviewCalls).toHaveLength(0);
+	});
+
+	it('manual sin significado con Don\'t review: persiste skip/user, sin ítem, resuelta y sin gateway', async () => {
+		const captureId = randomUUID();
+		const created = await captures.createReaderCapture(learnerId, {
+			captureId,
+			chapterId,
+			selection: 'climb',
+			sentence: 'They climb the hill.',
+			channel: 'manual',
+			gloss: null,
+			senseId: null,
+			meaningStatus: 'unverified',
+			reviewChoice: 'skip',
+			reviewReason: 'user'
+		});
+		expect(created.ok).toBe(true);
+		if (!created.ok) return;
+		expect(created.capture.reviewChoice).toBe('skip');
+		expect(created.capture.reviewReason).toBe('user');
+		expect(created.capture.learnerItemId).toBeNull();
+		expect(created.capture.senseId).toBeNull();
+		expect(created.capture.gloss).toBeNull();
+		expect(created.capture.meaningStatus).toBe('unverified');
+		expect(created.capture.status).toBe('resolved');
+		expect(created.srs).toMatchObject({ learnerItemId: null, created: false, reset: false });
+		expect(fake.reviewCalls).toHaveLength(0);
+	});
+
+	it('flujo e2e: manual omite meaning/review y luego se fija review-choice skip sin crear ítem', async () => {
+		const captureId = randomUUID();
+		const created = await captures.createReaderCapture(learnerId, {
+			captureId,
+			chapterId,
+			selection: 'climb',
+			sentence: 'They climb the hill.',
+			channel: 'manual'
+		});
+		expect(created.ok).toBe(true);
+		if (!created.ok) return;
+		expect(created.capture.gloss).toBeNull();
+		expect(created.capture.senseId).toBeNull();
+		expect(created.capture.meaningStatus).toBe('unverified');
+		expect(created.capture.learnerItemId).toBeNull();
+		expect(created.srs.learnerItemId).toBeNull();
+		const chosen = await captures.setCaptureReviewChoice(learnerId, captureId, 'skip');
+		expect(chosen.ok).toBe(true);
+		if (!chosen.ok) return;
+		expect(chosen.capture.reviewChoice).toBe('skip');
+		expect(chosen.capture.reviewReason).toBe('user');
+		expect(chosen.capture.learnerItemId).toBeNull();
+		expect(chosen.capture.status).toBe('resolved');
+		expect(chosen.srs).toMatchObject({ learnerItemId: null, reset: false, warning: null });
+		expect(await pool.query('select learner_item_id from content.captures where id = $1', [captureId])).toMatchObject({
+			rows: [{ learner_item_id: null }]
+		});
+	});
+
+	it('tap/meanings siguen exigiendo candidato real de la misma POS; solo manual sin sentido tiene la excepción', async () => {
+		const fakeMeaning = await captures.createReaderCapture(learnerId, {
+			chapterId,
+			selection: 'climb',
+			sentence: 'They climb the hill.',
+			channel: 'manual',
+			gloss: 'definición que no es candidata',
+			senseId: null,
+			reviewChoice: 'review'
+		});
+		expect(fakeMeaning.ok).toBe(false);
+		if (!fakeMeaning.ok) expect(fakeMeaning.error.code).toBe('invalid_meaning');
+
+		const onlyPos = await captures.createReaderCapture(learnerId, {
+			chapterId,
+			selection: 'climb',
+			sentence: 'They climb the hill.',
+			channel: 'manual',
+			gloss: null,
+			senseId: null,
+			pos: 'verb',
+			reviewChoice: 'review'
+		});
+		expect(onlyPos.ok).toBe(false);
+		if (!onlyPos.ok) expect(onlyPos.error.code).toBe('invalid_meaning');
+
+		const verifiedNoMeaning = await captures.createReaderCapture(learnerId, {
+			chapterId,
+			selection: 'climb',
+			sentence: 'They climb the hill.',
+			channel: 'manual',
+			gloss: null,
+			senseId: null,
+			meaningStatus: 'verified',
+			meaningCheckedAt: new Date('2027-01-02T09:59:00.000Z'),
+			reviewChoice: 'review'
+		});
+		expect(verifiedNoMeaning.ok).toBe(false);
+		if (!verifiedNoMeaning.ok) expect(verifiedNoMeaning.error.code).toBe('invalid_payload');
+
+		const ocrNoMeaning = await captures.createReaderCapture(learnerId, {
+			chapterId,
+			selection: 'climb',
+			sentence: 'They climb the hill.',
+			channel: 'ocr',
+			gloss: null,
+			senseId: null,
+			reviewChoice: 'skip'
+		});
+		expect(ocrNoMeaning.ok).toBe(false);
+		if (!ocrNoMeaning.ok) expect(ocrNoMeaning.error.code).toBe('invalid_meaning');
+
+		expect(fake.reviewCalls).toHaveLength(0);
+		// Y las meanings/candidatos no se relajan: siguen exigiendo selección real.
+		const meanings = await captures.meanings(learnerId, {
+			selection: 'climb',
+			sentence: 'They climb the hill.'
+		});
+		expect(meanings.ok).toBe(true);
+	});
+});
