@@ -608,6 +608,10 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
 .mobile-main .wr-plist li { font-size: var(--text-sm); }
 .mobile-main .wr-genres__grid { grid-template-columns: 1fr; }
 .mobile-main .wr-genres { padding: 16px; }
+
+/* Notebook as a own nav entry (desktop + mobile) */
+.bottom-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 6px 2px; }
+.bottom-nav a { min-width: 0; font-size: 11px; }
 </style>
 </helmet>
 
@@ -617,6 +621,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
   <symbol id="i-practice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
   <symbol id="i-write" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/></symbol>
   <symbol id="i-progress" viewBox="0 0 24 24"><path d="M4 20V11M12 20V4M20 20v-6"/></symbol>
+  <symbol id="i-notebook" viewBox="0 0 24 24"><path d="M5 4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 7h6M9 11h6M9 15h4"/></symbol>
   <symbol id="i-account" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 12 0v2"/></symbol>
 </svg>
 
@@ -646,6 +651,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
             <a class="nav__item" href="#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
             <a class="nav__item" href="#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
             <a class="nav__item" href="#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+            <a class="nav__item" href="#notebook-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
           </nav>
           <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
         </aside>
@@ -792,6 +798,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
             <a class="nav__item" href="#practice-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
             <a class="nav__item" href="#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
             <a class="nav__item" href="#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+            <a class="nav__item" href="#notebook-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
           </nav>
           <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
         </aside>
@@ -877,6 +884,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
             <a class="nav__item" href="#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
             <a class="nav__item" href="#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
             <a class="nav__item" href="#progress-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+            <a class="nav__item" href="#notebook-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
           </nav>
           <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
         </aside>
@@ -1086,6 +1094,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
             <a class="nav__item" href="#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
             <a class="nav__item" href="#write-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
             <a class="nav__item" href="#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+            <a class="nav__item" href="#notebook-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
           </nav>
           <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
         </aside>
@@ -1155,6 +1164,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
             <a class="nav__item" href="#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
             <a class="nav__item" href="#write-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
             <a class="nav__item" href="#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+            <a class="nav__item" href="#notebook-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
           </nav>
           <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
         </aside>
@@ -1260,6 +1270,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
             <a class="nav__item" href="#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
             <a class="nav__item" href="#write-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
             <a class="nav__item" href="#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+            <a class="nav__item" href="#notebook-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
           </nav>
           <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
         </aside>
@@ -1562,7 +1573,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
   </section>
 
   <section class="board" data-board="notebook-1900" id="notebook-1900">
-    <p class="board__label">Notebook (Libreta, point 61) · wide 1900 · entry in Progress <span>Example data</span></p>
+    <p class="board__label">Notebook (Libreta, point 61) · wide 1900 · Notebook in the nav + entry in Progress <span>Example data</span></p>
     <div class="artboard artboard--wide">
       <div class="app">
         <aside class="sidebar">
@@ -1572,7 +1583,8 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
             <a class="nav__item" href="ReadPractice.dc.html#read-1366"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
             <a class="nav__item" href="#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
             <a class="nav__item" href="#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
-            <a class="nav__item" href="#progress-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+            <a class="nav__item" href="#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+            <a class="nav__item" href="#notebook-1900" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
           </nav>
           <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
         </aside>
@@ -1620,7 +1632,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
                 <button type="button" class="btn btn--ghost">Clear filters</button>
               </div>
               <div class="nb-filter-note">
-                <p class="nb-count">Showing 5 of 12 entries</p>
+                <p class="nb-count">Showing 6 of 12 entries</p>
                 <p class="hint">Grouped when the same recommendation appeared more than once.</p>
               </div>
 
@@ -1744,7 +1756,35 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
                   <div class="nb-entry__head">
                     <span class="nb-date">Mon 15 Dec</span>
                     <span class="nb-skill">Speaking</span>
-                    <a class="nb-source" href="#practice-1900">Speaking · Part 1 →</a>
+                    <a class="nb-source" href="#practice-1900">Speaking · Part 1 · second attempt →</a>
+                  </div>
+                  <div class="nb-body">
+                    <div class="nb-block">
+                      <p class="nb-label">You said</p>
+                      <blockquote class="nb-quote">“I think it's a great place because the harbour is quiet and you can walk there in the morning.”</blockquote>
+                    </div>
+                    <div class="nb-block">
+                      <p class="nb-label">Recommendation</p>
+                      <p class="nb-rec">You added a reason and an example. Now connect them more smoothly: use “and” for addition, “so” for a result, and “for example” to introduce your example.</p>
+                      <p class="nb-example"><strong>Example:</strong> “The harbour is quiet in the morning, so it's a good place to walk. For example, you can go before the market opens.”</p>
+                    </div>
+                  </div>
+                  <div class="nb-entry__foot">
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback</p>
+                    <div class="nb-actions">
+                      <button type="button" class="btn btn--secondary btn--small">Add to review</button>
+                      <button type="button" class="btn btn--secondary btn--small" aria-pressed="false">Mark as learned</button>
+                      <button type="button" class="btn btn--ghost btn--small">Report</button>
+                      <button type="button" class="btn btn--ghost btn--small nb-delete">Delete</button>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="nb-entry">
+                  <div class="nb-entry__head">
+                    <span class="nb-date">Sun 14 Dec</span>
+                    <span class="nb-skill">Speaking</span>
+                    <a class="nb-source" href="#practice-1900">Speaking · Part 1 · first attempt →</a>
                   </div>
                   <div class="nb-body">
                     <div class="nb-block">
@@ -1758,7 +1798,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
                     </div>
                   </div>
                   <div class="nb-entry__foot">
-                    <p class="nb-ai">Generated by AI · saved automatically from your feedback. Speaking feedback will be saved when oral assessment is available.</p>
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback</p>
                     <div class="nb-actions">
                       <button type="button" class="btn btn--secondary btn--small">Add to review</button>
                       <button type="button" class="btn btn--secondary btn--small" aria-pressed="false">Mark as learned</button>
@@ -1911,6 +1951,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
           <a href="#practice-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
           <a href="#write-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
           <a href="#progress-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          <a href="#notebook-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
         </nav>
       </div>
     </div>
@@ -1993,6 +2034,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
           <a href="#practice-390" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
           <a href="#write-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
           <a href="#progress-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          <a href="#notebook-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
         </nav>
       </div>
     </div>
@@ -2199,6 +2241,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
           <a href="#practice-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
           <a href="#write-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
           <a href="#progress-390" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          <a href="#notebook-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
         </nav>
       </div>
     </div>
@@ -2300,13 +2343,14 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
           <a href="#practice-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
           <a href="#write-390" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
           <a href="#progress-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          <a href="#notebook-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
         </nav>
       </div>
     </div>
   </section>
 
   <section class="board" data-board="notebook-390" id="notebook-390">
-    <p class="board__label">Notebook (Libreta, point 61) · mobile 390 · entry in Progress <span>Example data</span></p>
+    <p class="board__label">Notebook (Libreta, point 61) · mobile 390 · Notebook in the nav + entry in Progress <span>Example data</span></p>
     <div class="artboard artboard--mobile">
       <div class="mobile-shell">
         <header class="mobile-top">
@@ -2356,7 +2400,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
               <button type="button" class="btn btn--ghost">Clear filters</button>
             </div>
             <div class="nb-filter-note">
-              <p class="nb-count">Showing 5 of 12 entries</p>
+              <p class="nb-count">Showing 6 of 12 entries</p>
               <p class="hint">Grouped when the same recommendation appeared more than once.</p>
             </div>
 
@@ -2480,7 +2524,35 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
                   <div class="nb-entry__head">
                     <span class="nb-date">Mon 15 Dec</span>
                     <span class="nb-skill">Speaking</span>
-                    <a class="nb-source" href="#practice-390">Speaking · Part 1 →</a>
+                    <a class="nb-source" href="#practice-390">Speaking · Part 1 · second attempt →</a>
+                  </div>
+                  <div class="nb-body">
+                    <div class="nb-block">
+                      <p class="nb-label">You said</p>
+                      <blockquote class="nb-quote">“I think it's a great place because the harbour is quiet and you can walk there in the morning.”</blockquote>
+                    </div>
+                    <div class="nb-block">
+                      <p class="nb-label">Recommendation</p>
+                      <p class="nb-rec">You added a reason and an example. Now connect them more smoothly: use “and” for addition, “so” for a result, and “for example” to introduce your example.</p>
+                      <p class="nb-example"><strong>Example:</strong> “The harbour is quiet in the morning, so it's a good place to walk. For example, you can go before the market opens.”</p>
+                    </div>
+                  </div>
+                  <div class="nb-entry__foot">
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback</p>
+                    <div class="nb-actions">
+                      <button type="button" class="btn btn--secondary btn--small">Add to review</button>
+                      <button type="button" class="btn btn--secondary btn--small" aria-pressed="false">Mark as learned</button>
+                      <button type="button" class="btn btn--ghost btn--small">Report</button>
+                      <button type="button" class="btn btn--ghost btn--small nb-delete">Delete</button>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="nb-entry">
+                  <div class="nb-entry__head">
+                    <span class="nb-date">Sun 14 Dec</span>
+                    <span class="nb-skill">Speaking</span>
+                    <a class="nb-source" href="#practice-390">Speaking · Part 1 · first attempt →</a>
                   </div>
                   <div class="nb-body">
                     <div class="nb-block">
@@ -2494,7 +2566,7 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
                     </div>
                   </div>
                   <div class="nb-entry__foot">
-                    <p class="nb-ai">Generated by AI · saved automatically from your feedback. Speaking feedback will be saved when oral assessment is available.</p>
+                    <p class="nb-ai">Generated by AI · saved automatically from your feedback</p>
                     <div class="nb-actions">
                       <button type="button" class="btn btn--secondary btn--small">Add to review</button>
                       <button type="button" class="btn btn--secondary btn--small" aria-pressed="false">Mark as learned</button>
@@ -2514,7 +2586,8 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
           <a href="ReadPractice.dc.html#read-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-read"></use></svg>Read</a>
           <a href="#practice-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
           <a href="#write-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
-          <a href="#progress-390" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          <a href="#progress-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          <a href="#notebook-390" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
         </nav>
       </div>
     </div>

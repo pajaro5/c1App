@@ -553,6 +553,10 @@ body.shot-mode .artboard { box-shadow: none; border-radius: 0; }
 .rb-credits .rb-actions { justify-content: flex-end; }
 body.shot-mode .review { max-width: none; margin: 0; padding: 0; }
 @media (max-width: 1100px) { .rb-layout { grid-template-columns: 1fr; } .rb-panel--sticky { position: static; } }
+
+/* Notebook as a own nav entry (desktop + mobile) */
+.bottom-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 6px 2px; }
+.bottom-nav a { min-width: 0; font-size: 11px; }
 </style>
 </helmet>
 
@@ -562,6 +566,7 @@ body.shot-mode .review { max-width: none; margin: 0; padding: 0; }
   <symbol id="i-practice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
   <symbol id="i-write" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/></symbol>
   <symbol id="i-progress" viewBox="0 0 24 24"><path d="M4 20V11M12 20V4M20 20v-6"/></symbol>
+  <symbol id="i-notebook" viewBox="0 0 24 24"><path d="M5 4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 7h6M9 11h6M9 15h4"/></symbol>
   <symbol id="i-account" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 12 0v2"/></symbol>
 </svg>
 
@@ -590,6 +595,7 @@ body.shot-mode .review { max-width: none; margin: 0; padding: 0; }
             <a class="nav__item" href="WideWrite.dc.html#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
             <a class="nav__item" href="WideWrite.dc.html#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
             <a class="nav__item" href="WideWrite.dc.html#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+            <a class="nav__item" href="WideWrite.dc.html#notebook-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
           </nav>
           <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
         </aside>
@@ -706,6 +712,7 @@ body.shot-mode .review { max-width: none; margin: 0; padding: 0; }
             <a class="nav__item" href="WideWrite.dc.html#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
             <a class="nav__item" href="WideWrite.dc.html#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
             <a class="nav__item" href="WideWrite.dc.html#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+            <a class="nav__item" href="WideWrite.dc.html#notebook-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
           </nav>
           <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
         </aside>
@@ -1001,6 +1008,7 @@ body.shot-mode .review { max-width: none; margin: 0; padding: 0; }
           <a href="WideWrite.dc.html#practice-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
           <a href="WideWrite.dc.html#write-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
           <a href="WideWrite.dc.html#progress-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          <a href="WideWrite.dc.html#notebook-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
         </nav>
       </div>
     </div>
@@ -1041,6 +1049,7 @@ body.shot-mode .review { max-width: none; margin: 0; padding: 0; }
           <a href="WideWrite.dc.html#practice-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
           <a href="WideWrite.dc.html#write-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
           <a href="WideWrite.dc.html#progress-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+          <a href="WideWrite.dc.html#notebook-390"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
         </nav>
       </div>
       <div class="rb-sheet-backdrop" aria-hidden="true"></div>
@@ -1080,6 +1089,7 @@ body.shot-mode .review { max-width: none; margin: 0; padding: 0; }
             <a class="nav__item" href="WideWrite.dc.html#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
             <a class="nav__item" href="WideWrite.dc.html#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
             <a class="nav__item" href="WideWrite.dc.html#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+            <a class="nav__item" href="WideWrite.dc.html#notebook-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
           </nav>
           <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
         </aside>
@@ -1191,6 +1201,7 @@ body.shot-mode .review { max-width: none; margin: 0; padding: 0; }
             <a class="nav__item" href="WideWrite.dc.html#practice-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"></use></svg>Practice</a>
             <a class="nav__item" href="WideWrite.dc.html#write-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-write"></use></svg>Write</a>
             <a class="nav__item" href="WideWrite.dc.html#progress-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-progress"></use></svg>Progress</a>
+            <a class="nav__item" href="WideWrite.dc.html#notebook-1900"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-notebook"></use></svg>Notebook</a>
           </nav>
           <a class="nav__item nav__account" href="#"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-account"></use></svg>Account</a>
         </aside>
