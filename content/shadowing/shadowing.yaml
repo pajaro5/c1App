@@ -1,0 +1,71 @@
+# C-15 · Clips originales de shadowing (H-806), ≤15 s, con texto exacto y voz sintética.
+# R5 (punto 60): 8 clips, 2 por foco (stress, linking, weak_forms, intonation).
+# status: draft; la revisión de ítems/contenido queda pendiente (no se declara validated_by).
+version: 0.1.0
+status: draft
+source: ai
+clips:
+  - id: SH01
+    focus: stress
+    text: I didn't say the meeting was cancelled; I said it had been moved.
+    audio: audio/SH01.mp3
+    wordCount: 13
+    durationSeconds: 4.1
+    status: draft
+    validated_by: null
+  - id: SH02
+    focus: stress
+    text: The problem isn't the price; it's the delivery time.
+    audio: audio/SH02.mp3
+    wordCount: 9
+    durationSeconds: 3.55
+    status: draft
+    validated_by: null
+  - id: SH03
+    focus: linking
+    text: Take a look at the application form if you want an idea of what's required.
+    audio: audio/SH03.mp3
+    wordCount: 15
+    durationSeconds: 4.63
+    status: draft
+    validated_by: null
+  - id: SH04
+    focus: linking
+    text: It's an old building, but it's been turned into a really nice cafe.
+    audio: audio/SH04.mp3
+    wordCount: 13
+    durationSeconds: 4.34
+    status: draft
+    validated_by: null
+  - id: SH05
+    focus: weak_forms
+    text: Could you have told me before I'd made the booking?
+    audio: audio/SH05.mp3
+    wordCount: 10
+    durationSeconds: 3.02
+    status: draft
+    validated_by: null
+  - id: SH06
+    focus: weak_forms
+    text: I would have gone if I'd known it was going to be so busy.
+    audio: audio/SH06.mp3
+    wordCount: 14
+    durationSeconds: 3.41
+    status: draft
+    validated_by: null
+  - id: SH07
+    focus: intonation
+    text: You're telling me you've never heard of it?
+    audio: audio/SH07.mp3
+    wordCount: 8
+    durationSeconds: 2.5
+    status: draft
+    validated_by: null
+  - id: SH08
+    focus: intonation
+    text: What I can't understand is why nobody warned us.
+    audio: audio/SH08.mp3
+    wordCount: 9
+    durationSeconds: 3.46
+    status: draft
+    validated_by: null
