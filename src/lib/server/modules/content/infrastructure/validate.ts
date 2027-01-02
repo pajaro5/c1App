@@ -54,7 +54,7 @@
  * DEV 43 añade `listening-practice/audio/lp3.mp3` (+1); la nota 51 añade
  * `prompts/meaning-check-v1.md` (+1); la nota 44 añade `prompts/speaking-practice-v1.md`
  * (+1); la nota 45 añade `prompts/reading-p8-v1.md` (+1); la nota 48 añade
- * `prompts/error-review-v1.md` (+1) → en total **98 archivos**
+ * `prompts/error-review-v1.md` (+1); H-810 añade exercise-generation-v1/exercise-validation-v1 (+2) → **100 archivos**
  * (sin LP3, 96). El prompt
  * de captura no lleva placeholders: el input JSON es solo
  * `{chunk, definition, category}` y la salida no incluye `example_context`
@@ -94,6 +94,7 @@ import { validateChallengeContent } from './challenge-content';
 import { validateComprehensionContent } from './comprehension-content';
 import { validateListeningPracticeContent } from './listening-practice-content';
 import { validateReadingP8Content } from './reading-p8-content';
+import { validateExerciseGenerationPrompt, validateExerciseValidationPrompt } from './generated-exercise-content';
 import { validateListeningBankContent } from './listening-bank-content';
 import { validateSentenceFeedbackContent } from './sentence-feedback-content';
 import { validateListeningReflectionContent } from './listening-reflection-content';
@@ -3399,6 +3400,14 @@ export function validateContentDir(
 	});
 	filesChecked.push(...readingP8.filesChecked);
 	errors.push(...readingP8.errors);
+	// H-810 · prompts exercise-generation-v1 / exercise-validation-v1 (opcionales en fixtures parciales).
+	if (fs.existsSync(path.join(root, 'prompts', 'exercise-generation-v1.md'))) {
+		const rawGen = fs.readFileSync(path.join(root, 'prompts', 'exercise-generation-v1.md'), 'utf8');
+		const rawVal = fs.readFileSync(path.join(root, 'prompts', 'exercise-validation-v1.md'), 'utf8');
+		errors.push(...validateExerciseGenerationPrompt(rawGen, 'content/prompts/exercise-generation-v1.md').errors);
+		errors.push(...validateExerciseValidationPrompt(rawVal, 'content/prompts/exercise-validation-v1.md').errors);
+		filesChecked.push('content/prompts/exercise-generation-v1.md', 'content/prompts/exercise-validation-v1.md');
+	}
 	const listeningReflection = validateListeningReflectionContent({
 		contentDir: root,
 		displayFile: (absolute) => displayPath(absolute, displayRoot)

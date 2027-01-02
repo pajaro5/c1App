@@ -15,6 +15,8 @@ import {
 	isLearnerResetAllowed,
 	type LearnerResetService
 } from '../learner-reset';
+import { eraseGeneratedExercisesForLearner } from '../generated-exercises-privacy';
+import { pool as appPool } from '../db/client';
 
 let servicePromise: Promise<LearnerResetService> | null = null;
 
@@ -41,6 +43,9 @@ async function buildAppService(): Promise<LearnerResetService> {
 		},
 		planning: {
 			deleteLearnerData: (learnerId) => getPlanning().deleteLearnerData(learnerId)
+		},
+		generated: {
+			deleteForReset: (learnerId) => eraseGeneratedExercisesForLearner(appPool, learnerId)
 		},
 		notifications: {
 			deleteAllForUser: (userId) => getNotifications().deleteAllForUser(userId)

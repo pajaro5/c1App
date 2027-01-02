@@ -34,6 +34,10 @@ import {
 	exportReadingP8ForLearner,
 	eraseReadingP8ForLearner
 } from './reading-p8-privacy';
+import {
+	exportGeneratedExercisesForLearner,
+	eraseGeneratedExercisesForLearner
+} from './generated-exercises-privacy';
 import { exportAssessmentPrivacy, eraseAssessmentPrivacy } from './modules/assessment/infrastructure/privacy';
 import { exportCoachingPrivacy, eraseCoachingPrivacy } from './modules/coaching/infrastructure/privacy';
 import { exportContentPrivacy, eraseContentPrivacy } from './modules/content/infrastructure/privacy';
@@ -235,6 +239,7 @@ Files:
 - notebook.json      Your recommendations notebook entries and occurrences (no tombstones).
 - comprehension.json Chapter comprehension question sets and your answers.
  - reading_p8.json Reading Part 8 articles' question sets and your answers.
+ - generated_exercises.json AI-generated practice and private audio metadata (audio in the archive).
 - audio/             Audio recordings that still exist for your speaking
                      assessments (if any).
 
@@ -262,7 +267,7 @@ export async function buildExportArchive(
 ): Promise<{ buffer: Buffer; filename: string }> {
 	const user = await getPrivacyUser(pool, userId);
 	if (!user) throw new Error('user_not_found');
-	const [consents, learner, assessment, planning, content, coaching, comprehension, notebook, readingP8] =
+	const [consents, learner, assessment, planning, content, coaching, comprehension, notebook, readingP8, generatedExercises] =
 		await Promise.all([
 			listConsentsForExport(pool, userId),
 			exportLearnerPrivacy(pool, userId),
@@ -272,7 +277,8 @@ export async function buildExportArchive(
 			exportCoachingPrivacy(pool, userId),
 			exportComprehensionForLearner(pool, userId),
 			exportNotebookPrivacy(pool, userId),
-			exportReadingP8ForLearner(pool, userId)
+			exportReadingP8ForLearner(pool, userId),
+			exportGeneratedExercisesForLearner(pool, userId)
 		]);
 
 	const speechRows = (assessment.speechAssessments ?? []) as Array<Record<string, unknown>>;
@@ -356,6 +362,7 @@ export async function buildExportArchive(
 	});
 	addJson('comprehension.json', comprehension);
 	addJson('reading_p8.json', readingP8);
+	addJson('generated_exercises.json', generatedExercises);
 	files.push(...audio);
 
 	const buffer = buildZip(files, { mtime: at });
@@ -657,7 +664,8 @@ export function createPrivacyFor(
 					async () => ({
 						...(await eraseContentPrivacy(pool, request.userId)),
 						...(await eraseComprehensionForLearner(pool, request.userId)),
-						...(await eraseReadingP8ForLearner(pool, request.userId))
+						...(await eraseReadingP8ForLearner(pool, request.userId)),
+						...(await eraseGeneratedExercisesForLearner(pool, request.userId))
 					}),
 					() => eraseCoachingPrivacy(pool, request.userId),
 					() => eraseSyncPrivacy(pool, request.userId),

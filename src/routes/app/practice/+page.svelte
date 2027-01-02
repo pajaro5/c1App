@@ -135,6 +135,23 @@
       </section>
     </div>
 
+    <section class="practice-hub__card" id="practice-generated-card" aria-labelledby="practice-generated-title">
+      <h2 class="practice-hub__card-title" id="practice-generated-title">AI-generated practice</h2>
+      <p class="practice-hub__card-text">When you have finished the fixed exercises for a part, you can generate a new one. AI-generated practice is not an official score and does not change your estimate or plan.</p>
+      {#if (data.generated ?? []).some((item) => item.availability.poolExhausted)}
+        <ul class="practice-hub__chips" aria-label="AI-generated practice">
+          {#each (data.generated ?? []).filter((item) => item.availability.poolExhausted) as item (`${item.kind}-${item.part}`)}
+            <li class="practice-hub__chip">
+              <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+              <a href={`/app/practice/generated?kind=${item.kind}&part=${item.part}`} id={`practice-generated-${item.kind}-${item.part}`}>{item.label}</a>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="practice-hub__card-note">Finish the fixed exercises for a part to unlock a new one.</p>
+      {/if}
+    </section>
+
     <section class="practice-hub__card" id="practice-errors-card" aria-labelledby="practice-errors-title">
       <h2 class="practice-hub__card-title" id="practice-errors-title">Errors to review</h2>
       <p class="practice-hub__card-text">
