@@ -330,6 +330,11 @@ export async function buildExportArchive(
 	addJson('reading_positions.json', {
 		readingPositions: learner.readingPositions ?? []
 	});
+	// Nota DEV 48 · errores propuestos/confirmados de UoE/Writing (H-809); los
+	// ítems privados, Attempts y ReviewLogs van en items.json/attempts.json.
+	addJson('error_reviews.json', {
+		errorReviews: learner.errorReviews ?? []
+	});
 	addJson('comprehension.json', comprehension);
 	files.push(...audio);
 

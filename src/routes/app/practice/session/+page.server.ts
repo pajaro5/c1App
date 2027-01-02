@@ -47,6 +47,7 @@ import {
 	reportSentenceFeedback,
 	retrySentenceFeedback
 } from '$lib/server/sentence-feedback';
+import { getNextErrorTurn } from '$lib/server/error-review';
 
 function denyPage(decision: DenialDecision): never {
 	throw error(
@@ -102,6 +103,27 @@ export const load: PageServerLoad = async (event) => {
 	}
 	if (!state) throw redirect(303, '/app');
 	if (state.sessionClosed) throw redirect(303, '/app/today');
+	// Nota DEV 48 · errores H-809 en la cola de la sesión (antes de las
+	// actividades de catálogo/H-304/H-207); se sirven como turnos propios
+	// `error_review` y respetan tope/cierre. No mezclan ítems de catálogo.
+	if (!state.cap.capReached) {
+		const errorNext = await getNextErrorTurn(actor.userId, new Date());
+		if (errorNext) {
+			return {
+				phase: 'error_review' as const,
+				errorTurn: errorNext.turn,
+				progress: {
+					current: state.progress.current + errorNext.attemptsToday,
+					total: state.progress.total + errorNext.attemptsToday + errorNext.remaining
+				},
+				minutesLeft: state.minutesLeft,
+				cap: state.cap,
+				activity: null,
+				firstEncounter: null,
+				close: null
+			};
+		}
+	}
 	if (state.phase === 'first_encounter') {
 		const firstEncounter = state.firstEncounter;
 		if (!firstEncounter) throw redirect(303, '/app/today');

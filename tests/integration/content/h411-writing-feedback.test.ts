@@ -125,7 +125,7 @@ describe('H-411 · content:validate y schema writing-feedback-v1', () => {
 	it('content real = 78 (incluye writing-feedback-v1) y schema válido; feedback schema sin texto del alumno', async () => {
 		const result = validateContentDir(CONTENT_DIR, { displayRoot: path.dirname(CONTENT_DIR) });
 		expect(result.errors).toEqual([]);
-		expect(result.filesChecked).toHaveLength(93);
+		expect(result.filesChecked).toHaveLength(95);
 		expect(result.filesChecked).toContain('content/schemas/writing-feedback-v1.json');
 		const pack = await rubricPack();
 		expect(pack.writing.rubric.zero).toBeTruthy();

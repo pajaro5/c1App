@@ -40,7 +40,7 @@ export const MASTERY_ORDER: Record<MasteryState, number> = {
 export const TRACKS = ['receptive', 'productive'] as const;
 export type Track = (typeof TRACKS)[number];
 
-export const ITEM_ORIGINS = ['capture', 'core', 'placement', 'tutor'] as const;
+export const ITEM_ORIGINS = ['capture', 'core', 'placement', 'tutor', 'error_review'] as const;
 export type ItemOrigin = (typeof ITEM_ORIGINS)[number];
 
 export const PROGRESSION_FAMILIES = [

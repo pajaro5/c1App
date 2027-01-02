@@ -15,6 +15,7 @@
   } from '$lib/client/writing';
   import { isOpenChallenge, type ChallengesView } from '$lib/client/challenge';
   import WritingChallenge from './WritingChallenge.svelte';
+  import ErrorReviewFind from '$lib/components/practice/ErrorReviewFind.svelte';
   import VersionComparison from './VersionComparison.svelte';
   import {
     WRITING_CRITERIA,
@@ -935,6 +936,10 @@
           <p class="feedback__muted">{c.noImprovements}</p>
         {/if}
       </section>
+
+      {#if showFeedback && (result.origin === 'practice' || result.origin === 'weekly') && result.status === 'completed' && !result.lowConfidence && improvements.length > 0}
+        <ErrorReviewFind evaluationId={result.evaluationId} />
+      {/if}
 
       {#if result.selfAssessed}
       <section class="feedback__section" id="feedback-compare" aria-labelledby="feedback-compare-title">

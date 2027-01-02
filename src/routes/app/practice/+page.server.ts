@@ -11,6 +11,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { getActor } from '$lib/server/auth/actor';
+import { getErrorsSummary } from '$lib/server/error-review';
 import { AuthorizationError, type Actor } from '$lib/server/auth/identity';
 import { getPlanning, PlanningRuleError, type TodayView } from '$lib/server/planning';
 
@@ -35,5 +36,9 @@ export const load: PageServerLoad = async (event) => {
 		throw caught;
 	}
 	if (!view) throw redirect(303, '/app');
-	return { session: view.session ?? null };
+	const errors = await getErrorsSummary(actor.userId);
+	return {
+		session: view.session ?? null,
+		errors: { due: errors.due, pending: errors.pending, new: errors.new, total: errors.items.length }
+	};
 };

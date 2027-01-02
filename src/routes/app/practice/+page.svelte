@@ -135,6 +135,14 @@
       </section>
     </div>
 
+    <section class="practice-hub__card" id="practice-errors-card" aria-labelledby="practice-errors-title">
+      <h2 class="practice-hub__card-title" id="practice-errors-title">Errors to review</h2>
+      <p class="practice-hub__card-text">
+        {#if (data.errors?.total ?? 0) === 0}No errors to review yet.{:else}<span id="practice-errors-due">{data.errors.due} ready</span> · <span id="practice-errors-pending">{data.errors.pending} waiting for tomorrow</span>{/if}
+      </p>
+      <div class="practice-hub__card-action"><LinkButton href={resolve('/app/practice/errors')} fullWidth>Review errors</LinkButton></div>
+    </section>
+
     <p class="practice-hub__note" id="practice-hub-note">{c.note}</p>
   </div>
 </AppShell>
