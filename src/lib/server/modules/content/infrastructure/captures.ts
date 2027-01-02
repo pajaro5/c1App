@@ -30,12 +30,13 @@ import type {
 } from '../../../ports/content';
 import type { FieldVersions } from '../domain/captures';
 import type { ContentDb } from './db';
-import { captures, encounterCards, lexicalItems, lexicalSenses } from './schema';
+import { captures, encounterCards, lexicalItems, lexicalSenses, practiceArticles } from './schema';
 
 export type CapturesRepository = Pick<
 	ContentRepository,
 	| 'findCaptureById'
 	| 'getCapture'
+	| 'getPracticeArticle'
 	| 'listCaptures'
 	| 'listChangedCaptures'
 	| 'insertCapture'
@@ -70,7 +71,8 @@ function mapCapture(row: typeof captures.$inferSelect): CaptureRow {
 		id: row.id,
 		learnerId: row.learnerId,
 		chapterId: row.chapterId,
-		origin: row.origin as 'reading' | 'listening',
+		articleId: row.articleId ?? null,
+		origin: row.origin as 'reading' | 'listening' | 'reading_p8',
 		selection: row.selection,
 		sentence: row.sentence,
 		channel: row.channel,
@@ -113,6 +115,24 @@ export function createCapturesRepository(db: ContentDb): CapturesRepository {
 			return rows[0] ? mapCapture(rows[0]) : null;
 		},
 
+		async getPracticeArticle(learnerId, articleId) {
+			const rows = await db
+				.select()
+				.from(practiceArticles)
+				.where(and(eq(practiceArticles.id, articleId), eq(practiceArticles.learnerId, learnerId)))
+				.limit(1);
+			const row = rows[0];
+			if (!row) return null;
+			return {
+				id: row.id,
+				learnerId: row.learnerId,
+				title: row.title,
+				sourceUrl: row.sourceUrl,
+				sections: Array.isArray(row.sections) ? (row.sections as Array<{ key: string; text: string }>) : [],
+				wordCount: row.wordCount
+			};
+		},
+
 		async listCaptures(learnerId, options) {
 			const filters = [eq(captures.learnerId, learnerId)];
 			if (options?.chapterId) filters.push(eq(captures.chapterId, options.chapterId));
@@ -142,6 +162,7 @@ export function createCapturesRepository(db: ContentDb): CapturesRepository {
 				id: row.id,
 				learnerId: row.learnerId,
 				chapterId: row.chapterId,
+				articleId: row.articleId ?? null,
 				origin: row.origin,
 				selection: row.selection,
 				sentence: row.sentence,

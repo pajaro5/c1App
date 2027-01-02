@@ -51,7 +51,8 @@
  * H-501 añade `prompts/comprehension-v1.md` y `prompts/comprehension-check-v1.md`
  * (+2); H-321 añade `listening-practice/listening-practice.yaml` y los dos audios
  * (+3); la nota DEV 42 añade `prompts/listening-reflection-v1.md` (+1) → en
- * total **94 archivos** (punto 51 añade `prompts/meaning-check-v1.md`). El prompt
+ * total **94 archivos** (punto 51 añade `prompts/meaning-check-v1.md`); H-808 añade
+ * `prompts/reading-p8-v1.md` (+1) → **95 archivos**. El prompt
  * de captura no lleva placeholders: el input JSON es solo
  * `{chunk, definition, category}` y la salida no incluye `example_context`
  * (la frase del libro es privada).
@@ -89,6 +90,7 @@ import { validateCreativeContent } from './creative-content';
 import { validateChallengeContent } from './challenge-content';
 import { validateComprehensionContent } from './comprehension-content';
 import { validateListeningPracticeContent } from './listening-practice-content';
+import { validateReadingP8Content } from './reading-p8-content';
 import { validateListeningBankContent } from './listening-bank-content';
 import { validateSentenceFeedbackContent } from './sentence-feedback-content';
 import { validateListeningReflectionContent } from './listening-reflection-content';
@@ -3386,6 +3388,13 @@ export function validateContentDir(
 	errors.push(...sentenceFeedback.errors);
 	// Nota DEV 42 · prompt listening-reflection-v1 (grupo opcional si falta en
 	// fixtures parciales; el content real tiene el archivo).
+	// H-808 · prompt reading-p8-v1 (opcional en fixtures parciales).
+	const readingP8 = validateReadingP8Content({
+		contentDir: root,
+		displayFile: (absolute) => displayPath(absolute, displayRoot)
+	});
+	filesChecked.push(...readingP8.filesChecked);
+	errors.push(...readingP8.errors);
 	const listeningReflection = validateListeningReflectionContent({
 		contentDir: root,
 		displayFile: (absolute) => displayPath(absolute, displayRoot)

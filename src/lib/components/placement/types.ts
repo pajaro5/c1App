@@ -284,6 +284,8 @@ export interface TodayData {
   writing?: TodayWriting | null;
   /** H-321: tareas guiadas de Listening con práctica dentro de la app. */
   listeningPracticeTaskIds?: string[] | null;
+  /** H-808: tareas guiadas de Reading con práctica P8 dentro de la app. */
+  readingP8TaskIds?: string[] | null;
   /** H-701: ajustes del tutor vigentes esta semana (motivo y vigencia). */
   adjustments?: TodayAdjustment[] | null;
 }

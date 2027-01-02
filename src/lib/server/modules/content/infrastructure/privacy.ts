@@ -9,10 +9,11 @@ import type pg from 'pg';
 const EXPORT_TABLES = [
 	['books', 'books'],
 	['chapters', 'chapters'],
-	['captures', 'captures']
+	['captures', 'captures'],
+	['practice_articles', 'practice_articles']
 ] as const;
 
-const ERASE_ORDER = ['captures', 'chapters', 'books'] as const;
+const ERASE_ORDER = ['captures', 'practice_articles', 'chapters', 'books'] as const;
 
 export async function exportContentPrivacy(
 	pool: pg.Pool,

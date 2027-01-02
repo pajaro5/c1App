@@ -33,7 +33,10 @@ export const CAPTURE_LIMITS = {
 /** Captura tal como la guarda Dexie y la devuelve el pull (camelCase). */
 export interface SyncCaptureRecord {
 	id: string;
-	chapterId: string;
+	chapterId: string | null;
+	/** H-808: artículo privado (solo origin reading_p8). */
+	articleId?: string | null;
+	origin?: 'reading' | 'listening' | 'reading_p8';
 	selection: string;
 	/** Frase privada del libro; null si no se aportó. Nunca sale del dispositivo salvo al propio servidor. */
 	sentence: string | null;

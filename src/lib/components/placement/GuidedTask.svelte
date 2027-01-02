@@ -19,9 +19,11 @@
     formValues?: { reflection?: string | null } | null;
     /** H-321: si hay práctica de Listening en la app, abre `/app/listening/[taskId]`. */
     listeningHref?: ResolvedPathname | null;
+  /** H-808: si hay práctica Reading P8 en la app, abre `/app/read/practice/[taskId]`. */
+  readingHref?: ResolvedPathname | null;
   }
 
-  let { task, errorCode = null, formValues = null, listeningHref = null }: Props = $props();
+  let { task, errorCode = null, formValues = null, listeningHref = null, readingHref = null }: Props = $props();
 
   const MAX_LENGTH = 280;
 
@@ -111,8 +113,21 @@
       <span class="guided-task__done">{copy.today.doneBadge}</span>
     </header>
     <h2 class="guided-task__title" id={titleId}>{task.title}</h2>
-    {#if !listeningHref}
+    {#if !listeningHref && !readingHref}
       <p class="guided-task__instructions">{task.instructions}</p>
+    {/if}
+    {#if readingHref}
+      <div class="guided-task__practice">
+        <p class="guided-task__practice-title">{copy.today.readingPractice.hereTitle}</p>
+        <p class="guided-task__practice-note">{copy.today.readingPractice.note}</p>
+        <LinkButton id={`reading-p8-${safeId}`} href={readingHref} variant="secondary" fullWidth>
+          {copy.today.readingPractice.openAgain}
+        </LinkButton>
+      </div>
+      <div class="guided-task__optional">
+        <p class="guided-task__optional-title">{copy.today.readingPractice.outsideTitle}</p>
+        <p class="guided-task__optional-text">{task.instructions}</p>
+      </div>
     {/if}
     {#if listeningHref}
       <div class="guided-task__practice">
@@ -162,7 +177,7 @@
       {/if}
     </header>
     <h2 class="guided-task__title" id={titleId}>{task.title}</h2>
-    {#if !listeningHref}
+    {#if !listeningHref && !readingHref}
       <p class="guided-task__instructions">{task.instructions}</p>
     {/if}
     {#if task.task}
@@ -173,6 +188,19 @@
       </p>
     {/if}
 
+    {#if readingHref}
+      <div class="guided-task__practice">
+        <p class="guided-task__practice-title">{copy.today.readingPractice.hereTitle}</p>
+        <p class="guided-task__practice-note">{copy.today.readingPractice.note}</p>
+        <LinkButton id={`reading-p8-${safeId}`} href={readingHref} variant="secondary" fullWidth>
+          {copy.today.readingPractice.openAgain}
+        </LinkButton>
+      </div>
+      <div class="guided-task__optional">
+        <p class="guided-task__optional-title">{copy.today.readingPractice.outsideTitle}</p>
+        <p class="guided-task__optional-text">{task.instructions}</p>
+      </div>
+    {/if}
     {#if listeningHref}
       <div class="guided-task__practice">
         <p class="guided-task__practice-title">{copy.today.listeningPractice.hereTitle}</p>

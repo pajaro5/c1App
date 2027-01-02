@@ -26,10 +26,19 @@ export const POST: RequestHandler = async (event) => {
 	if (!auth.ok) return auth.response;
 	const body = await readJson(event);
 	if (!body) return fail(400, 'invalid_payload');
-	const chapterId = str(body.chapterId);
+	const chapterId = optionalStr(body.chapterId);
+	const articleId = optionalStr(body.articleId);
+	if (body.chapterId !== undefined && body.chapterId !== null && chapterId === undefined) {
+		return fail(400, 'invalid_payload');
+	}
+	if (body.articleId !== undefined && body.articleId !== null && articleId === undefined) {
+		return fail(400, 'invalid_payload');
+	}
 	const selection = str(body.selection);
 	const channel = str(body.channel);
-	if (!chapterId || !selection || !channel) return fail(400, 'invalid_payload');
+	if ((!chapterId && !articleId) || !selection || !channel || (chapterId && articleId)) {
+		return fail(400, 'invalid_payload');
+	}
 	const sentence = optionalStr(body.sentence);
 	if (body.sentence !== undefined && body.sentence !== null && sentence === undefined) {
 		return fail(400, 'invalid_payload');
@@ -77,7 +86,8 @@ export const POST: RequestHandler = async (event) => {
 	}
 	const result = await getContent().captures.createReaderCapture(auth.actor.userId, {
 		captureId: captureId ?? null,
-		chapterId,
+		chapterId: chapterId ?? null,
+		articleId: articleId ?? null,
 		selection,
 		sentence: sentence ?? null,
 		channel: channel as 'manual' | 'ocr' | 'kindle',
