@@ -11,11 +11,26 @@
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage } from '$lib/i18n';
   import WritingGuide from './WritingGuide.svelte';
+  import WriteSteps from './WriteSteps.svelte';
+  import WriteExpressions from './WriteExpressions.svelte';
   import {
     CREATIVE_CRITERIA,
     type CreativeState,
     type CreativeView
   } from '$lib/client/creative';
+  import {
+    WRITE_MAX_PARAGRAPHS,
+    WRITE_MIN_PARAGRAPHS,
+    activeTemplate,
+    buildParagraphs,
+    extraParagraphFor,
+    insertStarterText,
+    layoutStorageKey,
+    paragraphFunctions,
+    parseStoredFunctions,
+    serializeParagraphs,
+    type WriteParagraph
+  } from '$lib/client/write-paragraphs';
 
   // H-503 · producción creativa semanal (CU-33/CU-15; lectura-escritura.md
   // §4.2–4.3). Pantalla propia `/app/writing/creative`: consigna semanal,
@@ -44,7 +59,16 @@
 
   // Valores iniciales del load; el componente se monta de nuevo tras cada
   // navegación/recarga (H-503 no edita el intento ya enviado).
-  let text = $state(untrack(() => view.draft.text));
+  // 56 · el editor muestra un bloque por párrafo; `text` sigue siendo el único
+  // borrador serializado (`drafts.text`), igual que antes para H-503.
+  const cw = copy.write;
+  const templateInfo = $derived(activeTemplate(view));
+  let paragraphs = $state<WriteParagraph[]>(untrack(() => buildParagraphs(view)));
+  let hydrated = $state(false);
+  let confirmRemove = $state<number | null>(null);
+  let guideOpen = $state(true);
+  const text = $derived(serializeParagraphs(paragraphs));
+  const step = $derived<1 | 2 | 3>(view.task ? 3 : 1);
   let attemptId = $state(untrack(() => view.draft.attemptId));
   let localGenerating = $state(false);
   let localSubmitting = $state(false);
@@ -76,9 +100,11 @@
           : ''
   );
 
+  const normalizedText = $derived(normalizeLoose(text));
   const recordingRows = $derived(
     view.requiredChunks.map((chunk) => ({
       chunk,
+      used: normalizedText.includes(normalizeLoose(chunk.lemma || chunk.frame)),
       sourceLabel:
         chunk.source === 'plan'
           ? c.planSource
@@ -105,7 +131,16 @@
 
   // H-311 · phrasal verbs: requisito visible (verbo + significado) y feedback
   // de uso. `absent` no es `Again`: no usarlos no penaliza.
-  const phrasalRows = $derived(view.requiredPhrasalVerbs);
+  const phrasalRows = $derived(
+    view.requiredPhrasalVerbs.map((pv) => ({
+      ...pv,
+      used: normalizedText.includes(normalizeLoose(pv.verb))
+    }))
+  );
+  const expressionUsedCount = $derived(
+    recordingRows.filter((row) => row.used).length + phrasalRows.filter((row) => row.used).length
+  );
+  const expressionTotal = $derived(recordingRows.length + phrasalRows.length);
   const phrasalFeedbackRows = $derived(
     view.phrasalFeedback.chunks.map((entry) => ({
       ...entry,
@@ -236,6 +271,15 @@
     return trimmed ? trimmed.split(/\s+/).length : 0;
   }
 
+  function normalizeLoose(value: string): string {
+    return value
+      .toLowerCase()
+      .replace(/[’]/g, "'")
+      .replace(/[^a-z0-9']+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function newId(): string {
     try {
       if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -272,11 +316,138 @@
     }
   }
 
+  function readLayout(): string[] | null {
+    try {
+      return parseStoredFunctions(window.localStorage.getItem(layoutStorageKey(view)));
+    } catch {
+      return null;
+    }
+  }
+
+  function writeLayout(): void {
+    try {
+      window.localStorage.setItem(
+        layoutStorageKey(view),
+        JSON.stringify(paragraphFunctions(paragraphs))
+      );
+    } catch {
+      // Sin almacenamiento local: los párrafos siguen en memoria/servidor.
+    }
+  }
+
+  function clearLayout(): void {
+    try {
+      window.localStorage.removeItem(layoutStorageKey(view));
+    } catch {
+      // nada
+    }
+  }
+
   function clearLocal(): void {
     try {
       window.localStorage.removeItem(storageKey());
     } catch {
       // nada
+    }
+    clearLayout();
+  }
+
+  function humanizeFunction(value: string): string {
+    const labels = (copy.writingGuide.functions ?? {}) as Record<string, string>;
+    if (labels[value]) return labels[value];
+    const cleaned = value.replace(/[_-]+/g, ' ').trim();
+    if (!cleaned) return '';
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  }
+
+  function paragraphId(index: number): string {
+    return `write-paragraph-${index + 1}`;
+  }
+
+  function focusParagraph(index: number): void {
+    void tick().then(() => {
+      const target = document.getElementById(paragraphId(index)) as HTMLTextAreaElement | null;
+      target?.focus({ preventScroll: true });
+    });
+  }
+
+  function markChanged(): void {
+    formError = null;
+    if (submitted || !hydrated) return;
+    writeLocal(text);
+    writeLayout();
+    saveState = 'saving';
+    clearTimer();
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      void saveDraft();
+    }, 900);
+  }
+
+  function onParagraphInput(index: number, value: string): void {
+    if (submitted) return;
+    const current = paragraphs[index];
+    if (!current) return;
+    paragraphs[index] = { ...current, text: value };
+    markChanged();
+  }
+
+  function addParagraph(): void {
+    if (submitted || paragraphs.length >= WRITE_MAX_PARAGRAPHS) return;
+    confirmRemove = null;
+    paragraphs = [...paragraphs, { ...extraParagraphFor(view), text: '' }];
+    markChanged();
+    focusParagraph(paragraphs.length - 1);
+  }
+
+  function removeParagraph(index: number): void {
+    if (submitted || paragraphs.length <= WRITE_MIN_PARAGRAPHS) return;
+    const current = paragraphs[index];
+    if (!current) return;
+    if (current.text.trim().length > 0 && confirmRemove !== index) {
+      confirmRemove = index;
+      void tick().then(() => {
+        document.getElementById(`write-remove-confirm-${index + 1}`)?.focus();
+      });
+      return;
+    }
+    confirmRemove = null;
+    paragraphs = paragraphs.filter((_, position) => position !== index);
+    markChanged();
+    focusParagraph(Math.min(index, paragraphs.length - 1));
+  }
+
+  function cancelRemove(): void {
+    const index = confirmRemove;
+    confirmRemove = null;
+    if (index !== null) focusParagraph(Math.min(index, paragraphs.length - 1));
+  }
+
+  function insertStarter(index: number): void {
+    if (submitted) return;
+    const current = paragraphs[index];
+    if (!current || !current.starter) return;
+    const next = insertStarterText(current.text, current.starter);
+    if (next === current.text) {
+      focusParagraph(index);
+      return;
+    }
+    paragraphs[index] = { ...current, text: next };
+    markChanged();
+    const prefix = current.starter.trim();
+    void tick().then(() => {
+      const target = document.getElementById(paragraphId(index)) as HTMLTextAreaElement | null;
+      if (!target) return;
+      target.focus({ preventScroll: true });
+      const position = Math.min(prefix.length, target.value.length);
+      target.setSelectionRange(position, position);
+    });
+  }
+
+  function handleWriteKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && confirmRemove !== null) {
+      event.preventDefault();
+      cancelRemove();
     }
   }
 
@@ -291,21 +462,9 @@
     void tick().then(() => document.getElementById('creative-error')?.focus());
   }
 
-  function onDraftInput(value: string): void {
-    text = value;
-    formError = null;
-    if (submitted) return;
-    writeLocal(value);
-    saveState = 'saving';
-    clearTimer();
-    saveTimer = setTimeout(() => {
-      saveTimer = null;
-      void saveDraft();
-    }, 900);
-  }
 
   async function saveDraft(force = false): Promise<void> {
-    if (submitted || !view.task || localSubmitting || localGenerating) return;
+    if (submitted || !view.task || localSubmitting || localGenerating || !hydrated) return;
     const value = text;
     if (!force && value === lastSaved) {
       saveState = 'saved';
@@ -344,7 +503,7 @@
   }
 
   function scheduleSave(): void {
-    if (submitted || !view.task) return;
+    if (submitted || !view.task || !hydrated) return;
     clearTimer();
     saveState = 'saving';
     saveTimer = setTimeout(() => {
@@ -354,25 +513,37 @@
   }
 
   function flushSave(): void {
-    if (submitted || !view.task) return;
+    if (submitted || !view.task || !hydrated) return;
     clearTimer();
     void saveDraft(true);
   }
 
   onMount(() => {
     if (!attemptId) attemptId = newId();
+    // 56 · la guía del género se abre en escritorio y se pliega en 390.
+    guideOpen = window.matchMedia('(min-width: 64rem)').matches;
     const local = readLocal();
+    let nextText = view.draft.text;
+    let restoreLocal = false;
     if (local && !submitted) {
       if (!navigator.onLine && local !== view.draft.text) {
         // Offline: se conserva y restaura el texto del dispositivo; al volver
         // la conexión se envía a `?/save`.
-        text = local;
+        nextText = local;
         saveState = 'error';
       } else if (!view.draft.text) {
-        text = local;
-        if (navigator.onLine) scheduleSave();
+        nextText = local;
+        restoreLocal = navigator.onLine;
       }
     }
+    // Layout local (solo funciones) validado contra la lista actual; si no
+    // encaja, buildParagraphs cae al fallback sin perder texto.
+    paragraphs = buildParagraphs(
+      { ...view, draft: { ...view.draft, text: nextText } },
+      readLayout()
+    );
+    hydrated = true;
+    if (restoreLocal) scheduleSave();
     const onOnline = () => flushSave();
     window.addEventListener('online', onOnline);
     return () => {
@@ -396,7 +567,7 @@
           focusError();
         } else {
           taskError = false;
-          await goto(resolve('/app/writing/creative'), {
+          await goto(resolve('/app/writing/plan'), {
             invalidateAll: true,
             replaceState: true,
             noScroll: true
@@ -517,7 +688,9 @@
   <title>{c.pageTitle}</title>
 </svelte:head>
 
-<AppShell variant="learner" wide="wide">
+<svelte:window onkeydown={handleWriteKeydown} />
+
+<AppShell variant="learner" wide="full">
   {#snippet sidebar()}
     <LearnerSidebar />
   {/snippet}
@@ -527,9 +700,19 @@
     </Link>
   {/snippet}
 
+  <div
+    id="write"
+    data-step={step}
+    data-has-plan={view.plan ? 'true' : 'false'}
+    data-plan-skipped={view.planSkipped ? 'true' : 'false'}
+    data-paragraph-count={paragraphs.length}
+    data-guide-open={guideOpen ? 'true' : 'false'}
+  >
   <div class="creative" id="creative" data-state={rootState} data-genre={view.genre}>
     <header class="creative__intro">
-      <h1 id="creative-title" tabindex="-1">{c.title}</h1>
+      <p class="write-eyebrow" id="write-eyebrow">{cw.eyebrow}</p>
+      <h1 id="creative-title" tabindex="-1">{cw.title}</h1>
+      <p class="write-lede" id="write-lede">{cw.lede}</p>
       {#if view.genreLabel}
         <p class="creative__genre" id="creative-genre">
           {formatMessage(c.genre, { genre: view.genreLabel })}
@@ -537,192 +720,312 @@
       {/if}
     </header>
 
-    {#if view.scaffolding && view.state !== 'no_chapter' && view.state !== 'not_authorized'}
-      <div class="creative__guide-slot">
-        <WritingGuide
-          guide={view.scaffolding}
-          templateId={view.plan?.structureId ?? ''}
-          idPrefix="creative"
-        />
-      </div>
+    {#if step !== 2}
+      <WriteSteps {step} />
     {/if}
 
     {#if errorText}
-      <div class="creative__error" id="creative-error" role="alert" tabindex="-1">
-        <p>{errorText}</p>
+      <div id={step === 1 ? 'write-step-1-error' : 'write-error'} role={step === 1 ? 'alert' : undefined}>
+        <div
+          class="creative__error"
+          id="creative-error"
+          role={step === 1 ? undefined : 'alert'}
+          tabindex="-1"
+        >
+          <p>{errorText}</p>
+        </div>
       </div>
     {/if}
 
     {#if rootState === 'no_chapter'}
-      <section class="creative__state" id="creative-no-chapter">
-        <p>{c.noChapter}</p>
-      </section>
+      <div class="write-step-1" id="write-step-1">
+        <section class="creative__state" id="creative-no-chapter">
+          <p id="write-step-1-no-chapter">{c.noChapter}</p>
+        </section>
+      </div>
     {:else if rootState === 'not_authorized'}
-      <section class="creative__state" id="creative-not-authorized">
-        <p>{c.notAuthorized}</p>
-        <p><Link href="/account" standalone>{c.accountLink}</Link></p>
-      </section>
+      <div class="write-step-1" id="write-step-1">
+        <section class="creative__state" id="creative-not-authorized">
+          <p>{c.notAuthorized}</p>
+          <p id="write-step-1-consent"><Link href="/account" standalone>{c.accountLink}</Link></p>
+        </section>
+      </div>
     {:else if rootState === 'chunks_unavailable'}
-      <section class="creative__state" id="creative-chunks-unavailable">
-        <p>{c.chunksUnavailable}</p>
-        <p>{c.chunksUnavailableHint}</p>
-        <p>
-          <Link href={resolve('/app/writing/plan')} standalone>{c.planLink}</Link>
-        </p>
-      </section>
+      <div class="write-step-1" id="write-step-1">
+        <section class="creative__state" id="creative-chunks-unavailable">
+          <div id="write-step-1-chunks">
+            <p>{c.chunksUnavailable}</p>
+            <p>{c.chunksUnavailableHint}</p>
+            <p>
+              <Link href={resolve('/app/writing/plan')} standalone>{c.planLink}</Link>
+            </p>
+          </div>
+        </section>
+      </div>
     {:else}
       {#if view.planGenreMismatch}
         <p class="creative__note" id="creative-plan-note">{c.planMismatch}</p>
       {/if}
 
-      {#if recordingRows.length > 0}
-        <section class="creative__section" id="creative-chunks" aria-labelledby="creative-chunks-title">
-          <h2 class="creative__h2" id="creative-chunks-title">{c.chunksTitle}</h2>
-          <ul class="creative__chunk-list">
-            {#each recordingRows as row (row.chunk.id)}
-              <li
-                class="creative__chunk"
-                data-chunk-id={row.chunk.id}
-                data-chunk-source={row.chunk.source}
-              >
-                <span class="creative__chunk-frame">{row.chunk.frame}</span>
-                <span class="creative__chunk-source">{row.sourceLabel}</span>
-                {#if row.chunk.source === 'new' && row.chunk.example}
-                  <p class="creative__chunk-example">{c.examplePrefix}{row.chunk.example}</p>
-                {/if}
-              </li>
-            {/each}
-          </ul>
-        </section>
-      {/if}
-
-      {#if phrasalRows.length > 0}
-        <section
-          class="creative__section"
-          id="creative-phrasal-verbs"
-          aria-labelledby="creative-phrasal-verbs-title"
-        >
-          <h2 class="creative__h2" id="creative-phrasal-verbs-title">{c.phrasalTitle}</h2>
-          <p class="creative__note" id="creative-phrasal-hint">{c.phrasalHint}</p>
-          <ul class="creative__chunk-list">
-            {#each phrasalRows as pv (pv.id)}
-              <li class="creative__chunk" data-phrasal-verb-id={pv.id} data-sense-id={pv.senseId}>
-                <span class="creative__chunk-frame">{pv.verb}</span>
-                <span class="creative__chunk-source">{pv.meaning}</span>
-              </li>
-            {/each}
-          </ul>
-        </section>
-      {/if}
-
       {#if !view.task}
-        <form method="POST" action="?/generate" {@attach generateForm} novalidate>
-          <Button
-            id="creative-generate"
-            type="submit"
-            loading={localGenerating}
-            disabled={localSubmitting}
-          >
-            {c.generate}
-          </Button>
-        </form>
-      {:else}
-        <section class="creative__section" id="creative-task" aria-labelledby="creative-task-title">
-          <h2 class="creative__h2" id="creative-task-title">{c.taskLabel}</h2>
-          <p class="creative__task-text">{view.task.taskText}</p>
-          <dl class="creative__task-meta">
-            {#if view.task.reader}
-              <div>
-                <dt>{c.reader}</dt>
-                <dd>{view.task.reader}</dd>
-              </div>
-            {/if}
-            {#if view.task.purpose}
-              <div>
-                <dt>{c.purpose}</dt>
-                <dd>{view.task.purpose}</dd>
-              </div>
-            {/if}
-            {#if view.task.points.length > 0}
-              <div>
-                <dt>{c.points}</dt>
-                <dd>
-                  <ul class="creative__points">
-                    {#each view.task.points as point, index (index)}
-                      <li>{point}</li>
-                    {/each}
-                  </ul>
-                </dd>
-              </div>
-            {/if}
-          </dl>
-        </section>
-
-        <form
-          class="creative__form"
-          id="creative-writing-form"
-          method="POST"
-          action="?/submit"
-          {@attach submitForm}
-          novalidate
-        >
-          <input type="hidden" name="attemptId" value={attemptId} />
-          <div class="creative__editor">
-            <label class="creative__label" for="creative-draft">{c.draftLabel}</label>
-            <textarea
-              id="creative-draft"
-              class="creative__textarea"
-              name="text"
-              rows="12"
-              spellcheck="true"
-              aria-describedby="creative-wordcount creative-hint"
-              readonly={submitted || localSubmitting}
-              value={text}
-              oninput={(event) => {
-                onDraftInput(event.currentTarget.value);
-              }}
-            ></textarea>
-            <div class="creative__meta">
-              <p class="creative__wordcount" id="creative-wordcount" aria-live="polite">
-                {formatMessage(c.wordCount, { n: wordCount })}
-              </p>
-              <p class="creative__hint" id="creative-hint">{hint}</p>
-              {#if !submitted}
-                <p
-                  class="creative__saving"
-                  id="creative-saving"
-                  role="status"
-                  aria-live="polite"
-                  data-save-state={saveState}
+        <section class="write-step-1" id="write-step-1" aria-labelledby="write-step-1-title">
+          <div class="creative__section">
+            <h2 class="creative__h2" id="write-step-1-title">{cw.step1.title}</h2>
+            <p class="write-step-1__text" id="write-step-1-text">{cw.step1.text}</p>
+            <div id="write-ask-task">
+              <form method="POST" action="?/generate" {@attach generateForm} novalidate>
+                <Button
+                  id="creative-generate"
+                  type="submit"
+                  loading={localGenerating}
+                  disabled={localSubmitting}
                 >
-                  {savingText}
-                </p>
-              {/if}
+                  {cw.step1.ask}
+                </Button>
+              </form>
             </div>
           </div>
-
-          {#if !submitted}
-            <div class="creative__actions">
-              <Button id="creative-submit" type="submit" loading={localSubmitting}>
-                {c.submit}
-              </Button>
-              {#if saveState === 'error'}
-                <Button
-                  id="creative-retry-save"
-                  type="button"
-                  variant="ghost"
-                  disabled={localSubmitting}
-                  onclick={() => {
-                    saveState = 'saving';
-                    flushSave();
-                  }}
-                >
-                  {c.retry}
-                </Button>
-              {/if}
-            </div>
+          <section class="creative__section write-next" id="write-what-next" aria-labelledby="write-what-next-title">
+            <h2 class="creative__h2" id="write-what-next-title">{cw.step1.nextTitle}</h2>
+            <ol class="write-next__list">
+              <li>{cw.step1.next1}</li>
+              <li>{cw.step1.next2}</li>
+              <li>{cw.step1.next3}</li>
+            </ol>
+          </section>
+        </section>
+      {:else}
+        <div id="write-step-3" class="write-step-3">
+          {#if view.planSkipped}
+            <p class="creative__note" id="write-plan-skipped">{cw.step2.skipped}</p>
           {/if}
-        </form>
+
+          <section class="creative__section" id="creative-task" aria-labelledby="creative-task-title">
+            <h2 class="creative__h2" id="creative-task-title">{c.taskLabel}</h2>
+            <p class="creative__task-text">{view.task.taskText}</p>
+            <dl class="creative__task-meta">
+              {#if view.task.reader}
+                <div>
+                  <dt>{c.reader}</dt>
+                  <dd>{view.task.reader}</dd>
+                </div>
+              {/if}
+              {#if view.task.purpose}
+                <div>
+                  <dt>{c.purpose}</dt>
+                  <dd>{view.task.purpose}</dd>
+                </div>
+              {/if}
+              {#if view.task.points.length > 0}
+                <div>
+                  <dt>{c.points}</dt>
+                  <dd>
+                    <ul class="creative__points">
+                      {#each view.task.points as point, index (index)}
+                        <li>{point}</li>
+                      {/each}
+                    </ul>
+                  </dd>
+                </div>
+              {/if}
+            </dl>
+          </section>
+
+          <div class="write-layout">
+            <div class="write-layout__main">
+              <form
+                class="creative__form"
+                id="creative-writing-form"
+                method="POST"
+                action="?/submit"
+                {@attach submitForm}
+                novalidate
+              >
+                <input type="hidden" name="attemptId" value={attemptId} />
+                <input type="hidden" name="text" value={text} />
+                <section class="creative__section write-editor" id="write-paragraphs" aria-labelledby="write-paragraphs-title">
+                  <div class="write-editor__head">
+                    <h2 class="creative__h2" id="write-paragraphs-title">{c.draftLabel}</h2>
+                    {#if !submitted}
+                      <Link href={resolve('/app/writing/plan')} standalone id="write-edit-plan">
+                        {cw.step3.editPlan}
+                      </Link>
+                    {/if}
+                  </div>
+                  {#each paragraphs as paragraph, index (index)}
+                    <div
+                      class="write-paragraph"
+                      data-paragraph-index={index + 1}
+                      data-function={paragraph.function}
+                      id={`write-paragraph-block-${index + 1}`}
+                    >
+                      <div class="write-paragraph__head">
+                        <label class="write-paragraph__label" for={paragraphId(index)}>
+                          {formatMessage(cw.step3.paragraphLabel, {
+                            i: index + 1,
+                            function: humanizeFunction(paragraph.function)
+                          })}
+                        </label>
+                        {#if !submitted}
+                          <Button
+                            id={`write-remove-paragraph-${index + 1}`}
+                            type="button"
+                            variant="ghost"
+                            class="write-paragraph__remove"
+                            disabled={paragraphs.length <= WRITE_MIN_PARAGRAPHS}
+                            onclick={() => removeParagraph(index)}
+                          >
+                            {cw.step3.remove}
+                          </Button>
+                        {/if}
+                      </div>
+                      {#if paragraph.starter}
+                        <div class="write-starter" id={`write-paragraph-starter-${index + 1}`}>
+                          <p class="write-starter__text">
+                            <strong>{cw.step3.starter}:</strong> {paragraph.starter}
+                          </p>
+                          {#if !submitted}
+                            <Button
+                              id={`write-insert-starter-${index + 1}`}
+                              type="button"
+                              variant="secondary"
+                              onclick={() => insertStarter(index)}
+                            >
+                              {cw.step3.insertStarter}
+                            </Button>
+                          {/if}
+                        </div>
+                      {/if}
+                      <textarea
+                        id={paragraphId(index)}
+                        class="creative__textarea write-textarea"
+                        rows="4"
+                        spellcheck="true"
+                        aria-describedby={`${paragraph.starter ? `write-paragraph-starter-${index + 1} ` : ''}write-paragraph-guide-${index + 1} creative-wordcount`}
+                        readonly={submitted || localSubmitting}
+                        value={paragraph.text}
+                        oninput={(event) => onParagraphInput(index, event.currentTarget.value)}
+                      ></textarea>
+                      <details class="write-paragraph__guide" id={`write-paragraph-guide-${index + 1}`}>
+                        <summary>{cw.step3.guideFor}</summary>
+                        <p>{paragraph.guide || cw.step3.guidePerParagraph}</p>
+                      </details>
+                      {#if confirmRemove === index && !submitted}
+                        <div class="write-remove-confirm" id={`write-remove-confirm-block-${index + 1}`} role="group" aria-label={cw.step3.remove}>
+                          <p>{cw.step3.removeConfirm}?</p>
+                          <Button
+                            id={`write-remove-confirm-${index + 1}`}
+                            type="button"
+                            variant="secondary"
+                            class="write-remove-confirm__danger"
+                            onclick={() => removeParagraph(index)}
+                          >
+                            {cw.step3.removeConfirm}
+                          </Button>
+                          <Button
+                            id={`write-remove-cancel-${index + 1}`}
+                            type="button"
+                            variant="ghost"
+                            onclick={cancelRemove}
+                          >
+                            {cw.step3.cancel}
+                          </Button>
+                        </div>
+                      {/if}
+                    </div>
+                  {/each}
+
+                  {#if !submitted}
+                    <div class="write-paragraphs__actions">
+                      <Button
+                        id="write-add-paragraph"
+                        type="button"
+                        variant="secondary"
+                        disabled={paragraphs.length >= WRITE_MAX_PARAGRAPHS}
+                        onclick={addParagraph}
+                      >
+                        {cw.step3.add}
+                      </Button>
+                      <p class="write-paragraphs__limit" id="write-paragraph-limit">
+                        {paragraphs.length >= WRITE_MAX_PARAGRAPHS
+                          ? cw.step3.limitMax
+                          : paragraphs.length <= WRITE_MIN_PARAGRAPHS
+                            ? cw.step3.limitMin
+                            : ''}
+                      </p>
+                    </div>
+                  {/if}
+
+                  <div class="creative__meta">
+                    <p class="creative__wordcount" id="creative-wordcount" aria-live="polite">
+                      {formatMessage(c.wordCount, { n: wordCount })}
+                    </p>
+                    <p class="creative__hint" id="creative-hint">{hint}</p>
+                    {#if !submitted}
+                      <p
+                        class="creative__saving"
+                        id="creative-saving"
+                        role="status"
+                        aria-live="polite"
+                        data-save-state={saveState}
+                      >
+                        {savingText}
+                      </p>
+                      {#if saveState === 'error'}
+                        <p class="creative__saving write-save-error" id="write-save-error" role="status">
+                          {c.saveError}
+                        </p>
+                      {/if}
+                    {/if}
+                  </div>
+
+                  {#if !submitted}
+                    <div class="creative__actions">
+                      <Button id="creative-submit" type="submit" loading={localSubmitting}>
+                        {c.submit}
+                      </Button>
+                      {#if saveState === 'error'}
+                        <Button
+                          id="creative-retry-save"
+                          type="button"
+                          variant="ghost"
+                          disabled={localSubmitting}
+                          onclick={() => {
+                            saveState = 'saving';
+                            flushSave();
+                          }}
+                        >
+                          {c.retry}
+                        </Button>
+                      {/if}
+                    </div>
+                  {/if}
+                </section>
+              </form>
+            </div>
+
+            <aside class="write-layout__side" aria-label={cw.step3.expressionsTitle}>
+              <WriteExpressions
+                chunks={recordingRows}
+                phrasal={phrasalRows}
+                usedCount={expressionUsedCount}
+                total={expressionTotal}
+              />
+
+              {#if view.scaffolding}
+                <WritingGuide
+                  guide={view.scaffolding}
+                  templateId={templateInfo?.id ?? ''}
+                  idPrefix="write"
+                  open={guideOpen}
+                  onToggle={(value: boolean) => {
+                    guideOpen = value;
+                  }}
+                />
+              {/if}
+            </aside>
+          </div>
+        </div>
       {/if}
 
       {#if submitted}
@@ -877,6 +1180,7 @@
       {/if}
     {/if}
   </div>
+  </div>
 </AppShell>
 
 <style>
@@ -894,25 +1198,14 @@
     min-inline-size: 0;
   }
 
-  .creative__guide-slot {
-    min-inline-size: 0;
-  }
-
   @media (min-width: 64rem) {
+    /* 56 · la guía vive junto al texto en el paso 3; el contenedor ya no
+       reserva una segunda columna fija (eso era una columna estrecha larga). */
     .creative {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 22rem;
-      align-items: start;
-    }
-
-    .creative > :global(*:not(.creative__guide-slot)) {
-      grid-column: 1;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
       min-inline-size: 0;
-    }
-
-    .creative > .creative__guide-slot {
-      grid-column: 2;
-      grid-row: 1 / span 40;
     }
   }
 
@@ -1017,7 +1310,6 @@
     line-height: var(--leading-snug);
   }
 
-  .creative__chunk-list,
   .creative__bands,
   .creative__chunk-feedback-list {
     display: flex;
@@ -1028,26 +1320,7 @@
     list-style: none;
   }
 
-  .creative__chunk {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
-    align-items: baseline;
-    justify-content: space-between;
-    min-inline-size: 0;
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-alt);
-    line-height: var(--leading-snug);
-  }
 
-  .creative__chunk-frame {
-    color: var(--color-text);
-    font-size: var(--text-md);
-    font-weight: var(--font-weight-semibold);
-    overflow-wrap: anywhere;
-  }
 
   .creative__chunk-source {
     color: var(--color-text-muted);
@@ -1058,14 +1331,6 @@
   }
 
   /* Encargo tanda 3: ejemplo de otro tema del catálogo C-07 para un marco New. */
-  .creative__chunk-example {
-    flex-basis: 100%;
-    margin: 0;
-    color: var(--color-text);
-    font-size: var(--text-sm);
-    line-height: var(--leading-relaxed);
-    overflow-wrap: anywhere;
-  }
 
   .creative__task-text {
     margin: 0;
@@ -1118,23 +1383,7 @@
     min-inline-size: 0;
   }
 
-  .creative__editor {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    min-inline-size: 0;
-    padding: var(--space-4);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-bg);
-  }
 
-  .creative__label {
-    color: var(--color-text);
-    font-size: var(--text-md);
-    font-weight: var(--font-weight-semibold);
-    line-height: var(--leading-snug);
-  }
 
   .creative__textarea {
     inline-size: 100%;
@@ -1319,5 +1568,211 @@
 
   .creative__chunk-feedback-example {
     color: var(--color-text-muted);
+  }
+
+  /* 56 · pasos, editor por párrafos y layout ancho de Write. */
+  .write-eyebrow {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .write-lede {
+    margin: 0;
+    max-inline-size: 52rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+  }
+
+  .write-step-1,
+  .write-step-3 {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+
+  .write-next__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding-inline-start: 1.25rem;
+    color: var(--color-text);
+    line-height: var(--leading-normal);
+  }
+
+  .write-layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+
+  .write-layout__main,
+  .write-layout__side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  .write-layout__side {
+    order: -1;
+  }
+
+  .write-editor__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .write-paragraph {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .write-paragraph__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .write-paragraph__label {
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .write-textarea {
+    inline-size: 100%;
+    min-block-size: 7rem;
+    resize: vertical;
+  }
+
+  .write-starter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-inline-start: 3px solid var(--color-primary);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-alt);
+  }
+
+  .write-starter__text {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .write-paragraph__guide {
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .write-paragraph__guide > summary {
+    min-block-size: 2.75rem;
+    display: flex;
+    align-items: center;
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+
+  .write-paragraph__guide > p {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-muted);
+  }
+
+  .write-remove-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--color-danger, var(--color-border));
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-alt);
+  }
+
+  .write-remove-confirm > p {
+    flex: 1 1 14rem;
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+  }
+
+  .write-paragraphs__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .write-paragraphs__limit {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+
+
+
+
+
+
+
+
+  @media (min-width: 64rem) {
+    .write-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 22rem;
+      gap: var(--space-5);
+      align-items: start;
+    }
+
+    .write-layout__side {
+      order: initial;
+      position: sticky;
+      top: var(--space-8);
+    }
+  }
+
+  @media (min-width: 100rem) {
+    .write-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 26.25rem;
+      gap: var(--space-6);
+      align-items: start;
+    }
+
+    .write-layout__side {
+      order: initial;
+      position: sticky;
+      top: var(--space-8);
+    }
+
+    .write-paragraph {
+      padding: var(--space-5);
+    }
   }
 </style>

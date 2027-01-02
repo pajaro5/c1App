@@ -24,7 +24,7 @@
      * conserva el ancho normal de 1100–1200. En móvil/tablet `focus` sigue en
      * columna estrecha y `learner` en 40rem.
      */
-    wide?: 'wide' | 'form' | 'reading' | 'account' | 'dashboard' | 'reader';
+    wide?: 'wide' | 'form' | 'reading' | 'account' | 'dashboard' | 'reader' | 'full';
     children: Snippet;
     /**
      * Si se pasa, la marca es un enlace interno ya resuelto con `resolve()`
@@ -292,6 +292,12 @@
 
     .shell--learner.shell--wide-form {
       --shell-max: var(--form-max);
+    }
+
+    /* 53 · pantallas anchas: main hasta 1600 px; en 1366 el ancho disponible
+       (viewport - sidebar - padding) mantiene el bloque en ~1100–1200. */
+    .shell--learner.shell--wide-full {
+      --shell-max: var(--reader-main-max);
     }
 
     .shell--learner.shell--has-sidebar {

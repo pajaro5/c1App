@@ -7,7 +7,7 @@ import {
   fetchReviewLogsDb,
 } from './helpers/practice-db';
 import { cleanupH503ForEmail } from './helpers/h503-db';
-import { openCreative } from './helpers/h503-flow';
+import { generateToCreative, openCreative } from './helpers/h503-flow';
 import { cleanupWritingArtifactsForEmail } from './helpers/h411-db';
 import { forceReviewFinished, seedFirstEncounterToday } from './helpers/h311-db';
 import { completeBlock1ToToday } from './helpers/session';
@@ -178,8 +178,7 @@ test.describe('H-311 · más práctica de las palabras nuevas', () => {
         marker,
       });
       await expect(page.locator('#creative')).toBeVisible();
-      await page.locator('#creative-generate').click();
-      await expect(page.locator('#creative-task')).toBeVisible({ timeout: 30_000 });
+      await generateToCreative(page);
       await settleUi(page);
 
       const pvSection = page.locator('#creative-phrasal-verbs');
@@ -207,7 +206,7 @@ test.describe('H-311 · más práctica de las palabras nuevas', () => {
       // Texto de 180+ palabras con los dos phrasal verbs; el resto de chunks
       // puede faltar (H-503 lo registra como absent sin afectar a H-311).
       const essay = buildWeeklyText(pvVerbs.map((verb) => verb.trim()));
-      await page.locator('#creative-draft').fill(essay);
+      await page.locator('#write-paragraph-1').fill(essay);
       const essayWords = essay.trim().split(/\s+/).length;
       await expect(page.locator('#creative-wordcount')).toContainText(
         `Words: ${essayWords} of 180–220`
@@ -264,8 +263,7 @@ test.describe('H-311 · más práctica de las palabras nuevas', () => {
         marker,
       });
       await expect(page.locator('#creative')).toBeVisible();
-      await page.locator('#creative-generate').click();
-      await expect(page.locator('#creative-task')).toBeVisible({ timeout: 30_000 });
+      await generateToCreative(page);
       await settleUi(page);
       const pvIds = await page
         .locator('#creative-phrasal-verbs [data-phrasal-verb-id]')
@@ -275,7 +273,7 @@ test.describe('H-311 · más práctica de las palabras nuevas', () => {
 
       // Texto de 180 palabras SIN los phrasal verbs.
       const essay = buildWeeklyText([]);
-      await page.locator('#creative-draft').fill(essay);
+      await page.locator('#write-paragraph-1').fill(essay);
       const essayWords = essay.trim().split(/\s+/).length;
       await expect(page.locator('#creative-wordcount')).toContainText(
         `Words: ${essayWords} of 180–220`

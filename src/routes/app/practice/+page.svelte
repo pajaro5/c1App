@@ -33,7 +33,7 @@
   <title>{c.title} · C1 Advanced</title>
 </svelte:head>
 
-<AppShell variant="learner" wide="reading">
+<AppShell variant="learner" wide="full">
   {#snippet sidebar()}
     <LearnerSidebar />
   {/snippet}
@@ -145,7 +145,7 @@
     flex-direction: column;
     gap: var(--space-5);
     min-inline-size: 0;
-    max-inline-size: var(--learner-main-max);
+    max-inline-size: var(--reader-main-max);
   }
 
   .practice-hub__head {
@@ -361,6 +361,18 @@
   @media (min-width: 64rem) {
     .practice-hub__title {
       font-size: var(--text-3xl);
+    }
+  }
+
+  /* 53 · en ancho real (≥1600) las tarjetas aprovechan el ancho sin volver
+     ilegibles las líneas: dos columnas y separación amplia. */
+  @media (min-width: 100rem) {
+    .practice-hub {
+      gap: var(--space-6);
+    }
+
+    .practice-hub__cards {
+      gap: var(--space-5);
     }
   }
 </style>

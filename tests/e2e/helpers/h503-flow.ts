@@ -193,3 +193,20 @@ export function buildCreativeText(presentLemmas: string[], absentLemmas: string[
 export async function cleanupH503Accounts(): Promise<void> {
   await cleanupE2eAccounts().catch(() => undefined);
 }
+
+
+/** 56 · `?/generate` crea la tarea y lleva a paso 2; sigue a paso 3 con
+ * Continue (plan guardado) o skip + confirmar (plan saltado). */
+export async function generateToCreative(page: Page): Promise<void> {
+  await page.locator('#creative-generate').click();
+  await page.waitForURL(/\/app\/writing\/plan$/, { timeout: 30_000 });
+  await ready(page);
+  if (await page.locator('#write-continue').count()) {
+    await page.locator('#write-continue').click();
+  } else {
+    await page.locator('#write-skip-plan').click();
+    await page.locator('#writing-plan-skip-confirm').click();
+  }
+  await expect(page.locator('#creative-task')).toBeVisible({ timeout: 30_000 });
+  await ready(page);
+}

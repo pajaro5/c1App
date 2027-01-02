@@ -2548,5 +2548,57 @@
       "confirmUnknown": "We couldn't confirm the deletion. Please try again.",
       "backToMyData": "Back to My data"
     }
+  },
+  "write": {
+    "pageTitle": "Write",
+    "eyebrow": "Weekly writing",
+    "title": "Write",
+    "lede": "Three steps: get your task, plan it, then write it with the guide beside you.",
+    "stepOf": "Step {step} of 3",
+    "steps": {
+      "task": "Get your task",
+      "taskHint": "From this week's chapter",
+      "plan": "Plan it",
+      "planHint": "A structure and expressions",
+      "write": "Write",
+      "writeHint": "Guide and expressions beside you"
+    },
+    "step1": {
+      "title": "Ask for this week's task",
+      "text": "First get this week's task. Then plan it and write it.",
+      "ask": "Get this week's task",
+      "nextTitle": "What happens next",
+      "next1": "Get the task. The app writes one from your chapter and this week's genre. The words you write will still be yours.",
+      "next2": "Plan it. The genre sets the paragraphs; add or remove any you need, then choose two or three expressions and one C1 structure.",
+      "next3": "Write it. The guide sits next to the writing box, paragraph by paragraph. The expressions you chose stay visible, and you can add or remove paragraphs as you go."
+    },
+    "step2": {
+      "note": "You can change this later before you write.",
+      "continue": "Continue to writing",
+      "edit": "Edit plan",
+      "skipped": "Your plan is skipped; this week uses your due chunks."
+    },
+    "step3": {
+      "editPlan": "Edit plan",
+      "expressionsTitle": "Your expressions and phrasal verbs for this task",
+      "used": "Used",
+      "toUse": "To use",
+      "usedCount": "{n} of {total} used",
+      "none": "No expressions for this task.",
+      "guideFor": "Guide for this paragraph",
+      "starter": "Suggested start",
+      "insertStarter": "Insert starter",
+      "add": "+ Add paragraph",
+      "remove": "Remove paragraph",
+      "removeConfirm": "Remove and lose this text",
+      "cancel": "Cancel",
+      "limitMax": "You can add up to 6 paragraphs.",
+      "limitMin": "Keep at least one paragraph.",
+      "paragraphLabel": "Paragraph {i}: {function}",
+      "added": "Added",
+      "note": "The guide helps you plan; your text is yours.",
+      "suggested": "Suggested start: {starter}",
+      "guidePerParagraph": "Aim for one clear idea in this paragraph, then connect it to the next."
+    }
   }
 }

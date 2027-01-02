@@ -7,8 +7,10 @@
   import Button from '$lib/components/ui/Button.svelte';
   import LearnerSidebar from '$lib/components/ui/LearnerSidebar.svelte';
   import Link from '$lib/components/ui/Link.svelte';
+  import LinkButton from '$lib/components/ui/LinkButton.svelte';
   import { enhancedForm } from '$lib/client/enhance';
   import { copy, formatMessage } from '$lib/i18n';
+  import WriteSteps from './WriteSteps.svelte';
   import WritingGuide from './WritingGuide.svelte';
   import type {
     WritingPlanChunk,
@@ -25,6 +27,7 @@
   let { plan }: { plan: WritingPlanView } = $props();
 
   const c = copy.writingPlan;
+  const cw = copy.write;
 
   function humanize(value: string): string {
     const cleaned = value.replace(/[_-]+/g, ' ').trim();
@@ -219,7 +222,8 @@
         } else {
           error = null;
           skipOpen = false;
-          await goto(resolve('/app'), {
+          // 56 · tras saltar se sigue en el paso 3 (escribir), no en Today.
+          await goto(resolve('/app/writing/creative'), {
             invalidateAll: true,
             replaceState: true,
             noScroll: true
@@ -246,7 +250,7 @@
   <title>{c.pageTitle}</title>
 </svelte:head>
 
-<AppShell variant="learner" wide="form">
+<AppShell variant="learner" wide="full">
   {#snippet sidebar()}
     <LearnerSidebar />
   {/snippet}
@@ -254,6 +258,13 @@
     <Link href={resolve('/app')} standalone id="writing-plan-back">{c.back}</Link>
   {/snippet}
 
+  <div
+    id="write"
+    data-step="2"
+    data-has-plan={plan.savedPlan ? 'true' : 'false'}
+    data-plan-skipped={plan.skipped ? 'true' : 'false'}
+    data-guide-open="true"
+  >
   <div
     class="writing-plan"
     id="writing-plan"
@@ -267,6 +278,10 @@
       </p>
     </header>
 
+    <WriteSteps step={2} />
+    <div class="writing-plan__step" id="write-step-2">
+      <p class="writing-plan__step-note" id="write-step-2-note">{cw.step2.note}</p>
+
     {#if error}
       <div class="writing-plan__error" id="writing-plan-error" role="alert" tabindex="-1">
         <p>{error}</p>
@@ -276,6 +291,11 @@
       <p class="writing-plan__status" id="writing-plan-status" role="status">
         {c.saved}
       </p>
+      <div class="writing-plan__continue">
+        <LinkButton id="write-continue" href={resolve('/app/writing/creative')} variant="primary" fullWidth>
+          {cw.step2.continue}
+        </LinkButton>
+      </div>
     {/if}
 
     <div class="writing-plan__layout">
@@ -423,17 +443,19 @@
           {c.save}
         </Button>
         {#if !saved}
-          <Button
-            id="writing-plan-skip"
-            type="button"
-            variant="ghost"
-            aria-expanded={skipOpen ? 'true' : 'false'}
-            aria-controls="writing-plan-skip-panel"
-            disabled={saving || skipping}
-            onclick={openSkip}
-          >
-            {c.skip}
-          </Button>
+          <span class="writing-plan__skip-wrap" id="write-skip-plan">
+            <Button
+              id="writing-plan-skip"
+              type="button"
+              variant="ghost"
+              aria-expanded={skipOpen ? 'true' : 'false'}
+              aria-controls="writing-plan-skip-panel"
+              disabled={saving || skipping}
+              onclick={openSkip}
+            >
+              {c.skip}
+            </Button>
+          </span>
         {/if}
       </div>
     </form>
@@ -487,6 +509,8 @@
         </form>
       </div>
     {/if}
+    </div>
+  </div>
   </div>
 </AppShell>
 
@@ -821,5 +845,38 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+  }
+
+  .writing-plan__step {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  .writing-plan__step-note {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .writing-plan__continue {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .writing-plan__skip-wrap {
+    display: inline-flex;
+    min-inline-size: 0;
+  }
+
+  /* 53/56 · paso 2 en ancho real: formulario + guía con aire, sin columna
+     estrecha ni huecos muertos. */
+  @media (min-width: 100rem) {
+    .writing-plan__layout {
+      grid-template-columns: minmax(0, 1fr) 24rem;
+      gap: var(--space-6);
+    }
   }
 </style>

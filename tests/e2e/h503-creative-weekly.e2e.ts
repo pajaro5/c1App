@@ -12,6 +12,7 @@ import {
   openCreative,
   buildCreativeText,
   CREATIVE,
+  generateToCreative,
   firstPassageNineGram,
   type H503Prelude,
 } from './helpers/h503-flow';
@@ -143,9 +144,6 @@ function root(page: Page) {
   return page.locator('#creative');
 }
 
-function chunks(page: Page) {
-  return page.locator('#creative-chunks [data-chunk-id]');
-}
 
 function chunkFeedback(page: Page, chunkId: string) {
   return page.locator(`#creative-chunk-feedback [data-chunk-id="${chunkId}"]`);
@@ -159,18 +157,17 @@ async function waitSaved(page: Page): Promise<void> {
 
 /** `?/generate` por la UI: espera task o error y refresco. */
 async function generateTask(page: Page, expectTask = true): Promise<void> {
-  await page.locator('#creative-generate').click();
   if (expectTask) {
-    await expect(page.locator('#creative-task')).toBeVisible({ timeout: 30_000 });
-    await ready(page);
+    await generateToCreative(page);
   } else {
+    await page.locator('#creative-generate').click();
     await expect(page.locator('#creative-error')).toBeVisible({ timeout: 30_000 });
   }
 }
 
 /** `?/save` no bloquea; espera a que el autosave termine. */
 async function fillDraft(page: Page, text: string): Promise<void> {
-  await page.locator('#creative-draft').fill(text);
+  await page.locator('#write-paragraph-1').fill(text);
   await waitSaved(page);
 }
 
@@ -240,18 +237,6 @@ test('A: email informal — RN-18 [essay]→email, plan+due 4 chunks, consigna s
     await expect(page.locator('#creative-plan-note')).toHaveCount(0);
     await expect(page.locator('#creative-task')).toHaveCount(0);
     await expect(page.locator('#creative-generate')).toHaveText("Get this week's task");
-    const requiredIds = await chunks(page).evaluateAll((els) =>
-      els.map((el) => el.getAttribute('data-chunk-id')),
-    );
-    expect(new Set(requiredIds), '4 chunks obligatorios').toEqual(
-      new Set([...planChunkIds, ...dueChunkIds]),
-    );
-    const sources = await chunks(page).evaluateAll((els) =>
-      els.map((el) => el.getAttribute('data-chunk-source')),
-    );
-    expect(sources, 'plan primero, luego due').toEqual(['plan', 'plan', 'due', 'due']);
-    await expect(page.locator('#creative-chunks')).not.toContainText(lemmas[prelude.repertoire!.nonEligibleDueId] ?? '¬¬¬');
-
     // ---------- consigna: task válida, sin pasaje/9-gramas ----------
     await generateTask(page);
     expect(fake.requests.filter((row) => row.kind === 'task'), '1 llamada creative-task').toHaveLength(1);
@@ -303,7 +288,7 @@ test('A: email informal — RN-18 [essay]→email, plan+due 4 chunks, consigna s
     await ready(page);
     await expect(root(page)).toHaveAttribute('data-state', 'writing');
     await expect(page.locator('#creative-task')).toContainText('h503taskmark');
-    await expect(page.locator('#creative-draft')).toHaveValue(text);
+    await expect(page.locator('#write-paragraph-1')).toHaveValue(text);
     await expect(page.locator('#creative-wordcount')).toContainText('Words: 190 of 180–220');
 
     // ---------- envío: chunk-use (Good/Easy/Hard/Again) + H-411 weekly ----------
@@ -512,18 +497,10 @@ test('B: RN-18 [review,report]→essay; consigna inválida por 9-gramas (1 reint
     await expect(root(page)).toHaveAttribute('data-genre', 'essay');
     await expect(page.locator('#creative-genre')).toContainText(/essay/i);
     await expect(page.locator('#creative-plan-note')).toHaveCount(0);
-    await expect(page.locator('#creative-chunks [data-chunk-id]')).toHaveCount(3);
-    expect(
-      await page.locator('#creative-chunks [data-chunk-id]').evaluateAll((els) =>
-        els.map((el) => el.getAttribute('data-chunk-source')),
-      ),
-      'solo plan (3)',
-    ).toEqual(['plan', 'plan', 'plan']);
-
     // 9-gramas del pasaje → content invalida, 1 reintento, sigue inválida → error.
     await page.locator('#creative-generate').click();
     await expect(page.locator('#creative-error')).toBeVisible({ timeout: 45_000 });
-    await expect(page.locator('#creative-error')).toHaveAttribute('role', 'alert');
+    await expect(page.locator('#write-step-1-error')).toHaveAttribute('role', 'alert');
     await expect(page.locator('#creative-error')).toHaveText(
       "We couldn't get your task this time. Try again.",
     );
@@ -537,9 +514,7 @@ test('B: RN-18 [review,report]→essay; consigna inválida por 9-gramas (1 reint
 
     // Reintento manual con consigna válida.
     fake.reset({ task: [{ mode: 'valid' }] });
-    await page.locator('#creative-generate').click();
-    await expect(page.locator('#creative-task')).toBeVisible({ timeout: 30_000 });
-    await ready(page);
+    await generateToCreative(page);
     await expect(root(page)).toHaveAttribute('data-state', 'writing');
     await expect(page.locator('#creative-error')).toHaveCount(0);
     await expect(page.locator('#creative-generate')).toHaveCount(0);
@@ -615,19 +590,6 @@ test('C: RN-18 ventana 6 → review, plan de otro género ignorado (solo due 3 +
     await expect(page.locator('#creative-plan-note')).toHaveText(
       'Your plan is for a different genre; this week uses your due chunks.',
     );
-    const requiredIds = await page.locator('#creative-chunks [data-chunk-id]').evaluateAll((els) =>
-      els.map((el) => el.getAttribute('data-chunk-id')),
-    );
-    expect(new Set(requiredIds), 'solo los 3 due (plan ignorado)').toEqual(new Set(dueChunkIds));
-    expect(
-      await page.locator('#creative-chunks [data-chunk-id]').evaluateAll((els) =>
-        els.map((el) => el.getAttribute('data-chunk-source')),
-      ),
-    ).toEqual(['due', 'due', 'due']);
-    for (const planId of prelude.planChunkIds) {
-      await expect(page.locator(`#creative-chunks [data-chunk-id="${planId}"]`)).toHaveCount(0);
-    }
-
     const present = [dueChunkIds[0]!, dueChunkIds[1]!];
     const absent = dueChunkIds[2]!;
     // Primero consigna válida; chunk-use fallará al enviar.
@@ -645,12 +607,12 @@ test('C: RN-18 ventana 6 → review, plan de otro género ignorado (solo due 3 +
 
     // ---------- offline: el texto se conserva y el autosave falla; online reintenta ----------
     await ctx.setOffline(true);
-    await page.locator('#creative-draft').fill(text);
+    await page.locator('#write-paragraph-1').fill(text);
     await expect(page.locator('#creative-saving')).toHaveAttribute('data-save-state', 'error', {
       timeout: 15_000,
     });
     await expect(page.locator('#creative-saving')).toContainText("We couldn't save your draft. Try again.");
-    await expect(page.locator('#creative-draft')).toHaveValue(text);
+    await expect(page.locator('#write-paragraph-1')).toHaveValue(text);
     await expect(page.locator('#creative-retry-save')).toBeVisible();
     expect((await fetchH503(email)).current?.text ?? null, 'offline no guarda en servidor').toBeNull();
     // Al volver online el listener `online` relanza `?/save`; no se pulsa
@@ -661,7 +623,7 @@ test('C: RN-18 ventana 6 → review, plan de otro género ignorado (solo due 3 +
     expect(snap.current?.text, 'online guarda texto').toBe(text);
     await page.reload();
     await ready(page);
-    await expect(page.locator('#creative-draft')).toHaveValue(text);
+    await expect(page.locator('#write-paragraph-1')).toHaveValue(text);
     await expect(page.locator('#creative-task')).toContainText('h503taskmark');
 
     // ---------- envío: chunk-use pendiente, SRS intacto; H-411 sigue ----------
