@@ -1,0 +1,81 @@
+# C-13 · Textos de dictogloss (H-802). targets: chunks que se evalúan.
+version: 0.1.0
+status: validated
+validated_by: ai:item-review-v1
+validated_at: 2026-12-28
+source: ai
+plays: 2
+max_plays: 3
+texts:
+  - id: DG01
+    targets:
+      - set up
+      - find out
+      - carry on
+    text: When the village shop closed, a few residents set up a stall in the church porch. They wanted to find out whether people would actually use it before spending any money. The first week was slow, and one volunteer suggested giving up. They decided to carry on until spring, and by then there was a queue on Saturday mornings.
+    audio: audio/dg01.mp3
+    variety: british
+    status: validated
+  - id: DG02
+    targets:
+      - point out
+      - turn out
+      - come up with
+    text: Our teacher was the first to point out that nobody had measured the noise in the library. We all assumed the group tables were the problem. It turned out that the loudest thing in the room was an old heater. A student then came up with a simple solution, which was to move the quiet desks to the other side.
+    audio: audio/dg02.mp3
+    variety: american
+    status: validated
+  - id: DG03
+    targets:
+      - take on
+      - end up
+      - look back
+    text: I agreed to take on the garden because nobody else in the building would. I expected to spend an hour a week there. I ended up going out almost every evening, mostly to talk to whoever was passing. When I look back on that summer, I remember the conversations far more clearly than the vegetables.
+    audio: audio/dg03.mp3
+    variety: british
+    status: validated
+  - id: DG04
+    targets:
+      - put off
+      - go through
+      - work out
+    text: For years I put off opening the boxes in my father's study. When I finally began to go through them, I found train tickets, recipes and dozens of unsent letters. It took me a month to work out the order in which they had been written. By the end, I felt I had met a younger man who happened to share his name.
+    audio: audio/dg04.mp3
+    variety: american
+    status: validated
+  - id: DG05
+    targets:
+      - break down
+      - bring in
+      - give up
+    text: The plan began to break down when the builders discovered water under the floor. The owners had to bring in a specialist from another county, who doubled the estimate. Friends advised them to give up and sell. They stayed, partly out of stubbornness, and partly because they could no longer imagine living anywhere else.
+    audio: audio/dg05.mp3
+    variety: british
+    status: validated
+  - id: DG06
+    targets:
+      - pick up
+      - run into
+      - get by
+    text: You can pick up a surprising amount of a language just by shopping in it. I knew almost nothing when I arrived, and I got by with gestures and a great deal of smiling. Then I started to run into the same people at the market. They corrected me so cheerfully that I stopped being afraid of getting things wrong.
+    audio: audio/dg06.mp3
+    variety: american
+    status: validated
+  - id: DG07
+    targets:
+      - cut down
+      - go up
+      - make up for
+    text: The café decided to cut down on waste by baking less in the afternoon. Sales did not fall, but the number of complaints went up, because regular customers arrived to find empty shelves. The owner made up for it by taking orders by phone. Now very little is thrown away, and nobody leaves disappointed.
+    audio: audio/dg07.mp3
+    variety: british
+    status: validated
+  - id: DG08
+    targets:
+      - take up
+      - turn into
+      - keep up
+    text: My aunt decided to take up drawing after she retired. She meant it as a way of filling quiet mornings. It has since turned into something closer to a second job, with two exhibitions and a waiting list. She says the hardest part is not the drawing but keeping up with the people who want to talk about it.
+    audio: audio/dg08.mp3
+    variety: american
+    status: validated

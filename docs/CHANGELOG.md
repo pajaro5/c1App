@@ -4,6 +4,7 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 
 | Tag | Fecha | Propuesta | Casos de uso | Arquitectura | Backlog | Mockups |
 |---|---|---|---|---|---|---|
+| `docs-v0.8.75` | 2026-12-28 | v0.8.8 | v0.8.29 | v0.4.17 | v0.2 | 27 |
 | `docs-v0.8.74` | 2026-12-28 | v0.8.8 | v0.8.29 | v0.4.17 | v0.2 | 27 |
 | `docs-v0.8.73` | 2026-12-28 | v0.8.8 | v0.8.28 | v0.4.17 | v0.2 | 27 |
 | `docs-v0.8.72` | 2026-12-28 | v0.8.8 | v0.8.28 | v0.4.17 | v0.2 | 27 |
@@ -78,6 +79,11 @@ Cada entrada dice qué cambió y **qué revisar**, para que nadie tenga que rele
 | `docs-v0.8.3` | 2026-12-21 | v0.8.3 | v0.8.3 | v0.3.1 | v0.2 | 20 |
 | `docs-v0.8.2` | 2026-12-21 | v0.8.2 | v0.8 | v0.3 | v0.2 | 20 |
 | `docs-v0.8.1` | 2026-12-21 | v0.8 | v0.8 | v0.3 | v0.2 | 20 |
+
+## docs-v0.8.75 — 2026-12-28
+
+- **Qué cambió:** contenido de R5: C-12 (`content/listening-bank/`), C-13 (`content/dictogloss/`) y C-14 (`content/speaking/`, con el prompt del compañero).
+- **Qué revisar (DEV):** en Part 4 cada audio trae `tasks` con `options` y `answers`; el prompt va como borrador en `content/speaking/partner-prompt.md`, a mover a `content/prompts/` al implementar H-803.
 
 ## docs-v0.8.74 — 2026-12-28
 
