@@ -141,6 +141,11 @@ export interface SyncCaptureCreateInput {
 	gloss?: string | null;
 	/** Encargo tanda 2 · acepción PHaVE elegida (opcional). */
 	senseId?: string | null;
+	/** Puntos 51/55 · campos nuevos opcionales (retrocompatibles). */
+	meaningStatus?: 'verified' | 'unverified';
+	meaningCheckedAt?: Date | null;
+	reviewChoice?: 'review' | 'skip' | null;
+	reviewReason?: 'looked_up' | 'book_specific' | 'rare_word' | 'user' | null;
 	/** Hora de captura (clampada por clock skew §6); content la usa como `created_at`. */
 	occurredAt: Date;
 	receivedAt: Date;

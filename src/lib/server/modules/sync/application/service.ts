@@ -138,7 +138,12 @@ const captureCreatedSchema = z.object({
 			channel: z.enum(['manual', 'ocr', 'kindle']),
 			// Encargo tanda 2 · glosa y acepción PHaVE elegidas (opcionales; retrocompatible).
 			gloss: z.string().max(CAPTURE_GLOSS_MAX).nullable().optional(),
-			sense_id: uuidSchema.nullable().optional()
+			sense_id: uuidSchema.nullable().optional(),
+			// Puntos 51/55 · campos nuevos opcionales (capturas antiguas no los traen).
+			review_choice: z.enum(['review', 'skip']).nullable().optional(),
+			review_reason: z.enum(['looked_up', 'book_specific', 'rare_word', 'user']).nullable().optional(),
+			meaning_status: z.enum(['verified', 'unverified']).nullable().optional(),
+			meaning_checked_at: isoDateSchema.nullable().optional()
 		})
 		.strict()
 });
@@ -435,6 +440,12 @@ export function createSyncService(deps: SyncServiceDeps) {
 				gloss = trimmed.length > 0 ? trimmed : null;
 			}
 			const senseId = capture.sense_id ?? null;
+			let meaningCheckedAt: Date | null = null;
+			if (capture.meaning_checked_at !== undefined && capture.meaning_checked_at !== null) {
+				const parsedDate = new Date(capture.meaning_checked_at);
+				if (Number.isNaN(parsedDate.getTime())) return rejected(mutationId, 'invalid_payload');
+				meaningCheckedAt = parsedDate;
+			}
 			// Clock skew Â§6: `occurred_at` > received_at + 5 min se clampÐ° a
 			// received_at; content usa `occurredAt` como `created_at`.
 			const effective = effectiveOccurredAt(outerOccurredAt, receivedAt);
@@ -446,6 +457,10 @@ export function createSyncService(deps: SyncServiceDeps) {
 				channel: capture.channel,
 				gloss,
 				senseId,
+				meaningStatus: capture.meaning_status ?? undefined,
+				meaningCheckedAt,
+				reviewChoice: capture.review_choice ?? undefined,
+				reviewReason: capture.review_reason ?? undefined,
 				occurredAt: effective.occurredAt,
 				receivedAt,
 				clockSkew: effective.clockSkew

@@ -49,6 +49,8 @@ export interface LearnerItemRecord {
 	origin: ItemOrigin;
 	/** H-303: captura que creó el ítem (null si preexistía); interno. */
 	captureId: string | null;
+	/** Punto 55/51: retirado de la cola/repaso (historial intacto). */
+	retiredAt?: Date | null;
 	version: number;
 	createdAt: Date;
 	updatedAt: Date;
@@ -440,6 +442,14 @@ export interface LearnerRepository {
 		learnerId: string,
 		input: ApplyCaptureTriageRepoInput
 	): Promise<CaptureTriageResult>;
+	applyCaptureReview(
+		learnerId: string,
+		input: ApplyCaptureReviewRepoInput
+	): Promise<ApplyCaptureReviewRepoResult>;
+	changeCaptureMeaning(
+		learnerId: string,
+		input: ChangeCaptureMeaningRepoInput
+	): Promise<ChangeCaptureMeaningRepoResult>;
 	/** H-303 pull: contextos con `server_seq > cursor`, orden asc por `server_seq`. */
 	listContextsSince(learnerId: string, cursor: number, limit: number): Promise<LearnerContextRecord[]>;
 
@@ -544,6 +554,54 @@ export interface CaptureTriageResult {
 	contextAdded: boolean;
 	removedItem: boolean;
 	removedContext: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Puntos 51/55 · Review/Don't review y cambio de significado (SRS)
+// ---------------------------------------------------------------------------
+
+export interface ApplyCaptureReviewRepoInput {
+	captureId: string;
+	reviewChoice: 'review' | 'skip';
+	senseId: string | null;
+	contextText: string | null;
+	itemReferencedByOtherCapture: boolean;
+	learnerItemIdHint: string | null;
+	at: Date;
+	newItemId: string;
+	newContextId: string;
+}
+
+export interface ApplyCaptureReviewRepoResult {
+	learnerItemId: string | null;
+	senseId: string | null;
+	created: boolean;
+	contextAdded: boolean;
+	retiredItemId: string | null;
+	shared: boolean;
+	reset: boolean;
+}
+
+export interface ChangeCaptureMeaningRepoInput {
+	captureId: string;
+	senseId: string | null;
+	contextText: string | null;
+	previousSenseId: string | null;
+	previousLearnerItemId: string | null;
+	itemReferencedByOtherCapture: boolean;
+	at: Date;
+	newItemId: string;
+	newContextId: string;
+}
+
+export interface ChangeCaptureMeaningRepoResult {
+	learnerItemId: string | null;
+	senseId: string | null;
+	created: boolean;
+	reset: boolean;
+	retiredItemId: string | null;
+	shared: boolean;
+	contextMoved: boolean;
 }
 
 // ---------------------------------------------------------------------------

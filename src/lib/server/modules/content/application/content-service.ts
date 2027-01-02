@@ -41,6 +41,8 @@ import type {
 	CaptureChunkPromptContent,
 	CaptureDelta,
 	CaptureDirectory,
+	MeaningDirectory,
+	MeaningCheckContentSource,
 	CaptureLearnerGateway,
 	CaptureLevelGateway,
 	CaptureOutcome,
@@ -48,6 +50,7 @@ import type {
 	CaptureSenseCandidate,
 	CaptureStatePatch,
 	CaptureStatus,
+	CaptureSrsSummary,
 	CaptureTriage,
 	CaptureView,
 	ChunkProposer,
@@ -114,6 +117,17 @@ import {
 	validateChunkProposal
 } from '../domain/capture-chunk';
 import {
+	MEANING_CHECK_LIMITS,
+	buildMeaningCheckRequest,
+	defaultMeaningReview,
+	fakeMeaningCheckOutput,
+	legacyMeaningReview,
+	parseMeaningCheckFakeProfile,
+	validateMeaningCheckOutput,
+	type MeaningCandidate,
+	type MeaningCheckPromptContent
+} from '../domain/meaning-check';
+import {
 	OVERLOAD_HIGH_VALUE_PER_CHAPTER,
 	computeTriage,
 	type TriageContext,
@@ -124,6 +138,7 @@ import {
 	computeGloss,
 	findReaderChunks,
 	glossCategoryFor,
+	inferWordClass,
 	initialFieldVersions,
 	isCaptureChannel,
 	isCaptureOrigin,
@@ -240,6 +255,8 @@ export interface ContentServiceDeps {
 	sentenceFeedbackSource: SentenceFeedbackSource;
 	/** Nota DEV 42: prompt/validador/fake de `listening-reflection-v1` (H-321/CU-61). */
 	listeningReflectionSource: ListeningReflectionSource;
+	/** Punto 51: prompt/validador de `meaning-check-v1`. */
+	meaningCheckSource: MeaningCheckContentSource;
 	/** H-410: C-04, rúbricas, prompts de evaluación, scoring y schema (YAML/JSON runtime). */
 	evaluationSource: EvaluationContentSource;
 	/** H-304: prompt/schema de la ficha de captura generada (`capture-card-v1`). */
@@ -292,6 +309,8 @@ export interface ContentService {
 	sentenceFeedback: SentenceFeedbackDirectory;
 	/** Nota DEV 42: feedback de la reflexión del Listening guiado (H-321/CU-61). */
 	listeningReflection: ListeningReflectionDirectory;
+	/** Punto 51: prompt/validador/fake de `meaning-check-v1`. */
+	meaning: MeaningDirectory;
 }
 
 export type {
@@ -464,6 +483,7 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		comprehensionSource,
 		sentenceFeedbackSource,
 		listeningReflectionSource,
+		meaningCheckSource,
 		evaluationSource,
 		captureCardSource,
 		chunkProposer,
@@ -1007,7 +1027,11 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 	const mapCaptureView = (
 		row: CaptureRow,
 		extras: { candidates: CaptureSenseCandidate[]; count: number }
-	): CaptureView => ({
+	): CaptureView => {
+		const legacyReview = legacyMeaningReview(row.triageFinal);
+		const reviewChoice = row.reviewChoice ?? legacyReview.choice;
+		const reviewReason = row.reviewReason ?? legacyReview.reason;
+		return {
 		id: row.id,
 		chapterId: row.chapterId,
 		origin: row.origin,
@@ -1034,10 +1058,17 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		// La glosa guardada es de presentación; expandir de nuevo es idempotente
 		// y cubre capturas antiguas con STH/SB crudo.
 		gloss: row.gloss === null ? null : formatPhaveDefinition(row.gloss),
+		reviewChoice,
+		reviewReason,
+		meaningStatus: row.meaningStatus ?? 'unverified',
+		meaningCheckedAt: row.meaningCheckedAt ? row.meaningCheckedAt.toISOString() : null,
+		reportedAt: row.reportedAt ? row.reportedAt.toISOString() : null,
+		reviewLegacyMapped: row.reviewChoice === null,
 		status: row.status as CaptureStatus,
 		createdAt: row.createdAt.toISOString(),
 		serverSeq: row.serverSeq
-	});
+		};
+	};
 	const viewExtras = async (
 		learnerId: string,
 		rows: readonly CaptureRow[]
@@ -1252,6 +1283,216 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		(existing.sentence ?? null) === value.sentence &&
 		existing.channel === value.channel;
 
+	// -----------------------------------------------------------------------
+	// Puntos 51/55 · significado, POS, Review/Don't review y cambio de SRS
+	// -----------------------------------------------------------------------
+	const POS_WARNING = "We couldn't tell the word class here. Choose the meaning that fits.";
+	const normalizeForMatch = (value: string): string =>
+		value.toLowerCase().replace(/[’]/g, "'").replace(/[.,;:!?]+$/g, '').replace(/\s+/g, ' ').trim();
+
+	const captureReviewOf = (
+		row: Pick<CaptureRow, 'reviewChoice' | 'reviewReason' | 'triageFinal'>
+	): { choice: 'review' | 'skip'; reason: 'looked_up' | 'book_specific' | 'rare_word' | 'user' } => {
+		const legacy = legacyMeaningReview(row.triageFinal);
+		return {
+			choice: row.reviewChoice ?? legacy.choice,
+			reason: row.reviewReason ?? legacy.reason
+		};
+	};
+
+	const phraseOfferFor = (
+		selection: string,
+		sentence: string | null,
+		triageContext: TriageContext
+	): { phrase: string; selection: string } | null => {
+		if (!sentence) return null;
+		const normalizedSelection = selection.replace(/\s+/g, ' ').trim().toLowerCase();
+		if (!normalizedSelection) return null;
+		const chunks = findReaderChunks(sentence, {
+			phaveVerbs: triageContext.phaveVerbs,
+			frames: triageContext.frames
+		});
+		const escaped = normalizedSelection.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		const includesSelection = new RegExp(`(?:^|[^a-z'])${escaped}(?:[^a-z']|$)`, 'i');
+		const longer = chunks
+			.filter((chunk) => {
+				const text = chunk.text.replace(/\s+/g, ' ').trim().toLowerCase();
+				return text !== normalizedSelection && includesSelection.test(text);
+			})
+			.sort((a, b) => b.text.length - a.text.length);
+		const first = longer[0];
+		return first ? { phrase: first.text, selection } : null;
+	};
+
+	const prepareMeaningContext = async (
+		learnerId: string,
+		selection: string,
+		sentence: string | null
+	): Promise<{
+		c11: GlossResult;
+		triageContext: TriageContext;
+		triage: TriageResult;
+		pos: string | null;
+		posAmbiguous: boolean;
+		posWarning: string | null;
+		candidates: MeaningCandidate[];
+		phraseOffer: { phrase: string; selection: string } | null;
+		review: { choice: 'review' | 'skip'; reason: 'looked_up' | 'book_specific' | 'rare_word' };
+	}> => {
+		const [c11, triageContext] = await Promise.all([
+			computeGlossFor(selection),
+			loadTriageContext(learnerId)
+		]);
+		const phaveVerbs = new Set(triageContext.phaveVerbs);
+		const inferred = inferWordClass(
+			selection,
+			sentence,
+			triageContext.reference,
+			phaveVerbs,
+			c11.lemma
+		);
+		const all: MeaningCandidate[] = c11.meanings.map((meaning, index) => ({
+			senseId: meaning.senseId ?? null,
+			gloss: meaning.gloss,
+			pos: meaning.pos ?? null,
+			source: meaning.source,
+			canonical: index === 0
+		}));
+		let pos: string | null = inferred;
+		let posAmbiguous = false;
+		let candidates = all;
+		if (inferred) {
+			const filtered = all.filter((candidate) => candidate.pos === inferred);
+			if (filtered.length > 0) {
+				candidates = filtered;
+			} else {
+				// No hay candidato de la categoría inferida: fallback etiquetado.
+				pos = null;
+				posAmbiguous = true;
+			}
+		} else {
+			posAmbiguous = true;
+			candidates = all;
+		}
+		const phraseOffer = phraseOfferFor(selection, sentence, triageContext);
+		const triage = computeTriage(
+			{
+				selection,
+				sentence,
+				proposedChunk: phraseOffer?.phrase ?? null,
+				chunkAccepted: false
+			},
+			triageContext
+		);
+		const review = defaultMeaningReview({
+			triageSuggested: triage.triageSuggested,
+			triageReason: triage.reason
+		});
+		return {
+			c11,
+			triageContext,
+			triage,
+			pos,
+			posAmbiguous,
+			posWarning: posAmbiguous ? POS_WARNING : null,
+			candidates,
+			phraseOffer,
+			review
+		};
+	};
+
+	const resolveMeaningCandidate = async (
+		learnerId: string,
+		selection: string,
+		sentence: string | null,
+		input: { gloss?: string | null; senseId?: string | null; pos?: string | null }
+	): Promise<
+		| {
+				ok: true;
+				context: Awaited<ReturnType<typeof prepareMeaningContext>>;
+				candidate: MeaningCandidate;
+				resolvedSenseId: string;
+		  }
+		| { ok: false; code: 'invalid_meaning' }
+	> => {
+		const context = await prepareMeaningContext(learnerId, selection, sentence);
+		const wantedSense =
+			typeof input.senseId === 'string' && input.senseId.trim().length > 0
+				? input.senseId.trim()
+				: null;
+		const wantedGloss =
+			typeof input.gloss === 'string' && input.gloss.trim().length > 0
+				? normalizeForMatch(input.gloss)
+				: null;
+		if (wantedSense && !isUuid(wantedSense)) return { ok: false, code: 'invalid_meaning' };
+		let candidate: MeaningCandidate | null = null;
+		if (wantedSense) {
+			candidate = context.candidates.find((item) => item.senseId === wantedSense) ?? null;
+		} else if (wantedGloss) {
+			candidate =
+				context.candidates.find((item) => normalizeForMatch(item.gloss) === wantedGloss) ?? null;
+		}
+		if (!candidate || !wantedGloss) {
+			if (!candidate && wantedGloss) {
+				candidate =
+					context.candidates.find((item) => normalizeForMatch(item.gloss) === wantedGloss) ?? null;
+			}
+		}
+		if (!candidate) return { ok: false, code: 'invalid_meaning' };
+		if (input.pos !== undefined && input.pos !== null && String(input.pos).trim()) {
+			const wantedPos = String(input.pos).trim().toLowerCase();
+			if (candidate.pos !== wantedPos) return { ok: false, code: 'invalid_meaning' };
+		}
+		let resolvedSenseId = candidate.senseId;
+		if (!resolvedSenseId) {
+			const lemma = context.c11.lemma ?? lemmatizeSelection(selection);
+			const kind: 'word' | 'chunk' = selection.trim().split(/\s+/).length > 1 ? 'chunk' : 'word';
+			const created = await repository.createRuntimeLexicalSense({
+				lemma,
+				kind,
+				pos: candidate.pos,
+				definition: candidate.gloss
+			});
+			resolvedSenseId = created.senseId;
+		}
+		return { ok: true, context, candidate, resolvedSenseId };
+	};
+
+	const srsFromReview = (result: {
+		learnerItemId: string | null;
+		created: boolean;
+		retiredItemId: string | null;
+		shared: boolean;
+		reset: boolean;
+	}): CaptureSrsSummary => ({
+		learnerItemId: result.learnerItemId,
+		created: result.created,
+		retiredItemId: result.retiredItemId,
+		shared: result.shared,
+		reset: result.reset,
+		warning: null
+	});
+
+	const emptySrs = (learnerItemId: string | null = null): CaptureSrsSummary => ({
+		learnerItemId,
+		created: false,
+		retiredItemId: null,
+		shared: false,
+		reset: false,
+		warning: null
+	});
+
+	const validateMeaningStatusInput = (
+		status: 'verified' | 'unverified' | undefined,
+		checkedAt: Date | null | undefined
+	): { ok: true; meaningStatus: 'verified' | 'unverified'; meaningCheckedAt: Date | null } | { ok: false } => {
+		if (status === 'verified') {
+			if (!checkedAt || Number.isNaN(checkedAt.getTime())) return { ok: false };
+			return { ok: true, meaningStatus: 'verified', meaningCheckedAt: checkedAt };
+		}
+		return { ok: true, meaningStatus: 'unverified', meaningCheckedAt: null };
+	};
+
 	const captures: CaptureDirectory = {
 		async gloss(selection) {
 			const normalized = normalizeSelection(selection);
@@ -1260,6 +1501,405 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			}
 			return formatGlossResult(await computeGlossFor(normalized.value));
 		},
+
+		async meanings(learnerId, input) {
+			const selection = normalizeSelection(input?.selection);
+			if (!selection.ok) return { ok: false, error: { code: 'invalid_payload' } };
+			const sentence = normalizeSentence(input?.sentence ?? null);
+			if (!sentence.ok) return { ok: false, error: { code: 'invalid_payload' } };
+			const chapterId = input?.chapterId;
+			if (chapterId !== undefined && chapterId !== null) {
+				if (!isUuid(chapterId)) return { ok: false, error: { code: 'chapter_not_found' } };
+				const chapter = await repository.getReadingChapter(learnerId, chapterId);
+				if (!chapter) return { ok: false, error: { code: 'chapter_not_found' } };
+			}
+			const context = await prepareMeaningContext(learnerId, selection.value, sentence.value ?? null);
+			return {
+				ok: true,
+				value: {
+					selection: selection.value,
+					lemma: context.c11.lemma,
+					pos: context.pos,
+					posAmbiguous: context.posAmbiguous,
+					posWarning: context.posWarning,
+					candidates: context.candidates,
+					phraseOffer: context.phraseOffer,
+					review: context.review
+				}
+			};
+		},
+
+		async createReaderCapture(learnerId, input) {
+			const selection = normalizeSelection(input?.selection);
+			if (!selection.ok) return { ok: false, error: { code: 'invalid_payload' } };
+			const sentence = normalizeSentence(input?.sentence ?? null);
+			if (!sentence.ok) return { ok: false, error: { code: 'invalid_payload' } };
+			if (!isUuid(input?.chapterId) || !isCaptureChannel(input?.channel)) {
+				return { ok: false, error: { code: 'invalid_payload' } };
+			}
+			const captureId =
+				input.captureId === undefined || input.captureId === null || input.captureId === ''
+					? randomUUID()
+					: input.captureId;
+			if (!isUuid(captureId)) return { ok: false, error: { code: 'invalid_payload' } };
+			const chapter = await repository.getReadingChapter(learnerId, input.chapterId);
+			if (!chapter) return { ok: false, error: { code: 'chapter_not_found' } };
+			const resolved = await resolveMeaningCandidate(
+				learnerId,
+				selection.value,
+				sentence.value ?? null,
+				{ gloss: input.gloss, senseId: input.senseId, pos: input.pos }
+			);
+			if (!resolved.ok) return { ok: false, error: { code: resolved.code } };
+			const meaning = validateMeaningStatusInput(input.meaningStatus, input.meaningCheckedAt);
+			if (!meaning.ok) return { ok: false, error: { code: 'invalid_payload' } };
+			const reviewChoice = input.reviewChoice ?? resolved.context.review.choice;
+			if (reviewChoice !== 'review' && reviewChoice !== 'skip') {
+				return { ok: false, error: { code: 'invalid_choice' } };
+			}
+			const reviewReason =
+				input.reviewReason ??
+				(reviewChoice === resolved.context.review.choice ? resolved.context.review.reason : 'user');
+			if (!['looked_up', 'book_specific', 'rare_word', 'user'].includes(reviewReason)) {
+				return { ok: false, error: { code: 'invalid_choice' } };
+			}
+			const existing = await repository.findCaptureById(captureId);
+			if (existing) {
+				const same = sameCreatedCapture(existing, learnerId, {
+					captureId,
+					chapterId: input.chapterId,
+					selection: selection.value,
+					sentence: sentence.value,
+					channel: input.channel
+				});
+				if (!same) return { ok: false, error: { code: 'capture_conflict' } };
+				const view = await viewOne(learnerId, existing);
+				return {
+					ok: true,
+					duplicate: true,
+					capture: view,
+					review: captureReviewOf(existing),
+					srs: emptySrs(existing.learnerItemId)
+				};
+			}
+			const createdAt = input.occurredAt ?? clock.now();
+			let row: CaptureRow;
+			try {
+				row = await repository.insertCapture({
+					id: captureId,
+					learnerId,
+					chapterId: input.chapterId,
+					origin: 'reading',
+					selection: selection.value,
+					sentence: sentence.value,
+					channel: input.channel,
+					lemma: resolved.context.c11.lemma,
+					zipf: resolved.context.c11.zipf,
+					gloss: resolved.candidate.gloss,
+					senseId: resolved.resolvedSenseId,
+					createdAt,
+					fieldVersions: initialFieldVersions(createdAt),
+					triageSuggested: resolved.context.triage.triageSuggested,
+					triageRulesVersion: resolved.context.triage.rulesVersion,
+					triageReason: resolved.context.triage.reason,
+					proposedChunk: resolved.context.phraseOffer?.phrase ?? null,
+					reviewChoice,
+					reviewReason,
+					meaningStatus: meaning.meaningStatus,
+					meaningCheckedAt: meaning.meaningCheckedAt,
+					status: 'triaged'
+				});
+			} catch (error) {
+				if (pgCode(error) === '23503') return { ok: false, error: { code: 'chapter_not_found' } };
+				if (pgCode(error) === '23505') {
+					const again = await repository.findCaptureById(captureId);
+					if (again) return { ok: true, duplicate: true, capture: await viewOne(learnerId, again), review: captureReviewOf(again), srs: emptySrs(again.learnerItemId) };
+					return { ok: false, error: { code: 'capture_conflict' } };
+				}
+				throw error;
+			}
+			let srs = emptySrs();
+			let learnerItemId: string | null = null;
+			let status: CaptureStatus;
+			if (reviewChoice === 'review') {
+				try {
+					if (!captureLearner.applyCaptureReview) {
+						throw new Error('captureLearner.applyCaptureReview unavailable');
+					}
+					const reviewed = await captureLearner.applyCaptureReview(learnerId, {
+						captureId,
+						reviewChoice: 'review',
+						senseId: resolved.resolvedSenseId,
+						sentence: sentence.value,
+						itemReferencedByOtherCapture: false,
+						learnerItemId: null
+					});
+					srs = srsFromReview(reviewed);
+					learnerItemId = reviewed.learnerItemId;
+					status = reviewed.learnerItemId ? 'resolved' : 'triaged';
+				} catch {
+					return { ok: false, error: { code: 'unknown' } };
+				}
+			} else {
+				status = 'resolved';
+			}
+			const updated = await repository.updateCaptureState(
+				learnerId,
+				captureId,
+				{ learnerItemId, status },
+				undefined
+			);
+			const finalRow = updated ?? row;
+			return {
+				ok: true,
+				capture: await viewOne(learnerId, finalRow),
+				review: captureReviewOf(finalRow),
+				srs
+			};
+		},
+
+		async setCaptureReviewChoice(learnerId, captureId, reviewChoice) {
+			if (!isUuid(captureId)) return { ok: false, error: { code: 'capture_not_found' } };
+			if (reviewChoice !== 'review' && reviewChoice !== 'skip') {
+				return { ok: false, error: { code: 'invalid_choice' } };
+			}
+			const capture = await repository.getCapture(learnerId, captureId);
+			if (!capture) return { ok: false, error: { code: 'capture_not_found' } };
+			const current = captureReviewOf(capture);
+			if (capture.reviewChoice === reviewChoice) {
+				return {
+					ok: true,
+					capture: await viewOne(learnerId, capture),
+					review: current,
+					srs: emptySrs(capture.learnerItemId)
+				};
+			}
+			let senseId: string | null = capture.senseId;
+			if (reviewChoice === 'review' && !senseId) {
+				if (capture.gloss) {
+					const resolved = await resolveMeaningCandidate(
+						learnerId,
+						capture.selection,
+						capture.sentence,
+						{ gloss: capture.gloss, senseId: null }
+					);
+					if (!resolved.ok) return { ok: false, error: { code: 'invalid_meaning' } };
+					senseId = resolved.resolvedSenseId;
+				} else {
+					const context = await prepareMeaningContext(
+						learnerId,
+						capture.selection,
+						capture.sentence
+					);
+					if (context.candidates.length !== 1 || !context.candidates[0]) {
+						return { ok: false, error: { code: 'invalid_meaning' } };
+					}
+					const resolved = await resolveMeaningCandidate(
+						learnerId,
+						capture.selection,
+						capture.sentence,
+						{ gloss: context.candidates[0].gloss, senseId: context.candidates[0].senseId }
+					);
+					if (!resolved.ok) return { ok: false, error: { code: 'invalid_meaning' } };
+					senseId = resolved.resolvedSenseId;
+				}
+			}
+			const itemReferencedByOtherCapture = capture.learnerItemId
+				? await repository.otherCapturesReferencingItem(
+						learnerId,
+						capture.learnerItemId,
+						capture.id
+					)
+				: false;
+			let result;
+			try {
+				if (!captureLearner.applyCaptureReview) {
+					throw new Error('captureLearner.applyCaptureReview unavailable');
+				}
+				result = await captureLearner.applyCaptureReview(learnerId, {
+					captureId: capture.id,
+					reviewChoice,
+					senseId,
+					sentence: capture.sentence,
+					itemReferencedByOtherCapture,
+					learnerItemId: capture.learnerItemId
+				});
+			} catch {
+				return { ok: false, error: { code: 'unknown' } };
+			}
+			const status: CaptureStatus =
+				reviewChoice === 'review' && result.learnerItemId
+					? 'resolved'
+					: reviewChoice === 'skip'
+						? 'resolved'
+						: capture.status as CaptureStatus;
+			const updated = await repository.updateCaptureState(
+				learnerId,
+				capture.id,
+				{
+					reviewChoice,
+					reviewReason: 'user',
+					learnerItemId: result.learnerItemId,
+					senseId: result.senseId ?? senseId,
+					status
+				},
+				undefined
+			);
+			if (!updated) return { ok: false, error: { code: 'capture_not_found' } };
+			return {
+				ok: true,
+				capture: await viewOne(learnerId, updated),
+				review: captureReviewOf(updated),
+				srs: srsFromReview({ ...result, reset: false })
+			};
+		},
+
+		async changeCaptureMeaning(learnerId, captureId, input) {
+			if (!isUuid(captureId)) return { ok: false, error: { code: 'capture_not_found' } };
+			const capture = await repository.getCapture(learnerId, captureId);
+			if (!capture) return { ok: false, error: { code: 'capture_not_found' } };
+			const meaning = validateMeaningStatusInput(input.meaningStatus, input.meaningCheckedAt);
+			if (!meaning.ok) return { ok: false, error: { code: 'invalid_payload' } };
+			const resolved = await resolveMeaningCandidate(
+				learnerId,
+				capture.selection,
+				capture.sentence,
+				{ gloss: input.gloss, senseId: input.senseId, pos: input.pos }
+			);
+			if (!resolved.ok) return { ok: false, error: { code: resolved.code } };
+			const candidate = resolved.candidate;
+			const same =
+				capture.senseId && candidate.senseId
+					? capture.senseId === candidate.senseId
+					: normalizeForMatch(capture.gloss ?? '') === normalizeForMatch(candidate.gloss);
+			if (same) {
+				const updated = await repository.updateCaptureState(
+					learnerId,
+					capture.id,
+					{
+						meaningStatus: meaning.meaningStatus,
+						meaningCheckedAt: meaning.meaningCheckedAt
+					},
+					undefined
+				);
+				if (!updated) return { ok: false, error: { code: 'capture_not_found' } };
+				return {
+					ok: true,
+					capture: await viewOne(learnerId, updated),
+					review: captureReviewOf(updated),
+					srs: emptySrs(updated.learnerItemId),
+					meaning: {
+						changed: false,
+						senseId: updated.senseId,
+						gloss: updated.gloss ?? candidate.gloss,
+						meaningStatus: meaning.meaningStatus
+					}
+				};
+			}
+			const effectiveReview = captureReviewOf(capture);
+			let srs = emptySrs();
+			let finalSenseId = resolved.resolvedSenseId;
+			let learnerItemId: string | null;
+			let retiredItemId: string | null = null;
+			if (effectiveReview.choice === 'review') {
+				const itemReferencedByOtherCapture = capture.learnerItemId
+					? await repository.otherCapturesReferencingItem(
+							learnerId,
+							capture.learnerItemId,
+							capture.id
+						)
+					: false;
+				let result;
+				try {
+					if (!captureLearner.changeCaptureMeaning) {
+						throw new Error('captureLearner.changeCaptureMeaning unavailable');
+					}
+					result = await captureLearner.changeCaptureMeaning(learnerId, {
+						captureId: capture.id,
+						senseId: resolved.resolvedSenseId,
+						sentence: capture.sentence,
+						previousSenseId: capture.senseId,
+						previousLearnerItemId: capture.learnerItemId,
+						itemReferencedByOtherCapture
+					});
+				} catch {
+					return { ok: false, error: { code: 'unknown' } };
+				}
+				finalSenseId = result.senseId ?? resolved.resolvedSenseId;
+				learnerItemId = result.learnerItemId;
+				retiredItemId = result.retiredItemId;
+				srs = {
+					learnerItemId: result.learnerItemId,
+					created: result.created,
+					retiredItemId: result.retiredItemId,
+					shared: result.shared,
+					reset: result.reset,
+					warning: result.shared ? 'review_restarted' : null
+				};
+			} else {
+				learnerItemId = null;
+			}
+			const status: CaptureStatus =
+				effectiveReview.choice === 'review' && learnerItemId
+					? 'resolved'
+					: effectiveReview.choice === 'skip'
+						? 'resolved'
+						: capture.status as CaptureStatus;
+			const updated = await repository.updateCaptureState(
+				learnerId,
+				capture.id,
+				{
+					senseId: finalSenseId,
+					gloss: candidate.gloss,
+					learnerItemId,
+					meaningStatus: meaning.meaningStatus,
+					meaningCheckedAt: meaning.meaningCheckedAt,
+					status
+				},
+				undefined
+			);
+			if (!updated) return { ok: false, error: { code: 'capture_not_found' } };
+			return {
+				ok: true,
+				capture: await viewOne(learnerId, updated),
+				review: captureReviewOf(updated),
+				srs: { ...srs, retiredItemId },
+				meaning: {
+					changed: true,
+					senseId: finalSenseId,
+					gloss: candidate.gloss,
+					meaningStatus: meaning.meaningStatus
+				}
+			};
+		},
+
+		async reportCapture(learnerId, captureId, input) {
+			if (!isUuid(captureId)) return { ok: false, error: { code: 'capture_not_found' } };
+			const reason = input?.reason;
+			if (reason !== undefined && reason !== null) {
+				if (typeof reason !== 'string' || reason.length > MEANING_CHECK_LIMITS.reportReasonMaxChars) {
+					return { ok: false, error: { code: 'invalid_payload' } };
+				}
+			}
+			const capture = await repository.getCapture(learnerId, captureId);
+			if (!capture) return { ok: false, error: { code: 'capture_not_found' } };
+			const reportedAt = capture.reportedAt ?? clock.now();
+			const updated = await repository.updateCaptureState(
+				learnerId,
+				capture.id,
+				{ meaningStatus: 'reported', reportedAt },
+				undefined
+			);
+			if (!updated) return { ok: false, error: { code: 'capture_not_found' } };
+			return {
+				ok: true,
+				capture: await viewOne(learnerId, updated),
+				review: captureReviewOf(updated),
+				srs: emptySrs(updated.learnerItemId),
+				reportedAt: reportedAt.toISOString()
+			};
+		},
+
 
 		async readerChapter(learnerId, bookId, chapterId) {
 			if (!isUuid(bookId) || !isUuid(chapterId)) return null;
@@ -1337,6 +1977,10 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					triageRulesVersion: prepared.triage.rulesVersion,
 					triageReason: prepared.triage.reason,
 					proposedChunk: prepared.proposedChunk,
+					reviewChoice: null,
+					reviewReason: null,
+					meaningStatus: 'unverified',
+					meaningCheckedAt: null,
 					status: 'triaged'
 				});
 				return { ok: true, capture: await viewOne(learnerId, row) };
@@ -1360,6 +2004,37 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		},
 
 		async applyCaptureCreated(learnerId, input): Promise<CaptureOutcome> {
+			// Punto 51/55: si el evento trae campos nuevos, comparte reglas con la API
+			// online (validación de significado/POS, default y Review/Don't review).
+			if (
+				input.reviewChoice !== undefined ||
+				input.reviewReason !== undefined ||
+				input.meaningStatus !== undefined ||
+				input.meaningCheckedAt !== undefined
+			) {
+				const result = await captures.createReaderCapture(learnerId, {
+					captureId: input.captureId,
+					chapterId: input.chapterId,
+					selection: input.selection,
+					sentence: input.sentence,
+					channel: input.channel,
+					gloss: input.gloss,
+					senseId: input.senseId,
+					meaningStatus: input.meaningStatus,
+					meaningCheckedAt: input.meaningCheckedAt,
+					reviewChoice: input.reviewChoice ?? undefined,
+					reviewReason: input.reviewReason ?? undefined,
+					occurredAt: input.occurredAt
+				});
+				if (result.ok) return result.duplicate ? { status: 'duplicate' } : { status: 'accepted' };
+				if (result.error.code === 'chapter_not_found') return { status: 'rejected', reason: 'chapter_not_found' };
+				if (result.error.code === 'capture_conflict') return { status: 'rejected', reason: 'capture_conflict' };
+				if (result.error.code === 'capture_not_found') return { status: 'rejected', reason: 'capture_not_found' };
+				if (result.error.code === 'invalid_payload' || result.error.code === 'invalid_meaning') {
+					return { status: 'rejected', reason: 'invalid_payload' };
+				}
+				return { status: 'rejected', reason: 'unknown' };
+			}
 			const validated = validateCaptureCreate(input);
 			if (!validated.ok) return { status: 'rejected', reason: 'invalid_payload' };
 			const value = validated.value;
@@ -1395,6 +2070,10 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 					triageRulesVersion: prepared.triage.rulesVersion,
 					triageReason: prepared.triage.reason,
 					proposedChunk: prepared.proposedChunk,
+					reviewChoice: null,
+					reviewReason: null,
+					meaningStatus: 'unverified',
+					meaningCheckedAt: null,
 					status: 'triaged'
 				});
 				return { status: 'accepted' };
@@ -2151,6 +2830,14 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 			fakeSentenceFeedbackOutput(input)
 	};
 
+	const meaning: MeaningDirectory = {
+		prompt: (): Promise<MeaningCheckPromptContent> => meaningCheckSource.prompt(),
+		request: async (input) => buildMeaningCheckRequest(input, await meaningCheckSource.prompt()),
+		validateOutput: (input) => validateMeaningCheckOutput(input.raw, input),
+		fakeOutput: (input) =>
+			fakeMeaningCheckOutput(input, parseMeaningCheckFakeProfile(input.profile))
+	};
+
 	const listeningReflection: ListeningReflectionDirectory = {
 		prompt: (): Promise<ListeningReflectionPromptContent> => listeningReflectionSource.prompt(),
 		request: async (input: ListeningReflectionRequestInput) =>
@@ -2181,7 +2868,8 @@ export function createContentService(deps: ContentServiceDeps): ContentService {
 		comprehension,
 		learnability,
 		sentenceFeedback,
-		listeningReflection
+		listeningReflection,
+		meaning
 	};
 
 }
