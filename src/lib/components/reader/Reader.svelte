@@ -2179,7 +2179,13 @@
     padding-inline-start: var(--space-4);
   }
   .reader__attr-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
     color: var(--color-primary);
+  }
+  .reader__attr-list li + li {
+    margin-block-start: var(--space-1);
   }
   .reader__side {
     min-inline-size: 0;
